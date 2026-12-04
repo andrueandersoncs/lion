@@ -41,6 +41,7 @@
         "array/push": ["quote", "use [\"array/push!\", arr, item]"],
         "array/set": ["quote", "use [\"array/set!\", arr, i, value]"],
         "array/spread": ["quote", "use [\"array/make\", [\"spread\", ...]]"],
+        "...": ["quote", "use [\"spread\", expr] inside [\"array/make\", ...] (dot-dot-dot is only valid as an entry inside [\"object/spread\", ...])"],
         "map/clear": ["quote", "use [\"map/clear!\", m]"],
         "map/delete": ["quote", "use [\"map/delete!\", m, k]"],
         "map/has": ["quote", "use [\"map/has?\", m, k]"],

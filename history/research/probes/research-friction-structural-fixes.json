@@ -1,0 +1,65 @@
+[
+  {
+    "area": "process",
+    "case": "research-concern-meta-polarity-invariant",
+    "program": [
+      "begin",
+      ["define", "frame", ["repo/read", "research/steps/01-frame.src.json"]],
+      ["define", "checks", ["repo/read", "research/checks.json"]],
+      ["define", "guide", ["repo/read", "guidelines/researching.md"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "frame", "inverted_concern_claim"],
+            ["string/includes", "checks", "inverted_concern_claim"],
+            ["string/includes", "guide", "is: false"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "skills",
+    "case": "research-page-bare-binding-check",
+    "program": [
+      "begin",
+      ["define", "script", ["repo/read", "skills/lion-research/scripts/build-explorer.mjs"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "script", "export const bareBindingsIn"],
+            ["string/includes", "script", "wrap in [\"quote\""]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "history-shared-worktree-cache",
+    "program": [
+      "begin",
+      ["define", "cache", ["repo/read", "packages/history/src/cache.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cache", "--git-common-dir"],
+            ["string/includes", "cache", "lion-history-cache"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

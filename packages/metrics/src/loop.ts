@@ -5,6 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+export { type BasedOnDiff, canonicalJson, checkEvaluatorSanity, computeBasedOnDiff, DEFAULT_INVARIANCE_SAMPLE_CAP, EVAL_VERSION, evalKey, type EvalKeyConfig, type EvaluatorBatch, type EvaluatorSanityOptions, type EvaluatorSanityResult, type ExperimentSnapshot } from "./eval-gates.ts";
+
 export interface Measured {
   readonly label: string;
   readonly question: Readonly<Record<string, string>>;
@@ -20,6 +22,7 @@ export interface AgentsRead {
 }
 
 export interface Observation {
+  readonly basedOn?: string;
   readonly id: string;
   readonly question: Readonly<Record<string, string>>;
   readonly quote: string;

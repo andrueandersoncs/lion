@@ -3,10 +3,31 @@
   "target": "packages/metrics/src/loop.ts",
   "tier": "compiled-module",
   "description": "Improvement loop scorecard and experiment comparison logic.",
+  "reExports": [
+    {
+      "from": "./eval-gates.ts",
+      "names": [
+        "DEFAULT_INVARIANCE_SAMPLE_CAP",
+        "EVAL_VERSION",
+        "canonicalJson",
+        "checkEvaluatorSanity",
+        "computeBasedOnDiff",
+        "evalKey"
+      ],
+      "typeNames": [
+        "BasedOnDiff",
+        "EvalKeyConfig",
+        "EvaluatorBatch",
+        "EvaluatorSanityOptions",
+        "EvaluatorSanityResult",
+        "ExperimentSnapshot"
+      ]
+    }
+  ],
   "interfaces": {
     "Measured": "{\n  readonly label: string;\n  readonly question: Readonly<Record<string, string>>;\n}",
     "AgentsRead": "{\n  readonly causes: readonly {\n    readonly cause: string;\n    readonly tries: number;\n  }[];\n  readonly costUsd: number;\n  readonly firstRan: number;\n}",
-    "Observation": "{\n  readonly id: string;\n  readonly question: Readonly<Record<string, string>>;\n  readonly quote: string;\n  readonly source: string;\n  readonly tries?: string;\n  readonly value: Value;\n}"
+    "Observation": "{\n  readonly basedOn?: string;\n  readonly id: string;\n  readonly question: Readonly<Record<string, string>>;\n  readonly quote: string;\n  readonly source: string;\n  readonly tries?: string;\n  readonly value: Value;\n}"
   },
   "types": {
     "Value": "number | string"
