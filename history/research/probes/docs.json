@@ -1019,6 +1019,103 @@
         ]
       ],
       [
+        "define",
+        "catalog",
+        [
+          "repo/json",
+          "specs/site-runtime/site-catalog.lion.json"
+        ]
+      ],
+      [
+        "define",
+        "specList",
+        [
+          "array/tail",
+          [
+            "object/get",
+            [
+              "array/find",
+              [
+                "object/get",
+                "catalog",
+                [
+                  "quote",
+                  "constants"
+                ]
+              ],
+              [
+                "lambda",
+                [
+                  "c"
+                ],
+                [
+                  "value/equals?",
+                  [
+                    "object/get",
+                    "c",
+                    [
+                      "quote",
+                      "name"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "ARTIFACT_SPECS"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "quote",
+              "value"
+            ]
+          ]
+        ]
+      ],
+      [
+        "define",
+        "totalCount",
+        [
+          "array/length",
+          "specList"
+        ]
+      ],
+      [
+        "define",
+        "flagshipCount",
+        [
+          "array/length",
+          [
+            "array/filter",
+            "specList",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                "value/equals?",
+                [
+                  "object/get",
+                  "a",
+                  [
+                    "quote",
+                    "group"
+                  ]
+                ],
+                [
+                  "quote",
+                  [
+                    "quote",
+                    "flagship"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      [
         "cond",
         [
           [
@@ -1040,13 +1137,34 @@
             ],
             [
               "string/includes",
-              "pg",
-              "<span>7 Apps</span>"
+              "idx",
+              "playground.html#preset=amazon-ergo-ncd"
             ],
             [
               "string/includes",
               "pg",
-              "Explore 19 interactive Lion apps"
+              [
+                "string/concat",
+                "<span>",
+                [
+                  "number/toString",
+                  "flagshipCount"
+                ],
+                " Apps</span>"
+              ]
+            ],
+            [
+              "string/includes",
+              "pg",
+              [
+                "string/concat",
+                "Explore ",
+                [
+                  "number/toString",
+                  "totalCount"
+                ],
+                " interactive Lion apps"
+              ]
             ]
           ],
           [

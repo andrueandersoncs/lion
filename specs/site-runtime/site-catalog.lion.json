@@ -320,6 +320,52 @@
         {
           "category": [
             "quote",
+            "Neural Circuits + SMT"
+          ],
+          "description": [
+            "quote",
+            "Interactive Neural Circuit Diagram explorer (Amazon Ergo 64L, Mixtral-8x7B 32L, GQA Block 1L) compiled declaratively from Lion JSON with clickable sub-diagram drill-down, axis wire locking, and live proof/smt KV-cache & GQA bounds."
+          ],
+          "exampleFile": [
+            "quote",
+            "amazon-ergo-ncd.json"
+          ],
+          "group": [
+            "quote",
+            "flagship"
+          ],
+          "id": [
+            "quote",
+            "amazon-ergo-ncd"
+          ],
+          "landingDescriptionHtml": [
+            "quote",
+            "Declarative tensor-circuit diagrams for <strong>Amazon Ergo (64L)</strong>, <strong>Mixtral-8x7B</strong>, and custom blocks — click any attention, MoE, or gate block to inspect nested sub-diagrams, lock axis wires, and verify KV-cache budgets live with <code>proof/smt</code> and <code>why</code>."
+          ],
+          "landingPill": [
+            "quote",
+            "Neural circuits"
+          ],
+          "shortTitle": [
+            "quote",
+            "Neural Circuit Diagrams"
+          ],
+          "slug": [
+            "quote",
+            "amazon-ergo-ncd.html"
+          ],
+          "summary": [
+            "quote",
+            "Amazon Ergo & Mixtral neural circuit explorer with live SMT proofs"
+          ],
+          "title": [
+            "quote",
+            "Lion Neural Circuit Diagrams · Multi-Model Explorer"
+          ]
+        },
+        {
+          "category": [
+            "quote",
             "UI/UX Formal Proof"
           ],
           "description": [

@@ -143,7 +143,7 @@ const formatOverflowFailures = (
     .map((v) => `[${v.snapshotId}] ${v.rule} (${v.nodeId}): ${v.message}`)
     .join("\n");
 
-describe("Lion browser physics oracle gate across all 19 live apps", () => {
+describe(`Lion browser physics oracle gate across all ${ARTIFACT_SPECS.length} live apps`, () => {
   let server: Server;
   let baseUrl: string;
   let browser: Browser;
@@ -162,7 +162,7 @@ describe("Lion browser physics oracle gate across all 19 live apps", () => {
     });
   });
 
-  it("has zero container or glyph overflows across all 19 apps in Studio 3-pane split (JSON open)", async () => {
+  it(`has zero container or glyph overflows across all ${ARTIFACT_SPECS.length} apps in Studio 3-pane split (JSON open)`, async () => {
     const page = await browser.newPage({
       viewport: { height: 900, width: 1280 },
     });
@@ -204,7 +204,7 @@ describe("Lion browser physics oracle gate across all 19 live apps", () => {
     expect(failures, failures).toBe("");
   });
 
-  it("has zero container or glyph overflows across all 19 standalone artifacts on mobile (375px) and desktop (1280px)", async () => {
+  it(`has zero container or glyph overflows across all ${ARTIFACT_SPECS.length} standalone artifacts on mobile (375px) and desktop (1280px)`, async () => {
     const page = await browser.newPage({
       viewport: { height: 812, width: 375 },
     });
