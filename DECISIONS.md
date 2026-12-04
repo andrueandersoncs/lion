@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 543 questions have been decided, 306 records explain them, and of what the records assert, 1631 hold when Lion is run, 0 are broken, 715 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 545 questions have been decided, 307 records explain them, and of what the records assert, 1635 hold when Lion is run, 0 are broken, 717 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -542,6 +542,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`quality-stage5-zero-cycles-and-tooling-dedup`](#quality-stage5-zero-cycles-and-tooling-dedup) | `zero-cyclic-files-and-tight-ts-dedup` | [Stage 5 quality improvements: 100% acyclic monorepo (3 -> 0 cyclic files) and handwritten TS clone elimination (16 -> <=8)](#quality-stage5-zero-cycles-and-tooling-dedup) |
 | 2026-12-04 | [`quality-stage6-conceptual-unification`](#quality-stage6-conceptual-unification) | `canonical-error-constructors-and-duplicate-export-removal` | [Stage 6 quality improvements: conceptual duplicate spec consolidation and canonical core error-constructor unification](#quality-stage6-conceptual-unification) |
 | 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
+| 2026-12-04 | [`db-first-v2-and-parallel-proc-eval-suite`](#db-first-v2-and-parallel-proc-eval-suite) | `db-first-v2-reach-fast-and-parallel-12-task-proc-eval` | [Add spec-compiler spread/for-loop guards, ship data-driven db-first-v2 with parallel 12-task proc-eval GEPA climb, and wire shared-WAL MCP + live agy worker swarm](#spec-guards-db-first-v2-and-live-agy-swarm) |
+| 2026-12-04 | [`reject-spread-key-and-bare-for-var-in-spec-ast`](#reject-spread-key-and-bare-for-var-in-spec-ast) | `spec-grammar-rules-spread-and-for-guards` | [Add spec-compiler spread/for-loop guards, ship data-driven db-first-v2 with parallel 12-task proc-eval GEPA climb, and wire shared-WAL MCP + live agy worker swarm](#spec-guards-db-first-v2-and-live-agy-swarm) |
 | 2026-12-04 | [`moldable-contextual-inspector-views-design`](#moldable-contextual-inspector-views-design) | `declarative-moldable-contextual-inspector-views` | [Moldable contextual inspector views in @lionlang/repl](#moldable-contextual-inspector-views) |
 | 2026-12-04 | [`research-to-queue-bridge`](#research-to-queue-bridge) | `human-gated-research-roadmap-and-promote-bridge` | [Bridge approved research adoption candidates into Lion's shared CALM work queue](#research-to-queue-bridge) |
 | 2026-12-04 | [`agent-friction-class-fixes-design`](#agent-friction-class-fixes-design) | `self-verifying-full-destructuring-spec-lift` | [Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping](#agent-friction-class-fixes) |
@@ -13094,6 +13096,48 @@ Recorded 2026-12-04 in `history/notes/lion-arch-dogfood.json`.
 - Holds when Lion is run: `cli-arch-model-static-graph-projection` is `supported`. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
 - Holds when Lion is run: rule `ci-living-arch-self-check-rule` holds. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
 - Holds when Lion is run: `ci-living-arch-self-check` is `enforced`. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
+
+<a id="db-first-v2-and-parallel-proc-eval-suite"></a>
+
+## db-first-v2-and-parallel-proc-eval-suite
+
+Now: `db-first-v2-reach-fast-and-parallel-12-task-proc-eval`.
+
+- 2026-12-04 `db-first-v2-and-parallel-proc-eval-suite`: `db-first-v2-reach-fast-and-parallel-12-task-proc-eval` over `skip-reach-in-fast-mode`, `sequential-5-task-eval`: "ship data-driven `db-first-v2` by keeping cached `code/reaches` enabled in `project:prime --fast`, surfacing exact `bunx vitest run` commands and 1-line Spec DSL tips whenever `spec_generated` targets appear, upgrading `bun run proc-eval --agents` with `--concurrency <N>`, `--rounds <k>`, and a 12-task executable-graded suite across `XS`/`S`/`M`/`L`/`P-N`" (`spec-guards-db-first-v2-and-live-agy-swarm.json`)
+
+<a id="spec-guards-db-first-v2-and-live-agy-swarm"></a>
+
+### Add spec-compiler spread/for-loop guards, ship data-driven db-first-v2 with parallel 12-task proc-eval GEPA climb, and wire shared-WAL MCP + live agy worker swarm
+
+Recorded 2026-12-04 in `history/notes/spec-guards-db-first-v2-and-live-agy-swarm.json`.
+
+**Context.** Our first live empirical `gemini-4-neon-medium` A/B GEPA trial surfaced three immediate high-leverage improvements: (1) two silent Lion spec-compiler footguns (`{ "spread": [...] }` compiling as a literal property that stripped `$HOME`, and `["for", "i", 0, limit, ...]` compiling as invalid C-style `for ("i"; 0; limit)` instead of hinting `for-range`); (2) `project:prime --fast` skipped `code/reaches`, causing `db-first-v1` agents to spend extra `ls`/`grep` discovery turns hunting tests on edit tasks, while the 5-task sequential eval suite was underpowered for Holm `p < 0.05` and lacked strict verification-gate grading on edit tasks; and (3) `.mcp.json` still pinned `--store .lion/repo.wal` instead of defaulting to the shared `<git-common-dir>/lion-project.sqlite` WAL, `bun run worker` lacked automatic `work/scope_lock` / `work/observation` emission and live swarm verification with concurrent `agy` agents.
+
+**Decision.** Execute three integrated milestones in order (#3 -> #1 -> #2) within Lion's spec-extracted architecture: (1) extend `validateSpecAst` in `specs/metrics/spec-grammar-rules.lion.json` to reject `{ "spread": [...] }` object literals (hinting `["object/spread", ["...", expr], ...]`) and bare `["for", "<var>", ...]` range-loop typos (hinting `["for-range", ...]`) with property-test enforcement in `packages/metrics/src/tests/spec-dsl-hints.test.ts`; (2) ship data-driven `db-first-v2` by keeping cached `code/reaches` enabled in `project:prime --fast`, surfacing exact `bunx vitest run` commands and 1-line Spec DSL tips whenever `spec_generated` targets appear, upgrading `bun run proc-eval --agents` with `--concurrency <N>`, `--rounds <k>`, and a 12-task executable-graded suite across `XS`/`S`/`M`/`L`/`P-N` (with strict `extract --check` + `policy`/`check` grading on edit tasks), and running a live `gemini-4-neon-medium` GEPA hill-climb comparing `baseline`, `db-first-v1`, and `db-first-v2`; (3) update `.mcp.json` to connect `bun run mcp:repo` directly to the shared `<git-common-dir>/lion-project.sqlite` WAL, add automatic per-task `work/scope_lock` claiming (`--scope` / task scope parsing) and `bun run queue watch` / compact active-swarm summary, and execute a live 3-worker parallel `agy` (`gemini-4-neon-medium`) swarm proof landing disjoint commits atomically via `bun run merge-queue` CAS; and (4) update `docs-model/` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines.
+
+**Consequences.** Spec authors catch object-spread and range-for mistakes at extraction time; every `project:prime --fast` call hands agents exact reached test commands and spec tips in <1s; `proc-eval` scales to higher-power parallel A/B/C GEPA hill-climbs; and live MCP + parallel `agy` workers coordinate automatically over one shared SQLite WAL.
+
+**Alternatives considered.**
+
+- Add spread and for-loop checks directly in handwritten extract-ts.ts. Violates the standing rule `pure-spec-ast-validator-lives-in-spec-grammar-rules`; placing both guards in `specs/metrics/spec-grammar-rules.lion.json` keeps `extract-ts.ts` slim and spec-verified.
+- Keep .mcp.json pointing at per-worktree .lion/repo.wal. Splits MCP sessions from the shared `<git-common-dir>/lion-project.sqlite` WAL used by `project:prime`, `queue`, `worker`, and `merge-queue`, hiding live peer locks and telemetry.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `reject-spread-key-and-bare-for-var-in-spec-ast`: `spec-grammar-rules-spread-and-for-guards`. "extend `validateSpecAst` in `specs/metrics/spec-grammar-rules.lion.json` to reject `{ "spread": [...] }` object literals (hinting `["object/spread", ["...", expr], ...]`) and bare `["for", "<var>", ...]` range-loop typos (hinting `["for-range", ...]`) with property-test enforcement in `packages/metrics/src/tests/spec-dsl-hints.test.ts`"
+- Stated, not checked by running Lion: decided `db-first-v2-and-parallel-proc-eval-suite`: `db-first-v2-reach-fast-and-parallel-12-task-proc-eval`. "ship data-driven `db-first-v2` by keeping cached `code/reaches` enabled in `project:prime --fast`, surfacing exact `bunx vitest run` commands and 1-line Spec DSL tips whenever `spec_generated` targets appear, upgrading `bun run proc-eval --agents` with `--concurrency <N>`, `--rounds <k>`, and a 12-task executable-graded suite across `XS`/`S`/`M`/`L`/`P-N`"
+- Holds when Lion is run: rule `spec-grammar-guards-spread-literal-and-bare-for-var` holds. "extend `validateSpecAst` in `specs/metrics/spec-grammar-rules.lion.json` to reject `{ "spread": [...] }` object literals (hinting `["object/spread", ["...", expr], ...]`) and bare `["for", "<var>", ...]` range-loop typos (hinting `["for-range", ...]`)"
+- Holds when Lion is run: rule `project-prime-fast-surfaces-reached-tests-and-spec-tips` holds. "keeping cached `code/reaches` enabled in `project:prime --fast`, surfacing exact `bunx vitest run` commands and 1-line Spec DSL tips whenever `spec_generated` targets appear"
+- Holds when Lion is run: rule `proc-eval-supports-parallel-concurrency-rounds-and-12-tasks` holds. "upgrading `bun run proc-eval --agents` with `--concurrency <N>`, `--rounds <k>`, and a 12-task executable-graded suite across `XS`/`S`/`M`/`L`/`P-N`"
+- Holds when Lion is run: rule `mcp-json-and-worker-pool-share-wal-with-scope-locks` holds. "update `.mcp.json` to connect `bun run mcp:repo` directly to the shared `<git-common-dir>/lion-project.sqlite` WAL, add automatic per-task `work/scope_lock` claiming (`--scope` / task scope parsing) and `bun run queue watch` / compact active-swarm summary"
+
+<a id="reject-spread-key-and-bare-for-var-in-spec-ast"></a>
+
+## reject-spread-key-and-bare-for-var-in-spec-ast
+
+Now: `spec-grammar-rules-spread-and-for-guards`.
+
+- 2026-12-04 `reject-spread-key-and-bare-for-var-in-spec-ast`: `spec-grammar-rules-spread-and-for-guards` over `handwritten-extract-ts-checks`, `runtime-debugging-after-emission`: "extend `validateSpecAst` in `specs/metrics/spec-grammar-rules.lion.json` to reject `{ "spread": [...] }` object literals (hinting `["object/spread", ["...", expr], ...]`) and bare `["for", "<var>", ...]` range-loop typos (hinting `["for-range", ...]`) with property-test enforcement in `packages/metrics/src/tests/spec-dsl-hints.test.ts`" (`spec-guards-db-first-v2-and-live-agy-swarm.json`)
 
 <a id="moldable-contextual-inspector-views-design"></a>
 

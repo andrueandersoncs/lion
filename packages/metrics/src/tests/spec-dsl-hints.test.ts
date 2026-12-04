@@ -33,6 +33,7 @@ import {
 import { buildSpecTargetManifest } from "../spec-manifest.ts";
 
 const HINT_FORM_RE = /\["([^"]+)"/g;
+const IDENT_RE = /^[a-z]{3,8}$/;
 const CORE_HINT_FORMS = new Set([
   ...STATEMENT_ONLY_FORMS,
   "!=",
@@ -371,6 +372,72 @@ describe("extract --scaffold-kernel and verified Spec DSL hints", () => {
       expect(isSpecExtractTriggerPath(compilerEntry)).toBe(true);
     },
     { arbitrary: { runs: 30 } }
+  );
+
+  it.prop(
+    "validateSpecExpressions rejects object-literal spread keys and bare for-loop variable headers with actionable hints while accepting object/spread, for-range, and C-style for",
+    {
+      fnName: Arbitrary.schema(Schema.String.check(Schema.isPattern(IDENT_RE))),
+      limit: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 20 }))
+      ),
+      varName: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(IDENT_RE))
+      ),
+    },
+    ({ fnName, limit, varName }) => {
+      const fn = `fn_${fnName}`;
+      const v = `v_${varName}`;
+      const makeSpec = (body: unknown): LionModuleSpec => ({
+        description: "spread and for-loop guard test",
+        functions: [
+          {
+            body,
+            export: true,
+            name: "f",
+            params: [[fn, "() => Record<string, unknown>"]],
+            returns: "unknown",
+            runtimeOnly: true,
+          },
+        ],
+        module: "test-spread-for-guards",
+        target: "packages/metrics/src/tmp-spread-for-guards.ts",
+        theorems: [],
+        tier: "compiled-module",
+      });
+
+      const spreadErrs = validateSpecExpressions(
+        makeSpec(["return", { spread: [fn] }])
+      );
+      expect(spreadErrs.some((e) => e.includes("object/spread"))).toBe(true);
+
+      const validSpreadErrs = validateSpecExpressions(
+        makeSpec(["return", ["object/spread", ["...", [fn]]]])
+      );
+      expect(validSpreadErrs).toEqual([]);
+
+      const bareForErrs = validateSpecExpressions(
+        makeSpec(["for", v, 0, limit, ["return", v]])
+      );
+      expect(bareForErrs.some((e) => e.includes("for-range"))).toBe(true);
+
+      const validForRangeErrs = validateSpecExpressions(
+        makeSpec(["for-range", v, 0, limit, ["return", v]])
+      );
+      expect(validForRangeErrs).toEqual([]);
+
+      const validCForErrs = validateSpecExpressions(
+        makeSpec([
+          "for",
+          ["let", v, 0],
+          ["number/lessThan", v, limit],
+          ["assign", v, "+=", 1],
+          ["return", v],
+        ])
+      );
+      expect(validCForErrs).toEqual([]);
+    },
+    { arbitrary: { runs: 50 } }
   );
 
   it.prop(

@@ -495,6 +495,12 @@ const walkEffectGenSelfForm = (expr: readonly unknown[], shadowed: ReadonlySet<s
 };
 
 const walkForForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ctx: WalkContext): void => {
+  if ((expr.length < 5) || ((typeof expr[1]) === "string")) {
+    {
+      ctx.errors.push(`${ctx.where}: bare "for" requires C-style init/cond/step clauses (e.g. ["for", ["let", "i", 0], ...]), not a variable name — use ["for-range", "i", start, end, ...body] for range loops`);
+      return;
+    }
+  }
   walkSpecExpr(expr[1], shadowed, ctx, true);
   const loopShadowed = withBindings(shadowed, bindingsFromDecl(expr[1]));
   walkSpecExpr(expr[2], loopShadowed, ctx, false);
@@ -630,9 +636,14 @@ const walkSpecExpr = (expr: unknown, shadowed: ReadonlySet<string>, ctx: WalkCon
         }
       }
       if ((expr !== null) && ((typeof expr) === "object")) {
-        for (const value of Object.values(expr)) {
-          {
-            walkSpecExpr(value, shadowed, ctx, false);
+        {
+          if (Object.hasOwn(expr, "spread") && Array.isArray(((expr as Record<string, unknown>)).spread)) {
+            ctx.errors.push(`${ctx.where}: object literal key "spread" with an expression array compiles as a literal property { spread: ... }, not object spread — use ["object/spread", ["...", expr], ...]`);
+          }
+          for (const value of Object.values(expr)) {
+            {
+              walkSpecExpr(value, shadowed, ctx, false);
+            }
           }
         }
       }
@@ -890,13 +901,7 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
       return;
     }
   }
-  if ((h === "define") || (h === "let") || (h === "set!")) {
-    {
-      visit(node[2]);
-      return;
-    }
-  }
-  if ((h === "lambda") || (h === "ts/async-lambda") || (h === "ts/fn") || (h === "ts/gen")) {
+  if ((h === "define") || (h === "let") || (h === "set!") || (h === "lambda") || (h === "ts/async-lambda") || (h === "ts/fn") || (h === "ts/gen")) {
     {
       visit(node[2]);
       return;
@@ -914,18 +919,14 @@ export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): re
 export const buildSpecJsonSchema = (): Readonly<Record<string, unknown>> => {
   const defs = {  } as Record<string, unknown>;
   for (const entry of Object.entries(SPEC_SCHEMA_ALLOWED_KEYS)) {
-    {
-      const section = entry[0];
-      const keys = entry[1];
-      const props = {  } as Record<string, unknown>;
-      for (const k of keys) {
-        {
-          const enumVals = SPEC_SCHEMA_ALLOWED_ENUMS[`${section}.${k}`];
-          props[k] = enumVals !== undefined ? { "enum": enumVals, "type": "string" } : {  };
-        }
-      }
-      defs[section] = { "additionalProperties": false, "properties": props, "type": "object" };
+    const section = entry[0];
+    const keys = entry[1];
+    const props = {  } as Record<string, unknown>;
+    for (const k of keys) {
+      const enumVals = SPEC_SCHEMA_ALLOWED_ENUMS[`${section}.${k}`];
+      props[k] = enumVals !== undefined ? { "enum": enumVals, "type": "string" } : {  };
     }
+    defs[section] = { "additionalProperties": false, "properties": props, "type": "object" };
   }
   return { "$defs": defs, "$id": "https://lionlang.dev/schemas/lion-module-spec.schema.json", "$ref": "#/$defs/module", "$schema": "https://json-schema.org/draft/2020-12/schema", "description": "Single-source JSON Schema generated directly from specs/metrics/spec-grammar-rules.lion.json and extract-ts-core.ts.", "required": ["module", "target", "description"], "title": "LionModuleSpec", "x-statement-only-forms": (Array.from(STATEMENT_ONLY_FORMS)).sort(), "x-supported-operators": SUPPORTED_SPEC_OPERATORS };
 };
@@ -941,49 +942,43 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
     }
   }
   for (const fn of spec.functions ?? []) {
-    {
-      const where = `function ${fn.name}`;
-      const paramNames = fn.params.flatMap(extractBoundNames);
-      const ctx = { arities, declaredNames, errors, "inConst": false, "returns": fn.returns, where };
-      for (const p of fn.params) {
-        if (Array.isArray(p) && (p.length >= 3) && (p[1] !== "string")) {
-          checkBareNullishLiteral(p[2], ctx);
-        }
+    const where = `function ${fn.name}`;
+    const paramNames = fn.params.flatMap(extractBoundNames);
+    const ctx = { arities, declaredNames, errors, "inConst": false, "returns": fn.returns, where };
+    for (const p of fn.params) {
+      if (Array.isArray(p) && (p.length >= 3) && (p[1] !== "string")) {
+        checkBareNullishLiteral(p[2], ctx);
       }
-      walkSpecExpr(fn.body, new Set<string>(paramNames), ctx, true);
-      const fnConsts = new Set<string>(immutableModuleConsts);
-      for (const pn of paramNames) {
-        fnConsts.delete(pn);
-      }
-      for (const ce of findConstReassignments(fn.body, where, fnConsts)) {
-        errors.push(ce);
-      }
+    }
+    walkSpecExpr(fn.body, new Set<string>(paramNames), ctx, true);
+    const fnConsts = new Set<string>(immutableModuleConsts);
+    for (const pn of paramNames) {
+      fnConsts.delete(pn);
+    }
+    for (const ce of findConstReassignments(fn.body, where, fnConsts)) {
+      errors.push(ce);
     }
   }
   for (const c of spec.constants ?? []) {
     walkSpecExpr(c.value, new Set<string>(), { arities, declaredNames, errors, "inConst": true, "where": `constant ${c.name}` }, false);
   }
   for (const cls of spec.classes ?? []) {
-    {
-      for (const field of cls.fields ?? []) {
-        if (field.init !== undefined) {
-          walkSpecExpr(field.init, new Set<string>(), { arities, declaredNames, errors, "inConst": false, "where": `field ${cls.name}.${field.name}` }, false);
-        }
+    for (const field of cls.fields ?? []) {
+      if (field.init !== undefined) {
+        walkSpecExpr(field.init, new Set<string>(), { arities, declaredNames, errors, "inConst": false, "where": `field ${cls.name}.${field.name}` }, false);
       }
-      for (const m of cls.methods ?? []) {
-        {
-          const where = `method ${cls.name}.${m.name}`;
-          const paramNames = m.params.flatMap(extractBoundNames);
-          const mCtx = { arities, declaredNames, errors, "inConst": false, "returns": m.returns, where };
-          walkSpecExpr(m.body, new Set<string>(paramNames), mCtx, true);
-          const mConsts = new Set<string>(immutableModuleConsts);
-          for (const pn of paramNames) {
-            mConsts.delete(pn);
-          }
-          for (const ce of findConstReassignments(m.body, where, mConsts)) {
-            errors.push(ce);
-          }
-        }
+    }
+    for (const m of cls.methods ?? []) {
+      const where = `method ${cls.name}.${m.name}`;
+      const paramNames = m.params.flatMap(extractBoundNames);
+      const mCtx = { arities, declaredNames, errors, "inConst": false, "returns": m.returns, where };
+      walkSpecExpr(m.body, new Set<string>(paramNames), mCtx, true);
+      const mConsts = new Set<string>(immutableModuleConsts);
+      for (const pn of paramNames) {
+        mConsts.delete(pn);
+      }
+      for (const ce of findConstReassignments(m.body, where, mConsts)) {
+        errors.push(ce);
       }
     }
   }

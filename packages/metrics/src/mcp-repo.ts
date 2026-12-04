@@ -46,6 +46,7 @@ import {
   loadPolicyProgram,
 } from "./policy.ts";
 import {
+  collectReachedTestsForPaths,
   collectUnifiedCodeAtoms,
   collectUnifiedDocsAtoms,
   collectUnifiedHistoryAtoms,
@@ -53,6 +54,7 @@ import {
   collectUnifiedPolicyAtoms,
   collectUnifiedResearchAtoms,
   computeProjectTreeKey,
+  formatProjectPrimeHuman,
   hashRepoFile,
   PROJECT_DB_SCHEMA_VERSION,
   resolveSharedProjectDbPath,
@@ -553,10 +555,19 @@ export const openRepoBrain = (
 /** Queries `work/preflight` across spec targets, standing rules, friction traps, active locks, and reached tests. */
 export const queryWorkPreflight = (
   session: LionRuntimeSession,
-  paths: readonly string[]
+  paths: readonly string[],
+  repoRoot: string = REPOSITORY
 ): Effect.Effect<readonly PreflightFinding[], unknown> =>
   Effect.gen(function* () {
     const findings: PreflightFinding[] = [];
+    const seen = new Set<string>();
+    const addFinding = (f: PreflightFinding): void => {
+      const key = `${f.path}\u0000${f.kind}\u0000${f.ref}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        findings.push(f);
+      }
+    };
     for (const path of paths) {
       const res = yield* session.evalReadOnly([
         "query",
@@ -564,13 +575,21 @@ export const queryWorkPreflight = (
       ]);
       const rows = (res.value ?? []) as readonly Record<string, unknown>[];
       for (const row of rows) {
-        findings.push({
+        addFinding({
           detail: String(row.detail ?? ""),
           kind: String(row.kind ?? ""),
           path,
           ref: String(row.ref ?? ""),
         });
       }
+    }
+    for (const edge of collectReachedTestsForPaths(repoRoot, paths)) {
+      addFinding({
+        detail: `Run via bunx vitest run ${edge.test}`,
+        kind: "reached_test",
+        path: edge.path,
+        ref: edge.test,
+      });
     }
     return findings.sort(
       (a, b) =>
@@ -712,60 +731,6 @@ const detectDirtyRepoFiles = (repoRoot: string): string[] => {
     .filter((p) => p.length > 0);
 };
 
-const writeProjectPrimeHuman = (summary: {
-  readonly counts: {
-    readonly docGuidelines: number;
-    readonly docPages: number;
-    readonly histDecisions: number;
-    readonly histNotes: number;
-    readonly histRules: number;
-    readonly impNotes: number;
-    readonly polFriction: number;
-    readonly polInvariants: number;
-    readonly resCandidates: number;
-    readonly resSources: number;
-    readonly specTargets: number;
-  };
-  readonly fast: boolean;
-  readonly preflight: readonly PreflightFinding[];
-  readonly revision: number;
-  readonly staleObservations: readonly StaleObservation[];
-  readonly storePath: string;
-  readonly targetFiles: readonly string[];
-}): void => {
-  const c = summary.counts;
-  process.stdout.write(
-    `${[
-      `Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast}, store=${summary.storePath})`,
-      `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`,
-      `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`,
-      `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`,
-      `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`,
-      `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`,
-    ].join("\n")}\n`
-  );
-  if (summary.targetFiles.length > 0) {
-    process.stdout.write(
-      `\nPreflight (${summary.targetFiles.length} path(s), ${summary.preflight.length} finding(s)):\n`
-    );
-    for (const f of summary.preflight.slice(0, 30)) {
-      process.stdout.write(
-        `  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}\n`
-      );
-    }
-  }
-  if (summary.staleObservations.length > 0) {
-    process.stdout.write(
-      `\nStale observations (${summary.staleObservations.length}):\n`
-    );
-    for (const s of summary.staleObservations) {
-      process.stdout.write(
-        `  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})\n`
-      );
-    }
-  }
-};
-
 /** Executes `bun run project:prime` and prints a grounded preflight briefing. */
 export const runProjectPrimeCli = async (
   args: ProjectPrimeCliOptions
@@ -844,7 +809,7 @@ export const runProjectPrimeCli = async (
           process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
           return;
         }
-        writeProjectPrimeHuman(summary);
+        process.stdout.write(formatProjectPrimeHuman(summary));
       } finally {
         sqliteStore?.close();
       }
