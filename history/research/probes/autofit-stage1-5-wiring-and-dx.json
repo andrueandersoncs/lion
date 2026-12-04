@@ -1,0 +1,91 @@
+[
+  {
+    "case": "research-explorer-prose-gate",
+    "area": "skills",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "skills/lion-research/scripts/build-explorer.mjs"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "check-report.mjs"],
+            ["string/includes", "src", "checkExplorerPageProse"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "loop-cli-eval-gates-and-scenario-qa",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "loopCli", ["repo/read", "packages/metrics/loop.ts"]],
+      ["define", "qaFiles", ["repo/files", "qa/agent-hitl.md"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "qaFiles"], 0],
+            ["string/includes", "loopCli", "evalKey"],
+            ["string/includes", "loopCli", "validateScenarioResult"],
+            ["string/includes", "loopCli", "eval-key"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "agent-tui-hitl-and-diagnostics",
+    "area": "packages",
+    "program": [
+      "begin",
+      ["define", "tui", ["repo/read", "packages/agent/src/agent.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "tui", "/pause"],
+            ["string/includes", "tui", "/approve"],
+            ["string/includes", "tui", "/diagnostics"],
+            ["string/includes", "tui", "exportDiagnosticBundle"],
+            ["string/includes", "tui", "pendingApprovals"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "spec-dsl-spread-hint-and-guidelines",
+    "area": "docs",
+    "program": [
+      "begin",
+      ["define", "rules", ["repo/read", "specs/metrics/spec-grammar-rules.lion.json"]],
+      ["define", "guides", ["repo/read", "docs-model/repo/guidelines.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rules", ["quote", "\"...\""]],
+            ["string/includes", "rules", ["quote", "object/spread"]],
+            ["string/includes", "guides", ["quote", "package_pure_ceiling"]],
+            ["string/includes", "guides", ["quote", "numRuns"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

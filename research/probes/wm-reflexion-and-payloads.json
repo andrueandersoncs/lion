@@ -1,0 +1,85 @@
+[
+  "begin",
+  ["define", "anchor_blind_spot",
+    ["proof/prove",
+      ["not", ["exists", [["?U", "value/integer?"], ["?K", "value/integer?"], ["?detected", "value/integer?"]],
+        ["and",
+          ["number/greaterThanOrEqualTo", "?U", 1],
+          ["=", "?K", 0],
+          ["=", "?detected", "?K"],
+          ["number/greaterThanOrEqualTo", "?detected", 1]
+        ]
+      ]]
+    ]
+  ],
+  ["define", "anchor_blind_spot_valid", ["proof/valid?", "anchor_blind_spot"]],
+
+  ["define", "reflexion_detects_divergences",
+    ["proof/prove",
+      ["not", ["exists", [["?U", "value/integer?"], ["?K", "value/integer?"], ["?detected", "value/integer?"]],
+        ["and",
+          ["number/greaterThanOrEqualTo", "?U", 1],
+          ["number/greaterThanOrEqualTo", "?K", 0],
+          ["=", "?detected", ["number/add", "?K", "?U"]],
+          ["number/lessThan", "?detected", 1]
+        ]
+      ]]
+    ]
+  ],
+  ["define", "reflexion_detects_valid", ["proof/valid?", "reflexion_detects_divergences"]],
+
+  ["define", "artifact_ratio_bounds",
+    ["proof/bounds",
+      ["number/divide", "?lion_bytes", "?wm_bytes"],
+      ["and",
+        ["=", "?lion_bytes", 816320],
+        ["schema/fits?", "?wm_bytes", "value/number?"],
+        ["number/greaterThanOrEqualTo", "?wm_bytes", 166423],
+        ["number/lessThanOrEqualTo", "?wm_bytes", 184560]
+      ]
+    ]
+  ],
+  ["define", "artifact_ratio_valid", ["proof/valid?", "artifact_ratio_bounds", { "atLeast": 4 }]],
+
+  ["define", "elk_ratio_bounds",
+    ["proof/bounds",
+      ["number/divide", "?elk_bytes", "?wm_bytes"],
+      ["and",
+        ["=", "?elk_bytes", 1433538],
+        ["schema/fits?", "?wm_bytes", "value/number?"],
+        ["number/greaterThanOrEqualTo", "?wm_bytes", 166423],
+        ["number/lessThanOrEqualTo", "?wm_bytes", 184560]
+      ]
+    ]
+  ],
+  ["define", "elk_ratio_valid", ["proof/valid?", "elk_ratio_bounds", { "atLeast": 7 }]],
+
+  ["define", "link_ratio_bounds",
+    ["proof/bounds",
+      ["number/divide", "?wm_html_kb", "?wm_link_kb"],
+      ["and",
+        ["=", "?wm_html_kb", 184],
+        ["schema/fits?", "?wm_link_kb", "value/number?"],
+        ["number/greaterThanOrEqualTo", "?wm_link_kb", 6],
+        ["number/lessThanOrEqualTo", "?wm_link_kb", 10]
+      ]
+    ]
+  ],
+  ["define", "link_ratio_valid", ["proof/valid?", "link_ratio_bounds", { "atLeast": 18 }]],
+
+  {
+    "anchor_only_zero_recall_proved": ["object/get", "anchor_blind_spot", "proved"],
+    "anchor_only_proof_valid": "anchor_blind_spot_valid",
+    "reflexion_nonzero_detection_proved": ["object/get", "reflexion_detects_divergences", "proved"],
+    "reflexion_proof_valid": "reflexion_detects_valid",
+    "artifact_vs_wiremap_ratio_min": ["number/round", ["object/get", "artifact_ratio_bounds", "min"], 2],
+    "artifact_vs_wiremap_ratio_max": ["number/round", ["object/get", "artifact_ratio_bounds", "max"], 2],
+    "artifact_ratio_at_least_4x_valid": "artifact_ratio_valid",
+    "elk_vs_wiremap_ratio_min": ["number/round", ["object/get", "elk_ratio_bounds", "min"], 2],
+    "elk_vs_wiremap_ratio_max": ["number/round", ["object/get", "elk_ratio_bounds", "max"], 2],
+    "elk_ratio_at_least_7x_valid": "elk_ratio_valid",
+    "otel_html_vs_link_ratio_min": ["number/round", ["object/get", "link_ratio_bounds", "min"], 2],
+    "otel_html_vs_link_ratio_max": ["number/round", ["object/get", "link_ratio_bounds", "max"], 2],
+    "link_ratio_at_least_18x_valid": "link_ratio_valid"
+  }
+]

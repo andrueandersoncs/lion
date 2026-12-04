@@ -7,8 +7,7 @@
 //
 // Writes research/sources/<source id>.txt.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
 import { Effect } from "effect";
 import { run } from "../../../packages/core/src/evaluation/evaluate.ts";
 import {
@@ -17,6 +16,7 @@ import {
 } from "../../../packages/core/src/logic/journal.ts";
 import { watchQuery } from "../../../packages/core/src/logic/watch.ts";
 import { stdlib } from "../../../packages/core/src/modules/index.ts";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const [id] = process.argv.slice(2);
 if (id === undefined) {
@@ -90,6 +90,5 @@ const lines = [
   `jdb.excise(): excisedCount=${excision.excisedCount}, reason=${JSON.stringify(excision.reason)}, piiStillInWal=${piiStillInWal}, db/excisions count=${excisionsAudit.length}`,
 ];
 
-const outPath = join("research", "sources", `${id}.txt`);
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(lines.join("\n"));
+const outPath = `research/sources/${id}.txt`;
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

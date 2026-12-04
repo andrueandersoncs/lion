@@ -1,0 +1,981 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion"
+   ],
+   [
+    "quote",
+    "Lion executable expressiveness and formal bounds probes for Wiremap (commit dac52884)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261204112500
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion"
+   ],
+   [
+    "quote",
+    "Lion host security, skill installer, CLI diff, and UI graph audit for Wiremap (commit dac52884)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261204112501
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l01"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"shipping_why_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "declarative relational architecture rules with transitive reachability, cycles, dominators, cardinality, counterfactual removals, and kernel-checked why proofs",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l02"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"transitive_why_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative relational architecture rules with transitive reachability, cycles, dominators, cardinality, counterfactual removals, and kernel-checked why proofs",
+     "by": "declarative Datalog architecture rules with graph/cycles, graph/dominators, aggregates, assuming counterfactuals, why proofs, and proof/sensitivity",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l03"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"shipping_sensitivity_min_cut\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion shipping violation sensitivity min cut",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l04"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"hops\": 5,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion transitive path hops user to carrier",
+     "n": 5
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l05"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"n\": 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion orders-db multi-writer count",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l06"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"wiremap_parity_violation_count\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion parity rule violations caught",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l07"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"anchor_only_zero_recall_proved\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven zero divergence recall on unmodeled edges for anchor-only check",
+     "by": "1-sided byte-substring anchor existence checking with unchecked known escape hatch",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l08"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"anchor_only_proof_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "two-sided reflexion checking pairing code-snippet anchors with static import/spec divergence detection",
+     "by": "1-sided byte-substring anchor existence checking with unchecked known escape hatch",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l09"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"reflexion_nonzero_detection_proved\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven nonzero divergence detection for two-sided reflexion check",
+     "by": "symlink-safe case-sensitive verbatim code-snippet anchor verification paired with static import/spec Reflexion divergence checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l10"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"artifact_vs_wiremap_ratio_min\": 4.42,"
+   ],
+   [
+    "quote",
+    {
+     "result": "Wiremap standalone viewer vs Lion artifact",
+     "measure": "Lion standalone artifact to Wiremap HTML byte ratio min",
+     "bound": "at least",
+     "times": 4.42
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l11"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"artifact_vs_wiremap_ratio_max\": 4.91,"
+   ],
+   [
+    "quote",
+    {
+     "result": "Wiremap standalone viewer vs Lion artifact",
+     "measure": "Lion standalone artifact to Wiremap HTML byte ratio max",
+     "bound": "up to",
+     "times": 4.91
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l12"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"elk_vs_wiremap_ratio_min\": 7.77,"
+   ],
+   [
+    "quote",
+    {
+     "result": "Wiremap standalone viewer vs Lion REPL ELK worker",
+     "measure": "Lion REPL elk-worker to Wiremap HTML byte ratio min",
+     "bound": "at least",
+     "times": 7.77
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l13"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"elk_vs_wiremap_ratio_max\": 8.61,"
+   ],
+   [
+    "quote",
+    {
+     "result": "Wiremap standalone viewer vs Lion REPL ELK worker",
+     "measure": "Lion REPL elk-worker to Wiremap HTML byte ratio max",
+     "bound": "up to",
+     "times": 8.61
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l14"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"otel_html_vs_link_ratio_min\": 18.4,"
+   ],
+   [
+    "quote",
+    {
+     "result": "Wiremap deflate-raw fragment share link",
+     "measure": "otel-demo HTML to fragment link compression ratio min",
+     "bound": "at least",
+     "times": 18.4
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l15"
+   ],
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"otel_html_vs_link_ratio_max\": 30.67,"
+   ],
+   [
+    "quote",
+    {
+     "result": "Wiremap deflate-raw fragment share link",
+     "measure": "otel-demo HTML to fragment link compression ratio max",
+     "bound": "up to",
+     "times": 30.67
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l16"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"symlink_escape_succeeded\": true,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "symlink-safe case-sensitive repo/read with anti-self-reference boundary in packages/history",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l17"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_exposes_repo_ops\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "opt-in CLI verbatim code-snippet anchor verification with git-root monorepo paths",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l18"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_exposes_repo_ops\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "two-sided reflexion checking pairing code-snippet anchors with static import/spec divergence detection",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l19"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_diff_has_markdown_format\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "deterministic Markdown PR change report mode on lion diff separating semantic changes from anchor-only churn",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l20"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_diff_has_markdown_format\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "git-ref base comparison on lion diff treating an unmodeled base as empty for adoption PRs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l21"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_diff_has_markdown_format\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "derived-rule and invariant violation impact summary embedded in PR diff reports",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l22"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"skill_runtime_files_total\": 27,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion skill runtime files total",
+     "n": 27
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l23"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"skill_installed_files_total\": 2,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion skill installed files total",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l24"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"skill_missing_runtime_files_count\": 25,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion skill install missing runtime files",
+     "n": 25
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l25"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"skill_missing_runtime_files_count\": 25,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "recursive complete runtime skill installation in lion skill install copying scripts, assets, and references",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l26"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"has_claude_plugin_manifest\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "native Claude Code and Codex plugin marketplace packaging with version-pinned CLI resolution",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l27"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"has_claude_marketplace_manifest\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "lion-arch agent skill with repo-owned conventions.md, team-owned invariant immutability, surgical git-diff updates, and zero-footprint PR review mode",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l28"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"artifact_supports_fragment_share\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "zero-server deflate-raw URL-fragment sharing (--link) with format versioning and strict allowlist schema decoding",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l29"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"artifact_uses_external_google_fonts\": true,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "100% offline standalone HTML viewer mode in @lionlang/ui removing external Google Fonts and avoiding full runtime bundling for static graph diffs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l30"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"ui_graph_has_diff_scrubber\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "zero-movement union(base, head) graph diff layout with Before/After scrubber and rule-violation edge markers in @lionlang/ui",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l31"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"ui_graph_has_group_regions\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "nested group regions, external-node bundling, minimal dotted-suffix labels, and crossing minimization in @lionlang/ui ui/graph",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l32"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_has_fmt_command\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "canonical diff-friendly JSON formatter (lion fmt) with deterministic sorting and one-fact-per-line layout",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l33"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_has_fmt_command\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "separated model.json and evidence.json convention for clean PR diffs separating architecture from anchor churn",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l34"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"modular_policy_invariants_count\": 26,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion modular policy invariants",
+     "n": 26
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l35"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"sample_standalone_artifact_bytes\": 816320,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion sample standalone artifact bytes",
+     "n": 816320
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l36"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"repl_elk_worker_bytes\": 1433538,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "wm lion repl elk worker bytes",
+     "n": 1433538
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l37"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_exposes_repo_ops\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "standalone fixed-grammar 1-hop architecture exclusion rule checker without general Datalog",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l38"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_exposes_repo_ops\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "standalone 1-sided anchor deletion checking without static import/spec divergence checking",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l39"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_exposes_repo_ops\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "human-compact plaintext architecture model syntax",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "wm-l40"
+   ],
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "\"cli_exposes_repo_ops\": false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-core repository file reading for architecture anchors",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-probes-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "wm-lead-lion-audit"
+   ],
+   49
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-host-wm-2026-12-04"
+   ],
+   [
+    "quote",
+    "wm-lead-lion-audit"
+   ],
+   50
+  ]
+ ],
+ "recorded"
+]

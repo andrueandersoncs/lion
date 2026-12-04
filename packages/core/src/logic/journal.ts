@@ -6,16 +6,17 @@
  * - [prove] hasRevisionConflict detects revision mismatch iff expected differs from current (proved: true, proof/valid?: true)
  */
 
-import { Effect, Exit } from "effect";
+import { Effect, Exit, Semaphore } from "effect";
 import { ConflictError, LogicError } from "@/errors/evaluation";
 import { run, type RunOptions, runWithMetrics } from "@/evaluation/evaluate";
 import { countBaseFacts, type DatabasePermissions, type ExecutionLimits, type ExecutionMetrics } from "@/evaluation/sandbox";
 import { decodeWire, encodeWire, stringifyWire } from "@/evaluation/wire";
-import { copyOf, exciseDatabase, type ExcisionRecord, listenDatabase, LogicDatabase, type TxDatom, type TxRecord, type TxReport } from "@/logic/database";
+import { copyOf, ensureSpinesHydrated, exciseDatabase, type ExcisionRecord, listenDatabase, LogicDatabase, type TxDatom, type TxRecord, type TxReport } from "@/logic/database";
 import { entryInRange, forkedCheckpointCap, forkedOverlayAfter, forkedParentReadCap, hasRevisionConflict, shouldReadOverlay } from "@/logic/journal-kernel";
 import type { Tuple } from "@/logic/model";
 import { type BlockStore, loadDatabaseFromProlly, MemoryBlockStore, type ProllyNode, type ProllyRoot, snapshotDatabaseToProlly } from "@/logic/prolly";
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
+import { beginDeferredWatch, type DeferredWatch, flushDeferredWatch, takeDeferredWatch, transferWatchers } from "@/logic/watch";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface IdempotencyRecord {
@@ -425,23 +426,53 @@ class JournalView {
 
 /** A `LogicDatabase` backed by an append-only `JournalStore` with: - whole-transaction atomicity (multi-form `begin` rolls back on failure), - optimistic concurrency (`expectedRevision`), - checkpoint compaction (`compact()`), - time-travel reads (`checkout(revision)`), - persistent copy-on-write branching (`fork()`) and merging (`merge()`). */
 export class JournaledDatabase extends JournalView {
+  private readonly commitMutex = Semaphore.makeUnsafe(1);
+
+  private readonly _listeners = new Set<(report: TxReport) => void>();
+
   private _dirty = false;
+
+  private runSerializedTx(runBody: (reports: TxReport[]) => Effect.Effect<{ readonly committed: boolean; readonly value: unknown }, EvaluationError>): Effect.Effect<unknown, EvaluationError> {
+    return Effect.gen({ self: this }, function* () {
+  const reports: TxReport[] = [];
+  let deferred: DeferredWatch | undefined;
+  let dbForNotify = this._database;
+  const outcome = yield* this.commitMutex.withPermit(Effect.gen({ self: this }, function* () {
+  beginDeferredWatch(this._database);
+  return yield* (runBody(reports)).pipe(Effect.ensuring(Effect.sync((() => {
+  dbForNotify = this._database;
+  deferred = takeDeferredWatch(dbForNotify);
+}))));
+}));
+  if (outcome.committed) {
+    yield* flushDeferredWatch(dbForNotify, deferred);
+    for (const report of reports) {
+      for (const listener of this._listeners) {
+        listener(report);
+      }
+    }
+  }
+  return outcome.value;
+});
+  }
 
   /** Replaces the live database state from a verified Prolly Merkle snapshot (used by Raft `InstallSnapshot` catch-up and crash recovery), persisting a compacted checkpoint into `this.store` so subsequent reopens start from the installed snapshot. */
   installProllySnapshot(root: ProllyRoot, blocks: Readonly<Record<string, ProllyNode>>, revision: number): Effect.Effect<void, EvaluationError> {
-    return Effect.gen({ self: this }, function* () {
+    return this.commitMutex.withPermit(Effect.gen({ self: this }, function* () {
   for (const [hash, node] of Object.entries(blocks)) {
     yield* this._merkle.blockStore.put(hash, node);
     if (this.store.blockStore !== undefined) {
       yield* this.store.blockStore.put(hash, node);
     }
   }
+  const prevDb = this._database;
   const restored = yield* loadDatabaseFromProlly(root, this._merkle.blockStore, this.environment);
   this._database = restored;
+  transferWatchers(prevDb, restored);
   this._revision = Math.max(this._revision, revision);
   this._merkle.invalidate();
-  return yield* this.compact();
-});
+  return yield* this.writeCheckpoint({  });
+}));
   }
 
   private ensureClean(): Effect.Effect<void, EvaluationError> {
@@ -454,9 +485,9 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
-  private persistEntries(entries: readonly JournalEntry[], nextRev: number): Effect.Effect<void, EvaluationError> {
+  private persistEntries(entries: readonly JournalEntry[], nextRev: number, useBatch = false): Effect.Effect<void, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
-  const flush = entries.length === 1 ? this.store.append((entries[0] as JournalEntry)) : (this.store.appendBatch !== undefined ? this.store.appendBatch(entries) : Effect.gen({ self: this }, function* () {
+  const flush = useBatch && (this.store.appendBatch !== undefined) ? this.store.appendBatch(entries) : (entries.length === 1 ? this.store.append((entries[0] as JournalEntry)) : Effect.gen({ self: this }, function* () {
   for (const entry of entries) {
     yield* this.store.append(entry);
   }
@@ -474,12 +505,12 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
-  /** Evaluates `program` as an atomic transaction. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` fails mid-way (even in a multi-form `begin`), rolls back to the pre-commit state and appends nothing to the journal. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
+  /** Evaluates `program` as an atomic transaction. - Serializes concurrent commits per journal instance. - Deduplicates retries by `idempotencyKey`. - Checks `expectedRevision` before mutating. - If `program` or `store.append` fails, rolls back to the pre-commit state and suppresses uncommitted watcher notifications. - If the database changed, appends one wire-encoded `JournalEntry` and advances `revision`. */
   commit(program: unknown, options: CommitOptions = {  }): Effect.Effect<CommitResult, EvaluationError> {
-    return Effect.gen({ self: this }, function* () {
+    return Effect.map(this.runSerializedTx(((reports) => Effect.gen({ self: this }, function* () {
   yield* this.ensureClean();
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
-  const { entry, exit } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency);
+  const { entry, exit, txReports } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency);
   if (Exit.isFailure(exit)) {
     return yield* Effect.failCause(exit.cause);
   }
@@ -489,8 +520,11 @@ export class JournaledDatabase extends JournalView {
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);
   }
-  return exit.value;
-});
+  for (const report of txReports) {
+    reports.push(report);
+  }
+  return { "committed": (entry !== undefined), "value": exit.value };
+}))), ((value) => value as CommitResult));
   }
 
   private lookupIdempotent(idempotencyKey: string, programWire: string, extra?: ReadonlyMap<string, IdempotencyRecord>): Effect.Effect<CommitResult | undefined, EvaluationError> {
@@ -507,8 +541,11 @@ export class JournaledDatabase extends JournalView {
 
   private replayWithPending(pendingEntries: readonly JournalEntry[]): Effect.Effect<void, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
+  const prevDb = this._database;
   const restored = yield* replayIntoDatabase(this.store, this.environment, this._revision);
   this._database = restored.database;
+  transferWatchers(prevDb, restored.database);
+  this._merkle.invalidate();
   return yield* applyJournalEntries(pendingEntries, this.environment, this._database);
 });
   }
@@ -535,6 +572,7 @@ export class JournaledDatabase extends JournalView {
     {
       readonly entry?: JournalEntry;
       readonly exit: Exit.Exit<CommitResult, EvaluationError>;
+      readonly txReports: readonly TxReport[];
     },
     EvaluationError
   > {
@@ -542,12 +580,14 @@ export class JournaledDatabase extends JournalView {
   const programWire = opts.idempotencyKey === undefined ? undefined : stringifyWire(program);
   const pre = yield* this.checkTxPreconditions(opts, programWire, baseRev, pendingIdempotency);
   if (pre !== undefined) {
-    return { "exit": pre };
+    return { "exit": pre, "txReports": [] };
   }
   const dbRevBefore = this._database.revision;
   const collectedTxData: TxDatom[] = [];
+  const collectedReports: TxReport[] = [];
   const collectedTouched = new Set<string>();
   const stopListen = listenDatabase(this._database, ((report) => {
+  collectedReports.push(report);
   for (const datom of report.txData) {
     collectedTxData.push(datom);
   }
@@ -564,20 +604,20 @@ export class JournaledDatabase extends JournalView {
     if (this._database.revision !== dbRevBefore) {
       yield* this.replayWithPending(pendingEntries);
     }
-    return { "exit": Exit.failCause(outcome.cause) };
+    return { "exit": Exit.failCause(outcome.cause), "txReports": [] };
   }
   const { metrics, value } = outcome.value;
   if (this._database.revision === dbRevBefore) {
     recordIdempotent(pendingIdempotency, opts.idempotencyKey, programWire, encodeWire(value), baseRev);
-    return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, "touchedRelations": [], "txData": [], value }) };
+    return { "exit": Exit.succeed({ "changed": false, "entry": undefined, metrics, "revision": baseRev, "touchedRelations": [], "txData": [], value }), "txReports": [] };
   }
   const { encodedResult, entry } = buildJournalEntry(baseRev, program, value, opts);
   recordIdempotent(pendingIdempotency, opts.idempotencyKey, programWire, encodedResult, entry.revision);
-  return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, "touchedRelations": ([...(collectedTouched)]).sort(), "txData": collectedTxData, value }) };
+  return { entry, "exit": Exit.succeed({ "changed": true, entry, metrics, "revision": entry.revision, "touchedRelations": ([...(collectedTouched)]).sort(), "txData": collectedTxData, value }), "txReports": collectedReports };
 });
   }
 
-  /** Executes a group of transactions sequentially in memory (preserving per-item `expectedRevision` OCC and atomic rollback on individual failure) and flushes all committed entries in one batched WAL write (`appendBatch`). */
+  /** Executes a group of transactions sequentially in memory (preserving per-item `expectedRevision` OCC and atomic rollback on individual failure) and flushes all committed entries in one batched WAL write (`appendBatch`), rolling back memory if durable persistence fails. */
   commitBatch(items: readonly {
       readonly options?: CommitOptions;
       readonly program: unknown;
@@ -585,7 +625,7 @@ export class JournaledDatabase extends JournalView {
     readonly Exit.Exit<CommitResult, EvaluationError>[],
     EvaluationError
   > {
-    return Effect.gen({ self: this }, function* () {
+    return Effect.map(this.runSerializedTx(((reports) => Effect.gen({ self: this }, function* () {
   yield* this.ensureClean();
   const outcomes: Exit.Exit<CommitResult, EvaluationError>[] = [];
   const pendingEntries: JournalEntry[] = [];
@@ -596,21 +636,28 @@ export class JournaledDatabase extends JournalView {
     outcomes.push(res.exit);
     if (res.entry !== undefined) {
       pendingEntries.push(res.entry);
+      for (const report of res.txReports) {
+        reports.push(report);
+      }
       nextRev = res.entry.revision;
     }
   }
   if (pendingEntries.length > 0) {
-    yield* this.persistEntries(pendingEntries, nextRev);
+    yield* this.persistEntries(pendingEntries, nextRev, true);
   }
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);
   }
-  return outcomes;
-});
+  return { "committed": (pendingEntries.length > 0), "value": outcomes };
+}))), ((value) => value as readonly Exit.Exit<CommitResult, EvaluationError>[]));
   }
 
   /** Saves a compacted checkpoint at the current revision. When `store` exposes a content-addressed `blockStore`, writes an incremental structurally shared Prolly checkpoint instead of a monolithic JSON blob. Pass `{ retainHistory: true }` to persist `db/tx-log` metadata and historical retractions across reopen. */
   compact(options: CompactOptions = {  }): Effect.Effect<JournalCheckpoint, LogicError> {
+    return this.commitMutex.withPermit(this.writeCheckpoint(options));
+  }
+
+  private writeCheckpoint(options: CompactOptions = {  }): Effect.Effect<JournalCheckpoint, LogicError> {
     return Effect.gen({ self: this }, function* () {
   const isBound = (name: string) => Object.hasOwn(this.environment, name);
   const idempotency = (this._idempotency).size === 0 ? undefined : Object.fromEntries(this._idempotency);
@@ -641,7 +688,8 @@ export class JournaledDatabase extends JournalView {
 
   /** Creates an independent copy-on-write branch rooted at the current revision. Shares parent journal history up to `baseRevision` without serializing or reloading a snapshot, and writes new branch commits into `branchStore`. */
   fork(name = "branch", branchStore: JournalStore = new MemoryJournalStore()): Effect.Effect<Branch, EvaluationError> {
-    return Effect.sync((() => {
+    return this.commitMutex.withPermit(Effect.gen({ self: this }, function* () {
+  yield* ensureSpinesHydrated(this._database);
   const baseRevision = this._revision;
   const forkedDb = cloneDatabase(this._database);
   const cowStore = new ForkedJournalStore(this.store, baseRevision, branchStore);
@@ -649,8 +697,8 @@ export class JournaledDatabase extends JournalView {
 }));
   }
 
-  /** Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `allowFastForwardOnly` is false. */
-  merge(branch: Branch, options: Pick<CommitOptions, "limits" | "meta" | "permissions"> & {
+  /** Merges all commits made on `branch` since its `baseRevision` into this database as a single atomic transaction, checking optimistic concurrency unless `requireBaseRevision` is false. */
+  merge(branch: Branch, options: Pick<CommitOptions, "idempotencyKey" | "limits" | "meta" | "permissions"> & {
       readonly requireBaseRevision?: boolean;
     } = {  }): Effect.Effect<CommitResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
@@ -663,18 +711,21 @@ export class JournaledDatabase extends JournalView {
     combined = ["begin", ...(programs)];
   }
   const expectedRevision = options.requireBaseRevision === false ? undefined : branch.baseRevision;
-  return yield* this.commit(combined, { ...((expectedRevision === undefined ? {  } : { expectedRevision })), ...((options.limits === undefined ? {  } : { "limits": options.limits })), ...((options.meta === undefined ? {  } : { "meta": options.meta })), ...((options.permissions === undefined ? {  } : { "permissions": options.permissions })) });
+  return yield* this.commit(combined, { ...((expectedRevision === undefined ? {  } : { expectedRevision })), ...((options.idempotencyKey === undefined ? {  } : { "idempotencyKey": options.idempotencyKey })), ...((options.limits === undefined ? {  } : { "limits": options.limits })), ...((options.meta === undefined ? {  } : { "meta": options.meta })), ...((options.permissions === undefined ? {  } : { "permissions": options.permissions })) });
 });
   }
 
-  /** Subscribes a listener to structured `TxReport` deltas emitted after each committed fact change. Returns an unsubscribe callback. */
+  /** Subscribes a listener to structured `TxReport` deltas emitted after each durably committed fact change. Returns an unsubscribe callback. */
   listen(listener: (report: TxReport) => void): () => void {
-    return listenDatabase(this._database, listener);
+    this._listeners.add(listener);
+    return () => {
+  return this._listeners.delete(listener);
+};
   }
 
   /** Performs audit-preserving physical excision: permanently scrubs matching facts from the live database, `txLog`, WAL entries, and checkpoints while recording an un-excisable `ExcisionRecord`. */
   excise(predicate: (datom: { readonly relation: string; readonly tuple: Tuple; readonly tx?: number }) => boolean, reason?: string): Effect.Effect<ExcisionRecord, LogicError> {
-    return Effect.gen({ self: this }, function* () {
+    return this.commitMutex.withPermit(Effect.gen({ self: this }, function* () {
   const record = yield* exciseDatabase(this._database, predicate, reason);
   this._revision += 1;
   this._merkle.invalidate();
@@ -703,7 +754,7 @@ export class JournaledDatabase extends JournalView {
     }
   }
   return record;
-});
+}));
   }
 }
 

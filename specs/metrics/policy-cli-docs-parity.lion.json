@@ -1,0 +1,181 @@
+{
+  "module": "metrics-policy-cli-docs-parity",
+  "target": "packages/metrics/src/policy/cli-docs-parity.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension verifying that every CLI subcommand registered in packages/cli/src/index.ts CLI_SUBCOMMAND_REGISTRY is documented in docs-model/pages/reference/cli.json.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "createSourceFile",
+        "forEachChild",
+        "isArrayLiteralExpression",
+        "isAsExpression",
+        "isIdentifier",
+        "isObjectLiteralExpression",
+        "isPropertyAssignment",
+        "isStringLiteral",
+        "isVariableDeclaration",
+        "ScriptKind",
+        "ScriptTarget"
+      ],
+      "typeNames": ["Expression", "Node"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "CliSubcommandParity": "{\n  readonly documented: boolean;\n  readonly name: string;\n}"
+  },
+  "functions": [
+    {
+      "name": "extractRegisteredCliSubcommands",
+      "export": true,
+      "doc": "Extracts sorted subcommand names declared in CLI_SUBCOMMAND_REGISTRY from packages/cli/src/index.ts using the TypeScript compiler AST.",
+      "params": [["sourceText", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sf", ["createSourceFile", ["quote", "packages/cli/src/index.ts"], "sourceText", [".", "ScriptTarget", "Latest"], true, [".", "ScriptKind", "TS"]]],
+        ["define", "names", ["new", "Set<string>"]],
+        ["define", "stack", ["as", ["array/make", "sf"], "Node[]"]],
+        [
+          "while",
+          ["number/greaterThan", ["array/length", "stack"], 0],
+          [
+            "block",
+            ["define", "node", ["array/pop!", "stack"]],
+            ["if", ["value/undefined?", "node"], ["continue"]],
+            [
+              "if",
+              ["and", ["isVariableDeclaration", "node"], ["isIdentifier", [".", "node", "name"]], ["=", [".", [".", "node", "name"], "text"], ["quote", "CLI_SUBCOMMAND_REGISTRY"]], ["not", ["value/undefined?", [".", "node", "initializer"]]]],
+              [
+                "block",
+                ["let", "init", ["as", [".", "node", "initializer"], "Expression"]],
+                ["while", ["isAsExpression", "init"], ["set!", "init", [".", "init", "expression"]]],
+                [
+                  "if",
+                  ["isArrayLiteralExpression", "init"],
+                  [
+                    "for-of",
+                    "el",
+                    [".", "init", "elements"],
+                    [
+                      "if",
+                      ["isObjectLiteralExpression", "el"],
+                      [
+                        "for-of",
+                        "prop",
+                        [".", "el", "properties"],
+                        [
+                          "if",
+                          ["and", ["isPropertyAssignment", "prop"], ["isIdentifier", [".", "prop", "name"]], ["=", [".", [".", "prop", "name"], "text"], ["quote", "name"]], ["isStringLiteral", [".", "prop", "initializer"]]],
+                          ["set/add!", "names", [".", [".", "prop", "initializer"], "text"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["forEachChild", "node", ["lambda", [["child", "Node"]], ["begin", ["array/push!", "stack", "child"], ["return"]]]]
+          ]
+        ],
+        ["return", [".call", ["ts/call", ["global", "Array.from"], "names"], "sort"]]
+      ]
+    },
+    {
+      "name": "auditCliDocsParity",
+      "export": true,
+      "doc": "Checks each registered CLI subcommand against docs-model/pages/reference/cli.json for an explicit `lion <subcommand>` entry.",
+      "params": [
+        ["cliIndexSource", "string"],
+        ["cliDocsSource", "string"]
+      ],
+      "returns": "readonly CliSubcommandParity[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "subcommands", ["extractRegisteredCliSubcommands", "cliIndexSource"]],
+        [
+          "return",
+          [
+            ".call",
+            "subcommands",
+            "map",
+            [
+              "lambda",
+              ["name"],
+              {
+                "documented": [".call", "cliDocsSource", "includes", ["template", ["quote", "lion "], "name"]],
+                "name": "name"
+              }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectCliDocsParityAtoms",
+      "export": true,
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cliPath", ["join", "repoRoot", ["quote", "packages/cli/src/index.ts"]]],
+        ["define", "docsPath", ["join", "repoRoot", ["quote", "docs-model/pages/reference/cli.json"]]],
+        ["if", ["or", ["not", ["existsSync", "cliPath"]], ["not", ["existsSync", "docsPath"]]], ["return", ["array/make"]]],
+        ["define", "audits", ["auditCliDocsParity", ["readFileSync", "cliPath", ["quote", "utf8"]], ["readFileSync", "docsPath", ["quote", "utf8"]]]],
+        [
+          "return",
+          [".call", "audits", "map", ["lambda", ["a"], ["array/make", ["quote", "cli_subcommand_doc"], ["array/make", ["quote", "quote"], [".", "a", "name"]], [".", "a", "documented"]]]]
+        ]
+      ]
+    },
+    {
+      "name": "formatCliDocsParityHint",
+      "export": false,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "cond",
+          [
+            ["=", [".", "violation", "kind"], ["quote", "cli-subcommand-undocumented"]],
+            ["template", ["quote", "document `lion "], [".", "violation", "subject"], ["quote", "` in docs-model/pages/reference/cli.json and run `bun run docs` ("], [".", "violation", "detail"], ["quote", ")"]]
+          ],
+          ["else", ["undefined"]]
+        ]
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "cliDocsParityExtension",
+      "export": true,
+      "afterFunctions": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "value": {
+        "collectAtoms": ["lambda", ["repoRoot"], ["collectCliDocsParityAtoms", "repoRoot"]],
+        "formatHint": "formatCliDocsParityHint",
+        "name": ["quote", "cli-docs-parity"]
+      }
+    }
+  ],
+  "theorems": []
+}

@@ -2,70 +2,369 @@
   "module": "agent-runtime-kernel",
   "target": "packages/agent/src/runtime-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified token-budget estimation, tool output middle-truncation bounds, and shell-execution safety guard for @lionlang/agent.",
+  "description": "Verified token-budget estimation, tool output middle-truncation bounds, shell-execution safety, BudgetPool/depth/tool-step limits, context-window warning, and hook precedence guards for @lionlang/agent.",
   "functions": [
     {
       "name": "estimateTokenCountFromLength",
       "doc": "Deterministic conservative token estimator from character length (ceil(len / 4), minimum 1).",
-      "params": [["charLength", "number"]],
+      "params": [
+        [
+          "charLength",
+          "number"
+        ]
+      ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThanOrEqualTo", "charLength", 4], 1],
-        ["else", ["number/floor", ["number/divide", ["number/add", "charLength", 3], 4]]]
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "charLength",
+            4
+          ],
+          1
+        ],
+        [
+          "else",
+          [
+            "number/floor",
+            [
+              "number/divide",
+              [
+                "number/add",
+                "charLength",
+                3
+              ],
+              4
+            ]
+          ]
+        ]
       ]
     },
     {
       "name": "needsMiddleTruncation",
       "doc": "Returns true iff tool output length exceeds maxToolOutputChars for a positive cap.",
       "params": [
-        ["outputLength", "number"],
-        ["maxChars", "number"]
+        [
+          "outputLength",
+          "number"
+        ],
+        [
+          "maxChars",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "maxChars", 0],
-        ["number/greaterThan", "outputLength", "maxChars"]
+        [
+          "number/greaterThan",
+          "maxChars",
+          0
+        ],
+        [
+          "number/greaterThan",
+          "outputLength",
+          "maxChars"
+        ]
       ]
     },
     {
       "name": "canRunShellTool",
       "doc": "Returns true iff shell-exec is permitted: requires explicit enableShell opt-in and non-empty command.",
       "params": [
-        ["enableShell", "boolean"],
-        ["commandLength", "number"]
+        [
+          "enableShell",
+          "boolean"
+        ],
+        [
+          "commandLength",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         "enableShell",
-        ["number/greaterThan", "commandLength", 0]
+        [
+          "number/greaterThan",
+          "commandLength",
+          0
+        ]
       ]
     },
     {
       "name": "shouldTriggerCompaction",
       "doc": "Returns true iff estimated context tokens exceed the compaction threshold.",
       "params": [
-        ["contextTokens", "number"],
-        ["thresholdTokens", "number"]
+        [
+          "contextTokens",
+          "number"
+        ],
+        [
+          "thresholdTokens",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "thresholdTokens", 0],
-        ["number/greaterThanOrEqualTo", "contextTokens", "thresholdTokens"]
+        [
+          "number/greaterThan",
+          "thresholdTokens",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "contextTokens",
+          "thresholdTokens"
+        ]
+      ]
+    },
+    {
+      "name": "isBudgetPoolExceeded",
+      "doc": "Returns true iff either an active cost cap (maxCostMicros >= 0) or active call cap (maxCalls >= 0) has been reached or exceeded. Pass -1 for an uncapped dimension.",
+      "params": [
+        [
+          "usedCostMicros",
+          "number"
+        ],
+        [
+          "maxCostMicros",
+          "number"
+        ],
+        [
+          "usedCalls",
+          "number"
+        ],
+        [
+          "maxCalls",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        [
+          "and",
+          [
+            "number/greaterThanOrEqualTo",
+            "maxCostMicros",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "usedCostMicros",
+            "maxCostMicros"
+          ]
+        ],
+        [
+          "and",
+          [
+            "number/greaterThanOrEqualTo",
+            "maxCalls",
+            0
+          ],
+          [
+            "number/greaterThanOrEqualTo",
+            "usedCalls",
+            "maxCalls"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canSpawnSubagentDepth",
+      "doc": "Fail-closed recursion depth guard: allows spawning a child only when maxDepth > 0 and 0 <= currentDepth < maxDepth.",
+      "params": [
+        [
+          "currentDepth",
+          "number"
+        ],
+        [
+          "maxDepth",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "maxDepth",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "currentDepth",
+          0
+        ],
+        [
+          "number/lessThan",
+          "currentDepth",
+          "maxDepth"
+        ]
+      ]
+    },
+    {
+      "name": "isToolStepLimitExceeded",
+      "doc": "Returns true iff completed tool steps in the current turn reached or exceeded a positive maxToolSteps cap.",
+      "params": [
+        [
+          "completedToolSteps",
+          "number"
+        ],
+        [
+          "maxToolSteps",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "number/greaterThan",
+          "maxToolSteps",
+          0
+        ],
+        [
+          "number/greaterThanOrEqualTo",
+          "completedToolSteps",
+          "maxToolSteps"
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitContextWindowWarning",
+      "doc": "Returns true iff activeTokens reached warnPct percent (1..100) of a positive contextWindow.",
+      "params": [
+        [
+          "activeTokens",
+          "number"
+        ],
+        [
+          "contextWindow",
+          "number"
+        ],
+        [
+          "warnPct",
+          "number"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "contextWindow",
+            0
+          ],
+          false
+        ],
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "activeTokens",
+            0
+          ],
+          false
+        ],
+        [
+          [
+            "number/lessThanOrEqualTo",
+            "warnPct",
+            0
+          ],
+          false
+        ],
+        [
+          [
+            "number/greaterThan",
+            "warnPct",
+            100
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "number/greaterThanOrEqualTo",
+            [
+              "number/multiply",
+              "activeTokens",
+              100
+            ],
+            [
+              "number/multiply",
+              "contextWindow",
+              "warnPct"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hookEffectPrecedenceRank",
+      "doc": "Total precedence order for order-independent HookEffect composition: abort (4) > raise (3) > return (2) > continue (1).",
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            "kind",
+            "abort"
+          ],
+          4
+        ],
+        [
+          [
+            "=",
+            "kind",
+            "raise"
+          ],
+          3
+        ],
+        [
+          [
+            "=",
+            "kind",
+            "return"
+          ],
+          2
+        ],
+        [
+          "else",
+          1
+        ]
       ]
     },
     {
       "name": "groundingMeetsFloor",
       "doc": "Returns true iff a sentence entailment score meets or exceeds minGrounding.",
       "params": [
-        ["score", "number"],
-        ["minGrounding", "number"]
+        [
+          "score",
+          "number"
+        ],
+        [
+          "minGrounding",
+          "number"
+        ]
       ],
       "returns": "boolean",
-      "body": ["number/greaterThanOrEqualTo", "score", "minGrounding"]
+      "body": [
+        "number/greaterThanOrEqualTo",
+        "score",
+        "minGrounding"
+      ]
     }
   ],
   "theorems": [
@@ -75,12 +374,29 @@
         "not",
         [
           "exists",
-          ["?n"],
+          [
+            "?n"
+          ],
           [
             "and",
-            ["schema/fits?", "?n", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?n", 0],
-            ["number/lessThan", ["estimateTokenCountFromLength", "?n"], 1]
+            [
+              "schema/fits?",
+              "?n",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?n",
+              0
+            ],
+            [
+              "number/lessThan",
+              [
+                "estimateTokenCountFromLength",
+                "?n"
+              ],
+              1
+            ]
           ]
         ]
       ]
@@ -89,12 +405,54 @@
       "name": "estimateTokenCountFromLength matches exact ceil(n/4) boundary values",
       "goal": [
         "and",
-        ["=", ["estimateTokenCountFromLength", 0], 1],
-        ["=", ["estimateTokenCountFromLength", 1], 1],
-        ["=", ["estimateTokenCountFromLength", 4], 1],
-        ["=", ["estimateTokenCountFromLength", 5], 2],
-        ["=", ["estimateTokenCountFromLength", 8], 2],
-        ["=", ["estimateTokenCountFromLength", 9], 3]
+        [
+          "=",
+          [
+            "estimateTokenCountFromLength",
+            0
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "estimateTokenCountFromLength",
+            1
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "estimateTokenCountFromLength",
+            4
+          ],
+          1
+        ],
+        [
+          "=",
+          [
+            "estimateTokenCountFromLength",
+            5
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "estimateTokenCountFromLength",
+            8
+          ],
+          2
+        ],
+        [
+          "=",
+          [
+            "estimateTokenCountFromLength",
+            9
+          ],
+          3
+        ]
       ]
     },
     {
@@ -103,11 +461,25 @@
         "not",
         [
           "exists",
-          ["?len"],
+          [
+            "?len"
+          ],
           [
             "and",
-            ["schema/fits?", "?len", "value/integer?"],
-            ["=", ["canRunShellTool", false, "?len"], true]
+            [
+              "schema/fits?",
+              "?len",
+              "value/integer?"
+            ],
+            [
+              "=",
+              [
+                "canRunShellTool",
+                false,
+                "?len"
+              ],
+              true
+            ]
           ]
         ]
       ]
@@ -118,13 +490,336 @@
         "not",
         [
           "exists",
-          ["?out", "?cap"],
+          [
+            "?out",
+            "?cap"
+          ],
           [
             "and",
-            ["schema/fits?", "?out", "value/integer?"],
-            ["schema/fits?", "?cap", "value/integer?"],
-            ["number/lessThanOrEqualTo", "?out", "?cap"],
-            ["=", ["needsMiddleTruncation", "?out", "?cap"], true]
+            [
+              "schema/fits?",
+              "?out",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cap",
+              "value/integer?"
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              "?out",
+              "?cap"
+            ],
+            [
+              "=",
+              [
+                "needsMiddleTruncation",
+                "?out",
+                "?cap"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isBudgetPoolExceeded always triggers when active call cap is reached",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?uc",
+            "?mc",
+            "?calls",
+            "?mcalls"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?uc",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?mc",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?calls",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?mcalls",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?mcalls",
+              0
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?calls",
+              "?mcalls"
+            ],
+            [
+              "=",
+              [
+                "isBudgetPoolExceeded",
+                "?uc",
+                "?mc",
+                "?calls",
+                "?mcalls"
+              ],
+              false
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isBudgetPoolExceeded is always false when both caps are disabled (< 0)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?uc",
+            "?mc",
+            "?calls",
+            "?mcalls"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?uc",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?mc",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?calls",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?mcalls",
+              "value/integer?"
+            ],
+            [
+              "number/lessThan",
+              "?mc",
+              0
+            ],
+            [
+              "number/lessThan",
+              "?mcalls",
+              0
+            ],
+            [
+              "=",
+              [
+                "isBudgetPoolExceeded",
+                "?uc",
+                "?mc",
+                "?calls",
+                "?mcalls"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canSpawnSubagentDepth is fail-closed whenever currentDepth >= maxDepth or maxDepth <= 0",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?d",
+            "?max"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?d",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?max",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "?max",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?d",
+                "?max"
+              ]
+            ],
+            [
+              "=",
+              [
+                "canSpawnSubagentDepth",
+                "?d",
+                "?max"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isToolStepLimitExceeded never triggers when completedToolSteps < maxToolSteps",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?done",
+            "?cap"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?done",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?cap",
+              "value/integer?"
+            ],
+            [
+              "number/lessThan",
+              "?done",
+              "?cap"
+            ],
+            [
+              "=",
+              [
+                "isToolStepLimitExceeded",
+                "?done",
+                "?cap"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldEmitContextWindowWarning never triggers when contextWindow <= 0 or activeTokens <= 0",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?active",
+            "?win",
+            "?pct"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?active",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?win",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?pct",
+              "value/integer?"
+            ],
+            [
+              "or",
+              [
+                "number/lessThanOrEqualTo",
+                "?win",
+                0
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                "?active",
+                0
+              ]
+            ],
+            [
+              "=",
+              [
+                "shouldEmitContextWindowWarning",
+                "?active",
+                "?win",
+                "?pct"
+              ],
+              true
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hookEffectPrecedenceRank strictly orders abort > raise > return > continue",
+      "goal": [
+        "and",
+        [
+          "number/greaterThan",
+          [
+            "hookEffectPrecedenceRank",
+            "abort"
+          ],
+          [
+            "hookEffectPrecedenceRank",
+            "raise"
+          ]
+        ],
+        [
+          "number/greaterThan",
+          [
+            "hookEffectPrecedenceRank",
+            "raise"
+          ],
+          [
+            "hookEffectPrecedenceRank",
+            "return"
+          ]
+        ],
+        [
+          "number/greaterThan",
+          [
+            "hookEffectPrecedenceRank",
+            "return"
+          ],
+          [
+            "hookEffectPrecedenceRank",
+            "continue"
           ]
         ]
       ]
@@ -137,13 +832,36 @@
           "not",
           [
             "exists",
-            ["?s", "?f"],
+            [
+              "?s",
+              "?f"
+            ],
             [
               "and",
-              ["schema/fits?", "?s", "value/integer?"],
-              ["schema/fits?", "?f", "value/integer?"],
-              ["number/lessThan", "?s", "?f"],
-              ["=", ["groundingMeetsFloor", "?s", "?f"], true]
+              [
+                "schema/fits?",
+                "?s",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?f",
+                "value/integer?"
+              ],
+              [
+                "number/lessThan",
+                "?s",
+                "?f"
+              ],
+              [
+                "=",
+                [
+                  "groundingMeetsFloor",
+                  "?s",
+                  "?f"
+                ],
+                true
+              ]
             ]
           ]
         ],
@@ -151,13 +869,36 @@
           "not",
           [
             "exists",
-            ["?s", "?f"],
+            [
+              "?s",
+              "?f"
+            ],
             [
               "and",
-              ["schema/fits?", "?s", "value/integer?"],
-              ["schema/fits?", "?f", "value/integer?"],
-              ["number/greaterThanOrEqualTo", "?s", "?f"],
-              ["=", ["groundingMeetsFloor", "?s", "?f"], false]
+              [
+                "schema/fits?",
+                "?s",
+                "value/integer?"
+              ],
+              [
+                "schema/fits?",
+                "?f",
+                "value/integer?"
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "?s",
+                "?f"
+              ],
+              [
+                "=",
+                [
+                  "groundingMeetsFloor",
+                  "?s",
+                  "?f"
+                ],
+                false
+              ]
             ]
           ]
         ]

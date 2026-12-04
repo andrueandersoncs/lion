@@ -67,13 +67,52 @@
   ],
   [
     "define",
+    "core-spec-stat",
+    ["find", "?v", ["repo_stat", "core_spec_summary", "?v"]]
+  ],
+  [
+    "define",
+    "core-spec-summary",
+    [
+      "cond",
+      [
+        ["number/greaterThan", ["array/length", "core-spec-stat"], 0],
+        ["array/at", "core-spec-stat", 0]
+      ],
+      [
+        "else",
+        "its core modules are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a thin TypeScript host boundary"
+      ]
+    ]
+  ],
+  [
+    "define",
+    "legacy-before",
+    ["find", "?v", ["agents_config", "agents_before_guidelines", "?v"]]
+  ],
+  [
+    "define",
+    "overview-tail",
+    ["find", "?v", ["agents_config", "agents_overview_tail", "?v"]]
+  ],
+  [
+    "define",
     "agents-before",
     [
-      "prose-text",
+      "cond",
       [
-        "array/at",
-        ["find", "?v", ["agents_config", "agents_before_guidelines", "?v"]],
-        0
+        ["number/greaterThan", ["array/length", "legacy-before"], 0],
+        ["prose-text", ["array/at", "legacy-before", 0]]
+      ],
+      [
+        "else",
+        [
+          "string/concat",
+          "# AGENTS.md - Developer Guidelines for Lion Project\n\nThis document gives the essential rules, Unified Project Database procedure, commands, and guideline index for AI coding agents working on Lion.\n\n## Project Overview\n\nLion is a TypeScript monorepo. Its two main packages are:\n- **@lionlang/core**: Core library built with Effect v4 for functional programming; ",
+          "core-spec-summary",
+          " (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))\n",
+          ["prose-text", ["array/at", "overview-tail", 0]]
+        ]
       ]
     ]
   ],
@@ -91,31 +130,51 @@
   ],
   [
     "define",
-    "claude-body",
-    [
-      "prose-text",
-      ["array/at", ["find", "?v", ["agents_config", "claude_body", "?v"]], 0]
-    ]
-  ],
-  [
-    "define",
-    "agents-md",
+    "agents-shared-body",
     [
       "string/concat",
-      "GENERATED_BANNER",
-      "\n\n",
       "agents-before",
-      "\n\n## Guidelines\n\n> **IMPORTANT**: The guidelines in [`guidelines/`](guidelines/) are part of these instructions, generated from Lion's documentation model in `docs-model/repo/guidelines.json`. Before the work a guideline covers, read it in full: the lines here give each one's main rule and when to read it, not all it says.\n\n",
+      "\n\n## Guidelines\n\n> **IMPORTANT**: Read the matching guideline in [`guidelines/`](guidelines/) in full before starting that kind of work (generated from `docs-model/repo/guidelines.json`).\n\n",
       "guidelines-list",
-      "\n\nKeep this file and `CLAUDE.md` under 200 lines each. What a practice needs beyond its main rule goes in `docs-model/repo/guidelines.json`, and a new practice gets a guideline fact there (which automatically updates this index on `bun run docs`).\n\n",
+      "\n\nKeep `AGENTS.md` and `CLAUDE.md` under 200 lines each; `CLAUDE.md` auto-replicates from this ontology on `bun run docs`.\n\n",
       "agents-after",
       "\n"
     ]
   ],
   [
     "define",
+    "agents-md",
+    ["string/concat", "GENERATED_BANNER", "\n\n", "agents-shared-body"]
+  ],
+  [
+    "define",
+    "claude-override",
+    ["find", "?v", ["agents_config", "claude_body", "?v"]]
+  ],
+  [
+    "define",
     "claude-md",
-    ["string/concat", "GENERATED_BANNER", "\n\n", "claude-body"]
+    [
+      "cond",
+      [
+        ["number/greaterThan", ["array/length", "claude-override"], 0],
+        [
+          "string/concat",
+          "GENERATED_BANNER",
+          "\n\n",
+          ["prose-text", ["array/at", "claude-override", 0]]
+        ]
+      ],
+      [
+        "else",
+        [
+          "string/concat",
+          "GENERATED_BANNER",
+          "\n\n# CLAUDE.md\n\n@AGENTS.md\n\n",
+          "agents-shared-body"
+        ]
+      ]
+    ]
   ],
   [
     "define",

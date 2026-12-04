@@ -44,6 +44,11 @@
         ]
       ],
       [
+        "define",
+        "refinement",
+        ["repo/read", "packages/agent/src/contract-refinement.json"]
+      ],
+      [
         "cond",
         [
           [
@@ -55,7 +60,11 @@
             ["string/includes", "harness", "usage_log"],
             ["string/includes", "runtime", "encryptedReasoning"],
             ["string/includes", "runtime", "getUsageSummary"],
-            ["string/includes", "runtime", "transient_retry"]
+            [
+              "or",
+              ["string/includes", "runtime", "transient_retry"],
+              ["string/includes", "refinement", "transient_retry"]
+            ]
           ],
           ["quote", "supported"]
         ],

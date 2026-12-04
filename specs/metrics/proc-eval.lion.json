@@ -1,0 +1,578 @@
+{
+  "module": "metrics-proc-eval-cli",
+  "target": "packages/metrics/proc-eval.ts",
+  "tier": "compiled-module",
+  "description": "CLI entrypoint for magnitude-stratified agent procedure evaluation and GEPA hill-climbing (bun run proc-eval).",
+  "imports": [
+    {
+      "from": "./src/agent-runner.ts",
+      "names": [
+        "DEFAULT_AGENT_MODEL",
+        "DEFAULT_PRINT_TIMEOUT",
+        "resolveRunnerKind"
+      ]
+    },
+    {
+      "from": "./src/gepa-procedure.ts",
+      "names": [
+        "runGepaProcedureStep"
+      ]
+    },
+    {
+      "from": "./src/proc-eval.ts",
+      "names": [
+        "runProcedureEvalCli"
+      ],
+      "typeNames": [
+        "ProcEvalCliOptions"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "readArguments"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_PROC_EVAL_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "agents"
+        ],
+        [
+          "quote",
+          "compare-baseline"
+        ],
+        [
+          "quote",
+          "gepa-step"
+        ],
+        [
+          "quote",
+          "help"
+        ],
+        [
+          "quote",
+          "json"
+        ],
+        [
+          "quote",
+          "shared"
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseOptNum",
+      "export": false,
+      "params": [
+        [
+          "raw",
+          "string | undefined"
+        ]
+      ],
+      "returns": "number | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            "raw",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "n",
+          [
+            "ts/call",
+            [
+              "global",
+              "Number"
+            ],
+            "raw"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Number"
+                ],
+                "isFinite",
+                "n"
+              ],
+              "n"
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseProcEvalArgs",
+      "doc": "Parses CLI flags and options for bun run proc-eval with strict unknown-flag detection.",
+      "export": true,
+      "params": [
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "ProcEvalCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              [
+                "quote",
+                "baseline"
+              ],
+              [
+                "quote",
+                "budget"
+              ],
+              [
+                "quote",
+                "cmd"
+              ],
+              [
+                "quote",
+                "max-turns"
+              ],
+              [
+                "quote",
+                "model"
+              ],
+              [
+                "quote",
+                "out"
+              ],
+              [
+                "quote",
+                "print-timeout"
+              ],
+              [
+                "quote",
+                "record-db"
+              ],
+              [
+                "quote",
+                "runner"
+              ],
+              [
+                "quote",
+                "runner-bin"
+              ],
+              [
+                "quote",
+                "suite"
+              ],
+              [
+                "quote",
+                "task-budget"
+              ],
+              [
+                "quote",
+                "tasks"
+              ],
+              [
+                "quote",
+                "traces"
+              ],
+              [
+                "quote",
+                "version"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "agents": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "agents"
+              ]
+            ],
+            "baselinePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "baseline"
+              ]
+            ],
+            "budgetUsd": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "budget"
+                ]
+              ]
+            ],
+            "compareBaseline": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "compare-baseline"
+              ]
+            ],
+            "customCmd": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "cmd"
+              ]
+            ],
+            "gepaStep": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "gepa-step"
+              ]
+            ],
+            "help": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "help"
+              ]
+            ],
+            "json": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "json"
+              ]
+            ],
+            "maxTurns": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-turns"
+                ]
+              ]
+            ],
+            "model": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "model"
+                ]
+              ],
+              "DEFAULT_AGENT_MODEL"
+            ],
+            "outDir": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "out"
+              ]
+            ],
+            "printTimeout": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "print-timeout"
+                ]
+              ],
+              "DEFAULT_PRINT_TIMEOUT"
+            ],
+            "procedureVersion": [
+              "??",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "version"
+                ]
+              ],
+              [
+                "quote",
+                "db-first-v1"
+              ]
+            ],
+            "recordDbPath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "record-db"
+              ]
+            ],
+            "runGepaProcedureStep": "runGepaProcedureStep",
+            "runner": [
+              "resolveRunnerKind",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "runner"
+                ]
+              ]
+            ],
+            "runnerBin": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "runner-bin"
+              ]
+            ],
+            "shared": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "shared"
+              ]
+            ],
+            "suitePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "suite"
+              ]
+            ],
+            "taskBudgetUsd": [
+              "parseOptNum",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "task-budget"
+                ]
+              ]
+            ],
+            "taskIds": [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".call",
+                      "args",
+                      "option",
+                      [
+                        "quote",
+                        "tasks"
+                      ]
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "args",
+                          "option",
+                          [
+                            "quote",
+                            "tasks"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ],
+                      "split",
+                      [
+                        "quote",
+                        ","
+                      ]
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "s"
+                      ],
+                      [
+                        ".call",
+                        "s",
+                        "trim"
+                      ]
+                    ]
+                  ],
+                  "filter",
+                  [
+                    "lambda",
+                    [
+                      "s"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "s",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            "tracesPath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "traces"
+              ]
+            ],
+            "unknownFlags": [
+              ".call",
+              "args",
+              "unknownFlags",
+              "KNOWN_PROC_EVAL_FLAGS"
+            ]
+          }
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [
+        ".",
+        [
+          "global",
+          "import.meta"
+        ],
+        "main"
+      ],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runProcedureEvalCli",
+                [
+                  "parseProcEvalArgs",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "argv"
+                    ],
+                    "slice",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

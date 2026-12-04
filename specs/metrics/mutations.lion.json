@@ -4038,7 +4038,7 @@
           ],
           "find": [
             "quote",
-            "[\n      \"number/greaterThan\",\n      [\n        \"array/length\",\n        \"?ts\"\n      ],\n      1\n    ]"
+            "[\"number/greaterThan\", [\"array/length\", \"?ts\"], 1]"
           ],
           "replace": [
             "quote",
@@ -4067,7 +4067,7 @@
           ],
           "find": [
             "quote",
-            "[\n      \"several\",\n      \"?r\",\n      \"?k\",\n      \"?s\",\n      \"?ts\"\n    ],\n    [\n      \"not\",\n      [\n        \"kept\",\n        \"?r\",\n        \"?_\"\n      ]\n    ]"
+            "[\"several\", \"?r\", \"?k\", \"?s\", \"?ts\"],\n    [\"not\", [\"kept\", \"?r\", \"?_\"]]"
           ],
           "replace": [
             "quote",
@@ -21419,6 +21419,34 @@
             [
               "quote",
               "src/logic/tests/strata-mechanisms.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "not-equal: compileNotEqual returns equality instead of disequality"
+          ],
+          "file": [
+            "core",
+            [
+              "quote",
+              "evaluation/special-forms/logic.ts"
+            ]
+          ],
+          "find": [
+            "quote",
+            "export const compileNotEqual = ([_, left, right]: typeof NotEqualFormSchema.Type, scope: Scope | undefined): Compiled =>\n  compileNot([\"not\", [\"=\", left, right]], scope);"
+          ],
+          "replace": [
+            "quote",
+            "export const compileNotEqual = ([_, left, right]: typeof NotEqualFormSchema.Type, scope: Scope | undefined): Compiled =>\n  compileUnify([\"=\", left, right], scope);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/logic/tests/not-equal.test.ts"
             ]
           ]
         },

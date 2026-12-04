@@ -29,8 +29,6 @@ export class SqlObjectStore implements ObjectStore {
 
   private initialized = false;
 
-  private readonly modifiedAt = new Map<string, number>();
-
   constructor(driver: SqlStorageDriver, tableName = "lion_objects") {
     this.driver = driver;
     this.tableName = tableName;
@@ -40,7 +38,14 @@ export class SqlObjectStore implements ObjectStore {
     if (this.initialized) {
       return;
     }
-    await this.driver.execute(`CREATE TABLE IF NOT EXISTS ${this.tableName} (path TEXT PRIMARY KEY, data BLOB NOT NULL)`);
+    await this.driver.execute(`CREATE TABLE IF NOT EXISTS ${this.tableName} (path TEXT PRIMARY KEY, data BLOB NOT NULL, modified_at INTEGER NOT NULL DEFAULT 0)`);
+    try {
+      await this.driver.execute(`ALTER TABLE ${this.tableName} ADD COLUMN modified_at INTEGER NOT NULL DEFAULT 0`);
+    } catch (err) {
+      {
+
+      }
+    }
     this.initialized = true;
   }
 
@@ -70,8 +75,7 @@ export class SqlObjectStore implements ObjectStore {
   put(path: string, data: Uint8Array): Effect.Effect<void, LogicError> {
     return Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`SqlObjectStore.put("${path}")`, error)), "try": (async () => {
   await this.ensureTable();
-  await this.driver.execute(`INSERT OR REPLACE INTO ${this.tableName} (path, data) VALUES (?, ?)`, [path, new Uint8Array(data)]);
-  return this.modifiedAt.set(path, Date.now());
+  return await this.driver.execute(`INSERT OR REPLACE INTO ${this.tableName} (path, data, modified_at) VALUES (?, ?, ?)`, [path, new Uint8Array(data), Date.now()]);
 }) });
   }
 
@@ -79,12 +83,11 @@ export class SqlObjectStore implements ObjectStore {
     return Effect.gen({ self: this }, function* () {
   const result = yield* Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`SqlObjectStore.putIfNotExists("${path}")`, error)), "try": (async () => {
   await this.ensureTable();
-  return this.driver.execute(`INSERT OR IGNORE INTO ${this.tableName} (path, data) VALUES (?, ?)`, [path, new Uint8Array(data)]);
+  return this.driver.execute(`INSERT OR IGNORE INTO ${this.tableName} (path, data, modified_at) VALUES (?, ?, ?)`, [path, new Uint8Array(data), Date.now()]);
 }) });
   if (result.changes === 0) {
     return yield* Effect.fail(new ConflictError({ "actual": 1, "expected": 0, "message": `Object "${path}" already exists (CAS failed).` }));
   }
-  return this.modifiedAt.set(path, Date.now());
 });
   }
 
@@ -99,20 +102,20 @@ export class SqlObjectStore implements ObjectStore {
   delete(path: string): Effect.Effect<void, LogicError> {
     return Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`SqlObjectStore.delete("${path}")`, error)), "try": (async () => {
   await this.ensureTable();
-  await this.driver.execute(`DELETE FROM ${this.tableName} WHERE path = ?`, [path]);
-  return this.modifiedAt.delete(path);
+  return await this.driver.execute(`DELETE FROM ${this.tableName} WHERE path = ?`, [path]);
 }) });
   }
 
   stat(path: string): Effect.Effect<{ readonly modifiedAtMs: number; readonly size: number } | undefined, LogicError> {
     return Effect.tryPromise({ "catch": ((error: unknown) => toLogicError(`SqlObjectStore.stat("${path}")`, error)), "try": (async () => {
   await this.ensureTable();
-  const rows = (await this.driver.query(`SELECT length(data) AS sizeBytes FROM ${this.tableName} WHERE path = ?`, [path])) as readonly { readonly sizeBytes: number }[];
+  const rows = (await this.driver.query(`SELECT length(data) AS sizeBytes, modified_at AS modifiedAt FROM ${this.tableName} WHERE path = ?`, [path])) as readonly { readonly modifiedAt: number; readonly sizeBytes: number }[];
   const row = rows[0];
   if (row === undefined) {
     return undefined;
   }
-  return { "modifiedAtMs": (this.modifiedAt.get(path) ?? Date.now()), "size": Number((row.sizeBytes ?? 0)) };
+  const persisted = Number((row.modifiedAt ?? 0));
+  return { "modifiedAtMs": (persisted > 0 ? persisted : Date.now()), "size": Number((row.sizeBytes ?? 0)) };
 }) });
   }
 }

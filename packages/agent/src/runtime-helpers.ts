@@ -9,6 +9,18 @@ import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import type { JournalStore } from "@lionlang/core/logic/journal";
 import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
 
+export interface ShellEnvironmentPolicy {
+  readonly allowEnvKeys?: readonly string[];
+  readonly extraEnv?: Readonly<Record<string, string>>;
+  readonly inherit?: "all" | "core" | "none";
+}
+
+export interface MiddleTruncateOptions {
+  readonly maxChars: number;
+  readonly onSpill?: (spillId: string, fullText: string) => void;
+  readonly spillId?: string;
+}
+
 export interface AgentContextMessage {
   readonly blocked?: boolean;
   readonly content: string;
@@ -126,12 +138,6 @@ export interface AgentResourceMeter {
   readonly turn: number;
 }
 
-export interface ShellEnvironmentPolicy {
-  readonly allowEnvKeys?: readonly string[];
-  readonly extraEnv?: Readonly<Record<string, string>>;
-  readonly inherit?: "all" | "core" | "none";
-}
-
 export interface ShellExecResult {
   readonly durationMs: number;
   readonly exitCode: number;
@@ -166,6 +172,8 @@ export interface AgentModelRequest {
   readonly messages: readonly AgentContextMessage[];
   readonly notes: readonly AgentMemoryNote[];
   readonly resourceMeter?: AgentResourceMeter;
+  readonly systemPrompt?: string;
+  readonly tailWarnings?: readonly string[];
   readonly turnSeq: number;
 }
 
@@ -230,32 +238,17 @@ export interface ContextIndex {
   readonly unsafeById: ReadonlyMap<string, string>;
 }
 
-export interface MiddleTruncateOptions {
-  readonly maxChars: number;
-  readonly onSpill?: (spillId: string, fullText: string) => void;
-  readonly spillId?: string;
-}
-
 export type AgentAutoCompactMode = "overflow_only" | "threshold";
 
-const SENSITIVE_ENV_KEY_RE: RegExp = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
+const SENSITIVE_ENV_KEY_RE = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
 
-const CORE_SHELL_ENV_KEYS: ReadonlySet<string> = new Set(["HOME", "LANG", "LC_ALL", "PATH", "PWD", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
+const CORE_SHELL_ENV_KEYS = new Set(["HOME", "LANG", "LC_ALL", "PATH", "PWD", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
 
 export const DEFAULT_QUERY_LIMITS: ExecutionLimits = {"maxDurationMs":2000,"maxSteps":50000};
 
 /** Lion `proof/refines` program proving that the concrete 5-phase reactive harness (`idle`, `compacting`, `tooling`, `reflexing`, `inferring`) refines the abstract 2-state external Agent Contract (`ready <-> busy`) under stuttering. */
 export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = ["begin",["define","harness_step",["lambda",["s","action"],["cond",[["boolean/and",["=","action","receive_user_infer"],["=","s","idle"]],"inferring"],[["boolean/and",["=","action","receive_user_reflex"],["=","s","idle"]],"reflexing"],[["boolean/and",["=","action","receive_user_compact"],["=","s","idle"]],"compacting"],[["boolean/and",["=","action","finish_compact"],["=","s","compacting"]],"inferring"],[["boolean/and",["=","action","finish_compact_reflex"],["=","s","compacting"]],"reflexing"],[["boolean/and",["=","action","finish_reflex_infer"],["=","s","reflexing"]],"inferring"],[["boolean/and",["=","action","finish_reflex_compact"],["=","s","reflexing"]],"compacting"],[["boolean/and",["=","action","transient_retry"],["=","s","inferring"]],"inferring"],[["boolean/and",["=","action","request_tool"],["=","s","inferring"]],"tooling"],[["boolean/and",["=","action","finish_tool_infer"],["=","s","tooling"]],"inferring"],[["boolean/and",["=","action","finish_tool_compact"],["=","s","tooling"]],"compacting"],[["boolean/and",["=","action","finish_curate"],["=","s","tooling"]],"inferring"],[["boolean/and",["=","action","overflow_compact"],["=","s","inferring"]],"compacting"],[["boolean/and",["=","action","finish_reply"],["=","s","inferring"]],"idle"],["else",null]]]],["define","ref_proof",["proof/refines",{"abstract":{"init":["array/make","ready"],"step":["lambda",["a1","a2"],["or",["and",["=","a1","ready"],["=","a2","busy"]],["and",["=","a1","busy"],["=","a2","ready"]]]]},"concrete":{"actions":["array/make","receive_user_infer","receive_user_reflex","receive_user_compact","finish_compact","finish_compact_reflex","finish_reflex_infer","finish_reflex_compact","transient_retry","request_tool","finish_tool_infer","finish_tool_compact","finish_curate","overflow_compact","finish_reply"],"init":["array/make","idle"],"step":"harness_step"},"map":["lambda",["s"],["cond",[["=","s","idle"],"ready"],["else","busy"]]]}]],{"refines":["object/get","ref_proof","refines"],"valid":["proof/valid?","ref_proof"]}];
 
-/** Parses JSON strings into structured values while passing non-strings through unchanged. */
-export const parseJsonIfString = (input: unknown): unknown =>
-  typeof (input) === "string" ? (JSON.parse(input) as unknown) : input;
-
-/** Rough deterministic token estimator (4 chars ~= 1 token, minimum 1). */
-export const estimateTokens = (text: string): number =>
-  estimateTokenCountFromLength(text.length);
-
-/** Normalizes a virtual memory-workspace directory prefix. */
 export const normalizeMemoryPrefix = (prefix: string): string => {
   if ((prefix === ".") || (prefix === "") || (prefix === "/")) {
     return "";
@@ -263,43 +256,38 @@ export const normalizeMemoryPrefix = (prefix: string): string => {
   return prefix.endsWith("/") ? prefix : `${prefix}/`;
 };
 
-/** Lists sorted immediate child entries under a normalized prefix of an in-memory workspace map. */
 export const listMemoryEntries = (files: ReadonlyMap<string, string>, prefix: string): readonly string[] => {
   const normalized = normalizeMemoryPrefix(prefix);
   const entries = new Set<string>();
   for (const key of files.keys()) {
-    {
-      if ((normalized !== "") && !(key.startsWith(normalized))) {
-        continue;
-      }
-      const first = ((key.slice(normalized.length)).split("/"))[0];
-      if ((first !== undefined) && (first !== "")) {
-        entries.add(first);
-      }
+    if ((normalized !== "") && !(key.startsWith(normalized))) {
+      continue;
+    }
+    const first = ((key.slice(normalized.length)).split("/"))[0];
+    if ((first !== undefined) && (first !== "")) {
+      entries.add(first);
     }
   }
-  return ([...(entries)]).sort();
+  return (Array.from(entries)).sort();
 };
 
-/** Filters environment variables for opt-in `shell-exec` subprocesses, stripping sensitive credential variables by default. */
-export const filterShellEnv = (sourceEnv: Readonly<Record<string, string | undefined>>, policy: ShellEnvironmentPolicy = {  }): Record<string, string> => {
+/** Filters environment variables for opt-in shell-exec subprocesses, stripping sensitive credential keys by default. */
+export const filterShellEnv = (sourceEnv: Readonly<Record<string, string | undefined>>, policy: ShellEnvironmentPolicy = {}): Record<string, string> => {
   const inherit = policy.inherit ?? "all";
-  const allow = new Set<string>((policy.allowEnvKeys ?? []));
+  const allow = new Set((policy.allowEnvKeys ?? []));
   const out = {  } as Record<string, string>;
   if (inherit !== "none") {
     for (const [key, value] of Object.entries(sourceEnv)) {
-      {
-        if (value === undefined) {
-          continue;
-        }
-        if ((inherit === "core") && !(CORE_SHELL_ENV_KEYS.has(key)) && !(allow.has(key))) {
-          continue;
-        }
-        if (SENSITIVE_ENV_KEY_RE.test(key) && !(allow.has(key))) {
-          continue;
-        }
-        out[key] = value;
+      if (value === undefined) {
+        continue;
       }
+      if ((inherit === "core") && !(CORE_SHELL_ENV_KEYS.has(key)) && !(allow.has(key))) {
+        continue;
+      }
+      if (SENSITIVE_ENV_KEY_RE.test(key) && !(allow.has(key))) {
+        continue;
+      }
+      out[key] = value;
     }
   }
   if (policy.extraEnv !== undefined) {
@@ -309,6 +297,67 @@ export const filterShellEnv = (sourceEnv: Readonly<Record<string, string | undef
   }
   return out;
 };
+
+const buildMiddleTextPreview = (serialized: string, maxChars: number, spillRef: string, keepBudget: number): string => {
+  const budget = Math.max(0, keepBudget);
+  const headLen = Math.ceil((budget / 2));
+  const tailLen = Math.floor((budget / 2));
+  const removed = Math.max(0, ((serialized.length - headLen) - tailLen));
+  const marker = `\n…[${removed} chars truncated${spillRef}]…\n`;
+  if (budget === 0) {
+    return marker.slice(0, maxChars);
+  }
+  return `${serialized.slice(0, headLen)}${marker}${serialized.slice((serialized.length - tailLen))}`;
+};
+
+/** Uniform head+tail middle truncation preserving leading context and trailing diagnostics, with an optional lossless spill callback. */
+export const truncateMiddleWithSpill = (value: unknown, options: MiddleTruncateOptions): unknown => {
+  const maxChars = Math.max(16, Math.floor(options.maxChars));
+  const serialized = (typeof value) === "string" ? value : JSON.stringify((value ?? null));
+  if (serialized.length <= maxChars) {
+    return value;
+  }
+  const spillId = options.spillId;
+  if ((spillId !== undefined) && (options.onSpill !== undefined)) {
+    options.onSpill(spillId, serialized);
+  }
+  const spillRef = spillId === undefined ? "" : `; full output in tool_output_spill("${spillId}")`;
+  if ((typeof value) === "string") {
+    {
+      let lo = 0;
+      let hi = Math.max(0, maxChars);
+      while (lo < hi) {
+        const mid = Math.ceil(((lo + hi) / 2));
+        if ((buildMiddleTextPreview(serialized, maxChars, spillRef, mid)).length <= maxChars) {
+          lo = mid;
+        } else {
+          hi = mid - 1;
+        }
+      }
+      return buildMiddleTextPreview(serialized, maxChars, spillRef, lo);
+    }
+  }
+  const makeEnvelope = (keepBudget: number) => ({ maxChars, "originalChars": serialized.length, "preview": buildMiddleTextPreview(serialized, maxChars, spillRef, keepBudget), ...((spillId === undefined ? {  } : { spillId })), "truncated": true });
+  let hi = Math.max(0, maxChars);
+  let lo = 0;
+  while (lo < hi) {
+    const mid = Math.ceil(((lo + hi) / 2));
+    if ((JSON.stringify(makeEnvelope(mid))).length <= maxChars) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return makeEnvelope(lo);
+};
+
+/** Parses JSON strings into structured values while passing non-strings through unchanged. */
+export const parseJsonIfString = (input: unknown): unknown =>
+  typeof (input) === "string" ? (JSON.parse(input) as unknown) : input;
+
+/** Rough deterministic token estimator (4 chars ~= 1 token, minimum 1). */
+export const estimateTokens = (text: string): number =>
+  estimateTokenCountFromLength(text.length);
 
 /** Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions. */
 export const isJournalStore = (value: unknown): value is JournalStore =>
@@ -462,58 +511,4 @@ export const enrichContextMessages = (rawMessages: readonly AgentContextMessage[
   }
   flushAllBlocked(pendingBlocked, out);
   return out;
-};
-
-/** Uniform head+tail middle truncation preserving both leading context and trailing exit codes/diagnostics, with an optional lossless spill callback. */
-export const truncateMiddleWithSpill = (value: unknown, options: MiddleTruncateOptions): unknown => {
-  const maxChars = Math.max(16, Math.floor(options.maxChars));
-  const serialized = typeof (value) === "string" ? value : JSON.stringify((value ?? null));
-  if (serialized.length <= maxChars) {
-    return value;
-  }
-  const spillId = options.spillId;
-  if ((spillId !== undefined) && (options.onSpill !== undefined)) {
-    options.onSpill(spillId, serialized);
-  }
-  const spillRef = spillId === undefined ? "" : `; full output in tool_output_spill("${spillId}")`;
-  const makeTextPreview = (keepBudget: number): string => {
-  const budget = Math.max(0, keepBudget);
-  const headLen = Math.ceil((budget / 2));
-  const tailLen = Math.floor((budget / 2));
-  const removed = Math.max(0, ((serialized.length - headLen) - tailLen));
-  const marker = `\n…[${removed} chars truncated${spillRef}]…\n`;
-  if (budget === 0) {
-    return marker.slice(0, maxChars);
-  }
-  return `${serialized.slice(0, headLen)}${marker}${serialized.slice((serialized.length - tailLen))}`;
-};
-  if (typeof (value) === "string") {
-    let lo = 0;
-    let hi = Math.max(0, maxChars);
-    while (lo < hi) {
-      {
-        const mid = Math.ceil(((lo + hi) / 2));
-        if ((makeTextPreview(mid)).length <= maxChars) {
-          lo = mid;
-        } else {
-          hi = mid - 1;
-        }
-      }
-    }
-    return makeTextPreview(lo);
-  }
-  const makeEnvelope = (keepBudget: number) => ({ maxChars, "originalChars": serialized.length, "preview": makeTextPreview(keepBudget), ...(spillId !== undefined ? { spillId } : {}), "truncated": true });
-  let hi = Math.max(0, maxChars);
-  let lo = 0;
-  while (lo < hi) {
-    {
-      const mid = Math.ceil(((lo + hi) / 2));
-      if ((JSON.stringify(makeEnvelope(mid))).length <= maxChars) {
-        lo = mid;
-      } else {
-        hi = mid - 1;
-      }
-    }
-  }
-  return makeEnvelope(lo);
 };

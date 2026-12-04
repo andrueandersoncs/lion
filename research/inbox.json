@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "description": "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`.",
+  "items": []
+}

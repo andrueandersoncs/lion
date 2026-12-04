@@ -117,6 +117,7 @@
           ["quote", "repo/files"],
           ["quote", "repo/json"],
           ["quote", "repo/read"],
+          ["quote", "repo/read-closure"],
           ["quote", "repo/includes-normalized?"],
           ["quote", "repo/includes-tokens?"],
           ["quote", "repo/run"]

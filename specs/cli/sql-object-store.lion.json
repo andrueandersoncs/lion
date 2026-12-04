@@ -35,8 +35,7 @@
       "fields": [
         { "name": "driver", "modifiers": "private readonly", "type": "SqlStorageDriver" },
         { "name": "tableName", "modifiers": "private readonly", "type": "string" },
-        { "name": "initialized", "modifiers": "private", "init": false },
-        { "name": "modifiedAt", "modifiers": "private readonly", "init": ["new", "Map<string, number>"] }
+        { "name": "initialized", "modifiers": "private", "init": false }
       ],
       "methods": [
         {
@@ -69,8 +68,22 @@
                 ".call",
                 [".", "this", "driver"],
                 "execute",
-                ["template", ["quote", "CREATE TABLE IF NOT EXISTS "], [".", "this", "tableName"], ["quote", " (path TEXT PRIMARY KEY, data BLOB NOT NULL)"]]
+                ["template", ["quote", "CREATE TABLE IF NOT EXISTS "], [".", "this", "tableName"], ["quote", " (path TEXT PRIMARY KEY, data BLOB NOT NULL, modified_at INTEGER NOT NULL DEFAULT 0)"]]
               ]
+            ],
+            [
+              "try",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  [".", "this", "driver"],
+                  "execute",
+                  ["template", ["quote", "ALTER TABLE "], [".", "this", "tableName"], ["quote", " ADD COLUMN modified_at INTEGER NOT NULL DEFAULT 0"]]
+                ]
+              ],
+              "err",
+              ["begin"]
             ],
             ["set-prop!", "this", "initialized", true]
           ]
@@ -178,11 +191,10 @@
                           ".call",
                           [".", "this", "driver"],
                           "execute",
-                          ["template", ["quote", "INSERT OR REPLACE INTO "], [".", "this", "tableName"], ["quote", " (path, data) VALUES (?, ?)"]],
-                          ["array/make", "path", ["new", "Uint8Array", "data"]]
+                          ["template", ["quote", "INSERT OR REPLACE INTO "], [".", "this", "tableName"], ["quote", " (path, data, modified_at) VALUES (?, ?, ?)"]],
+                          ["array/make", "path", ["new", "Uint8Array", "data"], [".call", ["global", "Date"], "now"]]
                         ]
-                      ],
-                      [".call", [".", "this", "modifiedAt"], "set", "path", [".call", ["global", "Date"], "now"]]
+                      ]
                     ]
                   ]
                 }
@@ -228,8 +240,8 @@
                                 ".call",
                                 [".", "this", "driver"],
                                 "execute",
-                                ["template", ["quote", "INSERT OR IGNORE INTO "], [".", "this", "tableName"], ["quote", " (path, data) VALUES (?, ?)"]],
-                                ["array/make", "path", ["new", "Uint8Array", "data"]]
+                                ["template", ["quote", "INSERT OR IGNORE INTO "], [".", "this", "tableName"], ["quote", " (path, data, modified_at) VALUES (?, ?, ?)"]],
+                                ["array/make", "path", ["new", "Uint8Array", "data"], [".call", ["global", "Date"], "now"]]
                               ]
                             ]
                           ]
@@ -261,8 +273,7 @@
                       ]
                     ]
                   ]
-                ],
-                [".call", [".", "this", "modifiedAt"], "set", "path", [".call", ["global", "Date"], "now"]]
+                ]
               ]
             ]
           ]
@@ -350,18 +361,17 @@
                     [
                       "begin",
                       ["ts/await", [".call", "this", "ensureTable"]],
-                      [
-                        "ts/await",
                         [
-                          ".call",
-                          [".", "this", "driver"],
-                          "execute",
-                          ["template", ["quote", "DELETE FROM "], [".", "this", "tableName"], ["quote", " WHERE path = ?"]],
-                          ["array/make", "path"]
+                          "ts/await",
+                          [
+                            ".call",
+                            [".", "this", "driver"],
+                            "execute",
+                            ["template", ["quote", "DELETE FROM "], [".", "this", "tableName"], ["quote", " WHERE path = ?"]],
+                            ["array/make", "path"]
+                          ]
                         ]
-                      ],
-                      [".call", [".", "this", "modifiedAt"], "delete", "path"]
-                    ]
+                      ]
                   ]
                 }
               ]
@@ -400,19 +410,20 @@
                               ".call",
                               [".", "this", "driver"],
                               "query",
-                              ["template", ["quote", "SELECT length(data) AS sizeBytes FROM "], [".", "this", "tableName"], ["quote", " WHERE path = ?"]],
+                              ["template", ["quote", "SELECT length(data) AS sizeBytes, modified_at AS modifiedAt FROM "], [".", "this", "tableName"], ["quote", " WHERE path = ?"]],
                               ["array/make", "path"]
                             ]
                           ],
-                          "readonly { readonly sizeBytes: number }[]"
+                          "readonly { readonly modifiedAt: number; readonly sizeBytes: number }[]"
                         ]
                       ],
                       ["define", "row", ["index", "rows", 0]],
                       ["if", ["value/equals?", "row", ["undefined"]], ["return", ["undefined"]]],
+                      ["define", "persisted", ["ts/call", ["global", "Number"], ["??", [".", "row", "modifiedAt"], 0]]],
                       [
                         "return",
                         {
-                          "modifiedAtMs": ["??", [".call", [".", "this", "modifiedAt"], "get", "path"], [".call", ["global", "Date"], "now"]],
+                          "modifiedAtMs": ["cond", [["number/greaterThan", "persisted", 0], "persisted"], ["else", [".call", ["global", "Date"], "now"]]],
                           "size": ["ts/call", ["global", "Number"], ["??", [".", "row", "sizeBytes"], 0]]
                         }
                       ]

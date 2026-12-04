@@ -99,6 +99,7 @@ export const SPECIAL_FORM_NAMES = [
   "and",
   "or",
   "=",
+  "!=",
   "in",
   "snapshot",
   "invariant",
@@ -264,6 +265,7 @@ export const NotFormSchema = form("not", Expression);
 export const AndFormSchema = formWithMore("and");
 export const OrFormSchema = formWithMore("or");
 export const UnifyFormSchema = form("=", Expression, Expression);
+export const NotEqualFormSchema = form("!=", Expression, Expression);
 // ["in", <element>, <list>]
 export const InFormSchema = form("in", Expression, Expression);
 // ["invariant", <goal>, <options>]
@@ -294,6 +296,7 @@ const SHAPES: Record<SpecialFormName, (value: unknown) => boolean> = {
   and: shaped(AndFormSchema),
   or: shaped(OrFormSchema),
   "=": shaped(UnifyFormSchema),
+  "!=": shaped(NotEqualFormSchema),
   in: shaped(InFormSchema),
   snapshot: shaped(form("snapshot")),
   invariant: shaped(InvariantFormSchema),
@@ -336,6 +339,7 @@ export const USAGE: Record<SpecialFormName, string> = {
   and: 'and takes goals or booleans, as in ["and", ["edge", "?x", "?y"], ["edge", "?y", "?z"]].',
   or: 'or takes goals or booleans, as in ["or", ["edge", "?x", "b"], ["edge", "b", "?x"]].',
   "=": '= takes two terms, as in ["=", "?x", 1].',
+  "!=": '!= takes two terms, as in ["!=", "?x", 1].',
   in: 'in takes an element and a list, as in ["in", "?tag", ["array/make", "a", "b"]].',
   snapshot: 'snapshot takes nothing, as in ["snapshot"].',
   invariant:

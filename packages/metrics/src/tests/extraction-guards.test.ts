@@ -36,15 +36,7 @@ const REC_FN_NAME_RE = /^[a-z][a-zA-Z]{2,8}$/;
 const REC_PKG_NAME_RE = /^[a-z]{2,8}$/;
 const INVALID_METHOD_KIND_RE = /Invalid classMethod\.kind/;
 
-const invalidOpArb = Schema.Literals([
-  "!=",
-  "!==",
-  "==",
-  "===",
-  "&&",
-  "||",
-  "!",
-]);
+const invalidOpArb = Schema.Literals(["!==", "==", "===", "&&", "||", "!"]);
 const identArb = Schema.Literals(["alpha", "beta", "gamma", "handleTx"]);
 
 describe("extraction safety guards, bare statement roots, and enclosing closure names", () => {
@@ -702,7 +694,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         thms
       );
       expect(out1).toBe(out0);
-      expect(validateEmittedTypeScript(spec.target, out0)).toEqual([]);
+      expect(validateEmittedTypeScript(out0, spec.target)).toEqual([]);
       expect(out0).toContain(`packages/${pkg}/**\\/*.ts`);
       expect(out0).toContain(`${fnName}((n - 1))`);
       expect(out0).not.toContain(`"${fnName}"`);
@@ -735,7 +727,7 @@ describe("extraction safety guards, bare statement roots, and enclosing closure 
         []
       );
       expect(cb1).toBe(cb0);
-      expect(validateEmittedTypeScript(cbSpec.target, cb0)).toEqual([]);
+      expect(validateEmittedTypeScript(cb0, cbSpec.target)).toEqual([]);
       expect(cb0).toContain(`[x, ${fnName}]`);
       expect(cb0).not.toContain(`"${fnName}"`);
     },

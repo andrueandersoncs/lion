@@ -1,0 +1,286 @@
+[
+  "begin",
+  [
+    "define",
+    "harness_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [
+          [
+            "boolean/and",
+            ["=", "action", "receive_user_infer"],
+            ["=", "s", "idle"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "receive_user_reflex"],
+            ["=", "s", "idle"]
+          ],
+          "reflexing"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "receive_user_compact"],
+            ["=", "s", "idle"]
+          ],
+          "compacting"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_compact"],
+            ["=", "s", "compacting"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_compact_reflex"],
+            ["=", "s", "compacting"]
+          ],
+          "reflexing"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_reflex_infer"],
+            ["=", "s", "reflexing"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_reflex_compact"],
+            ["=", "s", "reflexing"]
+          ],
+          "compacting"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "transient_retry"],
+            ["=", "s", "inferring"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "request_tool"],
+            ["=", "s", "inferring"]
+          ],
+          "tooling"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "request_approval"],
+            ["=", "s", "inferring"]
+          ],
+          "waiting_approval"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "approve_tool"],
+            ["=", "s", "waiting_approval"]
+          ],
+          "tooling"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "skip_approval"],
+            ["=", "s", "waiting_approval"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "pause_idle"],
+            ["=", "s", "idle"]
+          ],
+          "paused"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "pause_infer"],
+            ["=", "s", "inferring"]
+          ],
+          "paused"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "pause_waiting"],
+            ["=", "s", "waiting_approval"]
+          ],
+          "paused"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "resume_idle"],
+            ["=", "s", "paused"]
+          ],
+          "idle"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "resume_infer"],
+            ["=", "s", "paused"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "resume_waiting"],
+            ["=", "s", "paused"]
+          ],
+          "waiting_approval"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_tool_infer"],
+            ["=", "s", "tooling"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_tool_compact"],
+            ["=", "s", "tooling"]
+          ],
+          "compacting"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_curate"],
+            ["=", "s", "tooling"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "overflow_compact"],
+            ["=", "s", "inferring"]
+          ],
+          "compacting"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "invoke_subagent"],
+            ["=", "s", "tooling"]
+          ],
+          "tooling"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "return_schema_retry"],
+            ["=", "s", "inferring"]
+          ],
+          "inferring"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "budget_abort"],
+            ["=", "s", "inferring"]
+          ],
+          "idle"
+        ],
+        [
+          [
+            "boolean/and",
+            ["=", "action", "finish_reply"],
+            ["=", "s", "inferring"]
+          ],
+          "idle"
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ref_proof",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "receive_user_infer",
+            "receive_user_reflex",
+            "receive_user_compact",
+            "finish_compact",
+            "finish_compact_reflex",
+            "finish_reflex_infer",
+            "finish_reflex_compact",
+            "transient_retry",
+            "request_tool",
+            "request_approval",
+            "approve_tool",
+            "skip_approval",
+            "pause_idle",
+            "pause_infer",
+            "pause_waiting",
+            "resume_idle",
+            "resume_infer",
+            "resume_waiting",
+            "finish_tool_infer",
+            "finish_tool_compact",
+            "finish_curate",
+            "overflow_compact",
+            "invoke_subagent",
+            "return_schema_retry",
+            "budget_abort",
+            "finish_reply"
+          ],
+          "init": ["array/make", "idle"],
+          "step": "harness_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]
+        ]
+      }
+    ]
+  ],
+  {
+    "refines": ["object/get", "ref_proof", "refines"],
+    "valid": ["proof/valid?", "ref_proof"]
+  }
+]

@@ -6,21 +6,29 @@
   "imports": [
     {
       "from": "@lionlang/core/evaluation/sandbox",
-      "typeNames": ["ExecutionLimits"]
+      "typeNames": [
+        "ExecutionLimits"
+      ]
     },
     {
       "from": "@lionlang/core/logic/journal",
-      "typeNames": ["JournalStore"]
+      "typeNames": [
+        "JournalStore"
+      ]
     },
     {
       "from": "./runtime-kernel.ts",
-      "names": ["estimateTokenCountFromLength"]
+      "names": [
+        "estimateTokenCountFromLength"
+      ]
     }
   ],
   "types": {
     "AgentAutoCompactMode": "\"overflow_only\" | \"threshold\""
   },
   "interfaces": {
+    "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
+    "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}",
     "AgentContextMessage": "{\n  readonly blocked?: boolean;\n  readonly content: string;\n  readonly encryptedReasoning?: string;\n  readonly role: string;\n  readonly seq: number;\n  readonly tokens: number;\n  readonly toolCallId?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly toolName?: string;\n}",
     "AgentToolCall": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n}",
     "AgentMemoryDecision": "{\n  readonly choice: string;\n  readonly id: string;\n  readonly topic: string;\n}",
@@ -36,11 +44,10 @@
     "CodeletReflexResponse": "{\n  readonly content: string;\n  readonly topic?: string;\n}",
     "AgentModelPricing": "{\n  readonly cachedInput: number;\n  readonly input: number;\n  readonly output: number;\n}",
     "AgentResourceMeter": "{\n  readonly activeTokens: number;\n  readonly cacheHitPercent: number;\n  readonly contextWindow?: number;\n  readonly costUsd?: number;\n  readonly elapsedSeconds: number;\n  readonly totalCachedTokens: number;\n  readonly totalCompletionTokens: number;\n  readonly totalPromptTokens: number;\n  readonly totalReasoningTokens: number;\n  readonly turn: number;\n}",
-    "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
     "ShellExecResult": "{\n  readonly durationMs: number;\n  readonly exitCode: number;\n  readonly killed: boolean;\n  readonly output: string;\n}",
     "ContextCurationRequest": "{\n  readonly action: \"omit\" | \"replace\" | \"restore\";\n  readonly reason?: string;\n  readonly seqs: readonly number[];\n  readonly summary?: string;\n}",
     "ContextCurationResult": "{\n  readonly action: \"omit\" | \"replace\" | \"restore\";\n  readonly activeTokens: number;\n  readonly error?: string;\n  readonly ok: boolean;\n  readonly revision: number;\n  readonly seqs: readonly number[];\n}",
-    "AgentModelRequest": "{\n  readonly codelets?: readonly AgentCodeletFact[];\n  readonly compactionSummary?: string;\n  readonly decisions: readonly AgentMemoryDecision[];\n  readonly evictedL0Count?: number;\n  readonly frozenMemory?: AgentMemorySnapshot;\n  readonly l0Entries?: readonly AgentL0Entry[];\n  readonly memoryDelta?: AgentMemorySnapshot;\n  readonly messages: readonly AgentContextMessage[];\n  readonly notes: readonly AgentMemoryNote[];\n  readonly resourceMeter?: AgentResourceMeter;\n  readonly turnSeq: number;\n}",
+    "AgentModelRequest": "{\n  readonly codelets?: readonly AgentCodeletFact[];\n  readonly compactionSummary?: string;\n  readonly decisions: readonly AgentMemoryDecision[];\n  readonly evictedL0Count?: number;\n  readonly frozenMemory?: AgentMemorySnapshot;\n  readonly l0Entries?: readonly AgentL0Entry[];\n  readonly memoryDelta?: AgentMemorySnapshot;\n  readonly messages: readonly AgentContextMessage[];\n  readonly notes: readonly AgentMemoryNote[];\n  readonly resourceMeter?: AgentResourceMeter;\n  readonly systemPrompt?: string;\n  readonly tailWarnings?: readonly string[];\n  readonly turnSeq: number;\n}",
     "AgentModelUsage": "{\n  readonly cachedTokens?: number;\n  readonly completionTokens?: number;\n  readonly promptTokens?: number;\n  readonly reasoningTokens?: number;\n}",
     "AgentModelResponse": "{\n  readonly encryptedReasoning?: string;\n  readonly finishReason?: string;\n  readonly model?: string;\n  readonly reasoning?: string;\n  readonly text?: string;\n  readonly toolCalls?: readonly AgentToolCall[];\n  readonly usage?: AgentModelUsage;\n}",
     "AgentUsageSummary": "{\n  readonly cachedTokens: number;\n  readonly calls: number;\n  readonly completionTokens: number;\n  readonly promptTokens: number;\n  readonly reasoningTokens: number;\n}",
@@ -48,37 +55,68 @@
     "StoredToolResultRow": "{\n  readonly call_id: string;\n  readonly content: string;\n  readonly seq: number;\n  readonly status: string;\n  readonly tool: string;\n}",
     "StoredReasoningRow": "{\n  readonly format: string;\n  readonly trace: string;\n  readonly turn_seq: number;\n}",
     "FrozenMemoryEpoch": "{\n  readonly cutoff: number;\n  readonly decisionKeys: ReadonlyMap<string, string>;\n  readonly noteKeys: ReadonlyMap<string, string>;\n  readonly snapshot: AgentMemorySnapshot;\n}",
-    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}",
-    "MiddleTruncateOptions": "{\n  readonly maxChars: number;\n  readonly onSpill?: (spillId: string, fullText: string) => void;\n  readonly spillId?: string;\n}"
+    "ContextIndex": "{\n  readonly encryptedByTurn: ReadonlyMap<number, string>;\n  readonly repliedCallIds: ReadonlySet<string>;\n  readonly reqsByTurn: ReadonlyMap<number, readonly StoredToolRequestRow[]>;\n  readonly resultBySeq: ReadonlyMap<number, StoredToolResultRow>;\n  readonly unsafeById: ReadonlyMap<string, string>;\n}"
   },
   "constants": [
     {
       "name": "SENSITIVE_ENV_KEY_RE",
       "export": false,
-      "type": "RegExp",
       "runtimeOnly": true,
-      "value": ["regex", "(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)", "i"]
+      "value": [
+        "regex",
+        "(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)",
+        "i"
+      ]
     },
     {
       "name": "CORE_SHELL_ENV_KEYS",
       "export": false,
-      "type": "ReadonlySet<string>",
       "runtimeOnly": true,
       "value": [
         "new",
         "Set",
         [
           "array/make",
-          ["quote", "HOME"],
-          ["quote", "LANG"],
-          ["quote", "LC_ALL"],
-          ["quote", "PATH"],
-          ["quote", "PWD"],
-          ["quote", "SHELL"],
-          ["quote", "TERM"],
-          ["quote", "TMPDIR"],
-          ["quote", "TZ"],
-          ["quote", "USER"]
+          [
+            "quote",
+            "HOME"
+          ],
+          [
+            "quote",
+            "LANG"
+          ],
+          [
+            "quote",
+            "LC_ALL"
+          ],
+          [
+            "quote",
+            "PATH"
+          ],
+          [
+            "quote",
+            "PWD"
+          ],
+          [
+            "quote",
+            "SHELL"
+          ],
+          [
+            "quote",
+            "TERM"
+          ],
+          [
+            "quote",
+            "TMPDIR"
+          ],
+          [
+            "quote",
+            "TZ"
+          ],
+          [
+            "quote",
+            "USER"
+          ]
         ]
       ]
     },
@@ -87,7 +125,13 @@
       "export": true,
       "type": "ExecutionLimits",
       "runtimeOnly": true,
-      "value": ["quote", { "maxDurationMs": 2000, "maxSteps": 50000 }]
+      "value": [
+        "quote",
+        {
+          "maxDurationMs": 2000,
+          "maxSteps": 50000
+        }
+      ]
     },
     {
       "name": "AGENT_CONTRACT_REFINEMENT_PROGRAM",
@@ -104,24 +148,240 @@
             "harness_step",
             [
               "lambda",
-              ["s", "action"],
+              [
+                "s",
+                "action"
+              ],
               [
                 "cond",
-                [["boolean/and", ["=", "action", "receive_user_infer"], ["=", "s", "idle"]], "inferring"],
-                [["boolean/and", ["=", "action", "receive_user_reflex"], ["=", "s", "idle"]], "reflexing"],
-                [["boolean/and", ["=", "action", "receive_user_compact"], ["=", "s", "idle"]], "compacting"],
-                [["boolean/and", ["=", "action", "finish_compact"], ["=", "s", "compacting"]], "inferring"],
-                [["boolean/and", ["=", "action", "finish_compact_reflex"], ["=", "s", "compacting"]], "reflexing"],
-                [["boolean/and", ["=", "action", "finish_reflex_infer"], ["=", "s", "reflexing"]], "inferring"],
-                [["boolean/and", ["=", "action", "finish_reflex_compact"], ["=", "s", "reflexing"]], "compacting"],
-                [["boolean/and", ["=", "action", "transient_retry"], ["=", "s", "inferring"]], "inferring"],
-                [["boolean/and", ["=", "action", "request_tool"], ["=", "s", "inferring"]], "tooling"],
-                [["boolean/and", ["=", "action", "finish_tool_infer"], ["=", "s", "tooling"]], "inferring"],
-                [["boolean/and", ["=", "action", "finish_tool_compact"], ["=", "s", "tooling"]], "compacting"],
-                [["boolean/and", ["=", "action", "finish_curate"], ["=", "s", "tooling"]], "inferring"],
-                [["boolean/and", ["=", "action", "overflow_compact"], ["=", "s", "inferring"]], "compacting"],
-                [["boolean/and", ["=", "action", "finish_reply"], ["=", "s", "inferring"]], "idle"],
-                ["else", null]
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "receive_user_infer"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "idle"
+                    ]
+                  ],
+                  "inferring"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "receive_user_reflex"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "idle"
+                    ]
+                  ],
+                  "reflexing"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "receive_user_compact"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "idle"
+                    ]
+                  ],
+                  "compacting"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_compact"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "compacting"
+                    ]
+                  ],
+                  "inferring"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_compact_reflex"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "compacting"
+                    ]
+                  ],
+                  "reflexing"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_reflex_infer"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "reflexing"
+                    ]
+                  ],
+                  "inferring"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_reflex_compact"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "reflexing"
+                    ]
+                  ],
+                  "compacting"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "transient_retry"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "inferring"
+                    ]
+                  ],
+                  "inferring"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "request_tool"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "inferring"
+                    ]
+                  ],
+                  "tooling"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_tool_infer"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "tooling"
+                    ]
+                  ],
+                  "inferring"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_tool_compact"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "tooling"
+                    ]
+                  ],
+                  "compacting"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_curate"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "tooling"
+                    ]
+                  ],
+                  "inferring"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "overflow_compact"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "inferring"
+                    ]
+                  ],
+                  "compacting"
+                ],
+                [
+                  [
+                    "boolean/and",
+                    [
+                      "=",
+                      "action",
+                      "finish_reply"
+                    ],
+                    [
+                      "=",
+                      "s",
+                      "inferring"
+                    ]
+                  ],
+                  "idle"
+                ],
+                [
+                  "else",
+                  null
+                ]
               ]
             ]
           ],
@@ -132,14 +392,44 @@
               "proof/refines",
               {
                 "abstract": {
-                  "init": ["array/make", "ready"],
+                  "init": [
+                    "array/make",
+                    "ready"
+                  ],
                   "step": [
                     "lambda",
-                    ["a1", "a2"],
+                    [
+                      "a1",
+                      "a2"
+                    ],
                     [
                       "or",
-                      ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
-                      ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]
+                      [
+                        "and",
+                        [
+                          "=",
+                          "a1",
+                          "ready"
+                        ],
+                        [
+                          "=",
+                          "a2",
+                          "busy"
+                        ]
+                      ],
+                      [
+                        "and",
+                        [
+                          "=",
+                          "a1",
+                          "busy"
+                        ],
+                        [
+                          "=",
+                          "a2",
+                          "ready"
+                        ]
+                      ]
                     ]
                   ]
                 },
@@ -161,20 +451,46 @@
                     "overflow_compact",
                     "finish_reply"
                   ],
-                  "init": ["array/make", "idle"],
+                  "init": [
+                    "array/make",
+                    "idle"
+                  ],
                   "step": "harness_step"
                 },
                 "map": [
                   "lambda",
-                  ["s"],
-                  ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]
+                  [
+                    "s"
+                  ],
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        "s",
+                        "idle"
+                      ],
+                      "ready"
+                    ],
+                    [
+                      "else",
+                      "busy"
+                    ]
+                  ]
                 ]
               }
             ]
           ],
           {
-            "refines": ["object/get", "ref_proof", "refines"],
-            "valid": ["proof/valid?", "ref_proof"]
+            "refines": [
+              "object/get",
+              "ref_proof",
+              "refines"
+            ],
+            "valid": [
+              "proof/valid?",
+              "ref_proof"
+            ]
           }
         ]
       ]
@@ -182,32 +498,14 @@
   ],
   "functions": [
     {
-      "name": "parseJsonIfString",
-      "export": true,
-      "doc": "Parses JSON strings into structured values while passing non-strings through unchanged.",
-      "params": [["input", "unknown"]],
-      "returns": "unknown",
-      "runtimeOnly": true,
-      "body": [
-        "cond",
-        [["value/string?", "input"], ["as", [".call", ["global", "JSON"], "parse", "input"], "unknown"]],
-        ["else", "input"]
-      ]
-    },
-    {
-      "name": "estimateTokens",
-      "export": true,
-      "doc": "Rough deterministic token estimator (4 chars ~= 1 token, minimum 1).",
-      "params": [["text", "string"]],
-      "returns": "number",
-      "runtimeOnly": true,
-      "body": ["estimateTokenCountFromLength", [".", "text", "length"]]
-    },
-    {
       "name": "normalizeMemoryPrefix",
       "export": true,
-      "doc": "Normalizes a virtual memory-workspace directory prefix.",
-      "params": [["prefix", "string"]],
+      "params": [
+        [
+          "prefix",
+          "string"
+        ]
+      ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
@@ -216,18 +514,66 @@
           "if",
           [
             "or",
-            ["value/equals?", "prefix", ["quote", "."]],
-            ["value/equals?", "prefix", ["quote", ""]],
-            ["value/equals?", "prefix", ["quote", "/"]]
+            [
+              "=",
+              "prefix",
+              [
+                "quote",
+                "."
+              ]
+            ],
+            [
+              "=",
+              "prefix",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "=",
+              "prefix",
+              [
+                "quote",
+                "/"
+              ]
+            ]
           ],
-          ["return", ["quote", ""]]
+          [
+            "return",
+            [
+              "quote",
+              ""
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
-            [[".call", "prefix", "endsWith", ["quote", "/"]], "prefix"],
-            ["else", ["template", "prefix", ["quote", "/"]]]
+            [
+              [
+                ".call",
+                "prefix",
+                "endsWith",
+                [
+                  "quote",
+                  "/"
+                ]
+              ],
+              "prefix"
+            ],
+            [
+              "else",
+              [
+                "template",
+                "prefix",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -235,142 +581,1223 @@
     {
       "name": "listMemoryEntries",
       "export": true,
-      "doc": "Lists sorted immediate child entries under a normalized prefix of an in-memory workspace map.",
       "params": [
-        ["files", "ReadonlyMap<string, string>"],
-        ["prefix", "string"]
+        [
+          "files",
+          "ReadonlyMap<string, string>"
+        ],
+        [
+          "prefix",
+          "string"
+        ]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "normalized", ["normalizeMemoryPrefix", "prefix"]],
-        ["define", "entries", ["new", "Set<string>"]],
+        [
+          "define",
+          "normalized",
+          [
+            "normalizeMemoryPrefix",
+            "prefix"
+          ]
+        ],
+        [
+          "define",
+          "entries",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "key",
-          [".call", "files", "keys"],
           [
-            "begin",
+            ".call",
+            "files",
+            "keys"
+          ],
+          [
+            "if",
             [
-              "if",
+              "and",
               [
-                "and",
-                ["not", ["value/equals?", "normalized", ["quote", ""]]],
-                ["not", [".call", "key", "startsWith", "normalized"]]
+                "not",
+                [
+                  "=",
+                  "normalized",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
               ],
-              ["continue"]
+              [
+                "not",
+                [
+                  ".call",
+                  "key",
+                  "startsWith",
+                  "normalized"
+                ]
+              ]
             ],
-            ["define", "first", ["index", [".call", [".call", "key", "slice", [".", "normalized", "length"]], "split", ["quote", "/"]], 0]],
             [
-              "if",
+              "continue"
+            ]
+          ],
+          [
+            "define",
+            "first",
+            [
+              "index",
               [
-                "and",
-                ["not", ["value/equals?", "first", ["undefined"]]],
-                ["not", ["value/equals?", "first", ["quote", ""]]]
+                ".call",
+                [
+                  ".call",
+                  "key",
+                  "slice",
+                  [
+                    ".",
+                    "normalized",
+                    "length"
+                  ]
+                ],
+                "split",
+                [
+                  "quote",
+                  "/"
+                ]
               ],
-              [".call", "entries", "add", "first"]
+              0
+            ]
+          ],
+          [
+            "if",
+            [
+              "and",
+              [
+                "not",
+                [
+                  "=",
+                  "first",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "first",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "entries",
+                "add",
+                "first"
+              ]
             ]
           ]
         ],
-        ["return", [".call", ["array/make", ["spread", "entries"]], "sort"]]
+        [
+          "return",
+          [
+            ".call",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "from",
+              "entries"
+            ],
+            "sort"
+          ]
+        ]
       ]
     },
     {
       "name": "filterShellEnv",
       "export": true,
-      "doc": "Filters environment variables for opt-in `shell-exec` subprocesses, stripping sensitive credential variables by default.",
+      "doc": "Filters environment variables for opt-in shell-exec subprocesses, stripping sensitive credential keys by default.",
       "params": [
-        ["sourceEnv", "Readonly<Record<string, string | undefined>>"],
-        ["policy", "ShellEnvironmentPolicy", {}]
+        [
+          "sourceEnv",
+          "Readonly<Record<string, string | undefined>>"
+        ],
+        [
+          "policy",
+          "ShellEnvironmentPolicy = {}"
+        ]
       ],
       "returns": "Record<string, string>",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "inherit", ["??", [".", "policy", "inherit"], ["quote", "all"]]],
-        ["define", "allow", ["new", "Set<string>", ["??", [".", "policy", "allowEnvKeys"], ["array/make"]]]],
-        ["define", "out", ["as", {}, "Record<string, string>"]],
+        [
+          "define",
+          "inherit",
+          [
+            "??",
+            [
+              ".",
+              "policy",
+              "inherit"
+            ],
+            [
+              "quote",
+              "all"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "allow",
+          [
+            "new",
+            "Set",
+            [
+              "??",
+              [
+                ".",
+                "policy",
+                "allowEnvKeys"
+              ],
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            {},
+            "Record<string, string>"
+          ]
+        ],
         [
           "if",
-          ["not", ["value/equals?", "inherit", ["quote", "none"]]],
+          [
+            "not",
+            [
+              "=",
+              "inherit",
+              [
+                "quote",
+                "none"
+              ]
+            ]
+          ],
           [
             "for-of",
-            ["key", "value"],
-            [".call", ["global", "Object"], "entries", "sourceEnv"],
             [
-              "begin",
-              ["if", ["value/equals?", "value", ["undefined"]], ["continue"]],
+              "key",
+              "value"
+            ],
+            [
+              ".call",
               [
-                "if",
+                "global",
+                "Object"
+              ],
+              "entries",
+              "sourceEnv"
+            ],
+            [
+              "if",
+              [
+                "=",
+                "value",
                 [
-                  "and",
-                  ["value/equals?", "inherit", ["quote", "core"]],
-                  ["not", [".call", "CORE_SHELL_ENV_KEYS", "has", "key"]],
-                  ["not", [".call", "allow", "has", "key"]]
-                ],
-                ["continue"]
+                  "undefined"
+                ]
               ],
               [
-                "if",
+                "continue"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
                 [
-                  "and",
-                  [".call", "SENSITIVE_ENV_KEY_RE", "test", "key"],
-                  ["not", [".call", "allow", "has", "key"]]
+                  "=",
+                  "inherit",
+                  [
+                    "quote",
+                    "core"
+                  ]
                 ],
-                ["continue"]
+                [
+                  "not",
+                  [
+                    ".call",
+                    "CORE_SHELL_ENV_KEYS",
+                    "has",
+                    "key"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "allow",
+                    "has",
+                    "key"
+                  ]
+                ]
               ],
-              ["set-index!", "out", "key", "value"]
+              [
+                "continue"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  ".call",
+                  "SENSITIVE_ENV_KEY_RE",
+                  "test",
+                  "key"
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "allow",
+                    "has",
+                    "key"
+                  ]
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "assign",
+              [
+                "index",
+                "out",
+                "key"
+              ],
+              "=",
+              "value"
             ]
           ]
         ],
         [
           "if",
-          ["not", ["value/equals?", [".", "policy", "extraEnv"], ["undefined"]]],
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "policy",
+                "extraEnv"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
           [
             "for-of",
-            ["key", "value"],
-            [".call", ["global", "Object"], "entries", [".", "policy", "extraEnv"]],
-            ["set-index!", "out", "key", "value"]
+            [
+              "key",
+              "value"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              [
+                ".",
+                "policy",
+                "extraEnv"
+              ]
+            ],
+            [
+              "assign",
+              [
+                "index",
+                "out",
+                "key"
+              ],
+              "=",
+              "value"
+            ]
           ]
         ],
-        ["return", "out"]
+        [
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
+      "name": "buildMiddleTextPreview",
+      "export": false,
+      "params": [
+        [
+          "serialized",
+          "string"
+        ],
+        [
+          "maxChars",
+          "number"
+        ],
+        [
+          "spillRef",
+          "string"
+        ],
+        [
+          "keepBudget",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "budget",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            "keepBudget"
+          ]
+        ],
+        [
+          "define",
+          "headLen",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "ceil",
+            [
+              "number/divide",
+              "budget",
+              2
+            ]
+          ]
+        ],
+        [
+          "define",
+          "tailLen",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "floor",
+            [
+              "number/divide",
+              "budget",
+              2
+            ]
+          ]
+        ],
+        [
+          "define",
+          "removed",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            [
+              "number/subtract",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "serialized",
+                  "length"
+                ],
+                "headLen"
+              ],
+              "tailLen"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "marker",
+          [
+            "template",
+            [
+              "quote",
+              "\n…["
+            ],
+            "removed",
+            [
+              "quote",
+              " chars truncated"
+            ],
+            "spillRef",
+            [
+              "quote",
+              "]…\n"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "budget",
+            0
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "marker",
+              "slice",
+              0,
+              "maxChars"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              ".call",
+              "serialized",
+              "slice",
+              0,
+              "headLen"
+            ],
+            "marker",
+            [
+              ".call",
+              "serialized",
+              "slice",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "serialized",
+                  "length"
+                ],
+                "tailLen"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "truncateMiddleWithSpill",
+      "export": true,
+      "doc": "Uniform head+tail middle truncation preserving leading context and trailing diagnostics, with an optional lossless spill callback.",
+      "params": [
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "options",
+          "MiddleTruncateOptions"
+        ]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "maxChars",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            16,
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "floor",
+              [
+                ".",
+                "options",
+                "maxChars"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "serialized",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              "value"
+            ],
+            [
+              "else",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                [
+                  "??",
+                  "value",
+                  [
+                    "null"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/lessThanOrEqualTo",
+            [
+              ".",
+              "serialized",
+              "length"
+            ],
+            "maxChars"
+          ],
+          [
+            "return",
+            "value"
+          ]
+        ],
+        [
+          "define",
+          "spillId",
+          [
+            ".",
+            "options",
+            "spillId"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "spillId",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "onSpill"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            "stmt",
+            [
+              ".call",
+              "options",
+              "onSpill",
+              "spillId",
+              "serialized"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "spillRef",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "spillId",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "else",
+              [
+                "template",
+                [
+                  "quote",
+                  "; full output in tool_output_spill(\""
+                ],
+                "spillId",
+                [
+                  "quote",
+                  "\")"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          [
+            "block",
+            [
+              "let",
+              "lo",
+              0
+            ],
+            [
+              "let",
+              "hi",
+              [
+                ".call",
+                [
+                  "global",
+                  "Math"
+                ],
+                "max",
+                0,
+                "maxChars"
+              ]
+            ],
+            [
+              "while",
+              [
+                "number/lessThan",
+                "lo",
+                "hi"
+              ],
+              [
+                "define",
+                "mid",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Math"
+                  ],
+                  "ceil",
+                  [
+                    "number/divide",
+                    [
+                      "number/add",
+                      "lo",
+                      "hi"
+                    ],
+                    2
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/lessThanOrEqualTo",
+                  [
+                    ".",
+                    [
+                      "buildMiddleTextPreview",
+                      "serialized",
+                      "maxChars",
+                      "spillRef",
+                      "mid"
+                    ],
+                    "length"
+                  ],
+                  "maxChars"
+                ],
+                [
+                  "set!",
+                  "lo",
+                  "mid"
+                ],
+                [
+                  "set!",
+                  "hi",
+                  [
+                    "number/subtract",
+                    "mid",
+                    1
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "buildMiddleTextPreview",
+                "serialized",
+                "maxChars",
+                "spillRef",
+                "lo"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "makeEnvelope",
+          [
+            "lambda",
+            [
+              [
+                "keepBudget",
+                "number"
+              ]
+            ],
+            [
+              "object/spread",
+              [
+                "prop",
+                "maxChars",
+                "maxChars"
+              ],
+              [
+                "prop",
+                "originalChars",
+                [
+                  ".",
+                  "serialized",
+                  "length"
+                ]
+              ],
+              [
+                "prop",
+                "preview",
+                [
+                  "buildMiddleTextPreview",
+                  "serialized",
+                  "maxChars",
+                  "spillRef",
+                  "keepBudget"
+                ]
+              ],
+              [
+                "...",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "spillId",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {}
+                  ],
+                  [
+                    "else",
+                    {
+                      "spillId": "spillId"
+                    }
+                  ]
+                ]
+              ],
+              [
+                "prop",
+                "truncated",
+                true
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "hi",
+          [
+            ".call",
+            [
+              "global",
+              "Math"
+            ],
+            "max",
+            0,
+            "maxChars"
+          ]
+        ],
+        [
+          "let",
+          "lo",
+          0
+        ],
+        [
+          "while",
+          [
+            "number/lessThan",
+            "lo",
+            "hi"
+          ],
+          [
+            "define",
+            "mid",
+            [
+              ".call",
+              [
+                "global",
+                "Math"
+              ],
+              "ceil",
+              [
+                "number/divide",
+                [
+                  "number/add",
+                  "lo",
+                  "hi"
+                ],
+                2
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "number/lessThanOrEqualTo",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  [
+                    "makeEnvelope",
+                    "mid"
+                  ]
+                ],
+                "length"
+              ],
+              "maxChars"
+            ],
+            [
+              "set!",
+              "lo",
+              "mid"
+            ],
+            [
+              "set!",
+              "hi",
+              [
+                "number/subtract",
+                "mid",
+                1
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "makeEnvelope",
+            "lo"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseJsonIfString",
+      "export": true,
+      "doc": "Parses JSON strings into structured values while passing non-strings through unchanged.",
+      "params": [
+        [
+          "input",
+          "unknown"
+        ]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          [
+            "value/string?",
+            "input"
+          ],
+          [
+            "as",
+            [
+              ".call",
+              [
+                "global",
+                "JSON"
+              ],
+              "parse",
+              "input"
+            ],
+            "unknown"
+          ]
+        ],
+        [
+          "else",
+          "input"
+        ]
+      ]
+    },
+    {
+      "name": "estimateTokens",
+      "export": true,
+      "doc": "Rough deterministic token estimator (4 chars ~= 1 token, minimum 1).",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "estimateTokenCountFromLength",
+        [
+          ".",
+          "text",
+          "length"
+        ]
       ]
     },
     {
       "name": "isJournalStore",
       "export": true,
       "doc": "Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions.",
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "value is JournalStore",
       "runtimeOnly": true,
       "body": [
         "and",
-        ["value/equals?", ["typeof", "value"], ["quote", "object"]],
-        ["not", ["value/equals?", "value", null]],
-        ["in-op", ["quote", "append"], "value"],
-        ["in-op", ["quote", "readRange"], "value"]
+        [
+          "value/equals?",
+          [
+            "typeof",
+            "value"
+          ],
+          [
+            "quote",
+            "object"
+          ]
+        ],
+        [
+          "not",
+          [
+            "value/equals?",
+            "value",
+            null
+          ]
+        ],
+        [
+          "in-op",
+          [
+            "quote",
+            "append"
+          ],
+          "value"
+        ],
+        [
+          "in-op",
+          [
+            "quote",
+            "readRange"
+          ],
+          "value"
+        ]
       ]
     },
     {
       "name": "isBlankReasoningReply",
       "export": true,
       "doc": "Returns true iff a model reply produced neither text nor tool calls while spending tokens on reasoning or hitting length limit.",
-      "params": [["res", "AgentModelResponse"]],
+      "params": [
+        [
+          "res",
+          "AgentModelResponse"
+        ]
+      ],
       "returns": "boolean",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "hasText", ["and", ["value/string?", [".", "res", "text"]], ["number/greaterThan", [".", ["as", [".", "res", "text"], "string"], "length"], 0]]],
-        ["define", "hasTools", ["number/greaterThan", ["??", ["?.", [".", "res", "toolCalls"], "length"], 0], 0]],
-        ["if", ["or", "hasText", "hasTools"], ["return", false]],
+        [
+          "define",
+          "hasText",
+          [
+            "and",
+            [
+              "value/string?",
+              [
+                ".",
+                "res",
+                "text"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  "as",
+                  [
+                    ".",
+                    "res",
+                    "text"
+                  ],
+                  "string"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hasTools",
+          [
+            "number/greaterThan",
+            [
+              "??",
+              [
+                "?.",
+                [
+                  ".",
+                  "res",
+                  "toolCalls"
+                ],
+                "length"
+              ],
+              0
+            ],
+            0
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            "hasText",
+            "hasTools"
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
         [
           "return",
           [
             "or",
-            ["value/equals?", [".", "res", "finishReason"], ["quote", "length"]],
-            ["value/string?", [".", "res", "reasoning"]],
-            ["value/string?", [".", "res", "encryptedReasoning"]]
+            [
+              "value/equals?",
+              [
+                ".",
+                "res",
+                "finishReason"
+              ],
+              [
+                "quote",
+                "length"
+              ]
+            ],
+            [
+              "value/string?",
+              [
+                ".",
+                "res",
+                "reasoning"
+              ]
+            ],
+            [
+              "value/string?",
+              [
+                ".",
+                "res",
+                "encryptedReasoning"
+              ]
+            ]
           ]
         ]
       ]
@@ -380,10 +1807,22 @@
       "export": true,
       "doc": "Computes a prompt-cache-stable frozen memory snapshot and incremental delta relative to the active compaction epoch.",
       "params": [
-        ["cutoff", "number"],
-        ["decisions", "readonly AgentMemoryDecision[]"],
-        ["notes", "readonly AgentMemoryNote[]"],
-        ["existing", "FrozenMemoryEpoch | undefined"]
+        [
+          "cutoff",
+          "number"
+        ],
+        [
+          "decisions",
+          "readonly AgentMemoryDecision[]"
+        ],
+        [
+          "notes",
+          "readonly AgentMemoryNote[]"
+        ],
+        [
+          "existing",
+          "FrozenMemoryEpoch | undefined"
+        ]
       ],
       "returns": "{\n  readonly epoch: FrozenMemoryEpoch;\n  readonly frozenMemory: AgentMemorySnapshot;\n  readonly memoryDelta: AgentMemorySnapshot;\n}",
       "runtimeOnly": true,
@@ -393,37 +1832,147 @@
           "if",
           [
             "or",
-            ["value/equals?", "existing", ["undefined"]],
-            ["not", ["value/equals?", [".", "existing", "cutoff"], "cutoff"]]
+            [
+              "value/equals?",
+              "existing",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "existing",
+                  "cutoff"
+                ],
+                "cutoff"
+              ]
+            ]
           ],
           [
             "begin",
-            ["define", "snapshot", ["as", { "decisions": "decisions", "notes": "notes" }, "AgentMemorySnapshot"]],
-            ["define", "decisionKeys", ["new", "Map<string, string>"]],
+            [
+              "define",
+              "snapshot",
+              [
+                "as",
+                {
+                  "decisions": "decisions",
+                  "notes": "notes"
+                },
+                "AgentMemorySnapshot"
+              ]
+            ],
+            [
+              "define",
+              "decisionKeys",
+              [
+                "new",
+                "Map<string, string>"
+              ]
+            ],
             [
               "for-of",
               "d",
               "decisions",
-              [".call", "decisionKeys", "set", [".", "d", "id"], ["template", [".", "d", "topic"], ["quote", "\u0000"], [".", "d", "choice"]]]
+              [
+                ".call",
+                "decisionKeys",
+                "set",
+                [
+                  ".",
+                  "d",
+                  "id"
+                ],
+                [
+                  "template",
+                  [
+                    ".",
+                    "d",
+                    "topic"
+                  ],
+                  [
+                    "quote",
+                    "\u0000"
+                  ],
+                  [
+                    ".",
+                    "d",
+                    "choice"
+                  ]
+                ]
+              ]
             ],
-            ["define", "noteKeys", ["new", "Map<string, string>"]],
+            [
+              "define",
+              "noteKeys",
+              [
+                "new",
+                "Map<string, string>"
+              ]
+            ],
             [
               "for-of",
               "n",
               "notes",
-              [".call", "noteKeys", "set", [".", "n", "id"], ["template", [".", "n", "topic"], ["quote", "\u0000"], [".", "n", "content"]]]
+              [
+                ".call",
+                "noteKeys",
+                "set",
+                [
+                  ".",
+                  "n",
+                  "id"
+                ],
+                [
+                  "template",
+                  [
+                    ".",
+                    "n",
+                    "topic"
+                  ],
+                  [
+                    "quote",
+                    "\u0000"
+                  ],
+                  [
+                    ".",
+                    "n",
+                    "content"
+                  ]
+                ]
+              ]
             ],
             [
               "define",
               "epoch",
-              ["as", { "cutoff": "cutoff", "decisionKeys": "decisionKeys", "noteKeys": "noteKeys", "snapshot": "snapshot" }, "FrozenMemoryEpoch"]
+              [
+                "as",
+                {
+                  "cutoff": "cutoff",
+                  "decisionKeys": "decisionKeys",
+                  "noteKeys": "noteKeys",
+                  "snapshot": "snapshot"
+                },
+                "FrozenMemoryEpoch"
+              ]
             ],
             [
               "return",
               {
                 "epoch": "epoch",
                 "frozenMemory": "snapshot",
-                "memoryDelta": { "decisions": ["array/make"], "notes": ["array/make"] }
+                "memoryDelta": {
+                  "decisions": [
+                    "array/make"
+                  ],
+                  "notes": [
+                    "array/make"
+                  ]
+                }
               }
             ]
           ]
@@ -437,13 +1986,44 @@
             "filter",
             [
               "lambda",
-              ["d"],
+              [
+                "d"
+              ],
               [
                 "not",
                 [
                   "value/equals?",
-                  [".call", [".", "existing", "decisionKeys"], "get", [".", "d", "id"]],
-                  ["template", [".", "d", "topic"], ["quote", "\u0000"], [".", "d", "choice"]]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "existing",
+                      "decisionKeys"
+                    ],
+                    "get",
+                    [
+                      ".",
+                      "d",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "template",
+                    [
+                      ".",
+                      "d",
+                      "topic"
+                    ],
+                    [
+                      "quote",
+                      "\u0000"
+                    ],
+                    [
+                      ".",
+                      "d",
+                      "choice"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -458,13 +2038,44 @@
             "filter",
             [
               "lambda",
-              ["n"],
+              [
+                "n"
+              ],
               [
                 "not",
                 [
                   "value/equals?",
-                  [".call", [".", "existing", "noteKeys"], "get", [".", "n", "id"]],
-                  ["template", [".", "n", "topic"], ["quote", "\u0000"], [".", "n", "content"]]
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "existing",
+                      "noteKeys"
+                    ],
+                    "get",
+                    [
+                      ".",
+                      "n",
+                      "id"
+                    ]
+                  ],
+                  [
+                    "template",
+                    [
+                      ".",
+                      "n",
+                      "topic"
+                    ],
+                    [
+                      "quote",
+                      "\u0000"
+                    ],
+                    [
+                      ".",
+                      "n",
+                      "content"
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -474,8 +2085,15 @@
           "return",
           {
             "epoch": "existing",
-            "frozenMemory": [".", "existing", "snapshot"],
-            "memoryDelta": { "decisions": "deltaDecisions", "notes": "deltaNotes" }
+            "frozenMemory": [
+              ".",
+              "existing",
+              "snapshot"
+            ],
+            "memoryDelta": {
+              "decisions": "deltaDecisions",
+              "notes": "deltaNotes"
+            }
           }
         ]
       ]
@@ -485,56 +2103,199 @@
       "export": true,
       "doc": "Indexes stored tool requests, tool results, policy blocks, and encrypted reasoning traces for context message enrichment.",
       "params": [
-        ["toolRequests", "readonly StoredToolRequestRow[]"],
-        ["toolResults", "readonly StoredToolResultRow[]"],
-        ["unsafeTools", "readonly { readonly id: string; readonly reason: string }[]"],
-        ["reasoningRows", "readonly StoredReasoningRow[]"]
+        [
+          "toolRequests",
+          "readonly StoredToolRequestRow[]"
+        ],
+        [
+          "toolResults",
+          "readonly StoredToolResultRow[]"
+        ],
+        [
+          "unsafeTools",
+          "readonly { readonly id: string; readonly reason: string }[]"
+        ],
+        [
+          "reasoningRows",
+          "readonly StoredReasoningRow[]"
+        ]
       ],
       "returns": "ContextIndex",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "resultBySeq", ["new", "Map<number, StoredToolResultRow>"]],
-        ["define", "repliedCallIds", ["new", "Set<string>"]],
+        [
+          "define",
+          "resultBySeq",
+          [
+            "new",
+            "Map<number, StoredToolResultRow>"
+          ]
+        ],
+        [
+          "define",
+          "repliedCallIds",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
         [
           "for-of",
           "r",
           "toolResults",
           [
             "begin",
-            [".call", "resultBySeq", "set", [".", "r", "seq"], "r"],
-            [".call", "repliedCallIds", "add", [".", "r", "call_id"]]
+            [
+              ".call",
+              "resultBySeq",
+              "set",
+              [
+                ".",
+                "r",
+                "seq"
+              ],
+              "r"
+            ],
+            [
+              ".call",
+              "repliedCallIds",
+              "add",
+              [
+                ".",
+                "r",
+                "call_id"
+              ]
+            ]
           ]
         ],
-        ["define", "encryptedByTurn", ["new", "Map<number, string>"]],
+        [
+          "define",
+          "encryptedByTurn",
+          [
+            "new",
+            "Map<number, string>"
+          ]
+        ],
         [
           "for-of",
           "r",
           "reasoningRows",
           [
             "if",
-            ["value/equals?", [".", "r", "format"], ["quote", "encrypted"]],
-            [".call", "encryptedByTurn", "set", [".", "r", "turn_seq"], [".", "r", "trace"]]
+            [
+              "value/equals?",
+              [
+                ".",
+                "r",
+                "format"
+              ],
+              [
+                "quote",
+                "encrypted"
+              ]
+            ],
+            [
+              ".call",
+              "encryptedByTurn",
+              "set",
+              [
+                ".",
+                "r",
+                "turn_seq"
+              ],
+              [
+                ".",
+                "r",
+                "trace"
+              ]
+            ]
           ]
         ],
-        ["define", "reqsByTurn", ["new", "Map<number, StoredToolRequestRow[]>"]],
+        [
+          "define",
+          "reqsByTurn",
+          [
+            "new",
+            "Map<number, StoredToolRequestRow[]>"
+          ]
+        ],
         [
           "for-of",
           "req",
           "toolRequests",
           [
             "begin",
-            ["define", "list", ["??", [".call", "reqsByTurn", "get", [".", "req", "turn_seq"]], ["as", ["array/make"], "StoredToolRequestRow[]"]]],
-            [".call", "list", "push", "req"],
-            [".call", "reqsByTurn", "set", [".", "req", "turn_seq"], "list"]
+            [
+              "define",
+              "list",
+              [
+                "??",
+                [
+                  ".call",
+                  "reqsByTurn",
+                  "get",
+                  [
+                    ".",
+                    "req",
+                    "turn_seq"
+                  ]
+                ],
+                [
+                  "as",
+                  [
+                    "array/make"
+                  ],
+                  "StoredToolRequestRow[]"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "list",
+              "push",
+              "req"
+            ],
+            [
+              ".call",
+              "reqsByTurn",
+              "set",
+              [
+                ".",
+                "req",
+                "turn_seq"
+              ],
+              "list"
+            ]
           ]
         ],
-        ["define", "unsafeById", ["new", "Map<string, string>"]],
+        [
+          "define",
+          "unsafeById",
+          [
+            "new",
+            "Map<string, string>"
+          ]
+        ],
         [
           "for-of",
           "u",
           "unsafeTools",
-          [".call", "unsafeById", "set", [".", "u", "id"], [".", "u", "reason"]]
+          [
+            ".call",
+            "unsafeById",
+            "set",
+            [
+              ".",
+              "u",
+              "id"
+            ],
+            [
+              ".",
+              "u",
+              "reason"
+            ]
+          ]
         ],
         [
           "return",
@@ -551,7 +2312,12 @@
     {
       "name": "toAgentToolCalls",
       "export": false,
-      "params": [["reqs", "readonly StoredToolRequestRow[]"]],
+      "params": [
+        [
+          "reqs",
+          "readonly StoredToolRequestRow[]"
+        ]
+      ],
       "returns": "readonly AgentToolCall[]",
       "runtimeOnly": true,
       "body": [
@@ -560,8 +2326,26 @@
         "map",
         [
           "lambda",
-          ["r"],
-          { "args": [".", "r", "args"], "id": [".", "r", "id"], "tool": [".", "r", "tool"] }
+          [
+            "r"
+          ],
+          {
+            "args": [
+              ".",
+              "r",
+              "args"
+            ],
+            "id": [
+              ".",
+              "r",
+              "id"
+            ],
+            "tool": [
+              ".",
+              "r",
+              "tool"
+            ]
+          }
         ]
       ]
     },
@@ -570,77 +2354,245 @@
       "export": true,
       "doc": "Synthesizes paired policy-blocked tool result messages for unsafe tool requests lacking a stored result.",
       "params": [
-        ["turnReqs", "readonly StoredToolRequestRow[]"],
-        ["repliedCallIds", "ReadonlySet<string>"],
-        ["unsafeById", "ReadonlyMap<string, string>"]
+        [
+          "turnReqs",
+          "readonly StoredToolRequestRow[]"
+        ],
+        [
+          "repliedCallIds",
+          "ReadonlySet<string>"
+        ],
+        [
+          "unsafeById",
+          "ReadonlyMap<string, string>"
+        ]
       ],
       "returns": "AgentContextMessage[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "blocked", ["as", ["array/make"], "AgentContextMessage[]"]],
+        [
+          "define",
+          "blocked",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AgentContextMessage[]"
+          ]
+        ],
         [
           "for-of",
           "r",
           "turnReqs",
           [
             "begin",
-            ["if", [".call", "repliedCallIds", "has", [".", "r", "id"]], ["continue"]],
-            ["define", "reason", [".call", "unsafeById", "get", [".", "r", "id"]]],
-            ["if", ["value/equals?", "reason", ["undefined"]], ["continue"]],
+            [
+              "if",
+              [
+                ".call",
+                "repliedCallIds",
+                "has",
+                [
+                  ".",
+                  "r",
+                  "id"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "reason",
+              [
+                ".call",
+                "unsafeById",
+                "get",
+                [
+                  ".",
+                  "r",
+                  "id"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "value/equals?",
+                "reason",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
             [
               ".call",
               "blocked",
               "push",
               {
                 "blocked": true,
-                "content": [".call", ["global", "JSON"], "stringify", { "blocked": true, "ok": false, "reason": "reason" }],
-                "role": ["quote", "tool"],
-                "seq": [".", "r", "turn_seq"],
+                "content": [
+                  ".call",
+                  [
+                    "global",
+                    "JSON"
+                  ],
+                  "stringify",
+                  {
+                    "blocked": true,
+                    "ok": false,
+                    "reason": "reason"
+                  }
+                ],
+                "role": [
+                  "quote",
+                  "tool"
+                ],
+                "seq": [
+                  ".",
+                  "r",
+                  "turn_seq"
+                ],
                 "tokens": 0,
-                "toolCallId": [".", "r", "id"],
-                "toolName": [".", "r", "tool"]
+                "toolCallId": [
+                  ".",
+                  "r",
+                  "id"
+                ],
+                "toolName": [
+                  ".",
+                  "r",
+                  "tool"
+                ]
               }
             ]
           ]
         ],
-        ["return", "blocked"]
+        [
+          "return",
+          "blocked"
+        ]
       ]
     },
     {
       "name": "queueBlockedForTurn",
       "export": false,
       "params": [
-        ["turnSeq", "number"],
-        ["reqs", "readonly StoredToolRequestRow[]"],
-        ["index", "ContextIndex"],
-        ["pending", "Map<number, AgentContextMessage[]>"]
+        [
+          "turnSeq",
+          "number"
+        ],
+        [
+          "reqs",
+          "readonly StoredToolRequestRow[]"
+        ],
+        [
+          "index",
+          "ContextIndex"
+        ],
+        [
+          "pending",
+          "Map<number, AgentContextMessage[]>"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "blocked", ["collectBlockedReplies", "reqs", [".", "index", "repliedCallIds"], [".", "index", "unsafeById"]]],
-        ["if", ["number/greaterThan", [".", "blocked", "length"], 0], [".call", "pending", "set", "turnSeq", "blocked"]]
+        [
+          "define",
+          "blocked",
+          [
+            "collectBlockedReplies",
+            "reqs",
+            [
+              ".",
+              "index",
+              "repliedCallIds"
+            ],
+            [
+              ".",
+              "index",
+              "unsafeById"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "blocked",
+              "length"
+            ],
+            0
+          ],
+          [
+            ".call",
+            "pending",
+            "set",
+            "turnSeq",
+            "blocked"
+          ]
+        ]
       ]
     },
     {
       "name": "flushAllBlocked",
       "export": false,
       "params": [
-        ["pending", "Map<number, AgentContextMessage[]>"],
-        ["out", "AgentContextMessage[]"]
+        [
+          "pending",
+          "Map<number, AgentContextMessage[]>"
+        ],
+        [
+          "out",
+          "AgentContextMessage[]"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "for-of",
-        ["turnSeq", "blocked"],
-        ["array/make", ["spread", [".call", "pending", "entries"]]],
+        [
+          "turnSeq",
+          "blocked"
+        ],
+        [
+          "array/make",
+          [
+            "spread",
+            [
+              ".call",
+              "pending",
+              "entries"
+            ]
+          ]
+        ],
         [
           "begin",
-          [".call", "out", "push", ["spread", "blocked"]],
-          [".call", "pending", "delete", "turnSeq"]
+          [
+            ".call",
+            "out",
+            "push",
+            [
+              "spread",
+              "blocked"
+            ]
+          ],
+          [
+            ".call",
+            "pending",
+            "delete",
+            "turnSeq"
+          ]
         ]
       ]
     },
@@ -648,13 +2600,34 @@
       "name": "enrichNonToolMessage",
       "export": false,
       "params": [
-        ["msg", "AgentContextMessage"],
-        ["prevMsg", "AgentContextMessage | undefined"],
-        ["nextMsg", "AgentContextMessage | undefined"],
-        ["index", "ContextIndex"],
-        ["emittedToolTurns", "Set<number>"],
-        ["pendingBlocked", "Map<number, AgentContextMessage[]>"],
-        ["out", "AgentContextMessage[]"]
+        [
+          "msg",
+          "AgentContextMessage"
+        ],
+        [
+          "prevMsg",
+          "AgentContextMessage | undefined"
+        ],
+        [
+          "nextMsg",
+          "AgentContextMessage | undefined"
+        ],
+        [
+          "index",
+          "ContextIndex"
+        ],
+        [
+          "emittedToolTurns",
+          "Set<number>"
+        ],
+        [
+          "pendingBlocked",
+          "Map<number, AgentContextMessage[]>"
+        ],
+        [
+          "out",
+          "AgentContextMessage[]"
+        ]
       ],
       "returns": "void",
       "runtimeOnly": true,
@@ -666,10 +2639,52 @@
           [
             "cond",
             [
-              ["and", ["value/equals?", [".", "msg", "role"], ["quote", "assistant"]], ["not", ["value/equals?", "prevMsg", ["undefined"]]]],
-              [".call", [".", "index", "encryptedByTurn"], "get", [".", "prevMsg", "seq"]]
+              [
+                "and",
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "msg",
+                    "role"
+                  ],
+                  [
+                    "quote",
+                    "assistant"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    "prevMsg",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "index",
+                  "encryptedByTurn"
+                ],
+                "get",
+                [
+                  ".",
+                  "prevMsg",
+                  "seq"
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
@@ -680,38 +2695,151 @@
             [
               [
                 "and",
-                ["value/equals?", [".", "msg", "role"], ["quote", "assistant"]],
-                ["not", ["value/equals?", "prevMsg", ["undefined"]]],
-                ["not", [".call", "emittedToolTurns", "has", [".", "prevMsg", "seq"]]]
+                [
+                  "value/equals?",
+                  [
+                    ".",
+                    "msg",
+                    "role"
+                  ],
+                  [
+                    "quote",
+                    "assistant"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    "prevMsg",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    "emittedToolTurns",
+                    "has",
+                    [
+                      ".",
+                      "prevMsg",
+                      "seq"
+                    ]
+                  ]
+                ]
               ],
-              [".call", [".", "index", "reqsByTurn"], "get", [".", "prevMsg", "seq"]]
+              [
+                ".call",
+                [
+                  ".",
+                  "index",
+                  "reqsByTurn"
+                ],
+                "get",
+                [
+                  ".",
+                  "prevMsg",
+                  "seq"
+                ]
+              ]
             ],
-            ["else", ["undefined"]]
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["value/equals?", "prevReqs", ["undefined"]]],
-            ["not", ["value/equals?", "prevMsg", ["undefined"]]]
+            [
+              "not",
+              [
+                "value/equals?",
+                "prevReqs",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "value/equals?",
+                "prevMsg",
+                [
+                  "undefined"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
-            [".call", "emittedToolTurns", "add", [".", "prevMsg", "seq"]],
+            [
+              ".call",
+              "emittedToolTurns",
+              "add",
+              [
+                ".",
+                "prevMsg",
+                "seq"
+              ]
+            ],
             [
               ".call",
               "out",
               "push",
               [
                 "object/spread",
-                ["...", "msg"],
-                ["when", ["not", ["value/equals?", "prevTrace", ["undefined"]]], "encryptedReasoning", "prevTrace"],
-                ["kv", "toolCalls", ["toAgentToolCalls", "prevReqs"]]
+                [
+                  "...",
+                  "msg"
+                ],
+                [
+                  "when",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      "prevTrace",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  "encryptedReasoning",
+                  "prevTrace"
+                ],
+                [
+                  "kv",
+                  "toolCalls",
+                  [
+                    "toAgentToolCalls",
+                    "prevReqs"
+                  ]
+                ]
               ]
             ],
-            ["queueBlockedForTurn", [".", "prevMsg", "seq"], "prevReqs", "index", "pendingBlocked"],
-            ["return"]
+            [
+              "queueBlockedForTurn",
+              [
+                ".",
+                "prevMsg",
+                "seq"
+              ],
+              "prevReqs",
+              "index",
+              "pendingBlocked"
+            ],
+            [
+              "return"
+            ]
           ]
         ],
         [
@@ -720,38 +2848,190 @@
           "push",
           [
             "object/spread",
-            ["...", "msg"],
-            ["when", ["not", ["value/equals?", "prevTrace", ["undefined"]]], "encryptedReasoning", "prevTrace"]
+            [
+              "...",
+              "msg"
+            ],
+            [
+              "when",
+              [
+                "not",
+                [
+                  "value/equals?",
+                  "prevTrace",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              "encryptedReasoning",
+              "prevTrace"
+            ]
           ]
         ],
-        ["define", "turnReqs", [".call", [".", "index", "reqsByTurn"], "get", [".", "msg", "seq"]]],
+        [
+          "define",
+          "turnReqs",
+          [
+            ".call",
+            [
+              ".",
+              "index",
+              "reqsByTurn"
+            ],
+            "get",
+            [
+              ".",
+              "msg",
+              "seq"
+            ]
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["not", ["value/equals?", "turnReqs", ["undefined"]]],
-            ["not", [".call", "emittedToolTurns", "has", [".", "msg", "seq"]]],
-            ["not", ["value/equals?", ["?.", "nextMsg", "role"], ["quote", "assistant"]]]
+            [
+              "not",
+              [
+                "value/equals?",
+                "turnReqs",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "emittedToolTurns",
+                "has",
+                [
+                  ".",
+                  "msg",
+                  "seq"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "value/equals?",
+                [
+                  "?.",
+                  "nextMsg",
+                  "role"
+                ],
+                [
+                  "quote",
+                  "assistant"
+                ]
+              ]
+            ]
           ],
           [
             "begin",
-            [".call", "emittedToolTurns", "add", [".", "msg", "seq"]],
-            ["define", "trace", [".call", [".", "index", "encryptedByTurn"], "get", [".", "msg", "seq"]]],
+            [
+              ".call",
+              "emittedToolTurns",
+              "add",
+              [
+                ".",
+                "msg",
+                "seq"
+              ]
+            ],
+            [
+              "define",
+              "trace",
+              [
+                ".call",
+                [
+                  ".",
+                  "index",
+                  "encryptedByTurn"
+                ],
+                "get",
+                [
+                  ".",
+                  "msg",
+                  "seq"
+                ]
+              ]
+            ],
             [
               ".call",
               "out",
               "push",
               [
                 "object/spread",
-                ["kv", "content", ["quote", ""]],
-                ["when", ["not", ["value/equals?", "trace", ["undefined"]]], "encryptedReasoning", "trace"],
-                ["kv", "role", ["quote", "assistant"]],
-                ["kv", "seq", [".", "msg", "seq"]],
-                ["kv", "tokens", 0],
-                ["kv", "toolCalls", ["toAgentToolCalls", "turnReqs"]]
+                [
+                  "kv",
+                  "content",
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "when",
+                  [
+                    "not",
+                    [
+                      "value/equals?",
+                      "trace",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  "encryptedReasoning",
+                  "trace"
+                ],
+                [
+                  "kv",
+                  "role",
+                  [
+                    "quote",
+                    "assistant"
+                  ]
+                ],
+                [
+                  "kv",
+                  "seq",
+                  [
+                    ".",
+                    "msg",
+                    "seq"
+                  ]
+                ],
+                [
+                  "kv",
+                  "tokens",
+                  0
+                ],
+                [
+                  "kv",
+                  "toolCalls",
+                  [
+                    "toAgentToolCalls",
+                    "turnReqs"
+                  ]
+                ]
               ]
             ],
-            ["queueBlockedForTurn", [".", "msg", "seq"], "turnReqs", "index", "pendingBlocked"]
+            [
+              "queueBlockedForTurn",
+              [
+                ".",
+                "msg",
+                "seq"
+              ],
+              "turnReqs",
+              "index",
+              "pendingBlocked"
+            ]
           ]
         ]
       ]
@@ -761,185 +3041,271 @@
       "export": true,
       "doc": "Attaches paired tool_calls, tool_result metadata, synthetic policy denials, and encrypted reasoning traces to active context messages.",
       "params": [
-        ["rawMessages", "readonly AgentContextMessage[]"],
-        ["toolRequests", "readonly StoredToolRequestRow[]"],
-        ["toolResults", "readonly StoredToolResultRow[]"],
-        ["unsafeTools", "readonly { readonly id: string; readonly reason: string }[]"],
-        ["reasoningRows", "readonly StoredReasoningRow[]"]
+        [
+          "rawMessages",
+          "readonly AgentContextMessage[]"
+        ],
+        [
+          "toolRequests",
+          "readonly StoredToolRequestRow[]"
+        ],
+        [
+          "toolResults",
+          "readonly StoredToolResultRow[]"
+        ],
+        [
+          "unsafeTools",
+          "readonly { readonly id: string; readonly reason: string }[]"
+        ],
+        [
+          "reasoningRows",
+          "readonly StoredReasoningRow[]"
+        ]
       ],
       "returns": "readonly AgentContextMessage[]",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "index", ["buildContextIndex", "toolRequests", "toolResults", "unsafeTools", "reasoningRows"]],
-        ["define", "out", ["as", ["array/make"], "AgentContextMessage[]"]],
-        ["define", "emittedToolTurns", ["new", "Set<number>"]],
-        ["define", "pendingBlocked", ["new", "Map<number, AgentContextMessage[]>"]],
+        [
+          "define",
+          "index",
+          [
+            "buildContextIndex",
+            "toolRequests",
+            "toolResults",
+            "unsafeTools",
+            "reasoningRows"
+          ]
+        ],
+        [
+          "define",
+          "out",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "AgentContextMessage[]"
+          ]
+        ],
+        [
+          "define",
+          "emittedToolTurns",
+          [
+            "new",
+            "Set<number>"
+          ]
+        ],
+        [
+          "define",
+          "pendingBlocked",
+          [
+            "new",
+            "Map<number, AgentContextMessage[]>"
+          ]
+        ],
         [
           "for-range",
           "i",
           0,
-          [".", "rawMessages", "length"],
+          [
+            ".",
+            "rawMessages",
+            "length"
+          ],
           [
             "begin",
-            ["define", "msg", ["index", "rawMessages", "i"]],
-            ["if", ["value/equals?", "msg", ["undefined"]], ["continue"]],
-            ["define", "nextMsg", ["index", "rawMessages", ["number/add", "i", 1]]],
+            [
+              "define",
+              "msg",
+              [
+                "index",
+                "rawMessages",
+                "i"
+              ]
+            ],
             [
               "if",
-              ["value/equals?", [".", "msg", "role"], ["quote", "tool"]],
+              [
+                "value/equals?",
+                "msg",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "continue"
+              ]
+            ],
+            [
+              "define",
+              "nextMsg",
+              [
+                "index",
+                "rawMessages",
+                [
+                  "number/add",
+                  "i",
+                  1
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "value/equals?",
+                [
+                  ".",
+                  "msg",
+                  "role"
+                ],
+                [
+                  "quote",
+                  "tool"
+                ]
+              ],
               [
                 "begin",
-                ["define", "tr", [".call", [".", "index", "resultBySeq"], "get", [".", "msg", "seq"]]],
+                [
+                  "define",
+                  "tr",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "index",
+                      "resultBySeq"
+                    ],
+                    "get",
+                    [
+                      ".",
+                      "msg",
+                      "seq"
+                    ]
+                  ]
+                ],
                 [
                   ".call",
                   "out",
                   "push",
                   [
                     "object/spread",
-                    ["...", "msg"],
-                    ["when", ["not", ["value/equals?", "tr", ["undefined"]]], "toolCallId", ["?.", "tr", "call_id"]],
-                    ["when", ["not", ["value/equals?", "tr", ["undefined"]]], "toolName", ["?.", "tr", "tool"]]
+                    [
+                      "...",
+                      "msg"
+                    ],
+                    [
+                      "when",
+                      [
+                        "not",
+                        [
+                          "value/equals?",
+                          "tr",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      "toolCallId",
+                      [
+                        "?.",
+                        "tr",
+                        "call_id"
+                      ]
+                    ],
+                    [
+                      "when",
+                      [
+                        "not",
+                        [
+                          "value/equals?",
+                          "tr",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      "toolName",
+                      [
+                        "?.",
+                        "tr",
+                        "tool"
+                      ]
+                    ]
                   ]
                 ],
                 [
                   "if",
                   [
                     "or",
-                    ["value/equals?", "nextMsg", ["undefined"]],
-                    ["not", ["value/equals?", [".", "nextMsg", "role"], ["quote", "tool"]]]
+                    [
+                      "value/equals?",
+                      "nextMsg",
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "value/equals?",
+                        [
+                          ".",
+                          "nextMsg",
+                          "role"
+                        ],
+                        [
+                          "quote",
+                          "tool"
+                        ]
+                      ]
+                    ]
                   ],
-                  ["flushAllBlocked", "pendingBlocked", "out"]
+                  [
+                    "flushAllBlocked",
+                    "pendingBlocked",
+                    "out"
+                  ]
                 ],
-                ["continue"]
-              ]
-            ],
-            ["flushAllBlocked", "pendingBlocked", "out"],
-            ["enrichNonToolMessage", "msg", ["index", "rawMessages", ["number/subtract", "i", 1]], "nextMsg", "index", "emittedToolTurns", "pendingBlocked", "out"]
-          ]
-        ],
-        ["flushAllBlocked", "pendingBlocked", "out"],
-        ["return", "out"]
-      ]
-    },
-    {
-      "name": "truncateMiddleWithSpill",
-      "export": true,
-      "doc": "Uniform head+tail middle truncation preserving both leading context and trailing exit codes/diagnostics, with an optional lossless spill callback.",
-      "params": [
-        ["value", "unknown"],
-        ["options", "MiddleTruncateOptions"]
-      ],
-      "returns": "unknown",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "maxChars", [".call", ["global", "Math"], "max", 16, [".call", ["global", "Math"], "floor", [".", "options", "maxChars"]]]],
-        [
-          "define",
-          "serialized",
-          [
-            "cond",
-            [["value/string?", "value"], "value"],
-            ["else", [".call", ["global", "JSON"], "stringify", ["??", "value", null]]]
-          ]
-        ],
-        ["if", ["number/lessThanOrEqualTo", [".", "serialized", "length"], "maxChars"], ["return", "value"]],
-        ["define", "spillId", [".", "options", "spillId"]],
-        [
-          "if",
-          [
-            "and",
-            ["not", ["value/equals?", "spillId", ["undefined"]]],
-            ["not", ["value/equals?", [".", "options", "onSpill"], ["undefined"]]]
-          ],
-          [".call", "options", "onSpill", "spillId", "serialized"]
-        ],
-        [
-          "define",
-          "spillRef",
-          [
-            "cond",
-            [["value/equals?", "spillId", ["undefined"]], ["quote", ""]],
-            ["else", ["template", ["quote", "; full output in tool_output_spill(\""], "spillId", ["quote", "\")"]]]
-          ]
-        ],
-        [
-          "define",
-          "makeTextPreview",
-          [
-            "lambda",
-            [["keepBudget", "number"]],
-            [
-              "begin",
-              ["define", "budget", [".call", ["global", "Math"], "max", 0, "keepBudget"]],
-              ["define", "headLen", [".call", ["global", "Math"], "ceil", ["number/divide", "budget", 2]]],
-              ["define", "tailLen", [".call", ["global", "Math"], "floor", ["number/divide", "budget", 2]]],
-              ["define", "removed", [".call", ["global", "Math"], "max", 0, ["number/subtract", ["number/subtract", [".", "serialized", "length"], "headLen"], "tailLen"]]],
-              ["define", "marker", ["template", ["quote", "\n…["], "removed", ["quote", " chars truncated"], "spillRef", ["quote", "]…\n"]]],
-              ["if", ["value/equals?", "budget", 0], ["return", [".call", "marker", "slice", 0, "maxChars"]]],
-              ["return", ["template", [".call", "serialized", "slice", 0, "headLen"], "marker", [".call", "serialized", "slice", ["number/subtract", [".", "serialized", "length"], "tailLen"]]]]
-            ],
-            "string"
-          ]
-        ],
-        [
-          "if",
-          ["value/string?", "value"],
-          [
-            "begin",
-            ["let", "lo", 0],
-            ["let", "hi", [".call", ["global", "Math"], "max", 0, "maxChars"]],
-            [
-              "while",
-              ["number/lessThan", "lo", "hi"],
-              [
-                "begin",
-                ["define", "mid", [".call", ["global", "Math"], "ceil", ["number/divide", ["number/add", "lo", "hi"], 2]]],
                 [
-                  "if",
-                  ["number/lessThanOrEqualTo", [".", ["makeTextPreview", "mid"], "length"], "maxChars"],
-                  ["set!", "lo", "mid"],
-                  ["set!", "hi", ["number/subtract", "mid", 1]]
+                  "continue"
                 ]
               ]
             ],
-            ["return", ["makeTextPreview", "lo"]]
-          ]
-        ],
-        [
-          "define",
-          "makeEnvelope",
-          [
-            "lambda",
-            [["keepBudget", "number"]],
             [
-              "object/spread",
-              ["kv", "maxChars", "maxChars"],
-              ["kv", "originalChars", [".", "serialized", "length"]],
-              ["kv", "preview", ["makeTextPreview", "keepBudget"]],
-              ["when", ["not", ["value/equals?", "spillId", ["undefined"]]], "spillId", "spillId"],
-              ["kv", "truncated", true]
+              "flushAllBlocked",
+              "pendingBlocked",
+              "out"
+            ],
+            [
+              "enrichNonToolMessage",
+              "msg",
+              [
+                "index",
+                "rawMessages",
+                [
+                  "number/subtract",
+                  "i",
+                  1
+                ]
+              ],
+              "nextMsg",
+              "index",
+              "emittedToolTurns",
+              "pendingBlocked",
+              "out"
             ]
           ]
         ],
-        ["let", "hi", [".call", ["global", "Math"], "max", 0, "maxChars"]],
-        ["let", "lo", 0],
         [
-          "while",
-          ["number/lessThan", "lo", "hi"],
-          [
-            "begin",
-            ["define", "mid", [".call", ["global", "Math"], "ceil", ["number/divide", ["number/add", "lo", "hi"], 2]]],
-            [
-              "if",
-              ["number/lessThanOrEqualTo", [".", [".call", ["global", "JSON"], "stringify", ["makeEnvelope", "mid"]], "length"], "maxChars"],
-              ["set!", "lo", "mid"],
-              ["set!", "hi", ["number/subtract", "mid", 1]]
-            ]
-          ]
+          "flushAllBlocked",
+          "pendingBlocked",
+          "out"
         ],
-        ["return", ["makeEnvelope", "lo"]]
+        [
+          "return",
+          "out"
+        ]
       ]
     }
   ],

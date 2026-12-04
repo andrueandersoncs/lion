@@ -269,30 +269,25 @@ interface RawSqliteDb {
   readonly prepare: (sql: string) => RawSqliteStatement;
 }
 
+const SQLITE_PRAGMAS =
+  "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;";
+
 const openNativeSqlite = async (dbPath: string): Promise<RawSqliteDb> => {
   if (dbPath !== ":memory:") {
     await mkdir(dirname(resolve(dbPath)), { recursive: true });
   }
   const isBun =
     typeof (globalThis as { readonly Bun?: unknown }).Bun !== "undefined";
-  if (isBun) {
-    const modName = "bun:sqlite";
-    const mod = (await import(modName)) as {
-      readonly Database: new (path: string) => RawSqliteDb;
-    };
-    const db = new mod.Database(dbPath);
-    if (dbPath !== ":memory:") {
-      db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
-    }
-    return db;
-  }
-  const modName = "node:sqlite";
-  const mod = (await import(modName)) as {
-    readonly DatabaseSync: new (path: string) => RawSqliteDb;
+  const mod = (await import(isBun ? "bun:sqlite" : "node:sqlite")) as {
+    readonly Database?: new (path: string) => RawSqliteDb;
+    readonly DatabaseSync?: new (path: string) => RawSqliteDb;
   };
-  const db = new mod.DatabaseSync(dbPath);
+  const Ctor = (isBun ? mod.Database : mod.DatabaseSync) as new (
+    path: string
+  ) => RawSqliteDb;
+  const db = new Ctor(dbPath);
   if (dbPath !== ":memory:") {
-    db.exec("PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL;");
+    db.exec(SQLITE_PRAGMAS);
   }
   return db;
 };

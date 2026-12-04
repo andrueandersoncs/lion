@@ -12,7 +12,7 @@
   },
   "interfaces": {
     "LionFactDocMergeSpec": "{\n  readonly keyOf: (atom: unknown) => string | undefined;\n  readonly label: string;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly rejectDuplicateKeys?: boolean | undefined;\n  readonly requireEmptyPrefix?: boolean | undefined;\n}",
-    "LionProgramMergeOptions": "{\n  readonly factKeyOf?: ((atom: unknown) => string | undefined) | undefined;\n  readonly label?: string | undefined;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly singletonFactRelations?: ReadonlySet<string> | undefined;\n}",
+    "LionProgramMergeOptions": "{\n  readonly factKeyOf?: ((atom: unknown) => string | undefined) | undefined;\n  readonly label?: string | undefined;\n  readonly latticeRatchets?: boolean | undefined;\n  readonly preferOursOnConflict?: boolean | undefined;\n  readonly singletonFactRelations?: ReadonlySet<string> | undefined;\n}",
     "private:FactDocEntry": "{\n  readonly item: unknown;\n  readonly key: string;\n}",
     "private:ParsedLionFactDoc": "{\n  readonly entries: readonly FactDocEntry[];\n  readonly prefix: readonly unknown[];\n}",
     "private:ResearchReadmeRow": "{\n  readonly item: string;\n  readonly key: string;\n}",
@@ -216,6 +216,144 @@
       ]
     },
     {
+      "name": "mergeLatticeRatchet",
+      "export": true,
+      "doc": "Commutative, associative, idempotent lattice join for monotonic numeric policy ratchets: joins concurrent tightenings on *_ceiling via min and *_floor via max, while failing closed (undefined) when either side relaxes past base.",
+      "params": [
+        ["baseAtom", "unknown"],
+        ["oursAtom", "unknown"],
+        ["theirsAtom", "unknown"]
+      ],
+      "returns": "unknown | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "or",
+            ["not", [".call", ["global", "Array"], "isArray", "oursAtom"]],
+            ["not", [".call", ["global", "Array"], "isArray", "theirsAtom"]],
+            ["not", ["=", [".", "oursAtom", "length"], [".", "theirsAtom", "length"]]],
+            ["number/lessThan", [".", "oursAtom", "length"], 2]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "rel", ["index", "oursAtom", 0]],
+        [
+          "if",
+          [
+            "or",
+            ["not", ["=", ["typeof", "rel"], ["quote", "string"]]],
+            ["not", ["=", "rel", ["index", "theirsAtom", 0]]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        ["define", "isCeiling", [".call", "rel", "endsWith", ["quote", "_ceiling"]]],
+        ["define", "isFloor", [".call", "rel", "endsWith", ["quote", "_floor"]]],
+        [
+          "if",
+          ["and", ["not", "isCeiling"], ["not", "isFloor"]],
+          ["return", ["undefined"]]
+        ],
+        [
+          "define",
+          "hasBase",
+          [
+            "and",
+            [".call", ["global", "Array"], "isArray", "baseAtom"],
+            ["=", [".", "baseAtom", "length"], [".", "oursAtom", "length"]],
+            ["=", ["index", "baseAtom", 0], "rel"]
+          ]
+        ],
+        ["define", "out", ["as", ["array/make", "rel"], "unknown[]"]],
+        [
+          "for-range",
+          "i",
+          1,
+          [".", "oursAtom", "length"],
+          [
+            "block",
+            ["define", "ov", ["index", "oursAtom", "i"]],
+            ["define", "tv", ["index", "theirsAtom", "i"]],
+            [
+              "if",
+              [
+                "or",
+                ["not", ["=", ["typeof", "ov"], ["quote", "number"]]],
+                ["not", ["=", ["typeof", "tv"], ["quote", "number"]]]
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  ["=", [".call", ["global", "JSON"], "stringify", "ov"], [".call", ["global", "JSON"], "stringify", "tv"]],
+                  [
+                    "block",
+                    [".call", "out", "push", "ov"],
+                    ["continue"]
+                  ]
+                ],
+                ["return", ["undefined"]]
+              ]
+            ],
+            [
+              "if",
+              "hasBase",
+              [
+                "block",
+                ["define", "bv", ["index", ["as", "baseAtom", "readonly unknown[]"], "i"]],
+                [
+                  "if",
+                  ["=", ["typeof", "bv"], ["quote", "number"]],
+                  [
+                    "block",
+                    [
+                      "if",
+                      ["and", "isCeiling", ["or", ["number/greaterThan", "ov", "bv"], ["number/greaterThan", "tv", "bv"]]],
+                      ["return", ["undefined"]]
+                    ],
+                    [
+                      "if",
+                      ["and", "isFloor", ["or", ["number/lessThan", "ov", "bv"], ["number/lessThan", "tv", "bv"]]],
+                      ["return", ["undefined"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              [
+                "cond",
+                ["isCeiling", ["number/min", "ov", "tv"]],
+                ["else", ["number/max", "ov", "tv"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "latticeJoinNumber",
+      "export": true,
+      "doc": "Pure ACI numeric lattice join for monotonic ratchets (min for ceiling, max for floor).",
+      "params": [
+        ["isCeiling", "boolean"],
+        ["a", "number"],
+        ["b", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        ["isCeiling", ["number/min", "a", "b"]],
+        ["else", ["number/max", "a", "b"]]
+      ]
+    },
+    {
       "name": "mergeOrderedKeyedEntries",
       "export": false,
       "typeParams": "T",
@@ -223,23 +361,29 @@
         ["baseEntries", "readonly { readonly item: T; readonly key: string }[]"],
         ["oursEntries", "readonly { readonly item: T; readonly key: string }[]"],
         ["theirsEntries", "readonly { readonly item: T; readonly key: string }[]"],
-        ["preferOurs", "boolean"]
+        ["preferOurs", "boolean"],
+        ["latticeJoin?", "(base: T | undefined, ours: T | undefined, theirs: T | undefined) => T | undefined"]
       ],
       "returns": "{ readonly conflicts: readonly string[]; readonly merged: readonly T[] }",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "baseMap", ["new", "Map<string, string>"]],
+        ["define", "baseItemMap", ["new", "Map<string, T>"]],
         [
           "for-of",
           "entry",
           "baseEntries",
           [
-            ".call",
-            "baseMap",
-            "set",
-            [".", "entry", "key"],
-            [".call", ["global", "JSON"], "stringify", [".", "entry", "item"]]
+            "block",
+            [
+              ".call",
+              "baseMap",
+              "set",
+              [".", "entry", "key"],
+              [".call", ["global", "JSON"], "stringify", [".", "entry", "item"]]
+            ],
+            [".call", "baseItemMap", "set", [".", "entry", "key"], [".", "entry", "item"]]
           ]
         ],
         ["define", "oursMap", ["new", "Map<string, T>"]],
@@ -282,7 +426,35 @@
             [
               "if",
               ["not", [".", "res", "ok"]],
-              [".call", "conflicts", "push", "key"],
+              [
+                "block",
+                [
+                  "define",
+                  "joined",
+                  [
+                    "cond",
+                    [
+                      ["=", "latticeJoin", ["undefined"]],
+                      ["undefined"]
+                    ],
+                    [
+                      "else",
+                      [
+                        "latticeJoin",
+                        [".call", "baseItemMap", "get", "key"],
+                        [".call", "oursMap", "get", "key"],
+                        [".call", "theirsMap", "get", "key"]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "joined", ["undefined"]]],
+                  [".call", "merged", "push", "joined"],
+                  [".call", "conflicts", "push", "key"]
+                ]
+              ],
               [
                 "if",
                 ["not", ["value/equals?", [".", "res", "item"], ["undefined"]]],
@@ -1675,13 +1847,27 @@
         ["define", "theirsFacts", ["flattenProgramFacts", "theirs", "keyIndices", "options"]],
         [
           "define",
+          "useLattice",
+          [
+            "and",
+            ["not", ["value/equals?", "options", ["undefined"]]],
+            ["value/equals?", [".", "options", "latticeRatchets"], true]
+          ]
+        ],
+        [
+          "define",
           "factRes",
           [
             "mergeOrderedKeyedEntries",
             [".", "baseFacts", "entries"],
             [".", "oursFacts", "entries"],
             [".", "theirsFacts", "entries"],
-            "preferOurs"
+            "preferOurs",
+            [
+              "cond",
+              ["useLattice", "mergeLatticeRatchet"],
+              ["else", ["undefined"]]
+            ]
           ]
         ],
         [".call", "conflicts", "push", ["spread", [".", "factRes", "conflicts"]]],
@@ -1823,11 +2009,106 @@
             "theirsText",
             {
               "label": ["quote", "repo-invariants"],
+              "latticeRatchets": true,
               "preferOursOnConflict": "preferOurs",
               "singletonFactRelations": "POLICY_SINGLETON_FACTS"
             }
           ]
         ]
+      ]
+    },
+    {
+      "name": "docsModelPageFactKey",
+      "export": false,
+      "params": [["atom", "unknown"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["not", [".call", ["global", "Array"], "isArray", "atom"]], ["number/lessThan", [".", "atom", "length"], 2]],
+          ["return", ["undefined"]]
+        ],
+        ["define", "head", ["index", "atom", 0]],
+        [
+          "if",
+          ["and", ["=", "head", ["quote", "doc_page"]], ["=", ["typeof", ["index", "atom", 1]], ["quote", "string"]]],
+          ["return", ["string/concat", ["quote", "doc_page:"], ["as", ["index", "atom", 1], "string"]]]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["=", "head", ["quote", "doc_block"]],
+            ["number/greaterThanOrEqualTo", [".", "atom", "length"], 3],
+            ["=", ["typeof", ["index", "atom", 1]], ["quote", "string"]]
+          ],
+          [
+            "return",
+            [
+              "string/concat",
+              ["quote", "doc_block:"],
+              ["as", ["index", "atom", 1], "string"],
+              ["quote", ":"],
+              ["ts/call", ["global", "String"], ["index", "atom", 2]]
+            ]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "mergeDocsModelPageJson",
+      "export": true,
+      "doc": "Canonical 3-way semantic merger for docs-model/pages/**/*.json keyed by doc_page id and (page, block_index) doc_block coordinates.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "{ readonly preferOursOnConflict?: boolean | undefined }"]
+      ],
+      "returns": "SemanticMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "preferOurs",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], ["undefined"]],
+            ["else", [".", "options", "preferOursOnConflict"]]
+          ]
+        ],
+        [
+          "return",
+          [
+            "mergeLionProgramJson",
+            "baseText",
+            "oursText",
+            "theirsText",
+            {
+              "factKeyOf": "docsModelPageFactKey",
+              "label": ["quote", "docs-model-page"],
+              "preferOursOnConflict": "preferOurs"
+            }
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "latticeJoinNumber is commutative, idempotent, and monotone for ceilings (min) and floors (max)",
+      "goal": [
+        "and",
+        ["=", ["latticeJoinNumber", true, 95, 90], 90],
+        ["=", ["latticeJoinNumber", true, 90, 95], 90],
+        ["=", ["latticeJoinNumber", true, 90, 90], 90],
+        ["=", ["latticeJoinNumber", false, 80, 92], 92],
+        ["=", ["latticeJoinNumber", false, 92, 80], 92],
+        ["=", ["latticeJoinNumber", false, 92, 92], 92]
       ]
     }
   ]

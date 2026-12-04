@@ -1,0 +1,273 @@
+{
+  "module": "metrics-project-prime",
+  "target": "packages/metrics/project-prime.ts",
+  "tier": "compiled-module",
+  "description": "One-shot Unified Project Database bootstrap CLI (bun run project:prime).",
+  "imports": [
+    {
+      "from": "./src/mcp-repo.ts",
+      "names": [
+        "runProjectPrimeCli"
+      ],
+      "typeNames": [
+        "ProjectPrimeCliOptions"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "readArguments"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "KNOWN_PROJECT_PRIME_FLAGS",
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "ephemeral"
+        ],
+        [
+          "quote",
+          "fast"
+        ],
+        [
+          "quote",
+          "help"
+        ],
+        [
+          "quote",
+          "json"
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "parseProjectPrimeArgs",
+      "export": true,
+      "params": [
+        [
+          "argv",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "ProjectPrimeCliOptions",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            "argv",
+            [
+              "array/make",
+              [
+                "quote",
+                "files"
+              ],
+              [
+                "quote",
+                "store"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "unknownFlags",
+          [
+            ".call",
+            "args",
+            "unknownFlags",
+            "KNOWN_PROJECT_PRIME_FLAGS"
+          ]
+        ],
+        [
+          "define",
+          "rawFiles",
+          [
+            ".call",
+            "args",
+            "optionAll",
+            [
+              "quote",
+              "files"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "files",
+          [
+            "array/make"
+          ],
+          "string[]"
+        ],
+        [
+          "for-of",
+          "entry",
+          "rawFiles",
+          [
+            "for-of",
+            "part",
+            [
+              ".call",
+              "entry",
+              "split",
+              [
+                "quote",
+                ","
+              ]
+            ],
+            [
+              "define",
+              "trimmed",
+              [
+                ".call",
+                "part",
+                "trim"
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "trimmed",
+                  "length"
+                ],
+                0
+              ],
+              [
+                ".call",
+                "files",
+                "push",
+                "trimmed"
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "pos",
+          [
+            ".",
+            "args",
+            "rest"
+          ],
+          [
+            ".call",
+            "files",
+            "push",
+            "pos"
+          ]
+        ],
+        [
+          "return",
+          {
+            "ephemeral": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "ephemeral"
+              ]
+            ],
+            "fast": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "fast"
+              ]
+            ],
+            "files": "files",
+            "help": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "help"
+              ]
+            ],
+            "json": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "json"
+              ]
+            ],
+            "storePath": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "store"
+              ]
+            ],
+            "unknownFlags": "unknownFlags"
+          }
+        ]
+      ]
+    }
+  ],
+  "statements": [
+    [
+      "if",
+      [
+        ".",
+        [
+          "global",
+          "import.meta"
+        ],
+        "main"
+      ],
+      [
+        "stmt",
+        [
+          "ts/call",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "ts/await",
+              [
+                "runProjectPrimeCli",
+                [
+                  "parseProjectPrimeArgs",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      [
+                        "global",
+                        "process"
+                      ],
+                      "argv"
+                    ],
+                    "slice",
+                    2
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  "theorems": []
+}

@@ -7,13 +7,26 @@
       [
         "define",
         "failuresSrc",
-        ["repo/read", "packages/metrics/src/vitest-failures.ts"]
+        [
+          "repo/read",
+          "packages/metrics/src/vitest-failures.ts"
+        ]
       ],
-      ["define", "reachSrc", ["repo/read", "packages/metrics/src/reach.ts"]],
+      [
+        "define",
+        "reachSrc",
+        [
+          "repo/read",
+          "packages/metrics/src/reach.ts"
+        ]
+      ],
       [
         "define",
         "affectedCliSrc",
-        ["repo/read", "packages/metrics/src/affected-cli.ts"]
+        [
+          "repo/read-closure",
+          "packages/metrics/src/affected-cli.ts"
+        ]
       ],
       [
         "cond",
@@ -23,37 +36,80 @@
             [
               "repo/includes-tokens?",
               "failuresSrc",
-              ["quote", ["export", "const", "extractVitestJsonFailures"]]
+              [
+                "quote",
+                [
+                  "export",
+                  "const",
+                  "extractVitestJsonFailures"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "failuresSrc",
-              ["quote", ["export", "const", "formatVitestFailureReport"]]
+              [
+                "quote",
+                [
+                  "export",
+                  "const",
+                  "formatVitestFailureReport"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "failuresSrc",
-              ["quote", ["export", "const", "formatCommandFailureTail"]]
+              [
+                "quote",
+                [
+                  "export",
+                  "const",
+                  "formatCommandFailureTail"
+                ]
+              ]
             ],
             [
               "repo/includes-tokens?",
               "failuresSrc",
-              ["quote", ["export", "const", "extractFailureHighlights"]]
+              [
+                "quote",
+                [
+                  "export",
+                  "const",
+                  "extractFailureHighlights"
+                ]
+              ]
             ],
             [
               "string/includes",
               "reachSrc",
-              ["quote", "./vitest-failures.ts"]
+              [
+                "quote",
+                "./vitest-failures.ts"
+              ]
             ],
             [
               "string/includes",
               "affectedCliSrc",
-              ["quote", "./vitest-failures.ts"]
+              [
+                "quote",
+                "./vitest-failures.ts"
+              ]
             ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   },
@@ -62,21 +118,37 @@
     "area": "tests",
     "program": [
       "begin",
-      ["define", "sharedSrc", ["repo/read", "vitest.shared.ts"]],
+      [
+        "define",
+        "sharedSrc",
+        [
+          "repo/read",
+          "vitest.shared.ts"
+        ]
+      ],
       [
         "define",
         "extensionsSrc",
-        ["repo/read", "packages/metrics/src/policy/extensions.ts"]
+        [
+          "repo/read",
+          "packages/metrics/src/policy/extensions.ts"
+        ]
       ],
       [
         "define",
         "invSrc",
-        ["repo/read", "policy/invariants/unscaled-test-timeout.json"]
+        [
+          "repo/read",
+          "policy/invariants/unscaled-test-timeout.json"
+        ]
       ],
       [
         "define",
         "extSrc",
-        ["repo/read", "packages/metrics/src/policy/unscaled-test-timeout.ts"]
+        [
+          "repo/read",
+          "packages/metrics/src/policy/unscaled-test-timeout.ts"
+        ]
       ],
       [
         "define",
@@ -94,41 +166,83 @@
             [
               "repo/includes-tokens?",
               "sharedSrc",
-              ["quote", ["export", "const", "scaledTestTimeoutMs"]]
+              [
+                "quote",
+                [
+                  "export",
+                  "const",
+                  "scaledTestTimeoutMs"
+                ]
+              ]
             ],
             [
               "string/includes",
               "invSrc",
-              ["quote", "unscaled-test-timeout"]
+              [
+                "quote",
+                "unscaled-test-timeout"
+              ]
             ],
-            ["string/includes", "invSrc", ["quote", "policy_hint"]],
+            [
+              "string/includes",
+              "invSrc",
+              [
+                "quote",
+                "policy_hint"
+              ]
+            ],
             [
               "repo/includes-tokens?",
               "extSrc",
-              ["quote", ["export", "const", "findUnscaledTestTimeouts"]]
+              [
+                "quote",
+                [
+                  "export",
+                  "const",
+                  "findUnscaledTestTimeouts"
+                ]
+              ]
             ],
             [
               "or",
               [
                 "string/includes",
                 "extensionsSrc",
-                ["quote", "unscaledTestTimeoutExtension"]
+                [
+                  "quote",
+                  "unscaledTestTimeoutExtension"
+                ]
               ],
               [
                 "string/includes",
                 "extensionsSrc",
-                ["quote", "discoverPolicyExtensionFiles"]
+                [
+                  "quote",
+                  "discoverPolicyExtensionFiles"
+                ]
               ]
             ],
             [
               "string/includes",
               "frictionSrc",
-              ["quote", "unscaled-hardcoded-vitest-timeouts-defeating-shared-scaling"]
+              [
+                "quote",
+                "unscaled-hardcoded-vitest-timeouts-defeating-shared-scaling"
+              ]
             ]
           ],
-          ["quote", "works"]
+          [
+            "quote",
+            "works"
+          ]
         ],
-        ["else", ["quote", "missing"]]
+        [
+          "else",
+          [
+            "quote",
+            "missing"
+          ]
+        ]
       ]
     ]
   }

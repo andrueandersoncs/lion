@@ -1,0 +1,140 @@
+{
+  "module": "metrics-research-yield",
+  "target": "packages/metrics/src/research-yield.ts",
+  "tier": "compiled-module",
+  "description": "Empirical per-level isolated channel and niche yield calibrator reading Lion's research frontier archive, run reports, live capability probes, and optional triage ledger.",
+  "imports": [
+    { "from": "node:fs", "names": ["existsSync", "readdirSync", "readFileSync"] },
+    { "from": "node:path", "names": ["join"] },
+    {
+      "from": "./research-yield-kernel.ts",
+      "names": ["summarizeLevelPool"],
+      "typeNames": ["LevelYieldSummary", "YieldObservation"]
+    },
+    { "from": "./sources.ts", "names": ["REPOSITORY"] }
+  ],
+  "interfaces": {
+    "ResearchYieldReport": "{\n  readonly byLevel: readonly LevelYieldSummary[];\n  readonly levelYieldMap: Readonly<Record<string, number>>;\n  readonly observations: readonly YieldObservation[];\n  readonly totalRunsTracked: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "ABSTRACTION_LEVELS",
+      "type": "readonly string[]",
+      "value": ["array/make", ["quote", "field"], ["quote", "subfield"], ["quote", "paradigm"], ["quote", "system"], ["quote", "feature"], ["quote", "ux_pattern"]]
+    }
+  ],
+  "functions": [
+    {
+      "name": "collectResearchYieldReport",
+      "export": true,
+      "doc": "Computes isolated per-abstraction-level yield summaries from research/frontier/taxonomy.json, research/runs/*/report.md, and research/probes/capabilities/*.json.",
+      "params": [["repoRoot", "string = REPOSITORY"]],
+      "returns": "ResearchYieldReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "taxPath", ["ts/call", "join", "repoRoot", ["quote", "research/frontier/taxonomy.json"]]],
+        ["define", "runsDir", ["ts/call", "join", "repoRoot", ["quote", "research/runs"]]],
+        ["define", "capDir", ["ts/call", "join", "repoRoot", ["quote", "research/probes/capabilities"]]],
+        ["define", "capRunSet", ["new", "Set<string>"]],
+        [
+          "if",
+          ["ts/call", "existsSync", "capDir"],
+          [
+            "block",
+            [
+              "for-of",
+              "cf",
+              ["ts/call", "readdirSync", "capDir"],
+              [
+                "block",
+                ["if", [".call", "cf", "endsWith", ["quote", ".json"]], [".call", "capRunSet", "add", [".call", "cf", "slice", 0, -5]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "observations", ["as", ["array/make"], "YieldObservation[]"]],
+        ["define", "trackedRuns", ["new", "Set<string>"]],
+        [
+          "if",
+          ["ts/call", "existsSync", "taxPath"],
+          [
+            "block",
+            ["define", "tax", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", "readFileSync", "taxPath", ["quote", "utf8"]]], "unknown[]"]],
+            [
+              "for-of",
+              "form",
+              "tax",
+              [
+                "block",
+                ["if", ["or", ["not", [".call", ["global", "Array"], "isArray", "form"]], ["!=", ["index", "form", 0], ["quote", "fact"]]], ["continue"]],
+                [
+                  "for-of",
+                  "atom",
+                  [".call", "form", "slice", 1],
+                  [
+                    "block",
+                    ["if", ["or", ["not", [".call", ["global", "Array"], "isArray", "atom"]], ["!=", ["index", "atom", 0], ["quote", "explored_run"]]], ["continue"]],
+                    ["define", "runId", ["ts/call", ["global", "String"], ["index", "atom", 1]]],
+                    ["define", "domain", ["ts/call", ["global", "String"], ["index", "atom", 2]]],
+                    ["define", "level", ["ts/call", ["global", "String"], ["index", "atom", 3]]],
+                    [".call", "trackedRuns", "add", "runId"],
+                    ["define", "reportPath", ["ts/call", "join", "runsDir", "runId", ["quote", "report.md"]]],
+                    ["let", "adopted", 0],
+                    ["let", "shipped", 0],
+                    [
+                      "if",
+                      ["ts/call", "existsSync", "reportPath"],
+                      [
+                        "block",
+                        ["define", "txt", ["ts/call", "readFileSync", "reportPath", ["quote", "utf8"]]],
+                        ["if", ["or", [".call", "txt", "includes", ["quote", "worth adopting"]], [".call", "txt", "includes", ["quote", "Stage 1"]]], ["set!", "adopted", 1]],
+                        ["if", ["or", [".call", "txt", "includes", ["quote", "Lion does this already"]], [".call", "capRunSet", "has", "runId"]], ["set!", "shipped", 1]]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "observations",
+                      "push",
+                      {
+                        "adopted": "adopted",
+                        "channel": ["quote", "historical-run"],
+                        "domain": "domain",
+                        "evaluated": 1,
+                        "level": "level",
+                        "shipped": "shipped"
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "byLevel", ["as", ["array/make"], "LevelYieldSummary[]"]],
+        ["define", "levelMap", ["new", "Map<string, number>"]],
+        [
+          "for-of",
+          "lvl",
+          "ABSTRACTION_LEVELS",
+          [
+            "block",
+            ["define", "summary", ["summarizeLevelPool", "lvl", "observations"]],
+            [".call", "byLevel", "push", "summary"],
+            [".call", "levelMap", "set", "lvl", [".", "summary", "laplaceYieldBps"]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "byLevel": "byLevel",
+            "levelYieldMap": [".call", ["global", "Object"], "fromEntries", "levelMap"],
+            "observations": "observations",
+            "totalRunsTracked": [".", "trackedRuns", "size"]
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

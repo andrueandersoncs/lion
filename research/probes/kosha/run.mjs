@@ -8,8 +8,7 @@
 //
 // Writes research/sources/<source id>.txt.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
 import { Effect } from "effect";
 import { startLionServer } from "../../../packages/cli/src/server.ts";
 import {
@@ -27,6 +26,7 @@ import {
 } from "../../../packages/core/src/logic/prolly.ts";
 import { LsmSpine } from "../../../packages/core/src/logic/spine.ts";
 import { safeStdlib } from "../../../packages/core/src/modules/index.ts";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const RE_DISK_CACHE = /DiskCache|ReadThroughCache|NvmeCache|SieveCache|S3Fifo/;
 const RE_CONSISTENCY =
@@ -333,5 +333,4 @@ const lines = [
   "",
 ];
 
-writeFileSync(join("research", "sources", `${id}.txt`), lines.join("\n"));
-console.log(lines.join("\n"));
+emitOrSnapshot(process.cwd(), `research/sources/${id}.txt`, lines.join("\n"));

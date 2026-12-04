@@ -1,0 +1,456 @@
+{
+  "sources": [
+    {
+      "id": "lion-probes-jz-2026-12-04",
+      "url": "https://github.com/andrueandersoncs/lion/blob/main/research/probes/jz-paper-audit.json",
+      "title": "Lion formal probes for JAZ statistical audit, recursion/held-out proof/bounds, Datalog hooks, and proof/refines (jz-paper-audit, jz-lion-primitives)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261204112200,
+      "for": ["jz-lead-lion-audit"]
+    },
+    {
+      "id": "lion-host-jz-2026-12-04",
+      "url": "https://github.com/andrueandersoncs/lion/blob/main/research/probes/jaz-harness/run.mjs",
+      "title": "Live @lionlang/agent and @lionlang/core host audit probe for JAZ mechanisms at commit dac52884",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261204112200,
+      "for": ["jz-lead-lion-audit"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "jz-l1",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"stulife_far_gain_vs_codeact_sub_pp\": 34.05",
+      "says": {
+        "result": "JAZ StuLife audit (Table 3)",
+        "measure": "far-recall pass gain vs CodeAct+subagents (pp)",
+        "bound": "exact",
+        "percent": 34.05
+      }
+    },
+    {
+      "id": "jz-l2",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"stulife_cost_ratio_letta_more_over_jaz\": 6.01",
+      "says": {
+        "result": "JAZ StuLife audit (Table 3)",
+        "measure": "Letta more-search cost ratio over JAZ invoke",
+        "bound": "exact",
+        "times": 6.01
+      }
+    },
+    {
+      "id": "jz-l3",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"stulife_cost_ratio_letta_less_over_jaz\": 2.89",
+      "says": {
+        "result": "JAZ StuLife audit (Table 3)",
+        "measure": "Letta less-search cost ratio over JAZ invoke",
+        "bound": "exact",
+        "times": 2.89
+      }
+    },
+    {
+      "id": "jz-l4",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"appworld_cost_ratio_ace_batch_over_jaz\": 5.56",
+      "says": {
+        "result": "JAZ AppWorld audit (Table 4)",
+        "measure": "ACE batch cost ratio over JAZ invoke",
+        "bound": "exact",
+        "times": 5.56
+      }
+    },
+    {
+      "id": "jz-l5",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"appworld_meta_cost_ratio_ace_batch_over_jaz\": 10.32",
+      "says": {
+        "result": "JAZ AppWorld audit (Table 4)",
+        "measure": "ACE batch meta-agent cost ratio over JAZ invoke",
+        "bound": "exact",
+        "times": 10.32
+      }
+    },
+    {
+      "id": "jz-l6",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"appworld_cost_ratio_ace_all_over_jaz\": 15.48",
+      "says": {
+        "result": "JAZ AppWorld audit (Table 4)",
+        "measure": "ACE unbatched train-all cost ratio over JAZ invoke",
+        "bound": "exact",
+        "times": 15.48
+      }
+    },
+    {
+      "id": "jz-l7",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"perm_appworld_jaz_vs_codeact_sub\": {\n    \"extreme_count\": 228,\n    \"total_partitions\": 924,\n    \"p_value\": 0.2468\n  }",
+      "says": {
+        "counted": "jz appworld perm extreme vs codeact-sub (of 924)",
+        "n": 228
+      }
+    },
+    {
+      "id": "jz-l8",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json output",
+      "quote": "\"perm_appworld_jaz_vs_codeact_sub\": {\n    \"extreme_count\": 228,\n    \"total_partitions\": 924,\n    \"p_value\": 0.2468\n  }",
+      "says": {
+        "covers": "statistically significant AppWorld TGC lead (p < 0.05) over CodeAct+subagents across 6 runs",
+        "by": "meta-agent over solver-subagent prompt and persisted Lion helper optimization gated by consolidateMemory CoW forks and held-out regression checks",
+        "is": false
+      }
+    },
+    {
+      "id": "jz-l9",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json proof/bounds output",
+      "quote": "\"depth2_max_calls_without_budget_pool\": 101,\n  \"depth2_bound_valid\": true",
+      "says": {
+        "counted": "jz depth2 max calls without budget pool",
+        "n": 101
+      }
+    },
+    {
+      "id": "jz-l10",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json proof/bounds output",
+      "quote": "\"budget_pool_max_subagents\": 7,\n  \"budget_pool_bound_valid\": true",
+      "says": {
+        "counted": "jz budget pool max subagents",
+        "n": 7
+      }
+    },
+    {
+      "id": "jz-l11",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json proof/bounds output",
+      "quote": "\"heldout_gate_min_tgc_tenths\": 675,\n  \"heldout_gate_bound_valid\": true",
+      "says": {
+        "counted": "jz heldout gate min tgc tenths",
+        "n": 675
+      }
+    },
+    {
+      "id": "jz-l12",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-paper-audit.json proof/bounds output",
+      "quote": "\"heldout_gate_min_tgc_tenths\": 675,\n  \"heldout_gate_bound_valid\": true",
+      "says": {
+        "covers": "held-out regression-gated promotion and BudgetPool capping preventing catastrophic self-improvement collapse",
+        "by": "meta-agent over solver-subagent prompt and persisted Lion helper optimization gated by consolidateMemory CoW forks and held-out regression checks",
+        "is": true
+      }
+    },
+    {
+      "id": "jz-l13",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"hook_order_independent\": true,\n  \"hook_winner\": [\n    {\n      \"kind\": \"abort\",\n      \"val\": \"BudgetPoolExhaustedError\"\n    }\n  ]",
+      "says": {
+        "covers": "order-independent composable agent lifecycle hooks (Enter/Send/Complete/Exit) with conflict detection and uncatchable steers fatal aborts",
+        "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+        "is": true
+      }
+    },
+    {
+      "id": "jz-l14",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"return_conflict_count\": 1",
+      "says": {
+        "counted": "jz declarative hook return conflicts detected",
+        "n": 1
+      }
+    },
+    {
+      "id": "jz-l15",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"blackboard_conflict_count\": 1",
+      "says": {
+        "counted": "jz declarative hook blackboard conflicts detected",
+        "n": 1
+      }
+    },
+    {
+      "id": "jz-l16",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"refinement_holds\": true,\n  \"refinement_valid\": true",
+      "says": {
+        "covers": "jz-hook-datalog-dual-control",
+        "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+        "is": false
+      }
+    },
+    {
+      "id": "jz-l17",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"schema_valid_ok\": true,\n  \"schema_invalid_rejected\": false",
+      "says": {
+        "covers": "Lion schema-validated ReturnType/ValidateReturn retry guard and unobserved-tool-output finish rejection",
+        "by": "tree-wide shared BudgetPool, RecursionLimit, active IterationLimit, Lion schema ReturnType guard, and order-independent composable lifecycle hooks",
+        "is": true
+      }
+    },
+    {
+      "id": "jz-l18",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"refinement_holds\": true,\n  \"refinement_valid\": true",
+      "says": {
+        "covers": "jz-host-nondeterminism-core-boundary",
+        "by": "recursive subagent-invoke tool and outer-package agent/invoke binding backed by CoW journal.fork() with scoped config overrides and lossless trajectory handle",
+        "is": false
+      }
+    },
+    {
+      "id": "jz-l19",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"refinement_holds\": true,\n  \"refinement_valid\": true",
+      "says": {
+        "covers": "jz-replay-tool-drift-divergence",
+        "by": "hybrid prefix-resumable ReplayModelAdapter replaying recorded journal or ATIF LLM turns before transitioning seamlessly to live inference",
+        "is": false
+      }
+    },
+    {
+      "id": "jz-l20",
+      "source": "lion-probes-jz-2026-12-04",
+      "where": "jz-lion-primitives.json output",
+      "quote": "\"refinement_holds\": true,\n  \"refinement_valid\": true",
+      "says": {
+        "covers": "prefix-resumable ModelAdapter replaying saved LLM turns deterministically and handing off to live inference at any checkpoint",
+        "by": "hybrid prefix-resumable ReplayModelAdapter replaying recorded journal or ATIF LLM turns before transitioning seamlessly to live inference",
+        "is": true
+      }
+    },
+    {
+      "id": "jz-l21",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"exposedToolCount\": 15",
+      "says": {
+        "counted": "jz exposed agent tools at HEAD",
+        "n": 15
+      }
+    },
+    {
+      "id": "jz-l22",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"maxToolStepsInRuntimeCount\": 0",
+      "says": {
+        "counted": "jz runtime references to max_tool_steps",
+        "n": 0
+      }
+    },
+    {
+      "id": "jz-l23",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"persistedDefineCommitted\": true,\n  \"persistedDefineValue\": 42,\n  \"lionEvalSeesPersistedDefine\": true",
+      "says": {
+        "lion": "pure in-memory sandboxed code evaluation with uncatchable steers resource/permission limits and persisted helper defines",
+        "has": true
+      }
+    },
+    {
+      "id": "jz-l24",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"persistedDefineValue\": 42",
+      "says": {
+        "counted": "jz lion-eval persisted define result",
+        "n": 42
+      }
+    },
+    {
+      "id": "jz-l25",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"bm25HitCount\": 1",
+      "says": {
+        "counted": "jz 1000-msg far-recall bm25 hits",
+        "n": 1
+      }
+    },
+    {
+      "id": "jz-l26",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"overfitRejectedRegression\": true,\n    \"promoted\": true,\n    \"winnerId\": \"general_fix\"",
+      "says": {
+        "lion": "indexed lossless agent journal with BM25 db/search and CoW fork held-out regression gating",
+        "has": true
+      }
+    },
+    {
+      "id": "jz-l27",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"permissionErrorBlockedUncatchably\": true,\n  \"funcCatchSwallowedStepLimitError\": false,\n  \"stepLimitBlockedUncatchably\": true",
+      "says": {
+        "covers": "pure in-memory sandboxed code evaluation with uncatchable steers resource/permission limits and persisted helper defines",
+        "by": "Lion safeStdlib ExecutionMeter with uncatchable steers errors, persisted defines, indexed db/search, and consolidateMemory held-out regression gate",
+        "is": true
+      }
+    },
+    {
+      "id": "jz-l28",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"overfitRejectedRegression\": true,\n    \"promoted\": true,\n    \"winnerId\": \"general_fix\"",
+      "says": {
+        "covers": "indexed lossless agent journal with BM25 db/search and CoW fork held-out regression gating",
+        "by": "Lion safeStdlib ExecutionMeter with uncatchable steers errors, persisted defines, indexed db/search, and consolidateMemory held-out regression gate",
+        "is": true
+      }
+    },
+    {
+      "id": "jz-l29",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasSubagentInvokeTool\": false",
+      "says": {
+        "lion": "model-callable recursive subagent-invoke tool and outer-package agent/invoke binding over CoW journal forks with per-fork model and tool overrides",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l30",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"harnessReifiesSubagentRuns\": false",
+      "says": {
+        "lion": "lossless programmatic return of child subagent trajectory slices and structured outputs without nested call-stack pinning",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l31",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"harnessReifiesSystemPrompt\": false,\n  \"harnessReifiesToolSchemas\": false",
+      "says": {
+        "lion": "reified system_prompt and tool_schema relations in harness.json readable programmatically by lion-eval for verbatim subagent handoff",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l32",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"harnessReifiesSystemPrompt\": false,\n  \"harnessReifiesToolSchemas\": false",
+      "says": {
+        "lion": "bounded structural input rendering and programmatic turn_history inspection avoiding telephone-game prompt decay",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l33",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasBudgetPoolEnforcement\": false,\n  \"hasRecursionDepthLimit\": false",
+      "says": {
+        "lion": "tree-wide shared BudgetPool (cost and call caps) plus RecursionLimit and active max_tool_steps IterationLimit across subagent trees",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l34",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasSchemaReturnGuard\": false",
+      "says": {
+        "lion": "Lion schema-validated ReturnType/ValidateReturn retry guard and unobserved-tool-output finish rejection",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l35",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasLifecycleHookEffects\": false",
+      "says": {
+        "lion": "order-independent composable agent lifecycle hooks (Enter/Send/Complete/Exit) with conflict detection and uncatchable steers fatal aborts",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l36",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasSubagentInvokeTool\": false",
+      "says": {
+        "lion": "meta-agent in-loop optimization of solver prompts and persisted Lion helper definitions across selective failed subagent trajectories",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l37",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasBudgetPoolEnforcement\": false",
+      "says": {
+        "lion": "held-out regression-gated promotion and BudgetPool capping preventing catastrophic self-improvement collapse",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l38",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasReplayModelAdapter\": false",
+      "says": {
+        "lion": "prefix-resumable ModelAdapter replaying saved LLM turns deterministically and handing off to live inference at any checkpoint",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l39",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasSubagentInvokeTool\": false",
+      "says": {
+        "lion": "arbitrary third-party Python library execution in-process inside the agent loop",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l40",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasRecursionDepthLimit\": false",
+      "says": {
+        "lion": "zero-database in-RAM history accumulation across context windows via nested recursive call frames",
+        "has": false
+      }
+    },
+    {
+      "id": "jz-l41",
+      "source": "lion-host-jz-2026-12-04",
+      "where": "host audit JSON",
+      "quote": "\"hasSubagentInvokeTool\": false",
+      "says": {
+        "lion": "language-native LLM invoke special form built directly into @lionlang/core",
+        "has": false
+      }
+    }
+  ]
+}

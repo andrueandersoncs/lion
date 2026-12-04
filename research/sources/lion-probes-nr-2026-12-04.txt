@@ -1,0 +1,383 @@
+Lion programs run for research with @lionlang/cli 0.25.0 built at commit 4bf95b33 (core 0.26.0), 2026-12-04.
+
+== program nr-formal-proofs.json
+[
+  "begin",
+  [
+    "define",
+    "source_bloat_kb_bounds",
+    [
+      "proof/bounds",
+      ["number/multiply", 723, "?runs"],
+      [
+        "and",
+        ["schema/fits?", "?runs", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?runs", 200],
+        ["number/lessThanOrEqualTo", "?runs", 1000]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "source_bloat_valid",
+    ["proof/valid?", "source_bloat_kb_bounds", {"atLeast": 144600}]
+  ],
+  [
+    "define",
+    "viewer_bloat_kb_bounds",
+    [
+      "proof/bounds",
+      ["number/multiply", 49, "?runs"],
+      [
+        "and",
+        ["schema/fits?", "?runs", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?runs", 200],
+        ["number/lessThanOrEqualTo", "?runs", 1000]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "viewer_bloat_valid",
+    ["proof/valid?", "viewer_bloat_kb_bounds", {"atLeast": 9800}]
+  ],
+  [
+    "define",
+    "weekly_deep_dive_bounds",
+    [
+      "proof/bounds",
+      "?dives",
+      [
+        "and",
+        ["schema/fits?", "?dives", "value/integer?"],
+        ["schema/fits?", "?budget", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?budget", 5000],
+        ["number/lessThanOrEqualTo", "?budget", 15000],
+        ["number/lessThanOrEqualTo", ["number/multiply", 600, "?dives"], "?budget"],
+        ["number/greaterThan", ["number/multiply", 600, ["number/add", "?dives", 1]], "?budget"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "weekly_deep_dive_valid",
+    ["proof/valid?", "weekly_deep_dive_bounds", {"atLeast": 8, "atMost": 25}]
+  ],
+  [
+    "define",
+    "weekly_triage_bounds",
+    [
+      "proof/bounds",
+      ["number/multiply", 20, "?dives"],
+      [
+        "and",
+        ["schema/fits?", "?dives", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?dives", 8],
+        ["number/lessThanOrEqualTo", "?dives", 25]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "weekly_triage_valid",
+    ["proof/valid?", "weekly_triage_bounds", {"atLeast": 160, "atMost": 500}]
+  ],
+  [
+    "define",
+    "weekly_explore_quota_bounds",
+    [
+      "proof/bounds",
+      "?explore",
+      [
+        "and",
+        ["schema/fits?", "?explore", "value/integer?"],
+        ["schema/fits?", "?dives", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?dives", 8],
+        ["number/lessThanOrEqualTo", "?dives", 25],
+        ["number/greaterThanOrEqualTo", ["number/multiply", 5, "?explore"], "?dives"],
+        ["number/lessThan", ["number/multiply", 5, ["number/subtract", "?explore", 1]], "?dives"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "weekly_explore_quota_valid",
+    ["proof/valid?", "weekly_explore_quota_bounds", {"atLeast": 2, "atMost": 5}]
+  ],
+  [
+    "define",
+    "reader_quarantine_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?is_reader", "?has_write", "?has_shell"],
+          [
+            "and",
+            ["schema/fits?", "?is_reader", "value/integer?"],
+            ["schema/fits?", "?has_write", "value/integer?"],
+            ["schema/fits?", "?has_shell", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?has_write", 0],
+            ["number/greaterThanOrEqualTo", "?has_shell", 0],
+            ["=", "?is_reader", 1],
+            ["number/greaterThanOrEqualTo", ["number/add", "?has_write", "?has_shell"], 1],
+            ["number/lessThanOrEqualTo", ["number/add", "?is_reader", "?has_write", "?has_shell"], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "branch_only_merge_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?auto_worker", "?human_approved", "?merge_main"],
+          [
+            "and",
+            ["schema/fits?", "?auto_worker", "value/integer?"],
+            ["schema/fits?", "?human_approved", "value/integer?"],
+            ["schema/fits?", "?merge_main", "value/integer?"],
+            ["=", "?auto_worker", 1],
+            ["=", "?human_approved", 0],
+            ["=", "?merge_main", 1],
+            ["number/lessThanOrEqualTo", "?merge_main", "?human_approved"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "anti_slop_gate_safety",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?quotes_ok", "?policy_ok", "?unexamined", "?staged"],
+          [
+            "and",
+            ["schema/fits?", "?quotes_ok", "value/integer?"],
+            ["schema/fits?", "?policy_ok", "value/integer?"],
+            ["schema/fits?", "?unexamined", "value/integer?"],
+            ["schema/fits?", "?staged", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?quotes_ok", 0],
+            ["number/lessThanOrEqualTo", "?quotes_ok", 1],
+            ["number/greaterThanOrEqualTo", "?policy_ok", 0],
+            ["number/lessThanOrEqualTo", "?policy_ok", 1],
+            ["number/greaterThanOrEqualTo", "?unexamined", 0],
+            ["=", "?staged", 1],
+            ["number/lessThanOrEqualTo", ["number/multiply", 2, "?staged"], ["number/add", "?quotes_ok", "?policy_ok"]],
+            ["number/lessThanOrEqualTo", ["number/add", "?staged", "?unexamined"], 1],
+            [
+              "or",
+              ["=", "?quotes_ok", 0],
+              ["=", "?policy_ok", 0],
+              ["number/greaterThanOrEqualTo", "?unexamined", 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "worker_step",
+    [
+      "lambda",
+      ["s", "action"],
+      [
+        "cond",
+        [["boolean/and", ["=", "action", "start_scout"], ["=", "s", "idle"]], "scouting"],
+        [["boolean/and", ["=", "action", "finish_scout_empty"], ["=", "s", "scouting"]], "idle"],
+        [["boolean/and", ["=", "action", "start_triage"], ["=", "s", "scouting"]], "triaging"],
+        [["boolean/and", ["=", "action", "reject_triage"], ["=", "s", "triaging"]], "idle"],
+        [["boolean/and", ["=", "action", "fetch_quarantined"], ["=", "s", "triaging"]], "quarantined_reading"],
+        [["boolean/and", ["=", "action", "abort_fetch"], ["=", "s", "quarantined_reading"]], "idle"],
+        [["boolean/and", ["=", "action", "start_deep_dive"], ["=", "s", "quarantined_reading"]], "deep_diving"],
+        [["boolean/and", ["=", "action", "discard_failed_gate"], ["=", "s", "deep_diving"]], "idle"],
+        [["boolean/and", ["=", "action", "stage_branch"], ["=", "s", "deep_diving"]], "branch_staged"],
+        [["boolean/and", ["=", "action", "publish_digest_idle"], ["=", "s", "branch_staged"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "worker_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "start_scout",
+            "finish_scout_empty",
+            "start_triage",
+            "reject_triage",
+            "fetch_quarantined",
+            "abort_fetch",
+            "start_deep_dive",
+            "discard_failed_gate",
+            "stage_branch",
+            "publish_digest_idle"
+          ],
+          "init": ["array/make", "idle"],
+          "step": "worker_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]
+        ]
+      }
+    ]
+  ],
+  ["relation", "niche", ["domain", "level"]],
+  ["relation", "explored", ["domain", "level", "run_id"]],
+  ["relation", "live_has", ["feature", "has"]],
+  ["relation", "frontier_lead", ["id", "domain", "level", "feature"]],
+  ["relation", "uncovered_niche", ["domain", "level"]],
+  ["relation", "tier0_skipped_covered", ["id"]],
+  ["relation", "promoted_uncovered", ["id", "domain", "level"]],
+  [
+    "fact",
+    ["niche", "pl_compilers", "paradigm"],
+    ["niche", "formal_methods", "system"],
+    ["niche", "hci_ux", "ux_pattern"],
+    ["niche", "local_first", "subfield"],
+    ["niche", "security_caps", "field"],
+    ["niche", "databases", "feature"],
+    ["explored", "formal_methods", "system", "everystate"],
+    ["explored", "databases", "feature", "datomic"],
+    ["live_has", "temporal-as-of-views", true],
+    ["live_has", "equality-saturation-egraphs", false],
+    ["live_has", "moldable-provenance-lens", false],
+    ["live_has", "object-capability-sandboxing", false],
+    ["frontier_lead", "lead-datomic-dup", "databases", "feature", "temporal-as-of-views"],
+    ["frontier_lead", "lead-egglog", "pl_compilers", "paradigm", "equality-saturation-egraphs"],
+    ["frontier_lead", "lead-gt-moldable", "hci_ux", "ux_pattern", "moldable-provenance-lens"],
+    ["frontier_lead", "lead-ocap", "security_caps", "field", "object-capability-sandboxing"]
+  ],
+  [
+    "rule",
+    ["uncovered_niche", "?d", "?l"],
+    ["niche", "?d", "?l"],
+    ["not", ["explored", "?d", "?l", "?_"]]
+  ],
+  [
+    "rule",
+    ["tier0_skipped_covered", "?id"],
+    ["frontier_lead", "?id", "?_", "?_", "?f"],
+    ["live_has", "?f", true]
+  ],
+  [
+    "rule",
+    ["promoted_uncovered", "?id", "?d", "?l"],
+    ["frontier_lead", "?id", "?d", "?l", "?f"],
+    ["uncovered_niche", "?d", "?l"],
+    ["not", ["tier0_skipped_covered", "?id"]]
+  ],
+  {
+    "source_bloat_kb_min": ["object/get", "source_bloat_kb_bounds", "min"],
+    "source_bloat_kb_max": ["object/get", "source_bloat_kb_bounds", "max"],
+    "source_bloat_valid": "source_bloat_valid",
+    "viewer_bloat_kb_min": ["object/get", "viewer_bloat_kb_bounds", "min"],
+    "viewer_bloat_kb_max": ["object/get", "viewer_bloat_kb_bounds", "max"],
+    "viewer_bloat_valid": "viewer_bloat_valid",
+    "weekly_deep_dives_min": ["object/get", "weekly_deep_dive_bounds", "min"],
+    "weekly_deep_dives_max": ["object/get", "weekly_deep_dive_bounds", "max"],
+    "weekly_deep_dive_valid": "weekly_deep_dive_valid",
+    "weekly_triaged_min": ["object/get", "weekly_triage_bounds", "min"],
+    "weekly_triaged_max": ["object/get", "weekly_triage_bounds", "max"],
+    "weekly_triage_valid": "weekly_triage_valid",
+    "weekly_explore_quota_min": ["object/get", "weekly_explore_quota_bounds", "min"],
+    "weekly_explore_quota_max": ["object/get", "weekly_explore_quota_bounds", "max"],
+    "weekly_explore_quota_valid": "weekly_explore_quota_valid",
+    "reader_quarantine_valid": ["proof/valid?", "reader_quarantine_safety"],
+    "branch_only_merge_valid": ["proof/valid?", "branch_only_merge_safety"],
+    "anti_slop_gate_valid": ["proof/valid?", "anti_slop_gate_safety"],
+    "worker_refines_valid": ["proof/valid?", "worker_refines"],
+    "safety_proofs_valid_count": [
+      "array/length",
+      [
+        "array/filter",
+        [
+          "array/make",
+          ["proof/valid?", "reader_quarantine_safety"],
+          ["proof/valid?", "branch_only_merge_safety"],
+          ["proof/valid?", "anti_slop_gate_safety"],
+          ["proof/valid?", "worker_refines"]
+        ],
+        ["lambda", ["v"], ["=", "v", true]]
+      ]
+    ],
+    "uncovered_niches_count": ["array/length", ["query", ["uncovered_niche", "?d", "?l"]]],
+    "tier0_skipped_count": ["array/length", ["find", "?id", ["tier0_skipped_covered", "?id"]]],
+    "promoted_uncovered_count": ["array/length", ["query", ["promoted_uncovered", "?id", "?d", "?l"]]],
+    "promoted_uncovered": ["query", ["promoted_uncovered", "?id", "?d", "?l"], {"order": "id"}]
+  }
+]
+== gives
+{
+  "source_bloat_kb_min": 144600,
+  "source_bloat_kb_max": 723000,
+  "source_bloat_valid": true,
+  "viewer_bloat_kb_min": 9800,
+  "viewer_bloat_kb_max": 49000,
+  "viewer_bloat_valid": true,
+  "weekly_deep_dives_min": 8,
+  "weekly_deep_dives_max": 25,
+  "weekly_deep_dive_valid": true,
+  "weekly_triaged_min": 160,
+  "weekly_triaged_max": 500,
+  "weekly_triage_valid": true,
+  "weekly_explore_quota_min": 2,
+  "weekly_explore_quota_max": 5,
+  "weekly_explore_quota_valid": true,
+  "reader_quarantine_valid": true,
+  "branch_only_merge_valid": true,
+  "anti_slop_gate_valid": true,
+  "worker_refines_valid": true,
+  "safety_proofs_valid_count": 4,
+  "uncovered_niches_count": 4,
+  "tier0_skipped_count": 1,
+  "promoted_uncovered_count": 3,
+  "promoted_uncovered": [
+    {
+      "id": "lead-egglog",
+      "d": "pl_compilers",
+      "l": "paradigm"
+    },
+    {
+      "id": "lead-gt-moldable",
+      "d": "hci_ux",
+      "l": "ux_pattern"
+    },
+    {
+      "id": "lead-ocap",
+      "d": "security_caps",
+      "l": "field"
+    }
+  ]
+}

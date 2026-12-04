@@ -8,6 +8,10 @@
     "?feature",
     ["probe_contradiction", "?feature"]
   ],
+  "Which concern_meta claims inverted covers polarity (is: true instead of false)?": [
+    "query",
+    ["inverted_concern_claim", "?claim", "?feature", "?technique"]
+  ],
   "What rests on one publisher's word?": [
     "query",
     ["single_origin", "?question", "?value", "?publisher"]

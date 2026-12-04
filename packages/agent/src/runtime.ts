@@ -13,7 +13,9 @@
  *   refines the external `ready <-> busy` agent contract
  */
 import { spawn } from "node:child_process";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
+import { isAbsolute, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import {
   applyJsonPatches,
@@ -24,7 +26,7 @@ import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
 import {
-  type LogicDatabase,
+  listenDatabase,
   relationBindings,
 } from "@lionlang/core/logic/database";
 import {
@@ -47,35 +49,82 @@ import {
 import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
-import { Effect } from "effect";
+import { Effect, Semaphore } from "effect";
 import {
-  buildDecideProposalProgram,
-  buildEnqueueProposalProgram,
-  buildRecordWorkloadSpendProgram,
+  computeEpochMemory,
+  DEFAULT_REIFIED_SYSTEM_PROMPT,
+  DEFAULT_TOOL_CATALOG,
+  enrichContextMessages,
+  type FrozenMemoryEpoch,
+  formatShellCloseResult,
+  isBlankReasoningReply,
+  makeAgentBindings as makeAgentBindingsImpl,
+  makeAgentModule as makeAgentModuleImpl,
+  omitUndefined,
+  parseJsonIfString,
+  type StoredReasoningRow,
+  type StoredToolRequestRow,
+  type StoredToolResultRow,
+  tryParseJsonValue,
+  validateFinalReply,
+} from "./context-helpers.ts";
+import contractRefinementProgram from "./contract-refinement.json" with {
+  type: "json",
+};
+import { buildDiagnosticBundle, type DiagnosticBundle } from "./diagnostics.ts";
+import {
+  type AgentHook,
+  type AtifTrajectoryExport,
+  type BudgetPool,
+  type BudgetPoolSnapshot,
   type CurationProposal,
-  DEFAULT_WORKLOAD_DAILY_CAPS_USD,
-  evaluateProposalEnqueue,
-  evaluateWorkloadBudget,
-  GOVERNANCE_RELATIONS_PROGRAM,
+  computeUsageCostUsd,
+  createWorkloadGovernanceFacade,
+  exportAtifTrajectory,
+  type HookContext,
+  type HookEffect,
+  isFatalHarnessError,
   type ProposalEnqueueDecision,
   type ProposalStatus,
-  usdToMicroUsd,
+  RecursionLimitError,
+  ReturnValidationError,
+  renderStructuredInput,
+  runHooksForStage,
   type WorkloadBudgetStatus,
   type WorkloadDailyCapsUsd,
   type WorkloadKind,
 } from "./governance.ts";
 import {
-  classifySentenceTag,
+  auditSentenceGrounding as auditSentenceGroundingImpl,
   DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL,
+  type GroundingAuditOptions,
   type GroundingAuditResult,
-  type SentenceGroundingRecord,
-  splitCitedSentences,
-  stripCitationMarkers,
-  summarizeGroundingAudit,
 } from "./grounding.ts";
 import harnessProgram from "./harness.json" with { type: "json" };
 import {
-  AGENT_CONTRACT_REFINEMENT_PROGRAM as AGENT_CONTRACT_REFINEMENT_PROGRAM_IMPL,
+  captureChildTrajectory,
+  computeBlockedToolsForFork,
+  listPersistedHelpers,
+  type PersistedHelperInfo,
+  parseSubagentInvokeArgs,
+  readLatestSystemPromptEpoch,
+  resolveActiveSystemPrompt,
+  runMetaOptimize,
+  runSubagentsParallel,
+} from "./meta-optimize.ts";
+import {
+  buildCurationForms,
+  computeL0Context,
+  computeResourceMeter,
+  computeUsageSummary,
+  createAgentProtocol,
+  runConsolidateMemory,
+} from "./protocol-and-consolidation.ts";
+import {
+  extractRecordedTurnsFromJournal,
+  type RecordedModelTurn,
+} from "./replay.ts";
+import {
   type AgentAutoCompactMode,
   type AgentCodeletFact,
   type AgentContextMessage,
@@ -92,27 +141,46 @@ import {
   type ConsolidationCheckpoint,
   type ConsolidationResult,
   type ConsolidationVariant,
-  type ConsolidationVariantScore,
   type ContextCurationRequest,
   type ContextCurationResult,
-  computeEpochMemory,
   DEFAULT_QUERY_LIMITS,
-  enrichContextMessages,
-  type FrozenMemoryEpoch,
   filterShellEnv as filterShellEnvImpl,
-  isBlankReasoningReply,
   isJournalStore,
   listMemoryEntries,
-  parseJsonIfString,
   type ShellEnvironmentPolicy,
   type ShellExecResult,
-  type StoredReasoningRow,
-  type StoredToolRequestRow,
-  type StoredToolResultRow,
   truncateMiddleWithSpill as truncateMiddleWithSpillImpl,
 } from "./runtime-helpers.ts";
-import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
+import {
+  canSpawnSubagentDepth,
+  estimateTokenCountFromLength,
+  isToolStepLimitExceeded,
+  shouldEmitContextWindowWarning,
+} from "./runtime-kernel.ts";
 
+/** Convenience factory constructing a typed `AgentHook` returning one or more `HookEffect`s. */
+export const createAgentHook = (
+  name: string,
+  onEvent: (
+    ctx: HookContext
+  ) =>
+    | Effect.Effect<readonly HookEffect[] | HookEffect | undefined, Error>
+    | Promise<readonly HookEffect[] | HookEffect | undefined>
+    | readonly HookEffect[]
+    | HookEffect
+    | undefined
+): AgentHook => ({ name, onEvent });
+
+// biome-ignore lint/performance/noBarrelFile: preserve backward-compatible runtime.ts re-exports for spec-extracted diagnostics
+export {
+  buildDiagnosticBundle,
+  collectRedactionSecrets,
+  DIAGNOSTIC_PRIVACY_WARNING,
+  DIAGNOSTIC_REDACTED,
+  type DiagnosticBundle,
+  type DiagnosticBundleInput,
+  redactDiagnosticText,
+} from "./diagnostics.ts";
 export type {
   CurationProposal,
   ProposalEnqueueDecision,
@@ -122,6 +190,7 @@ export type {
   WorkloadKind,
 } from "./governance.ts";
 export type {
+  GroundingAuditOptions,
   GroundingAuditResult,
   GroundingTag,
   SentenceGroundingRecord,
@@ -154,25 +223,27 @@ export type {
   ShellExecResult,
 } from "./runtime-helpers.ts";
 
-export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] =
-  AGENT_CONTRACT_REFINEMENT_PROGRAM_IMPL;
 export const filterShellEnv = filterShellEnvImpl;
 export const truncateMiddleWithSpill = truncateMiddleWithSpillImpl;
 
 export const DEFAULT_MIN_GROUNDING: number = DEFAULT_MIN_GROUNDING_IMPL;
 
-export interface GroundingAuditOptions {
-  readonly budgetExceeded?: boolean;
-  readonly evidenceByFactId?: ReadonlyMap<string, readonly string[]>;
-  readonly minGrounding?: number;
-  readonly requireCitations?: boolean;
-  readonly scorer?: (
-    sentence: string,
-    quotes: readonly string[]
-  ) => Effect.Effect<number, Error> | Promise<number> | number;
-}
+/**
+ * Post-write sentence-level entailment grounding audit against `minGrounding`,
+ * tagging ungrounded sentences explicitly with `[^unsupported]` or `[^unscored-*]`.
+ */
+export const auditSentenceGrounding = (
+  journal: JournaledDatabase,
+  markdown: string,
+  options?: GroundingAuditOptions
+): Effect.Effect<GroundingAuditResult, Error> =>
+  auditSentenceGroundingImpl(journal, markdown, options);
+
+const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
 
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
+export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] =
+  contractRefinementProgram;
 
 /** Rough deterministic token estimator (4 chars ≈ 1 token, minimum 1). */
 export const estimateTokens = (text: string): number =>
@@ -215,13 +286,32 @@ export interface ModelAdapter {
   ) => Effect.Effect<string, Error>;
 }
 
-/** Real Node.js filesystem workspace adapter. */
-export const createNodeWorkspace = (): WorkspaceAdapter => ({
+const resolveConfinedPath = (
+  rootDir: string | undefined,
+  targetPath: string
+): string => {
+  if (rootDir === undefined) {
+    return targetPath;
+  }
+  const absRoot = resolve(rootDir);
+  const absTarget = resolve(absRoot, targetPath);
+  const rel = relative(absRoot, absTarget);
+  if (rel === ".." || rel.startsWith("../") || isAbsolute(rel)) {
+    throw new Error(
+      `Workspace path "${targetPath}" escapes isolated root "${absRoot}".`
+    );
+  }
+  return absTarget;
+};
+
+/** Real Node.js filesystem workspace adapter, optionally confined to an isolated worktree rootDir. */
+export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter => ({
   editFile: (path, oldString, newString) =>
     Effect.try({
       catch: (err) => (err instanceof Error ? err : new Error(String(err))),
       try: () => {
-        const contents = fs.readFileSync(path, "utf8");
+        const resolved = resolveConfinedPath(rootDir, path);
+        const contents = fs.readFileSync(resolved, "utf8");
         const parts = contents.split(oldString);
         if (parts.length - 1 !== 1) {
           throw new Error(
@@ -229,19 +319,19 @@ export const createNodeWorkspace = (): WorkspaceAdapter => ({
           );
         }
         const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
-        fs.writeFileSync(path, updated);
+        fs.writeFileSync(resolved, updated);
         return updated;
       },
     }),
   readDirectory: (path) =>
     Effect.try({
       catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: () => fs.readdirSync(path),
+      try: () => fs.readdirSync(resolveConfinedPath(rootDir, path)),
     }),
   readFile: (path) =>
     Effect.try({
       catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: () => fs.readFileSync(path, "utf8"),
+      try: () => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8"),
     }),
 });
 
@@ -314,31 +404,6 @@ const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
   } catch {
     // Process already exited.
   }
-};
-
-const formatShellCloseResult = (params: {
-  readonly chunks: readonly Buffer[];
-  readonly clampedTimeoutS: number;
-  readonly code: number | null;
-  readonly durationMs: number;
-  readonly killed: boolean;
-  readonly maxCaptureBytes: number;
-  readonly overflowed: boolean;
-}): ShellExecResult => {
-  const rawText = Buffer.concat(params.chunks).toString("utf8");
-  const overflowNote = params.overflowed
-    ? `\n[capture capped at ${params.maxCaptureBytes} bytes]`
-    : "";
-  const footer = params.killed
-    ? `[killed after ${params.clampedTimeoutS}s timeout]`
-    : `[exit ${params.code ?? 1}, ${(params.durationMs / 1000).toFixed(2)}s]`;
-  const body = `${rawText}${overflowNote}`.trimEnd();
-  return {
-    durationMs: params.durationMs,
-    exitCode: params.killed ? 124 : (params.code ?? 1),
-    killed: params.killed,
-    output: body.length > 0 ? `${body}\n${footer}` : footer,
-  };
 };
 
 const runSpawnedShellCommand = (params: {
@@ -472,10 +537,37 @@ export interface AgentCheckResult {
   readonly patches: readonly JsonPatchOp[];
 }
 
+export type AgentApprovalMode = "all" | "mutating" | "none";
+
+export type AgentApprovalAction = "approve" | "edit" | "skip";
+
+export interface AgentPendingApproval {
+  readonly args: Readonly<Record<string, unknown>>;
+  readonly id: string;
+  readonly tool: string;
+  readonly turnSeq: number;
+}
+
+export interface AgentHeldAction {
+  readonly callId: string;
+  readonly reason: string;
+}
+
+export interface ExportDiagnosticBundleOptions {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly extraSecrets?: readonly string[];
+  readonly homeDir?: string;
+  readonly outputPath?: string;
+}
+
 export interface AgentStatus {
   readonly activeTokens: number;
   readonly compactionCutoff: number;
+  readonly heldActions: readonly AgentHeldAction[];
+  readonly paused: boolean;
+  readonly pauseReasons: readonly string[];
   readonly pendingActs: readonly ProposedAct[];
+  readonly pendingApprovals: readonly AgentPendingApproval[];
   readonly phase: string;
   readonly revision: number;
   readonly unsafeTools: readonly {
@@ -502,26 +594,193 @@ export interface AgentContractVerification {
   readonly valid: boolean;
 }
 
+export interface ToolCatalogEntry {
+  readonly description: string;
+  readonly name: string;
+  readonly parametersJson: string;
+}
+
+export interface SubagentForkOptions extends ForkSubagentOptions {
+  readonly allowedTools?: readonly string[];
+  readonly blockedTools?: readonly string[];
+  readonly budgetPool?: BudgetPool;
+  readonly hooks?: readonly AgentHook[];
+  readonly inheritBudgetPool?: boolean;
+  readonly maxDepth?: number;
+  readonly maxReturnValidationRetries?: number;
+  readonly maxToolSteps?: number;
+  readonly model?: ModelAdapter;
+  readonly name?: string;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
+  readonly rejectFinishOnUnobservedOutput?: boolean;
+  readonly returnSchema?: unknown;
+  readonly scopedDefinitions?: readonly unknown[];
+  readonly systemPrompt?: string;
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
+}
+
+export interface SubagentInvokeRequest {
+  readonly allowedTools?: readonly string[];
+  readonly blockedTools?: readonly string[];
+  readonly helperDefinitions?: readonly unknown[];
+  readonly includeTrajectory?: boolean;
+  readonly inheritConversation?: boolean;
+  readonly inputs?: Readonly<Record<string, unknown>>;
+  readonly instructions?: string;
+  readonly maxSteps?: number;
+  readonly model?: ModelAdapter;
+  readonly name?: string;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
+  readonly returnSchema?: unknown;
+  readonly task: string;
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
+}
+
+export interface SubagentTrajectorySlice {
+  readonly messages: readonly AgentContextMessage[];
+  readonly toolResults: readonly {
+    readonly callId: string;
+    readonly content: string;
+    readonly seq: number;
+    readonly status: string;
+    readonly tool: string;
+  }[];
+}
+
+export interface SubagentInvokeResult {
+  readonly answer: string;
+  readonly depth: number;
+  readonly error?: string;
+  readonly ok: boolean;
+  readonly parsed?: unknown;
+  readonly runId: string;
+  readonly status: "bounded" | "error" | "idle";
+  readonly trajectory?: SubagentTrajectorySlice;
+  readonly usage: AgentUsageSummary;
+}
+
+export interface MetaOptimizeTask {
+  readonly evaluate: (result: SubagentInvokeResult) => {
+    readonly feedback?: string;
+    readonly passed: boolean;
+    readonly score?: number;
+  };
+  readonly id: string;
+  readonly inputs?: Readonly<Record<string, unknown>>;
+  readonly task: string;
+}
+
+export interface MetaOptimizeCandidate {
+  readonly helperDefinitions?: readonly unknown[];
+  readonly id: string;
+  readonly prompt: string;
+}
+
+export interface MetaOptimizeIterationScore {
+  readonly candidateId: string;
+  readonly costUsd?: number;
+  readonly error?: string;
+  readonly heldOutPassed: number;
+  readonly heldOutTotal: number;
+  readonly prompt: string;
+  readonly rejectedRegression: boolean;
+  readonly rejectionReason?: string;
+  readonly roundHeldOutPassed?: readonly number[];
+  readonly trainPassed: number;
+  readonly trainTotal: number;
+}
+
+export interface MetaOptimizeRequest {
+  readonly budgetPool: BudgetPool;
+  readonly heldOutTasks: readonly MetaOptimizeTask[];
+  readonly maxCostRatio?: number;
+  readonly maxIterations?: number;
+  readonly maxStepsPerTask?: number;
+  readonly metaModel?: ModelAdapter;
+  readonly minHeldOutPassRate?: number;
+  readonly promote?: boolean;
+  readonly proposeCandidate?: (context: {
+    readonly bestPrompt: string;
+    readonly failedTrainTrajectories: readonly {
+      readonly answer: string;
+      readonly feedback?: string;
+      readonly taskId: string;
+      readonly trajectory?: SubagentTrajectorySlice;
+    }[];
+    readonly iteration: number;
+  }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;
+  readonly requireNonRegressionPerSeed?: boolean;
+  readonly roundsPerTask?: number;
+  readonly seedHelperDefinitions?: readonly unknown[];
+  readonly seedPrompt?: string;
+  readonly solverModel?: ModelAdapter;
+  readonly trainTasks: readonly MetaOptimizeTask[];
+  readonly validateHelpers?: boolean;
+}
+
+export interface MetaOptimizeResult {
+  readonly baselineHeldOutPassed: number;
+  readonly baselineTrainPassed: number;
+  readonly budgetSnapshot: BudgetPoolSnapshot;
+  readonly iterations: readonly MetaOptimizeIterationScore[];
+  readonly promoted: boolean;
+  readonly promotionError?: string;
+  readonly revision: number;
+  readonly winningHelperDefinitions: readonly unknown[];
+  readonly winningId: string | null;
+  readonly winningPrompt: string;
+}
+
 export interface AgentHostOptions {
+  readonly approvalMode?: AgentApprovalMode;
   readonly autoCompactMode?: AgentAutoCompactMode;
+  readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly compactThreshold?: number;
   readonly contextLimit?: number;
   readonly contextWindow?: number;
+  readonly contextWindowWarnFraction?: number;
+  readonly contextWindowWarningText?: string;
   readonly dailyUsdCap?: WorkloadDailyCapsUsd;
+  readonly depth?: number;
+  readonly hooks?: readonly AgentHook[];
   readonly l0MaxChars?: number;
   readonly l0MaxEntries?: number;
+  readonly maxConcurrency?: number;
+  readonly maxDepth?: number;
   readonly maxRetrievalRows?: number;
+  readonly maxReturnValidationRetries?: number;
   readonly maxSpillBytes?: number;
   readonly maxSpillEntries?: number;
   readonly maxToolOutputChars?: number;
+  readonly maxToolSteps?: number;
   readonly model?: ModelAdapter;
   readonly nowMs?: () => number;
   readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly queryLimits?: ExecutionLimits;
+  readonly rejectFinishOnUnobservedOutput?: boolean;
+  readonly returnSchema?: unknown;
   readonly shell?: ShellAdapter;
   readonly store?: JournalStore;
+  readonly systemPrompt?: string;
+  readonly toolCatalog?: readonly ToolCatalogEntry[];
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
   readonly workspace?: WorkspaceAdapter;
+}
+
+export interface ForkSubagentOptions {
+  readonly shell?: ShellAdapter;
+  readonly workspace?: WorkspaceAdapter;
+  readonly workspaceRoot?: string;
 }
 
 export interface AgentHost {
@@ -544,6 +803,7 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly consolidateMemory: (request: {
+    readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
     readonly promote?: boolean;
     readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
@@ -552,7 +812,31 @@ export interface AgentHost {
   readonly curateContext: (
     request: ContextCurationRequest
   ) => ContextCurationResult;
-  readonly forkSubagent: (name?: string) => Promise<{
+  readonly decideApproval: (
+    callId: string,
+    action: AgentApprovalAction,
+    options?: {
+      readonly editedArgs?: Readonly<Record<string, unknown>>;
+      readonly maxSteps?: number;
+      readonly note?: string;
+      readonly reconcile?: boolean;
+    }
+  ) => Promise<{
+    readonly error?: string;
+    readonly ok: boolean;
+    readonly phase: string;
+    readonly revision: number;
+    readonly steps: number;
+  }>;
+  readonly exportAtif: () => AtifTrajectoryExport;
+  readonly exportDiagnosticBundle: (
+    options?: ExportDiagnosticBundleOptions
+  ) => DiagnosticBundle;
+  readonly exportReplayTurns: () => readonly RecordedModelTurn[];
+  readonly forkSubagent: (
+    nameOrOptions?: string | SubagentForkOptions,
+    forkOptions?: ForkSubagentOptions
+  ) => Promise<{
     readonly branch: Branch;
     readonly host: AgentHost;
   }>;
@@ -567,7 +851,15 @@ export interface AgentHost {
   readonly getResourceMeter: () => AgentResourceMeter;
   readonly getStatus: () => AgentStatus;
   readonly getUsageSummary: () => AgentUsageSummary;
+  readonly invokeSubagent: (
+    request: SubagentInvokeRequest
+  ) => Promise<SubagentInvokeResult>;
+  readonly invokeSubagentsParallel: (
+    requests: readonly SubagentInvokeRequest[],
+    options?: { readonly maxConcurrency?: number }
+  ) => Promise<readonly SubagentInvokeResult[]>;
   readonly journal: JournaledDatabase;
+  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];
   readonly mergeSubagent: (
     branch: Branch,
     options?: {
@@ -578,6 +870,14 @@ export interface AgentHost {
     readonly changed: boolean;
     readonly revision: number;
   }>;
+  readonly metaOptimize: (
+    request: MetaOptimizeRequest
+  ) => Promise<MetaOptimizeResult>;
+  readonly pause: (reason?: string) => {
+    readonly ok: boolean;
+    readonly phase: string;
+    readonly revision: number;
+  };
   readonly previewAssuming: (
     changesOrJson: unknown,
     goalOrJson: unknown
@@ -630,11 +930,38 @@ export interface AgentHost {
     readonly revision: number;
     readonly upTo: number;
   };
+  readonly resume: (options?: {
+    readonly maxSteps?: number;
+    readonly reconcile?: boolean;
+  }) => Promise<{
+    readonly ok: boolean;
+    readonly phase: string;
+    readonly revision: number;
+    readonly steps: number;
+  }>;
+  readonly setApprovalMode: (mode: AgentApprovalMode) => {
+    readonly mode: AgentApprovalMode;
+    readonly ok: boolean;
+    readonly revision: number;
+  };
+  readonly signUserSteer: (text: string) => string;
+  readonly steer: (
+    text: string,
+    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
+  ) => Promise<AgentTurnResult>;
   readonly submitUserMessage: (
     text: string,
     options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
   ) => Promise<AgentTurnResult>;
   readonly verifyContract: () => AgentContractVerification;
+  readonly verifySignedSteer: (framedText: string) => {
+    readonly ok: boolean;
+    readonly text?: string;
+  };
+  readonly waitForAgentEvent: (
+    predicate: (status: AgentStatus) => boolean,
+    timeoutMs?: number
+  ) => Promise<AgentStatus>;
   readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {
     readonly status: AgentStatus;
     readonly stop: () => void;
@@ -658,67 +985,56 @@ export interface AgentHost {
   };
 }
 
-const evaluateCheckpoint = (
-  database: LogicDatabase,
-  checkpoint: ConsolidationCheckpoint,
-  limits: ExecutionLimits
-): boolean => {
-  try {
-    const value = Effect.runSync(
-      run(parseJsonIfString(checkpoint.goal), safeStdlib, {
-        database,
-        limits,
-        permissions: { readOnly: true },
-      })
-    );
-    if (checkpoint.expected !== undefined) {
-      return JSON.stringify(value) === JSON.stringify(checkpoint.expected);
-    }
-    if (typeof value === "boolean") {
-      return value;
-    }
-    return Array.isArray(value) ? value.length > 0 : value !== null;
-  } catch {
-    return false;
-  }
-};
+interface ResolvedHostBuildOptions {
+  readonly budgetPool?: BudgetPool;
+  readonly codelet?: CodeletAdapter;
+  readonly concurrencySemaphore: Semaphore.Semaphore;
+  readonly contextLimit: number;
+  readonly contextWindow?: number;
+  readonly contextWindowWarnFraction?: number;
+  readonly contextWindowWarningText?: string;
+  readonly dailyUsdCap?: WorkloadDailyCapsUsd;
+  readonly depth: number;
+  readonly hooks: readonly AgentHook[];
+  readonly l0MaxChars: number;
+  readonly l0MaxEntries: number;
+  readonly maxDepth: number;
+  readonly maxRetrievalRows: number;
+  readonly maxReturnValidationRetries: number;
+  readonly maxSpillBytes: number;
+  readonly maxSpillEntries: number;
+  readonly maxToolOutputChars: number;
+  readonly maxToolSteps?: number;
+  readonly model: ModelAdapter;
+  readonly nowMs: () => number;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
+  readonly queryLimits: ExecutionLimits;
+  readonly rejectFinishOnUnobservedOutput: boolean;
+  readonly returnSchema?: unknown;
+  readonly shell?: ShellAdapter;
+  readonly systemPrompt?: string;
+  readonly validateReturn?: (
+    parsed: unknown,
+    rawText: string
+  ) => string | undefined;
+  readonly workspace: WorkspaceAdapter;
+}
 
-const scoreCheckpoints = (
-  database: LogicDatabase,
-  checkpoints: readonly ConsolidationCheckpoint[],
-  limits: ExecutionLimits
-): { readonly errors: number; readonly passed: number } => {
-  let passed = 0;
-  for (const cp of checkpoints) {
-    if (evaluateCheckpoint(database, cp, limits)) {
-      passed += 1;
-    }
-  }
-  return { errors: checkpoints.length - passed, passed };
-};
+interface InferHandlerResult extends AgentModelResponse {
+  readonly __returnValidationRetryFeedback?: string;
+}
 
 const buildAgentHost = (
   journal: JournaledDatabase,
-  options: {
-    readonly codelet?: CodeletAdapter;
-    readonly contextLimit: number;
-    readonly contextWindow?: number;
-    readonly dailyUsdCap?: WorkloadDailyCapsUsd;
-    readonly l0MaxChars: number;
-    readonly l0MaxEntries: number;
-    readonly maxRetrievalRows: number;
-    readonly maxSpillBytes: number;
-    readonly maxSpillEntries: number;
-    readonly maxToolOutputChars: number;
-    readonly model: ModelAdapter;
-    readonly nowMs: () => number;
-    readonly pricingPerMillionTokens?: AgentModelPricing;
-    readonly queryLimits: ExecutionLimits;
-    readonly shell?: ShellAdapter;
-    readonly workspace: WorkspaceAdapter;
-  }
+  options: ResolvedHostBuildOptions
 ): AgentHost => {
   const startedAtMs = options.nowMs();
+  const hookBlackboard = new Map<string, unknown>();
+  let pendingFatalError: Error | undefined;
+  let returnValidationAttempts = 0;
+  let subagentCounter = 0;
+  const steeringNonce = randomBytes(8).toString("hex");
+  const steeringPrefix = `[user-steer:${steeringNonce}] `;
   let spillCounter = 0;
   const spillOrder: { readonly bytes: number; readonly id: string }[] = [];
   let totalSpillBytes = 0;
@@ -886,77 +1202,7 @@ const buildAgentHost = (
   const getL0Context = (): {
     readonly entries: readonly AgentL0Entry[];
     readonly evictedCount: number;
-  } => {
-    const rawRows = Effect.runSync(
-      journal.read([
-        "query",
-        [
-          "active_l0_entry",
-          "?id",
-          "?topic",
-          "?content",
-          "?source_seqs",
-          "?usage_count",
-          "?last_used_seq",
-          "?expires_after_seq",
-        ],
-      ])
-    ) as readonly {
-      readonly content: string;
-      readonly expires_after_seq: number | null;
-      readonly id: string;
-      readonly last_used_seq: number;
-      readonly source_seqs: readonly number[];
-      readonly topic: string;
-      readonly usage_count: number;
-    }[];
-
-    const ranked: AgentL0Entry[] = rawRows
-      .map((row) => ({
-        content: String(row.content),
-        expiresAfterSeq:
-          typeof row.expires_after_seq === "number"
-            ? row.expires_after_seq
-            : null,
-        id: String(row.id),
-        lastUsedSeq: Number(row.last_used_seq ?? 0),
-        sourceSeqs: Array.isArray(row.source_seqs)
-          ? row.source_seqs.filter((n): n is number => typeof n === "number")
-          : [],
-        topic: String(row.topic),
-        usageCount: Number(row.usage_count ?? 0),
-      }))
-      .sort((a, b) => {
-        if (b.usageCount !== a.usageCount) {
-          return b.usageCount - a.usageCount;
-        }
-        if (b.lastUsedSeq !== a.lastUsedSeq) {
-          return b.lastUsedSeq - a.lastUsedSeq;
-        }
-        return a.id.localeCompare(b.id);
-      });
-
-    const selected: AgentL0Entry[] = [];
-    let usedChars = 0;
-    for (const entry of ranked) {
-      if (selected.length >= options.l0MaxEntries) {
-        break;
-      }
-      const entryChars = entry.topic.length + entry.content.length;
-      if (usedChars + entryChars > options.l0MaxChars) {
-        continue;
-      }
-      selected.push(entry);
-      usedChars += entryChars;
-    }
-
-    // Stable ascending ID order keeps LLM prompt-cache prefixes intact across turns.
-    selected.sort((a, b) => a.id.localeCompare(b.id));
-    return {
-      entries: selected,
-      evictedCount: ranked.length - selected.length,
-    };
-  };
+  } => computeL0Context(journal, options.l0MaxEntries, options.l0MaxChars);
 
   const previewAssuming = (changesOrJson: unknown, goalOrJson: unknown) => {
     try {
@@ -1005,45 +1251,7 @@ const buildAgentHost = (
 
   let frozenEpoch: FrozenMemoryEpoch | undefined;
 
-  const getUsageSummary = (): AgentUsageSummary => {
-    const rows = Effect.runSync(
-      journal.read([
-        "query",
-        [
-          "usage_log",
-          "?act_id",
-          "?model",
-          "?prompt_tokens",
-          "?cached_tokens",
-          "?completion_tokens",
-          "?reasoning_tokens",
-        ],
-        { order: "act_id" },
-      ])
-    ) as readonly {
-      readonly cached_tokens: number;
-      readonly completion_tokens: number;
-      readonly prompt_tokens: number;
-      readonly reasoning_tokens: number;
-    }[];
-    let promptTokens = 0;
-    let cachedTokens = 0;
-    let completionTokens = 0;
-    let reasoningTokens = 0;
-    for (const row of rows) {
-      promptTokens += row.prompt_tokens;
-      cachedTokens += row.cached_tokens;
-      completionTokens += row.completion_tokens;
-      reasoningTokens += row.reasoning_tokens;
-    }
-    return {
-      cachedTokens,
-      calls: rows.length,
-      completionTokens,
-      promptTokens,
-      reasoningTokens,
-    };
-  };
+  const getUsageSummary = (): AgentUsageSummary => computeUsageSummary(journal);
 
   const getStatus = (): AgentStatus => {
     const phases = Effect.runSync(
@@ -1062,108 +1270,62 @@ const buildAgentHost = (
         { order: "id" },
       ])
     ) as readonly { readonly id: string; readonly reason: string }[];
+    const pauseReasons = Effect.runSync(
+      journal.read(["find", "?r", ["control_paused", "?r"]])
+    ) as readonly string[];
+    const rawApprovals = Effect.runSync(
+      journal.read([
+        "query",
+        ["pending_approval", "?id", "?turn_seq", "?tool", "?args"],
+        { order: ["turn_seq", "id"] },
+      ])
+    ) as readonly {
+      readonly args: Readonly<Record<string, unknown>>;
+      readonly id: string;
+      readonly tool: string;
+      readonly turn_seq: number;
+    }[];
+    const rawHeld = Effect.runSync(
+      journal.read([
+        "query",
+        ["held_action", "?call_id", "?reason"],
+        { order: "call_id" },
+      ])
+    ) as readonly { readonly call_id: string; readonly reason: string }[];
     const pendingActs = Effect.runSync(listProposedActs(journal));
     return {
       activeTokens: tokens[0] ?? 0,
       compactionCutoff: cutoffs[0] ?? 0,
+      heldActions: rawHeld.map((row) => ({
+        callId: row.call_id,
+        reason: row.reason,
+      })),
+      paused: pauseReasons.length > 0,
+      pauseReasons,
       pendingActs,
+      pendingApprovals: rawApprovals.map((row) => ({
+        args: row.args,
+        id: row.id,
+        tool: row.tool,
+        turnSeq: row.turn_seq,
+      })),
       phase: phases[0] ?? "idle",
       revision: journal.revision,
       unsafeTools,
     };
   };
 
-  const getResourceMeter = (): AgentResourceMeter => {
-    const usage = getUsageSummary();
-    const tokens = Effect.runSync(
-      journal.read(["find", "?t", ["active_tokens", "?t"]])
-    ) as readonly number[];
-    const activeTokens = tokens[0] ?? 0;
-    const elapsedSeconds = Math.max(
-      0,
-      Math.round(((options.nowMs() - startedAtMs) / 1000) * 10) / 10
-    );
-    const cacheHitPercent =
-      usage.promptTokens > 0
-        ? Math.round((usage.cachedTokens / usage.promptTokens) * 1000) / 10
-        : 0;
-    let costUsd: number | undefined;
-    if (options.pricingPerMillionTokens !== undefined) {
-      const uncachedPrompt = Math.max(
-        0,
-        usage.promptTokens - usage.cachedTokens
-      );
-      const rawUsd =
-        (uncachedPrompt * options.pricingPerMillionTokens.input +
-          usage.cachedTokens * options.pricingPerMillionTokens.cachedInput +
-          usage.completionTokens * options.pricingPerMillionTokens.output) /
-        1_000_000;
-      costUsd = Math.round(rawUsd * 10_000) / 10_000;
-    }
-    return {
-      activeTokens,
-      cacheHitPercent,
-      ...(options.contextWindow === undefined
-        ? {}
-        : { contextWindow: options.contextWindow }),
-      ...(costUsd === undefined ? {} : { costUsd }),
-      elapsedSeconds,
-      totalCachedTokens: usage.cachedTokens,
-      totalCompletionTokens: usage.completionTokens,
-      totalPromptTokens: usage.promptTokens,
-      totalReasoningTokens: usage.reasoningTokens,
-      turn: usage.calls + 1,
-    };
-  };
-
-  const buildCurationForms = (
-    request: ContextCurationRequest,
-    seqs: readonly number[]
-  ): { readonly error?: string; readonly forms: readonly unknown[] } => {
-    if (request.action === "omit") {
-      const reason = request.reason ?? "curated";
-      return {
-        forms: seqs.map((seq) => [
-          "fact",
-          ["context_omit", seq, quoteData(reason)],
-        ]),
-      };
-    }
-    if (request.action === "replace") {
-      const summary = request.summary ?? "";
-      if (summary.trim().length === 0) {
-        return {
-          error: "context-curate replace requires a non-empty summary.",
-          forms: [],
-        };
-      }
-      const summaryTokens = estimateTokens(summary);
-      return {
-        forms: seqs.flatMap((seq) => [
-          [
-            "retract",
-            ["context_omit", seq, "?r"],
-            { where: ["context_omit", seq, "?r"] },
-          ],
-          ["fact", ["context_replace", seq, quoteData(summary), summaryTokens]],
-        ]),
-      };
-    }
-    return {
-      forms: seqs.flatMap((seq) => [
-        [
-          "retract",
-          ["context_omit", seq, "?r"],
-          { where: ["context_omit", seq, "?r"] },
-        ],
-        [
-          "retract",
-          ["context_replace", seq, "?s", "?t"],
-          { where: ["context_replace", seq, "?s", "?t"] },
-        ],
-      ]),
-    };
-  };
+  const getResourceMeter = (): AgentResourceMeter =>
+    computeResourceMeter({
+      ...omitUndefined({
+        contextWindow: options.contextWindow,
+        pricingPerMillionTokens: options.pricingPerMillionTokens,
+      }),
+      journal,
+      nowMs: options.nowMs,
+      startedAtMs,
+      usage: getUsageSummary(),
+    });
 
   const curateContext = (
     request: ContextCurationRequest
@@ -1358,6 +1520,338 @@ const buildAgentHost = (
     });
   };
 
+  const buildChildHostOptions = (
+    forkOpts: SubagentForkOptions
+  ): ResolvedHostBuildOptions => {
+    const inheritedBudget =
+      forkOpts.budgetPool ??
+      (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
+    const isolatedWorkspace =
+      forkOpts.workspace ??
+      (forkOpts.workspaceRoot === undefined
+        ? options.workspace
+        : createNodeWorkspace(forkOpts.workspaceRoot));
+    const isolatedShell =
+      forkOpts.shell ??
+      (forkOpts.workspaceRoot !== undefined && options.shell !== undefined
+        ? createNodeShellAdapter({ cwd: forkOpts.workspaceRoot })
+        : options.shell);
+    return {
+      ...options,
+      ...omitUndefined({
+        budgetPool: inheritedBudget,
+        maxToolSteps: forkOpts.maxToolSteps ?? options.maxToolSteps,
+        pricingPerMillionTokens:
+          forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens,
+        returnSchema: forkOpts.returnSchema ?? options.returnSchema,
+        shell: isolatedShell,
+        systemPrompt: forkOpts.systemPrompt ?? options.systemPrompt,
+        validateReturn: forkOpts.validateReturn ?? options.validateReturn,
+      }),
+      depth: options.depth + 1,
+      hooks: forkOpts.hooks ?? options.hooks,
+      maxDepth: forkOpts.maxDepth ?? options.maxDepth,
+      maxReturnValidationRetries:
+        forkOpts.maxReturnValidationRetries ??
+        options.maxReturnValidationRetries,
+      model: forkOpts.model ?? options.model,
+      rejectFinishOnUnobservedOutput:
+        forkOpts.rejectFinishOnUnobservedOutput ??
+        options.rejectFinishOnUnobservedOutput,
+      workspace: isolatedWorkspace,
+    };
+  };
+
+  const applyForkBootstrapFacts = async (
+    childJournal: JournaledDatabase,
+    forkOpts: SubagentForkOptions
+  ): Promise<void> => {
+    if (forkOpts.systemPrompt !== undefined) {
+      const nextEpoch = readLatestSystemPromptEpoch(childJournal) + 1;
+      await Effect.runPromise(
+        childJournal.commit([
+          "fact",
+          ["system_prompt", nextEpoch, quoteData(forkOpts.systemPrompt)],
+        ])
+      );
+    }
+    if (forkOpts.maxToolSteps !== undefined) {
+      await Effect.runPromise(
+        childJournal.commit([
+          "fact",
+          ["config", "max_tool_steps", forkOpts.maxToolSteps],
+        ])
+      );
+    }
+    const blockedTools = computeBlockedToolsForFork(
+      forkOpts.allowedTools,
+      forkOpts.blockedTools
+    );
+    if (blockedTools.length > 0) {
+      await Effect.runPromise(
+        childJournal.commit([
+          "fact",
+          ...blockedTools.map((toolName) => [
+            "policy_blocked_tool",
+            quoteData(toolName),
+          ]),
+        ])
+      );
+    }
+    for (const defForm of forkOpts.scopedDefinitions ?? []) {
+      await Effect.runPromise(childJournal.commit(parseJsonIfString(defForm)));
+    }
+  };
+
+  const forkSubagent = async (
+    nameOrOptions: string | SubagentForkOptions = "subagent",
+    extraForkOptions?: ForkSubagentOptions
+  ): Promise<{ readonly branch: Branch; readonly host: AgentHost }> => {
+    const forkOpts: SubagentForkOptions =
+      typeof nameOrOptions === "string"
+        ? { ...extraForkOptions, name: nameOrOptions }
+        : { ...extraForkOptions, ...nameOrOptions };
+    const branch = await Effect.runPromise(
+      journal.fork(forkOpts.name ?? "subagent")
+    );
+    await applyForkBootstrapFacts(branch.journal, forkOpts);
+    return {
+      branch,
+      host: buildAgentHost(branch.journal, buildChildHostOptions(forkOpts)),
+    };
+  };
+
+  const recordSubagentRunFact = (params: {
+    readonly depth: number;
+    readonly modelLabel: string;
+    readonly parentSeq: number;
+    readonly runId: string;
+    readonly status: string;
+    readonly summary: string;
+    readonly trajectoryJson: string;
+  }): void => {
+    try {
+      Effect.runSync(
+        journal.commit([
+          "fact",
+          [
+            "subagent_run",
+            params.runId,
+            params.parentSeq,
+            params.depth,
+            params.status,
+            quoteData(params.modelLabel),
+            quoteData(params.summary),
+            quoteData(params.trajectoryJson),
+          ],
+        ])
+      );
+    } catch {
+      // Best-effort durable audit record.
+    }
+  };
+
+  const executeSubagentFork = async (
+    runId: string,
+    parentSeq: number,
+    request: SubagentInvokeRequest
+  ): Promise<SubagentInvokeResult> => {
+    const childDepth = options.depth + 1;
+    const { host: childHost } = await forkSubagent({
+      ...omitUndefined({
+        allowedTools: request.allowedTools,
+        blockedTools: request.blockedTools,
+        model: request.model,
+        pricingPerMillionTokens: request.pricingPerMillionTokens,
+        returnSchema: request.returnSchema,
+        scopedDefinitions: request.helperDefinitions,
+        systemPrompt: request.instructions,
+        validateReturn: request.validateReturn,
+      }),
+      name: request.name ?? runId,
+    });
+
+    const promptText =
+      request.inputs === undefined
+        ? request.task
+        : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
+
+    const sendEffects = await Effect.runPromise(
+      runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: childDepth,
+          stage: "SubagentInvokeSend",
+          subagentInput: { runId, task: request.task },
+        },
+        hookBlackboard
+      )
+    );
+    if (sendEffects.suppliedSubagentResult !== undefined) {
+      return sendEffects.suppliedSubagentResult;
+    }
+
+    if (parentSeq > 0 && request.inheritConversation !== true) {
+      const compRows = Effect.runSync(
+        childHost.journal.read([
+          "query",
+          ["compaction", "?seq", "?_u", "?_s", "?_t"],
+          { limit: 1, order: "-seq" },
+        ])
+      ) as readonly { readonly seq?: number }[];
+      const nextCompSeq = (compRows[0]?.seq ?? 0) + 1;
+      await Effect.runPromise(
+        childHost.journal.commit([
+          "fact",
+          [
+            "compaction",
+            nextCompSeq,
+            parentSeq,
+            quoteData(
+              "Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."
+            ),
+            1,
+          ],
+        ])
+      );
+    }
+
+    const turn = await childHost.submitUserMessage(
+      promptText,
+      omitUndefined({ maxSteps: request.maxSteps })
+    );
+    const finalReply = turn.assistantMessages.at(-1)?.content ?? "";
+    const trajectory = captureChildTrajectory(
+      childHost.journal,
+      request.inheritConversation === true ? 0 : parentSeq
+    );
+    recordSubagentRunFact({
+      depth: childDepth,
+      modelLabel: request.name ?? "subagent",
+      parentSeq,
+      runId,
+      status: turn.status,
+      summary: finalReply.slice(0, 500),
+      trajectoryJson: JSON.stringify(trajectory).slice(0, 16_000),
+    });
+    return {
+      answer: finalReply,
+      depth: childDepth,
+      ok: true,
+      parsed: tryParseJsonValue(finalReply),
+      runId,
+      status: turn.status,
+      ...(request.includeTrajectory === true ? { trajectory } : {}),
+      usage: childHost.getUsageSummary(),
+    };
+  };
+
+  const invokeSubagent = async (
+    request: SubagentInvokeRequest
+  ): Promise<SubagentInvokeResult> => {
+    if (!canSpawnSubagentDepth(options.depth, options.maxDepth)) {
+      throw new RecursionLimitError(options.depth + 1, options.maxDepth);
+    }
+    subagentCounter += 1;
+    const runId = `subagent:${options.depth + 1}:${journal.revision}:${subagentCounter}`;
+    const parentSeq = Math.max(0, nextMessageSeq() - 1);
+    const subagentInput = {
+      includeTrajectory: request.includeTrajectory === true,
+      runId,
+      task: request.task,
+    };
+
+    const enterEffects = await Effect.runPromise(
+      runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth + 1,
+          stage: "SubagentInvokeEnter",
+          subagentInput,
+        },
+        hookBlackboard
+      )
+    );
+
+    let result: SubagentInvokeResult;
+    try {
+      if (enterEffects.suppliedSubagentResult === undefined) {
+        result = await Effect.runPromise(
+          options.concurrencySemaphore.withPermits(1)(
+            Effect.tryPromise({
+              catch: (err) =>
+                err instanceof Error ? err : new Error(String(err)),
+              try: () => executeSubagentFork(runId, parentSeq, request),
+            })
+          )
+        );
+      } else {
+        result = enterEffects.suppliedSubagentResult;
+      }
+
+      const completeEffects = await Effect.runPromise(
+        runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth + 1,
+            stage: "SubagentInvokeComplete",
+            subagentInput,
+            subagentResult: result,
+          },
+          hookBlackboard
+        )
+      );
+      if (completeEffects.subagentResultPatch !== undefined) {
+        result = { ...result, ...completeEffects.subagentResultPatch };
+      }
+
+      await Effect.runPromise(
+        runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth + 1,
+            stage: "SubagentInvokeExit",
+            subagentInput,
+            subagentResult: result,
+          },
+          hookBlackboard
+        )
+      );
+      return result;
+    } catch (err) {
+      const errorObj = err instanceof Error ? err : new Error(String(err));
+      await Effect.runPromise(
+        runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth + 1,
+            error: errorObj,
+            stage: "SubagentInvokeExit",
+            subagentInput,
+          },
+          hookBlackboard
+        )
+      ).catch(() => undefined);
+      throw errorObj;
+    }
+  };
+
+  const runSubagentInvokeTool = (
+    args: Readonly<Record<string, unknown>>
+  ): Effect.Effect<unknown, Error> =>
+    Effect.tryPromise({
+      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
+      try: async () => {
+        const res = await invokeSubagent(parseSubagentInvokeArgs(args));
+        return capAndSpillOutput("subagent-invoke", res);
+      },
+    });
+
   const runTool = (
     tool: string,
     args: Readonly<Record<string, unknown>>
@@ -1493,13 +1987,334 @@ const buildAgentHost = (
       }
       case "sessions-read":
         return Effect.succeed(runSessionsRead(args));
+      case "subagent-invoke":
+        return runSubagentInvokeTool(args);
       default:
         return Effect.fail(new Error(`Unknown tool "${tool}".`));
     }
   };
 
+  const recordFatalIfUncatchable = (err: unknown): Error => {
+    const errorObj = err instanceof Error ? err : new Error(String(err));
+    if (
+      isFatalHarnessError(errorObj) ||
+      errorObj instanceof ReturnValidationError
+    ) {
+      pendingFatalError = errorObj;
+    }
+    return errorObj;
+  };
+
+  const collectTailWarnings = (
+    resourceMeter: AgentResourceMeter
+  ): Effect.Effect<string[], Error> =>
+    Effect.try({
+      catch: recordFatalIfUncatchable,
+      try: () => {
+        const warnings: string[] = [];
+        if (options.budgetPool !== undefined) {
+          const check = options.budgetPool.checkBeforeCall({
+            pricingKnown: options.pricingPerMillionTokens !== undefined,
+          });
+          if (check.warning !== undefined) {
+            warnings.push(check.warning);
+          }
+        }
+        if (
+          options.contextWindow !== undefined &&
+          options.contextWindowWarnFraction !== undefined
+        ) {
+          const warnPct = Math.round(options.contextWindowWarnFraction * 100);
+          if (
+            shouldEmitContextWindowWarning(
+              resourceMeter.activeTokens,
+              options.contextWindow,
+              warnPct
+            )
+          ) {
+            warnings.push(
+              options.contextWindowWarningText ??
+                `[context-warning] Active context reached ${warnPct}% of context window (${resourceMeter.activeTokens}/${options.contextWindow} tokens).`
+            );
+          }
+        }
+        return warnings;
+      },
+    });
+
+  const shouldValidateFinalReply = (res: AgentModelResponse): boolean =>
+    (res.toolCalls?.length ?? 0) === 0 &&
+    !isBlankReasoningReply(res) &&
+    (options.returnSchema !== undefined ||
+      options.validateReturn !== undefined);
+
+  const applyReturnAndOutputGuards = (
+    res: AgentModelResponse
+  ): Effect.Effect<InferHandlerResult, Error> =>
+    Effect.suspend(() => {
+      if (
+        (res.toolCalls?.length ?? 0) > 0 &&
+        options.rejectFinishOnUnobservedOutput &&
+        typeof res.text === "string" &&
+        res.text.trim().length > 0
+      ) {
+        const { text: _suppressed, ...rest } = res;
+        return Effect.succeed(rest);
+      }
+      if (!shouldValidateFinalReply(res)) {
+        return Effect.succeed(res);
+      }
+      const checked = validateFinalReply({
+        ...omitUndefined({
+          returnSchema: options.returnSchema,
+          validateReturn: options.validateReturn,
+        }),
+        database: journal.database,
+        limits: options.queryLimits,
+        rawText: res.text ?? "",
+      });
+      if (checked.ok) {
+        return Effect.succeed(res);
+      }
+      returnValidationAttempts += 1;
+      const errDetail = checked.error ?? "Invalid return value.";
+      if (returnValidationAttempts > options.maxReturnValidationRetries) {
+        const err = new ReturnValidationError({
+          attempts: returnValidationAttempts,
+          lastError: errDetail,
+          rawReply: res.text ?? "",
+        });
+        pendingFatalError = err;
+        return Effect.fail(err);
+      }
+      return Effect.succeed({
+        ...res,
+        __returnValidationRetryFeedback: `[return-schema-error] Final reply failed validation (attempt ${returnValidationAttempts}/${options.maxReturnValidationRetries}): ${errDetail} Please return a valid reply matching the required schema.`,
+      });
+    });
+
+  const dispatchModelWithBudget = (
+    llmRequest: AgentModelRequest
+  ): Effect.Effect<AgentModelResponse, Error> =>
+    Effect.gen(function* () {
+      const response = yield* options.model.generate(llmRequest).pipe(
+        Effect.tapError((err) =>
+          runHooksForStage(
+            options.hooks,
+            {
+              blackboard: hookBlackboard,
+              depth: options.depth,
+              error: err,
+              llmRequest,
+              stage: "LLMQueryExit",
+            },
+            hookBlackboard
+          ).pipe(Effect.ignore)
+        ),
+        Effect.mapError(recordFatalIfUncatchable)
+      );
+      if (options.budgetPool !== undefined) {
+        const callCost = computeUsageCostUsd(
+          response.usage,
+          options.pricingPerMillionTokens
+        );
+        options.budgetPool.recordCall(
+          omitUndefined({ costUsd: callCost, usage: response.usage })
+        );
+      }
+      return response;
+    });
+
+  const executeGuardedInfer = (
+    baseRequest: AgentModelRequest
+  ): Effect.Effect<InferHandlerResult, Error> =>
+    Effect.gen(function* () {
+      const tailWarnings = yield* collectTailWarnings(
+        baseRequest.resourceMeter ?? getResourceMeter()
+      );
+      const withTail = (): AgentModelRequest =>
+        tailWarnings.length > 0
+          ? { ...baseRequest, tailWarnings }
+          : baseRequest;
+
+      const enterEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          llmRequest: withTail(),
+          stage: "LLMQueryEnter",
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+      tailWarnings.push(...enterEffects.tailMessages);
+
+      let response: AgentModelResponse;
+      if (enterEffects.suppliedLlmResponse === undefined) {
+        const sendEffects = yield* runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth,
+            llmRequest: withTail(),
+            stage: "LLMQuerySend",
+          },
+          hookBlackboard
+        ).pipe(Effect.mapError(recordFatalIfUncatchable));
+        tailWarnings.push(...sendEffects.tailMessages);
+        response =
+          sendEffects.suppliedLlmResponse ??
+          (yield* dispatchModelWithBudget(withTail()));
+      } else {
+        response = enterEffects.suppliedLlmResponse;
+      }
+
+      const finalReq = withTail();
+      const completeEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          llmRequest: finalReq,
+          llmResponse: response,
+          stage: "LLMQueryComplete",
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+      if (completeEffects.llmResponsePatch !== undefined) {
+        response = { ...response, ...completeEffects.llmResponsePatch };
+      }
+
+      yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          llmRequest: finalReq,
+          llmResponse: response,
+          stage: "LLMQueryExit",
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      return yield* applyReturnAndOutputGuards(response);
+    });
+
+  const executeGuardedTool = (
+    toolName: string,
+    toolArgs: Readonly<Record<string, unknown>>
+  ): Effect.Effect<unknown, Error> =>
+    Effect.gen(function* () {
+      if (pendingFatalError !== undefined) {
+        return yield* Effect.fail(pendingFatalError);
+      }
+      const stepRows = (yield* journal
+        .read(["find", "?c", ["turn_tool_step_count", "?c"]])
+        .pipe(
+          Effect.mapError((e) => new Error(String(e)))
+        )) as readonly number[];
+      const maxRows = (yield* journal
+        .read(["find", "?m", ["config", "max_tool_steps", "?m"]])
+        .pipe(
+          Effect.mapError((e) => new Error(String(e)))
+        )) as readonly number[];
+      const completedSteps = stepRows[0] ?? 0;
+      const maxStepsCfg = maxRows[0] ?? 0;
+      if (isToolStepLimitExceeded(completedSteps, maxStepsCfg)) {
+        return yield* Effect.fail(
+          new Error(`Tool step limit exceeded (max_tool_steps=${maxStepsCfg}).`)
+        );
+      }
+
+      const enterEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          stage: "ToolExecEnter",
+          toolArgs,
+          toolName,
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      let result: unknown;
+      if (enterEffects.suppliedToolResult === undefined) {
+        const sendEffects = yield* runHooksForStage(
+          options.hooks,
+          {
+            blackboard: hookBlackboard,
+            depth: options.depth,
+            stage: "ToolExecSend",
+            toolArgs,
+            toolName,
+          },
+          hookBlackboard
+        ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+        if (sendEffects.suppliedToolResult === undefined) {
+          result = yield* runTool(toolName, toolArgs).pipe(
+            Effect.tapError((err) =>
+              runHooksForStage(
+                options.hooks,
+                {
+                  blackboard: hookBlackboard,
+                  depth: options.depth,
+                  error: err,
+                  stage: "ToolExecExit",
+                  toolArgs,
+                  toolName,
+                },
+                hookBlackboard
+              ).pipe(Effect.ignore)
+            ),
+            Effect.mapError(recordFatalIfUncatchable)
+          );
+        } else {
+          result = sendEffects.suppliedToolResult.value;
+        }
+      } else {
+        result = enterEffects.suppliedToolResult.value;
+      }
+
+      const completeEffects = yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          stage: "ToolExecComplete",
+          toolArgs,
+          toolName,
+          toolResult: result,
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      if (completeEffects.toolResultOverride !== undefined) {
+        result = completeEffects.toolResultOverride.value;
+      }
+
+      yield* runHooksForStage(
+        options.hooks,
+        {
+          blackboard: hookBlackboard,
+          depth: options.depth,
+          stage: "ToolExecExit",
+          toolArgs,
+          toolName,
+          toolResult: result,
+        },
+        hookBlackboard
+      ).pipe(Effect.mapError(recordFatalIfUncatchable));
+
+      return result;
+    });
+
   const handlers: ActHandlers = {
     codelet: (payload) => {
+      if (pendingFatalError !== undefined) {
+        return Effect.fail(pendingFatalError);
+      }
       const rec = payload as {
         readonly kind?: string;
         readonly priority?: number;
@@ -1524,6 +2339,9 @@ const buildAgentHost = (
     },
     compact: (payload) =>
       Effect.gen(function* () {
+        if (pendingFatalError !== undefined) {
+          return yield* Effect.fail(pendingFatalError);
+        }
         const upTo = Number(
           (payload as { readonly up_to?: number }).up_to ?? 0
         );
@@ -1542,6 +2360,9 @@ const buildAgentHost = (
       }),
     infer: (payload) =>
       Effect.gen(function* () {
+        if (pendingFatalError !== undefined) {
+          return yield* Effect.fail(pendingFatalError);
+        }
         const turnSeq = Number(
           (payload as { readonly turn_seq?: number }).turn_seq ?? 0
         );
@@ -1631,7 +2452,11 @@ const buildAgentHost = (
         );
         frozenEpoch = epoch;
         const resourceMeter = getResourceMeter();
-        return yield* options.model.generate({
+        const activeSystemPrompt = resolveActiveSystemPrompt(
+          journal,
+          options.systemPrompt
+        );
+        const baseRequest: AgentModelRequest = {
           ...(codelets.length === 0 ? {} : { codelets }),
           ...(ctx.compactionSummary === undefined
             ? {}
@@ -1644,229 +2469,26 @@ const buildAgentHost = (
           messages,
           notes,
           resourceMeter,
+          ...(activeSystemPrompt === undefined
+            ? {}
+            : { systemPrompt: activeSystemPrompt }),
           turnSeq,
-        });
+        };
+        return yield* executeGuardedInfer(baseRequest);
       }),
     tool: (payload) => {
       const rec = payload as {
         readonly args?: Record<string, unknown>;
         readonly tool?: string;
       };
-      return runTool(rec.tool ?? "", rec.args ?? {});
+      return executeGuardedTool(rec.tool ?? "", rec.args ?? {});
     },
   };
 
-  const buildFailedOutcome = (outcome: ActOutcome): unknown => {
-    const errMsg = outcome.error ?? "Act failed";
-    if (outcome.kind !== "tool") {
-      return ["fact", ["act_failed", outcome.id, quoteData(errMsg)]];
-    }
-    const seq = nextMessageSeq();
-    const toolName = String(
-      (outcome.payload as { readonly tool?: string }).tool ?? "tool"
-    );
-    const content = `Tool error (${outcome.id}): ${errMsg}`;
-    return [
-      "begin",
-      [
-        "fact",
-        ["message", seq, "tool", quoteData(content), estimateTokens(content)],
-      ],
-      [
-        "fact",
-        [
-          "tool_result",
-          outcome.id,
-          seq,
-          quoteData(toolName),
-          "error",
-          quoteData(content),
-        ],
-      ],
-      ["fact", ["act_failed", outcome.id, quoteData(errMsg)]],
-    ];
-  };
-
-  const appendUsageFact = (
-    forms: unknown[],
-    actId: string,
-    res: AgentModelResponse
-  ): void => {
-    if (res.usage === undefined) {
-      return;
-    }
-    forms.push([
-      "fact",
-      [
-        "usage_log",
-        actId,
-        quoteData(res.model ?? "unknown"),
-        res.usage.promptTokens ?? 0,
-        res.usage.cachedTokens ?? 0,
-        res.usage.completionTokens ?? 0,
-        res.usage.reasoningTokens ?? 0,
-      ],
-    ]);
-  };
-
-  const appendReasoningFact = (
-    forms: unknown[],
-    turnSeq: number,
-    res: AgentModelResponse
-  ): void => {
-    if (
-      typeof res.encryptedReasoning === "string" &&
-      res.encryptedReasoning.length > 0
-    ) {
-      forms.push([
-        "fact",
-        [
-          "reasoning_trace",
-          turnSeq,
-          "encrypted",
-          quoteData(res.encryptedReasoning),
-        ],
-      ]);
-      return;
-    }
-    if (typeof res.reasoning === "string" && res.reasoning.length > 0) {
-      forms.push([
-        "fact",
-        ["reasoning_trace", turnSeq, "text", quoteData(res.reasoning)],
-      ]);
-    }
-  };
-
-  const buildInferOutcome = (outcome: ActOutcome): unknown => {
-    const res = (outcome.result ?? {}) as AgentModelResponse;
-    const turnSeq = Number(
-      (outcome.payload as { readonly turn_seq?: number }).turn_seq ?? 0
-    );
-    const forms: unknown[] = [];
-    appendUsageFact(forms, outcome.id, res);
-    if (isBlankReasoningReply(res)) {
-      const reason =
-        res.finishReason === "length"
-          ? "Model exhausted output token budget during reasoning (finish_reason=length, empty content)."
-          : "Model returned reasoning without visible content or tool calls.";
-      forms.push(["fact", ["act_failed", outcome.id, quoteData(reason)]]);
-      return ["begin", ...forms];
-    }
-    if (typeof res.text === "string" && res.text.length > 0) {
-      forms.push([
-        "fact",
-        [
-          "message",
-          nextMessageSeq(),
-          "assistant",
-          quoteData(res.text),
-          estimateTokens(res.text),
-        ],
-      ]);
-    }
-    appendReasoningFact(forms, turnSeq, res);
-    for (const call of res.toolCalls ?? []) {
-      forms.push([
-        "fact",
-        ["tool_request", call.id, turnSeq, call.tool, quoteData(call.args)],
-      ]);
-    }
-    forms.push(["fact", ["act_done", outcome.id, quoteData(res)]]);
-    return ["begin", ...forms];
-  };
-
-  const buildCodeletOutcome = (outcome: ActOutcome): unknown => {
-    const res = (outcome.result ?? {}) as CodeletReflexResponse;
-    const reflex = String(
-      (outcome.payload as { readonly reflex?: string }).reflex ?? "reflex"
-    );
-    const topic = res.topic ?? `codelet:${reflex}`;
-    const content =
-      typeof res.content === "string"
-        ? res.content
-        : JSON.stringify(outcome.result ?? null);
-    return [
-      "begin",
-      [
-        "fact",
-        [
-          "agent_note",
-          `note:${outcome.id}`,
-          quoteData(topic),
-          quoteData(content),
-        ],
-      ],
-      ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
-    ];
-  };
-
-  const protocol = {
-    onResult: (outcome: ActOutcome): unknown => {
-      if (!outcome.ok) {
-        return buildFailedOutcome(outcome);
-      }
-      if (outcome.kind === "compact") {
-        const res = outcome.result as {
-          readonly coveredUpTo: number;
-          readonly summary: string;
-          readonly tokens: number;
-        };
-        return [
-          "begin",
-          [
-            "fact",
-            [
-              "compaction",
-              nextCompactionSeq(),
-              res.coveredUpTo,
-              quoteData(res.summary),
-              res.tokens,
-            ],
-          ],
-          ["fact", ["act_done", outcome.id, quoteData(res)]],
-        ];
-      }
-      if (outcome.kind === "tool") {
-        const text =
-          typeof outcome.result === "string"
-            ? outcome.result
-            : JSON.stringify(outcome.result ?? null);
-        const seq = nextMessageSeq();
-        const toolName = String(
-          (outcome.payload as { readonly tool?: string }).tool ?? "tool"
-        );
-        return [
-          "begin",
-          [
-            "fact",
-            ["message", seq, "tool", quoteData(text), estimateTokens(text)],
-          ],
-          [
-            "fact",
-            [
-              "tool_result",
-              outcome.id,
-              seq,
-              quoteData(toolName),
-              "ok",
-              quoteData(text),
-            ],
-          ],
-          ["fact", ["act_done", outcome.id, quoteData(outcome.result ?? null)]],
-        ];
-      }
-      if (outcome.kind === "codelet") {
-        return buildCodeletOutcome(outcome);
-      }
-      if (outcome.kind === "infer") {
-        return buildInferOutcome(outcome);
-      }
-      return [
-        "fact",
-        ["act_done", outcome.id, quoteData(outcome.result ?? null)],
-      ];
-    },
-  };
+  const protocol = createAgentProtocol({
+    nextCompactionSeq,
+    nextMessageSeq,
+  });
 
   const submitUserMessage = async (
     text: string,
@@ -1875,6 +2497,8 @@ const buildAgentHost = (
       readonly maxSteps?: number;
     } = {}
   ): Promise<AgentTurnResult> => {
+    pendingFatalError = undefined;
+    returnValidationAttempts = 0;
     const beforeSeq = nextMessageSeq() - 1;
     const existingReceipt =
       submitOptions.idempotencyKey === undefined
@@ -1904,6 +2528,12 @@ const buildAgentHost = (
         protocol,
       })
     );
+
+    if (pendingFatalError !== undefined) {
+      const fatal = pendingFatalError;
+      pendingFatalError = undefined;
+      throw fatal;
+    }
 
     const allAfter = (await Effect.runPromise(
       journal.read([
@@ -1939,13 +2569,20 @@ const buildAgentHost = (
   const previewNextActs = (candidateProgram: unknown): Promise<ActPreview> =>
     Effect.runPromise(previewActs(journal, candidateProgram));
 
-  const forkSubagent = async (name = "subagent") => {
-    const branch = await Effect.runPromise(journal.fork(name));
-    return {
-      branch,
-      host: buildAgentHost(branch.journal, options),
-    };
-  };
+  const exportAtif = (): AtifTrajectoryExport => exportAtifTrajectory(journal);
+  const exportReplayTurns = (): readonly RecordedModelTurn[] =>
+    extractRecordedTurnsFromJournal(journal);
+  const invokeSubagentsParallel = (
+    requests: readonly SubagentInvokeRequest[],
+    parallelOpts?: { readonly maxConcurrency?: number }
+  ): Promise<readonly SubagentInvokeResult[]> =>
+    runSubagentsParallel({
+      ...omitUndefined({ maxConcurrency: parallelOpts?.maxConcurrency }),
+      invokeOne: invokeSubagent,
+      requests,
+    });
+  const listHelpers = (): readonly PersistedHelperInfo[] =>
+    listPersistedHelpers(journal);
 
   const mergeSubagent = async (
     branch: Branch,
@@ -1956,6 +2593,9 @@ const buildAgentHost = (
   ) => {
     const res = await Effect.runPromise(
       journal.merge(branch, {
+        ...(mergeOptions.idempotencyKey === undefined
+          ? {}
+          : { idempotencyKey: mergeOptions.idempotencyKey }),
         ...(mergeOptions.requireBaseRevision === undefined
           ? {}
           : { requireBaseRevision: mergeOptions.requireBaseRevision }),
@@ -1993,69 +2633,6 @@ const buildAgentHost = (
     };
   };
 
-  const evaluateConsolidationVariant = async (
-    variant: ConsolidationVariant,
-    trainCheckpoints: readonly ConsolidationCheckpoint[],
-    heldOutCheckpoints: readonly ConsolidationCheckpoint[],
-    baselineHeldOutErrors: number
-  ): Promise<{
-    readonly branch?: Branch;
-    readonly score: ConsolidationVariantScore;
-  }> => {
-    const branch = await Effect.runPromise(
-      journal.fork(`consolidate:${variant.id}`)
-    );
-    try {
-      await Effect.runPromise(
-        branch.journal.commit(parseJsonIfString(variant.program))
-      );
-    } catch (err) {
-      return {
-        score: {
-          applied: false,
-          error: err instanceof Error ? err.message : String(err),
-          heldOutErrors: heldOutCheckpoints.length,
-          heldOutPassed: 0,
-          id: variant.id,
-          rejectedRegression: true,
-          trainErrors: trainCheckpoints.length,
-          trainPassed: 0,
-        },
-      };
-    }
-    const trainScore = scoreCheckpoints(
-      branch.journal.database,
-      trainCheckpoints,
-      options.queryLimits
-    );
-    const heldOutScore = scoreCheckpoints(
-      branch.journal.database,
-      heldOutCheckpoints,
-      options.queryLimits
-    );
-    return {
-      branch,
-      score: {
-        applied: true,
-        heldOutErrors: heldOutScore.errors,
-        heldOutPassed: heldOutScore.passed,
-        id: variant.id,
-        rejectedRegression: heldOutScore.errors > baselineHeldOutErrors,
-        trainErrors: trainScore.errors,
-        trainPassed: trainScore.passed,
-      },
-    };
-  };
-
-  const isBetterScore = (
-    score: ConsolidationVariantScore,
-    bestHeldOut: number,
-    bestTrain: number
-  ): boolean =>
-    !score.rejectedRegression &&
-    (score.heldOutErrors < bestHeldOut ||
-      (score.heldOutErrors === bestHeldOut && score.trainErrors < bestTrain));
-
   const tryPromoteWinner = async (
     winnerBranch: Branch | undefined
   ): Promise<{
@@ -2078,62 +2655,67 @@ const buildAgentHost = (
     }
   };
 
-  const consolidateMemory = async (request: {
+  const consolidateMemory = (request: {
+    readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
     readonly promote?: boolean;
     readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
     readonly variants: readonly ConsolidationVariant[];
-  }): Promise<ConsolidationResult> => {
-    const baselineTrain = scoreCheckpoints(
-      journal.database,
-      request.trainCheckpoints,
-      options.queryLimits
+  }): Promise<ConsolidationResult> =>
+    runConsolidateMemory(
+      {
+        journal,
+        pricingKnown: options.pricingPerMillionTokens !== undefined,
+        queryLimits: options.queryLimits,
+        tryPromoteWinner,
+      },
+      request
     );
-    const baselineHeldOut = scoreCheckpoints(
-      journal.database,
-      request.heldOutCheckpoints,
-      options.queryLimits
-    );
-    const scores: ConsolidationVariantScore[] = [];
-    let winnerId: string | null = null;
-    let winnerBranch: Branch | undefined;
-    let bestHeldOutErrors = baselineHeldOut.errors;
-    let bestTrainErrors = baselineTrain.errors;
 
-    for (const variant of request.variants) {
-      const evaluated = await evaluateConsolidationVariant(
-        variant,
-        request.trainCheckpoints,
-        request.heldOutCheckpoints,
-        baselineHeldOut.errors
-      );
-      scores.push(evaluated.score);
-      if (
-        evaluated.branch !== undefined &&
-        isBetterScore(evaluated.score, bestHeldOutErrors, bestTrainErrors)
-      ) {
-        bestHeldOutErrors = evaluated.score.heldOutErrors;
-        bestTrainErrors = evaluated.score.trainErrors;
-        winnerId = variant.id;
-        winnerBranch = evaluated.branch;
-      }
+  const metaOptimize = (
+    request: MetaOptimizeRequest
+  ): Promise<MetaOptimizeResult> =>
+    runMetaOptimize(
+      {
+        ...omitUndefined({ systemPrompt: options.systemPrompt }),
+        depth: options.depth,
+        forkSubagent,
+        journal,
+        maxDepth: options.maxDepth,
+        pricingKnown: options.pricingPerMillionTokens !== undefined,
+        tryPromoteWinner,
+      },
+      request
+    );
+
+  const signUserSteer = (text: string): string => `${steeringPrefix}${text}`;
+
+  const verifySignedSteer = (
+    framedText: string
+  ): { readonly ok: boolean; readonly text?: string } => {
+    const match = SIGNED_STEER_RE.exec(framedText);
+    if (match === null) {
+      return { ok: false };
     }
+    const candidateHex = match[1] ?? "";
+    const body = match[2] ?? "";
+    const expectedBuf = Buffer.from(steeringNonce, "utf8");
+    const candidateBuf = Buffer.from(candidateHex, "utf8");
+    if (
+      expectedBuf.length !== candidateBuf.length ||
+      !timingSafeEqual(expectedBuf, candidateBuf)
+    ) {
+      return { ok: false };
+    }
+    return { ok: true, text: body };
+  };
 
-    const promo =
-      request.promote === true
-        ? await tryPromoteWinner(winnerBranch)
-        : { promoted: false };
-
+  const pause = (reason = "user_paused") => {
+    const res = commitMemory(["fact", ["control_paused", quoteData(reason)]]);
     return {
-      baselineHeldOutErrors: baselineHeldOut.errors,
-      baselineTrainErrors: baselineTrain.errors,
-      promoted: promo.promoted,
-      ...(promo.promotionError === undefined
-        ? {}
-        : { promotionError: promo.promotionError }),
-      revision: journal.revision,
-      scores,
-      winnerId,
+      ok: res.ok,
+      phase: getStatus().phase,
+      revision: res.revision,
     };
   };
 
@@ -2143,201 +2725,302 @@ const buildAgentHost = (
   ): Promise<GroundingAuditResult> =>
     Effect.runPromise(auditSentenceGrounding(journal, markdown, auditOptions));
 
-  const ensureGovernanceRelations = () =>
-    Effect.gen(function* () {
-      if (!journal.database.relations.has("workload_spend")) {
-        yield* journal.commit(GOVERNANCE_RELATIONS_PROGRAM);
-      }
+  const { proposalQueue, workloadBudget } = createWorkloadGovernanceFacade(
+    journal,
+    options.nowMs,
+    options.dailyUsdCap
+  );
+
+  const resume = async (
+    resumeOptions: {
+      readonly maxSteps?: number;
+      readonly reconcile?: boolean;
+    } = {}
+  ) => {
+    const res = commitMemory([
+      "retract",
+      ["control_paused", "?r"],
+      { where: ["control_paused", "?r"] },
+    ]);
+    let steps = 0;
+    if (res.ok && resumeOptions.reconcile !== false) {
+      const runResult = await Effect.runPromise(
+        reconcileUntilIdle(journal, handlers, {
+          maxSteps: resumeOptions.maxSteps ?? 16,
+          protocol,
+        })
+      );
+      steps = runResult.steps;
+    }
+    const status = getStatus();
+    return {
+      ok: res.ok,
+      phase: status.phase,
+      revision: status.revision,
+      steps,
+    };
+  };
+
+  const setApprovalMode = (mode: AgentApprovalMode) => {
+    const forms: unknown[] = [
+      ["retract", ["approval_mode", "?m"], { where: ["approval_mode", "?m"] }],
+    ];
+    if (mode !== "none") {
+      forms.push(["fact", ["approval_mode", quoteData(mode)]]);
+    }
+    const res = commitMemory(["begin", ...forms]);
+    return {
+      mode,
+      ok: res.ok,
+      revision: res.revision,
+    };
+  };
+
+  const buildHeldApprovalForms = (
+    callId: string,
+    tool: string,
+    action: "edit" | "skip",
+    note: string
+  ): readonly unknown[] => {
+    const seq = nextMessageSeq();
+    const content = JSON.stringify({
+      action,
+      callId,
+      held: true,
+      note,
+      tool,
     });
-
-  const currentDayKey = (): string =>
-    new Date(options.nowMs()).toISOString().slice(0, 10);
-
-  const spentMicroUsdForDay = (
-    workload: WorkloadKind,
-    dayKey: string
-  ): number => {
-    let total = 0;
-    for (const row of journal.database.facts.get("workload_spend")?.values() ??
-      []) {
-      if (
-        row[1] === workload &&
-        row[2] === dayKey &&
-        typeof row[3] === "number"
-      ) {
-        total += row[3];
-      }
-    }
-    return total;
+    const statusLabel = action === "skip" ? "skipped" : "edited";
+    return [
+      ["fact", ["approval_decision", callId, action, quoteData(note)]],
+      ["fact", ["held_action", callId, quoteData(note || statusLabel)]],
+      [
+        "fact",
+        ["message", seq, "tool", quoteData(content), estimateTokens(content)],
+      ],
+      [
+        "fact",
+        [
+          "tool_result",
+          callId,
+          seq,
+          quoteData(tool),
+          statusLabel,
+          quoteData(content),
+        ],
+      ],
+      ["fact", ["act_done", callId, quoteData({ action, held: true, note })]],
+    ];
   };
 
-  const capsUsd: WorkloadDailyCapsUsd =
-    options.dailyUsdCap ?? DEFAULT_WORKLOAD_DAILY_CAPS_USD;
-
-  const workloadBudget = {
-    check: (
-      workload: WorkloadKind,
-      requestedUsd: number,
-      dayKey: string = currentDayKey()
-    ): WorkloadBudgetStatus =>
-      evaluateWorkloadBudget(
-        workload,
-        dayKey,
-        spentMicroUsdForDay(workload, dayKey),
-        requestedUsd,
-        capsUsd
-      ),
-    recordSpend: (
-      workload: WorkloadKind,
-      costUsd: number,
-      note = "",
-      dayKey: string = currentDayKey()
-    ): Promise<WorkloadBudgetStatus> =>
-      Effect.runPromise(
-        Effect.gen(function* () {
-          yield* ensureGovernanceRelations();
-          const before = evaluateWorkloadBudget(
-            workload,
-            dayKey,
-            spentMicroUsdForDay(workload, dayKey),
-            costUsd,
-            capsUsd
-          );
-          if (!before.allowed) {
-            return before;
-          }
-          const spendId = `${workload}:${dayKey}:${journal.revision + 1}`;
-          yield* journal.commit(
-            buildRecordWorkloadSpendProgram(
-              spendId,
-              workload,
-              dayKey,
-              usdToMicroUsd(costUsd),
-              note
-            )
-          );
-          return evaluateWorkloadBudget(
-            workload,
-            dayKey,
-            spentMicroUsdForDay(workload, dayKey),
-            0,
-            capsUsd
-          );
+  const decideApproval = async (
+    callId: string,
+    action: AgentApprovalAction,
+    decideOptions: {
+      readonly editedArgs?: Readonly<Record<string, unknown>>;
+      readonly maxSteps?: number;
+      readonly note?: string;
+      readonly reconcile?: boolean;
+    } = {}
+  ) => {
+    const pending = getStatus().pendingApprovals.find((p) => p.id === callId);
+    if (pending === undefined) {
+      const current = getStatus();
+      return {
+        error: `No pending approval found for call "${callId}".`,
+        ok: false,
+        phase: current.phase,
+        revision: current.revision,
+        steps: 0,
+      };
+    }
+    const note = decideOptions.note ?? "";
+    let forms: readonly unknown[];
+    if (action === "approve") {
+      forms = [
+        ["fact", ["approval_decision", callId, "approve", quoteData(note)]],
+      ];
+    } else if (action === "edit" && decideOptions.editedArgs !== undefined) {
+      forms = [
+        [
+          "fact",
+          [
+            "tool_request",
+            callId,
+            pending.turnSeq,
+            quoteData(pending.tool),
+            quoteData(decideOptions.editedArgs),
+          ],
+        ],
+        ["fact", ["approval_decision", callId, "approve", quoteData(note)]],
+        ["fact", ["held_action", callId, quoteData(note || "edited_args")]],
+      ];
+    } else {
+      forms = buildHeldApprovalForms(callId, pending.tool, action, note);
+    }
+    const committed = commitMemory(["begin", ...forms]);
+    let steps = 0;
+    if (committed.ok && decideOptions.reconcile !== false) {
+      const runResult = await Effect.runPromise(
+        reconcileUntilIdle(journal, handlers, {
+          maxSteps: decideOptions.maxSteps ?? 16,
+          protocol,
         })
-      ),
-    status: (
-      workload: WorkloadKind,
-      dayKey: string = currentDayKey()
-    ): WorkloadBudgetStatus =>
-      evaluateWorkloadBudget(
-        workload,
-        dayKey,
-        spentMicroUsdForDay(workload, dayKey),
-        0,
-        capsUsd
-      ),
-  };
-
-  const listProposals = (
-    status?: ProposalStatus
-  ): readonly CurationProposal[] => {
-    const out: CurationProposal[] = [];
-    for (const row of journal.database.facts
-      .get("curation_proposal")
-      ?.values() ?? []) {
-      const pStatus = String(row[5]) as ProposalStatus;
-      if (status !== undefined && pStatus !== status) {
-        continue;
-      }
-      out.push({
-        allowAutoApply: Boolean(row[6]),
-        evidenceTx: Number(row[4] ?? 0),
-        id: String(row[0]),
-        kind: String(row[2]),
-        payload:
-          typeof row[3] === "object" && row[3] !== null
-            ? (row[3] as Readonly<Record<string, unknown>>)
-            : {},
-        proposalKey: String(row[1]),
-        status: pStatus,
-      });
+      );
+      steps = runResult.steps;
     }
-    return out;
+    const after = getStatus();
+    return {
+      ...(committed.error === undefined ? {} : { error: committed.error }),
+      ok: committed.ok,
+      phase: after.phase,
+      revision: after.revision,
+      steps,
+    };
   };
 
-  const findRejectedTx = (proposalKey: string): number | undefined => {
-    for (const row of journal.database.facts
-      .get("proposal_rejection")
-      ?.values() ?? []) {
-      if (row[0] === proposalKey && typeof row[1] === "number") {
-        return row[1];
-      }
+  const steer = (
+    text: string,
+    steerOptions: {
+      readonly idempotencyKey?: string;
+      readonly maxSteps?: number;
+    } = {}
+  ): Promise<AgentTurnResult> => {
+    const signed = signUserSteer(text);
+    const verified = verifySignedSteer(signed);
+    const payload = verified.ok ? (verified.text ?? text) : text;
+    return submitUserMessage(`[verified-user-steer] ${payload}`, steerOptions);
+  };
+
+  const waitForAgentEvent = (
+    predicate: (status: AgentStatus) => boolean,
+    timeoutMs = 5000
+  ): Promise<AgentStatus> => {
+    const current = getStatus();
+    if (predicate(current)) {
+      return Promise.resolve(current);
     }
-    return undefined;
-  };
-
-  const decideProposal = (
-    id: string,
-    decision: "approved" | "rejected",
-    reason = ""
-  ) =>
-    Effect.runPromise(
-      Effect.gen(function* () {
-        yield* ensureGovernanceRelations();
-        const existing = listProposals().find((p) => p.id === id);
-        if (existing === undefined) {
-          return { ok: false, revision: journal.revision };
+    const boundedTimeoutMs = Math.max(1, Math.floor(timeoutMs));
+    return new Promise<AgentStatus>((resolvePromise, rejectPromise) => {
+      let settled = false;
+      let unlisten: (() => void) | undefined;
+      const cleanup = () => {
+        clearTimeout(timer);
+        if (unlisten !== undefined) {
+          unlisten();
+          unlisten = undefined;
         }
-        const tx = journal.revision + 1;
-        yield* journal.commit(
-          buildDecideProposalProgram(existing, decision, tx, reason)
+      };
+      const timer = setTimeout(() => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        cleanup();
+        rejectPromise(
+          new Error(
+            `waitForAgentEvent timed out after ${boundedTimeoutMs}ms (phase=${getStatus().phase}, revision=${journal.revision}).`
+          )
         );
-        return {
-          ok: true,
-          proposal: { ...existing, decidedAtTx: tx, status: decision },
-          revision: journal.revision,
-        };
-      })
-    );
+      }, boundedTimeoutMs);
+      unlisten = listenDatabase(journal.database, () => {
+        if (settled) {
+          return;
+        }
+        const nextStatus = getStatus();
+        if (predicate(nextStatus)) {
+          settled = true;
+          cleanup();
+          resolvePromise(nextStatus);
+        }
+      });
+    });
+  };
 
-  const proposalQueue = {
-    approve: (id: string, reason = "") =>
-      decideProposal(id, "approved", reason),
-    enqueue: (request: {
-      readonly allowAutoApply?: boolean;
-      readonly evidenceTx?: number;
-      readonly id: string;
-      readonly kind: string;
-      readonly payload: Readonly<Record<string, unknown>>;
-      readonly proposalKey: string;
-    }) =>
-      Effect.runPromise(
-        Effect.gen(function* () {
-          yield* ensureGovernanceRelations();
-          const evidenceTx = request.evidenceTx ?? journal.revision;
-          const decision = evaluateProposalEnqueue(
-            findRejectedTx(request.proposalKey),
-            evidenceTx,
-            request.allowAutoApply === true
-          );
-          if (!decision.allowed) {
-            return { decision, revision: journal.revision };
-          }
-          const proposal: CurationProposal = {
-            allowAutoApply: decision.autoApply,
-            evidenceTx,
-            id: request.id,
-            kind: request.kind,
-            payload: request.payload,
-            proposalKey: request.proposalKey,
-            status: decision.status === "approved" ? "approved" : "pending",
-          };
-          yield* journal.commit(buildEnqueueProposalProgram(proposal));
-          return { decision, proposal, revision: journal.revision };
-        })
-      ),
-    list: listProposals,
-    reject: (id: string, reason = "") => decideProposal(id, "rejected", reason),
+  const exportDiagnosticBundle = (
+    exportOptions: ExportDiagnosticBundleOptions = {}
+  ): DiagnosticBundle => {
+    const status = getStatus();
+    const messages = Effect.runSync(
+      journal.read([
+        "query",
+        ["message", "?seq", "?role", "?content", "?tokens"],
+        { order: "seq" },
+      ])
+    ) as readonly AgentContextMessage[];
+    const toolRequests = Effect.runSync(
+      journal.read([
+        "query",
+        ["tool_request", "?id", "?turn_seq", "?tool", "?args"],
+        { order: ["turn_seq", "id"] },
+      ])
+    );
+    const toolResults = Effect.runSync(
+      journal.read([
+        "query",
+        ["tool_result", "?call_id", "?seq", "?tool", "?status", "?content"],
+        { order: "seq" },
+      ])
+    );
+    const subagentRuns = Effect.runSync(
+      journal.read([
+        "query",
+        [
+          "subagent_run",
+          "?run_id",
+          "?parent_seq",
+          "?depth",
+          "?model",
+          "?status",
+          "?summary",
+          "?_traj",
+        ],
+        { order: ["parent_seq", "run_id"] },
+      ])
+    );
+    const toolSchemaCount = (
+      Effect.runSync(
+        journal.read(["find", "?n", ["tool_schema", "?n", "?_", "?_"]])
+      ) as readonly unknown[]
+    ).length;
+    return buildDiagnosticBundle({
+      ...(exportOptions.env === undefined ? {} : { env: exportOptions.env }),
+      extraSecrets: [steeringNonce, ...(exportOptions.extraSecrets ?? [])],
+      ...(exportOptions.homeDir === undefined
+        ? {}
+        : { homeDir: exportOptions.homeDir }),
+      metadata: {
+        activeTokens: status.activeTokens,
+        ...(options.budgetPool === undefined
+          ? {}
+          : { budgetSnapshot: options.budgetPool.getSnapshot() }),
+        compactionCutoff: status.compactionCutoff,
+        heldActions: status.heldActions,
+        paused: status.paused,
+        pauseReasons: status.pauseReasons,
+        pendingApprovals: status.pendingApprovals.map((p) => ({
+          id: p.id,
+          tool: p.tool,
+          turnSeq: p.turnSeq,
+        })),
+        persistedHelperCount: listHelpers().length,
+        phase: status.phase,
+        revision: status.revision,
+        subagentRuns,
+        systemPromptEpoch: readLatestSystemPromptEpoch(journal),
+        toolSchemaCount,
+        unsafeTools: status.unsafeTools,
+        usage: getUsageSummary(),
+      },
+      ...(exportOptions.outputPath === undefined
+        ? {}
+        : { outputPath: exportOptions.outputPath }),
+      transcript: {
+        messages,
+        toolRequests,
+        toolResults,
+      },
+    });
   };
 
   return {
@@ -2346,46 +3029,98 @@ const buildAgentHost = (
     commitMemory,
     consolidateMemory,
     curateContext,
+    decideApproval,
+    exportAtif,
+    exportDiagnosticBundle,
+    exportReplayTurns,
     forkSubagent,
     getContext,
     getL0Context,
     getResourceMeter,
     getStatus,
     getUsageSummary,
+    invokeSubagent,
+    invokeSubagentsParallel,
     journal,
+    listPersistedHelpers: listHelpers,
     mergeSubagent,
+    metaOptimize,
+    pause,
     previewAssuming,
     previewNextActs,
     proposalQueue,
     queryMemory,
     requestOverflowCompaction,
+    resume,
+    setApprovalMode,
+    signUserSteer,
+    steer,
     submitUserMessage,
     verifyContract,
+    verifySignedSteer,
+    waitForAgentEvent,
     watchStatus,
     workloadBudget,
   };
 };
 
-const resolveHostBuildOptions = (opts: AgentHostOptions) => ({
-  ...(opts.codelet === undefined ? {} : { codelet: opts.codelet }),
+/**
+ * Outer-package Effect-returning Lion module for host-run Lion programs.
+ * Never bound inside `@lionlang/core` or `safeStdlib` / `queryMemory`.
+ */
+export const makeAgentModule = (host: AgentHost) => makeAgentModuleImpl(host);
+
+/**
+ * Creates ready-to-spread outer-package Lion bindings under `agent/*`
+ * (`agent/invoke`, `agent/query`, `agent/status`), mirroring
+ * `@lionlang/typesafe-ai`'s `makeTypeSafeBindings`.
+ */
+export const makeAgentBindings = (
+  host: AgentHost,
+  namespace = "agent"
+): Record<string, unknown> => makeAgentBindingsImpl(host, namespace);
+
+const resolveHostBuildOptions = (
+  opts: AgentHostOptions
+): ResolvedHostBuildOptions => ({
+  ...omitUndefined({
+    budgetPool: opts.budgetPool,
+    codelet: opts.codelet,
+    contextWindow: opts.contextWindow,
+    contextWindowWarnFraction: opts.contextWindowWarnFraction,
+    contextWindowWarningText: opts.contextWindowWarningText,
+    dailyUsdCap: opts.dailyUsdCap,
+    maxToolSteps:
+      opts.maxToolSteps === undefined
+        ? undefined
+        : Math.floor(opts.maxToolSteps),
+    pricingPerMillionTokens: opts.pricingPerMillionTokens,
+    returnSchema: opts.returnSchema,
+    shell: opts.shell,
+    systemPrompt: opts.systemPrompt,
+    validateReturn: opts.validateReturn,
+  }),
+  concurrencySemaphore: Semaphore.makeUnsafe(
+    Math.max(1, Math.floor(opts.maxConcurrency ?? 4))
+  ),
   contextLimit: opts.contextLimit ?? 40,
-  ...(opts.contextWindow === undefined
-    ? {}
-    : { contextWindow: opts.contextWindow }),
-  ...(opts.dailyUsdCap === undefined ? {} : { dailyUsdCap: opts.dailyUsdCap }),
+  depth: Math.max(0, Math.floor(opts.depth ?? 0)),
+  hooks: opts.hooks ?? [],
   l0MaxChars: opts.l0MaxChars ?? 25_000,
   l0MaxEntries: opts.l0MaxEntries ?? 20,
+  maxDepth: Math.max(0, Math.floor(opts.maxDepth ?? 3)),
   maxRetrievalRows: opts.maxRetrievalRows ?? 25,
+  maxReturnValidationRetries: Math.max(
+    0,
+    Math.floor(opts.maxReturnValidationRetries ?? 2)
+  ),
   maxSpillBytes: opts.maxSpillBytes ?? 524_288,
   maxSpillEntries: opts.maxSpillEntries ?? 32,
   maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
   model: opts.model ?? defaultModelAdapter,
   nowMs: opts.nowMs ?? Date.now,
-  ...(opts.pricingPerMillionTokens === undefined
-    ? {}
-    : { pricingPerMillionTokens: opts.pricingPerMillionTokens }),
   queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
-  ...(opts.shell === undefined ? {} : { shell: opts.shell }),
+  rejectFinishOnUnobservedOutput: opts.rejectFinishOnUnobservedOutput === true,
   workspace: opts.workspace ?? createNodeWorkspace(),
 });
 
@@ -2396,6 +3131,23 @@ const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] => {
   }
   if (opts.autoCompactMode !== undefined) {
     facts.push(["config", "auto_compact_mode", opts.autoCompactMode]);
+  }
+  if (opts.approvalMode !== undefined && opts.approvalMode !== "none") {
+    facts.push(["approval_mode", opts.approvalMode]);
+  }
+  if (opts.maxToolSteps !== undefined) {
+    facts.push(["config", "max_tool_steps", Math.floor(opts.maxToolSteps)]);
+  }
+  const initialPrompt = opts.systemPrompt ?? DEFAULT_REIFIED_SYSTEM_PROMPT;
+  facts.push(["system_prompt", 0, quoteData(initialPrompt)]);
+  const catalog = opts.toolCatalog ?? DEFAULT_TOOL_CATALOG;
+  for (const entry of catalog) {
+    facts.push([
+      "tool_schema",
+      quoteData(entry.name),
+      quoteData(entry.description),
+      quoteData(entry.parametersJson),
+    ]);
   }
   return facts;
 };
@@ -2413,162 +3165,12 @@ export const createAgentHost = (
       stdlib
     );
     if (journal.revision === 0) {
-      yield* journal.commit(AGENT_HARNESS_PROGRAM);
       const configFacts = buildInitialConfigFacts(opts);
-      if (configFacts.length > 0) {
-        yield* journal.commit(["fact", ...configFacts]);
-      }
+      const bootstrapProgram =
+        configFacts.length > 0
+          ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...configFacts]]
+          : AGENT_HARNESS_PROGRAM;
+      yield* journal.commit(bootstrapProgram);
     }
     return buildAgentHost(journal, resolveHostBuildOptions(opts));
-  });
-
-const collectStandingEvidenceFromJournal = (
-  journal: JournaledDatabase
-): {
-  readonly evidence: Map<string, string[]>;
-  readonly formallyVerifiedIds: Set<string>;
-} => {
-  const db = journal.database;
-  const evidence = new Map<string, string[]>();
-  const formallyVerifiedIds = new Set<string>();
-  if (!db.relations.has("standing_fact")) {
-    return { evidence, formallyVerifiedIds };
-  }
-  const standingRows = Effect.runSync(
-    Effect.orElseSucceed(
-      run(
-        [
-          "find",
-          ["array/make", "?f", "?c", "?e", "?s", "?v"],
-          ["standing_fact", "?f", "?c", "?e", "?s", "?v"],
-        ],
-        safeStdlib,
-        { database: db, permissions: { readOnly: true } }
-      ),
-      () => [] as unknown[]
-    )
-  ) as readonly (readonly unknown[])[];
-  for (const row of standingRows) {
-    const fid = row[0];
-    const claim = row[1];
-    if (typeof fid !== "string" || typeof claim !== "string") {
-      continue;
-    }
-    const proofValid = Effect.runSync(
-      Effect.orElseSucceed(
-        run(
-          [
-            "begin",
-            [
-              "define",
-              "w",
-              ["why", ["standing_fact", fid, claim, row[2], row[3], row[4]]],
-            ],
-            ["proof/valid?", "w"],
-          ],
-          safeStdlib,
-          { database: db, permissions: { readOnly: true } }
-        ),
-        () => false
-      )
-    );
-    if (proofValid === true) {
-      formallyVerifiedIds.add(fid);
-    }
-    evidence.set(fid, [claim]);
-  }
-  for (const q of db.facts.get("fact_quote")?.values() ?? []) {
-    const fid = q[0];
-    const txt = q[8];
-    if (typeof fid === "string" && typeof txt === "string" && txt.length > 0) {
-      const list = evidence.get(fid);
-      if (list !== undefined) {
-        list.push(txt);
-      }
-    }
-  }
-  return { evidence, formallyVerifiedIds };
-};
-
-const evaluateSentenceScore = (
-  scorer: NonNullable<GroundingAuditOptions["scorer"]>,
-  sentence: string,
-  quotes: readonly string[]
-): Effect.Effect<number, Error> => {
-  const out = scorer(sentence, quotes);
-  if (Effect.isEffect(out)) {
-    return out;
-  }
-  return out instanceof Promise
-    ? Effect.tryPromise({
-        catch: (e) => (e instanceof Error ? e : new Error(String(e))),
-        try: () => out,
-      })
-    : Effect.succeed(out);
-};
-
-/**
- * Post-write sentence-level entailment grounding audit:
- * runs zero-cost Lion `why` + `proof/valid?` + verbatim quote verification first,
- * then applies an optional System-One entailment `scorer` against `minGrounding`,
- * tagging failures explicitly with `[^unsupported]`, `[^unscored-no-model]`, or `[^unscored-cap]`.
- */
-export const auditSentenceGrounding = (
-  journal: JournaledDatabase,
-  markdown: string,
-  options: GroundingAuditOptions = {}
-): Effect.Effect<GroundingAuditResult, Error> =>
-  Effect.gen(function* () {
-    const minGrounding = options.minGrounding ?? DEFAULT_MIN_GROUNDING;
-    const { evidence, formallyVerifiedIds } =
-      collectStandingEvidenceFromJournal(journal);
-    for (const [fid, quotes] of options.evidenceByFactId ?? []) {
-      evidence.set(fid, [...(evidence.get(fid) ?? []), ...quotes]);
-    }
-    const records: SentenceGroundingRecord[] = [];
-    for (const item of splitCitedSentences(markdown)) {
-      const missingCitationIds = item.citationIds.filter(
-        (id) => !evidence.has(id)
-      );
-      const quotes = item.citationIds.flatMap((id) => evidence.get(id) ?? []);
-      const plain = stripCitationMarkers(item.sentence);
-      const formallyVerified =
-        item.citationIds.length > 0 &&
-        missingCitationIds.length === 0 &&
-        quotes.some((q) => stripCitationMarkers(q) === plain) &&
-        item.citationIds.every(
-          (id) =>
-            formallyVerifiedIds.has(id) ||
-            (options.evidenceByFactId?.has(id) ?? false)
-        );
-      let score: number | undefined;
-      if (
-        item.citationIds.length > 0 &&
-        missingCitationIds.length === 0 &&
-        !formallyVerified &&
-        options.budgetExceeded !== true &&
-        options.scorer !== undefined
-      ) {
-        score = yield* evaluateSentenceScore(options.scorer, plain, quotes);
-      }
-      const tag = classifySentenceTag(
-        item.citationIds.length > 0,
-        missingCitationIds.length > 0,
-        formallyVerified,
-        options.budgetExceeded === true,
-        options.scorer !== undefined,
-        score,
-        minGrounding,
-        options.requireCitations === true
-      );
-      records.push({
-        citationIds: item.citationIds,
-        missingCitationIds,
-        ...(score === undefined ? {} : { score }),
-        sentence: item.sentence,
-        tag,
-        verifiedByFormalProof: formallyVerified,
-      });
-    }
-    return summarizeGroundingAudit(markdown, records, minGrounding);
   });

@@ -893,7 +893,7 @@ const decodeProllyFactTuple = (entry: ProllyEntry, database: LogicDatabase, envi
   return tuple;
 });
 
-/** Reconstructs a `LogicDatabase` from a Prolly checkpoint root. When no invariants require eager validation, attaches demand-paged `LazyProllySpine` handles so open performs zero fact-block reads. */
+/** Reconstructs a `LogicDatabase` from a Prolly checkpoint root, attaching demand-paged `LazyProllySpine` handles for every relation (including databases with schemas/invariants) so open performs zero fact-block reads while keeping invariants enforced on writes. */
 export const loadDatabaseFromProlly = (root: ProllyRoot, store: BlockStore, environment: Record<string, unknown>): Effect.Effect<LogicDatabase, EvaluationError> =>
   Effect.gen(function* () {
   const cachedStore = store instanceof CachedBlockStore ? store : new CachedBlockStore(store);
@@ -907,22 +907,19 @@ export const loadDatabaseFromProlly = (root: ProllyRoot, store: BlockStore, envi
   for (const entry of invariantEntries) {
     invariants.push((yield* decodeProllyEntry(entry)));
   }
-  if (invariants.length === 0) {
+  const database = yield* loadDatabase(["begin", ...(prelude)], environment);
+  for (const [name, rel] of database.relations) {
+    database.spines.set(name, new LazyProllySpine(root, cachedStore, name, rel.columns.length, database, environment));
+  }
+  if (invariants.length > 0) {
     {
-      const database = yield* loadDatabase(["begin", ...(prelude)], environment);
-      for (const [name, rel] of database.relations) {
-        database.spines.set(name, new LazyProllySpine(root, cachedStore, name, rel.columns.length, database, environment));
-      }
-      return database;
+      database.restoringSnapshot = true;
+      yield* (run(["begin", ...(invariants)], environment, { database })).pipe(Effect.ensuring(Effect.sync((() => {
+  database.restoringSnapshot = false;
+}))));
     }
   }
-  const factEntries = yield* scanProllyRange(root, cachedStore, { "prefix": "4:fact:" });
-  const facts: unknown[] = [];
-  for (const entry of factEntries) {
-    facts.push((yield* decodeProllyEntry(entry)));
-  }
-  const forms: unknown[] = [...(prelude), ...((facts.length > 0 ? [["fact", ...(facts)]] : [])), ...(invariants)];
-  return yield* loadDatabase(["begin", ...(forms)], environment);
+  return database;
 });
 
 const verifyBlock = (hash: string, node: ProllyNode | undefined): Effect.Effect<ProllyNode, LogicError> =>

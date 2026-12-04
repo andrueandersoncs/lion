@@ -10,6 +10,8 @@
 //   bun run extract --forms [prefix]  print canonical Lion spec operators, statements, and schema keys
 //   bun run extract --scaffold-kernel <pkg>/<name>  scaffold a verified-kernel spec + print DSL cheatsheet
 //   bun run extract --scaffold-module <pkg>/<name>  scaffold a compiled-module spec + print DSL cheatsheet
+//   bun run extract --schema [--out <file.json>]    emit Draft 2020-12 JSON Schema for specs/**/*.lion.json
+//   bun run extract --lift <file.ts> [--out <spec>] lift strict TypeScript source into a LionModuleSpec JSON
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
@@ -39,6 +41,9 @@ import {
 const STAGE0_RECOVERED_ENV = "LION_EXTRACT_STAGE0_RECOVERED";
 const VERIFIED_THEOREM_COMMENT_RE =
   /^ \* - \[(?:prove|invariant|calc)\] .*\n/gm;
+const PACKAGES_PREFIX_RE = /^packages\//;
+const SRC_SEGMENT_RE = /\/src\//;
+const TS_EXT_RE = /\.tsx?$/;
 
 const lazyRequire = createRequire(import.meta.url);
 
@@ -715,7 +720,123 @@ const loadStage1AndCoreWithRecovery = (
     })
   );
 
+const readOptValue = (
+  argv: readonly string[],
+  flag: string
+): string | undefined => {
+  const idx = argv.indexOf(flag);
+  return idx >= 0 && argv[idx + 1] !== undefined ? argv[idx + 1] : undefined;
+};
+
+export const emitSpecJsonSchemaText = (): string => {
+  const rulesMod = lazyRequire("./src/spec-grammar-rules.ts") as {
+    readonly buildSpecJsonSchema: () => Readonly<Record<string, unknown>>;
+  };
+  return `${JSON.stringify(rulesMod.buildSpecJsonSchema(), null, 2)}\n`;
+};
+
+export const liftTypeScriptFileToSpecJson = (
+  repoRoot: string,
+  inputPath: string,
+  moduleName?: string,
+  targetPath?: string
+): { readonly json: string; readonly warnings: readonly string[] } => {
+  const absIn = existsSync(inputPath)
+    ? resolve(inputPath)
+    : resolve(repoRoot, inputPath);
+  const relIn = relative(repoRoot, absIn).replaceAll("\\", "/");
+  const baseSlug = relIn
+    .replace(PACKAGES_PREFIX_RE, "")
+    .replace(SRC_SEGMENT_RE, "-")
+    .replace(TS_EXT_RE, "")
+    .replaceAll("/", "-");
+  const liftMod = lazyRequire("./src/spec-lift.ts") as {
+    readonly liftTypeScriptToSpec: (
+      sourceText: string,
+      options: {
+        readonly description?: string | undefined;
+        readonly moduleName: string;
+        readonly targetPath: string;
+      }
+    ) => {
+      readonly spec: LionModuleSpec;
+      readonly warnings: readonly string[];
+    };
+  };
+  const sourceText = readFileSync(absIn, "utf8");
+  const result = liftMod.liftTypeScriptToSpec(sourceText, {
+    moduleName: moduleName ?? baseSlug,
+    targetPath: targetPath ?? relIn,
+  });
+  return {
+    json: `${JSON.stringify(result.spec, null, 2)}\n`,
+    warnings: result.warnings,
+  };
+};
+
+const writeOutputOrStdout = (
+  json: string,
+  outPath: string | undefined,
+  label: string
+): void => {
+  if (outPath === undefined) {
+    process.stdout.write(json);
+    return;
+  }
+  const absOut = resolve(REPOSITORY, outPath);
+  mkdirSync(dirname(absOut), { recursive: true });
+  writeFileSync(absOut, json, "utf8");
+  console.log(`${label} ${outPath}`);
+};
+
+const handleScaffoldCliFlag = (argv: readonly string[]): boolean => {
+  const flag = ["--scaffold-kernel", "--scaffold-module"].find((f) =>
+    argv.includes(f)
+  );
+  if (flag === undefined) {
+    return false;
+  }
+  const slug = argv[argv.indexOf(flag) + 1] ?? "";
+  const out =
+    flag === "--scaffold-kernel"
+      ? scaffoldVerifiedKernel(REPOSITORY, slug)
+      : scaffoldCompiledModule(REPOSITORY, slug);
+  if (out.ok) {
+    console.log(out.message);
+  } else {
+    console.error(out.message);
+    process.exitCode = 1;
+  }
+  return true;
+};
+
 const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
+  if (argv.includes("--schema")) {
+    writeOutputOrStdout(
+      emitSpecJsonSchemaText(),
+      readOptValue(argv, "--out"),
+      "[SCHEMA] Wrote Draft 2020-12 spec JSON Schema to"
+    );
+    return true;
+  }
+  const liftPath = readOptValue(argv, "--lift");
+  if (liftPath !== undefined) {
+    const { json, warnings } = liftTypeScriptFileToSpecJson(
+      REPOSITORY,
+      liftPath,
+      readOptValue(argv, "--module"),
+      readOptValue(argv, "--target")
+    );
+    for (const w of warnings) {
+      console.warn(`[LIFT WARN] ${w}`);
+    }
+    writeOutputOrStdout(
+      json,
+      readOptValue(argv, "--out"),
+      "[LIFT] Wrote LionModuleSpec to"
+    );
+    return true;
+  }
   if (argv.includes("--stage0")) {
     const explicit = resolveSpecArgs(argv);
     const { emitted, specCount } = runStage0Emit(
@@ -736,31 +857,7 @@ const handleEarlyCliFlags = (argv: readonly string[]): boolean => {
     console.log(formatSpecFormsReference(prefix));
     return true;
   }
-  const scaffoldIdx = argv.indexOf("--scaffold-kernel");
-  if (scaffoldIdx >= 0) {
-    const slug = argv[scaffoldIdx + 1] ?? "";
-    const out = scaffoldVerifiedKernel(REPOSITORY, slug);
-    if (out.ok) {
-      console.log(out.message);
-    } else {
-      console.error(out.message);
-      process.exitCode = 1;
-    }
-    return true;
-  }
-  const scaffoldModIdx = argv.indexOf("--scaffold-module");
-  if (scaffoldModIdx >= 0) {
-    const slug = argv[scaffoldModIdx + 1] ?? "";
-    const out = scaffoldCompiledModule(REPOSITORY, slug);
-    if (out.ok) {
-      console.log(out.message);
-    } else {
-      console.error(out.message);
-      process.exitCode = 1;
-    }
-    return true;
-  }
-  return false;
+  return handleScaffoldCliFlag(argv);
 };
 
 const main = Effect.gen(function* () {

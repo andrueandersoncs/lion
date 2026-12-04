@@ -1,0 +1,278 @@
+{
+  "title": "Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues",
+  "context": "Deep research run `unified-project-db` (commit 0d127875) audited Lion's twelve internal models, workspace MCP brain, core/CLI concurrency runtime, friction ledger, and eval tooling. A naive flat merge crashes on 22 cross-silo relation collisions (8 arity clashes) and breaks improvement-judge independence; `mcp-repo.ts` drops 331/617 history decisions and 139/142 research relations while freezing stale after revision 0; `JournaledDatabase.commit` has no async write mutex or store-failure rollback; `LazyProllySpine` disables lazy restore whenever invariants exist; `merge-main` guarantees fast-forward aborts at N>=4 default / N>=7 max retries; `harness-stats.ts` and `failure-analysis.ts` have 0 CLI callers; `AGENTS.md` and `CLAUDE.md` drift via duplicated `claude_body` prose; and `replay.mjs` wraps steps 100+ before step 11 via ASCII sort.",
+  "decision": "With explicit user approval on both intentional constraints (preserving an isolated pinned published-CLI judge for `improvement/` and preserving the <=200-line ceiling on `AGENTS.md` and `CLAUDE.md`), implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency (`commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers); (2) upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`; (3) add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks; (4) generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts; (5) ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`); (6) ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts; and (7) ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission.",
+  "consequences": "Every agent session operates DB-first against one live namespaced Lion Project Database with kernel-verified preflight provenance, zero-conflict hash-ID sharding, formal safety/liveness proofs for unlimited parallel agent queues, automated procedure evals + GEPA hill-climbing under the pinned judge, and all 16 live `unified-project-db` capability probes flipping to `true`.",
+  "alternatives": [
+    {
+      "option": "Naive flat un-namespaced merge of all project models evaluated by HEAD Lion",
+      "rejected": "Immediately fails on 22 cross-silo relation collisions (8 arity clashes) and breaks improvement-judge independence."
+    },
+    {
+      "option": "Expand AGENTS.md and CLAUDE.md past 200 lines by inlining all schemas and query cookbooks",
+      "rejected": "Overturns the 200-line ceiling, duplicates prose, and bloats byte-0 system prompts on frontier models; single-source concise AGENTS.md + auto-replicated CLAUDE.md + guidelines/operating-procedure.md + project:prime stays under 200 lines."
+    },
+    {
+      "option": "Use an external Dolt or Postgres database as mandatory runtime control plane",
+      "rejected": "Conflicts with Lion's evaluates-entirely-in-memory guarantee and forfeits native Datalog/was/proof/CALM integration."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency",
+      "says": {
+        "area": "process",
+        "because": "namespaced unification preserves zero relation collisions and pinned improvement-judge independence while unlocking cross-domain preflight, DB-first operating procedures, procedure evals, and scalable parallel multi-agent coordination",
+        "chose": "namespaced-unified-project-db-with-pinned-judge",
+        "decision": "unified-project-database-architecture",
+        "over": [
+          "separate-siloed-models",
+          "naive-flat-unnamespaced-merge",
+          "external-dolt-or-postgres-control-plane"
+        ]
+      }
+    },
+    {
+      "quote": "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts",
+      "says": {
+        "area": "docs",
+        "because": "auto-replicating CLAUDE.md from one structured docs-model ontology eliminates drift while keeping both files <= 200 lines and offloading the query cookbook to guidelines/operating-procedure.md and lion project prime",
+        "chose": "single-source-auto-replicated-under-200-lines",
+        "decision": "agents-md-single-source-replication",
+        "over": [
+          "separate-claude-body-prose",
+          "unbounded-monolithic-agents-md"
+        ]
+      }
+    },
+    {
+      "quote": "`commitMutex` + store-failure rollback, invariant-aware `LazyProllySpine`, SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers",
+      "says": {
+        "area": "logic",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "journal-serialized-commits-with-rollback",
+            "is": "enforced"
+          },
+          {
+            "behavior": "prolly-lazy-spine-under-invariants",
+            "is": "active"
+          },
+          {
+            "behavior": "cli-and-reach-concurrency-hardened",
+            "is": "enforced"
+          }
+        ],
+        "rule": "core-cli-concurrency-safe-for-multi-agent-db",
+        "statement": "JournaledDatabase serializes concurrent async commits with store-failure rollback, LazyProllySpine remains active under invariants, and SQLite/TenantHost/SSE/MCP/reach-map concurrency boundaries are hardened"
+      }
+    },
+    {
+      "quote": "upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "unified-project-db-namespaced-refresh",
+            "is": "enforced"
+          },
+          {
+            "behavior": "unified-project-db-preflight-and-probes",
+            "is": "enforced"
+          }
+        ],
+        "rule": "unified-project-db-lossless-and-fresh",
+        "statement": "The Unified Lion Project Database indexes all project domains under canonical namespaces with git-tree-keyed refresh, cross-domain work/preflight, unified TS-AST repo/exports, and project:prime"
+      }
+    },
+    {
+      "quote": "add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "hash-id-sharding-and-lattice-ratchets",
+            "is": "enforced"
+          }
+        ],
+        "rule": "conflict-free-sharded-project-records",
+        "statement": "Improvement notes use conflict-free hash/timestamp IDs, research replay sorts steps numerically/topologically, policy ratchets merge via ACI min/max lattices, and guidelines/.pi/skills stay in parity"
+      }
+    },
+    {
+      "quote": "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts",
+      "says": {
+        "area": "docs",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "single-source-db-first-agents-docs",
+            "is": "enforced"
+          }
+        ],
+        "rule": "agents-and-claude-generated-from-one-source",
+        "statement": "AGENTS.md, CLAUDE.md, and guidelines/operating-procedure.md are generated from one structured docs-model ontology with live spec counts and no duplicated claude_body prose"
+      }
+    },
+    {
+      "quote": "ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`)",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "calm-fenced-work-queue-and-acls",
+            "is": "enforced"
+          }
+        ],
+        "rule": "multi-agent-work-queue-fenced-and-isolated",
+        "statement": "Multi-agent task claiming enforces Kleppmann was-fenced monotonic epochs, TTL reclaim, disjoint scope locks, writableRelations ACLs, and cross-agent staleness"
+      }
+    },
+    {
+      "quote": "ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "procedure-eval-and-gepa-wired",
+            "is": "enforced"
+          }
+        ],
+        "rule": "procedure-effectiveness-measured-and-hill-climbed",
+        "statement": "bun run proc-eval and gepa-procedure.ts measure normalized turns, AFI, HFI, query-before-act rate, and parallel conflicts using harness-stats.ts and failure-analysis.ts"
+      }
+    },
+    {
+      "quote": "ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "speculative-merge-queue-and-compute-slots",
+            "is": "enforced"
+          }
+        ],
+        "rule": "parallel-landing-uses-speculative-merge-queue",
+        "statement": "Parallel branch landing uses a Zuul-style fenced speculative merge-queue conductor with TCP-AIMD batching, bisection, and cross-worktree compute-slot admission"
+      }
+    },
+    {
+      "quote": "`commitMutex` + store-failure rollback",
+      "says": {
+        "area": "logic",
+        "behavior": "journal-serialized-commits-with-rollback",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "invariant-aware `LazyProllySpine`",
+      "says": {
+        "area": "logic",
+        "behavior": "prolly-lazy-spine-under-invariants",
+        "is": "active"
+      }
+    },
+    {
+      "quote": "SQLite `busy_timeout` + persisted `modified_at`, ref-counted `TenantHost`, `/v1/threads` tenant auth, post-commit SSE watch with `Last-Event-ID`, serialized `serveMcpStdio`, safe `withSharedMapLock`, bounded Vitest workers",
+      "says": {
+        "area": "cli",
+        "behavior": "cli-and-reach-concurrency-hardened",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh",
+      "says": {
+        "area": "process",
+        "behavior": "unified-project-db-namespaced-refresh",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime`",
+      "says": {
+        "area": "process",
+        "behavior": "unified-project-db-preflight-and-probes",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "add hash-ID/topic-sharded improvement notes, natural/dependency-aware research step sorting, ACI lattice `min`/`max` policy ratchets, semantic `docs-model/pages/` merging, full 10-guideline loading in `history`, and `.pi/skills` symlinks",
+      "says": {
+        "area": "metrics",
+        "behavior": "hash-id-sharding-and-lattice-ratchets",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts",
+      "says": {
+        "area": "docs",
+        "behavior": "single-source-db-first-agents-docs",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "ship the CALM-partitioned `policy/work-queue.json` + `work-queue.ts` (Kleppmann `was`-fenced monotonic leases, TTL expiry, disjoint scope locks, role ACLs, cross-agent staleness, worktree-isolated `forkSubagent`)",
+      "says": {
+        "area": "process",
+        "behavior": "calm-fenced-work-queue-and-acls",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts`",
+      "says": {
+        "area": "metrics",
+        "behavior": "procedure-eval-and-gepa-wired",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission",
+      "says": {
+        "area": "metrics",
+        "behavior": "speculative-merge-queue-and-compute-slots",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "`bun run project:prime`",
+      "says": {
+        "feature": "project-prime-cli",
+        "kind": "tool",
+        "present": true
+      }
+    },
+    {
+      "quote": "`bun run proc-eval`",
+      "says": {
+        "feature": "procedure-eval-cli",
+        "kind": "tool",
+        "present": true
+      }
+    },
+    {
+      "quote": "`policy/work-queue.json`",
+      "says": {
+        "feature": "calm-fenced-work-queue-ontology",
+        "kind": "file",
+        "present": true
+      }
+    },
+    {
+      "quote": "`merge-queue.ts`",
+      "says": {
+        "feature": "speculative-merge-queue-conductor",
+        "kind": "tool",
+        "present": true
+      }
+    }
+  ]
+}

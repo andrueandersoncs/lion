@@ -3,8 +3,9 @@
 // on a 3-counter concurrent model at N = 10 (1,000 states), N = 16 (4,096 states),
 // and N = 20 (8,000 states), writing research/sources/lion-bench-es-bfs-2026-12-02.txt.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { emitOrSnapshot } from "../safe-runner.mjs";
 
 const cli = join("packages", "cli", "dist", "bin.mjs");
 const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
@@ -109,6 +110,5 @@ for (const n of [10, 16, 20]) {
   );
 }
 
-const outPath = join("research", "sources", "lion-bench-es-bfs-2026-12-02.txt");
-writeFileSync(outPath, `${lines.join("\n")}\n`);
-console.log(lines.join("\n"));
+const outPath = "research/sources/lion-bench-es-bfs-2026-12-02.txt";
+emitOrSnapshot(process.cwd(), outPath, `${lines.join("\n")}\n`);

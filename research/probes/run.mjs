@@ -12,8 +12,9 @@
 // write a new source id, such as lion-probes-<date>, and record what it says:
 // the newer word replaces the older one in the model.
 import { execFileSync } from "node:child_process";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { emitOrSnapshot } from "./safe-runner.mjs";
 
 const [id, ...probes] = process.argv.slice(2);
 if (id === undefined || probes.length === 0) {
@@ -54,8 +55,8 @@ for (const probe of probes) {
     run(path).trimEnd()
   );
 }
-writeFileSync(
-  join("research", "sources", `${id}.txt`),
+emitOrSnapshot(
+  process.cwd(),
+  `research/sources/${id}.txt`,
   `${parts.join("\n")}\n`
 );
-console.log(`research/sources/${id}.txt: ${probes.length} programs.`);

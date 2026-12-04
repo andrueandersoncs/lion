@@ -528,3 +528,36 @@ export const writeObservations = (
     );
     return { observations, problems };
   });
+
+export const AREA_ALIAS_HINTS: Readonly<Record<string, string>> = {
+  agent: "ai",
+  compiler: "metrics",
+  core: "evaluation",
+  examples: "packages",
+  extract: "metrics",
+  history: "record",
+  mcp: "cli",
+  policy: "metrics",
+  repl: "editor",
+  "site-runtime": "site",
+  specs: "metrics",
+  storage: "logic",
+  "typesafe-ai": "ai",
+  ui: "editor",
+};
+
+export const suggestPlanArea = (
+  raw: string,
+  allowedAreas: readonly string[]
+): string | undefined => {
+  const trimmed = raw.trim().toLowerCase();
+  const alias = AREA_ALIAS_HINTS[trimmed];
+  if (alias !== undefined && allowedAreas.includes(alias)) {
+    return alias;
+  }
+  return allowedAreas.find(
+    (candidate) =>
+      candidate.startsWith(trimmed) ||
+      (trimmed.length >= 3 && candidate.includes(trimmed))
+  );
+};
