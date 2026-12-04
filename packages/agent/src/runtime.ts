@@ -48,8 +48,36 @@ import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Effect } from "effect";
+import {
+  classifySentenceTag,
+  DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL,
+  type GroundingAuditResult,
+  type SentenceGroundingRecord,
+  splitCitedSentences,
+  stripCitationMarkers,
+  summarizeGroundingAudit,
+} from "./grounding.ts";
 import harnessProgram from "./harness.json" with { type: "json" };
 import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
+
+export type {
+  GroundingAuditResult,
+  GroundingTag,
+  SentenceGroundingRecord,
+} from "./grounding.ts";
+
+export const DEFAULT_MIN_GROUNDING: number = DEFAULT_MIN_GROUNDING_IMPL;
+
+export interface GroundingAuditOptions {
+  readonly budgetExceeded?: boolean;
+  readonly evidenceByFactId?: ReadonlyMap<string, readonly string[]>;
+  readonly minGrounding?: number;
+  readonly requireCitations?: boolean;
+  readonly scorer?: (
+    sentence: string,
+    quotes: readonly string[]
+  ) => Effect.Effect<number, Error> | Promise<number> | number;
+}
 
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 
@@ -673,6 +701,10 @@ export interface AgentHostOptions {
 }
 
 export interface AgentHost {
+  readonly auditSentenceGrounding: (
+    markdown: string,
+    options?: GroundingAuditOptions
+  ) => Promise<GroundingAuditResult>;
   readonly checkLion: (
     programOrJson: unknown,
     applyFixes?: boolean
@@ -2789,7 +2821,14 @@ const buildAgentHost = (
     };
   };
 
+  const auditSentenceGroundingMethod = (
+    markdown: string,
+    auditOptions?: GroundingAuditOptions
+  ): Promise<GroundingAuditResult> =>
+    Effect.runPromise(auditSentenceGrounding(journal, markdown, auditOptions));
+
   return {
+    auditSentenceGrounding: auditSentenceGroundingMethod,
     checkLion,
     commitMemory,
     consolidateMemory,
@@ -2865,4 +2904,155 @@ export const createAgentHost = (
       }
     }
     return buildAgentHost(journal, resolveHostBuildOptions(opts));
+  });
+
+const collectStandingEvidenceFromJournal = (
+  journal: JournaledDatabase
+): {
+  readonly evidence: Map<string, string[]>;
+  readonly formallyVerifiedIds: Set<string>;
+} => {
+  const db = journal.database;
+  const evidence = new Map<string, string[]>();
+  const formallyVerifiedIds = new Set<string>();
+  if (!db.relations.has("standing_fact")) {
+    return { evidence, formallyVerifiedIds };
+  }
+  const standingRows = Effect.runSync(
+    Effect.orElseSucceed(
+      run(
+        [
+          "find",
+          ["array/make", "?f", "?c", "?e", "?s", "?v"],
+          ["standing_fact", "?f", "?c", "?e", "?s", "?v"],
+        ],
+        safeStdlib,
+        { database: db, permissions: { readOnly: true } }
+      ),
+      () => [] as unknown[]
+    )
+  ) as readonly (readonly unknown[])[];
+  for (const row of standingRows) {
+    const fid = row[0];
+    const claim = row[1];
+    if (typeof fid !== "string" || typeof claim !== "string") {
+      continue;
+    }
+    const proofValid = Effect.runSync(
+      Effect.orElseSucceed(
+        run(
+          [
+            "begin",
+            [
+              "define",
+              "w",
+              ["why", ["standing_fact", fid, claim, row[2], row[3], row[4]]],
+            ],
+            ["proof/valid?", "w"],
+          ],
+          safeStdlib,
+          { database: db, permissions: { readOnly: true } }
+        ),
+        () => false
+      )
+    );
+    if (proofValid === true) {
+      formallyVerifiedIds.add(fid);
+    }
+    evidence.set(fid, [claim]);
+  }
+  for (const q of db.facts.get("fact_quote")?.values() ?? []) {
+    const fid = q[0];
+    const txt = q[8];
+    if (typeof fid === "string" && typeof txt === "string" && txt.length > 0) {
+      const list = evidence.get(fid);
+      if (list !== undefined) {
+        list.push(txt);
+      }
+    }
+  }
+  return { evidence, formallyVerifiedIds };
+};
+
+const evaluateSentenceScore = (
+  scorer: NonNullable<GroundingAuditOptions["scorer"]>,
+  sentence: string,
+  quotes: readonly string[]
+): Effect.Effect<number, Error> => {
+  const out = scorer(sentence, quotes);
+  if (Effect.isEffect(out)) {
+    return out;
+  }
+  return out instanceof Promise
+    ? Effect.tryPromise({
+        catch: (e) => (e instanceof Error ? e : new Error(String(e))),
+        try: () => out,
+      })
+    : Effect.succeed(out);
+};
+
+/**
+ * Post-write sentence-level entailment grounding audit:
+ * runs zero-cost Lion `why` + `proof/valid?` + verbatim quote verification first,
+ * then applies an optional System-One entailment `scorer` against `minGrounding`,
+ * tagging failures explicitly with `[^unsupported]`, `[^unscored-no-model]`, or `[^unscored-cap]`.
+ */
+export const auditSentenceGrounding = (
+  journal: JournaledDatabase,
+  markdown: string,
+  options: GroundingAuditOptions = {}
+): Effect.Effect<GroundingAuditResult, Error> =>
+  Effect.gen(function* () {
+    const minGrounding = options.minGrounding ?? DEFAULT_MIN_GROUNDING;
+    const { evidence, formallyVerifiedIds } =
+      collectStandingEvidenceFromJournal(journal);
+    for (const [fid, quotes] of options.evidenceByFactId ?? []) {
+      evidence.set(fid, [...(evidence.get(fid) ?? []), ...quotes]);
+    }
+    const records: SentenceGroundingRecord[] = [];
+    for (const item of splitCitedSentences(markdown)) {
+      const missingCitationIds = item.citationIds.filter(
+        (id) => !evidence.has(id)
+      );
+      const quotes = item.citationIds.flatMap((id) => evidence.get(id) ?? []);
+      const plain = stripCitationMarkers(item.sentence);
+      const formallyVerified =
+        item.citationIds.length > 0 &&
+        missingCitationIds.length === 0 &&
+        quotes.some((q) => stripCitationMarkers(q) === plain) &&
+        item.citationIds.every(
+          (id) =>
+            formallyVerifiedIds.has(id) ||
+            (options.evidenceByFactId?.has(id) ?? false)
+        );
+      let score: number | undefined;
+      if (
+        item.citationIds.length > 0 &&
+        missingCitationIds.length === 0 &&
+        !formallyVerified &&
+        options.budgetExceeded !== true &&
+        options.scorer !== undefined
+      ) {
+        score = yield* evaluateSentenceScore(options.scorer, plain, quotes);
+      }
+      const tag = classifySentenceTag(
+        item.citationIds.length > 0,
+        missingCitationIds.length > 0,
+        formallyVerified,
+        options.budgetExceeded === true,
+        options.scorer !== undefined,
+        score,
+        minGrounding,
+        options.requireCitations === true
+      );
+      records.push({
+        citationIds: item.citationIds,
+        missingCitationIds,
+        ...(score === undefined ? {} : { score }),
+        sentence: item.sentence,
+        tag,
+        verifiedByFormalProof: formallyVerified,
+      });
+    }
+    return summarizeGroundingAudit(markdown, records, minGrounding);
   });

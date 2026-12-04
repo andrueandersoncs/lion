@@ -56,6 +56,16 @@
         ["number/greaterThan", "thresholdTokens", 0],
         ["number/greaterThanOrEqualTo", "contextTokens", "thresholdTokens"]
       ]
+    },
+    {
+      "name": "groundingMeetsFloor",
+      "doc": "Returns true iff a sentence entailment score meets or exceeds minGrounding.",
+      "params": [
+        ["score", "number"],
+        ["minGrounding", "number"]
+      ],
+      "returns": "boolean",
+      "body": ["number/greaterThanOrEqualTo", "score", "minGrounding"]
     }
   ],
   "theorems": [
@@ -115,6 +125,40 @@
             ["schema/fits?", "?cap", "value/integer?"],
             ["number/lessThanOrEqualTo", "?out", "?cap"],
             ["=", ["needsMiddleTruncation", "?out", "?cap"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "groundingMeetsFloor rejects every score strictly below minGrounding and accepts scores at or above",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?s", "?f"],
+            [
+              "and",
+              ["schema/fits?", "?s", "value/integer?"],
+              ["schema/fits?", "?f", "value/integer?"],
+              ["number/lessThan", "?s", "?f"],
+              ["=", ["groundingMeetsFloor", "?s", "?f"], true]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?s", "?f"],
+            [
+              "and",
+              ["schema/fits?", "?s", "value/integer?"],
+              ["schema/fits?", "?f", "value/integer?"],
+              ["number/greaterThanOrEqualTo", "?s", "?f"],
+              ["=", ["groundingMeetsFloor", "?s", "?f"], false]
+            ]
           ]
         ]
       ]

@@ -97,6 +97,13 @@ import { safeStdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { Cause, Effect, Exit } from "effect";
 import {
+  computeFactsSinceWritten,
+  FACTS_SINCE_WRITTEN_TOOL,
+  type FactsSinceWrittenResult,
+  type ParsedFactsSinceWrittenArgs,
+  parseFactsSinceWrittenArgs,
+} from "./citation-ingest.ts";
+import {
   exportOssieBundle,
   importOssieBundle,
   type OssieBundle,
@@ -462,6 +469,7 @@ const TOOL_DEFINITIONS = [
     },
     name: "lion_compact",
   },
+  FACTS_SINCE_WRITTEN_TOOL,
 ] as const;
 
 export const extractErrorInfo = (
@@ -1554,6 +1562,23 @@ export class LionRuntimeSession {
     });
   }
 
+  factsSinceWritten(
+    args: ParsedFactsSinceWrittenArgs
+  ): Effect.Effect<FactsSinceWrittenResult, Error> {
+    const target = this.resolveReadable(args.branch);
+    if (target === undefined) {
+      return Effect.fail(new Error(`Unknown branch "${args.branch}".`));
+    }
+    return Effect.succeed(
+      computeFactsSinceWritten(
+        target.database,
+        args.sinceRevision,
+        args.citedFactIds,
+        args
+      )
+    );
+  }
+
   merkle(branchName?: string) {
     const target = this.resolveReadable(branchName);
     if (target === undefined) {
@@ -2371,6 +2396,8 @@ const dispatchTool = (
       return dispatchSyncTool(session, args);
     case "lion_compact":
       return dispatchCompactTool(session, args);
+    case "lion_facts_since_written":
+      return session.factsSinceWritten(parseFactsSinceWrittenArgs(args));
     default:
       return undefined;
   }

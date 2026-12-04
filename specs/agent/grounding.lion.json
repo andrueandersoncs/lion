@@ -1,0 +1,285 @@
+{
+  "module": "agent-grounding",
+  "target": "packages/agent/src/grounding.ts",
+  "tier": "compiled-module",
+  "description": "Pure post-write sentence-level entailment grounding parser, zero-cost-first tag classifier, and inline markdown annotator for @lionlang/agent.",
+  "imports": [
+    {
+      "from": "./runtime-kernel.ts",
+      "names": ["groundingMeetsFloor"]
+    }
+  ],
+  "interfaces": {
+    "ParsedCitedSentence": "{\n  readonly citationIds: readonly string[];\n  readonly sentence: string;\n}",
+    "SentenceGroundingRecord": "{\n  readonly citationIds: readonly string[];\n  readonly missingCitationIds: readonly string[];\n  readonly score?: number;\n  readonly sentence: string;\n  readonly tag: GroundingTag;\n  readonly verifiedByFormalProof: boolean;\n}",
+    "GroundingAuditResult": "{\n  readonly allGrounded: boolean;\n  readonly annotatedMarkdown: string;\n  readonly groundedCount: number;\n  readonly minGrounding: number;\n  readonly records: readonly SentenceGroundingRecord[];\n  readonly unscoredCount: number;\n  readonly unsupportedCount: number;\n}"
+  },
+  "types": {
+    "GroundingTag": "\"grounded\" | \"unsupported\" | \"unscored-cap\" | \"unscored-no-model\" | \"unscored-uncited\""
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_MIN_GROUNDING",
+      "export": true,
+      "type": "number",
+      "value": 0.7
+    },
+    {
+      "name": "LINE_BREAK_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "\\r?\\n", ""]
+    },
+    {
+      "name": "FOOTNOTE_DEF_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "^\\[\\^[^\\]]+\\]:", ""]
+    },
+    {
+      "name": "HEADING_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "^#{1,6}\\s+", ""]
+    },
+    {
+      "name": "CITATION_REF_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "\\[\\^([A-Za-z0-9_.:-]+)\\]", "g"]
+    },
+    {
+      "name": "SENTENCE_END_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["regex", "([.!?](?:\\s*\\[\\^[A-Za-z0-9_.:-]+\\])*)\\s+(?=[A-Z0-9\"'(])", "g"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isDiagnosticTagId",
+      "export": false,
+      "params": [["id", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          [
+            "or",
+            ["value/equals?", "id", ["quote", "unsupported"]],
+            [".call", "id", "startsWith", ["quote", "unscored-"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "extractCitationIds",
+      "doc": "Extracts all non-diagnostic inline footnote citation IDs (`[^fact_...]`) from a sentence in order without duplicates.",
+      "params": [["sentence", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "re", ["new", "RegExp", [".", "CITATION_REF_RE", "source"], ["quote", "g"]]],
+        ["define", "seen", ["new", "Set<string>"]],
+        ["define", "ids", ["as", ["array/make"], "string[]"]],
+        ["let", "m", [".call", "re", "exec", "sentence"]],
+        [
+          "while",
+          ["not", ["value/equals?", "m", null]],
+          ["define", "id", ["index", "m", 1]],
+          [
+            "if",
+            ["and", ["not", ["value/equals?", "id", ["undefined"]]], ["not", ["isDiagnosticTagId", "id"]], ["not", [".call", "seen", "has", "id"]]],
+            [
+              "block",
+              [".call", "seen", "add", "id"],
+              [".call", "ids", "push", "id"]
+            ]
+          ],
+          ["set!", "m", [".call", "re", "exec", "sentence"]]
+        ],
+        ["return", "ids"]
+      ]
+    },
+    {
+      "name": "splitCitedSentences",
+      "doc": "Extracts prose sentences and their inline `[^id]` citations from Markdown, skipping headings, fenced code blocks, and footnote definitions.",
+      "params": [["markdown", "string"]],
+      "returns": "readonly ParsedCitedSentence[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "ParsedCitedSentence[]"]],
+        ["define", "lines", [".call", "markdown", "split", "LINE_BREAK_RE"]],
+        ["let", "inFence", false],
+        ["let", "inFrontmatter", false],
+        ["let", "i", 0],
+        [
+          "while",
+          ["number/lessThan", "i", [".", "lines", "length"]],
+          ["define", "idx", "i"],
+          ["set!", "i", ["number/add", "i", 1]],
+          ["define", "rawLine", ["??", ["index", "lines", "idx"], ["quote", ""]]],
+          ["define", "trimmed", [".call", "rawLine", "trim"]],
+          [
+            "if",
+            ["and", ["=", "idx", 0], ["value/equals?", "trimmed", ["quote", "---"]]],
+            [
+              "block",
+              ["set!", "inFrontmatter", true],
+              ["continue"]
+            ]
+          ],
+          [
+            "if",
+            "inFrontmatter",
+            [
+              "block",
+              ["if", ["value/equals?", "trimmed", ["quote", "---"]], ["set!", "inFrontmatter", false]],
+              ["continue"]
+            ]
+          ],
+          [
+            "if",
+            [".call", "trimmed", "startsWith", ["quote", "```"]],
+            [
+              "block",
+              ["set!", "inFence", ["not", "inFence"]],
+              ["continue"]
+            ]
+          ],
+          [
+            "if",
+            ["or", "inFence", ["=", [".", "trimmed", "length"], 0], [".call", "HEADING_RE", "test", "trimmed"], [".call", "FOOTNOTE_DEF_RE", "test", "trimmed"]],
+            ["continue"]
+          ],
+          ["define", "re", ["new", "RegExp", [".", "SENTENCE_END_RE", "source"], ["quote", "g"]]],
+          ["let", "cursor", 0],
+          ["let", "sm", [".call", "re", "exec", "trimmed"]],
+          [
+            "while",
+            ["not", ["value/equals?", "sm", null]],
+            ["define", "tailLen", [".", ["??", ["index", "sm", 1], ["quote", ""]], "length"]],
+            ["define", "cut", ["number/add", [".", "sm", "index"], "tailLen"]],
+            ["define", "s", [".call", [".call", "trimmed", "slice", "cursor", "cut"], "trim"]],
+            ["if", ["number/greaterThan", [".", "s", "length"], 0], [".call", "out", "push", { "citationIds": ["extractCitationIds", "s"], "sentence": "s" }]],
+            ["set!", "cursor", ["number/add", [".", "sm", "index"], [".", ["index", "sm", 0], "length"]]],
+            ["set!", "sm", [".call", "re", "exec", "trimmed"]]
+          ],
+          ["define", "rest", [".call", [".call", "trimmed", "slice", "cursor"], "trim"]],
+          ["if", ["number/greaterThan", [".", "rest", "length"], 0], [".call", "out", "push", { "citationIds": ["extractCitationIds", "rest"], "sentence": "rest" }]]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "classifySentenceTag",
+      "doc": "Zero-cost-first grounding tag classifier: checks missing citations and formal proof/verbatim verification before falling back to explicit unscored-* tags or verified groundingMeetsFloor.",
+      "params": [
+        ["hasCitations", "boolean"],
+        ["hasMissingCitation", "boolean"],
+        ["formallyVerified", "boolean"],
+        ["budgetExceeded", "boolean"],
+        ["hasScorer", "boolean"],
+        ["score", "number | undefined"],
+        ["minGrounding", "number"],
+        ["requireCitations", "boolean", false]
+      ],
+      "returns": "GroundingTag",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", "hasCitations"],
+          ["return", ["cond", ["requireCitations", ["quote", "unsupported"]], ["else", ["quote", "unscored-uncited"]]]]
+        ],
+        ["if", "hasMissingCitation", ["return", ["quote", "unsupported"]]],
+        ["if", "formallyVerified", ["return", ["quote", "grounded"]]],
+        ["if", "budgetExceeded", ["return", ["quote", "unscored-cap"]]],
+        ["if", ["or", ["not", "hasScorer"], ["value/equals?", "score", ["undefined"]]], ["return", ["quote", "unscored-no-model"]]],
+        [
+          "return",
+          ["cond", [["groundingMeetsFloor", "score", "minGrounding"], ["quote", "grounded"]], ["else", ["quote", "unsupported"]]]
+        ]
+      ]
+    },
+    {
+      "name": "annotateGroundedMarkdown",
+      "doc": "Appends explicit inline `[^unsupported]` / `[^unscored-*]` tags to flagged sentences in `markdown` without double-tagging.",
+      "params": [
+        ["markdown", "string"],
+        ["records", "readonly SentenceGroundingRecord[]"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "output", "markdown"],
+        [
+          "for-of",
+          "rec",
+          "records",
+          ["if", ["value/equals?", [".", "rec", "tag"], ["quote", "grounded"]], ["continue"]],
+          ["define", "marker", ["template", ["quote", "[^"], [".", "rec", "tag"], ["quote", "]"]]],
+          ["define", "annotated", ["template", [".", "rec", "sentence"], ["quote", " "], "marker"]],
+          ["if", ["or", [".call", [".", "rec", "sentence"], "includes", "marker"], [".call", "output", "includes", "annotated"]], ["continue"]],
+          ["set!", "output", [".call", "output", "replace", [".", "rec", "sentence"], "annotated"]]
+        ],
+        ["return", "output"]
+      ]
+    },
+    {
+      "name": "stripCitationMarkers",
+      "doc": "Strips inline `[^id]` footnote markers and collapses whitespace for verbatim quote comparison and entailment scoring.",
+      "params": [["text", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "noCite", [".call", "text", "replace", ["regex", "\\[\\^[A-Za-z0-9_.:-]+\\]", "g"], ["quote", ""]]],
+        ["return", [".call", [".call", "noCite", "replace", ["regex", "\\s+", "g"], ["quote", " "]], "trim"]]
+      ]
+    },
+    {
+      "name": "summarizeGroundingAudit",
+      "doc": "Aggregates sentence grounding records and produces the annotated markdown summary.",
+      "params": [
+        ["markdown", "string"],
+        ["records", "readonly SentenceGroundingRecord[]"],
+        ["minGrounding", "number"]
+      ],
+      "returns": "GroundingAuditResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "groundedCount", 0],
+        ["let", "unsupportedCount", 0],
+        [
+          "for-of",
+          "r",
+          "records",
+          ["if", ["value/equals?", [".", "r", "tag"], ["quote", "grounded"]], ["set!", "groundedCount", ["number/add", "groundedCount", 1]]],
+          ["if", ["value/equals?", [".", "r", "tag"], ["quote", "unsupported"]], ["set!", "unsupportedCount", ["number/add", "unsupportedCount", 1]]]
+        ],
+        ["define", "unscoredCount", ["number/subtract", ["number/subtract", [".", "records", "length"], "groundedCount"], "unsupportedCount"]],
+        [
+          "return",
+          {
+            "allGrounded": ["and", ["=", "unsupportedCount", 0], ["=", "unscoredCount", 0]],
+            "annotatedMarkdown": ["annotateGroundedMarkdown", "markdown", "records"],
+            "groundedCount": "groundedCount",
+            "minGrounding": "minGrounding",
+            "records": "records",
+            "unscoredCount": "unscoredCount",
+            "unsupportedCount": "unsupportedCount"
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

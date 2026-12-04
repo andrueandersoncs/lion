@@ -1,6 +1,10 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/grounding.lion.json",
+      "target": "packages/agent/src/grounding.ts"
+    },
+    {
       "spec": "specs/agent/runtime-kernel.lion.json",
       "target": "packages/agent/src/runtime-kernel.ts"
     },
@@ -11,6 +15,14 @@
     {
       "spec": "specs/cli/ast-transform-ops.lion.json",
       "target": "packages/cli/src/ast-transform-ops.ts"
+    },
+    {
+      "spec": "specs/cli/citation-ingest-kernel.lion.json",
+      "target": "packages/cli/src/citation-ingest-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/citation-ingest.lion.json",
+      "target": "packages/cli/src/citation-ingest.ts"
     },
     {
       "spec": "specs/cli/ossie-kernel.lion.json",
@@ -1030,9 +1042,12 @@
     }
   ],
   "targets": [
+    "packages/agent/src/grounding.ts",
     "packages/agent/src/runtime-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/ast-transform-ops.ts",
+    "packages/cli/src/citation-ingest-kernel.ts",
+    "packages/cli/src/citation-ingest.ts",
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/repl-server-kernel.ts",

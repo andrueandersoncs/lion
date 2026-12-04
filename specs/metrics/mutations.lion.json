@@ -21561,6 +21561,151 @@
               "src/logic/tests/durability-failpoints.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "citation-ingest: passesDecisionFloors ignores useful floor (averaging/relaxing conjunctive gate)"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/citation-ingest-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  (grounded >= minGrounded) && (attribution >= minAttribution) && (selfContained >= minSelfContained) && (atomic >= minAtomic) && (useful >= minUseful) && (distinct >= minDistinct);"
+          ],
+          "replace": [
+            "quote",
+            "  (grounded >= minGrounded) && (attribution >= minAttribution) && (selfContained >= minSelfContained) && (atomic >= minAtomic) && (distinct >= minDistinct);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/citation-ingest.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "citation-ingest: factStands ignores explicit retraction when witnesses exist"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/citation-ingest-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  !(retracted) && (witnessCount > 0);"
+          ],
+          "replace": [
+            "quote",
+            "  (witnessCount > 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/citation-ingest.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "citation-ingest: needsFactRefresh forces invalidated citations to wait out cooldown"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/citation-ingest-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  !(isManual) && (hasInvalidatedCitation || (hasNewEvidence && (cooldownElapsedMs >= cooldownMs)));"
+          ],
+          "replace": [
+            "quote",
+            "  !(isManual) && (hasNewEvidence && (cooldownElapsedMs >= cooldownMs));"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/citation-ingest.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-grounding: classifySentenceTag silently marks offline sentences grounded instead of unscored-no-model"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/grounding.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "    return \"unscored-no-model\";"
+          ],
+          "replace": [
+            "quote",
+            "    return \"grounded\";"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/grounding-audit.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-grounding: annotateGroundedMarkdown loses idempotence and double-tags sentences"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/grounding.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "    if (rec.sentence.includes(marker) || output.includes(annotated)) {"
+          ],
+          "replace": [
+            "quote",
+            "    if (rec.sentence.includes(marker)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/grounding-audit.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

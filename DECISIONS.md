@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 501 questions have been decided, 269 records explain them, and of what the records assert, 1376 hold when Lion is run, 0 are broken, 673 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 502 questions have been decided, 270 records explain them, and of what the records assert, 1384 hold when Lion is run, 0 are broken, 674 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -507,6 +507,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
 | 2026-12-04 | [`release-automation-and-lockfile-version-policy-design`](#release-automation-and-lockfile-version-policy-design) | `modular-lockfile-version-policy-and-spec-extracted-release-cli` | [Lockfile workspace version sync policy and automated release CLI](#release-automation-and-lockfile-version-policy) |
 | 2026-12-04 | [`object-store-hardening-design`](#object-store-hardening-design) | `write-id-wal-disambiguation-cas-probe-get-range-and-single-flight-cache` | [ObjectStore WAL write-ID retry disambiguation, S3 CAS startup probe, byte-range reads, and single-flight disk caching](#object-store-hardening) |
+| 2026-12-04 | [`citation-grounding-ingest-design`](#citation-grounding-ingest-design) | `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit` | [Code-attached prose citation ingest, multi-witness withdrawal, retract undo, sentence grounding audit, and MCP facts_since_written delta](#citation-grounding-ingest) |
 
 <a id="program-representation"></a>
 
@@ -11899,3 +11900,41 @@ Recorded 2026-12-04 in `history/notes/object-store-hardening.json`.
 - Holds when Lion is run: `s3-cas-startup-probe` is `supported`. "S3ObjectStore probes If-None-Match: * at writable startup (failing closed unless allowSingleWriterFallback is set, and skipped on read-only replicas)"
 - Holds when Lion is run: `object-store-byte-range` is `supported`. "ObjectStore exposes optional getRange (with readObjectRange fallback and S3 HTTP Range/HEAD stat)"
 - Holds when Lion is run: `disk-cache-single-flight` is `supported`. "DiskCachedObjectStore coalesces concurrent cold misses via single-flight aligned block caching."
+
+<a id="citation-grounding-ingest-design"></a>
+
+## citation-grounding-ingest-design
+
+Now: `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit`.
+
+- 2026-12-04 `citation-grounding-ingest-design`: `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit` over `model-copied-quotes-and-untyped-slotless-core-facts`, `averaged-fact-quality-scoring`, `silent-unscored-grounding-pass`: "Unstructured prose citation extraction lives in outer packages (@lionlang/cli and @lionlang/agent) with zero @lionlang/core additions: ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors with optional situateChunk contextualization and zero-text fetchText hash hydration, commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo, mcp.ts exposes lion_facts_since_written delta and invalidation reporting, and @lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks." (`citation-grounding-ingest.json`)
+
+<a id="citation-grounding-ingest"></a>
+
+### Code-attached prose citation ingest, multi-witness withdrawal, retract undo, sentence grounding audit, and MCP facts_since_written delta
+
+Recorded 2026-12-04 in `history/notes/citation-grounding-ingest.json`.
+
+**Context.** The endgame-knowledge-stack research run ranked code-attached-citation-extraction (tied global rank 1) and grounded-claim-entailment-and-invalidation (rank 12) as Stage-1 outer-package adoptions with strict zero-core-bloat and typed-Datalog composability gates.
+
+**Decision.** Unstructured prose citation extraction lives in outer packages (@lionlang/cli and @lionlang/agent) with zero @lionlang/core additions: ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors with optional situateChunk contextualization and zero-text fetchText hash hydration, commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo, mcp.ts exposes lion_facts_since_written delta and invalidation reporting, and @lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks.
+
+**Consequences.** Delivers lossless-backed prose citation extraction, contextual chunk situating, hash-verified zero-text hydration, multi-witness document withdrawal, order-independent transactional retract undo, MCP facts_since_written invalidation deltas, and opt-in agent sentence grounding audits across verified specs and outer packages with zero @lionlang/core complexity growth.
+
+**Alternatives considered.**
+
+- Allow LLMs to emit raw quote text and untyped slotless prose facts directly into @lionlang/core. Breaks quote verifiability, bloats @lionlang/core with probabilistic extraction concerns, and breaks Datalog joins, schemas, and formal proofs.
+- Average System-One quality scores across axes instead of conjunctive DecisionFloors. Allows ungrounded or poorly attributed claims to slip past the threshold whenever other axes score high.
+- Silently pass sentences as grounded when no entailment model is configured or when spend caps are reached. Hides unverified claims from readers instead of emitting explicit [^unsupported] and [^unscored-*] provenance tags.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `citation-grounding-ingest-design`: `outer-package-code-attached-citation-ingest-and-grounded-entailment-audit`. "Unstructured prose citation extraction lives in outer packages (@lionlang/cli and @lionlang/agent) with zero @lionlang/core additions: ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors with optional situateChunk contextualization and zero-text fetchText hash hydration, commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo, mcp.ts exposes lion_facts_since_written delta and invalidation reporting, and @lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks."
+- Holds when Lion is run: rule `code-attached-citation-and-non-averaged-floors` holds. "ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors"
+- Holds when Lion is run: `code-attached-prose-citation-extract` is `supported`. "ingest.ts attaches verbatim passage quotes and SHA-256 hashes deterministically in code under non-averaged DecisionFloors"
+- Holds when Lion is run: `situated-hash-hydration` is `supported`. "with optional situateChunk contextualization and zero-text fetchText hash hydration"
+- Holds when Lion is run: rule `multi-witness-liveness-and-order-independent-retract-undo` holds. "commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo"
+- Holds when Lion is run: `multi-witness-atomic-ingest-and-undo` is `supported`. "commits pending-to-current facts atomically with multi-witness withdrawDocument and order-independent retractUndo"
+- Holds when Lion is run: `mcp-facts-since-written-delta` is `supported`. "mcp.ts exposes lion_facts_since_written delta and invalidation reporting"
+- Holds when Lion is run: rule `zero-cost-proof-first-sentence-grounding-audit` holds. "@lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks."
+- Holds when Lion is run: `agent-sentence-entailment-grounding` is `supported`. "@lionlang/agent audits post-write prose sentences with minGrounding and explicit [^unsupported] / [^unscored-*] tags after zero-cost why/proof/valid? checks."

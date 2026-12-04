@@ -7,6 +7,7 @@
  * - [prove] estimateTokenCountFromLength matches exact ceil(n/4) boundary values (proved: true, proof/valid?: true)
  * - [prove] canRunShellTool is always false when enableShell is false (proved: true, proof/valid?: true)
  * - [prove] needsMiddleTruncation never triggers when outputLength <= maxChars (proved: true, proof/valid?: true)
+ * - [prove] groundingMeetsFloor rejects every score strictly below minGrounding and accepts scores at or above (proved: true, proof/valid?: true)
  */
 
 /** Deterministic conservative token estimator from character length (ceil(len / 4), minimum 1). */
@@ -24,3 +25,7 @@ export const canRunShellTool = (enableShell: boolean, commandLength: number): bo
 /** Returns true iff estimated context tokens exceed the compaction threshold. */
 export const shouldTriggerCompaction = (contextTokens: number, thresholdTokens: number): boolean =>
   (thresholdTokens > 0) && (contextTokens >= thresholdTokens);
+
+/** Returns true iff a sentence entailment score meets or exceeds minGrounding. */
+export const groundingMeetsFloor = (score: number, minGrounding: number): boolean =>
+  score >= minGrounding;
