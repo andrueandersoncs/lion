@@ -1,0 +1,66 @@
+{
+  "alternatives": [
+    {
+      "option": "Embed custom view-dispatch hooks inside @lionlang/core evaluation primitives",
+      "rejected": "Violates Lion's core minimality invariant and couples pure Lisp/logic semantics to UI rendering; our moldable-ux research explicitly gated views strictly outside @lionlang/core."
+    },
+    {
+      "option": "Render every non-proof, non-Jev REPL evaluation result only as raw monospace JSON",
+      "rejected": "Leaves structured Datalog query results, dependency edges, timelines, metrics, and caveat audits trapped in opaque JSON blobs instead of activating contextual @lionlang/ui views."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result.",
+      "says": {
+        "area": "editor",
+        "because": "Attaching contextual inspector views declaratively to relation/schema shape predicates prevents view proliferation (mux-c-contextual-view-proliferation) while adding zero @lionlang/core complexity.",
+        "chose": "declarative-moldable-contextual-inspector-views",
+        "decision": "moldable-contextual-inspector-views-design",
+        "over": [
+          "core-embedded-view-hooks",
+          "raw-json-only-repl-output"
+        ]
+      }
+    },
+    {
+      "quote": "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result.",
+      "says": {
+        "area": "editor",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "moldable-views-kernel-inversion",
+            "is": "supported"
+          },
+          {
+            "behavior": "moldable-inspector-repl-wiring",
+            "is": "supported"
+          }
+        ],
+        "rule": "moldable-contextual-inspector-views-invariant",
+        "statement": "Every contextual REPL inspector view activates declaratively via verified schema-shape predicates in @lionlang/repl with zero @lionlang/core changes."
+      }
+    },
+    {
+      "quote": "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result.",
+      "says": {
+        "area": "editor",
+        "behavior": "moldable-views-kernel-inversion",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result.",
+      "says": {
+        "area": "editor",
+        "behavior": "moldable-inspector-repl-wiring",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Promotes moldable-ux research candidate moldable-contextual-inspector-views to built status (flipping live capability probe cap-mux-moldable-inspector-views automatically) with zero @lionlang/core changes, formally verified @lionlang/ui lowering, interactive view switching in @lionlang/repl, and property-based test coverage.",
+  "context": "Our moldable-ux research run identified Glamorous Toolkit's inversion-of-control contextual inspector views as a high-leverage Stage-1 UX adoption for @lionlang/repl, gated on declarative relation/schema predicate activation outside @lionlang/core so views never proliferate uncontrollably or bloat core semantics.",
+  "decision": "Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result.",
+  "title": "Moldable contextual inspector views in @lionlang/repl"
+}

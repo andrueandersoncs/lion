@@ -11866,7 +11866,7 @@
                                     "ui/kv"
                                   ],
                                   {
-                                    "columns": 4,
+                                    "columns": 2,
                                     "items": [
                                       "array/make",
                                       [
