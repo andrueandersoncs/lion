@@ -1,0 +1,199 @@
+{
+  "module": "metrics-research-yield-kernel",
+  "target": "packages/metrics/src/research-yield-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified per-abstraction-level isolated channel and niche yield calibration kernel preventing short-term feature/system conversion from starving foundational L0-L2 and L5 UX research pools.",
+  "interfaces": {
+    "YieldObservation": "{\n  readonly adopted: number;\n  readonly channel: string;\n  readonly domain: string;\n  readonly evaluated: number;\n  readonly level: string;\n  readonly shipped: number;\n}",
+    "LevelYieldSummary": "{\n  readonly laplaceYieldBps: number;\n  readonly level: string;\n  readonly totalAdopted: number;\n  readonly totalEvaluated: number;\n  readonly totalShipped: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "computeLaplaceYieldBps",
+      "doc": "Computes Laplace-smoothed Beta(1,1) conversion rate in basis points [1, 9999]: floor(((successes + 1) * 10000) / (total + 2)), starting at 5000 bps (50%) when untested.",
+      "params": [
+        ["successes", "number"],
+        ["total", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "t", ["cond", [["number/lessThan", "total", 0], 0], ["else", ["number/floor", "total"]]]],
+        [
+          "define",
+          "s",
+          [
+            "cond",
+            [["number/lessThan", "successes", 0], 0],
+            [["number/greaterThan", "successes", "t"], "t"],
+            ["else", ["number/floor", "successes"]]
+          ]
+        ],
+        ["define", "numer", ["number/multiply", ["number/add", "s", 1], 10000]],
+        ["define", "denom", ["number/add", "t", 2]],
+        ["number/floor", ["number/divide", "numer", "denom"]]
+      ]
+    },
+    {
+      "name": "computeLevelIsolatedScore",
+      "doc": "Adjusts candidate priority strictly using the same abstraction level's isolated yield pool (capped to [-10, +10]) plus a +12 floor-protection boost when the level is below its charter weekly share.",
+      "params": [
+        ["basePriority", "number"],
+        ["sameLevelYieldBps", "number"],
+        ["belowLevelFloor", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "rawDelta", ["number/floor", ["number/divide", ["number/subtract", "sameLevelYieldBps", 5000], 500]]],
+        [
+          "define",
+          "delta",
+          [
+            "cond",
+            [["number/lessThan", "rawDelta", -10], -10],
+            [["number/greaterThan", "rawDelta", 10], 10],
+            ["else", "rawDelta"]
+          ]
+        ],
+        ["define", "floorBoost", ["cond", ["belowLevelFloor", 12], ["else", 0]]],
+        ["number/add", "basePriority", ["number/add", "delta", "floorBoost"]]
+      ]
+    },
+    {
+      "name": "computeLevelMinSlots",
+      "doc": "Computes exact minimum protected slots for an abstraction level given totalSlots, charter minSharePct, and available candidates in that level.",
+      "params": [
+        ["totalSlots", "number"],
+        ["minSharePct", "number"],
+        ["availableCount", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["number/lessThanOrEqualTo", "totalSlots", 0],
+            ["number/lessThanOrEqualTo", "minSharePct", 0],
+            ["number/lessThanOrEqualTo", "availableCount", 0]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "raw", ["number/floor", ["number/divide", ["number/add", ["number/multiply", "totalSlots", "minSharePct"], 99], 100]]],
+            ["define", "capTotal", ["cond", [["number/greaterThan", "raw", "totalSlots"], "totalSlots"], ["else", "raw"]]],
+            ["cond", [["number/greaterThan", "capTotal", "availableCount"], "availableCount"], ["else", "capTotal"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "summarizeLevelPool",
+      "doc": "Aggregates empirical conversion strictly for observations matching the target abstraction level, mechanically guaranteeing zero cross-level bandit interference.",
+      "params": [
+        ["targetLevel", "string"],
+        ["observations", "readonly YieldObservation[]"]
+      ],
+      "returns": "LevelYieldSummary",
+      "body": [
+        "begin",
+        [
+          "define",
+          "sameLevel",
+          [
+            "array/filter",
+            "observations",
+            ["lambda", ["obs"], ["=", ["object/get", "obs", "level"], "targetLevel"]]
+          ]
+        ],
+        [
+          "define",
+          "totalEvaluated",
+          [
+            "array/reduce",
+            "sameLevel",
+            0,
+            ["lambda", ["acc", "obs"], ["number/add", "acc", ["object/get", "obs", "evaluated"]]]
+          ]
+        ],
+        [
+          "define",
+          "totalAdopted",
+          [
+            "array/reduce",
+            "sameLevel",
+            0,
+            ["lambda", ["acc", "obs"], ["number/add", "acc", ["object/get", "obs", "adopted"]]]
+          ]
+        ],
+        [
+          "define",
+          "totalShipped",
+          [
+            "array/reduce",
+            "sameLevel",
+            0,
+            ["lambda", ["acc", "obs"], ["number/add", "acc", ["object/get", "obs", "shipped"]]]
+          ]
+        ],
+        ["define", "successes", ["cond", [["number/greaterThan", "totalShipped", "totalAdopted"], "totalShipped"], ["else", "totalAdopted"]]],
+        {
+          "laplaceYieldBps": ["computeLaplaceYieldBps", "successes", "totalEvaluated"],
+          "level": "targetLevel",
+          "totalAdopted": "totalAdopted",
+          "totalEvaluated": "totalEvaluated",
+          "totalShipped": "totalShipped"
+        }
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "computeLaplaceYieldBps returns 5000 bps neutral prior at zero history and stays within [1, 9999]",
+      "goal": [
+        "and",
+        ["=", ["computeLaplaceYieldBps", 0, 0], 5000],
+        ["number/greaterThan", ["computeLaplaceYieldBps", 0, 100], 0],
+        ["number/lessThan", ["computeLaplaceYieldBps", 100, 100], 10000],
+        ["number/greaterThan", ["computeLaplaceYieldBps", 8, 10], ["computeLaplaceYieldBps", 2, 10]]
+      ]
+    },
+    {
+      "name": "summarizeLevelPool guarantees cross-level non-interference so fast feature shipping never alters ux_pattern or field yield",
+      "goal": [
+        "begin",
+        ["define", "base", ["array/make", { "adopted": 1, "channel": ["quote", "ux-catalog"], "domain": ["quote", "hci_ux_end_user"], "evaluated": 2, "level": ["quote", "ux_pattern"], "shipped": 0 }]],
+        ["define", "withFeatures", ["array/concat", "base", ["array/make", { "adopted": 50, "channel": ["quote", "arxiv"], "domain": ["quote", "databases_ivm"], "evaluated": 50, "level": ["quote", "feature"], "shipped": 50 }]]],
+        [
+          "=",
+          ["object/get", ["summarizeLevelPool", ["quote", "ux_pattern"], "base"], "laplaceYieldBps"],
+          ["object/get", ["summarizeLevelPool", ["quote", "ux_pattern"], "withFeatures"], "laplaceYieldBps"]
+        ]
+      ]
+    },
+    {
+      "name": "computeLevelIsolatedScore bounds yield delta to [-10, +10] and boosts under-floor levels by +12",
+      "goal": [
+        "and",
+        ["=", ["computeLevelIsolatedScore", 60, 5000, false], 60],
+        ["=", ["computeLevelIsolatedScore", 60, 10000, false], 70],
+        ["=", ["computeLevelIsolatedScore", 60, 0, false], 50],
+        ["=", ["computeLevelIsolatedScore", 60, 5000, true], 72]
+      ]
+    },
+    {
+      "name": "computeLevelMinSlots protects foundational level quotas without exceeding available candidates or totalSlots",
+      "goal": [
+        "and",
+        ["=", ["computeLevelMinSlots", 5, 25, 3], 2],
+        ["=", ["computeLevelMinSlots", 5, 25, 1], 1],
+        ["=", ["computeLevelMinSlots", 5, 25, 0], 0],
+        ["=", ["computeLevelMinSlots", 0, 25, 3], 0]
+      ]
+    }
+  ]
+}

@@ -148,7 +148,7 @@ export const extractProseNumbers = (text, options = {}) => {
  */
 export const allowedNumbersFromFacts = (facts, options = {}) => {
   const dumped =
-    typeof facts === "string" ? facts : JSON.stringify(facts ?? {});
+    typeof facts === "string" ? facts : JSON.stringify(facts ?? {}, null, 2);
   const found = extractProseNumbers(dumped, {
     allowlist: options.allowlist,
     ignoreDates: false,

@@ -865,13 +865,13 @@ describe("@lionlang/agent JAZ Stage-1 properties", () => {
           solverModel,
           trainTasks: [
             {
-              evaluate: (r) => ({
-                feedback:
-                  r.answer === String(seedInput + bonus)
-                    ? undefined
-                    : "Mismatch on train",
-                passed: r.answer === String(seedInput + bonus),
-              }),
+              evaluate: (r) => {
+                const passed = r.answer === String(seedInput + bonus);
+                return {
+                  ...(passed ? {} : { feedback: "Mismatch on train" }),
+                  passed,
+                };
+              },
               id: "train-1",
               task: `TRAIN:${seedInput}`,
             },
@@ -1006,7 +1006,13 @@ describe("@lionlang/agent JAZ Stage-1 properties", () => {
         // 2. Export lossless ATIF-v1.6 trajectory.
         const atif = liveHost.exportAtif();
         expect(atif.schemaVersion).toBe("ATIF-v1.6");
-        expect(atif.steps.length).toBe(3); // user, tool, assistant
+        expect(atif.steps.map((s) => s.role)).toEqual([
+          "user",
+          "assistant",
+          "tool",
+          "assistant",
+        ]);
+        expect(atif.steps[1]?.toolCalls?.length).toBe(1);
         expect(atif.usage.length).toBe(2);
         expect(atif.systemPrompts.length).toBeGreaterThanOrEqual(1);
 

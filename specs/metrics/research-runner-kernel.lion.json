@@ -1,0 +1,195 @@
+{
+  "module": "metrics-research-runner-kernel",
+  "target": "packages/metrics/src/research-runner-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, HITL no-auto-merge governance, daily review-queue caps, and budget/yield pause gates.",
+  "functions": [
+    {
+      "name": "assertBranchIsolatedSafety",
+      "doc": "Fail-closed branch-isolation invariant: returns true iff auto-merge to main is disabled and targetBranch is strictly under research/auto/ without traversal or protected branch names.",
+      "params": [
+        ["targetBranch", "string"],
+        ["allowAutoMergeToMain", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["=", "allowAutoMergeToMain", false],
+        ["!=", "targetBranch", ["quote", "main"]],
+        ["!=", "targetBranch", ["quote", "master"]],
+        ["string/startsWith", "targetBranch", ["quote", "research/auto/"]],
+        ["not", ["string/includes", "targetBranch", ["quote", ".."]]],
+        ["not", ["string/includes", "targetBranch", ["quote", " "]]],
+        ["number/greaterThan", ["string/length", "targetBranch"], 14]
+      ]
+    },
+    {
+      "name": "formatAutoBranchName",
+      "doc": "Formats a strictly isolated research/auto/<YYYYMMDD>-<slug> branch name, returning empty string when dateCompact or slug is empty or unsafe.",
+      "params": [
+        ["dateCompact", "string"],
+        ["slug", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "cleanDate", ["string/trim", "dateCompact"]],
+        ["define", "cleanSlug", ["string/toLowerCase", ["string/trim", "slug"]]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["!=", ["string/length", "cleanDate"], 8],
+              ["=", ["string/length", "cleanSlug"], 0],
+              ["string/includes", "cleanSlug", ["quote", ".."]],
+              ["string/includes", "cleanSlug", ["quote", " "]],
+              ["string/includes", "cleanSlug", ["quote", "/"]],
+              ["=", "cleanSlug", ["quote", "main"]],
+              ["=", "cleanSlug", ["quote", "master"]]
+            ],
+            ["quote", ""]
+          ],
+          [
+            "else",
+            ["string/concat", ["quote", "research/auto/"], "cleanDate", ["quote", "-"], "cleanSlug"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampDailyDeepDiveCap",
+      "doc": "Enforces the human review-queue bottleneck gate (1-3 deep dives/day, or 0 when budget is exhausted or requested/charter cap is non-positive).",
+      "params": [
+        ["requested", "number"],
+        ["charterCap", "number"],
+        ["budgetAllowed", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["not", "budgetAllowed"],
+            ["number/lessThanOrEqualTo", "requested", 0],
+            ["number/lessThanOrEqualTo", "charterCap", 0]
+          ],
+          0
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "r", ["number/floor", "requested"]],
+            ["define", "c", ["number/floor", "charterCap"]],
+            ["define", "m1", ["cond", [["number/lessThan", "r", "c"], "r"], ["else", "c"]]],
+            ["cond", [["number/greaterThan", "m1", 3], 3], ["else", "m1"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateRunnerCycleAllowance",
+      "doc": "Deterministically checks per-run, daily, weekly budget caps and consecutive low-yield circuit-breaker conditions before scheduling deep dives.",
+      "params": [
+        ["runCostCents", "number"],
+        ["perRunMaxCents", "number"],
+        ["spentTodayCents", "number"],
+        ["dailyMaxCents", "number"],
+        ["spentWeekCents", "number"],
+        ["weeklyMaxCents", "number"],
+        ["recentPromotions", "readonly number[]"],
+        ["circuitWindow", "number"],
+        ["minPromotions", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "recentLen",
+          ["array/length", "recentPromotions"]
+        ],
+        [
+          "define",
+          "tailSlice",
+          [
+            "cond",
+            [
+              ["and", ["number/greaterThan", "circuitWindow", 0], ["number/greaterThanOrEqualTo", "recentLen", "circuitWindow"]],
+              ["array/slice", "recentPromotions", ["number/subtract", "recentLen", "circuitWindow"], "recentLen"]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ],
+        [
+          "define",
+          "recentSum",
+          ["array/reduce", "tailSlice", 0, ["lambda", ["acc", "v"], ["number/add", "acc", "v"]]]
+        ],
+        [
+          "cond",
+          [["number/greaterThan", "runCostCents", "perRunMaxCents"], ["quote", "pause_per_run_cap"]],
+          [["number/greaterThan", ["number/add", "spentTodayCents", "runCostCents"], "dailyMaxCents"], ["quote", "pause_daily_cap"]],
+          [["number/greaterThan", ["number/add", "spentWeekCents", "runCostCents"], "weeklyMaxCents"], ["quote", "pause_weekly_cap"]],
+          [
+            [
+              "and",
+              ["number/greaterThan", "circuitWindow", 0],
+              ["number/greaterThanOrEqualTo", "recentLen", "circuitWindow"],
+              ["number/lessThan", "recentSum", "minPromotions"]
+            ],
+            ["quote", "pause_yield_circuit_breaker"]
+          ],
+          ["else", ["quote", "allow"]]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "assertBranchIsolatedSafety blocks main, master, auto-merge-true, traversal, and unprefixed branches",
+      "goal": [
+        "and",
+        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/20261204-hazel"], false], true],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/20261204-hazel"], true], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "main"], false], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "master"], false], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/../main"], false], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "feature/foo"], false], false]
+      ]
+    },
+    {
+      "name": "formatAutoBranchName yields a safety-verified branch for valid date+slug and rejects invalid inputs",
+      "goal": [
+        "and",
+        ["=", ["assertBranchIsolatedSafety", ["formatAutoBranchName", ["quote", "20261204"], ["quote", "seed-salsa"]], false], true],
+        ["=", ["formatAutoBranchName", ["quote", "20261204"], ["quote", "main"]], ["quote", ""]],
+        ["=", ["formatAutoBranchName", ["quote", "20261204"], ["quote", "../escape"]], ["quote", ""]],
+        ["=", ["formatAutoBranchName", ["quote", "bad"], ["quote", "salsa"]], ["quote", ""]]
+      ]
+    },
+    {
+      "name": "clampDailyDeepDiveCap caps daily deep dives to [0, 3] and halts on budget denial",
+      "goal": [
+        "and",
+        ["=", ["clampDailyDeepDiveCap", 10, 5, true], 3],
+        ["=", ["clampDailyDeepDiveCap", 2, 3, true], 2],
+        ["=", ["clampDailyDeepDiveCap", 2, 3, false], 0],
+        ["=", ["clampDailyDeepDiveCap", 0, 2, true], 0]
+      ]
+    },
+    {
+      "name": "evaluateRunnerCycleAllowance enforces per-run, daily, weekly, and yield circuit-breaker pause gates",
+      "goal": [
+        "and",
+        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 400, 1200, 2000, 10000, ["array/make", 1, 0, 1], 3, 1], ["quote", "allow"]],
+        ["=", ["evaluateRunnerCycleAllowance", 500, 400, 0, 1200, 0, 10000, ["array/make"], 3, 1], ["quote", "pause_per_run_cap"]],
+        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 900, 1200, 900, 10000, ["array/make"], 3, 1], ["quote", "pause_daily_cap"]],
+        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 0, 1200, 9700, 10000, ["array/make"], 3, 1], ["quote", "pause_weekly_cap"]],
+        ["=", ["evaluateRunnerCycleAllowance", 400, 400, 0, 1200, 0, 10000, ["array/make", 0, 0, 0], 3, 1], ["quote", "pause_yield_circuit_breaker"]]
+      ]
+    }
+  ]
+}

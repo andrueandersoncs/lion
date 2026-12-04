@@ -1,0 +1,274 @@
+{
+  "module": "metrics-research-pull-kernel",
+  "target": "packages/metrics/src/research-pull-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Verified demand-pull health-signal classifier and prioritizer mapping Lion capability gaps, scale slowdowns, friction lessons, and stale probes into MAP-Elites frontier leads.",
+  "interfaces": {
+    "DemandPullLead": "{\n  readonly channel: string;\n  readonly detail: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isInbox: boolean;\n  readonly level: string;\n  readonly leverageScore: number;\n  readonly noveltyScore: number;\n  readonly outOfModelMass: number;\n  readonly priority: number;\n  readonly severityCount: number;\n  readonly signalKind: string;\n  readonly title: string;\n  readonly url: string;\n}"
+  },
+  "functions": [
+    {
+      "name": "classifyHealthSignalDomain",
+      "doc": "Maps a Lion health signal category and text deterministically into one of the 9 MAP-Elites taxonomy domains.",
+      "params": [
+        ["category", "string"],
+        ["text", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "blob", ["string/toLowerCase", ["string/concat", "category", " ", "text"]]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["string/includes", "blob", "ux"],
+              ["string/includes", "blob", "@lionlang/ui"],
+              ["string/includes", "blob", "user interface"],
+              ["string/includes", "blob", "repl"],
+              ["string/includes", "blob", "editor"],
+              ["string/includes", "blob", "docs"],
+              ["string/includes", "blob", "diagnostic"]
+            ],
+            "hci_ux_end_user"
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "blob", "smt"],
+              ["string/includes", "blob", "proof"],
+              ["string/includes", "blob", "theorem"],
+              ["string/includes", "blob", "verify"],
+              ["string/includes", "blob", "invariant"],
+              ["string/includes", "blob", "tla"],
+              ["string/includes", "blob", "solver"]
+            ],
+            "formal_methods_verification"
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "blob", "datalog"],
+              ["string/includes", "blob", "ivm"],
+              ["string/includes", "blob", "prolly"],
+              ["string/includes", "blob", "lsm"],
+              ["string/includes", "blob", "spine"],
+              ["string/includes", "blob", "query"],
+              ["string/includes", "blob", "database"],
+              ["string/includes", "blob", "scale"],
+              ["string/includes", "blob", "bench"]
+            ],
+            "databases_ivm"
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "blob", "sync"],
+              ["string/includes", "blob", "crdt"],
+              ["string/includes", "blob", "calm"],
+              ["string/includes", "blob", "distributed"],
+              ["string/includes", "blob", "local-first"],
+              ["string/includes", "blob", "merge"],
+              ["string/includes", "blob", "quorum"]
+            ],
+            "distributed_local_first"
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "blob", "sandbox"],
+              ["string/includes", "blob", "security"],
+              ["string/includes", "blob", "ssrf"],
+              ["string/includes", "blob", "policy"],
+              ["string/includes", "blob", "isolation"],
+              ["string/includes", "blob", "quarantine"]
+            ],
+            "security_capabilities"
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "blob", "extract"],
+              ["string/includes", "blob", "build"],
+              ["string/includes", "blob", "affected"],
+              ["string/includes", "blob", "cache"],
+              ["string/includes", "blob", "incremental"],
+              ["string/includes", "blob", "turbo"],
+              ["string/includes", "blob", "vitest"],
+              ["string/includes", "blob", "test"]
+            ],
+            "incremental_build_systems"
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "blob", "agent"],
+              ["string/includes", "blob", "llm"],
+              ["string/includes", "blob", "research"],
+              ["string/includes", "blob", "triage"],
+              ["string/includes", "blob", "eval"]
+            ],
+            "ai_agents_neurosymbolic"
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "blob", "finance"],
+              ["string/includes", "blob", "legal"],
+              ["string/includes", "blob", "compliance"],
+              ["string/includes", "blob", "vertical"]
+            ],
+            "applied_verticals"
+          ],
+          ["else", "pl_compilers"]
+        ]
+      ]
+    },
+    {
+      "name": "classifyHealthSignalLevel",
+      "doc": "Maps a Lion demand-pull signal kind into its primary MAP-Elites abstraction level.",
+      "params": [["signalKind", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["=", "signalKind", "capability_gap"], "feature"],
+        [["=", "signalKind", "scale_bottleneck"], "paradigm"],
+        [["=", "signalKind", "friction_lesson"], "ux_pattern"],
+        [["=", "signalKind", "stale_probe"], "system"],
+        [["=", "signalKind", "policy_gap"], "subfield"],
+        ["else", "system"]
+      ]
+    },
+    {
+      "name": "computeDemandPullPriority",
+      "doc": "Computes a bounded deterministic demand-pull priority in [40, 100] from signal kind, severity count, and uncovered-niche status.",
+      "params": [
+        ["signalKind", "string"],
+        ["severityCount", "number"],
+        ["isUncovered", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [["=", "signalKind", "capability_gap"], 45],
+            [["=", "signalKind", "scale_bottleneck"], 42],
+            [["=", "signalKind", "friction_lesson"], 38],
+            [["=", "signalKind", "stale_probe"], 34],
+            ["else", 30]
+          ]
+        ],
+        [
+          "define",
+          "clampedSeverity",
+          [
+            "cond",
+            [["number/lessThan", "severityCount", 0], 0],
+            [["number/greaterThan", "severityCount", 5], 5],
+            ["else", ["number/floor", "severityCount"]]
+          ]
+        ],
+        ["define", "sevBonus", ["number/multiply", "clampedSeverity", 5]],
+        ["define", "uncoveredBonus", ["cond", ["isUncovered", 20], ["else", 0]]],
+        ["define", "raw", ["number/add", "base", ["number/add", "sevBonus", ["number/add", "uncoveredBonus", 10]]]],
+        ["cond", [["number/greaterThan", "raw", 100], 100], ["else", "raw"]]
+      ]
+    },
+    {
+      "name": "buildDemandPullLead",
+      "doc": "Constructs a ScoutLead-compatible demand-pull research candidate from a Lion health signal.",
+      "params": [
+        ["id", "string"],
+        ["signalKind", "string"],
+        ["category", "string"],
+        ["title", "string"],
+        ["detail", "string"],
+        ["severityCount", "number"],
+        ["isUncovered", "boolean"]
+      ],
+      "returns": "DemandPullLead",
+      "body": [
+        "begin",
+        ["define", "domain", ["classifyHealthSignalDomain", "category", ["string/concat", "title", " ", "detail"]]],
+        ["define", "level", ["classifyHealthSignalLevel", "signalKind"]],
+        ["define", "priority", ["computeDemandPullPriority", "signalKind", "severityCount", "isUncovered"]],
+        [
+          "define",
+          "leverage",
+          ["cond", [["=", "signalKind", "capability_gap"], 0.95], [["=", "signalKind", "scale_bottleneck"], 0.9], ["else", 0.8]]
+        ],
+        [
+          "define",
+          "novelty",
+          ["cond", ["isUncovered", 0.85], ["else", 0.65]]
+        ],
+        {
+          "channel": "demand-pull",
+          "detail": "detail",
+          "domain": "domain",
+          "id": "id",
+          "isInbox": false,
+          "level": "level",
+          "leverageScore": "leverage",
+          "noveltyScore": "novelty",
+          "outOfModelMass": 0.4,
+          "priority": "priority",
+          "severityCount": "severityCount",
+          "signalKind": "signalKind",
+          "title": "title",
+          "url": ["string/concat", "lion://demand-pull/", "id"]
+        }
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "classifyHealthSignalDomain routes solver, UX, build, and security signals into canonical MAP-Elites domains",
+      "goal": [
+        "and",
+        ["=", ["classifyHealthSignalDomain", ["quote", "proofs"], ["quote", "SMT solver gap"]], ["quote", "formal_methods_verification"]],
+        ["=", ["classifyHealthSignalDomain", ["quote", "repl"], ["quote", "editor UX diagnostics"]], ["quote", "hci_ux_end_user"]],
+        ["=", ["classifyHealthSignalDomain", ["quote", "tests"], ["quote", "vitest build cache"]], ["quote", "incremental_build_systems"]],
+        ["=", ["classifyHealthSignalDomain", ["quote", "security"], ["quote", "SSRF sandbox isolation"]], ["quote", "security_capabilities"]]
+      ]
+    },
+    {
+      "name": "classifyHealthSignalLevel separates capability gaps, scale bottlenecks, friction lessons, and stale probes",
+      "goal": [
+        "and",
+        ["=", ["classifyHealthSignalLevel", ["quote", "capability_gap"]], ["quote", "feature"]],
+        ["=", ["classifyHealthSignalLevel", ["quote", "scale_bottleneck"]], ["quote", "paradigm"]],
+        ["=", ["classifyHealthSignalLevel", ["quote", "friction_lesson"]], ["quote", "ux_pattern"]],
+        ["=", ["classifyHealthSignalLevel", ["quote", "stale_probe"]], ["quote", "system"]]
+      ]
+    },
+    {
+      "name": "computeDemandPullPriority stays bounded within [40, 100] and rewards uncovered niches",
+      "goal": [
+        "and",
+        ["number/greaterThanOrEqualTo", ["computeDemandPullPriority", ["quote", "unknown"], -5, false], 40],
+        ["number/lessThanOrEqualTo", ["computeDemandPullPriority", ["quote", "capability_gap"], 999, true], 100],
+        ["number/greaterThan", ["computeDemandPullPriority", ["quote", "friction_lesson"], 2, true], ["computeDemandPullPriority", ["quote", "friction_lesson"], 2, false]]
+      ]
+    },
+    {
+      "name": "buildDemandPullLead emits deterministic lion://demand-pull URI and demand-pull channel",
+      "goal": [
+        "begin",
+        ["define", "lead", ["buildDemandPullLead", ["quote", "gap-1"], ["quote", "capability_gap"], ["quote", "proofs"], ["quote", "Missing SMT theory"], ["quote", "nonlinear reals"], 3, true]],
+        [
+          "and",
+          ["=", ["object/get", "lead", "channel"], ["quote", "demand-pull"]],
+          ["=", ["object/get", "lead", "url"], ["quote", "lion://demand-pull/gap-1"]],
+          ["=", ["object/get", "lead", "domain"], ["quote", "formal_methods_verification"]],
+          ["=", ["object/get", "lead", "level"], ["quote", "feature"]]
+        ]
+      ]
+    }
+  ]
+}

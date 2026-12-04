@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 515 questions have been decided, 281 records explain them, and of what the records assert, 1468 hold when Lion is run, 0 are broken, 687 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 520 questions have been decided, 285 records explain them, and of what the records assert, 1503 hold when Lion is run, 0 are broken, 692 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -520,7 +520,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`unify-spec-compiler-and-probe-closures`](#unify-spec-compiler-and-probe-closures) | `unify-spec-compiler-and-probe-closures` | [Unify Lion spec compiler forms (set!, expression if, object/spread, try/finally) and add module-closure history probes](#unify-spec-compiler-and-probe-closures) |
 | 2026-12-04 | [`live-queue-and-merge-queue-clis`](#live-queue-and-merge-queue-clis) | `spec-extracted-queue-and-merge-queue-clis` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 | 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
+| 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
 | 2026-12-04 | [`structural-root-causes-architecture`](#structural-root-causes-architecture) | `five-wave-structural-root-cause-architecture` | [Eliminate five structural root-cause friction classes across specs, UI geometry, CLI registry, and research evidence](#structural-root-causes) |
+| 2026-12-04 | [`nonstop-research-stage2`](#nonstop-research-stage2) | `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` | [Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner](#nonstop-research-stage2) |
+| 2026-12-04 | [`jaz-harness-stage2`](#jaz-harness-stage2) | `declarative-jaz-stage2-eval-replay-and-guards` | [Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards](#jaz-harness-stage2) |
+| 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
+| 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 
 <a id="program-representation"></a>
 
@@ -12340,6 +12345,45 @@ Now: `git-common-dir-shared-sqlite-wal`.
 
 - 2026-12-04 `shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`: "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees" (`parallel-agent-queue-conductor-and-live-proc-eval.json`)
 
+<a id="nonstop-research-stage1"></a>
+
+## nonstop-research-stage1
+
+Now: `five-stage1-outer-package-nonstop-research-foundations`.
+
+- 2026-12-04 `nonstop-research-stage1`: `five-stage1-outer-package-nonstop-research-foundations` over `unattended-cron-before-safety-gates`, `network-crawlers-in-core`: "implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes" (`nonstop-research-stage1.json`)
+
+<a id="nonstop-research-stage1"></a>
+
+### Implement Stage-1 nonstop autonomous research foundations across outer packages
+
+Recorded 2026-12-04 in `history/notes/nonstop-research-stage1.json`.
+
+**Context.** The nonstop-research run (research/runs/nonstop-research/report.md) exposed four live infrastructure gaps (plain UTF-16 step sort inversion on steps 100..108, 723 KB/run git source growth, 0 UX-pattern runs and 0 harvesters across 5 flat topic buckets, and unguarded page-text.mjs) and proved five zero-core-bloat Stage-1 foundations required before turning on unattended scheduled research loops.
+
+**Decision.** We will implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes: skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests; research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas; @lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json; skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting; and @lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts).
+
+**Consequences.** Flips all five Stage-1 nonstop-research candidates to Lion does this already via live HEAD capability probes (and promotes Stage-2 scheduled runner and closed-loop feedback to Stage 1 ready to build) with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Turn on unattended cron scheduling and auto-merge-to-main before fixing step ordering, git bloat, triage budgets, and SSRF/prompt-injection isolation. Lexicographic UTF-16 sorting already runs 9 three-digit steps out of order, raw source commits bloat git by 144.6-723.0 MB over 200-1,000 runs, and unattended web fetches without SSRF/quarantine/branch boundaries violate OWASP LLM01/LLM06 and Lion's improvement-loop-on-branches decision.
+- Embed HTTP harvesters, crawlers, or LLM triage loops inside @lionlang/core. Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-1 components belong strictly in outer packages (@lionlang/metrics, @lionlang/site-runtime, skills/lion-research, research/frontier/).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `nonstop-research-stage1`: `five-stage1-outer-package-nonstop-research-foundations`. "implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes"
+- Holds when Lion is run: rule `three-tier-triage-and-budget-discard-gates-rule` holds. "@lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts)"
+- Holds when Lion is run: `three-tier-triage-and-budget-discard-gates` is `supported`. "@lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts)"
+- Holds when Lion is run: rule `natural-step-ordering-and-cached-replay-rule` holds. "skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests"
+- Holds when Lion is run: `natural-step-ordering-and-cached-replay` is `supported`. "skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests"
+- Holds when Lion is run: rule `map-elites-research-frontier-rule` holds. "research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas"
+- Holds when Lion is run: `map-elites-research-frontier-and-quota` is `supported`. "research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas"
+- Holds when Lion is run: rule `multi-source-open-discovery-harvesters-rule` holds. "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json"
+- Holds when Lion is run: `multi-source-open-discovery-harvesters` is `supported`. "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json"
+- Holds when Lion is run: rule `ssrf-safe-fetcher-and-quarantined-reader-rule` holds. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
+- Holds when Lion is run: `ssrf-safe-fetcher-and-quarantined-reader` is `supported`. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
+
 <a id="structural-root-causes-architecture"></a>
 
 ## structural-root-causes-architecture
@@ -12373,3 +12417,125 @@ Recorded 2026-12-04 in `history/notes/structural-root-causes.json`.
 - Holds when Lion is run: `spec-ir-static-checker-and-ts-lifter` is `supported`. "Lion's spec extractor validates const-reassignment, bare dotted-identifier literals, bare undefined/null strings, and theorem shapes pre-emit, and provides --schema JSON Schema generation and --lift TypeScript-to-Spec lifting."
 - Holds when Lion is run: `cli-registry-and-docs-parity` is `enforced`. "packages/cli/src/index.ts is decomposed below the 1000-LOC universal ceiling (retiring its 2450-LOC legacy exemption), and policy/invariants/cli-docs-parity.json enforces CLI subcommand parity against docs-model/pages/reference/cli.json."
 - Holds when Lion is run: `immutable-research-probes-and-scoped-affected` is `enforced`. "Research probe runners default to read-only stdout via research/probes/safe-runner.mjs, policy/invariants/immutable-research-sources.json blocks unguarded source overwrites, and bun run affected --check supports --changed-packages scoping."
+
+<a id="nonstop-research-stage2"></a>
+
+## nonstop-research-stage2
+
+Now: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield`.
+
+- 2026-12-04 `nonstop-research-stage2`: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` over `unattended-auto-merge-and-global-bandit-pool`, `scheduler-and-pull-in-core`: "implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes" (`nonstop-research-stage2.json`)
+
+<a id="nonstop-research-stage2"></a>
+
+### Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner
+
+Recorded 2026-12-04 in `history/notes/nonstop-research-stage2.json`.
+
+**Context.** Stage 1 (commit ec3383c2) landed the five zero-core-bloat nonstop research foundations and automatically promoted branch-isolated-scheduled-runner-and-digest and closed-loop-feedback-from-lion-health-and-implementation to ready-to-build in Lion's research ontology, while identifying git-HEAD replay cache invalidation as an immediate hardening improvement.
+
+**Decision.** We will implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes: research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance; @lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads; @lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools; @lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval; and skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes.
+
+**Consequences.** Flips the two remaining Stage-2 nonstop-research candidates (branch-isolated-scheduled-runner-and-digest and closed-loop-feedback-from-lion-health-and-implementation) to Lion does this already via live HEAD capability probes while keeping zero @lionlang/core changes, strict HITL branch governance, and automatic replay cache invalidation.
+
+**Alternatives considered.**
+
+- Run unattended research directly on main with automatic commits and merges and a single global bandit reward pool across all abstraction levels. Violates Lion's improvement-loop-on-branches HITL governance and OWASP LLM06 excessive-agency safeguards, and a shared global reward pool allows fast short-term feature/system shipping to starve foundational L0-L2 (field, subfield, paradigm) and L5 (ux_pattern) exploration.
+- Embed scheduling, git branch staging, or health-signal scraping inside @lionlang/core. Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-2 runner, demand-pull, yield calibration, and charter files belong strictly in outer packages (@lionlang/metrics, research/, skills/lion-research/).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `nonstop-research-stage2`: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield`. "implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes"
+- Holds when Lion is run: rule `git-head-aware-replay-cache-invalidation-rule` holds. "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes"
+- Holds when Lion is run: `git-head-aware-replay-cache-invalidation` is `supported`. "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes"
+- Holds when Lion is run: rule `declarative-research-charter-rule` holds. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
+- Holds when Lion is run: `declarative-research-charter` is `supported`. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
+- Holds when Lion is run: rule `demand-pull-health-queries-rule` holds. "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads"
+- Holds when Lion is run: `demand-pull-health-queries` is `supported`. "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads"
+- Holds when Lion is run: rule `level-isolated-channel-yield-calibration-rule` holds. "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools"
+- Holds when Lion is run: `level-isolated-channel-yield-calibration` is `supported`. "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools"
+- Holds when Lion is run: rule `branch-isolated-scheduled-runner-and-digest-rule` holds. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
+- Holds when Lion is run: `branch-isolated-scheduled-runner-and-digest` is `supported`. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
+
+<a id="jaz-harness-stage2"></a>
+
+## jaz-harness-stage2
+
+Now: `declarative-jaz-stage2-eval-replay-and-guards`.
+
+- 2026-12-04 `jaz-harness-stage2`: `declarative-jaz-stage2-eval-replay-and-guards` over `single-round-unvalidated-meta-optimize`, `write-only-atif-export`, `silent-spec-compiler-footguns`: "We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent." (`jaz-harness-stage2.json`)
+
+<a id="jaz-harness-stage2"></a>
+
+### Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards
+
+Recorded 2026-12-04 in `history/notes/jaz-harness-stage2.json`.
+
+**Context.** Following the merge of JAZ Stage-1 and Autofit Stage-1 into main, the jaz-harness research report highlighted multi-seed harness-stats evaluation, journal/ATIF replay round-tripping, least-privilege subagent capability scoping, multi-round metaOptimize hardening, and Stage-1 friction highlighted four silent spec-compiler/TS DX footguns.
+
+**Decision.** We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent.
+
+**Consequences.** JAZ Stage-2 delivers statistically grounded multi-seed agent evaluation, lossless ATIF/journal checkpoint replay, declarative least-privilege parallel subagents, statically pre-validated multi-round metaOptimize, and permanent spec-compiler DX guards with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Leave metaOptimize at single-round pass counts without statistical multi-seed harness-stats gating or static helper pre-validation. Leaves Run-5-style variance and malformed helper proposals detectable only after spending live API tokens, and leaves harness-stats.ts disconnected from @lionlang/agent self-improvement.
+- Keep ATIF export write-only without journal/ATIF-to-RecordedModelTurn conversion or trajectory diffing. Forces callers to manually reconstruct RecordedModelTurn arrays instead of resuming directly from saved journals or ATIF-v1.6 exports at any checkpoint.
+- Leave spec-compiler bare-global, map/new arity, malformed switch, and invalid-tier mistakes as silent codegen bugs. Allows invalid Lion spec syntax to emit broken TypeScript (such as ("JSON").stringify or empty switch blocks) that only surfaces at runtime.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `jaz-harness-stage2`: `declarative-jaz-stage2-eval-replay-and-guards`. "We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent."
+- Holds when Lion is run: `jaz-stage2-spec-compiler-dx-guards` is `supported`. "fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent"
+- Holds when Lion is run: rule `metrics-spec-grammar-and-extract-diagnostics` holds. "fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent"
+- Holds when Lion is run: `jaz-stage2-metrics-paired-eval` is `supported`. "verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts"
+- Holds when Lion is run: rule `metrics-jaz-paired-statistical-eval` holds. "verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts"
+- Holds when Lion is run: `jaz-stage2-atif-replay-roundtrip` is `supported`. "lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing"
+- Holds when Lion is run: rule `agent-atif-replay-roundtrip` holds. "lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing"
+- Holds when Lion is run: `jaz-stage2-subagent-policy-and-parallel` is `supported`. "declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle"
+- Holds when Lion is run: rule `agent-subagent-tool-policy-and-parallel` holds. "declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle"
+- Holds when Lion is run: `jaz-stage2-meta-optimize-hardening` is `supported`. "hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance"
+- Holds when Lion is run: rule `agent-meta-optimize-static-and-multiround-guards` holds. "hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance"
+
+<a id="agy-default-runner-and-parallel-worker-pool"></a>
+
+## agy-default-runner-and-parallel-worker-pool
+
+Now: `spec-extracted-agy-default-runner-and-worker-pool`.
+
+- 2026-12-04 `agy-default-runner-and-parallel-worker-pool`: `spec-extracted-agy-default-runner-and-worker-pool` over `claude-only-runner`, `handwritten-worker-scripts`: "author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`)" (`shared-wal-agy-worker-pool-and-empirical-proc-eval.json`)
+
+<a id="shared-wal-agy-worker-pool-and-empirical-proc-eval"></a>
+
+### Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb
+
+Recorded 2026-12-04 in `history/notes/shared-wal-agy-worker-pool-and-empirical-proc-eval.json`.
+
+**Context.** With `bun run queue` and `bun run merge-queue` landed over the shared `<git-common-dir>/lion-project.sqlite` WAL, three gaps remain to make parallel multi-agent execution and empirical procedure hill-climbing turnkey: (1) `bun run mcp:repo` and `bun run project:prime` still default to in-memory stores unless `--store` is passed, hiding peer `work/scope_lock`s and `work/stale_observation`s across sessions; (2) no autonomous worker pool CLI exists to spawn N parallel isolated git worktrees that claim tasks, renew TTL leases, run headless Antigravity CLI (`agy`) agents, enqueue merges, and drain the speculative merge queue; and (3) `bun run proc-eval --agents` was wired to `claude` without `agy --output-format stream-json` parsing or executable per-task worktree graders.
+
+**Decision.** Ship three tightly integrated spec-extracted upgrades while keeping `packages/metrics/` within `outer_host_ceiling(79)` and acyclic: (1) relocate `resolveSharedProjectDbPath` into `specs/metrics/project-db-collectors.lion.json`, default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`; (2) author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) to run N parallel isolated branch worktrees with background lease heartbeats, `work/friction_event` logging, and optional `--drain-merge-queue` atomic CAS landing; (3) upgrade `bun run proc-eval --agents` to use `agy` as default runner (`--runner agy|claude|cmd`, default model `gemini-4-neon-medium`), parse real `stream-json` tool timelines and token usage, execute deterministic per-task `gradeCmd` + generated-TS hand-edit HFI checks inside each detached worktree, persist `eval/run` + `work/telemetry` to the shared Project DB, and run a live empirical A/B baseline vs `db-first-v1` GEPA step on `gemini-4-neon-medium`; and (4) update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines.
+
+**Consequences.** Every live `mcp:repo`, `project:prime`, `queue`, `worker`, `merge-queue`, and `proc-eval --shared` invocation shares one transactional WAL across linked git worktrees; N autonomous workers can drain a parallel task queue end-to-end into `main` with crash/TTL recovery; and procedure hill-climbing measures real executable task outcomes and tool-ordering telemetry from Antigravity CLI.
+
+**Alternatives considered.**
+
+- Keep mcp:repo and project:prime in-memory by default and require --store on every invocation. Agents routinely forget --store, silently missing peer work/scope_lock conflicts and work/stale_observation warnings across concurrent worktrees; defaulting to the shared WAL with --ephemeral opt-out makes cross-session coordination automatic.
+- Hardcode Claude CLI in proc-eval and worker without Antigravity CLI (agy) support. The local Antigravity CLI (`/Applications/Gemini.app/Contents/Helpers/agy`) emits structured `stream-json` NDJSON step/tool/usage events and supports `gemini-4-neon-medium`; abstracting `--runner agy|claude|cmd` in `agent-runner.ts` makes `agy` the first-class default while preserving `claude` and custom shell runners.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out`. "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`"
+- Stated, not checked by running Lion: decided `agy-default-runner-and-parallel-worker-pool`: `spec-extracted-agy-default-runner-and-worker-pool`. "author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`)"
+- Holds when Lion is run: rule `mcp-repo-and-prime-default-to-shared-wal` holds. "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out"
+- Holds when Lion is run: rule `worker-pool-parallel-worktrees-and-heartbeats` holds. "`specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) to run N parallel isolated branch worktrees with background lease heartbeats, `work/friction_event` logging, and optional `--drain-merge-queue` atomic CAS landing"
+- Holds when Lion is run: rule `proc-eval-uses-agy-and-executable-graders` holds. "upgrade `bun run proc-eval --agents` to use `agy` as default runner (`--runner agy|claude|cmd`, default model `gemini-4-neon-medium`), parse real `stream-json` tool timelines and token usage, execute deterministic per-task `gradeCmd` + generated-TS hand-edit HFI checks inside each detached worktree"
+- Holds when Lion is run: rule `docs-document-worker-and-shared-wal-defaults` holds. "update `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines"
+- Holds when Lion is run: `worker-pool-cli` exists. "`bun run worker`"
+
+<a id="shared-wal-default-for-mcp-and-prime"></a>
+
+## shared-wal-default-for-mcp-and-prime
+
+Now: `shared-wal-default-with-ephemeral-opt-out`.
+
+- 2026-12-04 `shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`: "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`" (`shared-wal-agy-worker-pool-and-empirical-proc-eval.json`)

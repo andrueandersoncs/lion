@@ -29,7 +29,8 @@
       "from": "node:path",
       "names": [
         "join",
-        "relative"
+        "relative",
+        "resolve"
       ]
     },
     {
@@ -42,6 +43,12 @@
       "from": "./reach.ts",
       "names": [
         "readMap"
+      ]
+    },
+    {
+      "from": "./sources.ts",
+      "names": [
+        "REPOSITORY"
       ]
     }
   ],
@@ -4551,6 +4558,229 @@
         [
           "return",
           "atoms"
+        ]
+      ]
+    },
+    {
+      "name": "resolveSharedProjectDbPath",
+      "doc": "Resolves the shared multi-worktree SQLite Project DB path: explicit override > LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite.",
+      "export": true,
+      "params": [
+        [
+          "repoRoot",
+          "string",
+          "REPOSITORY"
+        ],
+        [
+          "overridePath",
+          "string | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "overridePath",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  "overridePath",
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "resolve",
+              "repoRoot",
+              "overridePath"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "envPath",
+          [
+            ".",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "env"
+            ],
+            "LION_PROJECT_DB"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "envPath",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  "envPath",
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "resolve",
+              "repoRoot",
+              "envPath"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "gitRes",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "--git-common-dir"
+              ]
+            ],
+            {
+              "cwd": "repoRoot",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cleanGitEnv"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              [
+                ".",
+                "gitRes",
+                "status"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                [
+                  ".call",
+                  [
+                    "??",
+                    [
+                      ".",
+                      "gitRes",
+                      "stdout"
+                    ],
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "join",
+              [
+                "resolve",
+                "repoRoot",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "gitRes",
+                    "stdout"
+                  ],
+                  "trim"
+                ]
+              ],
+              [
+                "quote",
+                "lion-project.sqlite"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "join",
+            "repoRoot",
+            [
+              "quote",
+              "out"
+            ],
+            [
+              "quote",
+              "lion-project.sqlite"
+            ]
+          ]
         ]
       ]
     }

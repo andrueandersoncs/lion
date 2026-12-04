@@ -1,0 +1,146 @@
+{
+  "alternatives": [
+    {
+      "option": "Run unattended research directly on main with automatic commits and merges and a single global bandit reward pool across all abstraction levels",
+      "rejected": "Violates Lion's improvement-loop-on-branches HITL governance and OWASP LLM06 excessive-agency safeguards, and a shared global reward pool allows fast short-term feature/system shipping to starve foundational L0-L2 (field, subfield, paradigm) and L5 (ux_pattern) exploration."
+    },
+    {
+      "option": "Embed scheduling, git branch staging, or health-signal scraping inside @lionlang/core",
+      "rejected": "Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-2 runner, demand-pull, yield calibration, and charter files belong strictly in outer packages (@lionlang/metrics, research/, skills/lion-research/)."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes",
+      "says": {
+        "area": "metrics",
+        "because": "Stage 1 established the five safe outer-package foundations, promoting branch-isolated scheduled runner + digest and closed-loop health/yield feedback to ready-to-build while keeping human-in-the-loop merge governance and per-level reward isolation",
+        "chose": "stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield",
+        "decision": "nonstop-research-stage2",
+        "over": [
+          "unattended-auto-merge-and-global-bandit-pool",
+          "scheduler-and-pull-in-core"
+        ]
+      }
+    },
+    {
+      "quote": "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "declarative-research-charter",
+            "is": "supported"
+          }
+        ],
+        "rule": "declarative-research-charter-rule",
+        "statement": "research/charter.json declaratively steers nonstop research priorities, hard spend limits, daily deep-dive caps, isolated abstraction-level pools, and HITL branch-only merge governance"
+      }
+    },
+    {
+      "quote": "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance",
+      "says": {
+        "area": "metrics",
+        "behavior": "declarative-research-charter",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "demand-pull-health-queries",
+            "is": "supported"
+          }
+        ],
+        "rule": "demand-pull-health-queries-rule",
+        "statement": "research-pull-kernel.ts and research-pull.ts automatically derive demand-pull research leads from Lion capability gaps, friction lessons, stale probes, and scale/improvement records"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads",
+      "says": {
+        "area": "metrics",
+        "behavior": "demand-pull-health-queries",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "level-isolated-channel-yield-calibration",
+            "is": "supported"
+          }
+        ],
+        "rule": "level-isolated-channel-yield-calibration-rule",
+        "statement": "research-yield-kernel.ts and research-yield.ts calibrate channel and niche conversion strictly within isolated per-abstraction-level pools with Laplace smoothing and minimum floor protection"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools",
+      "says": {
+        "area": "metrics",
+        "behavior": "level-isolated-channel-yield-calibration",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "branch-isolated-scheduled-runner-and-digest",
+            "is": "supported"
+          }
+        ],
+        "rule": "branch-isolated-scheduled-runner-and-digest-rule",
+        "statement": "research-runner-kernel.ts and research-runner.ts plan and stage branch-isolated research/auto/* runs and ranked human-review digests while mechanically forbidding unreviewed auto-merge into main"
+      }
+    },
+    {
+      "quote": "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval",
+      "says": {
+        "area": "metrics",
+        "behavior": "branch-isolated-scheduled-runner-and-digest",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes",
+      "says": {
+        "area": "skills",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "git-head-aware-replay-cache-invalidation",
+            "is": "supported"
+          }
+        ],
+        "rule": "git-head-aware-replay-cache-invalidation-rule",
+        "statement": "replay.mjs folds git HEAD and dirty repository state into its SHA-256 replay cache key so live capability probes stay fresh without manual --no-cache flags"
+      }
+    },
+    {
+      "quote": "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes",
+      "says": {
+        "area": "skills",
+        "behavior": "git-head-aware-replay-cache-invalidation",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Flips the two remaining Stage-2 nonstop-research candidates (branch-isolated-scheduled-runner-and-digest and closed-loop-feedback-from-lion-health-and-implementation) to Lion does this already via live HEAD capability probes while keeping zero @lionlang/core changes, strict HITL branch governance, and automatic replay cache invalidation.",
+  "context": "Stage 1 (commit ec3383c2) landed the five zero-core-bloat nonstop research foundations and automatically promoted branch-isolated-scheduled-runner-and-digest and closed-loop-feedback-from-lion-health-and-implementation to ready-to-build in Lion's research ontology, while identifying git-HEAD replay cache invalidation as an immediate hardening improvement.",
+  "decision": "We will implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes: research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance; @lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads; @lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools; @lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval; and skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes.",
+  "title": "Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner"
+}

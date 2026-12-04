@@ -35,6 +35,7 @@
     {
       "from": "./runtime.ts",
       "names": [
+        "type AgentL0Entry",
         "type AgentModelPricing",
         "type AgentModelResponse",
         "type AgentResourceMeter",
@@ -55,9 +56,131 @@
     "AgentProtocolDeps": "{\n  readonly nextCompactionSeq: () => number;\n  readonly nextMessageSeq: () => number;\n}",
     "ConsolidationHostContext": "{\n  readonly journal: JournaledDatabase;\n  readonly pricingKnown: boolean;\n  readonly queryLimits: ExecutionLimits;\n  readonly tryPromoteWinner: (winnerBranch: Branch | undefined) => Promise<{ readonly promoted: boolean; readonly promotionError?: string }>;\n}",
     "private:UsageLogRow": "{\n  readonly cached_tokens: number;\n  readonly completion_tokens: number;\n  readonly prompt_tokens: number;\n  readonly reasoning_tokens: number;\n}",
-    "private:CompactOutcomeResult": "{\n  readonly coveredUpTo: number;\n  readonly summary: string;\n  readonly tokens: number;\n}"
+    "private:CompactOutcomeResult": "{\n  readonly coveredUpTo: number;\n  readonly summary: string;\n  readonly tokens: number;\n}",
+    "private:RawL0Row": "{\n  readonly content: string;\n  readonly expires_after_seq: number | null;\n  readonly id: string;\n  readonly last_used_seq: number;\n  readonly source_seqs: readonly number[];\n  readonly topic: string;\n  readonly usage_count: number;\n}"
   },
   "functions": [
+    {
+      "name": "computeL0Context",
+      "export": true,
+      "params": [
+        ["journal", "JournaledDatabase"],
+        ["l0MaxEntries", "number"],
+        ["l0MaxChars", "number"]
+      ],
+      "returns": "{ readonly entries: readonly AgentL0Entry[]; readonly evictedCount: number }",
+      "body": [
+        "begin",
+        [
+          "define",
+          "rawRows",
+          [
+            "as",
+            [
+              ".call",
+              "Effect",
+              "runSync",
+              [
+                ".call",
+                "journal",
+                "read",
+                [
+                  "array/make",
+                  ["quote", "query"],
+                  [
+                    "array/make",
+                    ["quote", "active_l0_entry"],
+                    ["quote", "?id"],
+                    ["quote", "?topic"],
+                    ["quote", "?content"],
+                    ["quote", "?source_seqs"],
+                    ["quote", "?usage_count"],
+                    ["quote", "?last_used_seq"],
+                    ["quote", "?expires_after_seq"]
+                  ]
+                ]
+              ]
+            ],
+            "readonly RawL0Row[]"
+          ]
+        ],
+        [
+          "define",
+          "ranked",
+          [
+            ".call",
+            [
+              ".call",
+              "rawRows",
+              "map",
+              [
+                "lambda",
+                [["row", "RawL0Row"]],
+                [
+                  "as",
+                  {
+                    "content": ["ts/call", ["global", "String"], [".", "row", "content"]],
+                    "expiresAfterSeq": [
+                      "cond",
+                      [["value/equals?", ["typeof", [".", "row", "expires_after_seq"]], ["quote", "number"]], [".", "row", "expires_after_seq"]],
+                      ["else", null]
+                    ],
+                    "id": ["ts/call", ["global", "String"], [".", "row", "id"]],
+                    "lastUsedSeq": ["ts/call", ["global", "Number"], ["??", [".", "row", "last_used_seq"], 0]],
+                    "sourceSeqs": [
+                      "cond",
+                      [
+                        [".call", ["global", "Array"], "isArray", [".", "row", "source_seqs"]],
+                        [
+                          ".call",
+                          [".call", [".", "row", "source_seqs"], "filter", ["lambda", ["n"], ["value/equals?", ["typeof", "n"], ["quote", "number"]]]],
+                          "map",
+                          ["lambda", ["n"], ["as", "n", "number"]]
+                        ]
+                      ],
+                      ["else", ["array/make"]]
+                    ],
+                    "topic": ["ts/call", ["global", "String"], [".", "row", "topic"]],
+                    "usageCount": ["ts/call", ["global", "Number"], ["??", [".", "row", "usage_count"], 0]]
+                  },
+                  "AgentL0Entry"
+                ]
+              ]
+            ],
+            "sort",
+            [
+              "lambda",
+              [["a", "AgentL0Entry"], ["b", "AgentL0Entry"]],
+              [
+                "begin",
+                ["if", ["not", ["value/equals?", [".", "b", "usageCount"], [".", "a", "usageCount"]]], ["return", ["number/subtract", [".", "b", "usageCount"], [".", "a", "usageCount"]]]],
+                ["if", ["not", ["value/equals?", [".", "b", "lastUsedSeq"], [".", "a", "lastUsedSeq"]]], ["return", ["number/subtract", [".", "b", "lastUsedSeq"], [".", "a", "lastUsedSeq"]]]],
+                ["return", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "selected", ["as", ["array/make"], "AgentL0Entry[]"]],
+        ["let", "usedChars", 0],
+        [
+          "for-of",
+          "entry",
+          "ranked",
+          ["if", ["number/greaterThanOrEqualTo", [".", "selected", "length"], "l0MaxEntries"], ["break"]],
+          ["define", "entryChars", ["number/add", [".", [".", "entry", "topic"], "length"], [".", [".", "entry", "content"], "length"]]],
+          ["if", ["number/greaterThan", ["number/add", "usedChars", "entryChars"], "l0MaxChars"], ["continue"]],
+          ["array/push!", "selected", "entry"],
+          ["set!", "usedChars", ["number/add", "usedChars", "entryChars"]]
+        ],
+        [
+          ".call",
+          "selected",
+          "sort",
+          ["lambda", [["a", "AgentL0Entry"], ["b", "AgentL0Entry"]], [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+        ],
+        ["return", { "entries": "selected", "evictedCount": ["number/subtract", [".", "ranked", "length"], [".", "selected", "length"]] }]
+      ]
+    },
     {
       "name": "computeUsageSummary",
       "export": true,
