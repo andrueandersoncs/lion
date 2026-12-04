@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 505 questions have been decided, 273 records explain them, and of what the records assert, 1407 hold when Lion is run, 0 are broken, 677 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 506 questions have been decided, 274 records explain them, and of what the records assert, 1410 hold when Lion is run, 0 are broken, 678 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -510,6 +510,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`autofit-stage1-adoptions`](#autofit-stage1-adoptions) | `six-outer-package-autofit-adoptions` | [Implement six Stage-1 PriorLabs/autofit outer-package adoptions](#autofit-stage1-adoptions) |
 | 2026-12-04 | [`not-equal-special-form-design`](#not-equal-special-form-design) | `first-class-not-equal-special-form` | [First-class != special form across Lion evaluator, logic layer, proofs, and spec compiler](#not-equal-special-form) |
 | 2026-12-04 | [`autofit-stage1-5-wiring-and-dx`](#autofit-stage1-5-wiring-and-dx) | `end-to-end-stage1-wiring-and-dx-fixes` | [Wire Stage-1 Autofit primitives end-to-end and close DX friction items](#autofit-stage1-5-wiring-and-dx) |
+| 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
 
 <a id="program-representation"></a>
@@ -12015,6 +12016,37 @@ Recorded 2026-12-04 in `history/notes/autofit-stage1-5-wiring-and-dx.json`.
 - Holds when Lion is run: `agent-tui-hitl-and-diagnostics` is `supported`. "packages/agent/src/agent.json exposes interactive HITL slash commands (/pause, /resume, /approval, /approve, /skip, /steer, /diagnostics) and renders pendingApprovals when waiting_approval"
 - Holds when Lion is run: rule `spec-dsl-spread-hint-and-guidelines-rule` holds. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"
 - Holds when Lion is run: `spec-dsl-spread-hint-and-guidelines` is `supported`. "specs/metrics/spec-grammar-rules.lion.json adds an actionable spread hint for '...' in INVALID_OPERATOR_HINTS and docs-model/repo/guidelines.json documents all-10-package outer-host-boundary ceilings and Effect v4 it.prop { arbitrary: { runs } } syntax"
+
+<a id="anti-workaround-language-fix-guideline-design"></a>
+
+## anti-workaround-language-fix-guideline-design
+
+Now: `codify-root-language-fix-guideline-and-policy-load-error-guard`.
+
+- 2026-12-04 `anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard` over `friction-entry-only`: "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions." (`anti-workaround-language-fix-guideline.json`)
+
+<a id="anti-workaround-language-fix-guideline"></a>
+
+### Codify fix-language-gaps-in-Lion rule and policy-load-error assertion
+
+Recorded 2026-12-04 in `history/notes/anti-workaround-language-fix-guideline.json`.
+
+**Context.** Human review caught an agent proposing a downstream lint warning for != in policy/invariants/*.json instead of adding != to @lionlang/core — a bias reinforced when a kind-filtered policy test masked a policy-load-error as a silent non-firing rule.
+
+**Decision.** Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions. Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds. Export `violationsOfKind(report, kind)` from `packages/metrics/src/tests/policy-test-helpers.ts` that fails immediately on any `policy-load-error` before filtering by violation kind, and use it in `packages/metrics/src/tests/policy-lockfile-workspace-version-sync.test.ts`.
+
+**Consequences.** Future agents reading guidelines/designing-features.md see an explicit rule against downstream lint workarounds for language gaps, and policy tests using violationsOfKind never mistake a policy-load-error for a silently non-firing Datalog rule.
+
+**Alternatives considered.**
+
+- Leave the human-caught downstream-workaround lesson only in policy/friction/not-equal-special-form.json. Future agents read AGENTS.md and guidelines/designing-features.md before designing changes; codifying the anti-workaround rule directly in docs-model/repo/guidelines.json and guarding policy-load-error in policy tests ensures the lesson actively shapes agent decisions.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `anti-workaround-language-fix-guideline-design`: `codify-root-language-fix-guideline-and-policy-load-error-guard`. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds, and guard `policy-load-error` explicitly in `policy-test-helpers.ts` / policy tests so policy load failures are never masked by kind-filtered assertions."
+- Holds when Lion is run: rule `fix-language-gaps-in-core-not-downstream-workarounds` holds. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds."
+- Holds when Lion is run: `anti-workaround-language-fix-guideline` is `documented`. "Codify the anti-workaround language-fix rule in `docs-model/repo/guidelines.json` (regenerating `guidelines/designing-features.md`) so agents fix missing operators, forms, or stdlib functions directly in `@lionlang/core` instead of suggesting downstream lints or outer-package workarounds."
+- Holds when Lion is run: `policy-test-helpers-fail-fast-on-load-error` is `supported`. "Export `violationsOfKind(report, kind)` from `packages/metrics/src/tests/policy-test-helpers.ts` that fails immediately on any `policy-load-error` before filtering by violation kind, and use it in `packages/metrics/src/tests/policy-lockfile-workspace-version-sync.test.ts`."
 
 <a id="tooling-papercuts-and-affected-check"></a>
 

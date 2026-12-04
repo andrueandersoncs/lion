@@ -11,11 +11,17 @@ import {
 } from "../policy/lockfile-workspace-version-sync.ts";
 import { evaluateRepoPolicy, formatPolicyHint } from "../policy.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
-import { emptyFacts, policyProgram } from "./policy-test-helpers.ts";
+import {
+  emptyFacts,
+  policyProgram,
+  violationsOfKind,
+} from "./policy-test-helpers.ts";
 
 const semverPart = Schema.Int.check(
   Schema.isBetween({ minimum: 0, maximum: 99 })
 );
+
+const POLICY_LOAD_ERROR_RE = /Policy failed to load/;
 
 describe("lockfile-workspace-version-sync modular policy invariant", () => {
   it.prop(
@@ -132,8 +138,9 @@ describe("lockfile-workspace-version-sync modular policy invariant", () => {
             ...emptyFacts(),
             extraAtoms,
           });
-          const drift = report.violations.filter(
-            (v) => v.kind === "lockfile-workspace-version-drift"
+          const drift = violationsOfKind(
+            report,
+            "lockfile-workspace-version-drift"
           );
           const shouldFail = omitFromLock || !inSync;
           expect(drift.length > 0).toBe(shouldFail);
@@ -163,11 +170,74 @@ describe("lockfile-workspace-version-sync modular policy invariant", () => {
           ...emptyFacts(),
           extraAtoms,
         });
-        const drift = report.violations.filter(
-          (v) => v.kind === "lockfile-workspace-version-drift"
+        const drift = violationsOfKind(
+          report,
+          "lockfile-workspace-version-drift"
         );
         expect(drift).toEqual([]);
       }),
     { arbitrary: { runs: 1 } }
+  );
+
+  it.prop(
+    "violationsOfKind throws on policy-load-error and filters cleanly otherwise",
+    {
+      hasLoadError: Schema.Boolean,
+      matchCount: Schema.Int.check(
+        Schema.isBetween({ minimum: 0, maximum: 5 })
+      ),
+      otherCount: Schema.Int.check(
+        Schema.isBetween({ minimum: 0, maximum: 5 })
+      ),
+    },
+    ({ hasLoadError, matchCount, otherCount }) => {
+      const violations = [
+        ...Array.from({ length: matchCount }, (_, i) => ({
+          detail: `drift-${i}`,
+          kind: "lockfile-workspace-version-drift",
+          proofValid: true,
+          subject: `pkg-${i}`,
+          why: null,
+        })),
+        ...Array.from({ length: otherCount }, (_, i) => ({
+          detail: `other-${i}`,
+          kind: "unrelated-kind",
+          proofValid: true,
+          subject: `other-${i}`,
+          why: null,
+        })),
+        ...(hasLoadError
+          ? [
+              {
+                detail: "Unbound variable: !=",
+                kind: "policy-load-error",
+                proofValid: false,
+                subject: "policy/repo-invariants.json",
+                why: null,
+              },
+            ]
+          : []),
+      ];
+      const report = {
+        factCount: 1,
+        ok: violations.length === 0,
+        violations,
+      };
+      if (hasLoadError) {
+        expect(() =>
+          violationsOfKind(report, "lockfile-workspace-version-drift")
+        ).toThrow(POLICY_LOAD_ERROR_RE);
+      } else {
+        const filtered = violationsOfKind(
+          report,
+          "lockfile-workspace-version-drift"
+        );
+        expect(filtered).toHaveLength(matchCount);
+        expect(
+          filtered.every((v) => v.kind === "lockfile-workspace-version-drift")
+        ).toBe(true);
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 });
