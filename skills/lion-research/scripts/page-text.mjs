@@ -8,9 +8,8 @@
 // (including DNS resolution and every redirect hop), request timeouts, and
 // streaming response byte caps. Runs under node or bun.
 import { lookup as dnsLookup } from "node:dns/promises";
-import { realpathSync } from "node:fs";
 import { isIP } from "node:net";
-import { fileURLToPath } from "node:url";
+import { isMain } from "./lion.mjs";
 
 export const DEFAULT_TIMEOUT_MS = 15_000;
 export const MAX_BYTES = 2 * 1024 * 1024;
@@ -335,19 +334,6 @@ const main = async (argv) => {
   }
 };
 
-// True when this file is the program that was started, by whatever path:
-// the skill is often installed as a link.
-const started = () => {
-  try {
-    return (
-      realpathSync(process.argv[1] ?? "") ===
-      realpathSync(fileURLToPath(import.meta.url))
-    );
-  } catch {
-    return false;
-  }
-};
-
-if (started()) {
+if (isMain(import.meta.url)) {
   await main(process.argv.slice(2));
 }

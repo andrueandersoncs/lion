@@ -6,6 +6,7 @@
  * - [prove] prefixSchemaOpen prepends 'schema/open ' to any diagnostic detail (proved: true, proof/valid?: true)
  */
 
+import { expectsSuffix } from "@/errors/evaluation";
 import { show } from "@/logic/terms";
 
 /** Prefixes a schema/open diagnostic reason with the form name. */
@@ -30,7 +31,7 @@ export const listWithoutMost = (schema: unknown, item: unknown): string =>
 
 /** What `schema/open` says of a shape that is not one. */
 export const notRecord = (found: unknown): string =>
-  `expects a record or a list of schemas, or a schema that names one, but found ${show(found)}`;
+  expectsSuffix("a record or a list of schemas, or a schema that names one", found);
 
 /** The shape `schema/open` is given, when it is not one. */
 export const notAShape = (shape: unknown): string =>

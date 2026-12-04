@@ -7,9 +7,10 @@
     {
       "from": "@lionlang/ui/types",
       "typeNames": [
-        "UiChild",
-        "UiNode",
-        "UiProps"
+        "UiNode"
+      ],
+      "names": [
+        "isRecord"
       ]
     },
     {
@@ -19,6 +20,13 @@
       ],
       "typeNames": [
         "LiveServerPanelUiState"
+      ]
+    },
+    {
+      "from": "./moldable-inspector",
+      "names": [
+        "buildMoldableResultUi",
+        "extractMoldableInspection"
       ]
     },
     {
@@ -38,6 +46,12 @@
       "from": "./use-live-server",
       "typeNames": [
         "LiveServerStateSnapshot"
+      ]
+    },
+    {
+      "from": "./ui-helpers",
+      "names": [
+        "ui"
       ]
     }
   ],
@@ -148,130 +162,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "ui",
-      "export": false,
-      "params": [
-        [
-          "kind",
-          "UiNode[\"$ui\"]"
-        ],
-        [
-          "props",
-          "UiProps"
-        ],
-        [
-          "...children",
-          "readonly (UiChild | null | undefined | false)[]"
-        ]
-      ],
-      "returns": "UiNode",
-      "runtimeOnly": true,
-      "body": {
-        "$ui": "kind",
-        "children": [
-          ".call",
-          "children",
-          "filter",
-          [
-            "lambda",
-            [
-              [
-                "c",
-                ""
-              ]
-            ],
-            [
-              "and",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "c",
-                    [
-                      "null"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "c",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "c",
-                  false
-                ]
-              ]
-            ],
-            "c is UiChild"
-          ]
-        ],
-        "props": "props"
-      }
-    },
-    {
-      "name": "isRecord",
-      "export": false,
-      "params": [
-        [
-          "value",
-          "unknown"
-        ]
-      ],
-      "returns": "value is Record<string, unknown>",
-      "runtimeOnly": true,
-      "body": [
-        "and",
-        [
-          "and",
-          [
-            "=",
-            [
-              "typeof",
-              "value"
-            ],
-            [
-              "quote",
-              "object"
-            ]
-          ],
-          [
-            "not",
-            [
-              "=",
-              "value",
-              [
-                "null"
-              ]
-            ]
-          ]
-        ],
-        [
-          "not",
-          [
-            ".call",
-            [
-              "global",
-              "Array"
-            ],
-            "isArray",
-            "value"
-          ]
-        ]
-      ]
-    },
     {
       "name": "asJevResult",
       "export": false,
@@ -1407,6 +1297,10 @@
           "proofTraceStep",
           "",
           0
+        ],
+        [
+          "moldableViewId",
+          "string | undefined = undefined"
         ]
       ],
       "returns": "UiNode",
@@ -1448,6 +1342,34 @@
               "else",
               [
                 "extractProofInspection",
+                [
+                  ".",
+                  "evaluation",
+                  "result"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "moldableInspection",
+          [
+            "cond",
+            [
+              [
+                "or",
+                "jevResult",
+                "proofInspection"
+              ],
+              [
+                "null"
+              ]
+            ],
+            [
+              "else",
+              [
+                "extractMoldableInspection",
                 [
                   ".",
                   "evaluation",
@@ -1825,23 +1747,52 @@
             [
               "cond",
               [
+                "moldableInspection",
+                [
+                  "buildMoldableResultUi",
+                  "moldableInspection",
+                  [
+                    ".",
+                    "evaluation",
+                    "rendered"
+                  ],
+                  "moldableViewId"
+                ]
+              ],
+              [
+                "else",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "cond",
+              [
                 [
                   "and",
                   [
                     "and",
                     [
-                      ".",
-                      "evaluation",
-                      "rendered"
+                      "and",
+                      [
+                        ".",
+                        "evaluation",
+                        "rendered"
+                      ],
+                      [
+                        "not",
+                        "jevResult"
+                      ]
                     ],
                     [
                       "not",
-                      "jevResult"
+                      "proofInspection"
                     ]
                   ],
                   [
                     "not",
-                    "proofInspection"
+                    "moldableInspection"
                   ]
                 ],
                 [

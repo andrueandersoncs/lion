@@ -13,6 +13,7 @@
     {
       "from": "@/numbers/exact",
       "names": [
+        "abs",
         "add",
         "ceiling",
         "compare",
@@ -184,39 +185,6 @@
             "toRational",
             "value"
           ]
-        ]
-      ]
-    },
-    {
-      "name": "abs",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "a",
-          "bigint"
-        ]
-      ],
-      "returns": "",
-      "body": [
-        "cond",
-        [
-          [
-            "number/lessThan",
-            "a",
-            [
-              "ts/bigint",
-              "0"
-            ]
-          ],
-          [
-            "number/negate",
-            "a"
-          ]
-        ],
-        [
-          "else",
-          "a"
         ]
       ]
     },

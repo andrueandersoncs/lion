@@ -1,4 +1,5 @@
 {
+  "module": "range-index-kernel",
   "target": "packages/core/src/logic/range-index-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified ordered range-index comparison classification, interval boundary matching, and window clamping kernel.",
@@ -7,68 +8,181 @@
       "name": "isLowerBoundOp",
       "doc": "Whether a Lion comparison operator constrains a lower bound (`>`, `>=`).",
       "params": [
-        ["op", "string"]
+        [
+          "op",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "op", ["quote", "number/greaterThan"]],
-        ["value/equals?", "op", ["quote", "number/greaterThanOrEqualTo"]],
-        ["value/equals?", "op", ["quote", "string/greaterThan"]]
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "number/greaterThan"
+          ]
+        ],
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "number/greaterThanOrEqualTo"
+          ]
+        ],
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "string/greaterThan"
+          ]
+        ]
       ]
     },
     {
       "name": "isUpperBoundOp",
       "doc": "Whether a Lion comparison operator constrains an upper bound (`<`, `<=`).",
       "params": [
-        ["op", "string"]
+        [
+          "op",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "op", ["quote", "number/lessThan"]],
-        ["value/equals?", "op", ["quote", "number/lessThanOrEqualTo"]],
-        ["value/equals?", "op", ["quote", "string/lessThan"]]
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "number/lessThan"
+          ]
+        ],
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "number/lessThanOrEqualTo"
+          ]
+        ],
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "string/lessThan"
+          ]
+        ]
       ]
     },
     {
       "name": "isInclusiveRangeOp",
       "doc": "Whether a Lion comparison operator includes its boundary value (`>=`, `<=`).",
       "params": [
-        ["op", "string"]
+        [
+          "op",
+          "string"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "or",
-        ["value/equals?", "op", ["quote", "number/greaterThanOrEqualTo"]],
-        ["value/equals?", "op", ["quote", "number/lessThanOrEqualTo"]]
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "number/greaterThanOrEqualTo"
+          ]
+        ],
+        [
+          "value/equals?",
+          "op",
+          [
+            "quote",
+            "number/lessThanOrEqualTo"
+          ]
+        ]
       ]
     },
     {
       "name": "matchesRangeCmp",
       "doc": "Whether a value with comparison signs `cmpLower = cmp(v, lower)` and `cmpUpper = cmp(v, upper)` falls inside the active interval bounds.",
       "params": [
-        ["cmpLower", "number"],
-        ["hasLower", "boolean"],
-        ["lowerInclusive", "boolean"],
-        ["cmpUpper", "number"],
-        ["hasUpper", "boolean"],
-        ["upperInclusive", "boolean"]
+        [
+          "cmpLower",
+          "number"
+        ],
+        [
+          "hasLower",
+          "boolean"
+        ],
+        [
+          "lowerInclusive",
+          "boolean"
+        ],
+        [
+          "cmpUpper",
+          "number"
+        ],
+        [
+          "hasUpper",
+          "boolean"
+        ],
+        [
+          "upperInclusive",
+          "boolean"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
         [
           "or",
-          ["not", "hasLower"],
-          ["number/greaterThan", "cmpLower", 0],
-          ["and", "lowerInclusive", ["=", "cmpLower", 0]]
+          [
+            "not",
+            "hasLower"
+          ],
+          [
+            "number/greaterThan",
+            "cmpLower",
+            0
+          ],
+          [
+            "and",
+            "lowerInclusive",
+            [
+              "=",
+              "cmpLower",
+              0
+            ]
+          ]
         ],
         [
           "or",
-          ["not", "hasUpper"],
-          ["number/lessThan", "cmpUpper", 0],
-          ["and", "upperInclusive", ["=", "cmpUpper", 0]]
+          [
+            "not",
+            "hasUpper"
+          ],
+          [
+            "number/lessThan",
+            "cmpUpper",
+            0
+          ],
+          [
+            "and",
+            "upperInclusive",
+            [
+              "=",
+              "cmpUpper",
+              0
+            ]
+          ]
         ]
       ]
     },
@@ -76,31 +190,80 @@
       "name": "clampRangeStart",
       "doc": "Clamps a binary-search range start index into `[0, length]`.",
       "params": [
-        ["index", "number"],
-        ["length", "number"]
+        [
+          "index",
+          "number"
+        ],
+        [
+          "length",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThan", "index", 0], 0],
-        [["number/greaterThan", "index", "length"], "length"],
-        ["else", "index"]
+        [
+          [
+            "number/lessThan",
+            "index",
+            0
+          ],
+          0
+        ],
+        [
+          [
+            "number/greaterThan",
+            "index",
+            "length"
+          ],
+          "length"
+        ],
+        [
+          "else",
+          "index"
+        ]
       ]
     },
     {
       "name": "clampRangeEnd",
       "doc": "Clamps a binary-search range end index into `[start, length]`.",
       "params": [
-        ["start", "number"],
-        ["end", "number"],
-        ["length", "number"]
+        [
+          "start",
+          "number"
+        ],
+        [
+          "end",
+          "number"
+        ],
+        [
+          "length",
+          "number"
+        ]
       ],
       "returns": "number",
       "body": [
         "cond",
-        [["number/lessThan", "end", "start"], "start"],
-        [["number/greaterThan", "end", "length"], "length"],
-        ["else", "end"]
+        [
+          [
+            "number/lessThan",
+            "end",
+            "start"
+          ],
+          "start"
+        ],
+        [
+          [
+            "number/greaterThan",
+            "end",
+            "length"
+          ],
+          "length"
+        ],
+        [
+          "else",
+          "end"
+        ]
       ]
     }
   ],
@@ -109,10 +272,58 @@
       "name": "matchesRangeCmp accepts exact boundary values iff the bound is inclusive",
       "goal": [
         "and",
-        ["=", ["matchesRangeCmp", 0, true, true, 0, true, true], true],
-        ["=", ["matchesRangeCmp", 0, true, false, -1, true, true], false],
-        ["=", ["matchesRangeCmp", 1, true, true, 0, true, false], false],
-        ["=", ["matchesRangeCmp", 1, true, false, -1, true, false], true]
+        [
+          "=",
+          [
+            "matchesRangeCmp",
+            0,
+            true,
+            true,
+            0,
+            true,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "matchesRangeCmp",
+            0,
+            true,
+            false,
+            -1,
+            true,
+            true
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "matchesRangeCmp",
+            1,
+            true,
+            true,
+            0,
+            true,
+            false
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "matchesRangeCmp",
+            1,
+            true,
+            false,
+            -1,
+            true,
+            false
+          ],
+          true
+        ]
       ]
     },
     {
@@ -121,25 +332,83 @@
         "not",
         [
           "exists",
-          ["?idx", "?end", "?len"],
+          [
+            "?idx",
+            "?end",
+            "?len"
+          ],
           [
             "and",
-            ["schema/fits?", "?idx", "value/integer?"],
-            ["schema/fits?", "?end", "value/integer?"],
-            ["schema/fits?", "?len", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?len", 0],
+            [
+              "schema/fits?",
+              "?idx",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?end",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?len",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?len",
+              0
+            ],
             [
               "or",
-              ["number/lessThan", ["clampRangeStart", "?idx", "?len"], 0],
-              ["number/greaterThan", ["clampRangeStart", "?idx", "?len"], "?len"],
               [
                 "number/lessThan",
-                ["clampRangeEnd", ["clampRangeStart", "?idx", "?len"], "?end", "?len"],
-                ["clampRangeStart", "?idx", "?len"]
+                [
+                  "clampRangeStart",
+                  "?idx",
+                  "?len"
+                ],
+                0
               ],
               [
                 "number/greaterThan",
-                ["clampRangeEnd", ["clampRangeStart", "?idx", "?len"], "?end", "?len"],
+                [
+                  "clampRangeStart",
+                  "?idx",
+                  "?len"
+                ],
+                "?len"
+              ],
+              [
+                "number/lessThan",
+                [
+                  "clampRangeEnd",
+                  [
+                    "clampRangeStart",
+                    "?idx",
+                    "?len"
+                  ],
+                  "?end",
+                  "?len"
+                ],
+                [
+                  "clampRangeStart",
+                  "?idx",
+                  "?len"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "clampRangeEnd",
+                  [
+                    "clampRangeStart",
+                    "?idx",
+                    "?len"
+                  ],
+                  "?end",
+                  "?len"
+                ],
                 "?len"
               ]
             ]

@@ -7,9 +7,8 @@
 
 import { Effect, Record } from "effect";
 import { answer, isWriting } from "@/evaluation/asking";
-import { andThen, type Compiled, Pending, runAll } from "@/evaluation/compiled";
+import { andThen, compile, type Compiled, Pending, runAll } from "@/evaluation/compiled";
 import type { Scope } from "@/evaluation/environment";
-import { compile } from "@/evaluation/evaluate.ts";
 import { suspendArguments } from "@/evaluation/special-forms/lambda";
 import { DeferredCall, isWaiting, LogicValue, recordMaker } from "@/logic/terms";
 import type { LionRecordExpressionType } from "@/schemas/lion-expression";

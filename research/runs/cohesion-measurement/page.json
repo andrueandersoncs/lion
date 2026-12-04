@@ -1,0 +1,89 @@
+{
+  "title": "Measuring Redundancy, Consistency, and Cohesion Across Lion (Literal and Conceptual)",
+  "summary": [
+    "string/concat",
+    "Empirical audit and formal measurement framework across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc workspace packages audited"}, "?n"]]]],
+    " packages, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc Lion spec files audited"}, "?n"]]]],
+    " Lion specs, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc non-test TS files audited"}, "?n"]]]],
+    " non-test TypeScript files: uncovers ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc cross-spec AST clone groups"}, "?n"]]]],
+    " cross-spec clone groups, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc handwritten TS AST clone groups"}, "?n"]]]],
+    " handwritten TS clone groups, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc core runtime import cyclic SCCs"}, "?n"]]]],
+    " core circular import SCC, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc stdlib predicate naming inconsistencies"}, "?n"]]]],
+    " stdlib naming findings, while proving all ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", {"counted": "cc universal kernel theorems proved and valid"}, "?n"]]]],
+    " universal quality-kernel theorems with proof/valid?=true."
+  ],
+  "names": {
+    "lion-datalog-quality-suite": "Lion Datalog 6-cell quality suite & formal proof (bun run quality)",
+    "verified-quality-metrics-kernel": "Verified exact-rational quality metrics kernel (specs/metrics/quality-metrics-kernel.lion.json)",
+    "functional-cohesion-lcom4": "Functional-LCOM4 + Tarjan SCC cycles + Newman-Girvan modularity Q",
+    "ast-alpha-clone-detection": "Alpha-normalized Type-1/Type-2 AST clone detection across specs and TS",
+    "symbolic-conceptual-cohesion": "Deterministic symbolic conceptual cohesion over Lion ontologies",
+    "unstructured-lsi-embedding-cohesion": "Core-embedded floating-point LSI/SVD conceptual cohesion (deferred: high complexity)",
+    "naive-oop-lcom4-gate": "Naive OOP LCOM4 gate on pure functional specs (deferred: breaks composability)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "cohesion-measurement"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "id": "verdicts",
+      "title": "Candidate Verdicts",
+      "query": [
+        "query",
+        [
+          "and",
+          ["weighed_in", "?candidate", ["quote", "cohesion-measurement"]],
+          ["verdict", "?candidate", "?verdict"]
+        ],
+        {"order": "candidate"}
+      ]
+    },
+    {
+      "id": "obligations",
+      "title": "Formal Proof Obligations",
+      "query": [
+        "query",
+        [
+          "and",
+          ["obligation", "?obligation", "?statement"],
+          ["string/startsWith", "?obligation", "cc-"],
+          ["closed_obligation", "?obligation", "?status", "?detail"]
+        ],
+        {"order": "obligation"}
+      ]
+    },
+    {
+      "id": "assumptions",
+      "title": "Overturned and Confirmed Assumptions",
+      "query": [
+        "query",
+        [
+          "and",
+          ["assumption", "?assumption", "?statement"],
+          ["string/startsWith", "?assumption", "cc-"],
+          [
+            "or",
+            ["and", ["violated", "?assumption", "?witness"], ["=", "?outcome", "overturned"]],
+            ["and", ["confirmed", "?assumption"], ["=", "?witness", "confirmed"], ["=", "?outcome", "confirmed"]]
+          ]
+        ],
+        {"order": "assumption"}
+      ]
+    }
+  ]
+}

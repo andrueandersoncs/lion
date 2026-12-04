@@ -7,7 +7,7 @@
  */
 
 import { Effect, Exit, Option } from "effect";
-import { asLogicFailure } from "@/errors/evaluation";
+import { asLogicFailure, expectsSuffix } from "@/errors/evaluation";
 import { medianLowerIndex, medianUpperIndex, prefersByKey, prefersShortest } from "@/logic/aggregate-kernel";
 import { isBuiltinLatticeAggregate } from "@/logic/calm-kernel";
 import { compareValues, type CustomMerge, DeferredCall, invoke, type LionFunction, type MergeKind, show, valueKey } from "@/logic/terms";
@@ -38,7 +38,7 @@ const anyValues = (): undefined =>
 
 const onlyNumbers = (values: readonly unknown[]): string | undefined => {
   const bad = (values).find(((value) => !(isNumber(value))));
-  return bad === undefined ? undefined : `expects numbers, but found ${show(bad)}`;
+  return bad === undefined ? undefined : expectsSuffix("numbers", bad);
 };
 
 /** Numbers and strings both have a natural order; mixing them does not. */
@@ -54,19 +54,19 @@ const onlyComparable = (values: readonly unknown[]): string | undefined => {
 
 const onlyLists = (values: readonly unknown[]): string | undefined => {
   const bad = (values).find(((value) => !((Array.isArray(value) || ((typeof value) === "string")))));
-  return bad === undefined ? undefined : `expects lists or strings, but found ${show(bad)}`;
+  return bad === undefined ? undefined : expectsSuffix("lists or strings", bad);
 };
 
 const onlyArrays = (values: readonly unknown[]): string | undefined => {
   const bad = (values).find(((value) => !(Array.isArray(value))));
-  return bad === undefined ? undefined : `expects lists, but found ${show(bad)}`;
+  return bad === undefined ? undefined : expectsSuffix("lists", bad);
 };
 
 /** `[key, value]` pairs whose keys are all numbers or all strings. */
 const onlyPairs = (values: readonly unknown[]): string | undefined => {
   const bad = (values).find(((value) => !((Array.isArray(value) && ((value).length === 2)))));
   if (bad !== undefined) {
-    return `expects [key, value] pairs, but found ${show(bad)}`;
+    return expectsSuffix("[key, value] pairs", bad);
   }
   return onlyComparable(((values as readonly [unknown, unknown][])).map(((pair) => pair[0])));
 };

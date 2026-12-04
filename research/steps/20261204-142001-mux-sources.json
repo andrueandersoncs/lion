@@ -1,0 +1,133 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "source",
+      "mux-gtoolkit",
+      "https://gtoolkit.com/",
+      "Glamorous Toolkit — Moldable Development Environment",
+      "feenk",
+      "primary",
+      20261204
+    ],
+    [
+      "source",
+      "mux-hazel",
+      "https://hazel.org/",
+      "Hazel — Live Functional Programming Organized Around Typed Holes",
+      "Future of Programming Lab",
+      "primary",
+      20261204
+    ],
+    [
+      "source",
+      "mux-potluck",
+      "https://www.inkandswitch.com/potluck/",
+      "Potluck — Dynamic Documents as Personal Software",
+      "Ink & Switch",
+      "primary",
+      20221001
+    ],
+
+    [
+      "claim",
+      "mux-c1",
+      "mux-gtoolkit",
+      "Glamorous Toolkit replaces reading with deterministic contextual tools that compress the system around each problem, helping humans and AI explore faster.",
+      {
+        "covers": "contextual per-relation and per-entity moldable inspector views in @lionlang/repl and @lionlang/ui",
+        "by": "deterministic contextual views registered per domain object or relation",
+        "is": true
+      }
+    ],
+    [
+      "claim",
+      "mux-c2",
+      "mux-gtoolkit",
+      "Answering every question through deterministic contextual tools leads to thousands of tools per system. To manage them, you need an inversion of control: tools should come to where you are, instead of you invoking them explicitly.",
+      {
+        "covers": "mux-c-contextual-view-proliferation",
+        "by": "deterministic contextual views registered per domain object or relation",
+        "is": false
+      }
+    ],
+    [
+      "claim",
+      "mux-c3",
+      "mux-gtoolkit",
+      "In Glamorous Toolkit, tools are associated to the contexts in which they are relevant and they activate only when you interact with that context.",
+      {
+        "adopted": "deterministic contextual views registered per domain object or relation",
+        "in": "Glamorous Toolkit"
+      }
+    ],
+
+    [
+      "claim",
+      "mux-c4",
+      "mux-potluck",
+      "Users can create live searches that extract structured information from freeform text, write formulas that compute with that information, and then display the results as dynamic annotations in the original document.",
+      {
+        "covers": "live text-to-fact extraction searches and inline dynamic document annotations in @lionlang/repl and @lionlang/ui",
+        "by": "gradual enrichment loop of extensible text searches, live computations, and inline dynamic annotations",
+        "is": true
+      }
+    ],
+    [
+      "claim",
+      "mux-c5",
+      "mux-potluck",
+      "Potluck is a research prototype that demonstrates a workflow for gradually turning text documents into interactive software.",
+      {
+        "adopted": "gradual enrichment loop of extensible text searches, live computations, and inline dynamic annotations",
+        "in": "Potluck"
+      }
+    ],
+    [
+      "claim",
+      "mux-c6",
+      "mux-potluck",
+      "Challenges of parsing",
+      {
+        "covers": "mux-c-text-parsing-ambiguity",
+        "by": "gradual enrichment loop of extensible text searches, live computations, and inline dynamic annotations",
+        "is": false
+      }
+    ],
+
+    [
+      "claim",
+      "mux-c7",
+      "mux-hazel",
+      "Hazel is a live functional programming environment that is able to typecheck, manipulate, and even run incomplete programs, i.e. programs with holes. There are no meaningless editor states.",
+      {
+        "covers": "live evaluation and feedback around incomplete programs via typed-hole membranes",
+        "by": "gradual modal typed-hole membranes isolating missing or erroneous program fragments",
+        "is": true
+      }
+    ],
+    [
+      "claim",
+      "mux-c8",
+      "mux-hazel",
+      "We model incomplete programs as programs with holes , which (1) stand for parts of the program that are missing; and (2) serve as membranes around parts of the program that are erroneous or, in the collaborative setting, conflicted.",
+      {
+        "adopted": "gradual modal typed-hole membranes isolating missing or erroneous program fragments",
+        "in": "Hazel"
+      }
+    ],
+    [
+      "claim",
+      "mux-c9",
+      "mux-hazel",
+      "We are developing a more principled approach to working with incomplete programs, rooted in (contextual modal and gradual) type theory.",
+      {
+        "covers": "mux-c-hole-semantics-core-complexity",
+        "by": "gradual modal typed-hole membranes isolating missing or erroneous program fragments",
+        "is": false
+      }
+    ]
+  ],
+  "mux-sources-loaded"
+]

@@ -164,6 +164,10 @@ export type FormName = | "not"
 
 export type Goal = Atom | LogicForm | DeferredCall | LogicVariable | boolean;
 
+const NONE: readonly RelationInfo[] = [];
+
+const HELD = new WeakMap<object, readonly RelationInfo[]>();
+
 /** Runs a function that returns a value, or an Effect that makes one. What the Effect can fail with and needs is the caller's to say. */
 export const invoke = (fn: LionFunction, args: readonly unknown[]): Effect.Effect<unknown> => {
   const result = fn(...(args));
@@ -393,6 +397,10 @@ export const isPlainObject = (value: unknown): value is Record<string, unknown> 
   return (prototype === Object.prototype) || (prototype === null);
 };
 
+/** Whether a runtime value is a non-null object or function. */
+export const isObjectOrFn = (value: unknown): value is object =>
+  ((typeof value) === "function") || (((typeof value) === "object") && (value !== null));
+
 /** Safe own-property lookup with fallback, shared by verified extracted kernels. */
 export const ownGet = (o: unknown, k: string, fb: unknown): unknown =>
   Object.hasOwn((o as Record<string, unknown>), k) ? ((o as Record<string, unknown>))[k] : fb;
@@ -522,6 +530,17 @@ export const quoted = (isBound: (text: string) => boolean = () => false) =>
   return ((typeof value) === "object") && (value !== null) ? ["quote", value] : value;
 };
 
+/** Extracts the string value from a bare string or `["quote", string]` Lion form, or undefined otherwise. */
+export const unquotedString = (form: unknown): string | undefined => {
+  if ((typeof form) === "string") {
+    return form;
+  }
+  if (Array.isArray(form) && (form.length === 2) && (form[0] === "quote") && ((typeof form[1]) === "string")) {
+    return form[1] as string;
+  }
+  return undefined;
+};
+
 /** What a value JSON cannot hold is called where people read it, in angle brackets as a function is: an object by its class, such as `<Map>`, a number by its text, such as `<NaN>`, and anything else by its type, such as `<bigint>` or `<undefined>`. */
 const kindOf = (value: unknown): string => {
   if ((typeof value) === "function") {
@@ -628,6 +647,10 @@ const canonical = (value: unknown): unknown => {
 /** A key that is equal for structurally equal data. */
 export const valueKey = (value: unknown): string =>
   JSON.stringify(canonical(value)) ?? "undefined";
+
+/** Canonical value key for the tuple elements at the given column positions. */
+export const projectKey = (positions: readonly number[], tuple: readonly unknown[]): string =>
+  valueKey(positions.map(((position) => tuple[position])));
 
 /** A key that is equal for variable-binding maps binding the same variables alike. */
 export const answerKey = (vars: ReadonlyMap<string, unknown>): string =>
@@ -783,6 +806,64 @@ const compareOpaque = (a: unknown, b: unknown): number => {
 /** Extracts `{ domain, size }` from `schema/scalarset` arguments `[size]` or `[domain, size]`. */
 export const scalarsetSpec = (args: readonly unknown[]): { readonly domain: string; readonly size: number } =>
   args.length === 1 ? { "domain": "scalar", "size": args[0] as number } : { "domain": args[0] as string, "size": args[1] as number };
+
+export const schemaParts = (term: unknown): readonly unknown[] => {
+  if ((typeof term) === "function") {
+    const named = schemaOf(term);
+    if (named === undefined) {
+      return (buildOf(term))?.args ?? NONE;
+    }
+    return named.definition === undefined ? NONE : [named.definition];
+  }
+  if (Array.isArray(term)) {
+    return term;
+  }
+  return isPlainObject(term) ? Object.values(term) : NONE;
+};
+
+const mention = (term: unknown, into: RelationInfo[], open?: Set<unknown>): void => {
+  const relation = term instanceof Atom ? term.relation : relationOf(term);
+  if (relation !== undefined) {
+    (into).push(relation);
+  }
+  if (term instanceof LogicValue) {
+    for (const part of term.read) {
+      mention(part, into, open);
+    }
+    return;
+  }
+  if (!(isObjectOrFn(term))) {
+    return;
+  }
+  let held = (HELD).get(term);
+  if (held === undefined) {
+    const isOpen = !(open === undefined) && (open).has(term);
+    const parts = isOpen ? NONE : schemaParts(term);
+    if ((parts).length === 0) {
+      return;
+    }
+    const found: RelationInfo[] = [];
+    const inside = open ?? new Set<unknown>();
+    (inside).add(term);
+    for (const part of parts) {
+      mention(part, found, inside);
+    }
+    held = found;
+    if (open === undefined) {
+      (HELD).set(term, held);
+    }
+  }
+  for (const found of held) {
+    (into).push(found);
+  }
+};
+
+/** The relations a term mentions, however deep. */
+export const mentioned = (term: unknown): readonly RelationInfo[] => {
+  const found: RelationInfo[] = [];
+  mention(term, found);
+  return found;
+};
 
 /** Every logic value shows as the Lion expression that evaluates to it. */
 export abstract class LogicValue {

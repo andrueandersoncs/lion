@@ -487,6 +487,16 @@ export const computeBackoffMs = (
 ): number =>
   computeBackoffMsImpl(attempt, baseDelayMs, maxDelayMs, randomValue);
 
+const toAgentToolCall = (call: {
+  readonly input?: unknown;
+  readonly toolCallId: string;
+  readonly toolName: string;
+}): AgentToolCall => ({
+  args: (call.input ?? {}) as Record<string, unknown>,
+  id: call.toolCallId,
+  tool: call.toolName,
+});
+
 export interface SubqModelAdapterOptions {
   readonly apiKey?: string;
   readonly baseRetryDelayMs?: number;
@@ -665,11 +675,9 @@ export const createSubqModelAdapter = (
       readonly outputTokens?: number | undefined;
     };
   }): AgentModelResponse => {
-    const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map((call) => ({
-      args: (call.input ?? {}) as Record<string, unknown>,
-      id: call.toolCallId,
-      tool: call.toolName,
-    }));
+    const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
+      toAgentToolCall
+    );
     const reasoningInfo = extractEncryptedReasoning(res.reasoning ?? []);
     const usage = res.usage === undefined ? undefined : extractUsage(res.usage);
 
@@ -830,11 +838,7 @@ export const createFireworksModelAdapter = (
             tools: activeTools as unknown as ToolSet,
           });
           const toolCalls: AgentToolCall[] = (res.toolCalls ?? []).map(
-            (call) => ({
-              args: (call.input ?? {}) as Record<string, unknown>,
-              id: call.toolCallId,
-              tool: call.toolName,
-            })
+            toAgentToolCall
           );
           const usage = extractUsage(res.usage);
           return {

@@ -13,6 +13,7 @@
     {
       "from": "@/errors/evaluation",
       "names": [
+        "expectsField",
         "logicError"
       ]
     },
@@ -197,22 +198,11 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "proof/liveness expects \"variant\" to be a function or list of ranking functions, but found "
-                    ],
-                    [
-                      "show",
-                      "variantSpec"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
+                  "expectsField",
+                  "proof/liveness",
+                  "variant",
+                  "a function or list of ranking functions",
+                  "variantSpec"
                 ]
               ]
             ]

@@ -10,7 +10,7 @@
 import { type CertRelation, combineRelation, isFalseConstant, isValidMultiplier, splitHighBound, splitLowBound, tightenConstant } from "@/logic/certificate-kernel";
 import { allVarsInteger, cases as splitCases, coefficientGcd, type Constraint, intBoundConstraint, relaxSorts, scaleToWhole, solve, type Sort, sortsFor } from "@/logic/solver";
 import { isPlainObject } from "@/logic/terms";
-import { floor as floorRat, fromRational, isNumber, type LionNumber, ratio, toRational } from "@/numbers/exact";
+import { floor as floorRat, fromRational, type LionNumber, ratio, toWholeBigInt } from "@/numbers/exact";
 
 export interface Line {
   readonly constant: LionNumber;
@@ -304,21 +304,13 @@ export const refuteCases = (constraints: readonly Constraint[], sorts: ReadonlyM
 export const contradictionCertificate = (): Certificate =>
   ({ "constraints": [{ "constant": 0, "relation": ">", "sum": {  } }], "steps": [{ "from": [[0, 1]], "tightened": false }] });
 
-const parseIntBig = (v: unknown): bigint | undefined => {
-  if (!(isNumber(v))) {
-    return undefined;
-  }
-  const r = toRational(v);
-  return r.d === 1n ? r.n : undefined;
-};
-
 const parseCoeffMap = (raw: unknown): Map<string, bigint> | undefined => {
   if (!(isPlainObject(raw))) {
     return undefined;
   }
   const coeffs = new Map<string, bigint>();
   for (const [name, val] of Object.entries(raw)) {
-    const k = parseIntBig(val);
+    const k = toWholeBigInt(val);
     if (k === undefined) {
       return undefined;
     }
@@ -337,7 +329,7 @@ const parseLine = (raw: unknown): Whole | undefined => {
   if (((rel !== ">=") && (rel !== ">")) && (rel !== "=")) {
     return undefined;
   }
-  const c = parseIntBig(raw.constant);
+  const c = toWholeBigInt(raw.constant);
   const coefficients = parseCoeffMap(raw.sum);
   return (c === undefined) || (coefficients === undefined) ? undefined : { coefficients, "constant": c, "relation": rel };
 };
@@ -378,7 +370,7 @@ const parseStepPair = (pair: unknown, lines: readonly Whole[]): readonly [number
     return undefined;
   }
   const line = lines[rawAt];
-  const m = parseIntBig(rawM);
+  const m = toWholeBigInt(rawM);
   if (((line === undefined) || (m === undefined)) || !(isValidMultiplier(line.relation, m))) {
     return undefined;
   }
@@ -454,7 +446,7 @@ const parseBranchLines = (branch: unknown, expectedLength: number): Whole[] | un
   (isPlainObject(branch) && Array.isArray(branch.constraints)) && (branch.constraints.length === expectedLength) ? parseLines(branch.constraints) : undefined;
 
 const checkSplitCertificate = (rec: Record<string, unknown>): boolean => {
-  const bound = parseIntBig(rec.bound);
+  const bound = toWholeBigInt(rec.bound);
   const baseLines = parseLines(rec.constraints);
   const pos = parseCoeffMap(rec.expr);
   const sorts = parseCertSorts(rec.sorts);

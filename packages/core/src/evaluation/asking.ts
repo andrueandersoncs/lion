@@ -9,7 +9,6 @@ import { Effect, Option } from "effect";
 import { logicError, WaitingError } from "@/errors/evaluation";
 import { Pending } from "@/evaluation/compiled";
 import { madeNow } from "@/evaluation/environment";
-import { askDatabase } from "@/logic/database";
 import { isQuestion, isWaiting, LogicValue } from "@/logic/terms";
 import { LionAskerService } from "@/services/asker";
 import { LionDatabaseService } from "@/services/database";
@@ -30,7 +29,7 @@ export const answer = (value: unknown): EvaluateResult => {
   return Effect.gen(function* () {
   const asker = yield* Effect.serviceOption(LionAskerService);
   if (Option.isNone(asker)) {
-    return yield* askDatabase((yield* database), (value as LogicValue));
+    return yield* ((yield* database)).ask((value as LogicValue));
   }
   const ask = asker.value.answer;
   return ask === undefined ? (yield* new WaitingError({ value })) : (yield* ask(value));

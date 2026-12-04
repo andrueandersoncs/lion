@@ -13,6 +13,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import ts from "typescript";
+import { hasExportModifier } from "../policy-ast-helpers.ts";
 import type { PolicyExtensionSpec } from "./types.ts";
 
 export interface ToolingExportDef {
@@ -114,11 +115,6 @@ const isThinInitializerDelegation = (
     return isThinFunctionDelegation(init.body, importedIds);
   }
   return false;
-};
-
-const hasExportModifier = (stmt: ts.Statement): boolean => {
-  const mods = ts.canHaveModifiers(stmt) ? ts.getModifiers(stmt) : undefined;
-  return mods?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) ?? false;
 };
 
 /**

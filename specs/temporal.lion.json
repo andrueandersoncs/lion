@@ -13,7 +13,10 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "logicError"
+        "expects",
+        "expectsField",
+        "logicError",
+        "mustReturn"
       ]
     },
     {
@@ -3374,23 +3377,17 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        "mustReturn",
         [
           "template",
           "label",
           [
             "quote",
-            " predicate must return true or false, but returned "
-          ],
-          [
-            "show",
-            "value"
-          ],
-          [
-            "quote",
-            "."
+            " predicate"
           ]
-        ]
+        ],
+        "true or false",
+        "value"
       ]
     },
     {
@@ -3861,23 +3858,14 @@
         [
           "return",
           [
-            "logicError",
+            "expectsField",
+            "caller",
             [
-              "template",
-              "caller",
-              [
-                "quote",
-                " expects \"init\" to be an array of initial states or a 1-column relation, but found "
-              ],
-              [
-                "show",
-                "init"
-              ],
-              [
-                "quote",
-                "."
-              ]
-            ]
+              "quote",
+              "init"
+            ],
+            "an array of initial states or a 1-column relation",
+            "init"
           ]
         ]
       ]
@@ -4366,23 +4354,14 @@
             [
               "return",
               [
-                "logicError",
+                "expectsField",
+                "caller",
                 [
-                  "template",
-                  "caller",
-                  [
-                    "quote",
-                    " expects \"step\" to be a function or a 2/3-column relation, but found "
-                  ],
-                  [
-                    "show",
-                    "step"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
+                  "quote",
+                  "step"
+                ],
+                "a function or a 2/3-column relation",
+                "step"
               ]
             ]
           ]
@@ -4566,23 +4545,17 @@
                     [
                       "else",
                       [
-                        "logicError",
+                        "mustReturn",
                         [
                           "template",
                           "caller",
                           [
                             "quote",
-                            " step function without \"actions\" must return an array of transitions, but returned "
-                          ],
-                          [
-                            "show",
-                            "raw"
-                          ],
-                          [
-                            "quote",
-                            "."
+                            " step function without \"actions\""
                           ]
-                        ]
+                        ],
+                        "an array of transitions",
+                        "raw"
                       ]
                     ]
                   ]
@@ -4703,28 +4676,11 @@
             [
               "return",
               [
-                "logicError",
-                [
-                  "template",
-                  "caller",
-                  [
-                    "quote",
-                    " expects \""
-                  ],
-                  "key",
-                  [
-                    "quote",
-                    "\" to be an array of strings, but found "
-                  ],
-                  [
-                    "show",
-                    "value"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
+                "expectsField",
+                "caller",
+                "key",
+                "an array of strings",
+                "value"
               ]
             ]
           ]
@@ -7671,22 +7627,10 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    [
-                      "quote",
-                      "proof/refines expects abstract.step to be a predicate/step function or relation, but found "
-                    ],
-                    [
-                      "show",
-                      "step"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
+                  "expects",
+                  "proof/refines",
+                  "abstract.step to be a predicate/step function or relation",
+                  "step"
                 ]
               ]
             ]
@@ -8858,25 +8802,14 @@
               [
                 "yield*",
                 [
-                  "logicError",
+                  "expectsField",
+                  "proof/refines",
+                  "map",
+                  "a refinement mapping function",
                   [
-                    "template",
-                    [
-                      "quote",
-                      "proof/refines expects \"map\" to be a refinement mapping function, but found "
-                    ],
-                    [
-                      "show",
-                      [
-                        ".",
-                        "spec",
-                        "map"
-                      ]
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
+                    ".",
+                    "spec",
+                    "map"
                   ]
                 ]
               ]

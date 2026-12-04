@@ -489,6 +489,10 @@
       "target": "packages/core/src/logic/smt.ts"
     },
     {
+      "spec": "specs/snapshot-write.lion.json",
+      "target": "packages/core/src/logic/snapshot-write.ts"
+    },
+    {
       "spec": "specs/snapshot.lion.json",
       "target": "packages/core/src/logic/snapshot.ts"
     },
@@ -745,6 +749,10 @@
       "target": "packages/metrics/project-prime.ts"
     },
     {
+      "spec": "specs/metrics/quality-entry.lion.json",
+      "target": "packages/metrics/quality.ts"
+    },
+    {
       "spec": "specs/metrics/queue-entry.lion.json",
       "target": "packages/metrics/queue.ts"
     },
@@ -881,6 +889,10 @@
       "target": "packages/metrics/src/outer-boundary-kernel.ts"
     },
     {
+      "spec": "specs/metrics/policy-ast-helpers.lion.json",
+      "target": "packages/metrics/src/policy-ast-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/policy-bundled-asset-paths.lion.json",
       "target": "packages/metrics/src/policy/bundled-asset-paths.ts"
     },
@@ -893,12 +905,20 @@
       "target": "packages/metrics/src/policy/docs-model-merge-safety.ts"
     },
     {
+      "spec": "specs/metrics/policy-dom-boundary-hygiene.lion.json",
+      "target": "packages/metrics/src/policy/dom-boundary-hygiene.ts"
+    },
+    {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
     },
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-living-arch-and-hook-hygiene.lion.json",
+      "target": "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts"
     },
     {
       "spec": "specs/metrics/policy-lockfile-workspace-version-sync.lion.json",
@@ -919,6 +939,10 @@
     {
       "spec": "specs/metrics/policy-probe-brittle-patterns.lion.json",
       "target": "packages/metrics/src/policy/probe-brittle-patterns.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-quality-ratchet.lion.json",
+      "target": "packages/metrics/src/policy/quality-ratchet.ts"
     },
     {
       "spec": "specs/metrics/policy-research-live-probes.lion.json",
@@ -967,6 +991,22 @@
     {
       "spec": "specs/metrics/project-db-collectors.lion.json",
       "target": "packages/metrics/src/project-db-collectors.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-analysis.lion.json",
+      "target": "packages/metrics/src/quality-analysis.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-inventory.lion.json",
+      "target": "packages/metrics/src/quality-inventory.ts"
+    },
+    {
+      "spec": "specs/metrics/quality-metrics-kernel.lion.json",
+      "target": "packages/metrics/src/quality-metrics-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/quality.lion.json",
+      "target": "packages/metrics/src/quality.ts"
     },
     {
       "spec": "specs/metrics/queue-cli.lion.json",
@@ -1019,6 +1059,14 @@
     {
       "spec": "specs/metrics/research-ledger.lion.json",
       "target": "packages/metrics/src/research-ledger.ts"
+    },
+    {
+      "spec": "specs/metrics/research-promote-kernel.lion.json",
+      "target": "packages/metrics/src/research-promote-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-promote.lion.json",
+      "target": "packages/metrics/src/research-promote.ts"
     },
     {
       "spec": "specs/metrics/research-pull-kernel.lion.json",
@@ -1141,6 +1189,14 @@
       "target": "packages/repl/src/editor/live-server-panel.ts"
     },
     {
+      "spec": "specs/repl/moldable-inspector.lion.json",
+      "target": "packages/repl/src/editor/moldable-inspector.ts"
+    },
+    {
+      "spec": "specs/repl/moldable-views-kernel.lion.json",
+      "target": "packages/repl/src/editor/moldable-views-kernel.ts"
+    },
+    {
       "spec": "specs/repl/ontology-tab.lion.json",
       "target": "packages/repl/src/editor/ontology-tab.ts"
     },
@@ -1163,6 +1219,10 @@
     {
       "spec": "specs/repl/editor-types.lion.json",
       "target": "packages/repl/src/editor/types.ts"
+    },
+    {
+      "spec": "specs/repl/ui-helpers.lion.json",
+      "target": "packages/repl/src/editor/ui-helpers.ts"
     },
     {
       "spec": "specs/repl/editor-worker-client.lion.json",
@@ -1476,6 +1536,7 @@
     "packages/core/src/logic/smt-theories.ts",
     "packages/core/src/logic/smt-theory-kernel.ts",
     "packages/core/src/logic/smt.ts",
+    "packages/core/src/logic/snapshot-write.ts",
     "packages/core/src/logic/snapshot.ts",
     "packages/core/src/logic/solver.ts",
     "packages/core/src/logic/sos-kernel.ts",
@@ -1540,6 +1601,7 @@
     "packages/metrics/merge-queue.ts",
     "packages/metrics/proc-eval.ts",
     "packages/metrics/project-prime.ts",
+    "packages/metrics/quality.ts",
     "packages/metrics/queue.ts",
     "packages/metrics/release.ts",
     "packages/metrics/research-runner.ts",
@@ -1574,16 +1636,20 @@
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
+    "packages/metrics/src/policy-ast-helpers.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
+    "packages/metrics/src/policy/dom-boundary-hygiene.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
+    "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/no-inline-js-strings.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/probe-brittle-patterns.ts",
+    "packages/metrics/src/policy/quality-ratchet.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
@@ -1596,6 +1662,10 @@
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/quality-analysis.ts",
+    "packages/metrics/src/quality-inventory.ts",
+    "packages/metrics/src/quality-metrics-kernel.ts",
+    "packages/metrics/src/quality.ts",
     "packages/metrics/src/queue-cli.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
@@ -1609,6 +1679,8 @@
     "packages/metrics/src/research-frontier-kernel.ts",
     "packages/metrics/src/research-ledger-kernel.ts",
     "packages/metrics/src/research-ledger.ts",
+    "packages/metrics/src/research-promote-kernel.ts",
+    "packages/metrics/src/research-promote.ts",
     "packages/metrics/src/research-pull-kernel.ts",
     "packages/metrics/src/research-pull.ts",
     "packages/metrics/src/research-runner-kernel.ts",
@@ -1639,12 +1711,15 @@
     "packages/repl/src/editor/graph-model.ts",
     "packages/repl/src/editor/graph-portals.ts",
     "packages/repl/src/editor/live-server-panel.ts",
+    "packages/repl/src/editor/moldable-inspector.ts",
+    "packages/repl/src/editor/moldable-views-kernel.ts",
     "packages/repl/src/editor/ontology-tab.ts",
     "packages/repl/src/editor/parse-kernel.ts",
     "packages/repl/src/editor/proof-inspector.ts",
     "packages/repl/src/editor/repl-ui.ts",
     "packages/repl/src/editor/rex-canvas-ui.ts",
     "packages/repl/src/editor/types.ts",
+    "packages/repl/src/editor/ui-helpers.ts",
     "packages/repl/src/editor/worker-client.ts",
     "packages/rex/src/canvas-controller.ts",
     "packages/rex/src/canvas-kernel.ts",

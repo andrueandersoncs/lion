@@ -1,0 +1,92 @@
+{
+  "title": "Stage 4 & Stage 3 quality improvements: escapeHtmlAttr/formatSnapshot/TS clone elimination and @lionlang/core circular import SCC elimination",
+  "context": "After Stage 1 and Stage 2 raised Unified Pareto Health to 85.46% (`literal/consistency: 100%`, cross-spec clones `17 -> 3`, handwritten TS clones `36 -> 29`), the remaining highest-leverage literal and architectural hotspots are: (1) cross-spec HTML-escape duplication between `specs/site-runtime/research-viewer.lion.json#escapeHtml` and `specs/ui/circuit-element.lion.json#esc` (both duplicating `@lionlang/ui/vdom#escapeHtmlAttr`), (2) byte-identical `formatSnapshot` duplicated across `packages/cli/src/index.ts` and `packages/history/src/model.ts`, plus intra-file and tooling TS clones in `packages/ui/src/compile.ts`, `packages/metrics/src/extract-ts-core.ts`, `packages/cli/src/mcp.ts`, `packages/metrics/{mutate.ts,src/affected-cli.ts}`, and `packages/history/src/plan.ts`, and (3) a 40-file circular runtime import SCC in `@lionlang/core` (`acyclic-dependency-cohesion: 90.54%`) caused by `evaluation/evaluate.ts <-> special-forms/*`, `logic/proof.ts -> modules/value.ts`, `logic/bmc.ts -> logic/proof.ts`, and `evaluation/asking.ts -> logic/database.ts`.",
+  "decision": "Execute Stage 4 and Stage 3 cleanly with zero legacy forwarding wrappers: (1) unify HTML escaping on `@lionlang/ui/vdom#escapeHtmlAttr` across `specs/ui/circuit-element.lion.json` and `specs/site-runtime/research-viewer.lion.json`; (2) lift `formatSnapshot` into `specs/snapshot.lion.json` (`@lionlang/core/logic/snapshot`) and remove duplicate copies from `packages/cli/src/index.ts` and `packages/history/src/model.ts`; (3) eliminate remaining intra-file and same-package TS clones across `packages/ui/src/compile.ts`, `packages/metrics/src/extract-ts-core.ts`, `packages/cli/src/mcp.ts`, `packages/metrics/src/sources.ts` (`runGit`), and `packages/history/src/plan.ts`; (4) break `@lionlang/core` circular runtime import SCC edges cleanly via leaf dispatch and dependency inversion (removing `proof.ts -> modules/value.ts`, `bmc.ts -> logic/proof.ts`, `evaluate.ts <-> special-forms/*`, `asking.ts -> logic/database.ts`, and cross-layer back-edges); and (5) tighten `policy/invariants/quality-ratchet.json` ceilings (`CROSS_SPEC_CLONE_CEILING <= 2`, `HANDWRITTEN_TS_CLONE_CEILING <= 18`, plus a new `quality-cyclic-import-ceiling`).",
+  "consequences": "Cross-spec AST clones drop from 3 to 2, handwritten TS clones drop from 29 to <=18, @lionlang/core circular import SCC files drop dramatically (lifting `acyclic-dependency-cohesion`, `literal/cohesion`, and Unified Pareto Health), and `bun run policy` ratchets all three ceilings against regressions.",
+  "alternatives": [
+    {
+      "option": "Merge `specs/fts.lion.json` and `specs/search-index.lion.json` because both export `tokenizeText` and `searchRelation`",
+      "rejected": "Audit proved they implement genuinely distinct search modes (`db/search` 2-arg NFKC exact-integer TF-IDF + `db/describe` vs 3-arg versioned-analyzer BM25/WAND/OSA-fuzzy/RRF) with distinct verified kernels; collapsing them would destroy algorithmic separation."
+    },
+    {
+      "option": "Leave legacy forwarding wrappers for `formatSnapshot` or `esc`",
+      "rejected": "Leaves dead code behind and keeps literal redundancy inflated."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Execute Stage 4 and Stage 3 cleanly with zero legacy forwarding wrappers",
+      "says": {
+        "decision": "quality-stage4-stage3-dedup-and-acyclic-core",
+        "chose": "clean-dedup-and-acyclic-core-with-ratchet",
+        "over": ["legacy-wrappers-and-cyclic-core"],
+        "area": "metrics",
+        "because": "eliminating remaining cross-spec and TS clones and breaking @lionlang/core circular import SCCs raises literal and conceptual cohesion while keeping zero legacy code behind"
+      }
+    },
+    {
+      "quote": "unify HTML escaping on `@lionlang/ui/vdom#escapeHtmlAttr` across `specs/ui/circuit-element.lion.json` and `specs/site-runtime/research-viewer.lion.json`",
+      "says": {
+        "rule": "escape-html-unified-on-vdom",
+        "holds": true,
+        "statement": "specs/ui/circuit-element.lion.json and specs/site-runtime/research-viewer.lion.json import escapeHtmlAttr from @lionlang/ui/vdom instead of duplicating esc/escapeHtml",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-stage4-escape-html-unified", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "lift `formatSnapshot` into `specs/snapshot.lion.json` (`@lionlang/core/logic/snapshot`) and remove duplicate copies from `packages/cli/src/index.ts` and `packages/history/src/model.ts`",
+      "says": {
+        "rule": "format-snapshot-canonical-in-core",
+        "holds": true,
+        "statement": "formatSnapshot lives once in specs/snapshot.lion.json and is imported by both packages/cli/src/index.ts and packages/history/src/model.ts",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-stage4-format-snapshot-unified", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "tighten `policy/invariants/quality-ratchet.json` ceilings (`CROSS_SPEC_CLONE_CEILING <= 2`, `HANDWRITTEN_TS_CLONE_CEILING <= 18`, plus a new `quality-cyclic-import-ceiling`)",
+      "says": {
+        "rule": "quality-ratchet-tightened-stage4",
+        "holds": true,
+        "statement": "specs/metrics/policy-quality-ratchet.lion.json enforces CROSS_SPEC_CLONE_CEILING <= 2 and HANDWRITTEN_TS_CLONE_CEILING <= 18",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-stage4-ts-clones-reduced", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "break `@lionlang/core` circular runtime import SCC edges cleanly via leaf dispatch and dependency inversion",
+      "says": {
+        "rule": "core-circular-import-scc-broken",
+        "holds": true,
+        "statement": "@lionlang/core removes proof->modules/value, bmc->proof, and evaluation/special-forms static cycles and ratchets cyclic imports in policy/invariants/quality-ratchet.json",
+        "area": "metrics",
+        "predicts": [
+          { "behavior": "quality-stage3-core-cycles-broken", "is": "supported" }
+        ]
+      }
+    },
+    {
+      "quote": "unify HTML escaping on `@lionlang/ui/vdom#escapeHtmlAttr` across `specs/ui/circuit-element.lion.json` and `specs/site-runtime/research-viewer.lion.json`",
+      "says": { "behavior": "quality-stage4-escape-html-unified", "is": "supported", "area": "metrics" }
+    },
+    {
+      "quote": "lift `formatSnapshot` into `specs/snapshot.lion.json` (`@lionlang/core/logic/snapshot`) and remove duplicate copies from `packages/cli/src/index.ts` and `packages/history/src/model.ts`",
+      "says": { "behavior": "quality-stage4-format-snapshot-unified", "is": "supported", "area": "metrics" }
+    },
+    {
+      "quote": "tighten `policy/invariants/quality-ratchet.json` ceilings (`CROSS_SPEC_CLONE_CEILING <= 2`, `HANDWRITTEN_TS_CLONE_CEILING <= 18`, plus a new `quality-cyclic-import-ceiling`)",
+      "says": { "behavior": "quality-stage4-ts-clones-reduced", "is": "supported", "area": "metrics" }
+    },
+    {
+      "quote": "break `@lionlang/core` circular runtime import SCC edges cleanly via leaf dispatch and dependency inversion",
+      "says": { "behavior": "quality-stage3-core-cycles-broken", "is": "supported", "area": "metrics" }
+    }
+  ]
+}

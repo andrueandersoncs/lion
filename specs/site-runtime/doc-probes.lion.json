@@ -5,116 +5,6 @@
       "body": [
         "begin",
         [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "node"
-            ],
-            [
-              "quote",
-              "string"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              "node"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "and",
-              [
-                "and",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Array"
-                  ],
-                  "isArray",
-                  "node"
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    "node",
-                    "length"
-                  ],
-                  2
-                ]
-              ],
-              [
-                "=",
-                [
-                  "index",
-                  "node",
-                  0
-                ],
-                [
-                  "quote",
-                  "quote"
-                ]
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                [
-                  "index",
-                  "node",
-                  1
-                ]
-              ],
-              [
-                "quote",
-                "string"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              [
-                "index",
-                "node",
-                1
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "undefined"
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "unwrapStringLiteral",
-      "params": [
-        [
-          "node",
-          "unknown"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
           "define",
           "targets",
           [
@@ -1216,6 +1106,12 @@
       "from": "node:path",
       "names": [
         "join"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/terms",
+      "names": [
+        "unquotedString as unwrapStringLiteral"
       ]
     }
   ],

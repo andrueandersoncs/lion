@@ -366,12 +366,34 @@
     "feature": "saveDatabase",
     "kind": "function",
     "program": [
-      "string/includes",
+      "or",
       [
-        "repo/read",
-        "packages/core/src/logic/snapshot.ts"
+        "string/includes",
+        [
+          "repo/read",
+          "packages/core/src/logic/snapshot.ts"
+        ],
+        "export const saveDatabase = "
       ],
-      "export const saveDatabase = "
+      [
+        "and",
+        [
+          "string/includes",
+          [
+            "repo/read",
+            "packages/core/src/logic/snapshot.ts"
+          ],
+          "saveDatabase"
+        ],
+        [
+          "string/includes",
+          [
+            "repo/read",
+            "packages/core/src/logic/snapshot.ts"
+          ],
+          "export {"
+        ]
+      ]
     ]
   },
   {
@@ -1413,12 +1435,34 @@
     "feature": "compile",
     "kind": "function",
     "program": [
-      "string/includes",
+      "or",
       [
-        "repo/read",
-        "packages/core/src/evaluation/evaluate.ts"
+        "string/includes",
+        [
+          "repo/read",
+          "packages/core/src/evaluation/evaluate.ts"
+        ],
+        "export const compile = "
       ],
-      "export const compile = "
+      [
+        "and",
+        [
+          "string/includes",
+          [
+            "repo/read",
+            "packages/core/src/evaluation/evaluate.ts"
+          ],
+          "compile"
+        ],
+        [
+          "string/includes",
+          [
+            "repo/read",
+            "packages/core/src/evaluation/evaluate.ts"
+          ],
+          "export {"
+        ]
+      ]
     ]
   },
   {

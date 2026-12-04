@@ -24,6 +24,7 @@
       "from": "@/evaluation/compiled",
       "names": [
         "andThen",
+        "compile",
         "Pending"
       ],
       "typeNames": [
@@ -40,12 +41,6 @@
       "typeNames": [
         "Environment",
         "Scope"
-      ]
-    },
-    {
-      "from": "@/evaluation/evaluate",
-      "names": [
-        "compile"
       ]
     },
     {

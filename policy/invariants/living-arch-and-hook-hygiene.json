@@ -1,0 +1,100 @@
+[
+  "begin",
+  [
+    "relation",
+    "living_arch_problem",
+    ["subject", "kind", "message"],
+    {
+      "certified": true,
+      "description": "Verbatim code anchor, secret-hygiene, or workspace Reflexion problem detected in .lion/model.json + .lion/evidence.json",
+      "key": ["subject", "kind", "message"]
+    }
+  ],
+  [
+    "relation",
+    "gitignore_blanket_ignores_dot_lion",
+    ["line"],
+    {
+      "certified": true,
+      "description": "Blanket .lion/ ignore rule or missing allowlist negation in .gitignore that blocks tracking .lion/model.json, .lion/evidence.json, and .lion/conventions.md",
+      "key": ["line"]
+    }
+  ],
+  [
+    "relation",
+    "precommit_hook_unsafe_git_add",
+    ["line"],
+    {
+      "certified": true,
+      "description": "Unsafe bare git add invocation without -u inside .husky/pre-commit that fails when re-staging gitignored tracked files",
+      "key": ["line"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "living-arch-reflexion-problem",
+      "update .lion/model.json and .lion/evidence.json to resolve {subject} ({detail}) and verify with `bunx vitest run packages/cli/src/tests/lion-self-arch.test.ts`"
+    ],
+    [
+      "policy_hint",
+      "gitignore-blanket-ignores-dot-lion",
+      "replace blanket .lion/ ignore in .gitignore ({detail}) with .lion/* plus explicit !.lion/model.json, !.lion/evidence.json, and !.lion/conventions.md negations"
+    ],
+    [
+      "policy_hint",
+      "precommit-hook-unsafe-git-add",
+      "replace bare git add in .husky/pre-commit ({detail}) with git add -u -- so tracked files matching ignore rules never abort pre-commit re-staging"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "living-arch-reflexion-problem",
+      "?subject",
+      "?detail"
+    ],
+    ["living_arch_problem", "?subject", "?kind", "?msg"],
+    ["=", "?detail", ["string/concat", "?kind", ": ", "?msg"]]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "gitignore-blanket-ignores-dot-lion",
+      ".gitignore",
+      "?detail"
+    ],
+    ["gitignore_blanket_ignores_dot_lion", "?line"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "blanket .lion/ ignore or missing allowlist: ",
+        "?line"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "precommit-hook-unsafe-git-add",
+      ".husky/pre-commit",
+      "?detail"
+    ],
+    ["precommit_hook_unsafe_git_add", "?line"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "bare git add without -u in pre-commit hook: ",
+        "?line"
+      ]
+    ]
+  ]
+]

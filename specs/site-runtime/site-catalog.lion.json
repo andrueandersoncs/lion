@@ -11,10 +11,10 @@
       ]
     },
     {
-      "from": "./render-ui-html.ts",
+      "from": "@lionlang/ui/vdom",
       "names": [
-        "escapeAttribute",
-        "escapeHtml"
+        "escapeHtml",
+        "escapeHtmlAttr"
       ]
     }
   ],
@@ -1545,7 +1545,7 @@
                 [
                   "template",
                   ["quote", "  <li><a href=\"./artifacts/"],
-                  ["escapeAttribute", [".", "a", "slug"]],
+                  ["escapeHtmlAttr", [".", "a", "slug"]],
                   ["quote", "\">"],
                   ["escapeHtml", [".", "a", "shortTitle"]],
                   ["quote", "</a> — "],

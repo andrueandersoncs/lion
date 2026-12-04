@@ -1,0 +1,947 @@
+{
+  "inventory": {
+    "packages": 10,
+    "totalTsFiles": 701,
+    "nonTestTsFiles": 415,
+    "generatedTsFiles": 252,
+    "handwrittenTsFiles": 163,
+    "specFiles": 252,
+    "verifiedKernelSpecs": 77,
+    "compiledModuleSpecs": 175,
+    "barrelSpecs": 2,
+    "totalSpecFunctions": 3699,
+    "nonTrivialSpecFunctions": 3525,
+    "stdlibFunctions": 221,
+    "stdlibNamespaces": 15,
+    "messageRulesStated": 220,
+    "messageReadings": 544,
+    "messageTopics": 27,
+    "keptMultiWordingRules": 71,
+    "policyInvariants": 25,
+    "docsModelFiles": 55,
+    "historyNotes": 407
+  },
+  "literalRedundancy": {
+    "crossSpecCloneGroups": 17,
+    "intraSpecCloneGroups": 3,
+    "topCrossSpecClones": [
+      {
+        "hash": "01ab61e72727227e",
+        "distinctSpecs": 4,
+        "count": 4,
+        "nodes": 38,
+        "items": [
+          {
+            "spec": "specs/repl/live-server-panel.lion.json",
+            "name": "ui",
+            "nodes": 38
+          },
+          {
+            "spec": "specs/repl/ontology-tab.lion.json",
+            "name": "ui",
+            "nodes": 38
+          },
+          {
+            "spec": "specs/repl/proof-inspector.lion.json",
+            "name": "ui",
+            "nodes": 38
+          },
+          {
+            "spec": "specs/repl/repl-ui.lion.json",
+            "name": "ui",
+            "nodes": 38
+          }
+        ]
+      },
+      {
+        "hash": "48035539bf1a7e8e",
+        "distinctSpecs": 3,
+        "count": 3,
+        "nodes": 46,
+        "items": [
+          {
+            "spec": "specs/ui/lower-proof.lion.json",
+            "name": "str",
+            "nodes": 46
+          },
+          {
+            "spec": "specs/ui/lower-ui.lion.json",
+            "name": "str",
+            "nodes": 46
+          },
+          {
+            "spec": "specs/ui/render-rich.lion.json",
+            "name": "str",
+            "nodes": 46
+          }
+        ]
+      },
+      {
+        "hash": "db6f4f6f7e36bc12",
+        "distinctSpecs": 2,
+        "count": 2,
+        "nodes": 64,
+        "items": [
+          {
+            "spec": "specs/ui/lower-ui.lion.json",
+            "name": "keyOf",
+            "nodes": 64
+          },
+          {
+            "spec": "specs/ui/render-rich.lion.json",
+            "name": "keyOf",
+            "nodes": 64
+          }
+        ]
+      },
+      {
+        "hash": "39d90ab3262c6c66",
+        "distinctSpecs": 2,
+        "count": 2,
+        "nodes": 52,
+        "items": [
+          {
+            "spec": "specs/fit.lion.json",
+            "name": "parseScalarsetArgs",
+            "nodes": 52
+          },
+          {
+            "spec": "specs/terms.lion.json",
+            "name": "scalarsetSpec",
+            "nodes": 52
+          }
+        ]
+      },
+      {
+        "hash": "f168aa170dfbbf42",
+        "distinctSpecs": 2,
+        "count": 2,
+        "nodes": 43,
+        "items": [
+          {
+            "spec": "specs/certificate.lion.json",
+            "name": "parseIntBig",
+            "nodes": 43
+          },
+          {
+            "spec": "specs/pdr.lion.json",
+            "name": "toWholeBigInt",
+            "nodes": 43
+          }
+        ]
+      },
+      {
+        "hash": "ac6f12425aa34583",
+        "distinctSpecs": 3,
+        "count": 3,
+        "nodes": 28,
+        "items": [
+          {
+            "spec": "specs/repl/proof-inspector.lion.json",
+            "name": "isRecord",
+            "nodes": 28
+          },
+          {
+            "spec": "specs/repl/repl-ui.lion.json",
+            "name": "isRecord",
+            "nodes": 28
+          },
+          {
+            "spec": "specs/ui/lower-proof.lion.json",
+            "name": "isObjRecord",
+            "nodes": 28
+          }
+        ]
+      },
+      {
+        "hash": "4a7d366ee42f8c05",
+        "distinctSpecs": 2,
+        "count": 2,
+        "nodes": 37,
+        "items": [
+          {
+            "spec": "specs/site-runtime/research-viewer.lion.json",
+            "name": "escapeHtml",
+            "nodes": 37
+          },
+          {
+            "spec": "specs/ui/circuit-element.lion.json",
+            "name": "esc",
+            "nodes": 37
+          }
+        ]
+      },
+      {
+        "hash": "25710cbe05616446",
+        "distinctSpecs": 2,
+        "count": 2,
+        "nodes": 29,
+        "items": [
+          {
+            "spec": "specs/ui/lower-ui.lion.json",
+            "name": "toneClass",
+            "nodes": 29
+          },
+          {
+            "spec": "specs/ui/render-rich.lion.json",
+            "name": "toneClass",
+            "nodes": 29
+          }
+        ]
+      }
+    ],
+    "duplicateSpecExportNameCount": 15,
+    "topDuplicateSpecExports": [
+      {
+        "name": "factsOf",
+        "count": 2,
+        "owners": [
+          "specs/analysis-lint.lion.json",
+          "specs/magic-kernel.lion.json"
+        ]
+      },
+      {
+        "name": "combine",
+        "count": 2,
+        "owners": [
+          "specs/certificate.lion.json",
+          "specs/symbols.lion.json"
+        ]
+      },
+      {
+        "name": "scopeOf",
+        "count": 2,
+        "owners": [
+          "specs/compile.lion.json",
+          "specs/eval-environment.lion.json"
+        ]
+      },
+      {
+        "name": "answer",
+        "count": 2,
+        "owners": [
+          "specs/eval-asking.lion.json",
+          "specs/model.lion.json"
+        ]
+      },
+      {
+        "name": "lookup",
+        "count": 2,
+        "owners": [
+          "specs/eval-environment.lion.json",
+          "specs/model.lion.json"
+        ]
+      },
+      {
+        "name": "product",
+        "count": 2,
+        "owners": [
+          "specs/exact.lion.json",
+          "specs/symbols.lion.json"
+        ]
+      },
+      {
+        "name": "compareNumbers",
+        "count": 2,
+        "owners": [
+          "specs/exact.lion.json",
+          "specs/symbols.lion.json"
+        ]
+      },
+      {
+        "name": "tokenizeText",
+        "count": 2,
+        "owners": [
+          "specs/fts.lion.json",
+          "specs/search-index.lion.json"
+        ]
+      }
+    ],
+    "handwrittenFunctionsScanned": 2433,
+    "handwrittenCloneGroups": 36,
+    "topHandwrittenClones": [
+      {
+        "hash": "9b060e5329e44621",
+        "count": 2,
+        "nodes": 100,
+        "items": [
+          {
+            "file": "packages/metrics/src/policy/unisolated-process-global-test.ts",
+            "name": "walkTestFiles",
+            "nodes": 100
+          },
+          {
+            "file": "packages/metrics/src/policy/unscaled-test-timeout.ts",
+            "name": "walkTestFiles",
+            "nodes": 100
+          }
+        ]
+      },
+      {
+        "hash": "2ff635710b3bb51d",
+        "count": 2,
+        "nodes": 98,
+        "items": [
+          {
+            "file": "packages/cli/src/index.ts",
+            "name": "formatSnapshot",
+            "nodes": 98
+          },
+          {
+            "file": "packages/history/src/model.ts",
+            "name": "formatSnapshot",
+            "nodes": 98
+          }
+        ]
+      },
+      {
+        "hash": "7b04a0d1a29991e1",
+        "count": 2,
+        "nodes": 80,
+        "items": [
+          {
+            "file": "packages/metrics/src/policy/extensions.ts",
+            "name": "discoverPolicyExtensionFiles",
+            "nodes": 80
+          },
+          {
+            "file": "packages/metrics/src/policy/policy-modularity.ts",
+            "name": "listPolicyPluginFiles",
+            "nodes": 80
+          }
+        ]
+      },
+      {
+        "hash": "aaddd3496e06c673",
+        "count": 2,
+        "nodes": 66,
+        "items": [
+          {
+            "file": "packages/ui/src/compile.ts",
+            "name": "(anonymous)",
+            "nodes": 66
+          },
+          {
+            "file": "packages/ui/src/compile.ts",
+            "name": "(anonymous)",
+            "nodes": 66
+          }
+        ]
+      },
+      {
+        "hash": "b66be149f48dd343",
+        "count": 5,
+        "nodes": 26,
+        "items": [
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 26
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 26
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 26
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 26
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 26
+          }
+        ]
+      },
+      {
+        "hash": "00b00fcd3ad4b245",
+        "count": 3,
+        "nodes": 40,
+        "items": [
+          {
+            "file": "packages/ui/src/compile.ts",
+            "name": "(anonymous)",
+            "nodes": 40
+          },
+          {
+            "file": "packages/ui/src/compile.ts",
+            "name": "(anonymous)",
+            "nodes": 40
+          },
+          {
+            "file": "packages/ui/src/compile.ts",
+            "name": "(anonymous)",
+            "nodes": 40
+          }
+        ]
+      },
+      {
+        "hash": "f8156947293fa350",
+        "count": 5,
+        "nodes": 22,
+        "items": [
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 22
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 22
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 22
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 22
+          },
+          {
+            "file": "packages/metrics/src/extract-ts-core.ts",
+            "name": "(anonymous)",
+            "nodes": 22
+          }
+        ]
+      },
+      {
+        "hash": "8751c1242b2a7db5",
+        "count": 3,
+        "nodes": 36,
+        "items": [
+          {
+            "file": "packages/metrics/src/policy/policy-modularity.ts",
+            "name": "unwrapExpr",
+            "nodes": 36
+          },
+          {
+            "file": "packages/metrics/src/policy/unisolated-process-global-test.ts",
+            "name": "unwrapExpr",
+            "nodes": 36
+          },
+          {
+            "file": "packages/metrics/src/policy/unscaled-test-timeout.ts",
+            "name": "unwrapExpression",
+            "nodes": 36
+          }
+        ]
+      }
+    ]
+  },
+  "conceptualRedundancy": {
+    "keptMultiWordingRules": 71,
+    "nearDuplicateTopics": [
+      {
+        "a": "limits",
+        "b": "lints",
+        "distance": 2
+      },
+      {
+        "a": "limits",
+        "b": "lists",
+        "distance": 2
+      },
+      {
+        "a": "lints",
+        "b": "lists",
+        "distance": 1
+      },
+      {
+        "a": "proof",
+        "b": "proofs",
+        "distance": 1
+      }
+    ],
+    "nearDuplicateTopicCount": 4
+  },
+  "literalConsistency": {
+    "specExtractionRatePct": 60.72,
+    "packageStats": {
+      "agent": {
+        "totalTs": 8,
+        "nonTest": 5,
+        "generated": 1,
+        "handwritten": 4,
+        "tests": 3
+      },
+      "cli": {
+        "totalTs": 33,
+        "nonTest": 21,
+        "generated": 7,
+        "handwritten": 14,
+        "tests": 12
+      },
+      "core": {
+        "totalTs": 314,
+        "nonTest": 164,
+        "generated": 152,
+        "handwritten": 12,
+        "tests": 150
+      },
+      "examples": {
+        "totalTs": 6,
+        "nonTest": 6,
+        "generated": 1,
+        "handwritten": 5,
+        "tests": 0
+      },
+      "history": {
+        "totalTs": 32,
+        "nonTest": 17,
+        "generated": 3,
+        "handwritten": 14,
+        "tests": 15
+      },
+      "metrics": {
+        "totalTs": 209,
+        "nonTest": 126,
+        "generated": 44,
+        "handwritten": 82,
+        "tests": 83
+      },
+      "repl": {
+        "totalTs": 33,
+        "nonTest": 25,
+        "generated": 14,
+        "handwritten": 11,
+        "tests": 8
+      },
+      "site-runtime": {
+        "totalTs": 30,
+        "nonTest": 21,
+        "generated": 12,
+        "handwritten": 9,
+        "tests": 9
+      },
+      "typesafe-ai": {
+        "totalTs": 5,
+        "nonTest": 4,
+        "generated": 1,
+        "handwritten": 3,
+        "tests": 1
+      },
+      "ui": {
+        "totalTs": 31,
+        "nonTest": 26,
+        "generated": 17,
+        "handwritten": 9,
+        "tests": 5
+      }
+    }
+  },
+  "conceptualConsistency": {
+    "asymmetricVerbStemCount": 2,
+    "asymmetricVerbStems": [
+      {
+        "stem": "symbol",
+        "withQ": [
+          "value/symbol?"
+        ],
+        "withoutQ": [
+          "aggregate/symbol",
+          "array/symbol",
+          "boolean/symbol",
+          "db/symbol",
+          "func/symbol",
+          "graph/symbol",
+          "number/symbol",
+          "object/symbol",
+          "proof/symbol",
+          "quantity/symbol",
+          "schema/symbol",
+          "string/symbol",
+          "time/symbol",
+          "value/symbol"
+        ]
+      },
+      {
+        "stem": "includes",
+        "withQ": [
+          "array/includes?",
+          "schema/includes?"
+        ],
+        "withoutQ": [
+          "string/includes"
+        ]
+      }
+    ],
+    "unqPredicateCount": 7,
+    "unqPredicates": [
+      "number/greaterThan",
+      "number/lessThan",
+      "string/endsWith",
+      "string/greaterThan",
+      "string/includes",
+      "string/lessThan",
+      "string/startsWith"
+    ],
+    "totalStdlibNamingInconsistencies": 9
+  },
+  "literalCohesion": {
+    "importEdges": 1225,
+    "undirectedImportEdges": 1216,
+    "coreImportCycles": 1,
+    "coreImportSccs": [
+      [
+        "packages/core/src/evaluation/asking.ts",
+        "packages/core/src/evaluation/base-forms/array.ts",
+        "packages/core/src/evaluation/base-forms/record.ts",
+        "packages/core/src/evaluation/evaluate.ts",
+        "packages/core/src/evaluation/special-forms/begin.ts",
+        "packages/core/src/evaluation/special-forms/cond.ts",
+        "packages/core/src/evaluation/special-forms/define.ts",
+        "packages/core/src/evaluation/special-forms/delay.ts",
+        "packages/core/src/evaluation/special-forms/eval.ts",
+        "packages/core/src/evaluation/special-forms/function.ts",
+        "packages/core/src/evaluation/special-forms/lambda.ts",
+        "packages/core/src/evaluation/special-forms/logic.ts",
+        "packages/core/src/evaluation/special-forms/match.ts",
+        "packages/core/src/evaluation/special-forms/set.ts",
+        "packages/core/src/logic/bmc.ts",
+        "packages/core/src/logic/compile.ts",
+        "packages/core/src/logic/database.ts",
+        "packages/core/src/logic/datomic.ts",
+        "packages/core/src/logic/explain.ts",
+        "packages/core/src/logic/fit.ts",
+        "packages/core/src/logic/inclusion.ts",
+        "packages/core/src/logic/induction.ts",
+        "packages/core/src/logic/listing.ts",
+        "packages/core/src/logic/ltl.ts",
+        "packages/core/src/logic/magic.ts",
+        "packages/core/src/logic/maintain.ts",
+        "packages/core/src/logic/model.ts",
+        "packages/core/src/logic/proof.ts",
+        "packages/core/src/logic/simp.ts",
+        "packages/core/src/logic/snapshot.ts",
+        "packages/core/src/logic/spine-pushdown.ts",
+        "packages/core/src/logic/strata.ts",
+        "packages/core/src/logic/symbolic-temporal.ts",
+        "packages/core/src/logic/symbolic.ts",
+        "packages/core/src/logic/symbols.ts",
+        "packages/core/src/logic/temporal.ts",
+        "packages/core/src/logic/trace.ts",
+        "packages/core/src/logic/watch.ts",
+        "packages/core/src/logic/weights.ts",
+        "packages/core/src/modules/value.ts"
+      ]
+    ],
+    "allImportCycles": 1,
+    "allImportSccs": [
+      [
+        "packages/core/src/evaluation/asking.ts",
+        "packages/core/src/evaluation/base-forms/array.ts",
+        "packages/core/src/evaluation/base-forms/record.ts",
+        "packages/core/src/evaluation/evaluate.ts",
+        "packages/core/src/evaluation/special-forms/begin.ts",
+        "packages/core/src/evaluation/special-forms/cond.ts",
+        "packages/core/src/evaluation/special-forms/define.ts",
+        "packages/core/src/evaluation/special-forms/delay.ts",
+        "packages/core/src/evaluation/special-forms/eval.ts",
+        "packages/core/src/evaluation/special-forms/function.ts",
+        "packages/core/src/evaluation/special-forms/lambda.ts",
+        "packages/core/src/evaluation/special-forms/logic.ts",
+        "packages/core/src/evaluation/special-forms/match.ts",
+        "packages/core/src/evaluation/special-forms/set.ts",
+        "packages/core/src/logic/bmc.ts",
+        "packages/core/src/logic/compile.ts",
+        "packages/core/src/logic/database.ts",
+        "packages/core/src/logic/datomic.ts",
+        "packages/core/src/logic/explain.ts",
+        "packages/core/src/logic/fit.ts",
+        "packages/core/src/logic/inclusion.ts",
+        "packages/core/src/logic/induction.ts",
+        "packages/core/src/logic/listing.ts",
+        "packages/core/src/logic/ltl.ts",
+        "packages/core/src/logic/magic.ts",
+        "packages/core/src/logic/maintain.ts",
+        "packages/core/src/logic/model.ts",
+        "packages/core/src/logic/proof.ts",
+        "packages/core/src/logic/simp.ts",
+        "packages/core/src/logic/snapshot.ts",
+        "packages/core/src/logic/spine-pushdown.ts",
+        "packages/core/src/logic/strata.ts",
+        "packages/core/src/logic/symbolic-temporal.ts",
+        "packages/core/src/logic/symbolic.ts",
+        "packages/core/src/logic/symbols.ts",
+        "packages/core/src/logic/temporal.ts",
+        "packages/core/src/logic/trace.ts",
+        "packages/core/src/logic/watch.ts",
+        "packages/core/src/logic/weights.ts",
+        "packages/core/src/modules/value.ts"
+      ]
+    ],
+    "packageModularityQ": 0.4121,
+    "internalEdgeRatio": 0.8322,
+    "nonBarrelSpecsMeasured": 245,
+    "meanSpecCohesion": 0.6655,
+    "disconnectedCoreSpecsCount": 94,
+    "disconnectedAllSpecsCount": 160,
+    "worstCohesionSpecs": [
+      {
+        "spec": "specs/ontology-kernel.lion.json",
+        "target": "packages/core/src/logic/ontology-kernel.ts",
+        "isCore": true,
+        "functions": 9,
+        "components": 9,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/calm-kernel.lion.json",
+        "target": "packages/core/src/logic/calm-kernel.ts",
+        "isCore": true,
+        "functions": 7,
+        "components": 7,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/graph-kernel.lion.json",
+        "target": "packages/core/src/modules/graph-kernel.ts",
+        "isCore": true,
+        "functions": 7,
+        "components": 7,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/certificate-kernel.lion.json",
+        "target": "packages/core/src/logic/certificate-kernel.ts",
+        "isCore": true,
+        "functions": 6,
+        "components": 6,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/dpll-t-kernel.lion.json",
+        "target": "packages/core/src/logic/dpll-t-kernel.ts",
+        "isCore": true,
+        "functions": 6,
+        "components": 6,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/journal-kernel.lion.json",
+        "target": "packages/core/src/logic/journal-kernel.ts",
+        "isCore": true,
+        "functions": 6,
+        "components": 6,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/range-index-kernel.lion.json",
+        "target": "packages/core/src/logic/range-index-kernel.ts",
+        "isCore": true,
+        "functions": 6,
+        "components": 6,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/mod-number.lion.json",
+        "target": "packages/core/src/modules/number.ts",
+        "isCore": true,
+        "functions": 5,
+        "components": 5,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/search-index-kernel.lion.json",
+        "target": "packages/core/src/logic/search-index-kernel.ts",
+        "isCore": true,
+        "functions": 5,
+        "components": 5,
+        "cohesion": 0
+      },
+      {
+        "spec": "specs/ui/browser-shortcuts-kernel.lion.json",
+        "target": "packages/ui/src/browser-shortcuts-kernel.ts",
+        "isCore": false,
+        "functions": 5,
+        "components": 5,
+        "cohesion": 0
+      }
+    ]
+  },
+  "conceptualCohesion": {
+    "topicsMappedToFiles": 27,
+    "mostScatteredTopics": [
+      {
+        "topic": "calls",
+        "fileCount": 36
+      },
+      {
+        "topic": "data",
+        "fileCount": 20
+      },
+      {
+        "topic": "proof",
+        "fileCount": 14
+      },
+      {
+        "topic": "solver",
+        "fileCount": 12
+      },
+      {
+        "topic": "library",
+        "fileCount": 12
+      },
+      {
+        "topic": "standing",
+        "fileCount": 10
+      },
+      {
+        "topic": "limits",
+        "fileCount": 9
+      },
+      {
+        "topic": "fitting",
+        "fileCount": 8
+      },
+      {
+        "topic": "declarations",
+        "fileCount": 7
+      },
+      {
+        "topic": "goals",
+        "fileCount": 6
+      }
+    ],
+    "mostTopicMixedCoreFiles": [
+      {
+        "file": "packages/core/src/errors/evaluation.ts",
+        "topicCount": 11,
+        "topics": [
+          "calls",
+          "data",
+          "forms",
+          "goals",
+          "names",
+          "numbers",
+          "objects",
+          "recursion",
+          "solver",
+          "standing",
+          "unknowns"
+        ]
+      },
+      {
+        "file": "packages/core/src/logic/model.ts",
+        "topicCount": 9,
+        "topics": [
+          "aggregates",
+          "calls",
+          "data",
+          "declarations",
+          "fitting",
+          "goals",
+          "limits",
+          "recursion",
+          "solver"
+        ]
+      },
+      {
+        "file": "packages/core/src/logic/database.ts",
+        "topicCount": 8,
+        "topics": [
+          "calls",
+          "data",
+          "declarations",
+          "fitting",
+          "invariants",
+          "merges",
+          "recursion",
+          "unknowns"
+        ]
+      },
+      {
+        "file": "packages/core/src/evaluation/special-forms/logic.ts",
+        "topicCount": 8,
+        "topics": [
+          "calls",
+          "data",
+          "declarations",
+          "fitting",
+          "forms",
+          "goals",
+          "options",
+          "unknowns"
+        ]
+      },
+      {
+        "file": "packages/core/src/logic/compile.ts",
+        "topicCount": 7,
+        "topics": [
+          "binding",
+          "calls",
+          "forms",
+          "goals",
+          "limits",
+          "solver",
+          "unknowns"
+        ]
+      },
+      {
+        "file": "packages/core/src/modules/array.ts",
+        "topicCount": 6,
+        "topics": [
+          "calls",
+          "data",
+          "goals",
+          "library",
+          "limits",
+          "lists"
+        ]
+      },
+      {
+        "file": "packages/core/src/logic/fit.ts",
+        "topicCount": 5,
+        "topics": [
+          "calls",
+          "fitting",
+          "schemas",
+          "solver",
+          "standing"
+        ]
+      },
+      {
+        "file": "packages/core/src/logic/query-options.ts",
+        "topicCount": 5,
+        "topics": [
+          "calls",
+          "declarations",
+          "invariants",
+          "merges",
+          "options"
+        ]
+      },
+      {
+        "file": "packages/core/src/logic/proof.ts",
+        "topicCount": 5,
+        "topics": [
+          "calls",
+          "fitting",
+          "options",
+          "proof",
+          "solver"
+        ]
+      },
+      {
+        "file": "packages/core/src/logic/symbols.ts",
+        "topicCount": 4,
+        "topics": [
+          "calls",
+          "limits",
+          "solver",
+          "standing"
+        ]
+      }
+    ]
+  }
+}

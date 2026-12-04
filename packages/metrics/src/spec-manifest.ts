@@ -18,6 +18,23 @@ export const BIOME_SPEC_BEGIN =
   "// BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)";
 export const BIOME_SPEC_END = "// END LION-SPEC-TARGETS";
 
+export interface LoadedSpecEntry {
+  readonly absPath: string;
+  readonly relPath: string;
+  readonly spec: LionModuleSpec;
+}
+
+/** Loads and parses each absolute spec file path along with its normalized repo-relative path. */
+export const loadSpecEntries = (
+  repoRoot: string,
+  specPaths: readonly string[]
+): readonly LoadedSpecEntry[] =>
+  specPaths.map((absPath) => ({
+    absPath,
+    relPath: relative(repoRoot, absPath).replaceAll("\\", "/"),
+    spec: JSON.parse(readFileSync(absPath, "utf8")) as LionModuleSpec,
+  }));
+
 export interface SpecTargetEntry {
   readonly spec: string;
   readonly target: string;

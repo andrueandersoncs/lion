@@ -6,35 +6,58 @@
   "imports": [
     {
       "from": "node:fs/promises",
-      "names": ["readFile", "writeFile"]
+      "names": [
+        "readFile",
+        "writeFile"
+      ]
     },
     {
       "from": "node:path",
-      "names": ["dirname", "resolve as resolvePath"]
+      "names": [
+        "dirname",
+        "resolve as resolvePath"
+      ]
     },
     {
       "from": "node:url",
-      "names": ["fileURLToPath"]
+      "names": [
+        "fileURLToPath"
+      ]
     },
     {
       "from": "@lionlang/core/analysis/lint",
-      "names": ["extractHoles"]
+      "names": [
+        "extractHoles"
+      ]
     },
     {
       "from": "@lionlang/core/evaluation/reading",
-      "names": ["readJson"]
+      "names": [
+        "readJson"
+      ]
     },
     {
       "from": "@lionlang/rex",
-      "names": ["createOsc7501Reporter"]
+      "names": [
+        "createOsc7501Reporter"
+      ]
     },
     {
       "from": "effect",
-      "names": ["Console", "Effect", "Option"]
+      "names": [
+        "Console",
+        "Effect",
+        "Option"
+      ]
     },
     {
       "from": "effect/cli",
-      "names": ["Argument", "CliError", "Command", "Flag"]
+      "names": [
+        "Argument",
+        "CliError",
+        "Command",
+        "Flag"
+      ]
     },
     {
       "from": "./ast-tools.ts",
@@ -63,18 +86,67 @@
       "runtimeOnly": true,
       "body": [
         "return",
-        ["resolvePath", ["dirname", ["fileURLToPath", ["global", "import.meta.url"]]], ["quote", ".."], ["quote", ".."], ["quote", ".."]]
+        [
+          "resolvePath",
+          [
+            "dirname",
+            [
+              "fileURLToPath",
+              [
+                "global",
+                "import.meta.url"
+              ]
+            ]
+          ],
+          [
+            "quote",
+            ".."
+          ],
+          [
+            "quote",
+            ".."
+          ],
+          [
+            "quote",
+            ".."
+          ]
+        ]
       ]
     },
     {
       "name": "toUserError",
-      "export": false,
-      "params": [["cause", "unknown"]],
+      "export": true,
+      "params": [
+        [
+          "cause",
+          "unknown"
+        ]
+      ],
       "returns": "CliError.UserError",
       "runtimeOnly": true,
       "body": [
         "return",
-        ["cond", [["instanceof", "cause", "CliError.UserError"], "cause"], ["else", ["new", "CliError.UserError", { "cause": "cause" }]]]
+        [
+          "cond",
+          [
+            [
+              "instanceof",
+              "cause",
+              "CliError.UserError"
+            ],
+            "cause"
+          ],
+          [
+            "else",
+            [
+              "new",
+              "CliError.UserError",
+              {
+                "cause": "cause"
+              }
+            ]
+          ]
+        ]
       ]
     }
   ],
@@ -90,33 +162,272 @@
           ".call",
           "Command",
           "make",
-          ["quote", "view"],
+          [
+            "quote",
+            "view"
+          ],
           {
-            "file": [".call", [".call", "Argument", "String", ["quote", "file"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Path to a Lion JSON program"]]],
-            "level": [".call", [".call", "Flag", "Int", ["quote", "level"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Disclosure level: 0=map, 1=interfaces, 2=source"]], [".call", "Flag", "withDefault", 0]],
-            "proofs": [".call", [".call", "Flag", "Boolean", ["quote", "proofs"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Show proof/* forms in level 2 source view"]], [".call", "Flag", "withDefault", false]],
-            "select": [".call", [".call", "Flag", "String", ["quote", "select"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Selector: name, prefix*, slice:Name, or comma-separated"]], [".", "Flag", "optional"]]
+            "file": [
+              ".call",
+              [
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "file"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Argument",
+                "withDescription",
+                [
+                  "quote",
+                  "Path to a Lion JSON program"
+                ]
+              ]
+            ],
+            "level": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "Int",
+                [
+                  "quote",
+                  "level"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Disclosure level: 0=map, 1=interfaces, 2=source"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                0
+              ]
+            ],
+            "proofs": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "Boolean",
+                [
+                  "quote",
+                  "proofs"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Show proof/* forms in level 2 source view"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                false
+              ]
+            ],
+            "select": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "select"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Selector: name, prefix*, slice:Name, or comma-separated"
+                ]
+              ],
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "raw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "file"], ["quote", "utf8"]]] }]]],
-                ["define", "prog", ["yield*", [".call", ["readJson", "raw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["let", "clamped", ["as", 2, "0 | 1 | 2"]],
-                ["if", ["number/lessThanOrEqualTo", [".", "args", "level"], 0], ["set!", "clamped", 0], ["if", ["=", [".", "args", "level"], 1], ["set!", "clamped", 1]]],
-                ["yield*", [".call", "Console", "log", ["viewProgram", "prog", { "level": "clamped", "proofs": [".", "args", "proofs"], "select": [".call", "Option", "getOrUndefined", [".", "args", "select"]] }]]]
+                [
+                  "define",
+                  "raw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "file"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "prog",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "raw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "let",
+                  "clamped",
+                  [
+                    "as",
+                    2,
+                    "0 | 1 | 2"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/lessThanOrEqualTo",
+                    [
+                      ".",
+                      "args",
+                      "level"
+                    ],
+                    0
+                  ],
+                  [
+                    "set!",
+                    "clamped",
+                    0
+                  ],
+                  [
+                    "if",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "args",
+                        "level"
+                      ],
+                      1
+                    ],
+                    [
+                      "set!",
+                      "clamped",
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      "viewProgram",
+                      "prog",
+                      {
+                        "level": "clamped",
+                        "proofs": [
+                          ".",
+                          "args",
+                          "proofs"
+                        ],
+                        "select": [
+                          ".call",
+                          "Option",
+                          "getOrUndefined",
+                          [
+                            ".",
+                            "args",
+                            "select"
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Inspect a Lion JSON program at progressive levels of detail (0=map, 1=interfaces, 2=source) or dependency slice"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Inspect a Lion JSON program at progressive levels of detail (0=map, 1=interfaces, 2=source) or dependency slice"
+          ]
+        ]
       ]
     },
     {
@@ -130,28 +441,140 @@
           ".call",
           "Command",
           "make",
-          ["quote", "holes"],
+          [
+            "quote",
+            "holes"
+          ],
           {
-            "file": [".call", [".call", "Argument", "String", ["quote", "file"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Path to a Lion JSON program"]]]
+            "file": [
+              ".call",
+              [
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "file"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Argument",
+                "withDescription",
+                [
+                  "quote",
+                  "Path to a Lion JSON program"
+                ]
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "raw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "file"], ["quote", "utf8"]]] }]]],
-                ["define", "prog", ["yield*", [".call", ["readJson", "raw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", ["extractHoles", "prog"], ["null"], 2]]]
+                [
+                  "define",
+                  "raw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "file"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "prog",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "raw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      [
+                        "extractHoles",
+                        "prog"
+                      ],
+                      [
+                        "null"
+                      ],
+                      2
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "List all unfilled typed, pending-change, and merge-conflict func/hole expressions in a Lion JSON program"
+          ]
+        ]
       ]
     },
     {
@@ -165,36 +588,368 @@
           ".call",
           "Command",
           "make",
-          ["quote", "edit"],
+          [
+            "quote",
+            "edit"
+          ],
           {
-            "file": [".call", [".call", "Argument", "String", ["quote", "file"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Target Lion JSON program file to edit"]]],
-            "form": [".call", [".call", "Flag", "String", ["quote", "form"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Replacement or new Lion JSON form"]], [".", "Flag", "optional"]],
-            "name": [".call", [".call", "Flag", "String", ["quote", "name"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Definition name to replace"]], [".", "Flag", "optional"]],
-            "pending": [".call", [".call", "Flag", "Boolean", ["quote", "pending"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Convert broken call sites on arity change into pending_N holes"]], [".call", "Flag", "withDefault", false]],
-            "proofs": [".call", [".call", "Flag", "Boolean", ["quote", "proofs"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Replace hidden proof material explicitly"]], [".call", "Flag", "withDefault", false]],
-            "rm": [".call", [".call", "Flag", "String", ["quote", "rm"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Remove definition by name"]], [".", "Flag", "optional"]]
+            "file": [
+              ".call",
+              [
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "file"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Argument",
+                "withDescription",
+                [
+                  "quote",
+                  "Target Lion JSON program file to edit"
+                ]
+              ]
+            ],
+            "form": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "form"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Replacement or new Lion JSON form"
+                ]
+              ],
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "name": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "name"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Definition name to replace"
+                ]
+              ],
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "pending": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "Boolean",
+                [
+                  "quote",
+                  "pending"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Convert broken call sites on arity change into pending_N holes"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                false
+              ]
+            ],
+            "proofs": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "Boolean",
+                [
+                  "quote",
+                  "proofs"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Replace hidden proof material explicitly"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                false
+              ]
+            ],
+            "rm": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "rm"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Remove definition by name"
+                ]
+              ],
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "remove", [".call", "Option", "getOrUndefined", [".", "args", "rm"]]],
-                ["define", "formText", [".call", "Option", "getOrUndefined", [".", "args", "form"]]],
-                ["define", "incoming", ["cond", [["value/undefined?", "remove"], ["yield*", [".call", ["readJson", ["??", "formText", ["quote", ""]]], "pipe", [".call", "Effect", "mapError", "toUserError"]]]], ["else", ["null"]]]],
-                ["define", "res", ["yield*", ["checkedEdit", [".", "args", "file"], "incoming", { "name": [".call", "Option", "getOrUndefined", [".", "args", "name"]], "pending": [".", "args", "pending"], "proofs": [".", "args", "proofs"], "remove": "remove" }]]],
-                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]]],
-                ["if", ["not", [".", "res", "ok"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["quote", "Edit rejected; original file untouched."]] }]]]]]
+                [
+                  "define",
+                  "remove",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "rm"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "formText",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "form"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "incoming",
+                  [
+                    "cond",
+                    [
+                      [
+                        "value/undefined?",
+                        "remove"
+                      ],
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          [
+                            "readJson",
+                            [
+                              "??",
+                              "formText",
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          "pipe",
+                          [
+                            ".call",
+                            "Effect",
+                            "mapError",
+                            "toUserError"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "yield*",
+                    [
+                      "checkedEdit",
+                      [
+                        ".",
+                        "args",
+                        "file"
+                      ],
+                      "incoming",
+                      {
+                        "name": [
+                          ".call",
+                          "Option",
+                          "getOrUndefined",
+                          [
+                            ".",
+                            "args",
+                            "name"
+                          ]
+                        ],
+                        "pending": [
+                          ".",
+                          "args",
+                          "pending"
+                        ],
+                        "proofs": [
+                          ".",
+                          "args",
+                          "proofs"
+                        ],
+                        "remove": "remove"
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      "res",
+                      [
+                        "null"
+                      ],
+                      2
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "res",
+                      "ok"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "CliError.UserError",
+                          {
+                            "cause": [
+                              "new",
+                              "Error",
+                              [
+                                "quote",
+                                "Edit rejected; original file untouched."
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Atomically check and replace, add, or remove a top-level Lion definition (saving rejected edits to .lion/rejected/)"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Atomically check and replace, add, or remove a top-level Lion definition (saving rejected edits to .lion/rejected/)"
+          ]
+        ]
       ]
     },
     {
@@ -208,23 +963,137 @@
           ".call",
           "Command",
           "make",
-          ["quote", "done"],
+          [
+            "quote",
+            "done"
+          ],
           {
-            "dir": [".call", [".call", "Flag", "String", ["quote", "dir"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Workspace directory containing .lion/pending.json"]], [".call", "Flag", "withDefault", ["quote", "."]]]
+            "dir": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "dir"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Workspace directory containing .lion/pending.json"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                [
+                  "quote",
+                  "."
+                ]
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               "effect/gen",
-              ["define", "res", ["finalizePendingEdit", [".", "args", "dir"], ["quote", "done"]]],
-              ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]]],
-              ["if", ["not", [".", "res", "ok"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", [".", "res", "message"]] }]]]]]
+              [
+                "define",
+                "res",
+                [
+                  "finalizePendingEdit",
+                  [
+                    ".",
+                    "args",
+                    "dir"
+                  ],
+                  [
+                    "quote",
+                    "done"
+                  ]
+                ]
+              ],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "res",
+                    [
+                      "null"
+                    ],
+                    2
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "res",
+                    "ok"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "fail",
+                      [
+                        "new",
+                        "CliError.UserError",
+                        {
+                          "cause": [
+                            "new",
+                            "Error",
+                            [
+                              ".",
+                              "res",
+                              "message"
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Finalize a pending refactoring change once all pending holes are filled"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Finalize a pending refactoring change once all pending holes are filled"
+          ]
+        ]
       ]
     },
     {
@@ -238,23 +1107,137 @@
           ".call",
           "Command",
           "make",
-          ["quote", "abort"],
+          [
+            "quote",
+            "abort"
+          ],
           {
-            "dir": [".call", [".call", "Flag", "String", ["quote", "dir"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Workspace directory containing .lion/pending.json"]], [".call", "Flag", "withDefault", ["quote", "."]]]
+            "dir": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "dir"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Workspace directory containing .lion/pending.json"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                [
+                  "quote",
+                  "."
+                ]
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               "effect/gen",
-              ["define", "res", ["finalizePendingEdit", [".", "args", "dir"], ["quote", "abort"]]],
-              ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]]],
-              ["if", ["not", [".", "res", "ok"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", [".", "res", "message"]] }]]]]]
+              [
+                "define",
+                "res",
+                [
+                  "finalizePendingEdit",
+                  [
+                    ".",
+                    "args",
+                    "dir"
+                  ],
+                  [
+                    "quote",
+                    "abort"
+                  ]
+                ]
+              ],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "res",
+                    [
+                      "null"
+                    ],
+                    2
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "res",
+                    "ok"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "fail",
+                      [
+                        "new",
+                        "CliError.UserError",
+                        {
+                          "cause": [
+                            "new",
+                            "Error",
+                            [
+                              ".",
+                              "res",
+                              "message"
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Abort a pending refactoring change and restore the backup"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Abort a pending refactoring change and restore the backup"
+          ]
+        ]
       ]
     },
     {
@@ -268,32 +1251,223 @@
           ".call",
           "Command",
           "make",
-          ["quote", "rename"],
+          [
+            "quote",
+            "rename"
+          ],
           {
-            "file": [".call", "Argument", "String", ["quote", "file"]],
-            "newName": [".call", "Argument", "String", ["quote", "new"]],
-            "oldName": [".call", "Argument", "String", ["quote", "old"]]
+            "file": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "file"
+              ]
+            ],
+            "newName": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "new"
+              ]
+            ],
+            "oldName": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "old"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "raw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "file"], ["quote", "utf8"]]] }]]],
-                ["define", "prog", ["yield*", [".call", ["readJson", "raw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["define", "updated", ["renameSymbol", "prog", [".", "args", "oldName"], [".", "args", "newName"]]],
-                ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["writeFile", [".", "args", "file"], ["template", [".call", ["global", "JSON"], "stringify", "updated", ["null"], 2], ["quote", "\n"]], ["quote", "utf8"]]] }]],
-                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "file": [".", "args", "file"], "from": [".", "args", "oldName"], "to": [".", "args", "newName"] }, ["null"], 2]]]
+                [
+                  "define",
+                  "raw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "file"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "prog",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "raw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "updated",
+                  [
+                    "renameSymbol",
+                    "prog",
+                    [
+                      ".",
+                      "args",
+                      "oldName"
+                    ],
+                    [
+                      ".",
+                      "args",
+                      "newName"
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "tryPromise",
+                    {
+                      "catch": "toUserError",
+                      "try": [
+                        "lambda",
+                        [],
+                        [
+                          "writeFile",
+                          [
+                            ".",
+                            "args",
+                            "file"
+                          ],
+                          [
+                            "template",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "JSON"
+                              ],
+                              "stringify",
+                              "updated",
+                              [
+                                "null"
+                              ],
+                              2
+                            ],
+                            [
+                              "quote",
+                              "\n"
+                            ]
+                          ],
+                          [
+                            "quote",
+                            "utf8"
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      {
+                        "file": [
+                          ".",
+                          "args",
+                          "file"
+                        ],
+                        "from": [
+                          ".",
+                          "args",
+                          "oldName"
+                        ],
+                        "to": [
+                          ".",
+                          "args",
+                          "newName"
+                        ]
+                      },
+                      [
+                        "null"
+                      ],
+                      2
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Semantically rename a symbol in a Lion JSON program respecting quotes and lexical shadowing"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Semantically rename a symbol in a Lion JSON program respecting quotes and lexical shadowing"
+          ]
+        ]
       ]
     },
     {
@@ -307,35 +1481,380 @@
           ".call",
           "Command",
           "make",
-          ["quote", "move"],
+          [
+            "quote",
+            "move"
+          ],
           {
-            "dst": [".call", "Argument", "String", ["quote", "dst"]],
-            "name": [".call", "Argument", "String", ["quote", "name"]],
-            "src": [".call", "Argument", "String", ["quote", "src"]]
+            "dst": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "dst"
+              ]
+            ],
+            "name": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "name"
+              ]
+            ],
+            "src": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "src"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "srcRaw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "src"], ["quote", "utf8"]]] }]]],
-                ["define", "dstRaw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "dst"], ["quote", "utf8"]]] }]]],
-                ["define", "srcProg", ["yield*", [".call", ["readJson", "srcRaw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["define", "dstProg", ["yield*", [".call", ["readJson", "dstRaw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["define", "moved", ["moveDefinition", "srcProg", [".", "args", "name"], "dstProg"]],
-                ["if", ["not", [".", "moved", "ok"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["template", ["quote", "Definition \""], [".", "args", "name"], ["quote", "\" not found in "], [".", "args", "src"], ["quote", "."]]] }]]]]],
-                ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], [".call", ["global", "Promise"], "all", ["array/make", ["writeFile", [".", "args", "src"], ["template", [".call", ["global", "JSON"], "stringify", [".", "moved", "src"], ["null"], 2], ["quote", "\n"]], ["quote", "utf8"]], ["writeFile", [".", "args", "dst"], ["template", [".call", ["global", "JSON"], "stringify", [".", "moved", "dst"], ["null"], 2], ["quote", "\n"]], ["quote", "utf8"]]]]] }]],
-                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "dst": [".", "args", "dst"], "moved": [".", "args", "name"], "ok": true, "src": [".", "args", "src"] }, ["null"], 2]]]
+                [
+                  "define",
+                  "srcRaw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "src"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "dstRaw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "dst"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "srcProg",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "srcRaw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "dstProg",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "dstRaw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "moved",
+                  [
+                    "moveDefinition",
+                    "srcProg",
+                    [
+                      ".",
+                      "args",
+                      "name"
+                    ],
+                    "dstProg"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "moved",
+                      "ok"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "CliError.UserError",
+                          {
+                            "cause": [
+                              "new",
+                              "Error",
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "Definition \""
+                                ],
+                                [
+                                  ".",
+                                  "args",
+                                  "name"
+                                ],
+                                [
+                                  "quote",
+                                  "\" not found in "
+                                ],
+                                [
+                                  ".",
+                                  "args",
+                                  "src"
+                                ],
+                                [
+                                  "quote",
+                                  "."
+                                ]
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Effect",
+                    "tryPromise",
+                    {
+                      "catch": "toUserError",
+                      "try": [
+                        "lambda",
+                        [],
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "Promise"
+                          ],
+                          "all",
+                          [
+                            "array/make",
+                            [
+                              "writeFile",
+                              [
+                                ".",
+                                "args",
+                                "src"
+                              ],
+                              [
+                                "template",
+                                [
+                                  ".call",
+                                  [
+                                    "global",
+                                    "JSON"
+                                  ],
+                                  "stringify",
+                                  [
+                                    ".",
+                                    "moved",
+                                    "src"
+                                  ],
+                                  [
+                                    "null"
+                                  ],
+                                  2
+                                ],
+                                [
+                                  "quote",
+                                  "\n"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "utf8"
+                              ]
+                            ],
+                            [
+                              "writeFile",
+                              [
+                                ".",
+                                "args",
+                                "dst"
+                              ],
+                              [
+                                "template",
+                                [
+                                  ".call",
+                                  [
+                                    "global",
+                                    "JSON"
+                                  ],
+                                  "stringify",
+                                  [
+                                    ".",
+                                    "moved",
+                                    "dst"
+                                  ],
+                                  [
+                                    "null"
+                                  ],
+                                  2
+                                ],
+                                [
+                                  "quote",
+                                  "\n"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "utf8"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      {
+                        "dst": [
+                          ".",
+                          "args",
+                          "dst"
+                        ],
+                        "moved": [
+                          ".",
+                          "args",
+                          "name"
+                        ],
+                        "ok": true,
+                        "src": [
+                          ".",
+                          "args",
+                          "src"
+                        ]
+                      },
+                      [
+                        "null"
+                      ],
+                      2
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Move a top-level Lion definition from one JSON program file to another"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Move a top-level Lion definition from one JSON program file to another"
+          ]
+        ]
       ]
     },
     {
@@ -349,24 +1868,126 @@
           ".call",
           "Command",
           "make",
-          ["quote", "find"],
+          [
+            "quote",
+            "find"
+          ],
           {
-            "files": [".call", [".call", "Argument", "String", ["quote", "file"]], "pipe", [".call", "Argument", "atLeast", 0]],
-            "kind": [".call", [".call", "Flag", "String", ["quote", "kind"]], "pipe", [".", "Flag", "optional"]],
-            "query": [".call", "Argument", "String", ["quote", "query"]]
+            "files": [
+              ".call",
+              [
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "file"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Argument",
+                "atLeast",
+                0
+              ]
+            ],
+            "kind": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "kind"
+                ]
+              ],
+              "pipe",
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "query": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "query"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               "effect/gen",
-              ["define", "hits", ["findDefinitions", [".", "args", "files"], [".", "args", "query"], [".call", "Option", "getOrUndefined", [".", "args", "kind"]]]],
-              ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "hits", ["null"], 2]]]
+              [
+                "define",
+                "hits",
+                [
+                  "findDefinitions",
+                  [
+                    ".",
+                    "args",
+                    "files"
+                  ],
+                  [
+                    ".",
+                    "args",
+                    "query"
+                  ],
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "kind"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "hits",
+                    [
+                      "null"
+                    ],
+                    2
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Semantically find Lion definitions across JSON files with hash-stamped AST locations"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Semantically find Lion definitions across JSON files with hash-stamped AST locations"
+          ]
+        ]
       ]
     },
     {
@@ -380,23 +2001,98 @@
           ".call",
           "Command",
           "make",
-          ["quote", "refs"],
+          [
+            "quote",
+            "refs"
+          ],
           {
-            "files": [".call", [".call", "Argument", "String", ["quote", "file"]], "pipe", [".call", "Argument", "atLeast", 0]],
-            "name": [".call", "Argument", "String", ["quote", "name"]]
+            "files": [
+              ".call",
+              [
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "file"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Argument",
+                "atLeast",
+                0
+              ]
+            ],
+            "name": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "name"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               "effect/gen",
-              ["define", "hits", ["findReferences", [".", "args", "files"], [".", "args", "name"]]],
-              ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "hits", ["null"], 2]]]
+              [
+                "define",
+                "hits",
+                [
+                  "findReferences",
+                  [
+                    ".",
+                    "args",
+                    "files"
+                  ],
+                  [
+                    ".",
+                    "args",
+                    "name"
+                  ]
+                ]
+              ],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "hits",
+                    [
+                      "null"
+                    ],
+                    2
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Find all semantic references to a symbol across Lion JSON files with hash-stamped AST locations"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Find all semantic references to a symbol across Lion JSON files with hash-stamped AST locations"
+          ]
+        ]
       ]
     },
     {
@@ -410,39 +2106,396 @@
           ".call",
           "Command",
           "make",
-          ["quote", "merge-file"],
+          [
+            "quote",
+            "merge-file"
+          ],
           {
-            "base": [".call", "Argument", "String", ["quote", "base"]],
-            "ours": [".call", "Argument", "String", ["quote", "ours"]],
-            "out": [".call", [".call", "Flag", "String", ["quote", "out"]], "pipe", [".", "Flag", "optional"]],
-            "theirs": [".call", "Argument", "String", ["quote", "theirs"]]
+            "base": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "base"
+              ]
+            ],
+            "ours": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "ours"
+              ]
+            ],
+            "out": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "out"
+                ]
+              ],
+              "pipe",
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "theirs": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "theirs"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "bRaw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "base"], ["quote", "utf8"]]] }]]],
-                ["define", "oRaw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "ours"], ["quote", "utf8"]]] }]]],
-                ["define", "tRaw", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "theirs"], ["quote", "utf8"]]] }]]],
-                ["define", "bProg", ["yield*", [".call", ["readJson", "bRaw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["define", "oProg", ["yield*", [".call", ["readJson", "oRaw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["define", "tProg", ["yield*", [".call", ["readJson", "tRaw"], "pipe", [".call", "Effect", "mapError", "toUserError"]]]],
-                ["define", "res", ["mergeJsonAst", "bProg", "oProg", "tProg"]],
-                ["define", "outPath", [".call", "Option", "getOrUndefined", [".", "args", "out"]]],
-                ["if", ["not", ["value/undefined?", "outPath"]], ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["writeFile", "outPath", ["template", [".call", ["global", "JSON"], "stringify", [".", "res", "merged"], ["null"], 2], ["quote", "\n"]], ["quote", "utf8"]]] }]]],
-                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]]],
-                ["if", ["not", [".", "res", "ok"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["template", ["quote", "Merge left "], ["array/length", [".", "res", "conflicts"]], ["quote", " conflict hole(s)."]]] }]]]]]
+                [
+                  "define",
+                  "bRaw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "base"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "oRaw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "ours"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tRaw",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "readFile",
+                            [
+                              ".",
+                              "args",
+                              "theirs"
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "bProg",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "bRaw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "oProg",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "oRaw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "tProg",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      [
+                        "readJson",
+                        "tRaw"
+                      ],
+                      "pipe",
+                      [
+                        ".call",
+                        "Effect",
+                        "mapError",
+                        "toUserError"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "mergeJsonAst",
+                    "bProg",
+                    "oProg",
+                    "tProg"
+                  ]
+                ],
+                [
+                  "define",
+                  "outPath",
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "out"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "value/undefined?",
+                      "outPath"
+                    ]
+                  ],
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "tryPromise",
+                      {
+                        "catch": "toUserError",
+                        "try": [
+                          "lambda",
+                          [],
+                          [
+                            "writeFile",
+                            "outPath",
+                            [
+                              "template",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "JSON"
+                                ],
+                                "stringify",
+                                [
+                                  ".",
+                                  "res",
+                                  "merged"
+                                ],
+                                [
+                                  "null"
+                                ],
+                                2
+                              ],
+                              [
+                                "quote",
+                                "\n"
+                              ]
+                            ],
+                            [
+                              "quote",
+                              "utf8"
+                            ]
+                          ]
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      "res",
+                      [
+                        "null"
+                      ],
+                      2
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "res",
+                      "ok"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "CliError.UserError",
+                          {
+                            "cause": [
+                              "new",
+                              "Error",
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "Merge left "
+                                ],
+                                [
+                                  "array/length",
+                                  [
+                                    ".",
+                                    "res",
+                                    "conflicts"
+                                  ]
+                                ],
+                                [
+                                  "quote",
+                                  " conflict hole(s)."
+                                ]
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Perform a 3-way structural JSON-AST merge, encoding node conflicts as typed func/hole expressions"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Perform a 3-way structural JSON-AST merge, encoding node conflicts as typed func/hole expressions"
+          ]
+        ]
       ]
     },
     {
@@ -456,34 +2509,333 @@
           ".call",
           "Command",
           "make",
-          ["quote", "verify"],
+          [
+            "quote",
+            "verify"
+          ],
           {
-            "cache": [".call", [".call", "Flag", "String", ["quote", "cache"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Directory for interface-split content-addressed verdict cache"]], [".", "Flag", "optional"]],
-            "certify": [".call", [".call", "Flag", "String", ["quote", "certify"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Write a standalone replayable release certificate JSON file"]], [".", "Flag", "optional"]],
-            "file": [".call", "Argument", "String", ["quote", "file"]],
-            "requireProven": [".call", [".call", "Flag", "Boolean", ["quote", "require-proven"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Fail unless every definition meets the proven policy"]], [".call", "Flag", "withDefault", false]]
+            "cache": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "cache"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Directory for interface-split content-addressed verdict cache"
+                ]
+              ],
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "certify": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "certify"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Write a standalone replayable release certificate JSON file"
+                ]
+              ],
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "file": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "file"
+              ]
+            ],
+            "requireProven": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "Boolean",
+                [
+                  "quote",
+                  "require-proven"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Fail unless every definition meets the proven policy"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                false
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               ".call",
               [
                 "effect/gen",
-                ["define", "osc7501", ["createOsc7501Reporter", { "app": ["quote", "lion-verify"] }]],
-                [".call", "osc7501", "report", { "msg": ["template", ["quote", "Verifying "], [".", "args", "file"]], "state": ["quote", "working"] }],
-                ["define", "res", ["yield*", ["verifyProgramFile", [".", "args", "file"], { "cacheDir": [".call", "Option", "getOrUndefined", [".", "args", "cache"]], "certifyOut": [".call", "Option", "getOrUndefined", [".", "args", "certify"]], "requireProven": [".", "args", "requireProven"] }]]],
-                [".call", "osc7501", "report", { "msg": ["cond", [[".", "res", "ok"], ["template", ["quote", "Verified "], [".", "args", "file"]]], ["else", ["template", ["quote", "Verification failed: "], [".", "args", "file"]]]], "state": ["cond", [[".", "res", "ok"], ["quote", "done"]], ["else", ["quote", "error"]]] }],
-                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]]],
-                ["if", ["not", [".", "res", "ok"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["quote", "Verification failed or did not satisfy --require-proven."]] }]]]]]
+                [
+                  "define",
+                  "osc7501",
+                  [
+                    "createOsc7501Reporter",
+                    {
+                      "app": [
+                        "quote",
+                        "lion-verify"
+                      ]
+                    }
+                  ]
+                ],
+                [
+                  ".call",
+                  "osc7501",
+                  "report",
+                  {
+                    "msg": [
+                      "template",
+                      [
+                        "quote",
+                        "Verifying "
+                      ],
+                      [
+                        ".",
+                        "args",
+                        "file"
+                      ]
+                    ],
+                    "state": [
+                      "quote",
+                      "working"
+                    ]
+                  }
+                ],
+                [
+                  "define",
+                  "res",
+                  [
+                    "yield*",
+                    [
+                      "verifyProgramFile",
+                      [
+                        ".",
+                        "args",
+                        "file"
+                      ],
+                      {
+                        "cacheDir": [
+                          ".call",
+                          "Option",
+                          "getOrUndefined",
+                          [
+                            ".",
+                            "args",
+                            "cache"
+                          ]
+                        ],
+                        "certifyOut": [
+                          ".call",
+                          "Option",
+                          "getOrUndefined",
+                          [
+                            ".",
+                            "args",
+                            "certify"
+                          ]
+                        ],
+                        "requireProven": [
+                          ".",
+                          "args",
+                          "requireProven"
+                        ]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "osc7501",
+                  "report",
+                  {
+                    "msg": [
+                      "cond",
+                      [
+                        [
+                          ".",
+                          "res",
+                          "ok"
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "Verified "
+                          ],
+                          [
+                            ".",
+                            "args",
+                            "file"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "Verification failed: "
+                          ],
+                          [
+                            ".",
+                            "args",
+                            "file"
+                          ]
+                        ]
+                      ]
+                    ],
+                    "state": [
+                      "cond",
+                      [
+                        [
+                          ".",
+                          "res",
+                          "ok"
+                        ],
+                        [
+                          "quote",
+                          "done"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "error"
+                        ]
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "yield*",
+                  [
+                    ".call",
+                    "Console",
+                    "log",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "stringify",
+                      "res",
+                      [
+                        "null"
+                      ],
+                      2
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      ".",
+                      "res",
+                      "ok"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "fail",
+                        [
+                          "new",
+                          "CliError.UserError",
+                          {
+                            "cause": [
+                              "new",
+                              "Error",
+                              [
+                                "quote",
+                                "Verification failed or did not satisfy --require-proven."
+                              ]
+                            ]
+                          }
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
               ],
               "pipe",
-              [".call", "Effect", "mapError", "toUserError"]
+              [
+                ".call",
+                "Effect",
+                "mapError",
+                "toUserError"
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Verify a Lion JSON program with graduated verdicts, interface-split caching, and optional release certificates"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Verify a Lion JSON program with graduated verdicts, interface-split caching, and optional release certificates"
+          ]
+        ]
       ]
     },
     {
@@ -497,24 +2849,154 @@
           ".call",
           "Command",
           "make",
-          ["quote", "check-certificate"],
+          [
+            "quote",
+            "check-certificate"
+          ],
           {
-            "artifact": [".call", [".call", "Flag", "String", ["quote", "artifact"]], "pipe", [".", "Flag", "optional"]],
-            "certificate": [".call", "Argument", "String", ["quote", "certificate"]]
+            "artifact": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "artifact"
+                ]
+              ],
+              "pipe",
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "certificate": [
+              ".call",
+              "Argument",
+              "String",
+              [
+                "quote",
+                "certificate"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               "effect/gen",
-              ["define", "res", ["checkCertificateFile", [".", "args", "certificate"], [".call", "Option", "getOrUndefined", [".", "args", "artifact"]]]],
-              ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "res", ["null"], 2]]],
-              ["if", ["not", [".", "res", "valid"]], ["return", ["yield*", [".call", "Effect", "fail", ["new", "CliError.UserError", { "cause": ["new", "Error", ["template", ["quote", "Certificate check failed: "], [".call", [".", "res", "failures"], "join", ["quote", "; "]]]] }]]]]]
+              [
+                "define",
+                "res",
+                [
+                  "checkCertificateFile",
+                  [
+                    ".",
+                    "args",
+                    "certificate"
+                  ],
+                  [
+                    ".call",
+                    "Option",
+                    "getOrUndefined",
+                    [
+                      ".",
+                      "args",
+                      "artifact"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "res",
+                    [
+                      "null"
+                    ],
+                    2
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".",
+                    "res",
+                    "valid"
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "yield*",
+                    [
+                      ".call",
+                      "Effect",
+                      "fail",
+                      [
+                        "new",
+                        "CliError.UserError",
+                        {
+                          "cause": [
+                            "new",
+                            "Error",
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "Certificate check failed: "
+                              ],
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  "res",
+                                  "failures"
+                                ],
+                                "join",
+                                [
+                                  "quote",
+                                  "; "
+                                ]
+                              ]
+                            ]
+                          ]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Independently replay and verify a standalone Lion release proof certificate"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Independently replay and verify a standalone Lion release proof certificate"
+          ]
+        ]
       ]
     },
     {
@@ -528,21 +3010,74 @@
           ".call",
           "Command",
           "make",
-          ["quote", "doc"],
+          [
+            "quote",
+            "doc"
+          ],
           {
-            "topic": [".call", [".call", "Argument", "String", ["quote", "topic"]], "pipe", [".", "Argument", "optional"]]
+            "topic": [
+              ".call",
+              [
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "topic"
+                ]
+              ],
+              "pipe",
+              [
+                ".",
+                "Argument",
+                "optional"
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               "effect/gen",
-              ["yield*", [".call", "Console", "log", ["lookupDoc", [".call", "Option", "getOrUndefined", [".", "args", "topic"]], ["resolveRepoRoot"]]]]
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  [
+                    "lookupDoc",
+                    [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "topic"
+                      ]
+                    ],
+                    [
+                      "resolveRepoRoot"
+                    ]
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Look up offline Lion documentation and measured stdlib Big-O Cost annotations"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Look up offline Lion documentation and measured stdlib Big-O Cost annotations"
+          ]
+        ]
       ]
     },
     {
@@ -556,24 +3091,139 @@
           ".call",
           "Command",
           "make",
-          ["quote", "skill"],
+          [
+            "quote",
+            "skill"
+          ],
           {
-            "action": [".call", [".call", "Argument", "String", ["quote", "action"]], "pipe", [".call", "Argument", "withDefault", ["quote", "install"]]],
-            "dir": [".call", [".call", "Flag", "String", ["quote", "dir"]], "pipe", [".", "Flag", "optional"]],
-            "force": [".call", [".call", "Flag", "Boolean", ["quote", "force"]], "pipe", [".call", "Flag", "withDefault", false]]
+            "action": [
+              ".call",
+              [
+                ".call",
+                "Argument",
+                "String",
+                [
+                  "quote",
+                  "action"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Argument",
+                "withDefault",
+                [
+                  "quote",
+                  "install"
+                ]
+              ]
+            ],
+            "dir": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "dir"
+                ]
+              ],
+              "pipe",
+              [
+                ".",
+                "Flag",
+                "optional"
+              ]
+            ],
+            "force": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "Boolean",
+                [
+                  "quote",
+                  "force"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDefault",
+                false
+              ]
+            ]
           },
           [
             "lambda",
-            ["args"],
+            [
+              "args"
+            ],
             [
               "effect/gen",
-              ["define", "installed", ["installSkills", { "dir": [".call", "Option", "getOrUndefined", [".", "args", "dir"]], "force": [".", "args", "force"], "repoRoot": ["resolveRepoRoot"] }]],
-              ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "installed", ["null"], 2]]]
+              [
+                "define",
+                "installed",
+                [
+                  "installSkills",
+                  {
+                    "dir": [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "dir"
+                      ]
+                    ],
+                    "force": [
+                      ".",
+                      "args",
+                      "force"
+                    ],
+                    "repoRoot": [
+                      "resolveRepoRoot"
+                    ]
+                  }
+                ]
+              ],
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Console",
+                  "log",
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    "installed",
+                    [
+                      "null"
+                    ],
+                    2
+                  ]
+                ]
+              ]
             ]
           ]
         ],
         "pipe",
-        [".call", "Command", "withDescription", ["quote", "Install Lion's agent skills (lion-research, lion-reasoning, lion-arch) into coding-agent skill folders"]]
+        [
+          ".call",
+          "Command",
+          "withDescription",
+          [
+            "quote",
+            "Install Lion's agent skills (lion-research, lion-reasoning, lion-arch) into coding-agent skill folders"
+          ]
+        ]
       ]
     }
   ],

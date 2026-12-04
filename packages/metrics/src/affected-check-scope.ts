@@ -5,6 +5,14 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+export interface PackageScopeDeps {
+  readonly changedSince: (ref: string) => readonly string[];
+  readonly classifyLiveMerge: (mergeBase: string, mergeHead: string) => { readonly conflict: readonly string[]; readonly head: readonly string[] };
+  readonly detectLiveMerge: () => { readonly mergeBase: string; readonly mergeHead: string } | undefined;
+  readonly expandSpecTargets: (files: readonly string[]) => readonly string[];
+  readonly mergeBaseMain: () => string;
+}
+
 const normalizeScopeEntry = (raw: string): string => {
   const trimmed = (raw.trim()).replace(/^\.\/+/, "");
   return trimmed;
@@ -56,6 +64,22 @@ export const selectCheckMutations = <T extends { readonly file: string }>(option
 export const medianNumber = (values: readonly number[]): number => {
   const sorted = (Array.from(values)).sort(((a, b) => a - b));
   return sorted[Math.floor((sorted.length / 2))] ?? 0;
+};
+
+/** Resolves changed files for --check --changed-packages; during an active 2-parent merge (MERGE_HEAD), scopes strictly to conflict U head so incoming MERGE_HEAD-only files do not pull untouched packages into scope. */
+export const changedFilesForPackageScope = (against: string | undefined, deps: PackageScopeDeps): readonly string[] => {
+  if (!(((against) === undefined))) {
+    return deps.expandSpecTargets(deps.changedSince(against));
+  }
+  const liveMerge = deps.detectLiveMerge();
+  if (!(((liveMerge) === undefined))) {
+    {
+      const sets = deps.classifyLiveMerge(liveMerge.mergeBase, liveMerge.mergeHead);
+      const merged = [...(new Set([...(sets.conflict), ...(sets.head)]))];
+      return deps.expandSpecTargets(merged);
+    }
+  }
+  return deps.expandSpecTargets(deps.changedSince(deps.mergeBaseMain()));
 };
 
 /** Sums the seconds field across a list of timed test entries. */

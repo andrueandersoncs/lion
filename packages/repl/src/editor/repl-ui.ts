@@ -5,11 +5,13 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { UiChild, UiNode, UiProps } from "@lionlang/ui/types";
+import { isRecord, type UiNode } from "@lionlang/ui/types";
 import { buildLiveServerDialogUi, type LiveServerPanelUiState } from "./live-server-panel";
+import { buildMoldableResultUi, extractMoldableInspection } from "./moldable-inspector";
 import { buildProofResultUi, extractProofInspection } from "./proof-inspector";
 import type { EditorStateSnapshot } from "./use-editor";
 import type { LiveServerStateSnapshot } from "./use-live-server";
+import { ui } from "./ui-helpers";
 
 export interface MutationDialogState {
   readonly key: string;
@@ -74,12 +76,6 @@ interface JevResultLike {
 
 export const EXPRESSION_TEMPLATES = [{ "description": "Literal null", "label": "Value", "value": "null" }, { "description": "Named fields", "label": "Record", "value": "{}" }, { "description": "Invoke a binding", "label": "Call", "value": "[\"number/add\", 1, 2]" }, { "description": "Run in order", "label": "Sequence", "value": "[\"begin\", null]" }, { "description": "Parameters and body", "label": "Function", "value": "[\"lambda\", [\"x\"], \"x\"]" }, { "description": "Conditional paths", "label": "Branch", "value": "[\"cond\", [true, null]]" }] as const;
 
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => ((c !== null) && (c !== undefined)) && (c !== false))), props });
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  (((typeof value) === "object") && (value !== null)) && !(Array.isArray(value));
-
 const asJevResult = (value: unknown): JevResultLike | null => {
   if (!(isRecord(value))) {
     return null;
@@ -115,12 +111,13 @@ export const buildDiagnosticsUi = (editor: EditorStateSnapshot): UiNode | null =
   return ui("alert", { "className": "repl-warnings-alert", "id": "repl-warnings", "title": (warned.length === 1 ? "One part needs a look" : `${warned.length} parts need a look`), "tone": "warn" }, `${first.pointer || "/"}: ${first.warning ?? ""}`);
 };
 
-export const buildEvaluationBodyUi = (editor: EditorStateSnapshot, proofTraceStep = 0): UiNode => {
+export const buildEvaluationBodyUi = (editor: EditorStateSnapshot, proofTraceStep = 0, moldableViewId: string | undefined = undefined): UiNode => {
   const { evaluation } = editor;
   const jevResult = asJevResult(evaluation.result);
   const proofInspection = jevResult ? null : extractProofInspection(evaluation.result);
+  const moldableInspection = jevResult || proofInspection ? null : extractMoldableInspection(evaluation.result);
   const targetText = evaluation.target ? `${evaluation.target.label} at ${evaluation.target.pointer || "root"}` : `revision ${evaluation.revision ?? "—"}`;
-  const children: (UiNode | null)[] = [(evaluation.transcript.length > 0 ? ui("section", { "id": "eval-console", "title": "Console" }, ui("code", { "className": "result-code", "id": "eval-console-code" }, evaluation.transcript.join("\n"))) : null), (evaluation.status === "scheduled" ? ui("text", { "id": "eval-scheduled", "tone": "muted" }, "Live evaluation is queued until typing settles.") : null), (evaluation.status === "running" ? ui("text", { "id": "eval-running" }, `Evaluating ${targetText}…`) : null), (evaluation.status === "canceled" ? ui("text", { "id": "eval-canceled", "tone": "muted" }, "Evaluation canceled.") : null), (evaluation.error ? ui("alert", { "id": "eval-error", "title": "Evaluation failed", "tone": "error" }, evaluation.error) : null), (jevResult ? buildJevResultUi(jevResult, evaluation.rendered) : null), (proofInspection ? buildProofResultUi(proofInspection, evaluation.rendered, proofTraceStep) : null), ((evaluation.rendered && !(jevResult)) && !(proofInspection) ? ui("code", { "className": "result-code", "id": "eval-result-code" }, evaluation.rendered) : null)];
+  const children: (UiNode | null)[] = [(evaluation.transcript.length > 0 ? ui("section", { "id": "eval-console", "title": "Console" }, ui("code", { "className": "result-code", "id": "eval-console-code" }, evaluation.transcript.join("\n"))) : null), (evaluation.status === "scheduled" ? ui("text", { "id": "eval-scheduled", "tone": "muted" }, "Live evaluation is queued until typing settles.") : null), (evaluation.status === "running" ? ui("text", { "id": "eval-running" }, `Evaluating ${targetText}…`) : null), (evaluation.status === "canceled" ? ui("text", { "id": "eval-canceled", "tone": "muted" }, "Evaluation canceled.") : null), (evaluation.error ? ui("alert", { "id": "eval-error", "title": "Evaluation failed", "tone": "error" }, evaluation.error) : null), (jevResult ? buildJevResultUi(jevResult, evaluation.rendered) : null), (proofInspection ? buildProofResultUi(proofInspection, evaluation.rendered, proofTraceStep) : null), (moldableInspection ? buildMoldableResultUi(moldableInspection, evaluation.rendered, moldableViewId) : null), (((evaluation.rendered && !(jevResult)) && !(proofInspection)) && !(moldableInspection) ? ui("code", { "className": "result-code", "id": "eval-result-code" }, evaluation.rendered) : null)];
   return ui("stack", { "className": "graph-evaluation-content", "gap": "sm", "id": "eval-body-root" }, ...(children));
 };
 

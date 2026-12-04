@@ -12,7 +12,7 @@ import type { Certificate } from "@/logic/certificate";
 import type { Model } from "@/logic/model";
 import { farkasWeightStep, isBSideSum, isFarkasCert } from "@/logic/pdr-kernel";
 import { DeferredCall, isPlainObject, LogicForm, type LogicVariable } from "@/logic/terms";
-import { fromRational, isNumber, toRational } from "@/numbers/exact";
+import { fromRational, toWholeBigInt } from "@/numbers/exact";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluationError } from "@/types/evaluation";
 
@@ -93,14 +93,6 @@ const scaleTerm = (ops: PdrOps, coeff: number, v: LogicVariable): unknown =>
 const sumLinearTerms = (ops: PdrOps, terms: readonly { readonly coeff: number; readonly field: string }[], state: Record<string, LogicVariable>): unknown => {
   const rendered = terms.map(((t) => scaleTerm(ops, t.coeff, (state[t.field] as LogicVariable))));
   return (rendered.slice(1)).reduce(((acc, item) => numCall(ops, "add", acc, item)), rendered[0]);
-};
-
-const toWholeBigInt = (raw: unknown): bigint | undefined => {
-  if (!(isNumber(raw))) {
-    return undefined;
-  }
-  const r = toRational(raw);
-  return r.d === 1n ? r.n : undefined;
 };
 
 const backpropFarkasWeights = (cert: Certificate): bigint[] | undefined => {

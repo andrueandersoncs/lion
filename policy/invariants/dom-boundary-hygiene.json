@@ -1,0 +1,76 @@
+[
+  "begin",
+  [
+    "relation",
+    "node_imports_browser_dom_module",
+    ["file_path", "specifier", "target_module"],
+    {
+      "certified": true,
+      "description": "Node-only workspace package statically or dynamically importing a browser-DOM UI or REPL module",
+      "key": ["file_path", "specifier"]
+    }
+  ],
+  [
+    "relation",
+    "dom_free_ui_subpath_uses_browser_global",
+    ["file_path", "global_name"],
+    {
+      "certified": true,
+      "description": "DOM-free @lionlang/ui exported subpath referencing a bare browser DOM global identifier or type",
+      "key": ["file_path", "global_name"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "node-imports-browser-dom-module",
+      "remove browser-DOM import in {subject} ({detail}); import a DOM-free subpath such as @lionlang/ui/geometry-scene or @lionlang/ui/artifact instead"
+    ],
+    [
+      "policy_hint",
+      "dom-free-ui-subpath-uses-browser-global",
+      "remove browser DOM global from DOM-free @lionlang/ui subpath {subject} ({detail}); move browser-only code into dom.ts, browser-runtime.ts, or static-viewer.ts"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "node-imports-browser-dom-module",
+      "?file",
+      "?detail"
+    ],
+    ["node_imports_browser_dom_module", "?file", "?spec", "?target"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "imports browser-DOM module ",
+        "?target",
+        " via ",
+        "?spec"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "dom-free-ui-subpath-uses-browser-global",
+      "?file",
+      "?detail"
+    ],
+    ["dom_free_ui_subpath_uses_browser_global", "?file", "?global"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "DOM-free subpath references browser global ",
+        "?global"
+      ]
+    ]
+  ]
+]

@@ -1,0 +1,354 @@
+{
+  "module": "metrics-research-promote",
+  "target": "packages/metrics/src/research-promote.ts",
+  "tier": "compiled-module",
+  "description": "Human-gated bridge querying Lion's live research model (to_build, stage, builds_on, caveat, mitigation, live_lion_has) and promoting approved adoption candidates into Lion's shared SQLite WAL CALM work queue.",
+  "imports": [
+    { "from": "node:child_process", "names": ["spawnSync"] },
+    { "from": "node:fs", "names": ["existsSync"] },
+    { "from": "node:path", "names": ["join"] },
+    { "from": "./git-env.ts", "names": ["gitEnvForCwd"] },
+    { "from": "./queue-cli.ts", "names": ["openSharedQueueSession", "queryQueueStatus"] },
+    {
+      "from": "./research-promote-kernel.ts",
+      "names": ["buildPromotionTaskTitle", "deriveTaskIdForCandidate", "inferCandidateMagnitude", "isCandidatePromotable"]
+    },
+    { "from": "./sources.ts", "names": ["REPOSITORY"] },
+    { "from": "./work-queue.ts", "names": ["enqueueWorkTask"] }
+  ],
+  "interfaces": {
+    "RoadmapCandidateItem": "{\n  readonly blockedByCandidates: readonly string[];\n  readonly candidateId: string;\n  readonly caveats: readonly string[];\n  readonly isUnexamined: boolean;\n  readonly liveProbeIds: readonly string[];\n  readonly magnitude: \"S\" | \"M\" | \"L\";\n  readonly mitigations: readonly string[];\n  readonly runId: string;\n  readonly stage: number;\n  readonly taskId: string;\n  readonly title: string;\n  readonly verdict: string;\n}",
+    "ResearchRoadmapReport": "{\n  readonly items: readonly RoadmapCandidateItem[];\n  readonly modelPath: string;\n  readonly runFilter: string | undefined;\n  readonly totalOpen: number;\n}",
+    "PromoteCandidatesOptions": "{\n  readonly allStage1?: boolean;\n  readonly candidateIds?: readonly string[];\n  readonly dryRun?: boolean;\n  readonly repoRoot?: string;\n  readonly runId?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
+    "PromotedTaskSummary": "{\n  readonly blockedBy: readonly string[];\n  readonly candidateId: string;\n  readonly magnitude: \"S\" | \"M\" | \"L\";\n  readonly runId: string;\n  readonly status: \"enqueued\" | \"planned_dry_run\" | \"skipped_already_queued\" | \"skipped_unexamined\";\n  readonly taskId: string;\n  readonly title: string;\n}",
+    "PromoteCandidatesReport": "{\n  readonly dryRun: boolean;\n  readonly enqueuedCount: number;\n  readonly results: readonly PromotedTaskSummary[];\n  readonly skippedCount: number;\n  readonly storePath: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "ROADMAP_QUERY_JSON",
+      "type": "string",
+      "value": [
+        ".call",
+        ["global", "JSON"],
+        "stringify",
+        {
+          "caveats": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "concern": ["quote", "?k"] }, ["array/make", ["quote", "caveat"], ["quote", "?c"], ["quote", "?k"], ["quote", "?_"]]],
+          "deps": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "dep": ["quote", "?d"] }, ["array/make", ["quote", "builds_on"], ["quote", "?c"], ["quote", "?d"], ["quote", "?_"]]],
+          "mitigations": ["array/make", ["quote", "find"], { "concern": ["quote", "?k"], "text": ["quote", "?m"] }, ["array/make", ["quote", "mitigation"], ["quote", "?k"], ["quote", "?m"]]],
+          "offers": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "feature": ["quote", "?f"] }, ["array/make", ["quote", "offers"], ["quote", "?c"], ["quote", "?f"]]],
+          "open": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "run": ["quote", "?r"], "title": ["quote", "?t"], "verdict": ["quote", "?v"] }, ["array/make", ["quote", "and"], ["array/make", ["quote", "to_build"], ["quote", "?c"]], ["array/make", ["quote", "weighed_in"], ["quote", "?c"], ["quote", "?r"]], ["array/make", ["quote", "candidate"], ["quote", "?c"], ["quote", "?t"]], ["array/make", ["quote", "verdict"], ["quote", "?c"], ["quote", "?v"]]]],
+          "probes": ["array/make", ["quote", "find"], { "feature": ["quote", "?f"], "probeId": ["quote", "?p"] }, ["array/make", ["quote", "live_lion_has"], ["quote", "?f"], ["quote", "?_h"], ["quote", "?p"]]],
+          "stages": ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "stage": ["quote", "?s"] }, ["array/make", ["quote", "stage"], ["quote", "?c"], ["quote", "?s"]]],
+          "unexamined": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "unexamined_adoption"], ["quote", "?c"]]]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "loadResearchRoadmap",
+      "export": true,
+      "doc": "Replays (using SHA-256 cache) and queries Lion's live research model for all open to_build adoption items with stage, builds_on prerequisites, caveats, mitigations, and live probe IDs.",
+      "params": [
+        ["repoRoot", "string = REPOSITORY"],
+        ["runFilter", "string | undefined = undefined"]
+      ],
+      "returns": "ResearchRoadmapReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "researchDir", ["ts/call", "join", "repoRoot", ["quote", "research"]]],
+        ["define", "modelPath", ["ts/call", "join", "researchDir", ["quote", "model.json"]]],
+        ["define", "replayScript", ["ts/call", "join", "repoRoot", ["quote", "skills/lion-research/scripts/replay.mjs"]]],
+        ["define", "cliBin", ["ts/call", "join", "repoRoot", ["quote", "packages/cli/dist/bin.mjs"]]],
+        ["if", ["not", ["ts/call", "existsSync", "cliBin"]], ["throw", ["new", "Error", ["template", ["quote", "Missing built Lion CLI at "], "cliBin", ["quote", ". Run bun run build first."]]]]],
+        [
+          "define",
+          "replayRes",
+          [
+            "ts/call",
+            "spawnSync",
+            ["quote", "node"],
+            ["array/make", "replayScript"],
+            { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"] }
+          ]
+        ],
+        ["if", ["!=", [".", "replayRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research replay failed: "], ["or", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "unknown error"]]]]]],
+        [
+          "define",
+          "queryRes",
+          [
+            "ts/call",
+            "spawnSync",
+            ["quote", "bun"],
+            ["array/make", "cliBin", ["quote", "-e"], "ROADMAP_QUERY_JSON", ["quote", "--database"], "modelPath"],
+            { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"], "maxBuffer": 67108864 }
+          ]
+        ],
+        ["if", ["!=", [".", "queryRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research roadmap query failed: "], ["or", [".", "queryRes", "stderr"], [".", "queryRes", "stdout"], ["quote", "unknown error"]]]]]],
+        [
+          "define",
+          "raw",
+          [
+            "as",
+            [".call", ["global", "JSON"], "parse", [".", "queryRes", "stdout"]],
+            "{ readonly caveats: readonly { readonly candidate: string; readonly concern: string }[]; readonly deps: readonly { readonly candidate: string; readonly dep: string }[]; readonly mitigations: readonly { readonly concern: string; readonly text: string }[]; readonly offers: readonly { readonly candidate: string; readonly feature: string }[]; readonly open: readonly { readonly candidate: string; readonly run: string; readonly title: string; readonly verdict: string }[]; readonly probes: readonly { readonly feature: string; readonly probeId: string }[]; readonly stages: readonly { readonly candidate: string; readonly stage: number }[]; readonly unexamined: readonly string[] }"
+          ]
+        ],
+        ["define", "stageMap", ["new", "Map<string, number>"]],
+        ["for-of", "s", [".", "raw", "stages"], [".call", "stageMap", "set", [".", "s", "candidate"], [".", "s", "stage"]]],
+        ["define", "depMap", ["new", "Map<string, string[]>"]],
+        [
+          "for-of",
+          "d",
+          [".", "raw", "deps"],
+          [
+            "block",
+            ["define", "arr", ["or", [".call", "depMap", "get", [".", "d", "candidate"]], ["array/make"]]],
+            ["if", ["not", [".call", "arr", "includes", [".", "d", "dep"]]], [".call", "arr", "push", [".", "d", "dep"]]],
+            [".call", "depMap", "set", [".", "d", "candidate"], "arr"]
+          ]
+        ],
+        ["define", "mitMap", ["new", "Map<string, string>"]],
+        ["for-of", "m", [".", "raw", "mitigations"], [".call", "mitMap", "set", [".", "m", "concern"], [".", "m", "text"]]],
+        ["define", "cavMap", ["new", "Map<string, string[]>"]],
+        [
+          "for-of",
+          "cv",
+          [".", "raw", "caveats"],
+          [
+            "block",
+            ["define", "arr", ["or", [".call", "cavMap", "get", [".", "cv", "candidate"]], ["array/make"]]],
+            ["if", ["not", [".call", "arr", "includes", [".", "cv", "concern"]]], [".call", "arr", "push", [".", "cv", "concern"]]],
+            [".call", "cavMap", "set", [".", "cv", "candidate"], "arr"]
+          ]
+        ],
+        ["define", "probeByFeat", ["new", "Map<string, string[]>"]],
+        [
+          "for-of",
+          "pr",
+          [".", "raw", "probes"],
+          [
+            "block",
+            ["define", "arr", ["or", [".call", "probeByFeat", "get", [".", "pr", "feature"]], ["array/make"]]],
+            ["if", ["not", [".call", "arr", "includes", [".", "pr", "probeId"]]], [".call", "arr", "push", [".", "pr", "probeId"]]],
+            [".call", "probeByFeat", "set", [".", "pr", "feature"], "arr"]
+          ]
+        ],
+        ["define", "probeByCand", ["new", "Map<string, string[]>"]],
+        [
+          "for-of",
+          "ofRow",
+          [".", "raw", "offers"],
+          [
+            "block",
+            ["define", "pids", ["or", [".call", "probeByFeat", "get", [".", "ofRow", "feature"]], ["array/make"]]],
+            ["define", "arr", ["or", [".call", "probeByCand", "get", [".", "ofRow", "candidate"]], ["array/make"]]],
+            ["for-of", "pid", "pids", ["if", ["not", [".call", "arr", "includes", "pid"]], [".call", "arr", "push", "pid"]]],
+            [".call", "probeByCand", "set", [".", "ofRow", "candidate"], "arr"]
+          ]
+        ],
+        ["define", "unexaminedSet", ["new", "Set<string>", [".", "raw", "unexamined"]]],
+        ["define", "seenCand", ["new", "Set<string>"]],
+        ["define", "items", ["as", ["array/make"], "RoadmapCandidateItem[]"]],
+        [
+          "for-of",
+          "row",
+          [".", "raw", "open"],
+          [
+            "block",
+            ["if", ["and", "runFilter", ["!=", [".", "row", "run"], "runFilter"]], ["continue"]],
+            ["if", [".call", "seenCand", "has", [".", "row", "candidate"]], ["continue"]],
+            [".call", "seenCand", "add", [".", "row", "candidate"]],
+            ["define", "st", ["or", [".call", "stageMap", "get", [".", "row", "candidate"]], 1]],
+            ["define", "deps", ["or", [".call", "depMap", "get", [".", "row", "candidate"]], ["array/make"]]],
+            ["define", "cavs", ["or", [".call", "cavMap", "get", [".", "row", "candidate"]], ["array/make"]]],
+            ["define", "mits", ["as", ["array/make"], "string[]"]],
+            [
+              "for-of",
+              "k",
+              "cavs",
+              [
+                "block",
+                ["define", "mt", [".call", "mitMap", "get", "k"]],
+                ["if", "mt", [".call", "mits", "push", "mt"]]
+              ]
+            ],
+            ["define", "lids", ["or", [".call", "probeByCand", "get", [".", "row", "candidate"]], ["array/make"]]],
+            [
+              ".call",
+              "items",
+              "push",
+              {
+                "blockedByCandidates": "deps",
+                "candidateId": [".", "row", "candidate"],
+                "caveats": "cavs",
+                "isUnexamined": [".call", "unexaminedSet", "has", [".", "row", "candidate"]],
+                "liveProbeIds": "lids",
+                "magnitude": ["inferCandidateMagnitude", "st", [".", "deps", "length"], [".", "cavs", "length"]],
+                "mitigations": "mits",
+                "runId": [".", "row", "run"],
+                "stage": "st",
+                "taskId": ["deriveTaskIdForCandidate", [".", "row", "candidate"]],
+                "title": [".", "row", "title"],
+                "verdict": [".", "row", "verdict"]
+              }
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "items",
+          "sort",
+          [
+            "lambda",
+            [["a", "RoadmapCandidateItem"], ["b", "RoadmapCandidateItem"]],
+            [
+              "cond",
+              [["!=", [".", "a", "stage"], [".", "b", "stage"]], ["number/subtract", [".", "a", "stage"], [".", "b", "stage"]]],
+              [["string/lessThan", [".", "a", "runId"], [".", "b", "runId"]], -1],
+              [["string/greaterThan", [".", "a", "runId"], [".", "b", "runId"]], 1],
+              [["string/lessThan", [".", "a", "candidateId"], [".", "b", "candidateId"]], -1],
+              [["string/greaterThan", [".", "a", "candidateId"], [".", "b", "candidateId"]], 1],
+              ["else", 0]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "items": "items",
+            "modelPath": "modelPath",
+            "runFilter": "runFilter",
+            "totalOpen": [".", "items", "length"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "promoteRoadmapCandidatesToQueue",
+      "export": true,
+      "async": true,
+      "doc": "Promotes human-selected research roadmap items into Lion's shared SQLite WAL CALM work queue (work/task) with builds_on -> blockedBy wiring and fail-closed unexamined-adoption checks.",
+      "params": [["options", "PromoteCandidatesOptions"]],
+      "returns": "Promise<PromoteCandidatesReport>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "repoRoot", ["or", [".", "options", "repoRoot"], "REPOSITORY"]],
+        ["define", "dryRun", ["=", [".", "options", "dryRun"], true]],
+        ["define", "wantCandidates", ["or", [".", "options", "candidateIds"], ["array/make"]]],
+        ["define", "hasSelection", ["or", ["!=", [".", "options", "runId"], ["undefined"]], ["number/greaterThan", [".", "wantCandidates", "length"], 0], ["=", [".", "options", "allStage1"], true]]],
+        ["if", ["not", "hasSelection"], ["throw", ["new", "Error", ["quote", "HITL gate: research-runner promote requires an explicit selection (--run <run>, --candidate <id>, or --all-stage1)."]]]],
+        ["define", "roadmap", ["loadResearchRoadmap", "repoRoot", [".", "options", "runId"]]],
+        ["define", "selected", ["as", ["array/make"], "RoadmapCandidateItem[]"]],
+        [
+          "for-of",
+          "item",
+          [".", "roadmap", "items"],
+          [
+            "block",
+            ["if", ["and", ["number/greaterThan", [".", "wantCandidates", "length"], 0], ["not", [".call", "wantCandidates", "includes", [".", "item", "candidateId"]]]], ["continue"]],
+            ["if", ["and", ["=", [".", "options", "allStage1"], true], ["=", [".", "options", "runId"], ["undefined"]], ["=", [".", "wantCandidates", "length"], 0], ["!=", [".", "item", "stage"], 1]], ["continue"]],
+            [".call", "selected", "push", "item"]
+          ]
+        ],
+        ["define", "handle", ["ts/await", ["openSharedQueueSession", "repoRoot", [".", "options", "storePath"]]]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "status", ["ts/await", ["queryQueueStatus", [".", "handle", "session"], [".", "handle", "storePath"]]]],
+            ["define", "existingIds", ["new", "Set<string>"]],
+            [
+              "for-of",
+              "t",
+              [".", "status", "tasks"],
+              [
+                "block",
+                ["define", "tid", ["index", "t", ["quote", "id"]]],
+                ["if", ["=", ["typeof", "tid"], ["quote", "string"]], [".call", "existingIds", "add", "tid"]]
+              ]
+            ],
+            ["define", "selectedCandSet", ["new", "Set<string>", [".call", "selected", "map", ["lambda", [["x", "RoadmapCandidateItem"]], [".", "x", "candidateId"]]]]],
+            ["define", "results", ["as", ["array/make"], "PromotedTaskSummary[]"]],
+            ["let", "enqueuedCount", 0],
+            ["let", "skippedCount", 0],
+            [
+              "for-of",
+              "item",
+              "selected",
+              [
+                "block",
+                ["define", "already", [".call", "existingIds", "has", [".", "item", "taskId"]]],
+                ["define", "taskTitle", ["buildPromotionTaskTitle", [".", "item", "runId"], [".", "item", "candidateId"], [".", "item", "title"], [".", [".", "item", "caveats"], "length"], [".", [".", "item", "liveProbeIds"], "length"]]],
+                ["define", "blockedBy", ["as", ["array/make"], "string[]"]],
+                [
+                  "for-of",
+                  "depCand",
+                  [".", "item", "blockedByCandidates"],
+                  [
+                    "block",
+                    ["define", "depTaskId", ["deriveTaskIdForCandidate", "depCand"]],
+                    ["if", ["or", [".call", "existingIds", "has", "depTaskId"], [".call", "selectedCandSet", "has", "depCand"]], [".call", "blockedBy", "push", "depTaskId"]]
+                  ]
+                ],
+                [
+                  "if",
+                  [".", "item", "isUnexamined"],
+                  [
+                    "block",
+                    ["set!", "skippedCount", ["number/add", "skippedCount", 1]],
+                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "skipped_unexamined"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
+                    ["continue"]
+                  ]
+                ],
+                [
+                  "if",
+                  ["not", ["isCandidatePromotable", [".", "item", "verdict"], true, "already", [".", "item", "isUnexamined"]]],
+                  [
+                    "block",
+                    ["set!", "skippedCount", ["number/add", "skippedCount", 1]],
+                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "skipped_already_queued"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
+                    ["continue"]
+                  ]
+                ],
+                [
+                  "if",
+                  "dryRun",
+                  [
+                    "block",
+                    [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "planned_dry_run"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }],
+                    ["continue"]
+                  ]
+                ],
+                ["ts/await", ["enqueueWorkTask", [".", "handle", "session"], { "blockedBy": "blockedBy", "createdAtMs": [".call", ["global", "Date"], "now"], "id": [".", "item", "taskId"], "magnitude": [".", "item", "magnitude"], "title": "taskTitle" }]],
+                [".call", "existingIds", "add", [".", "item", "taskId"]],
+                ["set!", "enqueuedCount", ["number/add", "enqueuedCount", 1]],
+                [".call", "results", "push", { "blockedBy": "blockedBy", "candidateId": [".", "item", "candidateId"], "magnitude": [".", "item", "magnitude"], "runId": [".", "item", "runId"], "status": ["quote", "enqueued"], "taskId": [".", "item", "taskId"], "title": "taskTitle" }]
+              ]
+            ],
+            ["ts/call", [".", "handle", "close"]],
+            [
+              "return",
+              {
+                "dryRun": "dryRun",
+                "enqueuedCount": "enqueuedCount",
+                "results": "results",
+                "skippedCount": "skippedCount",
+                "storePath": [".", "handle", "storePath"]
+              }
+            ]
+          ],
+          "err",
+          [
+            "block",
+            ["ts/call", [".", "handle", "close"]],
+            ["throw", "err"]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

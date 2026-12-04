@@ -1,0 +1,171 @@
+{
+  "module": "metrics-policy-ast-helpers",
+  "target": "packages/metrics/src/policy-ast-helpers.ts",
+  "tier": "compiled-module",
+  "description": "Shared TypeScript AST and test-file walking helpers used across modular policy extensions.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "canHaveModifiers",
+        "getModifiers",
+        "isAsExpression",
+        "isIdentifier",
+        "isParenthesizedExpression",
+        "isSatisfiesExpression",
+        "isStringLiteral",
+        "SyntaxKind"
+      ],
+      "typeNames": ["Expression", "Node", "PropertyName", "SourceFile"]
+    }
+  ],
+  "constants": [
+    {
+      "name": "TEST_FILE_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["regex", "\\.test\\.tsx?$", ""]
+    }
+  ],
+  "functions": [
+    {
+      "name": "unwrapExpr",
+      "export": true,
+      "doc": "Strips wrapping parentheses, `as` assertions, and `satisfies` assertions from a TypeScript AST expression.",
+      "params": [["expr", "Expression"]],
+      "returns": "Expression",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "cur", "expr", "Expression"],
+        [
+          "while",
+          [
+            "or",
+            ["isParenthesizedExpression", "cur"],
+            ["isAsExpression", "cur"],
+            ["isSatisfiesExpression", "cur"]
+          ],
+          ["set!", "cur", [".", "cur", "expression"]]
+        ],
+        ["return", "cur"]
+      ]
+    },
+    {
+      "name": "hasExportModifier",
+      "export": true,
+      "doc": "Returns true iff a TypeScript AST node carries an `export` modifier.",
+      "params": [["node", "Node"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["canHaveModifiers", "node"]], ["return", false]],
+        ["define", "mods", ["getModifiers", "node"]],
+        ["if", ["=", "mods", ["undefined"]], ["return", false]],
+        [
+          "return",
+          [
+            ".call",
+            "mods",
+            "some",
+            ["lambda", ["m"], ["=", [".", "m", "kind"], [".", "SyntaxKind", "ExportKeyword"]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "lineNumberOf",
+      "export": true,
+      "doc": "Returns the 1-based source line number of a TypeScript AST node.",
+      "params": [
+        ["sf", "SourceFile"],
+        ["node", "Node"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "number/add",
+        [".", [".call", "sf", "getLineAndCharacterOfPosition", [".call", "node", "getStart", "sf"]], "line"],
+        1
+      ]
+    },
+    {
+      "name": "propNameText",
+      "export": true,
+      "doc": "Returns the property name text for identifier or string-literal property names.",
+      "params": [["name", "PropertyName"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["or", ["isIdentifier", "name"], ["isStringLiteral", "name"]], [".", "name", "text"]],
+        ["else", ["undefined"]]
+      ]
+    },
+    {
+      "name": "walkTestFiles",
+      "export": true,
+      "doc": "Recursively collects sorted `.test.ts` / `.test.tsx` file paths under `dir` into `out`.",
+      "params": [
+        ["dir", "string"],
+        ["out", "string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["existsSync", "dir"]], ["return"]],
+        [
+          "define",
+          "entries",
+          [
+            ".call",
+            ["readdirSync", "dir", {"withFileTypes": true}],
+            "sort",
+            ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "entries",
+          [
+            "block",
+            ["define", "name", [".", "entry", "name"]],
+            [
+              "if",
+              [
+                "or",
+                ["=", "name", ["quote", "node_modules"]],
+                ["=", "name", ["quote", "dist"]],
+                [".call", "name", "startsWith", ["quote", "."]]
+              ],
+              ["continue"]
+            ],
+            ["define", "full", ["join", "dir", "name"]],
+            [
+              "if",
+              [".call", "entry", "isDirectory"],
+              ["stmt", ["walkTestFiles", "full", "out"]],
+              [
+                "if",
+                [".call", "TEST_FILE_RE", "test", "name"],
+                ["stmt", [".call", "out", "push", "full"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -1,0 +1,704 @@
+{
+  "module": "metrics-quality",
+  "target": "packages/metrics/src/quality.ts",
+  "tier": "compiled-module",
+  "description": "Unified 6-cell literal and conceptual redundancy, consistency, and cohesion measurement orchestrator and grounded entity-level Lion formal proof evaluator.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readdirSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./grid.ts",
+      "names": ["runGrid", "summarize"]
+    },
+    {
+      "from": "./lion.ts",
+      "names": ["evaluate", "load"],
+      "typeNames": ["Lion"]
+    },
+    {
+      "from": "./message-rules.ts",
+      "names": ["messageRules"]
+    },
+    {
+      "from": "./policy.ts",
+      "names": [
+        "collectPolicyProgramFiles",
+        "collectRepoFacts",
+        "evaluateRepoPolicy",
+        "loadPolicyProgram"
+      ]
+    },
+    {
+      "from": "./quality-analysis.ts",
+      "names": [
+        "analyzeConceptualCorpus",
+        "analyzeSpecCorpus",
+        "analyzeTypeScriptCorpus",
+        "walkRepoFiles"
+      ],
+      "typeNames": [
+        "ConceptualCorpusAnalysis",
+        "SpecCorpusAnalysis",
+        "TypeScriptCorpusAnalysis"
+      ]
+    },
+    {
+      "from": "./quality-inventory.ts",
+      "names": [
+        "analyzeAuxiliaryImplementations",
+        "listNonTestPackageTs",
+        "walkWholeRepoInventory"
+      ],
+      "typeNames": [
+        "AuxiliaryAnalysis",
+        "RepoFileEntry"
+      ]
+    },
+    {
+      "from": "./quality-metrics-kernel.ts",
+      "names": [
+        "consistencyRatio",
+        "redundancyRatio",
+        "unifiedHealthScore"
+      ]
+    },
+    {
+      "from": "./report.ts",
+      "names": ["table"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["CORE", "inWorkingTree", "REPOSITORY"]
+    },
+    {
+      "from": "./vocabulary.ts",
+      "names": ["messagesIn"]
+    }
+  ],
+  "interfaces": {
+    "ProofObligationResult": "{\n  readonly name: string;\n  readonly proved: boolean;\n  readonly valid: boolean;\n}",
+    "ProofGroupResult": "{\n  readonly holds: boolean;\n  readonly obligations: readonly ProofObligationResult[];\n}",
+    "QualityCellResult": "{\n  readonly axis: string;\n  readonly count: number;\n  readonly exact: string;\n  readonly quality: string;\n  readonly score: number;\n}",
+    "CoverageSummary": "{\n  readonly analyzedPackages: number;\n  readonly coveredTopDirs: number;\n  readonly totalAnalyzedFiles: number;\n  readonly totalImplFiles: number;\n  readonly totalLangSymbols: number;\n  readonly totalNonCodeFiles: number;\n  readonly totalPackages: number;\n  readonly totalRepoFiles: number;\n  readonly totalSpecs: number;\n  readonly totalTopDirs: number;\n}",
+    "GroundedCoverageInput": "{\n  readonly accountedNonCode: readonly (readonly [string, string])[];\n  readonly analyzedFiles: readonly (readonly [string, string])[];\n  readonly analyzedLangSymbols: readonly (readonly [string, string])[];\n  readonly files: readonly RepoFileEntry[];\n  readonly langSymbols: readonly (readonly [string, string])[];\n  readonly packages: readonly string[];\n  readonly topDirs: readonly string[];\n}",
+    "QualityProofBundle": "{\n  readonly cells: readonly QualityCellResult[];\n  readonly coverage: CoverageSummary;\n  readonly cyclicImportFiles: readonly string[];\n  readonly illegallyExcludedImpls: readonly unknown[];\n  readonly outOfBoundsMetrics: readonly unknown[];\n  readonly partitionMismatches: readonly unknown[];\n  readonly proofs: {\n    readonly completeness: ProofGroupResult;\n    readonly comprehensiveness: ProofGroupResult;\n    readonly correctness: ProofGroupResult;\n  };\n  readonly unaccountedRepoFiles: readonly string[];\n  readonly uncheckedImplFiles: readonly unknown[];\n  readonly uncheckedLangSymbols: readonly unknown[];\n  readonly uncheckedPackages: readonly string[];\n  readonly uncheckedSpecs: readonly string[];\n  readonly uncheckedTopDirs: readonly string[];\n  readonly uncoveredCells: readonly unknown[];\n  readonly uncoveredLayers: readonly unknown[];\n  readonly unmappedExistingMetrics: readonly unknown[];\n  readonly unmeasuredMetrics: readonly unknown[];\n}",
+    "QualityMetricEntry": "{\n  readonly axis: \"conceptual\" | \"literal\";\n  readonly id: string;\n  readonly quality: \"cohesion\" | \"consistency\" | \"redundancy\";\n  readonly value: number;\n}",
+    "QualityReport": "{\n  readonly auxiliary: AuxiliaryAnalysis;\n  readonly cells: readonly QualityCellResult[];\n  readonly conceptual: ConceptualCorpusAnalysis;\n  readonly cyclicImportFiles: readonly string[];\n  readonly metrics: readonly QualityMetricEntry[];\n  readonly proof: QualityProofBundle;\n  readonly spec: SpecCorpusAnalysis;\n  readonly ts: TypeScriptCorpusAnalysis;\n  readonly unifiedHealth: number;\n}",
+    "QualityCliOptions": "{\n  readonly json: boolean;\n  readonly proof: boolean;\n  readonly top: number;\n}"
+  },
+  "constants": [
+    {
+      "name": "MODEL_PATH",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["join", [".", ["global", "import.meta"], "dirname"], ["quote", "quality-model.json"]]
+    },
+    {
+      "name": "PROOF_PATH",
+      "export": false,
+      "runtimeOnly": true,
+      "value": ["join", [".", ["global", "import.meta"], "dirname"], ["quote", "quality-proof.json"]]
+    }
+  ],
+  "functions": [
+    {
+      "name": "countValidJsonFiles",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["relPaths", "readonly string[]"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "valid", 0, "number"],
+        [
+          "for-of",
+          "rp",
+          "relPaths",
+          [
+            "try",
+            [
+              "block",
+              ["define", "parsed", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "repoRoot", "rp"], ["quote", "utf8"]]]],
+              ["if", ["and", ["not", ["=", "parsed", null]], ["=", ["typeof", "parsed"], ["quote", "object"]]], ["set!", "valid", ["number/add", "valid", 1]]]
+            ],
+            "err",
+            ["block"]
+          ]
+        ],
+        ["return", "valid"]
+      ]
+    },
+    {
+      "name": "round4",
+      "export": false,
+      "params": [["x", "number"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", "x", 10000]], 10000]
+    },
+    {
+      "name": "evaluateQualityProgram",
+      "export": true,
+      "doc": "Evaluates the Lion Datalog quality model and all 23 grounded formal proof obligations (comprehensiveness, completeness, correctness) on the given observations, partitions, import edges, and entity-level coverage facts.",
+      "params": [
+        ["lion", "Lion"],
+        ["observations", "readonly (readonly [string, number])[]"],
+        ["partitions", "readonly (readonly [string, number, number, number])[]"],
+        ["importEdges", "readonly (readonly [string, string])[]"],
+        ["grounded", "GroundedCoverageInput"]
+      ],
+      "returns": "Effect.Effect<QualityProofBundle, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "modelForms", [".call", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "MODEL_PATH", ["quote", "utf8"]]], "readonly unknown[]"], "slice", 1]],
+        ["define", "proofForms", [".call", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "PROOF_PATH", ["quote", "utf8"]]], "readonly unknown[]"], "slice", 1]],
+        ["define", "facts", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          "obs",
+          "observations",
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "metric_observation"], ["array/make", ["quote", "quote"], ["index", "obs", 0]], ["round4", ["index", "obs", 1]]]]]
+        ],
+        [
+          "for-of",
+          "part",
+          "partitions",
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "universe_partition"], ["array/make", ["quote", "quote"], ["index", "part", 0]], ["index", "part", 1], ["index", "part", 2], ["index", "part", 3]]]]
+        ],
+        [
+          "for-of",
+          "edge",
+          "importEdges",
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "import_edge"], ["array/make", ["quote", "quote"], ["index", "edge", 0]], ["array/make", ["quote", "quote"], ["index", "edge", 1]]]]]
+        ],
+        [
+          "for-of",
+          "dir",
+          [".", "grounded", "topDirs"],
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "repo_top_dir"], ["array/make", ["quote", "quote"], "dir"]]]]
+        ],
+        [
+          "for-of",
+          "pkg",
+          [".", "grounded", "packages"],
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "repo_package"], ["array/make", ["quote", "quote"], "pkg"]]]]
+        ],
+        [
+          "for-of",
+          "rf",
+          [".", "grounded", "files"],
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "repo_file"], ["array/make", ["quote", "quote"], [".", "rf", "path"]], ["array/make", ["quote", "quote"], [".", "rf", "topDir"]], ["array/make", ["quote", "quote"], [".", "rf", "ext"]]]]]
+        ],
+        [
+          "for-of",
+          "sym",
+          [".", "grounded", "langSymbols"],
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "repo_lang_symbol"], ["array/make", ["quote", "quote"], ["index", "sym", 0]], ["array/make", ["quote", "quote"], ["index", "sym", 1]]]]]
+        ],
+        [
+          "for-of",
+          "af",
+          [".", "grounded", "analyzedFiles"],
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "analyzed_file"], ["array/make", ["quote", "quote"], ["index", "af", 0]], ["array/make", ["quote", "quote"], ["index", "af", 1]]]]]
+        ],
+        [
+          "for-of",
+          "nc",
+          [".", "grounded", "accountedNonCode"],
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "accounted_non_code"], ["array/make", ["quote", "quote"], ["index", "nc", 0]], ["array/make", ["quote", "quote"], ["index", "nc", 1]]]]]
+        ],
+        [
+          "for-of",
+          "asym",
+          [".", "grounded", "analyzedLangSymbols"],
+          ["stmt", [".call", "facts", "push", ["array/make", ["quote", "analyzed_lang_symbol"], ["array/make", ["quote", "quote"], ["index", "asym", 0]], ["array/make", ["quote", "quote"], ["index", "asym", 1]]]]]
+        ],
+        [
+          "define",
+          "program",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["spread", "modelForms"],
+            ["cond", [["number/greaterThan", [".", "facts", "length"], 0], ["array/make", ["quote", "fact"], ["spread", "facts"]]], ["else", ["quote", "ok"]]],
+            ["spread", "proofForms"]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "flatMap",
+            ["evaluate", "lion", "program"],
+            [
+              "lambda",
+              ["outcome"],
+              [
+                "cond",
+                [["not", [".", "outcome", "ok"]], [".call", "Effect", "fail", [".", "outcome", "error"]]],
+                ["else", [".call", "Effect", "succeed", ["as", [".", "outcome", "value"], "QualityProofBundle"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeCyclicFilesInLion",
+      "export": false,
+      "params": [
+        ["lion", "Lion"],
+        ["importEdges", "readonly (readonly [string, string])[]"]
+      ],
+      "returns": "Effect.Effect<readonly string[], string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", [".", "importEdges", "length"], 0], ["return", [".call", "Effect", "succeed", ["array/make"]]]],
+        ["define", "edgeFacts", [".call", "importEdges", "map", ["lambda", ["e"], ["array/make", ["quote", "import_edge"], ["array/make", ["quote", "quote"], ["index", "e", 0]], ["array/make", ["quote", "quote"], ["index", "e", 1]]]]]],
+        [
+          "define",
+          "prog",
+          [
+            "array/make",
+            ["quote", "begin"],
+            ["array/make", ["quote", "relation"], ["quote", "import_edge"], ["array/make", ["quote", "from"], ["quote", "to"]]],
+            ["array/make", ["quote", "fact"], ["spread", "edgeFacts"]],
+            ["array/make", ["quote", "relation"], ["quote", "scc_m"], ["array/make", ["quote", "f"], ["quote", "c"]]],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "scc_m"], ["quote", "?f"], ["quote", "?c"]], ["array/make", ["quote", "graph/stronglyConnected"], ["quote", "import_edge"], ["quote", "?f"], ["quote", "?c"]]],
+            ["array/make", ["quote", "relation"], ["quote", "cyc_f"], ["array/make", ["quote", "f"]]],
+            ["array/make", ["quote", "rule"], ["array/make", ["quote", "cyc_f"], ["quote", "?f"]], ["array/make", ["quote", "scc_m"], ["quote", "?f"], ["quote", "?c"]], ["array/make", ["quote", "scc_m"], ["quote", "?g"], ["quote", "?c"]], ["array/make", ["quote", "not"], ["array/make", ["quote", "="], ["quote", "?f"], ["quote", "?g"]]]],
+            ["array/make", ["quote", "find"], ["quote", "?f"], ["array/make", ["quote", "cyc_f"], ["quote", "?f"]]]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "flatMap",
+            ["evaluate", "lion", "prog"],
+            [
+              "lambda",
+              ["outcome"],
+              [
+                "cond",
+                [["not", [".", "outcome", "ok"]], [".call", "Effect", "fail", [".", "outcome", "error"]]],
+                ["else", [".call", "Effect", "succeed", ["as", [".", "outcome", "value"], "readonly string[]"]]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "measureQuality",
+      "export": true,
+      "doc": "Runs the full 6-cell literal and conceptual quality measurement and grounded entity-level Lion formal proof across the entire repository.",
+      "params": [["repoRoot", "string", "REPOSITORY"]],
+      "returns": "Effect.Effect<QualityReport, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "return",
+          [
+            ".call",
+            "Effect",
+            "flatMap",
+            ["load", ["join", "repoRoot", "CORE"]],
+            [
+              "lambda",
+              ["lion"],
+              [
+                "begin",
+                ["define", "inventory", ["walkWholeRepoInventory", "repoRoot"]],
+                ["define", "nonTestTs", ["listNonTestPackageTs", "repoRoot"]],
+                ["define", "specRelPaths", [".call", ["walkRepoFiles", "repoRoot", ["quote", "specs"]], "filter", ["lambda", ["p"], [".call", "p", "endsWith", ["quote", ".lion.json"]]]]],
+                ["define", "tsAnalysis", ["analyzeTypeScriptCorpus", "repoRoot", "nonTestTs"]],
+                ["define", "specAnalysis", ["analyzeSpecCorpus", "repoRoot", "specRelPaths", [".", "tsAnalysis", "importedSymbolsByTarget"]]],
+                ["define", "primaryAnalyzed", ["new", "Set<string>", ["array/make", ["spread", "nonTestTs"], ["spread", "specRelPaths"]]]],
+                ["define", "auxAnalysis", ["analyzeAuxiliaryImplementations", "repoRoot", "inventory", "primaryAnalyzed"]],
+                ["define", "coreSources", ["inWorkingTree", "CORE"]],
+                ["define", "conceptual", ["analyzeConceptualCorpus", "repoRoot", "coreSources", [".", "lion", "stdlib"], "specRelPaths"]],
+                ["define", "docsFiles", [".call", ["walkRepoFiles", "repoRoot", ["quote", "docs-model"]], "filter", ["lambda", ["p"], [".call", "p", "endsWith", ["quote", ".json"]]]]],
+                ["define", "historyFiles", [".call", ["walkRepoFiles", "repoRoot", ["quote", "history/notes"]], "filter", ["lambda", ["p"], [".call", "p", "endsWith", ["quote", ".json"]]]]],
+                ["define", "capProbeFiles", [".call", ["walkRepoFiles", "repoRoot", ["quote", "research/probes/capabilities"]], "filter", ["lambda", ["p"], [".call", "p", "endsWith", ["quote", ".json"]]]]],
+                ["define", "allRecords", ["array/make", ["spread", "docsFiles"], ["spread", "historyFiles"]]],
+                ["define", "validRecords", ["countValidJsonFiles", "repoRoot", "allRecords"]],
+                ["define", "validCapProbes", ["countValidJsonFiles", "repoRoot", "capProbeFiles"]],
+                ["define", "policyFiles", ["collectPolicyProgramFiles", "repoRoot"]],
+                ["define", "langSymbols", ["array/make"], "(readonly [string, string])[]"],
+                [
+                  "for-of",
+                  "entry",
+                  [".call", ["global", "Object"], "entries", [".", "lion", "stdlib"]],
+                  ["if", ["=", ["typeof", ["index", "entry", 1]], ["quote", "function"]], ["stmt", [".call", "langSymbols", "push", ["array/make", ["quote", "stdlib"], ["index", "entry", 0]]]]]
+                ],
+                [
+                  "for-of",
+                  "formName",
+                  ["??", [".", "lion", "forms"], ["array/make"]],
+                  ["stmt", [".call", "langSymbols", "push", ["array/make", ["quote", "special-form"], "formName"]]]
+                ],
+                [
+                  "for-of",
+                  "errName",
+                  [".", "lion", "errors"],
+                  ["stmt", [".call", "langSymbols", "push", ["array/make", ["quote", "error-kind"], ["ts/call", ["global", "String"], "errName"]]]]
+                ],
+                ["define", "allAnalyzedFiles", ["array/make"], "(readonly [string, string])[]"],
+                ["for-of", "p", "nonTestTs", ["stmt", [".call", "allAnalyzedFiles", "push", ["array/make", "p", ["quote", "ts-impl-ast"]]]]],
+                ["for-of", "p", "specRelPaths", ["stmt", [".call", "allAnalyzedFiles", "push", ["array/make", "p", ["quote", "spec-ast-and-cohesion"]]]]],
+                ["for-of", "pair", [".", "auxAnalysis", "analyzedFiles"], ["stmt", [".call", "allAnalyzedFiles", "push", "pair"]]],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "flatMap",
+                    ["runGrid", "lion"],
+                    [
+                      "lambda",
+                      ["cells"],
+                      [
+                        ".call",
+                        "Effect",
+                        "flatMap",
+                        ["messageRules", "lion", ["messagesIn", "coreSources"]],
+                        [
+                          "lambda",
+                          ["msgModel"],
+                          [
+                            ".call",
+                            "Effect",
+                            "flatMap",
+                            ["evaluateRepoPolicy", "lion", ["loadPolicyProgram", "repoRoot"], ["collectRepoFacts", "repoRoot", "lion"]],
+                            [
+                              "lambda",
+                              ["policyReport"],
+                              [
+                                ".call",
+                                "Effect",
+                                "flatMap",
+                                ["computeCyclicFilesInLion", "lion", [".", "tsAnalysis", "importEdges"]],
+                                [
+                                  "lambda",
+                                  ["cyclicFiles"],
+                                  [
+                                    "begin",
+                                    ["define", "gridSum", ["summarize", "cells"]],
+                                    ["define", "gridTotal", ["number/add", [".", "gridSum", "same"], [".", "gridSum", "exceptions"]]],
+                                    ["define", "liveMsgs", [".call", [".", "msgModel", "topics"], "reduce", ["lambda", ["s", "t"], ["number/add", "s", [".", "t", "messages"]]], 0]],
+                                    ["define", "liveRules", [".call", [".", "msgModel", "topics"], "reduce", ["lambda", ["s", "t"], ["number/add", "s", [".", "t", "rules"]]], 0]],
+                                    ["define", "excessWordings", [".call", ["global", "Math"], "max", 0, ["number/subtract", "liveMsgs", "liveRules"]]],
+                                    ["define", "splitRedundant", [".call", [".", "conceptual", "topicSplits"], "reduce", ["lambda", ["s", "g"], ["number/add", "s", ["number/subtract", [".", [".", "g", "topics"], "length"], 1]]], 0]],
+                                    ["define", "violatingKinds", [".", ["new", "Set<string>", [".call", [".", "policyReport", "violations"], "map", ["lambda", ["v"], [".", "v", "kind"]]]], "size"]],
+                                    ["define", "policyTotal", [".call", ["global", "Math"], "max", [".", "policyFiles", "length"], "violatingKinds"]],
+                                    ["define", "syncTotal", ["number/add", "liveMsgs", ["number/add", [".", [".", "msgModel", "gone"], "length"], [".", "capProbeFiles", "length"]]]],
+                                    ["define", "syncFlagged", ["number/add", [".", [".", "msgModel", "unread"], "length"], ["number/add", [".", [".", "msgModel", "gone"], "length"], ["number/add", [".", [".", "msgModel", "unstated"], "length"], ["number/add", [".", [".", "msgModel", "toUnify"], "length"], ["number/subtract", [".", "capProbeFiles", "length"], "validCapProbes"]]]]]],
+                                    ["define", "syncFlaggedClamped", [".call", ["global", "Math"], "min", "syncTotal", "syncFlagged"]],
+                                    ["define", "stdlibFlagged", [".call", ["global", "Math"], "min", [".", "conceptual", "stdlibFunctionsTotal"], [".", [".", "conceptual", "stdlibInconsistencies"], "length"]]],
+                                    ["define", "nsUnity", ["number/divide", ["number/add", [".", "conceptual", "meanNamespaceUnity"], ["consistencyRatio", [".", "conceptual", "docsQuadrantsCovered"], [".", "conceptual", "docsQuadrantsTotal"]]], 2]],
+                                    ["define", "combinedRedundantCode", ["number/add", [".", "tsAnalysis", "redundantFunctions"], [".", "auxAnalysis", "redundantScriptFunctions"]]],
+                                    ["define", "combinedNonTrivialCode", ["number/add", [".", "tsAnalysis", "nonTrivialFunctions"], ["number/add", [".", "auxAnalysis", "nonTrivialScriptFunctions"], [".", "auxAnalysis", "pythonFunctions"]]]],
+                                    [
+                                      "define",
+                                      "metrics",
+                                      [
+                                        "array/make",
+                                        {"axis": ["quote", "literal"], "id": ["quote", "spec-ast-clone-rate"], "quality": ["quote", "redundancy"], "value": ["redundancyRatio", [".", "specAnalysis", "redundantFunctions"], [".", "specAnalysis", "nonTrivialFunctions"]]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "ts-ast-clone-rate"], "quality": ["quote", "redundancy"], "value": ["redundancyRatio", "combinedRedundantCode", "combinedNonTrivialCode"]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "duplicate-export-name-rate"], "quality": ["quote", "redundancy"], "value": ["redundancyRatio", [".", "specAnalysis", "redundantExportOwners"], [".", "specAnalysis", "totalExportedFunctions"]]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "message-wording-excess-rate"], "quality": ["quote", "redundancy"], "value": ["redundancyRatio", "excessWordings", "liveMsgs"]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "topic-split-redundancy-rate"], "quality": ["quote", "redundancy"], "value": ["redundancyRatio", "splitRedundant", [".", "conceptual", "messageTopicsTotal"]]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "unextracted-surface-rate"], "quality": ["quote", "redundancy"], "value": ["redundancyRatio", [".", "tsAnalysis", "handwrittenFiles"], [".", "tsAnalysis", "nonTestFiles"]]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "policy-invariant-pass-rate"], "quality": ["quote", "consistency"], "value": ["consistencyRatio", ["number/subtract", "policyTotal", "violatingKinds"], "policyTotal"]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "spec-schema-conformance-rate"], "quality": ["quote", "consistency"], "value": ["consistencyRatio", [".", "specAnalysis", "conformingSpecs"], [".", "specAnalysis", "totalSpecs"]]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "history-and-docs-conformance-rate"], "quality": ["quote", "consistency"], "value": ["consistencyRatio", "validRecords", [".", "allRecords", "length"]]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "interop-grid-agreement-rate"], "quality": ["quote", "consistency"], "value": ["consistencyRatio", [".", "gridSum", "same"], "gridTotal"]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "stdlib-naming-symmetry-rate"], "quality": ["quote", "consistency"], "value": ["consistencyRatio", ["number/subtract", [".", "conceptual", "stdlibFunctionsTotal"], "stdlibFlagged"], [".", "conceptual", "stdlibFunctionsTotal"]]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "message-and-research-sync-rate"], "quality": ["quote", "consistency"], "value": ["consistencyRatio", ["number/subtract", "syncTotal", "syncFlaggedClamped"], "syncTotal"]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "functional-module-cohesion"], "quality": ["quote", "cohesion"], "value": [".", "specAnalysis", "meanFunctionalCohesion"]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "acyclic-dependency-cohesion"], "quality": ["quote", "cohesion"], "value": ["consistencyRatio", ["number/subtract", [".", "tsAnalysis", "nonTestFiles"], [".", "cyclicFiles", "length"]], [".", "tsAnalysis", "nonTestFiles"]]},
+                                        {"axis": ["quote", "literal"], "id": ["quote", "package-modularity-cohesion"], "quality": ["quote", "cohesion"], "value": [".", "tsAnalysis", "modularityScore"]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "topic-locality-cohesion"], "quality": ["quote", "cohesion"], "value": [".", "conceptual", "meanTopicLocality"]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "file-conceptual-purity"], "quality": ["quote", "cohesion"], "value": [".", "conceptual", "meanFilePurity"]},
+                                        {"axis": ["quote", "conceptual"], "id": ["quote", "namespace-spec-unity"], "quality": ["quote", "cohesion"], "value": "nsUnity"}
+                                      ],
+                                      "readonly QualityMetricEntry[]"
+                                    ],
+                                    [
+                                      "define",
+                                      "partitions",
+                                      [
+                                        "array/make",
+                                        ["array/make", ["quote", "whole-repo-files"], [".", [".", "inventory", "files"], "length"], [".", "allAnalyzedFiles", "length"], [".", [".", "auxAnalysis", "accountedNonCode"], "length"]],
+                                        ["array/make", ["quote", "spec-non-trivial-functions"], [".", "specAnalysis", "nonTrivialFunctions"], ["number/subtract", [".", "specAnalysis", "nonTrivialFunctions"], [".", "specAnalysis", "redundantFunctions"]], [".", "specAnalysis", "redundantFunctions"]],
+                                        ["array/make", ["quote", "handwritten-and-script-functions"], "combinedNonTrivialCode", ["number/subtract", "combinedNonTrivialCode", "combinedRedundantCode"], "combinedRedundantCode"],
+                                        ["array/make", ["quote", "non-test-ts-files"], [".", "tsAnalysis", "nonTestFiles"], [".", "tsAnalysis", "generatedFiles"], [".", "tsAnalysis", "handwrittenFiles"]],
+                                        ["array/make", ["quote", "spec-files"], [".", "specAnalysis", "totalSpecs"], [".", "specAnalysis", "conformingSpecs"], ["number/subtract", [".", "specAnalysis", "totalSpecs"], [".", "specAnalysis", "conformingSpecs"]]],
+                                        ["array/make", ["quote", "interop-grid-cells"], "gridTotal", [".", "gridSum", "same"], [".", "gridSum", "exceptions"]],
+                                        ["array/make", ["quote", "stdlib-functions"], [".", "conceptual", "stdlibFunctionsTotal"], ["number/subtract", [".", "conceptual", "stdlibFunctionsTotal"], "stdlibFlagged"], "stdlibFlagged"],
+                                        ["array/make", ["quote", "module-acyclicity"], [".", "tsAnalysis", "nonTestFiles"], ["number/subtract", [".", "tsAnalysis", "nonTestFiles"], [".", "cyclicFiles", "length"]], [".", "cyclicFiles", "length"]],
+                                        ["array/make", ["quote", "message-and-probe-sync"], "syncTotal", ["number/subtract", "syncTotal", "syncFlaggedClamped"], "syncFlaggedClamped"]
+                                      ],
+                                      "readonly (readonly [string, number, number, number])[]"
+                                    ],
+                                    ["define", "obsPairs", [".call", "metrics", "map", ["lambda", ["m"], ["as", ["array/make", [".", "m", "id"], [".", "m", "value"]], "readonly [string, number]"]]]],
+                                    [
+                                      "define",
+                                      "grounded",
+                                      {
+                                        "accountedNonCode": [".", "auxAnalysis", "accountedNonCode"],
+                                        "analyzedFiles": "allAnalyzedFiles",
+                                        "analyzedLangSymbols": "langSymbols",
+                                        "files": [".", "inventory", "files"],
+                                        "langSymbols": "langSymbols",
+                                        "packages": [".", "inventory", "packages"],
+                                        "topDirs": [".", "inventory", "topDirs"]
+                                      },
+                                      "GroundedCoverageInput"
+                                    ],
+                                    [
+                                      "return",
+                                      [
+                                        ".call",
+                                        "Effect",
+                                        "map",
+                                        ["evaluateQualityProgram", "lion", "obsPairs", "partitions", [".", "tsAnalysis", "importEdges"], "grounded"],
+                                        [
+                                          "lambda",
+                                          ["proof"],
+                                          [
+                                            "begin",
+                                            ["define", "cellMap", ["new", "Map<string, number>"]],
+                                            ["for-of", "c", [".", "proof", "cells"], ["stmt", [".call", "cellMap", "set", ["template", [".", "c", "axis"], ["quote", "/"], [".", "c", "quality"]], [".", "c", "score"]]]],
+                                            [
+                                              "define",
+                                              "health",
+                                              [
+                                                "round4",
+                                                [
+                                                  "unifiedHealthScore",
+                                                  ["??", [".call", "cellMap", "get", ["quote", "literal/redundancy"]], 0],
+                                                  ["??", [".call", "cellMap", "get", ["quote", "conceptual/redundancy"]], 0],
+                                                  ["??", [".call", "cellMap", "get", ["quote", "literal/consistency"]], 1],
+                                                  ["??", [".call", "cellMap", "get", ["quote", "conceptual/consistency"]], 1],
+                                                  ["??", [".call", "cellMap", "get", ["quote", "literal/cohesion"]], 1],
+                                                  ["??", [".call", "cellMap", "get", ["quote", "conceptual/cohesion"]], 1]
+                                                ]
+                                              ]
+                                            ],
+                                            [
+                                              "return",
+                                              {
+                                                "auxiliary": "auxAnalysis",
+                                                "cells": [".", "proof", "cells"],
+                                                "conceptual": "conceptual",
+                                                "cyclicImportFiles": [".", "proof", "cyclicImportFiles"],
+                                                "metrics": "metrics",
+                                                "proof": "proof",
+                                                "spec": "specAnalysis",
+                                                "ts": "tsAnalysis",
+                                                "unifiedHealth": "health"
+                                              }
+                                            ]
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatQualityReport",
+      "export": true,
+      "doc": "Formats the 6-cell quality scorecard, grounded repository coverage proof inventory, hotspots, and formal Lion proof summary.",
+      "params": [
+        ["report", "QualityReport"],
+        ["top", "number", 5],
+        ["showProofDetails", "boolean", false]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "pct", ["lambda", [["x", "number"]], ["template", [".call", ["number/multiply", "x", 100], "toFixed", 2], ["quote", "%"]]]],
+        ["define", "sortedCells", [".call", ["array/make", ["spread", [".", "report", "cells"]]], "sort", ["lambda", ["a", "b"], [".call", ["template", [".", "a", "axis"], ["quote", "/"], [".", "a", "quality"]], "localeCompare", ["template", [".", "b", "axis"], ["quote", "/"], [".", "b", "quality"]]]]]],
+        [
+          "define",
+          "cellRows",
+          [
+            "array/make",
+            ["array/make", ["quote", "  cell"], ["quote", "goal"], ["quote", "score"], ["quote", "exact"], ["quote", "metrics"]],
+            [
+              "spread",
+              [
+                ".call",
+                "sortedCells",
+                "map",
+                [
+                  "lambda",
+                  ["c"],
+                  [
+                    "array/make",
+                    ["template", ["quote", "  "], [".", "c", "axis"], ["quote", " / "], [".", "c", "quality"]],
+                    ["cond", [["=", [".", "c", "quality"], ["quote", "redundancy"]], ["quote", "minimize -> 0%"]], ["else", ["quote", "maximize -> 100%"]]],
+                    ["pct", [".", "c", "score"]],
+                    [".", "c", "exact"],
+                    ["ts/call", ["global", "String"], [".", "c", "count"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "metricRows",
+          [
+            "array/make",
+            ["array/make", ["quote", "  metric"], ["quote", "cell"], ["quote", "value"]],
+            [
+              "spread",
+              [
+                ".call",
+                [".", "report", "metrics"],
+                "map",
+                [
+                  "lambda",
+                  ["m"],
+                  [
+                    "array/make",
+                    ["template", ["quote", "  "], [".", "m", "id"]],
+                    ["template", [".", "m", "axis"], ["quote", "/"], [".", "m", "quality"]],
+                    ["pct", [".", "m", "value"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "pr", [".", [".", "report", "proof"], "proofs"]],
+        ["define", "cov", [".", [".", "report", "proof"], "coverage"]],
+        [
+          "define",
+          "lines",
+          [
+            "array/make",
+            ["template", ["quote", "Lion 6-Cell Quality Scorecard (Unified Pareto Health: "], ["pct", [".", "report", "unifiedHealth"]], ["quote", ")"]],
+            ["table", "cellRows"],
+            ["quote", ""],
+            ["quote", "18 Metrics across 6 cells, 12 artifact layers, and all discovered packages & implementations:"],
+            ["table", "metricRows"],
+            ["quote", ""],
+            ["quote", "Grounded Whole-Repo Coverage Inventory (derived in Lion from live filesystem):"],
+            ["template", ["quote", "  repository files accounted for: "], [".", "cov", "totalAnalyzedFiles"], ["quote", " analyzed + "], [".", "cov", "totalNonCodeFiles"], ["quote", " justified non-code = "], [".", "cov", "totalRepoFiles"], ["quote", " / "], [".", "cov", "totalRepoFiles"], ["quote", " (unaccounted: "], [".", [".", [".", "report", "proof"], "unaccountedRepoFiles"], "length"], ["quote", ")"]],
+            ["template", ["quote", "  implementation files analyzed:  "], [".", "cov", "totalImplFiles"], ["quote", " / "], [".", "cov", "totalImplFiles"], ["quote", " across TS, JS/MJS, Python, Lion specs & JSON models (unchecked: "], [".", [".", [".", "report", "proof"], "uncheckedImplFiles"], "length"], ["quote", ", illegally excluded: "], [".", [".", [".", "report", "proof"], "illegallyExcludedImpls"], "length"], ["quote", ")"]],
+            ["template", ["quote", "  workspace packages checked:     "], [".", "cov", "analyzedPackages"], ["quote", " / "], [".", "cov", "totalPackages"], ["quote", " (unchecked: "], [".", [".", [".", "report", "proof"], "uncheckedPackages"], "length"], ["quote", ")"]],
+            ["template", ["quote", "  top-level directories covered:  "], [".", "cov", "coveredTopDirs"], ["quote", " / "], [".", "cov", "totalTopDirs"], ["quote", " (unchecked: "], [".", [".", [".", "report", "proof"], "uncheckedTopDirs"], "length"], ["quote", ")"]],
+            ["template", ["quote", "  Lion specs & core symbols:      "], [".", "cov", "totalSpecs"], ["quote", " specs (unchecked: "], [".", [".", [".", "report", "proof"], "uncheckedSpecs"], "length"], ["quote", "), "], [".", "cov", "totalLangSymbols"], ["quote", " core language symbols (unchecked: "], [".", [".", [".", "report", "proof"], "uncheckedLangSymbols"], "length"], ["quote", ")"]],
+            ["quote", ""],
+            ["quote", "Lion Formal Proof (zero-solver proof/valid?):"],
+            ["template", ["quote", "  comprehensiveness: "], ["cond", [[".", [".", "pr", "comprehensiveness"], "holds"], ["quote", "PROVED & VALID"]], ["else", ["quote", "FAILED"]]], ["quote", " ("], [".", [".", [".", "pr", "comprehensiveness"], "obligations"], "length"], ["quote", " obligations)"]],
+            ["template", ["quote", "  completeness:      "], ["cond", [[".", [".", "pr", "completeness"], "holds"], ["quote", "PROVED & VALID"]], ["else", ["quote", "FAILED"]]], ["quote", " ("], [".", [".", [".", "pr", "completeness"], "obligations"], "length"], ["quote", " obligations)"]],
+            ["template", ["quote", "  correctness:       "], ["cond", [[".", [".", "pr", "correctness"], "holds"], ["quote", "PROVED & VALID"]], ["else", ["quote", "FAILED"]]], ["quote", " ("], [".", [".", [".", "pr", "correctness"], "obligations"], "length"], ["quote", " obligations)"]]
+          ],
+          "string[]"
+        ],
+        [
+          "if",
+          "showProofDetails",
+          [
+            "block",
+            ["for-of", "ob", [".", [".", "pr", "comprehensiveness"], "obligations"], ["stmt", [".call", "lines", "push", ["template", ["quote", "    [comprehensiveness] "], [".", "ob", "name"], ["quote", ": proved="], [".", "ob", "proved"], ["quote", " valid="], [".", "ob", "valid"]]]]],
+            ["for-of", "ob", [".", [".", "pr", "completeness"], "obligations"], ["stmt", [".call", "lines", "push", ["template", ["quote", "    [completeness]      "], [".", "ob", "name"], ["quote", ": proved="], [".", "ob", "proved"], ["quote", " valid="], [".", "ob", "valid"]]]]],
+            ["for-of", "ob", [".", [".", "pr", "correctness"], "obligations"], ["stmt", [".call", "lines", "push", ["template", ["quote", "    [correctness]       "], [".", "ob", "name"], ["quote", ": proved="], [".", "ob", "proved"], ["quote", " valid="], [".", "ob", "valid"]]]]]
+          ]
+        ],
+        ["stmt", [".call", "lines", "push", ["quote", ""], ["template", ["quote", "Top hotspots (limit "], "top", ["quote", "):"]]]],
+        ["stmt", [".call", "lines", "push", ["template", ["quote", "  Cross-spec AST clones: "], [".", [".", [".", "report", "spec"], "cloneGroups"], "length"], ["quote", " groups ("], [".", [".", "report", "spec"], "redundantFunctions"], ["quote", " redundant functions)"]]]],
+        [
+          "for-of",
+          "g",
+          [".call", [".", [".", "report", "spec"], "cloneGroups"], "slice", 0, "top"],
+          ["stmt", [".call", "lines", "push", ["template", ["quote", "    - "], [".", "g", "count"], ["quote", "x ("], [".", "g", "nodes"], ["quote", " nodes): "], [".call", [".call", [".", "g", "items"], "map", ["lambda", ["i"], ["template", [".", "i", "location"], ["quote", "#"], [".", "i", "name"]]]], "join", ["quote", ", "]]]]]
+        ],
+        ["stmt", [".call", "lines", "push", ["template", ["quote", "  Handwritten TS AST clones: "], [".", [".", [".", "report", "ts"], "cloneGroups"], "length"], ["quote", " groups ("], [".", [".", "report", "ts"], "redundantFunctions"], ["quote", " redundant functions)"]]]],
+        [
+          "for-of",
+          "g",
+          [".call", [".", [".", "report", "ts"], "cloneGroups"], "slice", 0, "top"],
+          ["stmt", [".call", "lines", "push", ["template", ["quote", "    - "], [".", "g", "count"], ["quote", "x ("], [".", "g", "nodes"], ["quote", " nodes): "], [".call", [".call", [".", "g", "items"], "map", ["lambda", ["i"], ["template", [".", "i", "location"], ["quote", "#"], [".", "i", "name"]]]], "join", ["quote", ", "]]]]]
+        ],
+        ["stmt", [".call", "lines", "push", ["template", ["quote", "  JS/MJS script clones (skills/history/research): "], [".", [".", [".", "report", "auxiliary"], "scriptCloneGroups"], "length"], ["quote", " groups ("], [".", [".", "report", "auxiliary"], "redundantScriptFunctions"], ["quote", " redundant functions), Python defs: "], [".", [".", "report", "auxiliary"], "pythonFunctions"]]]],
+        [
+          "for-of",
+          "g",
+          [".call", [".", [".", "report", "auxiliary"], "scriptCloneGroups"], "slice", 0, "top"],
+          ["stmt", [".call", "lines", "push", ["template", ["quote", "    - "], [".", "g", "count"], ["quote", "x ("], [".", "g", "nodes"], ["quote", " nodes): "], [".call", [".call", [".", "g", "items"], "map", ["lambda", ["i"], ["template", [".", "i", "location"], ["quote", "#"], [".", "i", "name"]]]], "join", ["quote", ", "]]]]]
+        ],
+        ["stmt", [".call", "lines", "push", ["template", ["quote", "  Circular runtime import SCC files: "], [".", [".", "report", "cyclicImportFiles"], "length"], ["quote", " (Newman-Girvan Q="], [".call", [".", [".", "report", "ts"], "modularityQ"], "toFixed", 4], ["quote", ", internal="], ["pct", [".", [".", "report", "ts"], "internalEdgeRatio"]], ["quote", ")"]]]],
+        ["stmt", [".call", "lines", "push", ["template", ["quote", "  Functional-LCOM4 mean cohesion: "], ["pct", [".", [".", "report", "spec"], "meanFunctionalCohesion"]], ["quote", " (vs naive OOP LCOM4: "], ["pct", [".", [".", "report", "spec"], "meanNaiveCohesion"]], ["quote", ")"]]]],
+        ["stmt", [".call", "lines", "push", ["template", ["quote", "  Stdlib naming inconsistencies: "], [".", [".", [".", "report", "conceptual"], "stdlibInconsistencies"], "length"], ["quote", " -> "], [".call", [".", [".", "report", "conceptual"], "stdlibInconsistencies"], "join", ["quote", ", "]]]]],
+        ["stmt", [".call", "lines", "push", ["template", ["quote", "  Conceptual topic splits: "], [".", [".", [".", "report", "conceptual"], "topicSplits"], "length"], ["quote", " -> "], [".call", [".call", [".", [".", "report", "conceptual"], "topicSplits"], "map", ["lambda", ["s"], [".call", [".", "s", "topics"], "join", ["quote", "/"]]]], "join", ["quote", ", "]]]]],
+        ["return", [".call", "lines", "join", ["quote", "\n"]]]
+      ]
+    },
+    {
+      "name": "runQualityCli",
+      "export": true,
+      "async": true,
+      "doc": "Executes the quality CLI with parsed options and exits non-zero if any formal Lion proof fails.",
+      "params": [["options", "QualityCliOptions"]],
+      "returns": "Promise<void>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "report", ["ts/await", [".call", "Effect", "runPromise", ["measureQuality", "REPOSITORY"]]]],
+        [
+          "if",
+          [".", "options", "json"],
+          ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "report", null, 2]]],
+          ["stmt", [".call", ["global", "console"], "log", ["formatQualityReport", "report", [".", "options", "top"], [".", "options", "proof"]]]]
+        ],
+        ["define", "pr", [".", [".", "report", "proof"], "proofs"]],
+        [
+          "if",
+          ["not", ["and", [".", [".", "pr", "comprehensiveness"], "holds"], [".", [".", "pr", "completeness"], "holds"], [".", [".", "pr", "correctness"], "holds"]]],
+          ["set-prop!", ["global", "process"], "exitCode", 1]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

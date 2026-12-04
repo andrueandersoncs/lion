@@ -1,0 +1,476 @@
+[
+  "begin",
+  ["define", "p_cells", ["proof/prove", ["not", ["uncovered_cell", "?a", "?q"]]]],
+  ["define", "p_layers", ["proof/prove", ["not", ["uncovered_layer", "?l"]]]],
+  ["define", "p_packages", ["proof/prove", ["not", ["unchecked_package", "?p"]]]],
+  ["define", "p_top_dirs", ["proof/prove", ["not", ["unchecked_top_dir", "?d"]]]],
+  ["define", "p_all_files", ["proof/prove", ["not", ["unaccounted_repo_file", "?f"]]]],
+  ["define", "p_all_impls", ["proof/prove", ["not", ["unchecked_impl_file", "?f", "?lang"]]]],
+  ["define", "p_no_cheat_excl", ["proof/prove", ["not", ["illegally_excluded_impl", "?f", "?r"]]]],
+  ["define", "p_all_specs", ["proof/prove", ["not", ["unchecked_spec", "?s"]]]],
+  ["define", "p_all_lang_syms", ["proof/prove", ["not", ["unchecked_lang_symbol", "?k", "?n"]]]],
+  [
+    "define",
+    "p_gap_zero",
+    [
+      "proof/prove",
+      [
+        "=",
+        [
+          "coverageCompletenessGap",
+          ["aggregate/count", ["find", ["array/make", "?a", "?q"], ["target_cell", "?a", "?q"]]],
+          ["aggregate/count", ["find", ["array/make", "?a", "?q"], ["covered_cell", "?a", "?q"]]],
+          ["aggregate/count", ["find", "?l", ["artifact_layer", "?l"]]],
+          ["aggregate/count", ["find", "?l", ["covered_layer", "?l"]]],
+          ["aggregate/count", ["find", "?p", ["repo_package", "?p"]]],
+          ["aggregate/count", ["find", "?p", ["analyzed_package", "?p"]]]
+        ],
+        0
+      ]
+    ]
+  ],
+
+  ["define", "p_measured", ["proof/prove", ["not", ["unmeasured_metric", "?m"]]]],
+  ["define", "p_bounds_obs", ["proof/prove", ["not", ["out_of_bounds_metric", "?m", "?v"]]]],
+  ["define", "p_partitions", ["proof/prove", ["not", ["partition_mismatch", "?u", "?d"]]]],
+  ["define", "p_subsumed", ["proof/prove", ["not", ["unmapped_existing_metric", "?e"]]]],
+  [
+    "define",
+    "p_total_rk",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?x", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["redundancyRatio", "?x", "?t"], 0],
+              ["number/greaterThan", ["redundancyRatio", "?x", "?t"], 1],
+              ["number/lessThan", ["consistencyRatio", "?x", "?t"], 0],
+              ["number/greaterThan", ["consistencyRatio", "?x", "?t"], 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_total_cl",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?n", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["componentCohesion", "?n", "?c"], 0],
+              ["number/greaterThan", ["componentCohesion", "?n", "?c"], 1],
+              ["number/lessThanOrEqualTo", ["localityScore", "?n"], 0],
+              ["number/greaterThan", ["localityScore", "?n"], 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "p_mono_r",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?r1", "?r2", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?r1", "value/integer?"],
+            ["schema/fits?", "?r2", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["number/greaterThan", "?t", 0],
+            ["number/greaterThanOrEqualTo", "?r1", 0],
+            ["number/lessThan", "?r1", "?r2"],
+            ["number/lessThanOrEqualTo", "?r2", "?t"],
+            [
+              "number/lessThanOrEqualTo",
+              ["redundancyRatio", "?r2", "?t"],
+              ["redundancyRatio", "?r1", "?t"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_clone_add",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?r", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["number/greaterThan", "?t", 0],
+            ["number/greaterThanOrEqualTo", "?r", 0],
+            ["number/lessThan", "?r", "?t"],
+            [
+              "number/lessThanOrEqualTo",
+              ["redundancyRatio", ["number/add", "?r", 1], ["number/add", "?t", 1]],
+              ["redundancyRatio", "?r", "?t"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_mono_k",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?k1", "?k2", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?k1", "value/integer?"],
+            ["schema/fits?", "?k2", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["number/greaterThan", "?t", 0],
+            ["number/greaterThanOrEqualTo", "?k1", 0],
+            ["number/lessThan", "?k1", "?k2"],
+            ["number/lessThanOrEqualTo", "?k2", "?t"],
+            [
+              "number/lessThanOrEqualTo",
+              ["consistencyRatio", "?k2", "?t"],
+              ["consistencyRatio", "?k1", "?t"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_mono_coh",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?n", "?c1", "?c2"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?c1", "value/integer?"],
+            ["schema/fits?", "?c2", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?n", 2],
+            ["number/greaterThanOrEqualTo", "?c1", 1],
+            ["number/lessThan", "?c1", "?c2"],
+            ["number/lessThanOrEqualTo", "?c2", "?n"],
+            [
+              "number/greaterThanOrEqualTo",
+              ["componentCohesion", "?n", "?c2"],
+              ["componentCohesion", "?n", "?c1"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_mono_loc",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?s1", "?s2"],
+          [
+            "and",
+            ["schema/fits?", "?s1", "value/integer?"],
+            ["schema/fits?", "?s2", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?s1", 1],
+            ["number/lessThan", "?s1", "?s2"],
+            [
+              "number/greaterThanOrEqualTo",
+              ["localityScore", "?s2"],
+              ["localityScore", "?s1"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_pareto",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          [
+            "?rl1",
+            "?rl2",
+            "?rc1",
+            "?rc2",
+            "?kl1",
+            "?kl2",
+            "?kc1",
+            "?kc2",
+            "?cl1",
+            "?cl2",
+            "?cc1",
+            "?cc2"
+          ],
+          [
+            "and",
+            ["schema/fits?", "?rl1", "value/number?"],
+            ["schema/fits?", "?rl2", "value/number?"],
+            ["schema/fits?", "?rc1", "value/number?"],
+            ["schema/fits?", "?rc2", "value/number?"],
+            ["schema/fits?", "?kl1", "value/number?"],
+            ["schema/fits?", "?kl2", "value/number?"],
+            ["schema/fits?", "?kc1", "value/number?"],
+            ["schema/fits?", "?kc2", "value/number?"],
+            ["schema/fits?", "?cl1", "value/number?"],
+            ["schema/fits?", "?cl2", "value/number?"],
+            ["schema/fits?", "?cc1", "value/number?"],
+            ["schema/fits?", "?cc2", "value/number?"],
+            ["number/lessThanOrEqualTo", "?rl2", "?rl1"],
+            ["number/lessThanOrEqualTo", "?rc2", "?rc1"],
+            ["number/greaterThanOrEqualTo", "?kl2", "?kl1"],
+            ["number/greaterThanOrEqualTo", "?kc2", "?kc1"],
+            ["number/greaterThanOrEqualTo", "?cl2", "?cl1"],
+            ["number/greaterThanOrEqualTo", "?cc2", "?cc1"],
+            [
+              "or",
+              ["number/lessThan", "?rl2", "?rl1"],
+              ["number/lessThan", "?rc2", "?rc1"],
+              ["number/greaterThan", "?kl2", "?kl1"],
+              ["number/greaterThan", "?kc2", "?kc1"],
+              ["number/greaterThan", "?cl2", "?cl1"],
+              ["number/greaterThan", "?cc2", "?cc1"]
+            ],
+            [
+              "number/lessThanOrEqualTo",
+              ["unifiedHealthScore", "?rl2", "?rc2", "?kl2", "?kc2", "?cl2", "?cc2"],
+              ["unifiedHealthScore", "?rl1", "?rc1", "?kl1", "?kc1", "?cl1", "?cc1"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "w_comp_count",
+    [
+      "aggregate/count",
+      [
+        "aggregate/unique",
+        ["find", "?c", ["graph/components", "witness_coh_edge", "?_", "?c"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "w_cyc_count",
+    [
+      "aggregate/count",
+      [
+        "aggregate/unique",
+        ["find", "?c", ["graph/cycles", "witness_cyc_edge", "?c", "?_"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "p_boundaries",
+    [
+      "proof/prove",
+      [
+        "and",
+        ["=", ["unifiedHealthScore", 0, 0, 1, 1, 1, 1], 1],
+        ["=", ["unifiedHealthScore", 1, 1, 0, 0, 0, 0], 0],
+        ["=", ["componentCohesion", 4, "w_comp_count"], ["number/divide", 2, 3]],
+        ["=", "w_cyc_count", 1]
+      ]
+    ]
+  ],
+
+  [
+    "define",
+    "checkCert",
+    [
+      "lambda",
+      ["name", "p"],
+      {
+        "name": "name",
+        "proved": ["object/get", "p", ["quote", "proved"]],
+        "valid": ["proof/valid?", "p"]
+      }
+    ]
+  ],
+
+  [
+    "define",
+    "compCerts",
+    [
+      "array/make",
+      ["checkCert", "all-6-cells-covered", "p_cells"],
+      ["checkCert", "all-12-artifact-layers-covered", "p_layers"],
+      ["checkCert", "all-discovered-packages-covered", "p_packages"],
+      ["checkCert", "all-discovered-top-dirs-covered", "p_top_dirs"],
+      ["checkCert", "all-repo-files-accounted-for", "p_all_files"],
+      ["checkCert", "all-impl-files-analyzed", "p_all_impls"],
+      ["checkCert", "zero-illegally-excluded-impls", "p_no_cheat_excl"],
+      ["checkCert", "all-lion-specs-analyzed", "p_all_specs"],
+      ["checkCert", "all-core-language-symbols-analyzed", "p_all_lang_syms"],
+      ["checkCert", "zero-coverage-completeness-gap", "p_gap_zero"]
+    ]
+  ],
+  [
+    "define",
+    "completeCerts",
+    [
+      "array/make",
+      ["checkCert", "all-18-metrics-measured", "p_measured"],
+      ["checkCert", "all-observations-within-unit-interval", "p_bounds_obs"],
+      ["checkCert", "exact-partition-conservation", "p_partitions"],
+      ["checkCert", "all-9-existing-metrics-subsumed", "p_subsumed"],
+      ["checkCert", "redundancy-and-consistency-domain-totality", "p_total_rk"],
+      ["checkCert", "cohesion-and-locality-domain-totality", "p_total_cl"]
+    ]
+  ],
+  [
+    "define",
+    "correctCerts",
+    [
+      "array/make",
+      ["checkCert", "redundancy-strict-monotonicity", "p_mono_r"],
+      ["checkCert", "clone-addition-strict-sensitivity", "p_clone_add"],
+      ["checkCert", "consistency-strict-monotonicity", "p_mono_k"],
+      ["checkCert", "cohesion-strict-anti-monotonicity", "p_mono_coh"],
+      ["checkCert", "locality-strict-anti-monotonicity", "p_mono_loc"],
+      ["checkCert", "pareto-unified-health-monotonicity", "p_pareto"],
+      ["checkCert", "boundary-and-graph-witness-exactness", "p_boundaries"]
+    ]
+  ],
+  [
+    "define",
+    "allOk",
+    [
+      "lambda",
+      ["xs"],
+      [
+        "=",
+        [
+          "aggregate/count",
+          [
+            "array/filter",
+            "xs",
+            [
+              "lambda",
+              ["c"],
+              [
+                "not",
+                [
+                  "and",
+                  ["object/get", "c", ["quote", "proved"]],
+                  ["object/get", "c", ["quote", "valid"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        0
+      ]
+    ]
+  ],
+
+  {
+    "cells": [
+      "find",
+      {
+        "axis": "?axis",
+        "quality": "?quality",
+        "score": ["number/round", "?score", 4],
+        "exact": ["number/toString", "?score"],
+        "count": "?count"
+      },
+      ["cell_score", "?axis", "?quality", "?score", "?count"]
+    ],
+    "coverage": {
+      "totalRepoFiles": ["aggregate/count", ["find", "?f", ["repo_file", "?f", "?_", "?_"]]],
+      "totalImplFiles": ["aggregate/count", ["find", "?f", ["repo_impl_file", "?f", "?_", "?_"]]],
+      "totalAnalyzedFiles": ["aggregate/count", ["aggregate/unique", ["find", "?f", ["analyzed_file", "?f", "?_"]]]],
+      "totalNonCodeFiles": ["aggregate/count", ["find", "?f", ["accounted_non_code", "?f", "?_"]]],
+      "totalPackages": ["aggregate/count", ["find", "?p", ["repo_package", "?p"]]],
+      "analyzedPackages": ["aggregate/count", ["find", "?p", ["analyzed_package", "?p"]]],
+      "totalTopDirs": ["aggregate/count", ["find", "?d", ["repo_top_dir", "?d"]]],
+      "coveredTopDirs": ["aggregate/count", ["find", "?d", ["covered_top_dir", "?d"]]],
+      "totalSpecs": ["aggregate/count", ["find", "?s", ["repo_spec_file", "?s"]]],
+      "totalLangSymbols": ["aggregate/count", ["find", ["array/make", "?k", "?n"], ["repo_lang_symbol", "?k", "?n"]]]
+    },
+    "cyclicImportFiles": [
+      "find",
+      "?f",
+      ["cyclic_import_file", "?f", "?_"]
+    ],
+    "uncoveredCells": ["query", ["uncovered_cell", "?axis", "?quality"]],
+    "uncoveredLayers": ["find", "?l", ["uncovered_layer", "?l"]],
+    "uncheckedPackages": ["find", "?p", ["unchecked_package", "?p"]],
+    "uncheckedTopDirs": ["find", "?d", ["unchecked_top_dir", "?d"]],
+    "unaccountedRepoFiles": ["find", "?f", ["unaccounted_repo_file", "?f"]],
+    "uncheckedImplFiles": ["query", ["unchecked_impl_file", "?path", "?lang"]],
+    "illegallyExcludedImpls": ["query", ["illegally_excluded_impl", "?path", "?reason"]],
+    "uncheckedSpecs": ["find", "?s", ["unchecked_spec", "?s"]],
+    "uncheckedLangSymbols": ["query", ["unchecked_lang_symbol", "?kind", "?name"]],
+    "unmeasuredMetrics": ["find", "?m", ["unmeasured_metric", "?m"]],
+    "outOfBoundsMetrics": ["query", ["out_of_bounds_metric", "?m", "?v"]],
+    "partitionMismatches": ["query", ["partition_mismatch", "?u", "?d"]],
+    "unmappedExistingMetrics": ["find", "?e", ["unmapped_existing_metric", "?e"]],
+    "proofs": {
+      "comprehensiveness": {
+        "holds": ["allOk", "compCerts"],
+        "obligations": "compCerts"
+      },
+      "completeness": {
+        "holds": ["allOk", "completeCerts"],
+        "obligations": "completeCerts"
+      },
+      "correctness": {
+        "holds": ["allOk", "correctCerts"],
+        "obligations": "correctCerts"
+      }
+    }
+  }
+]

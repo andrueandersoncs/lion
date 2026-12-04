@@ -13,7 +13,10 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "logicError"
+        "expects",
+        "expectsField",
+        "logicError",
+        "mustReturn"
       ]
     },
     {
@@ -32,6 +35,9 @@
       "from": "@/logic/database",
       "typeNames": [
         "LogicDatabase"
+      ],
+      "names": [
+        "proveWithRegisteredProver"
       ]
     },
     {
@@ -48,12 +54,6 @@
       ],
       "typeNames": [
         "PdrLemma"
-      ]
-    },
-    {
-      "from": "@/logic/proof",
-      "names": [
-        "proveGoal"
       ]
     },
     {
@@ -154,23 +154,10 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
-        [
-          "template",
-          "caller",
-          [
-            "quote",
-            " expects an options object, but found "
-          ],
-          [
-            "show",
-            "value"
-          ],
-          [
-            "quote",
-            "."
-          ]
-        ]
+        "expects",
+        "caller",
+        "an options object",
+        "value"
       ]
     },
     {
@@ -606,23 +593,10 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    "label",
-                    [
-                      "quote",
-                      " must return a goal or boolean, but returned "
-                    ],
-                    [
-                      "show",
-                      "value"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
+                  "mustReturn",
+                  "label",
+                  "a goal or boolean",
+                  "value"
                 ]
               ]
             ]
@@ -681,28 +655,11 @@
             [
               "return",
               [
-                "logicError",
-                [
-                  "template",
-                  "caller",
-                  [
-                    "quote",
-                    " expects \""
-                  ],
-                  "field",
-                  [
-                    "quote",
-                    "\" to be a function, but found "
-                  ],
-                  [
-                    "show",
-                    "value"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
+                "expectsField",
+                "caller",
+                "field",
+                "a function",
+                "value"
               ]
             ]
           ]
@@ -993,28 +950,11 @@
             [
               "return",
               [
-                "logicError",
-                [
-                  "template",
-                  "caller",
-                  [
-                    "quote",
-                    " expects \""
-                  ],
-                  "field",
-                  [
-                    "quote",
-                    "\" to be a function, but found "
-                  ],
-                  [
-                    "show",
-                    "raw"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
+                "expectsField",
+                "caller",
+                "field",
+                "a function",
+                "raw"
               ]
             ]
           ]
@@ -1049,28 +989,11 @@
               [
                 "return",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    "caller",
-                    [
-                      "quote",
-                      " expects \""
-                    ],
-                    "field",
-                    [
-                      "quote",
-                      "\" to be a function, but found "
-                    ],
-                    [
-                      "show",
-                      "fn"
-                    ],
-                    [
-                      "quote",
-                      "."
-                    ]
-                  ]
+                  "expectsField",
+                  "caller",
+                  "field",
+                  "a function",
+                  "fn"
                 ]
               ]
             ]
@@ -2040,52 +1963,56 @@
               "define",
               "res",
               [
-                "yield*",
+                "as",
                 [
-                  ".call",
-                  [
-                    "proveGoal",
-                    "model",
-                    "goal"
-                  ],
-                  "pipe",
+                  "yield*",
                   [
                     ".call",
-                    "Effect",
-                    "catch",
                     [
-                      "lambda",
-                      [],
+                      "proveWithRegisteredProver",
+                      "model",
+                      "goal"
+                    ],
+                    "pipe",
+                    [
+                      ".call",
+                      "Effect",
+                      "catch",
                       [
-                        ".call",
-                        "Effect",
-                        "succeed",
+                        "lambda",
+                        [],
                         [
-                          "object/spread",
+                          ".call",
+                          "Effect",
+                          "succeed",
                           [
-                            "kv",
-                            "counterexample",
+                            "object/spread",
                             [
-                              "undefined"
-                            ]
-                          ],
-                          [
-                            "kv",
-                            "proof",
+                              "kv",
+                              "counterexample",
+                              [
+                                "undefined"
+                              ]
+                            ],
                             [
-                              "undefined"
+                              "kv",
+                              "proof",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "kv",
+                              "proved",
+                              false
                             ]
-                          ],
-                          [
-                            "kv",
-                            "proved",
-                            false
                           ]
                         ]
                       ]
                     ]
                   ]
-                ]
+                ],
+                "{ readonly counterexample?: unknown; readonly proof?: unknown; readonly proved?: boolean }"
               ]
             ],
             [
@@ -2422,38 +2349,23 @@
             [
               "return",
               [
-                "logicError",
+                "expectsField",
+                "caller",
+                "field",
                 [
                   "template",
-                  "caller",
                   [
                     "quote",
-                    " expects \""
-                  ],
-                  "field",
-                  [
-                    "quote",
-                    "\" to be an integer between "
+                    "an integer between "
                   ],
                   "min",
                   [
                     "quote",
                     " and "
                   ],
-                  "max",
-                  [
-                    "quote",
-                    ", but found "
-                  ],
-                  [
-                    "show",
-                    "raw"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
+                  "max"
+                ],
+                "raw"
               ]
             ]
           ]

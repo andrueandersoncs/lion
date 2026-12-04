@@ -1,0 +1,73 @@
+[
+  {
+    "case": "quality-stage6-duplicate-exports-removed",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "circuitSpec", ["repo/read", "specs/ui/circuit-layout-kernel.lion.json"]],
+      ["define", "renderSpec", ["repo/read", "specs/site-runtime/render-ui-html.lion.json"]],
+      ["define", "ftsSpec", ["repo/read", "specs/fts.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["string/includes", "circuitSpec", "\"name\": \"boxesOverlap\""]],
+            ["boolean/not", ["string/includes", "renderSpec", "\"name\": \"escapeHtml\""]],
+            ["boolean/not", ["string/includes", "renderSpec", "\"name\": \"escapeAttribute\""]],
+            ["boolean/not", ["string/includes", "ftsSpec", "\"name\": \"searchRelation\""]],
+            ["string/includes", "ftsSpec", "\"name\": \"searchFulltext\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "quality-stage6-expects-constructors-unified",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "evalErrors", ["repo/read", "packages/core/src/errors/evaluation.ts"]],
+      ["define", "modDb", ["repo/read", "specs/mod-db.lion.json"]],
+      ["define", "modProof", ["repo/read", "specs/mod-proof.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "evalErrors", "export const expects ="],
+            ["string/includes", "evalErrors", "export const expectsField ="],
+            ["string/includes", "modDb", "\"expects\""],
+            ["string/includes", "modProof", "\"expects\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "case": "quality-stage6-conceptual-ratchet-locked",
+    "area": "metrics",
+    "program": [
+      "begin",
+      ["define", "spec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "consts", ["object/get", "spec", ["quote", "constants"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["array/length", "consts"], 5],
+            ["number/lessThanOrEqualTo", ["object/get", ["array/at", "consts", 3], ["quote", "value"]], 11],
+            ["number/lessThanOrEqualTo", ["object/get", ["array/at", "consts", 4], ["quote", "value"]], 506]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

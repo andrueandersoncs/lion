@@ -1,0 +1,911 @@
+{
+  "module": "repl-moldable-inspector",
+  "target": "packages/repl/src/editor/moldable-inspector.ts",
+  "tier": "compiled-module",
+  "description": "Glamorous Toolkit inversion-of-control moldable contextual inspector views for @lionlang/repl: declarative relation/schema predicate activation over Lion evaluation results into formally verified @lionlang/ui nodes with zero @lionlang/core changes.",
+  "imports": [
+    {
+      "from": "@lionlang/ui/types",
+      "typeNames": ["UiChild", "UiNode", "UiProps"]
+    },
+    {
+      "from": "./moldable-views-kernel",
+      "names": [
+        "classifyVerdictTone",
+        "computeViewMatchScore",
+        "matchesMoldableRule",
+        "selectPrimaryMoldableKind"
+      ],
+      "typeNames": ["MoldableTone", "MoldableViewKind"]
+    }
+  ],
+  "interfaces": {
+    "MoldableViewRule": "{\n  readonly anyKeys: readonly string[];\n  readonly description: string;\n  readonly id: string;\n  readonly kind: MoldableViewKind;\n  readonly label: string;\n  readonly minRows: number;\n  readonly priority: number;\n  readonly requireNumeric: boolean;\n  readonly requiredKeys: readonly string[];\n}",
+    "MoldableMatchedView": "{\n  readonly id: string;\n  readonly kind: MoldableViewKind;\n  readonly label: string;\n  readonly score: number;\n}",
+    "MoldableGraphNode": "{\n  readonly id: string;\n  readonly label: string;\n}",
+    "MoldableGraphEdge": "{\n  readonly from: string;\n  readonly label: string;\n  readonly to: string;\n}",
+    "MoldableChartPoint": "{\n  readonly display: string;\n  readonly label: string;\n  readonly tone: MoldableTone;\n  readonly value: number;\n}",
+    "MoldableTimelineEntry": "{\n  readonly detail: string;\n  readonly time: string;\n  readonly title: string;\n  readonly tone: MoldableTone;\n}",
+    "MoldableKvEntry": "{\n  readonly label: string;\n  readonly mono: boolean;\n  readonly value: string;\n}",
+    "MoldableInspection": "{\n  readonly chartData: readonly MoldableChartPoint[];\n  readonly columns: readonly string[];\n  readonly customKind: string | undefined;\n  readonly diffAdded: readonly string[];\n  readonly diffRemoved: readonly string[];\n  readonly edges: readonly MoldableGraphEdge[];\n  readonly kvItems: readonly MoldableKvEntry[];\n  readonly matchedViews: readonly MoldableMatchedView[];\n  readonly metricColumn: string | undefined;\n  readonly nodes: readonly MoldableGraphNode[];\n  readonly primaryKind: MoldableViewKind;\n  readonly rowCount: number;\n  readonly rows: readonly Readonly<Record<string, unknown>>[];\n  readonly subtitle: string;\n  readonly timelineItems: readonly MoldableTimelineEntry[];\n  readonly title: string;\n}",
+    "MoldableDemoPreset": "{\n  readonly description: string;\n  readonly id: string;\n  readonly label: string;\n  readonly source: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "MOLDABLE_VIEW_REGISTRY",
+      "export": true,
+      "type": "readonly MoldableViewRule[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "anyKeys": ["array/make", "verdict", "status", "caveat", "caveats"],
+          "description": ["quote", "Highlights adoption verdicts, caveats, and mitigation status across structured audit rows."],
+          "id": ["quote", "caveat-audit"],
+          "kind": ["quote", "caveat_audit"],
+          "label": ["quote", "Caveat Audit"],
+          "minRows": 1,
+          "priority": 90,
+          "requireNumeric": false,
+          "requiredKeys": ["array/make", "candidate"]
+        },
+        {
+          "anyKeys": ["array/make"],
+          "description": ["quote", "Projects binary relation rows (from/to) into an interactive layered SVG dependency graph."],
+          "id": ["quote", "graph-edges"],
+          "kind": ["quote", "graph_edges"],
+          "label": ["quote", "Dependency Graph"],
+          "minRows": 1,
+          "priority": 80,
+          "requireNumeric": false,
+          "requiredKeys": ["array/make", "from", "to"]
+        },
+        {
+          "anyKeys": ["array/make", "time", "date", "timestamp", "published", "year"],
+          "description": ["quote", "Renders dated events or research milestones along a chronological timeline."],
+          "id": ["quote", "timeline"],
+          "kind": ["quote", "timeline"],
+          "label": ["quote", "Timeline"],
+          "minRows": 1,
+          "priority": 75,
+          "requireNumeric": false,
+          "requiredKeys": ["array/make"]
+        },
+        {
+          "anyKeys": ["array/make", "label", "name", "id", "workload", "candidate", "item", "stage"],
+          "description": ["quote", "Visualizes finite numeric measurements across labeled rows as proportional bars and summary metrics."],
+          "id": ["quote", "metric-bars"],
+          "kind": ["quote", "metric_bars"],
+          "label": ["quote", "Metric Bars"],
+          "minRows": 1,
+          "priority": 70,
+          "requireNumeric": true,
+          "requiredKeys": ["array/make"]
+        },
+        {
+          "anyKeys": ["array/make"],
+          "description": ["quote", "Displays structured Datalog or collection records as a sortable-column relational table."],
+          "id": ["quote", "relational-table"],
+          "kind": ["quote", "relational_table"],
+          "label": ["quote", "Table"],
+          "minRows": 1,
+          "priority": 50,
+          "requireNumeric": false,
+          "requiredKeys": ["array/make"]
+        }
+      ]
+    },
+    {
+      "name": "TIME_KEYS",
+      "export": false,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": ["array/make", ["quote", "time"], ["quote", "date"], ["quote", "timestamp"], ["quote", "published"], ["quote", "year"]]
+    },
+    {
+      "name": "LABEL_KEYS",
+      "export": false,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": ["array/make", ["quote", "label"], ["quote", "title"], ["quote", "name"], ["quote", "candidate"], ["quote", "workload"], ["quote", "item"], ["quote", "id"], ["quote", "stage"]]
+    },
+    {
+      "name": "METRIC_KEYS",
+      "export": false,
+      "type": "readonly string[]",
+      "runtimeOnly": true,
+      "value": ["array/make", ["quote", "ms"], ["quote", "score"], ["quote", "value"], ["quote", "count"], ["quote", "cost"], ["quote", "weight"], ["quote", "percent"], ["quote", "total"], ["quote", "amount"], ["quote", "stage"]]
+    },
+    {
+      "name": "MOLDABLE_DEMO_PRESETS",
+      "export": true,
+      "type": "readonly MoldableDemoPreset[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "description": ["quote", "Datalog query returning research candidates, verdicts, and caveats — activates Caveat Audit + Table views"],
+          "id": ["quote", "moldable-caveat-audit"],
+          "label": ["quote", "Moldable: Caveat Audit"],
+          "source": [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "array/make",
+                ["quote", "begin"],
+                ["array/make", ["quote", "relation"], ["quote", "adoption"], ["array/make", ["quote", "candidate"], ["quote", "verdict"], ["quote", "caveat"], ["quote", "core_loc"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "adoption"], ["quote", "moldable-contextual-inspector-views"], ["quote", "Lion does this already"], ["quote", "declarative schema-predicate gate"], 0]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "adoption"], ["quote", "gradual-enrichment-dynamic-documents"], ["quote", "worth adopting"], ["quote", "editable structured suggestions"], 0]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "adoption"], ["quote", "typed-hole-live-incomplete-eval"], ["quote", "worth adopting in part"], ["quote", "opt-in REPL preview only"], 0]],
+                ["array/make", ["quote", "find"], { "candidate": ["quote", "?c"], "caveat": ["quote", "?k"], "core_loc": ["quote", "?n"], "verdict": ["quote", "?v"] }, ["array/make", ["quote", "adoption"], ["quote", "?c"], ["quote", "?v"], ["quote", "?k"], ["quote", "?n"]]]
+              ],
+              ["null"],
+              2
+            ],
+            ["quote", "\n"]
+          ]
+        },
+        {
+          "description": ["quote", "Transitive Datalog dependency query returning from/to edges — activates layered SVG Dependency Graph + Table"],
+          "id": ["quote", "moldable-dependency-graph"],
+          "label": ["quote", "Moldable: Dependency Graph"],
+          "source": [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "array/make",
+                ["quote", "begin"],
+                ["array/make", ["quote", "relation"], ["quote", "edge"], ["array/make", ["quote", "from"], ["quote", "to"], ["quote", "label"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "edge"], ["quote", "research-model"], ["quote", "roadmap-cli"], ["quote", "queries"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "edge"], ["quote", "roadmap-cli"], ["quote", "calm-queue"], ["quote", "promotes"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "edge"], ["quote", "calm-queue"], ["quote", "repl-inspector"], ["quote", "claims"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "edge"], ["quote", "repl-inspector"], ["quote", "live-probe"], ["quote", "flips"]]],
+                ["array/make", ["quote", "find"], { "from": ["quote", "?a"], "label": ["quote", "?l"], "to": ["quote", "?b"] }, ["array/make", ["quote", "edge"], ["quote", "?a"], ["quote", "?b"], ["quote", "?l"]]]
+              ],
+              ["null"],
+              2
+            ],
+            ["quote", "\n"]
+          ]
+        },
+        {
+          "description": ["quote", "Numeric measurement query — activates Metric Bars chart + summary metrics + Table"],
+          "id": ["quote", "moldable-metric-bars"],
+          "label": ["quote", "Moldable: Metric Bars"],
+          "source": [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "array/make",
+                ["quote", "begin"],
+                ["array/make", ["quote", "relation"], ["quote", "latency"], ["array/make", ["quote", "workload"], ["quote", "ms"], ["quote", "status"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "latency"], ["quote", "parse-ast"], 2, ["quote", "ok"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "latency"], ["quote", "datalog-join"], 14, ["quote", "ok"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "latency"], ["quote", "ui-verify"], 9, ["quote", "ok"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "latency"], ["quote", "smt-proof"], 38, ["quote", "warn"]]],
+                ["array/make", ["quote", "find"], { "ms": ["quote", "?m"], "status": ["quote", "?s"], "workload": ["quote", "?w"] }, ["array/make", ["quote", "latency"], ["quote", "?w"], ["quote", "?m"], ["quote", "?s"]]]
+              ],
+              ["null"],
+              2
+            ],
+            ["quote", "\n"]
+          ]
+        },
+        {
+          "description": ["quote", "Chronological milestone query — activates Timeline + Table contextual views"],
+          "id": ["quote", "moldable-timeline"],
+          "label": ["quote", "Moldable: Timeline"],
+          "source": [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              [
+                "array/make",
+                ["quote", "begin"],
+                ["array/make", ["quote", "relation"], ["quote", "milestone"], ["array/make", ["quote", "date"], ["quote", "title"], ["quote", "detail"], ["quote", "status"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "milestone"], ["quote", "2026-12-01"], ["quote", "Stage-1 Research Foundations"], ["quote", "Charter, MAP-Elites frontier, and hardened reader"], ["quote", "done"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "milestone"], ["quote", "2026-12-03"], ["quote", "Stage-3 Ledger & Shards"], ["quote", "Atomic spend ledger, S2/OpenAlex snowball, viewer shards"], ["quote", "done"]]],
+                ["array/make", ["quote", "fact"], ["array/make", ["quote", "milestone"], ["quote", "2026-12-04"], ["quote", "Moldable Inspector Views"], ["quote", "Declarative contextual views in @lionlang/repl (0 core LOC)"], ["quote", "done"]]],
+                ["array/make", ["quote", "find"], { "date": ["quote", "?d"], "detail": ["quote", "?x"], "status": ["quote", "?s"], "title": ["quote", "?t"] }, ["array/make", ["quote", "milestone"], ["quote", "?d"], ["quote", "?t"], ["quote", "?x"], ["quote", "?s"]]]
+              ],
+              ["null"],
+              2
+            ],
+            ["quote", "\n"]
+          ]
+        }
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isRecord",
+      "export": false,
+      "params": [["value", "unknown"]],
+      "returns": "value is Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "and",
+        ["=", ["typeof", "value"], ["quote", "object"]],
+        ["not", ["=", "value", ["null"]]],
+        ["not", [".call", ["global", "Array"], "isArray", "value"]]
+      ]
+    },
+    {
+      "name": "ui",
+      "export": false,
+      "params": [
+        ["kind", "UiNode[\"$ui\"]"],
+        ["props", "UiProps"],
+        ["...children", "readonly (UiChild | null | undefined | false)[]"]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": {
+        "$ui": "kind",
+        "children": [
+          ".call",
+          "children",
+          "filter",
+          [
+            "lambda",
+            [["c", ""]],
+            [
+              "and",
+              ["not", ["=", "c", ["null"]]],
+              ["not", ["=", "c", ["undefined"]]],
+              ["not", ["=", "c", false]]
+            ],
+            "c is UiChild"
+          ]
+        ],
+        "props": "props"
+      }
+    },
+    {
+      "name": "formatCell",
+      "export": false,
+      "params": [["value", "unknown"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["=", ["typeof", "value"], ["quote", "string"]], "value"],
+        [["or", ["=", ["typeof", "value"], ["quote", "number"]], ["=", ["typeof", "value"], ["quote", "boolean"]]], ["ts/call", ["global", "String"], "value"]],
+        [["or", ["=", "value", ["null"]], ["=", "value", ["undefined"]]], ["quote", "—"]],
+        ["else", [".call", ["global", "JSON"], "stringify", "value"]]
+      ]
+    },
+    {
+      "name": "pickFirstKey",
+      "export": false,
+      "params": [
+        ["presentKeys", "readonly string[]"],
+        ["preferred", "readonly string[]"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "for-of",
+          "k",
+          "preferred",
+          ["if", [".call", "presentKeys", "includes", "k"], ["return", "k"]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "collectKeysAndNumerics",
+      "export": false,
+      "params": [["rows", "readonly Readonly<Record<string, unknown>>[]"]],
+      "returns": "{ readonly numericKeys: readonly string[]; readonly presentKeys: readonly string[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "keySet", ["new", "Set<string>"]],
+        ["define", "numSet", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "row",
+          "rows",
+          [
+            "for-of",
+            "k",
+            [".call", ["global", "Object"], "keys", "row"],
+            [
+              "block",
+              [".call", "keySet", "add", "k"],
+              ["define", "v", ["index", "row", "k"]],
+              ["if", ["and", ["=", ["typeof", "v"], ["quote", "number"]], [".call", ["global", "Number"], "isFinite", "v"]], [".call", "numSet", "add", "k"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "numericKeys": [".call", ["global", "Array"], "from", "numSet"],
+            "presentKeys": [".call", ["global", "Array"], "from", "keySet"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildGraphPayload",
+      "export": false,
+      "params": [["rows", "readonly Readonly<Record<string, unknown>>[]"]],
+      "returns": "{ readonly edges: readonly MoldableGraphEdge[]; readonly nodes: readonly MoldableGraphNode[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "nodeSet", ["new", "Set<string>"]],
+        ["define", "edges", ["as", ["array/make"], "MoldableGraphEdge[]"]],
+        [
+          "for-of",
+          "row",
+          "rows",
+          [
+            "block",
+            ["define", "fromVal", ["formatCell", ["or", ["index", "row", ["quote", "from"]], ["index", "row", ["quote", "source"]]]]],
+            ["define", "toVal", ["formatCell", ["or", ["index", "row", ["quote", "to"]], ["index", "row", ["quote", "target"]]]]],
+            ["if", ["or", ["=", "fromVal", ["quote", "—"]], ["=", "toVal", ["quote", "—"]]], ["continue"]],
+            [".call", "nodeSet", "add", "fromVal"],
+            [".call", "nodeSet", "add", "toVal"],
+            ["define", "rawLbl", ["or", ["index", "row", ["quote", "label"]], ["index", "row", ["quote", "relation"]], ["index", "row", ["quote", "kind"]]]],
+            [".call", "edges", "push", { "from": "fromVal", "label": ["if", ["!=", "rawLbl", ["undefined"]], ["formatCell", "rawLbl"], ["quote", ""]], "to": "toVal" }]
+          ]
+        ],
+        [
+          "define",
+          "nodes",
+          [
+            ".call",
+            [".call", ["global", "Array"], "from", "nodeSet"],
+            "map",
+            ["lambda", [["nid", "string"]], { "id": "nid", "label": "nid" }]
+          ]
+        ],
+        ["return", { "edges": "edges", "nodes": "nodes" }]
+      ]
+    },
+    {
+      "name": "buildChartPayload",
+      "export": false,
+      "params": [
+        ["rows", "readonly Readonly<Record<string, unknown>>[]"],
+        ["presentKeys", "readonly string[]"],
+        ["numericKeys", "readonly string[]"]
+      ],
+      "returns": "{ readonly chartData: readonly MoldableChartPoint[]; readonly metricColumn: string | undefined }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "metricCol", ["or", ["pickFirstKey", "numericKeys", "METRIC_KEYS"], ["index", "numericKeys", 0]]],
+        ["if", ["=", "metricCol", ["undefined"]], ["return", { "chartData": ["array/make"], "metricColumn": ["undefined"] }]],
+        ["define", "labelCol", ["or", ["pickFirstKey", "presentKeys", "LABEL_KEYS"], ["index", "presentKeys", 0]]],
+        ["define", "points", ["as", ["array/make"], "MoldableChartPoint[]"]],
+        ["let", "idx", 0],
+        [
+          "for-of",
+          "row",
+          "rows",
+          [
+            "block",
+            ["set!", "idx", ["number/add", "idx", 1]],
+            ["define", "rawNum", ["index", "row", "metricCol"]],
+            ["if", ["or", ["!=", ["typeof", "rawNum"], ["quote", "number"]], ["not", [".call", ["global", "Number"], "isFinite", "rawNum"]]], ["continue"]],
+            ["define", "lbl", ["if", ["and", ["!=", "labelCol", ["undefined"]], ["!=", ["index", "row", "labelCol"], ["undefined"]]], ["formatCell", ["index", "row", "labelCol"]], ["template", ["quote", "Row "], "idx"]]],
+            ["define", "statusVal", ["or", ["index", "row", ["quote", "status"]], ["index", "row", ["quote", "verdict"]]]],
+            ["define", "tone", ["if", ["=", ["typeof", "statusVal"], ["quote", "string"]], ["classifyVerdictTone", "statusVal"], ["quote", "accent"]]],
+            [".call", "points", "push", { "display": ["ts/call", ["global", "String"], "rawNum"], "label": "lbl", "tone": "tone", "value": "rawNum" }]
+          ]
+        ],
+        ["return", { "chartData": "points", "metricColumn": "metricCol" }]
+      ]
+    },
+    {
+      "name": "buildTimelinePayload",
+      "export": false,
+      "params": [
+        ["rows", "readonly Readonly<Record<string, unknown>>[]"],
+        ["presentKeys", "readonly string[]"]
+      ],
+      "returns": "readonly MoldableTimelineEntry[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "timeCol", ["pickFirstKey", "presentKeys", "TIME_KEYS"]],
+        ["if", ["=", "timeCol", ["undefined"]], ["return", ["array/make"]]],
+        ["define", "titleCol", ["or", ["pickFirstKey", "presentKeys", "LABEL_KEYS"], ["index", "presentKeys", 0]]],
+        ["define", "items", ["as", ["array/make"], "MoldableTimelineEntry[]"]],
+        [
+          "for-of",
+          "row",
+          "rows",
+          [
+            "block",
+            ["define", "tVal", ["formatCell", ["index", "row", "timeCol"]]],
+            ["define", "heading", ["if", ["and", ["!=", "titleCol", ["undefined"]], ["!=", "titleCol", "timeCol"]], ["formatCell", ["index", "row", "titleCol"]], "tVal"]],
+            ["define", "detailVal", ["or", ["index", "row", ["quote", "detail"]], ["index", "row", ["quote", "summary"]], ["index", "row", ["quote", "description"]], ["index", "row", ["quote", "caveat"]]]],
+            ["define", "statusVal", ["or", ["index", "row", ["quote", "status"]], ["index", "row", ["quote", "verdict"]]]],
+            ["define", "tone", ["if", ["=", ["typeof", "statusVal"], ["quote", "string"]], ["classifyVerdictTone", "statusVal"], ["quote", "accent"]]],
+            [".call", "items", "push", { "detail": ["if", ["!=", "detailVal", ["undefined"]], ["formatCell", "detailVal"], ["quote", ""]], "time": "tVal", "title": "heading", "tone": "tone" }]
+          ]
+        ],
+        [
+          ".call",
+          "items",
+          "sort",
+          [
+            "lambda",
+            [["a", "MoldableTimelineEntry"], ["b", "MoldableTimelineEntry"]],
+            [
+              "cond",
+              [["string/lessThan", [".", "a", "time"], [".", "b", "time"]], -1],
+              [["string/greaterThan", [".", "a", "time"], [".", "b", "time"]], 1],
+              ["else", 0]
+            ]
+          ]
+        ],
+        ["return", "items"]
+      ]
+    },
+    {
+      "name": "extractMoldableInspection",
+      "export": true,
+      "doc": "Applies Glamorous Toolkit inversion-of-control predicates over a Lion evaluation result to discover all matching contextual inspector views, returning null for plain scalars and trivial values.",
+      "params": [["value", "unknown"]],
+      "returns": "MoldableInspection | null",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", "value", ["null"]], ["=", "value", ["undefined"]]], ["return", ["null"]]],
+        [
+          "if",
+          ["isRecord", "value"],
+          [
+            "block",
+            ["define", "decl", ["or", ["index", "value", ["quote", "$moldable"]], ["index", "value", ["quote", "$view"]]]],
+            [
+              "if",
+              ["isRecord", "decl"],
+              [
+                "block",
+                ["define", "customKind", ["if", ["=", ["typeof", ["index", "decl", ["quote", "kind"]]], ["quote", "string"]], ["as", ["index", "decl", ["quote", "kind"]], "string"], ["quote", "table"]]],
+                ["define", "title", ["if", ["=", ["typeof", ["index", "decl", ["quote", "title"]]], ["quote", "string"]], ["as", ["index", "decl", ["quote", "title"]], "string"], ["quote", "Custom Moldable View"]]],
+                ["define", "subtitle", ["if", ["=", ["typeof", ["index", "decl", ["quote", "subtitle"]]], ["quote", "string"]], ["as", ["index", "decl", ["quote", "subtitle"]], "string"], ["quote", "Declared inline via $moldable descriptor"]]],
+                ["define", "rawRows", ["or", ["index", "value", ["quote", "rows"]], ["index", "value", ["quote", "items"]], ["index", "value", ["quote", "data"]]]],
+                ["define", "rows", ["if", [".call", ["global", "Array"], "isArray", "rawRows"], [".call", "rawRows", "filter", "isRecord"], ["array/make"]]],
+                ["define", "shape", ["collectKeysAndNumerics", "rows"]],
+                ["define", "graphPayload", ["buildGraphPayload", "rows"]],
+                ["define", "chartPayload", ["buildChartPayload", "rows", [".", "shape", "presentKeys"], [".", "shape", "numericKeys"]]],
+                ["define", "timelineItems", ["buildTimelinePayload", "rows", [".", "shape", "presentKeys"]]],
+                ["define", "rawAdded", ["index", "value", ["quote", "added"]]],
+                ["define", "rawRemoved", ["index", "value", ["quote", "removed"]]],
+                ["define", "diffAdded", ["if", [".call", ["global", "Array"], "isArray", "rawAdded"], [".call", "rawAdded", "map", "formatCell"], ["array/make"]]],
+                ["define", "diffRemoved", ["if", [".call", ["global", "Array"], "isArray", "rawRemoved"], [".call", "rawRemoved", "map", "formatCell"], ["array/make"]]],
+                ["define", "kvItems", ["as", ["array/make"], "MoldableKvEntry[]"]],
+                [
+                  "for-of",
+                  "k",
+                  [".call", ["global", "Object"], "keys", "value"],
+                  [
+                    "if",
+                    ["and", ["!=", "k", ["quote", "$moldable"]], ["!=", "k", ["quote", "$view"]], ["!=", "k", ["quote", "rows"]], ["!=", "k", ["quote", "items"]], ["!=", "k", ["quote", "data"]]],
+                    [".call", "kvItems", "push", { "label": "k", "mono": true, "value": ["formatCell", ["index", "value", "k"]] }]
+                  ]
+                ],
+                ["define", "matched", ["as", ["array/make", { "id": ["quote", "custom-declared"], "kind": ["quote", "custom_declared"], "label": "title", "score": 10000 }], "MoldableMatchedView[]"]],
+                ["if", ["number/greaterThan", [".", "rows", "length"], 0], [".call", "matched", "push", { "id": ["quote", "relational-table"], "kind": ["quote", "relational_table"], "label": ["quote", "Table"], "score": 5000 }]],
+                [
+                  "return",
+                  {
+                    "chartData": [".", "chartPayload", "chartData"],
+                    "columns": [".", "shape", "presentKeys"],
+                    "customKind": "customKind",
+                    "diffAdded": "diffAdded",
+                    "diffRemoved": "diffRemoved",
+                    "edges": [".", "graphPayload", "edges"],
+                    "kvItems": "kvItems",
+                    "matchedViews": "matched",
+                    "metricColumn": [".", "chartPayload", "metricColumn"],
+                    "nodes": [".", "graphPayload", "nodes"],
+                    "primaryKind": ["quote", "custom_declared"],
+                    "rowCount": [".", "rows", "length"],
+                    "rows": "rows",
+                    "subtitle": "subtitle",
+                    "timelineItems": "timelineItems",
+                    "title": "title"
+                  }
+                ]
+              ]
+            ],
+            ["define", "objKeys", [".call", ["global", "Object"], "keys", "value"]],
+            ["if", ["number/lessThan", [".", "objKeys", "length"], 2], ["return", ["null"]]],
+            ["define", "kvItems", ["as", ["array/make"], "MoldableKvEntry[]"]],
+            [
+              "for-of",
+              "k",
+              "objKeys",
+              [".call", "kvItems", "push", { "label": "k", "mono": true, "value": ["formatCell", ["index", "value", "k"]] }]
+            ],
+            [
+              "return",
+              {
+                "chartData": ["array/make"],
+                "columns": "objKeys",
+                "customKind": ["undefined"],
+                "diffAdded": ["array/make"],
+                "diffRemoved": ["array/make"],
+                "edges": ["array/make"],
+                "kvItems": "kvItems",
+                "matchedViews": ["array/make", { "id": ["quote", "key-value-card"], "kind": ["quote", "key_value_card"], "label": ["quote", "Record Inspector"], "score": 3000 }],
+                "metricColumn": ["undefined"],
+                "nodes": ["array/make"],
+                "primaryKind": ["quote", "key_value_card"],
+                "rowCount": 1,
+                "rows": ["array/make", "value"],
+                "subtitle": ["template", [".", "objKeys", "length"], ["quote", " structured fields"]],
+                "timelineItems": ["array/make"],
+                "title": ["quote", "Record Inspector"]
+              }
+            ]
+          ]
+        ],
+        ["if", ["not", [".call", ["global", "Array"], "isArray", "value"]], ["return", ["null"]]],
+        ["if", ["=", [".", "value", "length"], 0], ["return", ["null"]]],
+        ["define", "rows", [".call", "value", "filter", "isRecord"]],
+        ["if", ["!=", [".", "rows", "length"], [".", "value", "length"]], ["return", ["null"]]],
+        ["define", "shape", ["collectKeysAndNumerics", "rows"]],
+        ["if", ["=", [".", [".", "shape", "presentKeys"], "length"], 0], ["return", ["null"]]],
+        ["define", "matched", ["as", ["array/make"], "MoldableMatchedView[]"]],
+        ["let", "hasCaveat", false],
+        ["let", "hasGraph", false],
+        ["let", "hasTimeline", false],
+        ["let", "hasMetric", false],
+        ["let", "hasTable", false],
+        [
+          "for-of",
+          "rule",
+          "MOLDABLE_VIEW_REGISTRY",
+          [
+            "block",
+            [
+              "define",
+              "ok",
+              [
+                "matchesMoldableRule",
+                [".", "shape", "presentKeys"],
+                [".", "shape", "numericKeys"],
+                [".", "rows", "length"],
+                [".", "rule", "requiredKeys"],
+                [".", "rule", "anyKeys"],
+                [".", "rule", "minRows"],
+                [".", "rule", "requireNumeric"]
+              ]
+            ],
+            ["if", ["not", "ok"], ["continue"]],
+            ["define", "matchedAny", [".", [".call", [".", "rule", "anyKeys"], "filter", ["lambda", [["ak", "string"]], [".call", [".", "shape", "presentKeys"], "includes", "ak"]]], "length"]],
+            ["define", "score", ["computeViewMatchScore", [".", "rule", "priority"], [".", [".", "rule", "requiredKeys"], "length"], "matchedAny", [".", "rows", "length"]]],
+            [".call", "matched", "push", { "id": [".", "rule", "id"], "kind": [".", "rule", "kind"], "label": [".", "rule", "label"], "score": "score" }],
+            ["if", ["=", [".", "rule", "kind"], ["quote", "caveat_audit"]], ["set!", "hasCaveat", true]],
+            ["if", ["=", [".", "rule", "kind"], ["quote", "graph_edges"]], ["set!", "hasGraph", true]],
+            ["if", ["=", [".", "rule", "kind"], ["quote", "timeline"]], ["set!", "hasTimeline", true]],
+            ["if", ["=", [".", "rule", "kind"], ["quote", "metric_bars"]], ["set!", "hasMetric", true]],
+            ["if", ["=", [".", "rule", "kind"], ["quote", "relational_table"]], ["set!", "hasTable", true]]
+          ]
+        ],
+        [
+          ".call",
+          "matched",
+          "sort",
+          ["lambda", [["a", "MoldableMatchedView"], ["b", "MoldableMatchedView"]], ["number/subtract", [".", "b", "score"], [".", "a", "score"]]]
+        ],
+        ["define", "primary", ["selectPrimaryMoldableKind", false, "hasCaveat", "hasGraph", "hasTimeline", "hasMetric", "hasTable", false]],
+        ["if", ["=", "primary", ["quote", "raw"]], ["return", ["null"]]],
+        ["define", "graphPayload", ["if", "hasGraph", ["buildGraphPayload", "rows"], { "edges": ["array/make"], "nodes": ["array/make"] }]],
+        ["define", "chartPayload", ["if", "hasMetric", ["buildChartPayload", "rows", [".", "shape", "presentKeys"], [".", "shape", "numericKeys"]], { "chartData": ["array/make"], "metricColumn": ["undefined"] }]],
+        ["define", "timelineItems", ["if", "hasTimeline", ["buildTimelinePayload", "rows", [".", "shape", "presentKeys"]], ["array/make"]]],
+        ["define", "topLabel", ["if", ["number/greaterThan", [".", "matched", "length"], 0], [".", ["index", "matched", 0], "label"], ["quote", "Contextual View"]]],
+        [
+          "return",
+          {
+            "chartData": [".", "chartPayload", "chartData"],
+            "columns": [".", "shape", "presentKeys"],
+            "customKind": ["undefined"],
+            "diffAdded": ["array/make"],
+            "diffRemoved": ["array/make"],
+            "edges": [".", "graphPayload", "edges"],
+            "kvItems": ["array/make"],
+            "matchedViews": "matched",
+            "metricColumn": [".", "chartPayload", "metricColumn"],
+            "nodes": [".", "graphPayload", "nodes"],
+            "primaryKind": "primary",
+            "rowCount": [".", "rows", "length"],
+            "rows": "rows",
+            "subtitle": ["template", [".", "rows", "length"], ["quote", " rows · "], [".", [".", "shape", "presentKeys"], "length"], ["quote", " fields · "], [".", "matched", "length"], ["quote", " contextual lenses"]],
+            "timelineItems": "timelineItems",
+            "title": "topLabel"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildTableNode",
+      "export": false,
+      "params": [
+        ["id", "string"],
+        ["title", "string"],
+        ["columns", "readonly string[]"],
+        ["rows", "readonly Readonly<Record<string, unknown>>[]"]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "colSpecs",
+          [".call", "columns", "map", ["lambda", [["col", "string"]], { "key": "col", "label": "col" }]]
+        ],
+        ["define", "formattedRows", ["as", ["array/make"], "Record<string, string>[]"]],
+        ["let", "idx", 0],
+        [
+          "for-of",
+          "row",
+          "rows",
+          [
+            "block",
+            ["set!", "idx", ["number/add", "idx", 1]],
+            ["define", "out", ["as", { "_rowIdx": ["ts/call", ["global", "String"], "idx"] }, "Record<string, string>"]],
+            [
+              "for-of",
+              "col",
+              "columns",
+              ["set!", ["index", "out", "col"], ["formatCell", ["index", "row", "col"]]]
+            ],
+            [".call", "formattedRows", "push", "out"]
+          ]
+        ],
+        [
+          "return",
+          ["ui", ["quote", "table"], { "columns": "colSpecs", "id": "id", "rowKey": ["quote", "_rowIdx"], "rows": "formattedRows", "title": "title" }]
+        ]
+      ]
+    },
+    {
+      "name": "buildCaveatAuditBody",
+      "export": false,
+      "params": [["inspection", "MoldableInspection"]],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "okCount", 0],
+        ["let", "warnCount", 0],
+        ["let", "errCount", 0],
+        ["define", "cards", ["as", ["array/make"], "UiNode[]"]],
+        ["let", "idx", 0],
+        [
+          "for-of",
+          "row",
+          [".", "inspection", "rows"],
+          [
+            "block",
+            ["set!", "idx", ["number/add", "idx", 1]],
+            ["define", "cand", ["formatCell", ["index", "row", ["quote", "candidate"]]]],
+            ["define", "verdictRaw", ["formatCell", ["or", ["index", "row", ["quote", "verdict"]], ["index", "row", ["quote", "status"]]]]],
+            ["define", "tone", ["classifyVerdictTone", "verdictRaw"]],
+            ["if", ["=", "tone", ["quote", "ok"]], ["set!", "okCount", ["number/add", "okCount", 1]]],
+            ["if", ["=", "tone", ["quote", "warn"]], ["set!", "warnCount", ["number/add", "warnCount", 1]]],
+            ["if", ["=", "tone", ["quote", "error"]], ["set!", "errCount", ["number/add", "errCount", 1]]],
+            ["define", "caveatVal", ["or", ["index", "row", ["quote", "caveat"]], ["index", "row", ["quote", "caveats"]]]],
+            [
+              ".call",
+              "cards",
+              "push",
+              [
+                "ui",
+                ["quote", "card"],
+                { "id": ["template", ["quote", "moldable-audit-card-"], "idx"], "title": "cand", "tone": "tone" },
+                [
+                  "ui",
+                  ["quote", "row"],
+                  { "gap": ["quote", "sm"], "id": ["template", ["quote", "moldable-audit-badges-"], "idx"] },
+                  ["ui", ["quote", "badge"], { "id": ["template", ["quote", "moldable-audit-verdict-"], "idx"], "tone": "tone" }, "verdictRaw"],
+                  ["if", ["!=", ["index", "row", ["quote", "core_loc"]], ["undefined"]], ["ui", ["quote", "badge"], { "id": ["template", ["quote", "moldable-audit-core-"], "idx"], "tone": ["quote", "muted"] }, ["template", ["quote", "core LOC: "], ["formatCell", ["index", "row", ["quote", "core_loc"]]]]], ["null"]]
+                ],
+                ["if", ["!=", "caveatVal", ["undefined"]], ["ui", ["quote", "text"], { "id": ["template", ["quote", "moldable-audit-caveat-"], "idx"], "tone": ["quote", "muted"] }, ["template", ["quote", "Caveat / Gate: "], ["formatCell", "caveatVal"]]], ["null"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ui",
+            ["quote", "stack"],
+            { "gap": ["quote", "sm"], "id": ["quote", "moldable-caveat-audit"] },
+            [
+              "ui",
+              ["quote", "grid"],
+              { "columns": 3, "gap": ["quote", "sm"], "id": ["quote", "moldable-audit-summary"] },
+              ["ui", ["quote", "metric"], { "id": ["quote", "moldable-audit-m-ok"], "label": ["quote", "Ready / Built"], "tone": ["quote", "ok"], "value": ["ts/call", ["global", "String"], "okCount"] }],
+              ["ui", ["quote", "metric"], { "id": ["quote", "moldable-audit-m-warn"], "label": ["quote", "Partial / Gated"], "tone": ["quote", "warn"], "value": ["ts/call", ["global", "String"], "warnCount"] }],
+              ["ui", ["quote", "metric"], { "id": ["quote", "moldable-audit-m-err"], "label": ["quote", "Blocked / Rejected"], "tone": ["quote", "error"], "value": ["ts/call", ["global", "String"], "errCount"] }]
+            ],
+            ["spread", "cards"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildMetricBarsBody",
+      "export": false,
+      "params": [["inspection", "MoldableInspection"]],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "total", 0],
+        ["let", "maxVal", 0],
+        [
+          "for-of",
+          "pt",
+          [".", "inspection", "chartData"],
+          [
+            "block",
+            ["set!", "total", ["number/add", "total", [".", "pt", "value"]]],
+            ["if", ["number/greaterThan", [".", "pt", "value"], "maxVal"], ["set!", "maxVal", [".", "pt", "value"]]]
+          ]
+        ],
+        ["define", "colName", ["or", [".", "inspection", "metricColumn"], ["quote", "value"]]],
+        [
+          "return",
+          [
+            "ui",
+            ["quote", "stack"],
+            { "gap": ["quote", "sm"], "id": ["quote", "moldable-metric-bars"] },
+            [
+              "ui",
+              ["quote", "grid"],
+              { "columns": 3, "gap": ["quote", "sm"], "id": ["quote", "moldable-metric-kpis"] },
+              ["ui", ["quote", "metric"], { "id": ["quote", "moldable-kpi-rows"], "label": ["quote", "Rows"], "tone": ["quote", "muted"], "value": ["ts/call", ["global", "String"], [".", [".", "inspection", "chartData"], "length"]] }],
+              ["ui", ["quote", "metric"], { "id": ["quote", "moldable-kpi-total"], "label": ["template", ["quote", "Sum ("], "colName", ["quote", ")"]], "tone": ["quote", "accent"], "value": ["ts/call", ["global", "String"], ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", "total", 100]], 100]] }],
+              ["ui", ["quote", "metric"], { "id": ["quote", "moldable-kpi-max"], "label": ["template", ["quote", "Peak ("], "colName", ["quote", ")"]], "tone": ["quote", "ok"], "value": ["ts/call", ["global", "String"], "maxVal"] }]
+            ],
+            [
+              "ui",
+              ["quote", "chart"],
+              { "data": [".", "inspection", "chartData"], "id": ["quote", "moldable-metric-chart"], "title": ["template", ["quote", "Distribution by "], "colName"] }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildActiveLensBody",
+      "export": false,
+      "params": [
+        ["inspection", "MoldableInspection"],
+        ["selectedKind", "MoldableViewKind"]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "selectedKind", ["quote", "custom_declared"]],
+          [
+            "block",
+            ["define", "ck", ["or", [".", "inspection", "customKind"], ["quote", "table"]]],
+            ["if", ["and", ["=", "ck", ["quote", "diff"]], ["or", ["number/greaterThan", [".", [".", "inspection", "diffAdded"], "length"], 0], ["number/greaterThan", [".", [".", "inspection", "diffRemoved"], "length"], 0]]], ["return", ["ui", ["quote", "diff"], { "added": [".", "inspection", "diffAdded"], "id": ["quote", "moldable-custom-diff"], "removed": [".", "inspection", "diffRemoved"], "title": [".", "inspection", "title"] }]]],
+            ["if", ["and", ["=", "ck", ["quote", "graph"]], ["number/greaterThan", [".", [".", "inspection", "edges"], "length"], 0]], ["return", ["ui", ["quote", "graph"], { "edges": [".", "inspection", "edges"], "id": ["quote", "moldable-custom-graph"], "nodes": [".", "inspection", "nodes"], "title": [".", "inspection", "title"] }]]],
+            ["if", ["and", ["=", "ck", ["quote", "timeline"]], ["number/greaterThan", [".", [".", "inspection", "timelineItems"], "length"], 0]], ["return", ["ui", ["quote", "timeline"], { "id": ["quote", "moldable-custom-timeline"], "items": [".", "inspection", "timelineItems"], "title": [".", "inspection", "title"] }]]],
+            ["if", ["and", ["=", "ck", ["quote", "chart"]], ["number/greaterThan", [".", [".", "inspection", "chartData"], "length"], 0]], ["return", ["buildMetricBarsBody", "inspection"]]],
+            ["if", ["and", ["=", "ck", ["quote", "kv"]], ["number/greaterThan", [".", [".", "inspection", "kvItems"], "length"], 0]], ["return", ["ui", ["quote", "kv"], { "columns": 2, "id": ["quote", "moldable-custom-kv"], "items": [".", "inspection", "kvItems"], "title": [".", "inspection", "title"] }]]],
+            ["if", ["number/greaterThan", [".", [".", "inspection", "rows"], "length"], 0], ["return", ["buildTableNode", ["quote", "moldable-custom-table"], [".", "inspection", "title"], [".", "inspection", "columns"], [".", "inspection", "rows"]]]],
+            ["return", ["ui", ["quote", "kv"], { "columns": 2, "id": ["quote", "moldable-custom-kv-fallback"], "items": [".", "inspection", "kvItems"], "title": [".", "inspection", "title"] }]]
+          ]
+        ],
+        ["if", ["=", "selectedKind", ["quote", "caveat_audit"]], ["return", ["buildCaveatAuditBody", "inspection"]]],
+        ["if", ["=", "selectedKind", ["quote", "graph_edges"]], ["return", ["ui", ["quote", "graph"], { "edges": [".", "inspection", "edges"], "id": ["quote", "moldable-graph-view"], "nodes": [".", "inspection", "nodes"], "title": ["template", ["quote", "Dependency Graph ("], [".", [".", "inspection", "nodes"], "length"], ["quote", " nodes, "], [".", [".", "inspection", "edges"], "length"], ["quote", " edges)"]] }]]],
+        ["if", ["=", "selectedKind", ["quote", "timeline"]], ["return", ["ui", ["quote", "timeline"], { "id": ["quote", "moldable-timeline-view"], "items": [".", "inspection", "timelineItems"], "title": ["template", ["quote", "Timeline ("], [".", [".", "inspection", "timelineItems"], "length"], ["quote", " events)"]] }]]],
+        ["if", ["=", "selectedKind", ["quote", "metric_bars"]], ["return", ["buildMetricBarsBody", "inspection"]]],
+        ["if", ["=", "selectedKind", ["quote", "key_value_card"]], ["return", ["ui", ["quote", "kv"], { "columns": 2, "id": ["quote", "moldable-kv-view"], "items": [".", "inspection", "kvItems"], "title": [".", "inspection", "title"] }]]],
+        ["return", ["buildTableNode", ["quote", "moldable-table-view"], ["template", ["quote", "Relational Table ("], [".", "inspection", "rowCount"], ["quote", " rows)"]], [".", "inspection", "columns"], [".", "inspection", "rows"]]]
+      ]
+    },
+    {
+      "name": "buildMoldableResultUi",
+      "export": true,
+      "doc": "Renders the active moldable contextual inspector view with interactive multi-lens switcher buttons and a collapsible Raw JSON accordion.",
+      "params": [
+        ["inspection", "MoldableInspection"],
+        ["raw", "string"],
+        ["activeViewId", "string | undefined = undefined"]
+      ],
+      "returns": "UiNode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "chosenView",
+          [
+            "or",
+            [
+              ".call",
+              [".", "inspection", "matchedViews"],
+              "find",
+              ["lambda", [["mv", "MoldableMatchedView"]], ["=", [".", "mv", "id"], "activeViewId"]]
+            ],
+            ["index", [".", "inspection", "matchedViews"], 0]
+          ]
+        ],
+        ["define", "activeKind", ["if", ["!=", "chosenView", ["undefined"]], [".", "chosenView", "kind"], [".", "inspection", "primaryKind"]]],
+        ["define", "activeId", ["if", ["!=", "chosenView", ["undefined"]], [".", "chosenView", "id"], ["quote", "primary"]]],
+        [
+          "define",
+          "lensControls",
+          [
+            ".call",
+            [".", "inspection", "matchedViews"],
+            "map",
+            [
+              "lambda",
+              [["mv", "MoldableMatchedView"]],
+              [
+                "ui",
+                ["quote", "button"],
+                {
+                  "action": { "type": ["quote", "moldable-view-select"], "viewId": [".", "mv", "id"] },
+                  "id": ["template", ["quote", "moldable-lens-"], [".", "mv", "id"]],
+                  "label": [".", "mv", "label"],
+                  "variant": ["if", ["=", [".", "mv", "id"], "activeId"], ["quote", "primary"], ["quote", "ghost"]]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ui",
+            ["quote", "stack"],
+            { "gap": ["quote", "sm"], "id": ["quote", "moldable-inspector-root"] },
+            [
+              "ui",
+              ["quote", "row"],
+              { "gap": ["quote", "sm"], "id": ["quote", "moldable-header"] },
+              ["ui", ["quote", "badge"], { "id": ["quote", "moldable-context-badge"], "tone": ["quote", "accent"] }, ["quote", "Moldable View"]],
+              ["ui", ["quote", "badge"], { "id": ["quote", "moldable-meta-badge"], "tone": ["quote", "muted"] }, [".", "inspection", "subtitle"]]
+            ],
+            ["if", ["number/greaterThan", [".", "lensControls", "length"], 1], ["ui", ["quote", "row"], { "gap": ["quote", "sm"], "id": ["quote", "moldable-lens-switcher"] }, ["spread", "lensControls"]], ["null"]],
+            ["buildActiveLensBody", "inspection", "activeKind"],
+            [
+              "ui",
+              ["quote", "accordion"],
+              { "id": ["quote", "moldable-raw-json"], "open": false, "title": ["quote", "Raw JSON"] },
+              ["ui", ["quote", "code"], { "className": ["quote", "result-code"], "id": ["quote", "moldable-raw-code"] }, "raw"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -12,6 +12,7 @@ import { gitEnvForCwd } from "./git-env.ts";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
 import { computeExploreQuota, computeFrontierPriority, isExplorationCandidate, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, loadResearchLedger, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
+import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { collectDemandPullSignals, type DemandPullReport } from "./research-pull.ts";
 import { assertBranchIsolatedSafety, clampDailyDeepDiveCap, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { harvestDiscoveryChannels, loadFrontierLocalData, type ScoutLead } from "./research-scout.ts";
@@ -118,12 +119,14 @@ export interface StageBranchResult {
 }
 
 export interface RunnerCliOptions {
+  readonly allStage1: boolean;
   readonly branchName: string | undefined;
   readonly cadence: "daily" | "weekly";
+  readonly candidateIds: readonly string[];
   readonly channel: string | undefined;
   readonly channels: readonly string[];
   readonly checkGitStaleness: boolean;
-  readonly command: "digest" | "ledger" | "plan" | "pull" | "record" | "stage" | "yield";
+  readonly command: "digest" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield";
   readonly costCents: number;
   readonly domain: string | undefined;
   readonly dryRun: boolean;
@@ -134,15 +137,17 @@ export interface RunnerCliOptions {
   readonly limit: number;
   readonly outcome: string | undefined;
   readonly promoted: boolean;
+  readonly runId: string | undefined;
   readonly slots: number;
   readonly spentTodayCents: number | undefined;
   readonly spentWeekCents: number | undefined;
+  readonly storePath: string | undefined;
   readonly writeDigest: string | undefined;
 }
 
-export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "channel", "channels", "cost-cents", "domain", "id", "ledger", "level", "limit", "outcome", "slots", "spent-today-cents", "spent-week-cents", "write-digest"];
+export const RUNNER_VALUE_OPTIONS: readonly string[] = ["branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "id", "ledger", "level", "limit", "outcome", "run", "slots", "spent-today-cents", "spent-week-cents", "store", "write-digest"];
 
-export const RUNNER_KNOWN_FLAGS: readonly string[] = ["branch", "cadence", "channel", "channels", "cost-cents", "domain", "dry-run", "id", "json", "ledger", "level", "limit", "no-git-stale", "outcome", "promoted", "slots", "spent-today-cents", "spent-week-cents", "write-digest"];
+export const RUNNER_KNOWN_FLAGS: readonly string[] = ["all-stage1", "branch", "cadence", "candidate", "channel", "channels", "cost-cents", "domain", "dry-run", "id", "json", "ledger", "level", "limit", "no-git-stale", "outcome", "promoted", "run", "slots", "spent-today-cents", "spent-week-cents", "store", "write-digest"];
 
 export const SLUG_SANITIZE_RE: RegExp = new RegExp("[^a-z0-9-]+", "g");
 
@@ -181,8 +186,8 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   const args = readArguments(argv, RUNNER_VALUE_OPTIONS);
   assertKnownFlags("research-runner", args, RUNNER_KNOWN_FLAGS);
   const rawCmd = args.rest[0] || "digest";
-  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record")) {
-    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | pull | yield | stage | ledger | record`);
+  if ((rawCmd !== "plan") && (rawCmd !== "digest") && (rawCmd !== "pull") && (rawCmd !== "yield") && (rawCmd !== "stage") && (rawCmd !== "ledger") && (rawCmd !== "record") && (rawCmd !== "roadmap") && (rawCmd !== "promote")) {
+    throw new Error(`Unknown research-runner command "${rawCmd}". Expected: plan | digest | pull | yield | stage | ledger | record | roadmap | promote`);
   }
   const rawCadence = args.option("cadence") || "daily";
   if ((rawCadence !== "daily") && (rawCadence !== "weekly")) {
@@ -190,12 +195,14 @@ export const parseRunnerArgs = (argv: readonly string[]): RunnerCliOptions => {
   }
   const chOpt = args.option("channels");
   const channels = chOpt ? ((chOpt.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0)) : [];
+  const candOpt = args.option("candidate");
+  const candidateIds = candOpt ? ((candOpt.split(",")).map(((s: string) => s.trim()))).filter(((s: string) => s.length > 0)) : [];
   const slotsOpt = args.option("slots");
   const limitOpt = args.option("limit");
   const costOpt = args.option("cost-cents");
   const spentTodayOpt = args.option("spent-today-cents");
   const spentWeekOpt = args.option("spent-week-cents");
-  return { "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "ledger" | "plan" | "pull" | "record" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "outcome": args.option("outcome"), "promoted": args.flag("promoted"), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "writeDigest": args.option("write-digest") };
+  return { "allStage1": args.flag("all-stage1"), "branchName": args.option("branch"), "cadence": (rawCadence as "daily" | "weekly"), candidateIds, "channel": args.option("channel"), channels, "checkGitStaleness": !(args.flag("no-git-stale")), "command": (rawCmd as "digest" | "ledger" | "plan" | "promote" | "pull" | "record" | "roadmap" | "stage" | "yield"), "costCents": (costOpt ? Number(costOpt) : 0), "domain": args.option("domain"), "dryRun": args.flag("dry-run"), "id": args.option("id"), "json": args.flag("json"), "ledgerPath": args.option("ledger"), "level": args.option("level"), "limit": (limitOpt ? Number(limitOpt) : 10), "outcome": args.option("outcome"), "promoted": args.flag("promoted"), "runId": args.option("run"), "slots": (slotsOpt ? Number(slotsOpt) : 3), "spentTodayCents": (spentTodayOpt ? Number(spentTodayOpt) : undefined), "spentWeekCents": (spentWeekOpt ? Number(spentWeekOpt) : undefined), "storePath": args.option("store"), "writeDigest": args.option("write-digest") };
 };
 
 /** Plans a branch-isolated nonstop research cycle combining charter constraints, MAP-Elites frontier leads, Lion demand-pull health signals, and per-level isolated yield calibration. */
@@ -374,6 +381,34 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
       }
       console.log(`Per-Level Isolated Yield Calibration (${y.totalRunsTracked} tracked runs):`);
       console.log(table([["Level", "Evaluated", "Adopted", "Shipped", "Laplace Yield (bps)"], ...(y.byLevel.map(((r: typeof y.byLevel[number]) => [r.level, String(r.totalEvaluated), String(r.totalAdopted), String(r.totalShipped), String(r.laplaceYieldBps)])))]));
+      return;
+    }
+  }
+  if (options.command === "roadmap") {
+    {
+      const rm = loadResearchRoadmap(REPOSITORY, options.runId);
+      if (options.json) {
+        {
+          console.log(JSON.stringify(rm, null, 2));
+          return;
+        }
+      }
+      console.log(`Lion Research Adoption Roadmap (${rm.totalOpen} open to_build candidates):`);
+      console.log(table([["Stage", "Run", "Candidate", "Mag", "Caveats", "Probes", "Task ID"], ...(rm.items.map(((r: typeof rm.items[number]) => [String(r.stage), r.runId, r.candidateId, r.magnitude, String(r.caveats.length), String(r.liveProbeIds.length), r.taskId])))]));
+      return;
+    }
+  }
+  if (options.command === "promote") {
+    {
+      const pr = await promoteRoadmapCandidatesToQueue({ "allStage1": options.allStage1, "candidateIds": options.candidateIds, "dryRun": options.dryRun, "repoRoot": REPOSITORY, "runId": options.runId, "storePath": options.storePath });
+      if (options.json) {
+        {
+          console.log(JSON.stringify(pr, null, 2));
+          return;
+        }
+      }
+      console.log(`Promoted ${pr.enqueuedCount} research candidate(s) into CALM work queue (skipped ${pr.skippedCount}, dryRun=${pr.dryRun}) at ${pr.storePath}`);
+      console.log(table([["Task ID", "Run", "Mag", "Blocked By", "Status"], ...(pr.results.map(((r: typeof pr.results[number]) => [r.taskId, r.runId, r.magnitude, r.blockedBy.join(","), r.status])))]));
       return;
     }
   }

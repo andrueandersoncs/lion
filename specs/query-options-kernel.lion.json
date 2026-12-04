@@ -1,4 +1,5 @@
 {
+  "module": "query-options-kernel",
   "target": "packages/core/src/logic/query-options-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified option-count, assertion-mode, and relation-key validation kernel.",
@@ -280,14 +281,32 @@
       "name": "useTopKSelection",
       "doc": "Whether bounded top-K max-heap selection beats full sort for selecting `end` rows out of `total`.",
       "params": [
-        ["total", "number"],
-        ["end", "number"]
+        [
+          "total",
+          "number"
+        ],
+        [
+          "end",
+          "number"
+        ]
       ],
       "returns": "boolean",
       "body": [
         "and",
-        ["number/greaterThan", "end", 0],
-        ["number/lessThan", ["number/multiply", "end", 2], "total"]
+        [
+          "number/greaterThan",
+          "end",
+          0
+        ],
+        [
+          "number/lessThan",
+          [
+            "number/multiply",
+            "end",
+            2
+          ],
+          "total"
+        ]
       ]
     }
   ],
@@ -499,18 +518,41 @@
         "not",
         [
           "exists",
-          ["?total", "?end"],
+          [
+            "?total",
+            "?end"
+          ],
           [
             "and",
-            ["schema/fits?", "?total", "value/integer?"],
-            ["schema/fits?", "?end", "value/integer?"],
-            ["useTopKSelection", "?total", "?end"],
+            [
+              "schema/fits?",
+              "?total",
+              "value/integer?"
+            ],
+            [
+              "schema/fits?",
+              "?end",
+              "value/integer?"
+            ],
+            [
+              "useTopKSelection",
+              "?total",
+              "?end"
+            ],
             [
               "not",
               [
                 "and",
-                ["number/greaterThan", "?end", 0],
-                ["number/lessThan", "?end", "?total"]
+                [
+                  "number/greaterThan",
+                  "?end",
+                  0
+                ],
+                [
+                  "number/lessThan",
+                  "?end",
+                  "?total"
+                ]
               ]
             ]
           ]

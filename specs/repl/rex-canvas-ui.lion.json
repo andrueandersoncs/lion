@@ -7,9 +7,13 @@
     {
       "from": "@lionlang/ui/types",
       "typeNames": [
-        "UiChild",
-        "UiNode",
-        "UiProps"
+        "UiNode"
+      ]
+    },
+    {
+      "from": "./ui-helpers.ts",
+      "names": [
+        "ui"
       ]
     }
   ],
@@ -177,79 +181,6 @@
           ]
         ]
       ]
-    },
-    {
-      "name": "ui",
-      "export": false,
-      "params": [
-        [
-          "kind",
-          "UiNode[\"$ui\"]"
-        ],
-        [
-          "props",
-          "UiProps"
-        ],
-        [
-          "...children",
-          "readonly (UiChild | null | undefined | false)[]"
-        ]
-      ],
-      "returns": "UiNode",
-      "runtimeOnly": true,
-      "body": {
-        "$ui": "kind",
-        "children": [
-          ".call",
-          "children",
-          "filter",
-          [
-            "lambda",
-            [
-              [
-                "c",
-                ""
-              ]
-            ],
-            [
-              "and",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "c",
-                    [
-                      "null"
-                    ]
-                  ]
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "c",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "c",
-                  false
-                ]
-              ]
-            ],
-            "c is UiChild"
-          ]
-        ],
-        "props": "props"
-      }
     },
     {
       "name": "parseRexCanvasBridgeParams",
@@ -822,31 +753,125 @@
       "name": "isRexCanvasEnabledFlag accepts 1 and true and rejects 0, false, and empty",
       "goal": [
         "and",
-        ["=", ["isRexCanvasEnabledFlag", "1"], true],
-        ["=", ["isRexCanvasEnabledFlag", "true"], true],
-        ["=", ["isRexCanvasEnabledFlag", "0"], false],
-        ["=", ["isRexCanvasEnabledFlag", "false"], false],
-        ["=", ["isRexCanvasEnabledFlag", ""], false]
+        [
+          "=",
+          [
+            "isRexCanvasEnabledFlag",
+            "1"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isRexCanvasEnabledFlag",
+            "true"
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isRexCanvasEnabledFlag",
+            "0"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isRexCanvasEnabledFlag",
+            "false"
+          ],
+          false
+        ],
+        [
+          "=",
+          [
+            "isRexCanvasEnabledFlag",
+            ""
+          ],
+          false
+        ]
       ]
     },
     {
       "name": "rexAttentionTone maps all conductor attention reasons to valid tones",
       "goal": [
         "and",
-        ["=", ["rexAttentionTone", "blocked_permission"], "warn"],
-        ["=", ["rexAttentionTone", "error"], "error"],
-        ["=", ["rexAttentionTone", "blocked_question"], "accent"],
-        ["=", ["rexAttentionTone", "done"], "ok"],
-        ["=", ["rexAttentionTone", "other"], "muted"]
+        [
+          "=",
+          [
+            "rexAttentionTone",
+            "blocked_permission"
+          ],
+          "warn"
+        ],
+        [
+          "=",
+          [
+            "rexAttentionTone",
+            "error"
+          ],
+          "error"
+        ],
+        [
+          "=",
+          [
+            "rexAttentionTone",
+            "blocked_question"
+          ],
+          "accent"
+        ],
+        [
+          "=",
+          [
+            "rexAttentionTone",
+            "done"
+          ],
+          "ok"
+        ],
+        [
+          "=",
+          [
+            "rexAttentionTone",
+            "other"
+          ],
+          "muted"
+        ]
       ]
     },
     {
       "name": "rexTierLabel distinguishes offline demo, tier 1, and tier 2 live stream",
       "goal": [
         "and",
-        ["=", ["rexTierLabel", "tier2-live", true], "Tier 2 · Live Stream"],
-        ["=", ["rexTierLabel", "tier1-documented", true], "Tier 1 · Documented API"],
-        ["=", ["rexTierLabel", "tier2-live", false], "Demo · Offline"]
+        [
+          "=",
+          [
+            "rexTierLabel",
+            "tier2-live",
+            true
+          ],
+          "Tier 2 · Live Stream"
+        ],
+        [
+          "=",
+          [
+            "rexTierLabel",
+            "tier1-documented",
+            true
+          ],
+          "Tier 1 · Documented API"
+        ],
+        [
+          "=",
+          [
+            "rexTierLabel",
+            "tier2-live",
+            false
+          ],
+          "Demo · Offline"
+        ]
       ]
     }
   ]

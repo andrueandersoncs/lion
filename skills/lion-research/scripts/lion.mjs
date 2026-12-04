@@ -92,18 +92,20 @@ export const lion = (args, encoding = "utf8") => {
   return result;
 };
 
-const isMain = () => {
+// True when `metaUrl` is the program that was started, by whatever path
+// (including symlinks when a skill is installed as a link).
+export const isMain = (metaUrl = import.meta.url) => {
   try {
     return (
       realpathSync(process.argv[1] ?? "") ===
-      realpathSync(fileURLToPath(import.meta.url))
+      realpathSync(fileURLToPath(metaUrl))
     );
   } catch {
     return false;
   }
 };
 
-if (isMain()) {
+if (isMain(import.meta.url)) {
   const ran = lion(process.argv.slice(2));
   if (ran.stdout) {
     process.stdout.write(ran.stdout);

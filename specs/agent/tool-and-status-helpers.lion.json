@@ -1,5 +1,5 @@
 {
-  "module": "agent/tool-and-status-helpers",
+  "module": "agent-tool-and-status-helpers",
   "target": "packages/agent/src/tool-and-status-helpers.ts",
   "tier": "compiled-module",
   "description": "Extracted memory-workspace, journal context/status/curation, bounded retrieval tool, approval-form, tail-warning, return-guard, and diagnostic-bundle helpers for @lionlang/agent.",
