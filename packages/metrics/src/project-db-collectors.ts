@@ -553,3 +553,70 @@ export const collectReachedTestsForPaths = (repoRoot: string, targetPaths: reado
   }
   return out;
 };
+
+const PREFLIGHT_KIND_RANK_TABLE: Readonly<Record<string, number>> = {
+  "active_lock": 1,
+  "friction_trap": 2,
+  "spec_generated": 0,
+};
+
+const preflightKindRank = (kind: string): number =>
+  PREFLIGHT_KIND_RANK_TABLE[kind] ?? 3;
+
+const stripPathSuffix = (filePath: string, isTest: boolean): string => {
+  const parts = filePath.split("/");
+  const base = parts[(parts.length - 1)] ?? "";
+  if (isTest) {
+    {
+      const tIdx = base.indexOf(".test.");
+      if (tIdx > 0) {
+        return base.slice(0, tIdx);
+      }
+    }
+  }
+  const dotIdx = base.lastIndexOf(".");
+  return dotIdx > 0 ? base.slice(0, dotIdx) : base;
+};
+
+/** Formats the concise human-readable bun run project:prime preflight summary including prioritized findings, direct Quick test cmd, and Spec DSL tip. */
+export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly docGuidelines: number; readonly docPages: number; readonly histDecisions: number; readonly histNotes: number; readonly histRules: number; readonly impNotes: number; readonly polFriction: number; readonly polInvariants: number; readonly resCandidates: number; readonly resSources: number; readonly specTargets: number }; readonly fast: boolean; readonly preflight: readonly { readonly detail: string; readonly kind: string; readonly path: string; readonly ref: string }[]; readonly revision: number; readonly staleObservations: readonly { readonly agentId: string; readonly currentHash: string; readonly observedHash: string; readonly path: string }[]; readonly storePath: string; readonly targetFiles: readonly string[] }): string => {
+  const c = summary.counts;
+  const lines: string[] = [`Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast}, store=${summary.storePath})`, `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`, `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`, `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`, `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`, `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`];
+  if (summary.targetFiles.length > 0) {
+    {
+      const coreFindings = summary.preflight.filter(((f) => f.kind !== "reached_test"));
+      const sortedCore = ([...(coreFindings)]).sort(((a, b) => ((preflightKindRank(a.kind) - preflightKindRank(b.kind)) || a.path.localeCompare(b.path)) || a.ref.localeCompare(b.ref)));
+      lines.push(`\nPreflight (${summary.targetFiles.length} path(s), ${sortedCore.length} core finding(s)):`);
+      for (const f of sortedCore.slice(0, 40)) {
+        lines.push(`  [${f.kind}] ${f.path} -> ${f.ref}: ${f.detail}`);
+      }
+      const targetStems = new Set<string>(summary.targetFiles.map(((p) => stripPathSuffix(p, false))));
+      const reachedSet = new Set<string>();
+      for (const f of summary.preflight) {
+        if (f.kind === "reached_test") {
+          reachedSet.add(f.ref);
+        }
+      }
+      const reachedTests = (Array.from(reachedSet)).sort(((a, b) => {
+  const aDirect = targetStems.has(stripPathSuffix(a, true)) ? 0 : 1;
+  const bDirect = targetStems.has(stripPathSuffix(b, true)) ? 0 : 1;
+  return (aDirect - bDirect) || a.localeCompare(b);
+}));
+      if (reachedTests.length > 0) {
+        lines.push(`\nQuick test cmd: bunx vitest run ${(reachedTests.slice(0, 4)).join(" ")}`);
+      }
+      if (sortedCore.some(((f) => f.kind === "spec_generated"))) {
+        lines.push("Spec DSL tip: edit specs/*.lion.json (use \"for-range\", [\"object/spread\", [\"...\", x]], [\"cond\", ...]); verify with `bun run extract --changed && bun run extract --check && bun run policy && bun run check`.");
+      }
+    }
+  }
+  if (summary.staleObservations.length > 0) {
+    {
+      lines.push(`\nStale observations (${summary.staleObservations.length}):`);
+      for (const s of summary.staleObservations) {
+        lines.push(`  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})`);
+      }
+    }
+  }
+  return `${lines.join("\n")}\n`;
+};

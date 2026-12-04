@@ -26,7 +26,7 @@
     "case": "project-prime-fast-includes-reach-and-spec-tips",
     "program": [
       "begin",
-      ["define", "mr", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
+      ["define", "mr", ["repo/read", "packages/metrics/src/project-db-collectors.ts"]],
       [
         "cond",
         [
