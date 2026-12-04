@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 499 questions have been decided, 267 records explain them, and of what the records assert, 1365 hold when Lion is run, 0 are broken, 671 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 500 questions have been decided, 268 records explain them, and of what the records assert, 1371 hold when Lion is run, 0 are broken, 672 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -505,6 +505,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`root-compiler-closure-and-cli-s3-extraction`](#root-compiler-closure-and-cli-s3-extraction) | `transitive-compiler-closure-guard-and-lion-extracted-cli-s3-store` | [Transitive COMPILER_FILES closure guard and Lion spec extraction of CLI S3ObjectStore](#root-compiler-closure-and-cli-s3-extraction) |
 | 2026-12-04 | [`site-amazon-ergo-gallery-design`](#site-amazon-ergo-gallery-design) | `catalog-registered-flagship-neural-circuit-app` | [Publish Neural Circuit Diagrams (Amazon Ergo) to Lion website gallery and Studio](#site-amazon-ergo-gallery) |
 | 2026-12-04 | [`site-catalog-sync-and-dynamic-docs-design`](#site-catalog-sync-and-dynamic-docs-design) | `single-source-catalog-expansion-and-datalog-sync-policy` | [Single-source site-catalog docs expansion, site-catalog-sync policy, and hardcoded probe count guard](#site-catalog-sync-and-dynamic-docs) |
+| 2026-12-04 | [`research-friction-structural-fixes`](#research-friction-structural-fixes) | `structural-research-and-history-cache-gates` | [Structural fixes for research caveat polarity, page.json bare bindings, and worktree history cache](#research-friction-structural-fixes) |
 
 <a id="program-representation"></a>
 
@@ -11827,3 +11828,39 @@ Recorded 2026-12-04 in `history/notes/site-catalog-sync-and-dynamic-docs.json`.
 - Stated, not checked by running Lion: decided `site-catalog-sync-and-dynamic-docs-design`: `single-source-catalog-expansion-and-datalog-sync-policy`. "expand {{ARTIFACT_CATALOG_HTML}} and {{UI_PRIMITIVE_COUNT}} directly from ARTIFACT_SPECS and countUiPrimitives in specs/site-runtime/site-catalog.lion.json, enforce catalog-to-site parity via policy/invariants/site-catalog-sync.json, and ban positive hardcoded catalog count needles in policy/invariants/probe-brittle-patterns.json"
 - Holds when Lion is run: rule `site-catalog-sync-and-dynamic-docs-invariant` holds. "docs/docs.html and docs/llms-full.txt expand live artifact lists and UI primitive counts from site-catalog, policy/invariants/site-catalog-sync.json verifies every catalog entry across examples, artifacts, playground, index, and docs, and probe-hardcoded-catalog-count bans positive hardcoded app-count needles in probes"
 - Holds when Lion is run: `site-catalog-sync-and-dynamic-docs` is `supported`. "single-source site-catalog expansion, site-catalog-sync Datalog policy, and probe-hardcoded-catalog-count guard are all active"
+
+<a id="research-friction-structural-fixes"></a>
+
+## research-friction-structural-fixes
+
+Now: `structural-research-and-history-cache-gates`.
+
+- 2026-12-04 `research-friction-structural-fixes`: `structural-research-and-history-cache-gates` over `downstream-error-discovery`, `worktree-local-only-history-cache`: "enforce inverted_concern_claim invariant in 01-frame.src.json, check bare relation/schema bindings statically in build-explorer.mjs, and share content-addressed history caches across git worktrees via --git-common-dir" (`research-friction-structural-fixes.json`)
+
+<a id="research-friction-structural-fixes"></a>
+
+### Structural fixes for research caveat polarity, page.json bare bindings, and worktree history cache
+
+Recorded 2026-12-04 in `history/notes/research-friction-structural-fixes.json`.
+
+**Context.** During the PriorLabs/autofit research run, three structural friction points slowed iteration: (1) writing covers: true for concern_meta caveats silently skipped typed_caveat until unexamined_adoption failed on replay, (2) writing an unquoted relation name ('caveat') in a page.json expression was only caught after building a 22MB explorer.html and running page-check.json, and (3) packages/history/src/cache.ts stored content-addressed caches only worktree-locally, forcing a 49.6s cold history check on a fresh worktree's first commit.
+
+**Decision.** We will enforce inverted_concern_claim invariant in 01-frame.src.json, check bare relation/schema bindings statically in build-explorer.mjs, and share content-addressed history caches across git worktrees via --git-common-dir: research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true; build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html; and packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir.
+
+**Consequences.** Eliminates three recurring agent friction points permanently across all research runs and fresh git worktrees, with zero @lionlang/core changes and property-based test coverage.
+
+**Alternatives considered.**
+
+- Leave caveat polarity undocumented and rely on downstream unexamined_adoption failures. Forces agents to read 01-frame.src.json mid-run to discover why typed_caveat did not fire when covers: true was written for a concern_meta feature.
+- Wait for page-check.json runtime errors to catch bare relation names in page.json. Wastes a full explorer.html build and 20s page-check.json evaluation cycle on a statically detectable AST error.
+- Keep packages/history caches strictly worktree-local. Forces every fresh git worktree to pay a ~50s cold history rebuild on its first commit even though probe and report caches are already SHA-256 content-addressed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-friction-structural-fixes`: `structural-research-and-history-cache-gates`. "enforce inverted_concern_claim invariant in 01-frame.src.json, check bare relation/schema bindings statically in build-explorer.mjs, and share content-addressed history caches across git worktrees via --git-common-dir"
+- Holds when Lion is run: rule `research-concern-meta-polarity-rule` holds. "research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true"
+- Holds when Lion is run: `research-concern-meta-polarity-invariant` is `enforced`. "research/steps/01-frame.src.json enforces inverted_concern_claim so concern_meta caveats cannot invert covers polarity to true"
+- Holds when Lion is run: rule `research-page-bare-binding-rule` holds. "build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html"
+- Holds when Lion is run: `research-page-bare-binding-check` is `enforced`. "build-explorer.mjs statically rejects unquoted relation or schema names in page.json value positions via bareBindingsIn before writing explorer.html"
+- Holds when Lion is run: rule `history-shared-worktree-cache-rule` holds. "packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir"
+- Holds when Lion is run: `history-shared-worktree-cache` is `supported`. "packages/history/src/cache.ts shares content-addressed probe and report caches across sibling git worktrees via --git-common-dir"

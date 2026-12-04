@@ -193,7 +193,7 @@
               "Verdict: ",
               ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
               ". Caveats recorded: ",
-              ["words/count", ["array/length", ["find", "?f", ["typed_caveat", "candidate", "?f", "?_", "?_", "?_"]]], "caveat", "caveats"],
+              ["words/count", ["array/length", ["find", "?f", ["typed_caveat", "candidate", "?f", "?_", "?_", "?_"]]], ["quote", "caveat"], "caveats"],
               "."
             ]
           ],
