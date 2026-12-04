@@ -43,11 +43,11 @@ Part of Lion's developer guidelines, which start in [AGENTS.md](../AGENTS.md).
 
 ## 4. Parallel Multi-Agent Coordination & Merge Queue
 
-- **CALM partitioning (`policy/work-queue.json`)**: Monotonic task discoveries, observations, and friction events compose without coordination; only lease claiming, scope lock acquisition, and landing use `was`-fenced monotonic `epoch` invariants.
+- **CALM partitioning (`policy/work-queue.json` & `bun run queue`)**: Monotonic task discoveries, observations, and friction events compose without coordination; only lease claiming, scope lock acquisition, and landing use `was`-fenced monotonic `epoch` invariants. All linked git worktrees automatically share one durable SQLite WAL at `<git-common-dir>/lion-project.sqlite` (`bun run queue enqueue|claim --next|renew|complete|release|clock|status|enqueue-merge`).
 - **Worktree isolation & compute slots**: Parallel workers run in isolated git worktrees (or `forkSubagent` with isolated workspace roots), and heavy test/typecheck runs share host CPU via cross-worktree compute slots (`packages/metrics/src/compute-slots.ts`).
-- **Speculative merge queue (`packages/metrics/src/merge-queue.ts`)**: Batches scope-disjoint `work/merge_item`s with TCP-AIMD adaptive windowing (`+1` green / `÷2` red, window 1 at queue depth 0), single-batch `regen`, and binary bisection on batch failure.
+- **Speculative merge queue (`bun run merge-queue` & `packages/metrics/src/merge-queue.ts`)**: Batches scope-disjoint `work/merge_item`s (or `--branches`) in isolated detached temporary git worktrees with TCP-AIMD adaptive windowing (`+1` green / `÷2` red, window 1 at queue depth 1), single-batch `regen`, binary bisection on batch failure, and atomic compare-and-swap `git update-ref` advancement.
 
 ## 5. Procedure Evals & GEPA Hill-Climbing
 
-- Run `bun run proc-eval` to measure pass rate, magnitude-normalized turns/tokens/USD, **Agent Friction Index (AFI)**, **Human Friction Index (HFI)** (automated checklist derived from human-caught lessons in `policy/friction/`), `query_before_act_rate`, `early_assumption_catch_ratio`, and parallel conflict rate.
+- Run `bun run proc-eval [--gepa-step --shared]` (or `--agents --compare-baseline --budget 10` with optional `$LION_HELD_OUT/proc-eval-tasks.json`) to measure pass rate, magnitude-normalized turns/tokens/USD, **Agent Friction Index (AFI)**, **Human Friction Index (HFI)** (automated checklist derived from human-caught lessons in `policy/friction/`), `query_before_act_rate`, `early_assumption_catch_ratio`, and parallel conflict rate.
 - Statistical comparisons use `harness-stats.ts` (paired sign-flip permutation, hierarchical cluster bootstrap, Holm-Bonferroni, TOST) and `failure-analysis.ts`, with GEPA-style Pareto reflective prompt/procedure evolution (`packages/metrics/src/gepa-procedure.ts`) gated against the pinned judge.

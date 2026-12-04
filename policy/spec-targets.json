@@ -669,12 +669,20 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/merge-queue-entry.lion.json",
+      "target": "packages/metrics/merge-queue.ts"
+    },
+    {
       "spec": "specs/metrics/proc-eval.lion.json",
       "target": "packages/metrics/proc-eval.ts"
     },
     {
       "spec": "specs/metrics/project-prime.lion.json",
       "target": "packages/metrics/project-prime.ts"
+    },
+    {
+      "spec": "specs/metrics/queue-entry.lion.json",
+      "target": "packages/metrics/queue.ts"
     },
     {
       "spec": "specs/metrics/release-entry.lion.json",
@@ -757,6 +765,10 @@
       "target": "packages/metrics/src/merge-file-sets.ts"
     },
     {
+      "spec": "specs/metrics/merge-queue-cli.lion.json",
+      "target": "packages/metrics/src/merge-queue-cli.ts"
+    },
+    {
       "spec": "specs/metrics/merge-queue.lion.json",
       "target": "packages/metrics/src/merge-queue.ts"
     },
@@ -831,6 +843,10 @@
     {
       "spec": "specs/metrics/project-db-collectors.lion.json",
       "target": "packages/metrics/src/project-db-collectors.ts"
+    },
+    {
+      "spec": "specs/metrics/queue-cli.lion.json",
+      "target": "packages/metrics/src/queue-cli.ts"
     },
     {
       "spec": "specs/metrics/reach-health-kernel.lion.json",
@@ -1245,8 +1261,10 @@
     "packages/history/src/plan-kernel.ts",
     "packages/history/src/probe-hints.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/merge-queue.ts",
     "packages/metrics/proc-eval.ts",
     "packages/metrics/project-prime.ts",
+    "packages/metrics/queue.ts",
     "packages/metrics/release.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-root-scope.ts",
@@ -1267,6 +1285,7 @@
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",
     "packages/metrics/src/merge-file-sets.ts",
+    "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
@@ -1286,6 +1305,7 @@
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/queue-cli.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
     "packages/metrics/src/reach-map-merge-kernel.ts",

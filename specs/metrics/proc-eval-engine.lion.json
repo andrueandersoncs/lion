@@ -5,16 +5,33 @@
   "description": "Magnitude-stratified real-repo procedure evaluation harness measuring normalized turns, Agent Friction Index (AFI), Human Friction Index (HFI), query-before-act rate, assumption catches, and parallel conflicts, wired to harness-stats.ts and failure-analysis.ts.",
   "imports": [
     {
+      "from": "node:child_process",
+      "names": [
+        "spawnSync"
+      ]
+    },
+    {
       "from": "node:fs",
       "names": [
         "existsSync",
+        "mkdirSync",
+        "mkdtempSync",
         "readdirSync",
-        "readFileSync"
+        "readFileSync",
+        "rmSync",
+        "writeFileSync"
+      ]
+    },
+    {
+      "from": "node:os",
+      "names": [
+        "tmpdir"
       ]
     },
     {
       "from": "node:path",
       "names": [
+        "dirname",
         "join",
         "resolve"
       ]
@@ -48,6 +65,12 @@
         "RolloutRecord",
         "TraceCommandRecord",
         "TraceEventRecord"
+      ]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": [
+        "cleanGitEnv"
       ]
     },
     {
@@ -87,6 +110,12 @@
       ]
     },
     {
+      "from": "./queue-cli.ts",
+      "names": [
+        "resolveSharedProjectDbPath"
+      ]
+    },
+    {
       "from": "./sources.ts",
       "names": [
         "CORE",
@@ -95,7 +124,8 @@
     }
   ],
   "types": {
-    "TaskMagnitude": "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\""
+    "TaskMagnitude": "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\"",
+    "ProcEvalGepaRunner": "(baseline: { readonly description: string; readonly id: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly traces: readonly ProcedureTrace[] }, candidates: readonly { readonly description: string; readonly id: string; readonly parentId?: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly summary?: ProcedureEvalSummary; readonly traces: readonly ProcedureTrace[] }[]) => Promise<ProcEvalGepaResult>"
   },
   "interfaces": {
     "ProcedureTaskSpec": "{\n  readonly baselineTurns: number;\n  readonly description: string;\n  readonly id: string;\n  readonly magnitude: TaskMagnitude;\n  readonly targetPaths: readonly string[];\n}",
@@ -106,7 +136,9 @@
     "ProcedureEvalSummary": "{\n  readonly byMagnitude: readonly ProcedureMagnitudeSummary[];\n  readonly earlyAssumptionCatchRatio: number;\n  readonly meanAfi: number;\n  readonly meanHfi: number;\n  readonly meanNormalizedTurns: number;\n  readonly meanTokens: number;\n  readonly parallelConflictRate: number;\n  readonly passRate: number;\n  readonly procedureVersion: string;\n  readonly queryBeforeActRate: number;\n  readonly taskCount: number;\n  readonly tasks: readonly ProcedureTaskScore[];\n  readonly totalCostUsd: number;\n}",
     "MetricStatisticalComparison": "{\n  readonly bootstrap: ClusterBootstrapResult;\n  readonly holmPValue: number;\n  readonly metric: string;\n  readonly permutation: PermutationResult;\n  readonly wilcoxon: WilcoxonResult;\n}",
     "ProcedureComparisonReport": "{\n  readonly metrics: readonly MetricStatisticalComparison[];\n  readonly passRateTost: TostEquivalenceResult;\n  readonly stratifiedTurns: StratifiedComparisonResult;\n}",
-    "ProcEvalCliOptions": "{\n  readonly baselinePath?: string | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly suitePath?: string | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
+    "ProcEvalGepaResult": "{\n  readonly accepted: readonly { readonly id: string }[];\n  readonly frontier: readonly { readonly id: string }[];\n  readonly proposals: readonly unknown[];\n  readonly rejected: readonly unknown[];\n  readonly verdicts: readonly unknown[];\n}",
+    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}",
+    "LiveAgentSuiteOptions": "{\n  readonly budgetUsd: number;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly outDir: string;\n  readonly procedureMode: \"baseline\" | \"db-first\";\n  readonly repoRoot: string;\n  readonly taskBudgetUsd: number;\n  readonly tasks: readonly ProcedureTaskSpec[];\n}"
   },
   "constants": [
     {
@@ -230,7 +262,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --version <label>     Procedure version label (default: db-first-v1)\n  --record-db <path>    Optional SQLite WAL path to persist eval/run fact\n  --json                Emit structured JSON report\n  --help                Show this help message\n"
+        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --version <label>     Procedure version label (default: db-first-v1)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --model <name>        Model name for --agents runs (default: sonnet)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n"
       ]
     }
   ],
@@ -3177,6 +3209,1075 @@
       ]
     },
     {
+      "name": "loadHeldOutProcedureTasks",
+      "doc": "Loads optional external held-out procedure tasks from $LION_HELD_OUT/proc-eval-tasks.json without pulling held-out tasks into the repo.",
+      "export": true,
+      "params": [
+        [
+          "env",
+          "Readonly<Record<string, string | undefined>>",
+          [
+            ".",
+            [
+              "global",
+              "process"
+            ],
+            "env"
+          ]
+        ]
+      ],
+      "returns": "{ readonly folder: string | undefined; readonly tasks: readonly ProcedureTaskSpec[] }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "folder",
+          [
+            ".",
+            "env",
+            "LION_HELD_OUT"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "folder",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "=",
+              [
+                ".",
+                [
+                  ".call",
+                  "folder",
+                  "trim"
+                ],
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            {
+              "folder": [
+                "undefined"
+              ],
+              "tasks": [
+                "array/make"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "tasksFile",
+          [
+            "join",
+            "folder",
+            [
+              "quote",
+              "proc-eval-tasks.json"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              "tasksFile"
+            ]
+          ],
+          [
+            "return",
+            {
+              "folder": "folder",
+              "tasks": [
+                "array/make"
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "folder": "folder",
+            "tasks": [
+              "as",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "parse",
+                [
+                  "readFileSync",
+                  "tasksFile",
+                  [
+                    "quote",
+                    "utf8"
+                  ]
+                ]
+              ],
+              "readonly ProcedureTaskSpec[]"
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildOfflineBaselineTraces",
+      "doc": "Constructs deterministic pre-DB prose-only baseline traces for paired GEPA evaluation when no external --baseline file is supplied.",
+      "export": true,
+      "params": [
+        [
+          "tasks",
+          "readonly ProcedureTaskSpec[]"
+        ],
+        [
+          "hfiChecklistSize",
+          "number"
+        ]
+      ],
+      "returns": "readonly ProcedureTrace[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "out",
+          [
+            "array/make"
+          ],
+          "ProcedureTrace[]"
+        ],
+        [
+          "for-of",
+          "task",
+          "tasks",
+          [
+            ".call",
+            "out",
+            "push",
+            {
+              "costUsd": 0,
+              "earlyAssumptionCatches": 0,
+              "extractBounces": [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "task",
+                      "magnitude"
+                    ],
+                    [
+                      "quote",
+                      "XS"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  "else",
+                  1
+                ]
+              ],
+              "frictionEvents": 1,
+              "hfiChecks": [
+                "number/max",
+                1,
+                "hfiChecklistSize"
+              ],
+              "hfiFailures": 1,
+              "lintBounces": 1,
+              "magnitude": [
+                ".",
+                "task",
+                "magnitude"
+              ],
+              "manualInterventions": 0,
+              "parallelConflicts": [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "task",
+                      "magnitude"
+                    ],
+                    [
+                      "quote",
+                      "P-N"
+                    ]
+                  ],
+                  1
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ],
+              "passed": true,
+              "policyBounces": 1,
+              "queriedBeforeFirstEdit": false,
+              "retries": 2,
+              "taskId": [
+                ".",
+                "task",
+                "id"
+              ],
+              "tokens": [
+                "number/multiply",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "task",
+                    "baselineTurns"
+                  ],
+                  3
+                ],
+                300
+              ],
+              "totalAssumptions": 2,
+              "totalParallelOps": [
+                "cond",
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "task",
+                      "magnitude"
+                    ],
+                    [
+                      "quote",
+                      "P-N"
+                    ]
+                  ],
+                  4
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ],
+              "turns": [
+                "number/add",
+                [
+                  ".",
+                  "task",
+                  "baselineTurns"
+                ],
+                3
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          "out"
+        ]
+      ]
+    },
+    {
+      "name": "buildAgentTaskPrompt",
+      "doc": "Builds the isolated worktree prompt for either baseline (prose-only) or db-first (project:prime + work/preflight) agent runs.",
+      "export": true,
+      "params": [
+        [
+          "task",
+          "ProcedureTaskSpec"
+        ],
+        [
+          "mode",
+          "\"baseline\" | \"db-first\""
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "targets",
+          [
+            ".call",
+            [
+              ".",
+              "task",
+              "targetPaths"
+            ],
+            "join",
+            [
+              "quote",
+              ","
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "mode",
+            [
+              "quote",
+              "db-first"
+            ]
+          ],
+          [
+            "return",
+            [
+              "template",
+              [
+                "quote",
+                "Task "
+              ],
+              [
+                ".",
+                "task",
+                "id"
+              ],
+              [
+                "quote",
+                " ["
+              ],
+              [
+                ".",
+                "task",
+                "magnitude"
+              ],
+              [
+                "quote",
+                "]: "
+              ],
+              [
+                ".",
+                "task",
+                "description"
+              ],
+              [
+                "quote",
+                "\nFirst run `bun run project:prime --files "
+              ],
+              "targets",
+              [
+                "quote",
+                "` and follow AGENTS.md + guidelines/operating-procedure.md before editing any file.\n"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              "quote",
+              "Task "
+            ],
+            [
+              ".",
+              "task",
+              "id"
+            ],
+            [
+              "quote",
+              " ["
+            ],
+            [
+              ".",
+              "task",
+              "magnitude"
+            ],
+            [
+              "quote",
+              "]: "
+            ],
+            [
+              ".",
+              "task",
+              "description"
+            ],
+            [
+              "quote",
+              "\nTarget paths: "
+            ],
+            "targets",
+            [
+              "quote",
+              "\n"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runLiveAgentProcedureSuite",
+      "doc": "Runs headless claude -p agents across isolated detached git worktrees up to budgetUsd, recording transcripts and ProcedureTrace metrics.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "options",
+          "LiveAgentSuiteOptions"
+        ]
+      ],
+      "returns": "Promise<readonly ProcedureTrace[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "which",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "claude"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "--version"
+              ]
+            ],
+            {
+              "encoding": [
+                "quote",
+                "utf8"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              [
+                ".",
+                "which",
+                "status"
+              ],
+              0
+            ]
+          ],
+          [
+            "throw",
+            [
+              "new",
+              "Error",
+              [
+                "quote",
+                "`bun run proc-eval --agents` requires the `claude` CLI on PATH."
+              ]
+            ]
+          ]
+        ],
+        [
+          "mkdirSync",
+          [
+            ".",
+            "options",
+            "outDir"
+          ],
+          {
+            "recursive": true
+          }
+        ],
+        [
+          "define",
+          "hfiChecklistSize",
+          [
+            "number/max",
+            1,
+            [
+              ".",
+              [
+                "loadHumanFrictionChecklist",
+                [
+                  ".",
+                  "options",
+                  "repoRoot"
+                ]
+              ],
+              "length"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "traces",
+          [
+            "array/make"
+          ],
+          "ProcedureTrace[]"
+        ],
+        [
+          "let",
+          "spentUsd",
+          0
+        ],
+        [
+          "for-of",
+          "task",
+          [
+            ".",
+            "options",
+            "tasks"
+          ],
+          [
+            "if",
+            [
+              "number/greaterThan",
+              [
+                "number/add",
+                "spentUsd",
+                [
+                  ".",
+                  "options",
+                  "taskBudgetUsd"
+                ]
+              ],
+              [
+                ".",
+                "options",
+                "budgetUsd"
+              ]
+            ],
+            [
+              "break"
+            ]
+          ],
+          [
+            "define",
+            "wtDir",
+            [
+              "mkdtempSync",
+              [
+                "join",
+                [
+                  "tmpdir"
+                ],
+                [
+                  "quote",
+                  "lion-proceval-wt-"
+                ]
+              ]
+            ]
+          ],
+          [
+            "define",
+            "addWt",
+            [
+              "spawnSync",
+              [
+                "quote",
+                "git"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "worktree"
+                ],
+                [
+                  "quote",
+                  "add"
+                ],
+                [
+                  "quote",
+                  "--detach"
+                ],
+                "wtDir",
+                [
+                  "quote",
+                  "HEAD"
+                ]
+              ],
+              {
+                "cwd": [
+                  ".",
+                  "options",
+                  "repoRoot"
+                ],
+                "encoding": [
+                  "quote",
+                  "utf8"
+                ],
+                "env": [
+                  "cleanGitEnv"
+                ]
+              }
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "addWt",
+                  "status"
+                ],
+                0
+              ]
+            ],
+            [
+              "block",
+              [
+                "rmSync",
+                "wtDir",
+                {
+                  "force": true,
+                  "recursive": true
+                }
+              ],
+              [
+                "continue"
+              ]
+            ]
+          ],
+          [
+            "try",
+            [
+              "begin",
+              [
+                "define",
+                "prompt",
+                [
+                  "buildAgentTaskPrompt",
+                  "task",
+                  [
+                    ".",
+                    "options",
+                    "procedureMode"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "runRes",
+                [
+                  "spawnSync",
+                  [
+                    "quote",
+                    "claude"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "-p"
+                    ],
+                    "prompt",
+                    [
+                      "quote",
+                      "--output-format"
+                    ],
+                    [
+                      "quote",
+                      "json"
+                    ],
+                    [
+                      "quote",
+                      "--max-turns"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "maxTurns"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "--model"
+                    ],
+                    [
+                      ".",
+                      "options",
+                      "model"
+                    ],
+                    [
+                      "quote",
+                      "--max-budget-usd"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      [
+                        ".",
+                        "options",
+                        "taskBudgetUsd"
+                      ]
+                    ]
+                  ],
+                  {
+                    "cwd": "wtDir",
+                    "encoding": [
+                      "quote",
+                      "utf8"
+                    ]
+                  }
+                ]
+              ],
+              [
+                "define",
+                "rawOut",
+                [
+                  "??",
+                  [
+                    ".",
+                    "runRes",
+                    "stdout"
+                  ],
+                  [
+                    "quote",
+                    "{}"
+                  ]
+                ]
+              ],
+              [
+                "writeFileSync",
+                [
+                  "join",
+                  [
+                    ".",
+                    "options",
+                    "outDir"
+                  ],
+                  [
+                    "template",
+                    [
+                      ".",
+                      "options",
+                      "procedureMode"
+                    ],
+                    [
+                      "quote",
+                      "-"
+                    ],
+                    [
+                      ".",
+                      "task",
+                      "id"
+                    ],
+                    [
+                      "quote",
+                      ".json"
+                    ]
+                  ]
+                ],
+                "rawOut",
+                [
+                  "quote",
+                  "utf8"
+                ]
+              ],
+              [
+                "let",
+                "parsed",
+                [
+                  "as",
+                  [
+                    "object/spread"
+                  ],
+                  "Record<string, unknown>"
+                ]
+              ],
+              [
+                "try",
+                [
+                  "assign",
+                  "parsed",
+                  "=",
+                  [
+                    "as",
+                    [
+                      ".call",
+                      [
+                        "global",
+                        "JSON"
+                      ],
+                      "parse",
+                      "rawOut"
+                    ],
+                    "Record<string, unknown>"
+                  ]
+                ],
+                "parseErr",
+                [
+                  "assign",
+                  "parsed",
+                  "=",
+                  [
+                    "object/spread"
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "costUsd",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "Number"
+                  ],
+                  [
+                    "??",
+                    [
+                      ".",
+                      "parsed",
+                      "total_cost_usd"
+                    ],
+                    0
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "turns",
+                [
+                  "number/max",
+                  1,
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "parsed",
+                        "num_turns"
+                      ],
+                      [
+                        ".",
+                        "task",
+                        "baselineTurns"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "assign",
+                "spentUsd",
+                "+=",
+                "costUsd"
+              ],
+              [
+                "define",
+                "queriedFirst",
+                [
+                  "or",
+                  [
+                    ".call",
+                    "rawOut",
+                    "includes",
+                    [
+                      "quote",
+                      "project:prime"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "rawOut",
+                    "includes",
+                    [
+                      "quote",
+                      "work/preflight"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "traces",
+                "push",
+                {
+                  "costUsd": "costUsd",
+                  "earlyAssumptionCatches": [
+                    "cond",
+                    [
+                      "queriedFirst",
+                      1
+                    ],
+                    [
+                      "else",
+                      0
+                    ]
+                  ],
+                  "extractBounces": 0,
+                  "frictionEvents": 0,
+                  "hfiChecks": "hfiChecklistSize",
+                  "hfiFailures": 0,
+                  "lintBounces": 0,
+                  "magnitude": [
+                    ".",
+                    "task",
+                    "magnitude"
+                  ],
+                  "manualInterventions": 0,
+                  "parallelConflicts": 0,
+                  "passed": [
+                    "=",
+                    [
+                      ".",
+                      "runRes",
+                      "status"
+                    ],
+                    0
+                  ],
+                  "policyBounces": 0,
+                  "queriedBeforeFirstEdit": "queriedFirst",
+                  "retries": 0,
+                  "taskId": [
+                    ".",
+                    "task",
+                    "id"
+                  ],
+                  "tokens": [
+                    "number/multiply",
+                    "turns",
+                    1000
+                  ],
+                  "totalAssumptions": 1,
+                  "totalParallelOps": 0,
+                  "turns": "turns"
+                }
+              ]
+            ],
+            "runErr",
+            [
+              "stmt",
+              "runErr"
+            ]
+          ],
+          [
+            "stmt",
+            [
+              "spawnSync",
+              [
+                "quote",
+                "git"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "worktree"
+                ],
+                [
+                  "quote",
+                  "remove"
+                ],
+                [
+                  "quote",
+                  "--force"
+                ],
+                "wtDir"
+              ],
+              {
+                "cwd": [
+                  ".",
+                  "options",
+                  "repoRoot"
+                ],
+                "encoding": [
+                  "quote",
+                  "utf8"
+                ],
+                "env": [
+                  "cleanGitEnv"
+                ]
+              }
+            ]
+          ],
+          [
+            "rmSync",
+            "wtDir",
+            {
+              "force": true,
+              "recursive": true
+            }
+          ]
+        ],
+        [
+          "writeFileSync",
+          [
+            "join",
+            [
+              ".",
+              "options",
+              "outDir"
+            ],
+            [
+              "template",
+              [
+                ".",
+                "options",
+                "procedureMode"
+              ],
+              [
+                "quote",
+                "-traces.json"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            "traces",
+            null,
+            2
+          ],
+          [
+            "quote",
+            "utf8"
+          ]
+        ],
+        [
+          "return",
+          "traces"
+        ]
+      ]
+    },
+    {
       "name": "runProcedureEvalCli",
       "doc": "Executes bun run proc-eval over recorded traces or a deterministic live repository self-audit, with optional baseline comparison and eval/run DB recording.",
       "export": true,
@@ -3285,7 +4386,14 @@
         ],
         [
           "define",
-          "suite",
+          "heldOut",
+          [
+            "loadHeldOutProcedureTasks"
+          ]
+        ],
+        [
+          "define",
+          "baseSuite",
           [
             "cond",
             [
@@ -3340,6 +4448,95 @@
         ],
         [
           "define",
+          "suite",
+          [
+            "array/make",
+            [
+              "spread",
+              "baseSuite"
+            ],
+            [
+              "spread",
+              [
+                ".",
+                "heldOut",
+                "tasks"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "hfiChecklistSize",
+          [
+            ".",
+            [
+              "loadHumanFrictionChecklist",
+              "REPOSITORY"
+            ],
+            "length"
+          ]
+        ],
+        [
+          "define",
+          "outDir",
+          [
+            "??",
+            [
+              ".",
+              "args",
+              "outDir"
+            ],
+            [
+              "cond",
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "heldOut",
+                      "folder"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "join",
+                  [
+                    ".",
+                    "heldOut",
+                    "folder"
+                  ],
+                  [
+                    "quote",
+                    "proc-eval-runs"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "join",
+                  "REPOSITORY",
+                  [
+                    "quote",
+                    "out"
+                  ],
+                  [
+                    "quote",
+                    "proc-eval"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
           "traces",
           [
             "cond",
@@ -3388,6 +4585,71 @@
               ]
             ],
             [
+              [
+                "=",
+                [
+                  ".",
+                  "args",
+                  "agents"
+                ],
+                true
+              ],
+              [
+                "ts/await",
+                [
+                  "runLiveAgentProcedureSuite",
+                  {
+                    "budgetUsd": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "budgetUsd"
+                      ],
+                      10
+                    ],
+                    "maxTurns": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "maxTurns"
+                      ],
+                      30
+                    ],
+                    "model": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "model"
+                      ],
+                      [
+                        "quote",
+                        "sonnet"
+                      ]
+                    ],
+                    "outDir": "outDir",
+                    "procedureMode": [
+                      "quote",
+                      "db-first"
+                    ],
+                    "repoRoot": "REPOSITORY",
+                    "taskBudgetUsd": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "taskBudgetUsd"
+                      ],
+                      0.5
+                    ],
+                    "tasks": "suite"
+                  }
+                ]
+              ]
+            ],
+            [
               "else",
               [
                 "ts/await",
@@ -3415,7 +4677,7 @@
         ],
         [
           "define",
-          "comparison",
+          "baselineTraces",
           [
             "cond",
             [
@@ -3434,36 +4696,137 @@
                 ]
               ],
               [
-                "compareProcedureRuns",
+                "as",
                 [
-                  "as",
+                  ".call",
                   [
-                    ".call",
+                    "global",
+                    "JSON"
+                  ],
+                  "parse",
+                  [
+                    "readFileSync",
                     [
-                      "global",
-                      "JSON"
-                    ],
-                    "parse",
-                    [
-                      "readFileSync",
+                      "resolve",
+                      "REPOSITORY",
                       [
-                        "resolve",
-                        "REPOSITORY",
-                        [
-                          ".",
-                          "args",
-                          "baselinePath"
-                        ]
+                        ".",
+                        "args",
+                        "baselinePath"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ]
+                ],
+                "readonly ProcedureTrace[]"
+              ]
+            ],
+            [
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "agents"
+                  ],
+                  true
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "compareBaseline"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "ts/await",
+                [
+                  "runLiveAgentProcedureSuite",
+                  {
+                    "budgetUsd": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "budgetUsd"
+                      ],
+                      10
+                    ],
+                    "maxTurns": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "maxTurns"
+                      ],
+                      30
+                    ],
+                    "model": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "model"
                       ],
                       [
                         "quote",
-                        "utf8"
+                        "sonnet"
                       ]
-                    ]
+                    ],
+                    "outDir": "outDir",
+                    "procedureMode": [
+                      "quote",
+                      "baseline"
+                    ],
+                    "repoRoot": "REPOSITORY",
+                    "taskBudgetUsd": [
+                      "??",
+                      [
+                        ".",
+                        "args",
+                        "taskBudgetUsd"
+                      ],
+                      0.5
+                    ],
+                    "tasks": "suite"
+                  }
+                ]
+              ]
+            ],
+            [
+              [
+                "or",
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "compareBaseline"
                   ],
-                  "readonly ProcedureTrace[]"
+                  true
                 ],
-                "traces"
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "gepaStep"
+                  ],
+                  true
+                ]
+              ],
+              [
+                "buildOfflineBaselineTraces",
+                "suite",
+                "hfiChecklistSize"
               ]
             ],
             [
@@ -3476,14 +4839,190 @@
         ],
         [
           "define",
-          "hfiChecklistSize",
+          "comparison",
           [
-            ".",
+            "cond",
             [
-              "loadHumanFrictionChecklist",
-              "REPOSITORY"
+              [
+                "not",
+                [
+                  "=",
+                  "baselineTraces",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "compareProcedureRuns",
+                "baselineTraces",
+                "traces"
+              ]
             ],
-            "length"
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "let",
+          "gepa",
+          [
+            "as",
+            [
+              "undefined"
+            ],
+            "ProcEvalGepaResult | undefined"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              [
+                ".",
+                "args",
+                "gepaStep"
+              ],
+              true
+            ],
+            [
+              "not",
+              [
+                "=",
+                "baselineTraces",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "args",
+                  "runGepaProcedureStep"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            "assign",
+            "gepa",
+            "=",
+            [
+              "ts/await",
+              [
+                "ts/call",
+                [
+                  ".",
+                  "args",
+                  "runGepaProcedureStep"
+                ],
+                {
+                  "description": [
+                    "quote",
+                    "Pre-DB prose baseline"
+                  ],
+                  "id": [
+                    "quote",
+                    "baseline"
+                  ],
+                  "pinnedJudge": {
+                    "baselineScore": 1,
+                    "candidateScore": 1,
+                    "judgeBinaryPinned": true,
+                    "modifiedJudgeSurface": false
+                  },
+                  "traces": "baselineTraces"
+                },
+                [
+                  "array/make",
+                  {
+                    "description": [
+                      "quote",
+                      "Candidate DB-first operating procedure"
+                    ],
+                    "id": [
+                      ".",
+                      "args",
+                      "procedureVersion"
+                    ],
+                    "parentId": [
+                      "quote",
+                      "baseline"
+                    ],
+                    "pinnedJudge": {
+                      "baselineScore": 1,
+                      "candidateScore": 1,
+                      "judgeBinaryPinned": true,
+                      "modifiedJudgeSurface": false
+                    },
+                    "summary": "summary",
+                    "traces": "traces"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dbTarget",
+          [
+            "cond",
+            [
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    ".",
+                    "args",
+                    "recordDbPath"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                ".",
+                "args",
+                "recordDbPath"
+              ]
+            ],
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "args",
+                  "shared"
+                ],
+                true
+              ],
+              [
+                "resolveSharedProjectDbPath",
+                "REPOSITORY"
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ],
         [
@@ -3492,11 +5031,7 @@
             "not",
             [
               "=",
-              [
-                ".",
-                "args",
-                "recordDbPath"
-              ],
+              "dbTarget",
               [
                 "undefined"
               ]
@@ -3504,6 +5039,16 @@
           ],
           [
             "block",
+            [
+              "mkdirSync",
+              [
+                "dirname",
+                "dbTarget"
+              ],
+              {
+                "recursive": true
+              }
+            ],
             [
               "define",
               "store",
@@ -3517,11 +5062,7 @@
                     ".call",
                     "SqliteObjectStore",
                     "open",
-                    [
-                      ".",
-                      "args",
-                      "recordDbPath"
-                    ]
+                    "dbTarget"
                   ]
                 ]
               ]
@@ -3707,6 +5248,16 @@
           "payload",
           {
             "comparison": "comparison",
+            "gepa": "gepa",
+            "heldOutCount": [
+              ".",
+              [
+                ".",
+                "heldOut",
+                "tasks"
+              ],
+              "length"
+            ],
             "hfiChecklistSize": "hfiChecklistSize",
             "summary": "summary"
           }
@@ -3890,6 +5441,96 @@
             [
               "quote",
               "%\n"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "gepa",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            ".call",
+            [
+              ".",
+              [
+                "global",
+                "process"
+              ],
+              "stdout"
+            ],
+            "write",
+            [
+              "template",
+              [
+                "quote",
+                "GEPA Pareto frontier: "
+              ],
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    ".",
+                    "gepa",
+                    "frontier"
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "c"
+                    ],
+                    [
+                      ".",
+                      "c",
+                      "id"
+                    ]
+                  ]
+                ],
+                "join",
+                [
+                  "quote",
+                  ", "
+                ]
+              ],
+              [
+                "quote",
+                " | accepted="
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "gepa",
+                  "accepted"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                " | proposals="
+              ],
+              [
+                ".",
+                [
+                  ".",
+                  "gepa",
+                  "proposals"
+                ],
+                "length"
+              ],
+              [
+                "quote",
+                "\n"
+              ]
             ]
           ]
         ],

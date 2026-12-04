@@ -11,6 +11,8 @@
 - `bun run proc-eval` (`procedure-eval-cli` added)
 - `bun run project:prime` (`project-prime-cli` added)
 - `merge-queue.ts` (`speculative-merge-queue-conductor` added)
+- `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees (`merge-queue-cli` added)
+- `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) (`queue-cli` added)
 
 ### Changed
 
@@ -63,6 +65,8 @@
 - fix the swapped validateEmittedTypeScript argument order in extraction-guards.test.ts, guard missing claim.quote values in history plan evaluation and formatting, and add --changed/--only scoping to bun run affected --check via a Lion spec (`tooling-papercuts-and-affected-check`: `root-cause-tooling-papercut-fixes` over `regex-workaround-for-swapped-args`, `growing-affected-cli-past-ceiling`)
 - generate `AGENTS.md`, auto-replicated `CLAUDE.md` (deleting `claude_body`), and `guidelines/operating-procedure.md` from one `docs-model/` source with dynamic live spec counts (`agents-md-single-source-replication`: `single-source-auto-replicated-under-200-lines` over `separate-claude-body-prose`, `unbounded-monolithic-agents-md`)
 - implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency (`unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`)
+- Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)` (`live-queue-and-merge-queue-clis`: `spec-extracted-queue-and-merge-queue-clis` over `handwritten-metrics-cli-files`, `library-only-queues`)
+- `resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees (`shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`)
 
 ### Rules
 
@@ -93,6 +97,10 @@
 - ship the Zuul-style fenced speculative merge-queue conductor (`merge-queue.ts`) with TCP-AIMD adaptive batching, bisection, and cross-worktree compute-slot admission (rule `parallel-landing-uses-speculative-merge-queue`)
 - ship `bun run proc-eval` + `gepa-procedure.ts` wiring `harness-stats.ts` and `failure-analysis.ts` to measure normalized turns, Agent Friction Index, Human Friction Index, query-before-act rate, and parallel conflicts (rule `procedure-effectiveness-measured-and-hill-climbed`)
 - upgrade `mcp-repo.ts` into the namespaced Unified Lion Project Database (`res/*`, `hist/*`, `plan/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) with git-tree-keyed refresh, cross-domain `work/preflight`, unified TS-AST `repo/exports`, and `bun run project:prime` (rule `unified-project-db-lossless-and-fresh`)
+- `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines (rule `docs-cover-live-queue-merge-queue-and-gepa-clis`)
+- `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap (rule `merge-queue-cli-isolated-worktrees-and-cas-ref`)
+- `bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned (rule `proc-eval-agents-and-gepa-cli`)
+- `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation (rule `queue-cli-shared-wal-and-strict-flags`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

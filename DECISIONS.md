@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 508 questions have been decided, 275 records explain them, and of what the records assert, 1431 hold when Lion is run, 0 are broken, 680 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 510 questions have been decided, 276 records explain them, and of what the records assert, 1437 hold when Lion is run, 0 are broken, 682 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -514,6 +514,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
 | 2026-12-04 | [`agents-md-single-source-replication`](#agents-md-single-source-replication) | `single-source-auto-replicated-under-200-lines` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
 | 2026-12-04 | [`unified-project-database-architecture`](#unified-project-database-architecture) | `namespaced-unified-project-db-with-pinned-judge` | [Unify Lion project models into a namespaced CALM project database with DB-first procedure, evals, and parallel work/merge queues](#unified-project-database-and-parallel-agents) |
+| 2026-12-04 | [`live-queue-and-merge-queue-clis`](#live-queue-and-merge-queue-clis) | `spec-extracted-queue-and-merge-queue-clis` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
+| 2026-12-04 | [`shared-common-dir-project-db`](#shared-common-dir-project-db) | `git-common-dir-shared-sqlite-wal` | [Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing](#parallel-agent-queue-conductor-and-live-proc-eval) |
 
 <a id="program-representation"></a>
 
@@ -12144,3 +12146,47 @@ Recorded 2026-12-04 in `history/notes/unified-project-database-and-parallel-agen
 Now: `namespaced-unified-project-db-with-pinned-judge`.
 
 - 2026-12-04 `unified-project-database-architecture`: `namespaced-unified-project-db-with-pinned-judge` over `separate-siloed-models`, `naive-flat-unnamespaced-merge`, `external-dolt-or-postgres-control-plane`: "implement all three stages of the unified architecture: (1) harden `@lionlang/core` (`specs/journal.lion.json`, `specs/prolly.lion.json`, `specs/watch.lion.json`) and `@lionlang/cli` / `@lionlang/metrics` concurrency" (`unified-project-database-and-parallel-agents.json`)
+
+<a id="live-queue-and-merge-queue-clis"></a>
+
+## live-queue-and-merge-queue-clis
+
+Now: `spec-extracted-queue-and-merge-queue-clis`.
+
+- 2026-12-04 `live-queue-and-merge-queue-clis`: `spec-extracted-queue-and-merge-queue-clis` over `handwritten-metrics-cli-files`, `library-only-queues`: "Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)`" (`parallel-agent-queue-conductor-and-live-proc-eval.json`)
+
+<a id="parallel-agent-queue-conductor-and-live-proc-eval"></a>
+
+### Operationalize live parallel agent queue CLI, git-worktree speculative merge-queue conductor, and live proc-eval --agents + GEPA hill-climbing
+
+Recorded 2026-12-04 in `history/notes/parallel-agent-queue-conductor-and-live-proc-eval.json`.
+
+**Context.** Stage 1–3 of the Unified Lion Project Database landed into `main` with formally verified libraries (`work-queue.ts`, `merge-queue.ts`, `proc-eval.ts`, `gepa-procedure.ts`), `policy/work-queue.json`, and `bun run project:prime`. To run an arbitrary number of parallel agents end-to-end across git worktrees and hill-climb the operating procedure on real trajectories, those libraries need operational CLIs backed by a shared git-common-dir SQLite WAL (`<git-common-dir>/lion-project.sqlite`), a live git-worktree speculative merge conductor using atomic `git update-ref` compare-and-swap, and `--agents` / `--compare-baseline` / `--gepa-step` / `$LION_HELD_OUT` execution wired directly into `bun run proc-eval`.
+
+**Decision.** Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)` while shipping: (1) `resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees; (2) `bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation; (3) `bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap; (4) `bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned; and (5) `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines.
+
+**Consequences.** Multiple parallel agent sessions across isolated git worktrees can claim work, declare scope locks, land disjoint batches speculatively into the target branch, and run paired baseline-vs-DB-first GEPA hill-climbing iterations directly from the repository root.
+
+**Alternatives considered.**
+
+- Store the shared SQLite Project DB inside each worktree root. Splits worktree state into disconnected files and dirties git status; storing it in `<git-common-dir>/lion-project.sqlite` shares one transactional WAL cleanly across all worktrees.
+- Add handwritten TypeScript CLI files directly under packages/metrics/. Exceeds `outer_host_ceiling("metrics", 79)`; authoring Lion specs under `specs/metrics/*.lion.json` keeps the boundary intact and proves pure CLI invariants via Lion's proof kernel.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal`. "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees"
+- Stated, not checked by running Lion: decided `live-queue-and-merge-queue-clis`: `spec-extracted-queue-and-merge-queue-clis`. "Author spec-extracted CLIs (`specs/metrics/queue-cli.lion.json`, `specs/metrics/queue-entry.lion.json`, `specs/metrics/merge-queue-cli.lion.json`, `specs/metrics/merge-queue-entry.lion.json`) so `packages/metrics/` stays within `outer_host_ceiling(79)`"
+- Holds when Lion is run: rule `queue-cli-shared-wal-and-strict-flags` holds. "`bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`) with OCC retries, `was`-fenced monotonic leases, disjoint scope locks, and strict `unknownFlags` validation"
+- Holds when Lion is run: rule `merge-queue-cli-isolated-worktrees-and-cas-ref` holds. "`bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees, bisecting conflicting or failing branches, and advancing the target branch only via atomic `git update-ref` compare-and-swap"
+- Holds when Lion is run: rule `proc-eval-agents-and-gepa-cli` holds. "`bun run proc-eval` extended with `--agents`, `--compare-baseline`, `--gepa-step`, `--out`, and `$LION_HELD_OUT` support wired directly to `runGepaProcedureStep` while keeping the `improvement/` judge strictly pinned"
+- Holds when Lion is run: rule `docs-cover-live-queue-merge-queue-and-gepa-clis` holds. "`docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` updated to document `bun run queue`, `bun run merge-queue`, and `bun run proc-eval --gepa-step` while keeping `AGENTS.md` and `CLAUDE.md` under 200 lines"
+- Holds when Lion is run: `queue-cli` exists. "`bun run queue` (`enqueue`, `claim [--next]`, `renew`, `release`, `complete`, `clock`, `status`, `friction`, `enqueue-merge`)"
+- Holds when Lion is run: `merge-queue-cli` exists. "`bun run merge-queue` driving `runSpeculativeMergeCycle` over detached temporary git worktrees"
+
+<a id="shared-common-dir-project-db"></a>
+
+## shared-common-dir-project-db
+
+Now: `git-common-dir-shared-sqlite-wal`.
+
+- 2026-12-04 `shared-common-dir-project-db`: `git-common-dir-shared-sqlite-wal` over `per-worktree-sqlite-files`, `git-tracked-jsonl-queue`: "`resolveSharedProjectDbPath` locating `<git-common-dir>/lion-project.sqlite` so all parallel worktrees share one transactional Project DB without dirtying working trees" (`parallel-agent-queue-conductor-and-live-proc-eval.json`)
