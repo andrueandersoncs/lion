@@ -186,17 +186,39 @@
         ]
       },
       {
-        "from": "./canvas-element.ts",
+        "from": "./vt-kernel.ts",
         "reExportNames": [
-          "LION_REX_CANVAS_TAG",
-          "LionRexCanvasElement",
+          "REX_VT_BUFFER_MAX_BYTES",
+          "capVtChunk",
+          "chooseVtStreamMode",
+          "hasUnsafeOsc52",
+          "isVtPayloadWithinCap",
+          "shouldForwardVtKeystroke",
+          "stripUnsafeOsc52"
+        ]
+      },
+      {
+        "from": "./canvas-controller.ts",
+        "reExportNames": [
+          "REX_XTERM_DARK_THEME",
           "createRexCanvasController",
-          "registerLionRexCanvasElement"
+          "formatVtModeBadge",
+          "normalizeBridgeBaseUrl"
         ],
         "reExportTypeNames": [
           "RexCanvasAttentionEntry",
           "RexCanvasController",
-          "RexCanvasControllerSnapshot",
+          "RexCanvasControllerSnapshot"
+        ]
+      },
+      {
+        "from": "./canvas-element.ts",
+        "reExportNames": [
+          "LION_REX_CANVAS_TAG",
+          "LionRexCanvasElement",
+          "registerLionRexCanvasElement"
+        ],
+        "reExportTypeNames": [
           "RexCanvasElementState"
         ]
       }

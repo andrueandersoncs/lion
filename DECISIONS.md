@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 536 questions have been decided, 300 records explain them, and of what the records assert, 1601 hold when Lion is run, 0 are broken, 708 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 538 questions have been decided, 301 records explain them, and of what the records assert, 1604 hold when Lion is run, 0 are broken, 710 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -540,6 +540,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`moldable-contextual-inspector-views-design`](#moldable-contextual-inspector-views-design) | `declarative-moldable-contextual-inspector-views` | [Moldable contextual inspector views in @lionlang/repl](#moldable-contextual-inspector-views) |
 | 2026-12-04 | [`research-to-queue-bridge`](#research-to-queue-bridge) | `human-gated-research-roadmap-and-promote-bridge` | [Bridge approved research adoption candidates into Lion's shared CALM work queue](#research-to-queue-bridge) |
 | 2026-12-04 | [`agent-friction-class-fixes-design`](#agent-friction-class-fixes-design) | `self-verifying-full-destructuring-spec-lift` | [Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping](#agent-friction-class-fixes) |
+| 2026-12-04 | [`rex-wave4-vt-island-design`](#rex-wave4-vt-island-design) | `opaque-island-xterm-vt-tiles` | [Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>](#rex-wave4-vt-island-and-turbo-policy) |
+| 2026-12-04 | [`turbo-test-deps-policy-design`](#turbo-test-deps-policy-design) | `spec-extracted-turbo-test-deps-policy-invariant` | [Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>](#rex-wave4-vt-island-and-turbo-policy) |
 | 2026-12-04 | [`quality-stage7-cohesion-and-metrics-extraction`](#quality-stage7-cohesion-and-metrics-extraction) | `structural-cohesion-and-metrics-spec-wave` | [Stage 7: Structural constant/class assembly edges in functional-module-cohesion, pure @lionlang/metrics spec-extraction wave, and unextracted-surface policy ratchet](#quality-stage7-cohesion-and-metrics-extraction) |
 | 2026-12-04 | [`live-site-blog-publishing-design`](#live-site-blog-publishing-design) | `lion-docs-model-live-site-blog-publishing` | [Publish feature announcements as live website blog posts on lionlang.dev](#live-site-blog-publishing) |
 
@@ -13029,6 +13031,47 @@ Recorded 2026-12-04 in `history/notes/agent-friction-class-fixes.json`.
 - Holds when Lion is run: `policy-living-arch-and-hook-hygiene` is `enforced`. "Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy"
 - Holds when Lion is run: rule `live-merge-check-scope-and-walker-parity-rule` holds. "Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules"
 - Holds when Lion is run: `live-merge-check-scope-and-walker-parity` is `enforced`. "Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules"
+
+<a id="rex-wave4-vt-island-design"></a>
+
+## rex-wave4-vt-island-design
+
+Now: `opaque-island-xterm-vt-tiles`.
+
+- 2026-12-04 `rex-wave4-vt-island-design`: `opaque-island-xterm-vt-tiles` over `journal-backed-vdom-terminal-cells`: "Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws" (`rex-wave4-vt-island-and-turbo-policy.json`)
+
+<a id="rex-wave4-vt-island-and-turbo-policy"></a>
+
+### Wave 4: spec-extracted turbo-test-deps policy invariant and interactive VT100/ANSI xterm.js tiles in <lion-rex-canvas>
+
+Recorded 2026-12-04 in `history/notes/rex-wave4-vt-island-and-turbo-policy.json`.
+
+**Context.** After shipping Waves 1–3 of Lion x Superlogical Rex and fixing the @lionlang/cli#test turbo.json race condition by hand, two structural upgrades remain: mechanically preventing missing <dep>#build entries on custom turbo.json #<pkg>#test overrides, and upgrading <lion-rex-canvas> terminal tiles from plain <pre> snapshots to live interactive VT100/ANSI xterm.js emulators inside the opaque ui/island boundary.
+
+**Decision.** Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies. Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws.
+
+**Consequences.** Eliminates the entire class of custom turbo.json #<pkg>#test race conditions via a verified spec-extracted policy invariant (0 handwritten host files in metrics) and upgrades <lion-rex-canvas> with interactive 24-bit ANSI VT100 xterm.js tiles inside its opaque ui/island (0 changes to @lionlang/core).
+
+**Alternatives considered.**
+
+- Hand-maintain turbo.json #<pkg>#test dependsOn lists without a policy invariant. Allows any future workspace dependency with ./dist/* exports to introduce non-deterministic tsdown race conditions during parallel `turbo test` runs.
+- Write terminal VT100 frames through JournaledDatabase and @lionlang/ui VDOM reconciliation. Violates the 1,800x–3,600x journal write isolation boundary and causes unacceptable VDOM thrash on 60fps ANSI terminal redraws.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `turbo-test-deps-policy-design`: `spec-extracted-turbo-test-deps-policy-invariant`. "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies"
+- Stated, not checked by running Lion: decided `rex-wave4-vt-island-design`: `opaque-island-xterm-vt-tiles`. "Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws"
+- Holds when Lion is run: rule `turbo-test-deps-invariant` holds. "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies"
+- Holds when Lion is run: `turbo-test-deps-policy-enforced` is `supported`. "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies"
+- Holds when Lion is run: `rex-wave4-vt-xterm-island` is `supported`. "Wave 4 embeds interactive VT100/ANSI xterm.js terminal emulators inside <lion-rex-canvas>'s opaque ui/island with a verified vt-kernel, Tier-2/Tier-1 VT streaming, unsafe_rex_write-gated keystroke forwarding, and zero JournaledDatabase writes on redraws"
+
+<a id="turbo-test-deps-policy-design"></a>
+
+## turbo-test-deps-policy-design
+
+Now: `spec-extracted-turbo-test-deps-policy-invariant`.
+
+- 2026-12-04 `turbo-test-deps-policy-design`: `spec-extracted-turbo-test-deps-policy-invariant` over `manual-turbo-json-review`: "Wave 4 adds a standalone spec-extracted turbo-test-deps modular policy invariant banning custom <pkg>#test dependsOn overrides in turbo.json that omit built workspace dependencies" (`rex-wave4-vt-island-and-turbo-policy.json`)
 
 <a id="quality-stage7-cohesion-and-metrics-extraction"></a>
 

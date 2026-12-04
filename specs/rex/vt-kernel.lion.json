@@ -1,0 +1,209 @@
+{
+  "module": "rex-vt-kernel",
+  "target": "packages/rex/src/vt-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified VT100/ANSI stream-routing, OSC-52 clipboard-injection stripping, byte-budget capping, and unsafe_rex_write-aligned interactive keystroke gating kernel for <lion-rex-canvas> opaque ui/island xterm.js tiles.",
+  "constants": [
+    {
+      "name": "REX_VT_BUFFER_MAX_BYTES",
+      "doc": "Maximum VT100/ANSI chunk size retained per tile inside the opaque <lion-rex-canvas> ui/island (128 KiB, zero JournaledDatabase writes).",
+      "export": true,
+      "type": "number",
+      "value": 131072
+    }
+  ],
+  "functions": [
+    {
+      "name": "isVtPayloadWithinCap",
+      "doc": "Returns true iff a VT100 payload size in bytes is within [0, REX_VT_BUFFER_MAX_BYTES].",
+      "params": [["byteLen", "number"]],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "byteLen", 0],
+        ["number/lessThanOrEqualTo", "byteLen", 131072]
+      ]
+    },
+    {
+      "name": "capVtChunk",
+      "doc": "Caps a VT100/ANSI stream chunk to at most maxChars trailing characters so live terminal tails stay bounded inside the opaque ui/island.",
+      "params": [
+        ["raw", "string"],
+        ["maxChars", "number"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "maxChars", 0], ""],
+        [
+          ["number/greaterThan", ["string/length", "raw"], "maxChars"],
+          [
+            "string/slice",
+            "raw",
+            ["number/subtract", ["string/length", "raw"], "maxChars"],
+            ["string/length", "raw"]
+          ]
+        ],
+        ["else", "raw"]
+      ]
+    },
+    {
+      "name": "hasUnsafeOsc52",
+      "doc": "Returns true iff a VT chunk contains an OSC 52 clipboard-access escape sequence (ESC ] 52 ;).",
+      "params": [["raw", "string"]],
+      "returns": "boolean",
+      "body": ["string/includes", "raw", "\u001b]52;"]
+    },
+    {
+      "name": "stripAfterOscTerminator",
+      "doc": "Drops the body of an OSC sequence up through BEL (0x07) or ST (ESC \\), or drops an unterminated sequence.",
+      "export": false,
+      "params": [["tail", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "belIdx", ["string/indexOf", "tail", "\u0007"]],
+        ["define", "stIdx", ["string/indexOf", "tail", "\u001b\\"]],
+        ["define", "len", ["string/length", "tail"]],
+        [
+          "cond",
+          [
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", "belIdx", 0],
+              [
+                "or",
+                ["number/lessThan", "stIdx", 0],
+                ["number/lessThan", "belIdx", "stIdx"]
+              ]
+            ],
+            ["string/slice", "tail", ["number/add", "belIdx", 1], "len"]
+          ],
+          [
+            ["number/greaterThanOrEqualTo", "stIdx", 0],
+            ["string/slice", "tail", ["number/add", "stIdx", 2], "len"]
+          ],
+          ["else", ""]
+        ]
+      ]
+    },
+    {
+      "name": "stripUnsafeOsc52",
+      "doc": "Strips every OSC 52 clipboard-write sequence while preserving safe CSI SGR 24-bit color and cursor escape sequences.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "body": [
+        "cond",
+        [["not", ["hasUnsafeOsc52", "raw"]], "raw"],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "parts", ["string/split", "raw", "\u001b]52;"]],
+            ["define", "head", ["array/at", "parts", 0]],
+            ["define", "rest", ["array/slice", "parts", 1]],
+            [
+              "define",
+              "cleaned",
+              ["array/map", "rest", ["lambda", ["seg"], ["stripAfterOscTerminator", "seg"]]]
+            ],
+            ["string/concat", "head", ["string/join", "cleaned", ""]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "chooseVtStreamMode",
+      "doc": "Selects the VT100 rendering transport mode: tier2-vt-live when connected on Tier 2 with a data ticket and VT payload, tier1-vt-snapshot when connected otherwise, and demo-vt when offline.",
+      "params": [
+        ["connected", "boolean"],
+        ["tier", "string"],
+        ["ticketIssued", "boolean"],
+        ["hasVtPayload", "boolean"]
+      ],
+      "returns": "\"demo-vt\" | \"tier1-vt-snapshot\" | \"tier2-vt-live\"",
+      "body": [
+        "cond",
+        [["not", "connected"], ["quote", "demo-vt"]],
+        [
+          [
+            "and",
+            ["value/equals?", "tier", ["quote", "tier2-live"]],
+            "ticketIssued",
+            "hasVtPayload"
+          ],
+          ["quote", "tier2-vt-live"]
+        ],
+        ["else", ["quote", "tier1-vt-snapshot"]]
+      ]
+    },
+    {
+      "name": "shouldForwardVtKeystroke",
+      "doc": "Gates interactive xterm.js keystroke forwarding in alignment with Lion's unsafe_rex_write Datalog invariant: requires allowInteractive, non-sensitive process (not ssh/sudo/su), and Lion ownership or explicit approval.",
+      "params": [
+        ["owner", "string"],
+        ["processName", "string"],
+        ["approved", "boolean"],
+        ["allowInteractive", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "allowInteractive",
+        ["not", ["value/equals?", "processName", "ssh"]],
+        ["not", ["value/equals?", "processName", "sudo"]],
+        ["not", ["value/equals?", "processName", "su"]],
+        ["or", ["value/equals?", "owner", "lion"], "approved"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isVtPayloadWithinCap and capVtChunk enforce the 128 KiB per-tile ceiling",
+      "goal": [
+        "and",
+        ["=", ["isVtPayloadWithinCap", 0], true],
+        ["=", ["isVtPayloadWithinCap", 131072], true],
+        ["=", ["isVtPayloadWithinCap", 131073], false],
+        ["=", ["isVtPayloadWithinCap", -1], false],
+        ["=", ["capVtChunk", "abcdef", 4], "cdef"],
+        ["=", ["capVtChunk", "abc", 10], "abc"],
+        ["=", ["capVtChunk", "abc", 0], ""]
+      ]
+    },
+    {
+      "name": "stripUnsafeOsc52 removes BEL, ST, and unterminated OSC 52 injections while preserving 24-bit ANSI SGR colors",
+      "goal": [
+        "and",
+        ["=", ["stripUnsafeOsc52", "\u001b[38;2;78;186;101mOK\u001b[0m"], "\u001b[38;2;78;186;101mOK\u001b[0m"],
+        ["=", ["stripUnsafeOsc52", "hi\u001b]52;c;YWJj\u0007bye"], "hibye"],
+        ["=", ["stripUnsafeOsc52", "hi\u001b]52;c;YWJj\u001b\\bye"], "hibye"],
+        ["=", ["stripUnsafeOsc52", "safe\u001b]52;c;unterminated"], "safe"],
+        ["=", ["hasUnsafeOsc52", ["stripUnsafeOsc52", "a\u001b]52;c;1\u0007b\u001b]52;c;2\u001b\\c"]], false]
+      ]
+    },
+    {
+      "name": "chooseVtStreamMode separates offline demo, Tier 1 snapshot fallback, and Tier 2 live VT stream",
+      "goal": [
+        "and",
+        ["=", ["chooseVtStreamMode", false, "tier2-live", true, true], ["quote", "demo-vt"]],
+        ["=", ["chooseVtStreamMode", true, "tier2-live", true, true], ["quote", "tier2-vt-live"]],
+        ["=", ["chooseVtStreamMode", true, "tier2-live", false, true], ["quote", "tier1-vt-snapshot"]],
+        ["=", ["chooseVtStreamMode", true, "tier1-documented", true, true], ["quote", "tier1-vt-snapshot"]],
+        ["=", ["chooseVtStreamMode", true, "tier2-live", true, false], ["quote", "tier1-vt-snapshot"]]
+      ]
+    },
+    {
+      "name": "shouldForwardVtKeystroke blocks unapproved user panes and sensitive ssh/sudo/su processes",
+      "goal": [
+        "and",
+        ["=", ["shouldForwardVtKeystroke", "lion", "bun", false, true], true],
+        ["=", ["shouldForwardVtKeystroke", "user", "zsh", false, true], false],
+        ["=", ["shouldForwardVtKeystroke", "user", "zsh", true, true], true],
+        ["=", ["shouldForwardVtKeystroke", "lion", "ssh", true, true], false],
+        ["=", ["shouldForwardVtKeystroke", "user", "sudo", true, true], false],
+        ["=", ["shouldForwardVtKeystroke", "lion", "bun", true, false], false]
+      ]
+    }
+  ]
+}

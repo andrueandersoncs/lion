@@ -1,0 +1,44 @@
+[
+  "begin",
+  [
+    "relation",
+    "turbo_test_dep",
+    ["task", "dep", "covered"],
+    {
+      "certified": true,
+      "description": "Audit of custom @lionlang/<pkg>#test overrides in turbo.json and whether each dist-exporting internal workspace dependency has a matching <dep>#build (or ^build) entry in dependsOn",
+      "key": ["task", "dep"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "turbo-test-missing-dep-build",
+      "add missing `<dep>#build` (or `^build`) to `{subject}` dependsOn in `turbo.json` so parallel `turbo test` never races with `tsdown` clean/rebuild ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "turbo-test-missing-dep-build",
+      "?task",
+      "?detail"
+    ],
+    ["turbo_test_dep", "?task", "?dep", false],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "custom turbo task ",
+        "?task",
+        " dependsOn omits ",
+        "?dep",
+        "#build for dist-exporting workspace dependency ",
+        "?dep"
+      ]
+    ]
+  ]
+]

@@ -32,6 +32,12 @@ import {
   REX_SUPPORTED_MAX_API_REV,
   REX_SUPPORTED_MIN_API_REV,
 } from "./protocol-kernel.ts";
+import {
+  capVtChunk,
+  chooseVtStreamMode,
+  REX_VT_BUFFER_MAX_BYTES,
+  stripUnsafeOsc52,
+} from "./vt-kernel.ts";
 
 export interface RexBridgeOptions {
   readonly authToken?: string;
@@ -305,15 +311,15 @@ export const startRexBridge = async (
     });
     cacheMirror(
       "session:lion-demo/block:lion-agent-1",
-      "$ bun run test --filter=@lionlang/rex\n✓ osc-kernel.test.ts (12 properties)\n✓ conductor.test.ts (8 properties)\nRunning live verification..."
+      "\u001b[38;2;56;189;248m$\u001b[0m bun run test --filter=@lionlang/rex\r\n\u001b[38;2;52;211;153m✓\u001b[0m osc-kernel.test.ts \u001b[2m(12 properties)\u001b[0m\r\n\u001b[38;2;52;211;153m✓\u001b[0m vt-kernel.test.ts \u001b[2m(4 theorems)\u001b[0m\r\n\u001b[38;2;147;197;253m●\u001b[0m Running live verification..."
     );
     cacheMirror(
       "session:lion-demo/block:lion-subagent-2",
-      "[OSC 7501] state=blocked:kind=permission\nWaiting for human approval: Approve deploying verified migration spec?"
+      "\u001b[38;2;251;191;36m[OSC 7501]\u001b[0m \u001b[1mstate=blocked:kind=permission\u001b[0m\r\nWaiting for human approval: \u001b[38;2;196;181;253mApprove deploying verified migration spec?\u001b[0m"
     );
     cacheMirror(
       "session:lion-demo/block:user-ops-ssh",
-      "ops@prod-eu-1:~$ uptime\n 11:55:01 up 42 days, load average: 0.14, 0.18, 0.12"
+      "\u001b[38;2;248;113;113mops@prod-eu-1\u001b[0m:\u001b[38;2;96;165;250m~\u001b[0m$ uptime\r\n 11:55:01 up 42 days, load avg: \u001b[38;2;52;211;153m0.14\u001b[0m, 0.18, 0.12"
     );
   };
 
@@ -538,19 +544,48 @@ export const startRexBridge = async (
     });
     const pushSnapshot = async () => {
       let screen = mirrorCache.get(mirrorKey) ?? "";
+      let hasVtPayload = false;
       if (lastConnected) {
         try {
+          const captured = await client.captureTerminalFormat(
+            sessionId,
+            blockId,
+            "vt"
+          );
           screen = cacheMirror(
             mirrorKey,
-            await client.captureTerminalFormat(sessionId, blockId, "text")
+            capVtChunk(stripUnsafeOsc52(captured), REX_VT_BUFFER_MAX_BYTES)
           );
+          hasVtPayload = true;
         } catch {
-          effectiveTier = "tier1-documented";
+          try {
+            const fallback = await client.captureTerminalFormat(
+              sessionId,
+              blockId,
+              "text"
+            );
+            screen = cacheMirror(
+              mirrorKey,
+              capVtChunk(stripUnsafeOsc52(fallback), REX_VT_BUFFER_MAX_BYTES)
+            );
+          } catch {
+            effectiveTier = "tier1-documented";
+          }
         }
+      } else {
+        screen = capVtChunk(stripUnsafeOsc52(screen), REX_VT_BUFFER_MAX_BYTES);
       }
+      const mode = chooseVtStreamMode(
+        lastConnected,
+        effectiveTier,
+        ticketIssued,
+        hasVtPayload
+      );
       res.write(
         `event: frame\ndata: ${JSON.stringify({
           block_id: blockId,
+          format: "vt",
+          mode,
           screen,
           session_id: sessionId,
           ticketIssued,
@@ -566,24 +601,39 @@ export const startRexBridge = async (
   };
 
   const handleBlockFormat = async (
+    req: IncomingMessage,
     res: ServerResponse,
     sessionId: string,
     blockId: string,
     mirrorKey: string
   ): Promise<void> => {
+    const reqUrl = new URL(req.url ?? "/", `http://${host}`);
+    const fmtParam = reqUrl.searchParams.get("format");
+    const requestedFormat: "text" | "vt" = fmtParam === "vt" ? "vt" : "text";
     let screen = mirrorCache.get(mirrorKey) ?? "";
+    let hasVtPayload = false;
     if (lastConnected) {
       try {
+        const captured = await client.captureTerminalFormat(
+          sessionId,
+          blockId,
+          requestedFormat
+        );
         screen = cacheMirror(
           mirrorKey,
-          await client.captureTerminalFormat(sessionId, blockId, "text")
+          capVtChunk(stripUnsafeOsc52(captured), REX_VT_BUFFER_MAX_BYTES)
         );
+        hasVtPayload = requestedFormat === "vt";
       } catch {
         // Fall back to cached mirror content.
       }
+    } else {
+      screen = capVtChunk(stripUnsafeOsc52(screen), REX_VT_BUFFER_MAX_BYTES);
     }
     sendJson(res, 200, {
       block_id: blockId,
+      format: requestedFormat,
+      mode: chooseVtStreamMode(lastConnected, lastTier, false, hasVtPayload),
       ok: true,
       screen,
       session_id: sessionId,
@@ -634,7 +684,7 @@ export const startRexBridge = async (
     const mirrorKey = `${sessionId}/${blockId}`;
 
     if (action === "format" && req.method === "GET") {
-      await handleBlockFormat(res, sessionId, blockId, mirrorKey);
+      await handleBlockFormat(req, res, sessionId, blockId, mirrorKey);
       return true;
     }
     if (action === "stream" && req.method === "GET") {

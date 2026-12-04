@@ -1200,13 +1200,15 @@ dialog.live-server-dialog {
 .graph-overlay-btn {
   height: 1.75rem;
   font-size: 0.75rem;
+  transition: none;
 }
 
 .graph-overlay-btn[aria-pressed="false"] {
   background: color-mix(in oklab, var(--sheet) 94%, transparent);
 }
 
-.graph-overlay-btn[aria-pressed="true"] {
+.graph-overlay-btn[aria-pressed="true"],
+.graph-overlay-btn[aria-pressed="true"]:hover {
   color: var(--primary-foreground);
   background: var(--primary);
   border-color: var(--primary);
