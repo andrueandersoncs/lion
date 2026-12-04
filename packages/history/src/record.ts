@@ -5,12 +5,14 @@
  * no source is said by its own file. A notes file with a title records a
  * decision: its prose is the file's text, and its claims quote it.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import { quoteFactRows as facts } from "../../metrics/src/repo-helpers.ts";
+import { walkDirectory } from "../../metrics/src/sources.ts";
 import {
   historyQueryFingerprint,
   isHistoryCacheDisabled,
@@ -203,10 +205,7 @@ export interface Notes {
 
 const walk = (directory: string): string[] => {
   try {
-    return readdirSync(directory).flatMap((name) => {
-      const path = join(directory, name);
-      return statSync(path).isDirectory() ? walk(path) : [path];
-    });
+    return walkDirectory(directory);
   } catch {
     return [];
   }
@@ -292,13 +291,6 @@ export const claimsOf = (path: string, notes: Notes) =>
       source: claim.source ?? claimSource(id),
     };
   });
-
-const quoted = (value: unknown) => ["quote", value];
-
-const facts = (relation: string, rows: readonly (readonly unknown[])[]) =>
-  rows.length === 0
-    ? []
-    : [["fact", ...rows.map((row) => [relation, ...row.map(quoted)])]];
 
 const kindOf = (path: string, folder: string) =>
   Object.entries(KINDS).find(([kind]) =>

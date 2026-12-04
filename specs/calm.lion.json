@@ -108,6 +108,39 @@
   },
   "functions": [
     {
+      "name": "calmRuleReason",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "headName",
+          "string"
+        ],
+        [
+          "reason",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Rule for \""
+        ],
+        "headName",
+        [
+          "quote",
+          "\" "
+        ],
+        "reason",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
       "name": "buildMonotonicDelta",
       "doc": "Constructs a versioned v1 MonotonicDelta payload from wire-encoded confluent facts.",
       "export": false,
@@ -505,9 +538,13 @@
                   "headName",
                   "nonMono",
                   [
-                    "cond",
-                    [["=", "nonMono", "negation"], ["template", "Rule for \"", "headName", "\" uses negation (\"not\")."]],
-                    ["else", ["template", "Rule for \"", "headName", "\" evaluates counterfactual \"assuming\"."]]
+                    "calmRuleReason",
+                    "headName",
+                    [
+                      "cond",
+                      [["=", "nonMono", "negation"], ["quote", "uses negation"]],
+                      ["else", ["quote", "uses counterfactual assuming"]]
+                    ]
                   ]
                 ],
                 ["return"]
@@ -545,7 +582,7 @@
                 "seen",
                 "headName",
                 "opaque-host",
-                ["template", "Rule for \"", "headName", "\" calls an opaque host function."]
+                ["calmRuleReason", "headName", ["quote", "calls opaque host"]]
               ]
             ]
           ]
@@ -693,7 +730,7 @@
                   ],
                   [
                     "else",
-                    "an uncertified custom merge"
+                    "uncertified merge"
                   ]
                 ]
               ],
@@ -704,12 +741,13 @@
                 "headName",
                 "non-lattice-aggregate",
                 [
-                  "template",
-                  "Rule for \"",
+                  "calmRuleReason",
                   "headName",
-                  "\" uses non-lattice aggregate ",
-                  "label",
-                  "."
+                  [
+                    "template",
+                    "uses non-lattice ",
+                    "label"
+                  ]
                 ]
               ]
             ]

@@ -54,6 +54,9 @@ export type CoordinationKind = | "assuming"
   | "opaque-host"
   | "unmerged-keyed-upsert";
 
+const calmRuleReason = (headName: string, reason: string): string =>
+  `Rule for "${headName}" ${reason}.`;
+
 /** Constructs a versioned v1 MonotonicDelta payload from wire-encoded confluent facts. */
 const buildMonotonicDelta = (facts: readonly (readonly unknown[])[]): MonotonicDelta =>
   ({ facts, "kind": "lion-monotonic-delta", "version": 1 });
@@ -119,14 +122,14 @@ const scanLiteralForNonMonotonicity = (term: unknown, headName: string, points: 
     bumpEffectTier(tiers, headName, classifyEffectTier(term.form));
     const nonMono = classifyNonMonotonicForm(term.form);
     if (nonMono !== undefined) {
-      addPoint(points, seen, headName, nonMono, (nonMono === "negation" ? `Rule for "${headName}" uses negation ("not").` : `Rule for "${headName}" evaluates counterfactual "assuming".`));
+      addPoint(points, seen, headName, nonMono, calmRuleReason(headName, (nonMono === "negation" ? "uses negation" : "uses counterfactual assuming")));
       return;
     }
   } else if ((term instanceof DeferredCall) && isOpaque(term)) {
     const calleeName = (typeof term.callee) === "string" ? term.callee : "opaque-host";
     const callTier = classifyEffectTier(calleeName);
     bumpEffectTier(tiers, headName, (callTier === "cartesian" ? "markov" : callTier));
-    addPoint(points, seen, headName, "opaque-host", `Rule for "${headName}" calls an opaque host function.`);
+    addPoint(points, seen, headName, "opaque-host", calmRuleReason(headName, "calls opaque host"));
   }
   let children: readonly unknown[] = [];
   if (term instanceof LogicForm) {
@@ -147,8 +150,8 @@ const checkHeadAggregates = (head: Atom, headName: string, aggregates: readonly 
       continue;
     }
     if (!(isLatticeMerge(arg.aggregate))) {
-      const label = (typeof arg.aggregate) === "string" ? `"${arg.aggregate}"` : "an uncertified custom merge";
-      addPoint(points, seen, headName, "non-lattice-aggregate", `Rule for "${headName}" uses non-lattice aggregate ${label}.`);
+      const label = (typeof arg.aggregate) === "string" ? `"${arg.aggregate}"` : "uncertified merge";
+      addPoint(points, seen, headName, "non-lattice-aggregate", calmRuleReason(headName, `uses non-lattice ${label}`));
     }
   }
 };

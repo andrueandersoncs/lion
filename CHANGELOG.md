@@ -68,6 +68,9 @@
 - extract 12 more non-bootstrap @lionlang/metrics modules (functions, at-risk, corpus-agents, corpus-run, regen, failure-analysis, ast-condense, benchmarks, evolution-search, oracle-entry, pairs-entry, policy-entry) into canonical specs/metrics/*.lion.json (`stage8-metrics-wave2-extracted` is `enforced`)
 - upgrade specs/metrics/spec-lift.lion.json to lift import.meta, yield*, Effect.gen(function* () {...}), generic typeParams, and afterFunctions constant ordering natively with property tests (`stage8-spec-lift-upgrades` is `enforced`)
 - tighten UNEXTRACTED_SURFACE_BPS_CEILING to 2900 bps (29.00%) and HANDWRITTEN_TS_CLONE_CEILING to 6 in specs/metrics/policy-quality-ratchet.lion.json and tighten outer-host-boundary.json metrics ceilings (host <= 57, generated >= 127, host LOC <= 23800) (`stage8-sub30-ratchets-locked` is `enforced`)
+- unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING (`stage9-conceptual-ratchets-tightened` is `enforced`)
+- upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests (`stage9-spec-lift-namespace-and-jsdoc` is `enforced`)
+- eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli (`stage9-zero-handwritten-ts-clones` is `enforced`)
 
 ### Decided
 
@@ -96,6 +99,7 @@
 - eliminate four whole repository friction classes permanently via live content-digested Project DB schema evolution, single-source generated-artifacts manifest synchronization enforced by a modular policy invariant, commit-state-aware git hooks via a verified Lion changeset spec, and content-addressed Turbo-cache-safe dist/ freshness verification (`agent-friction-root-classes-v2-design`: `four-pillar-root-friction-elimination` over `manual-per-symptom-workarounds`)
 - Fix the Stage 7 structural friction classes at the root and push unextracted-surface-rate below 30% via a 12-module Wave 2 extraction in @lionlang/metrics (`quality-stage8-friction-and-sub30-extraction`: `root-friction-fixes-and-sub30-wave2` over `delete-project-db-on-schema-growth`, `manual-spec-lift-patching`)
 - Eliminate all three failure classes structurally (`shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards` over `disable-core-writer-fencing`, `manual-blog-snippet-review`)
+- Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc (`quality-stage9-conceptual-clones-and-spec-lift`: `stage9-three-pillar-quality-upgrade` over `leave-remaining-ts-clones-and-message-excess`, `cross-package-cyclic-sharing`)
 
 ### Rules
 
@@ -162,6 +166,7 @@
 - add a live blog code-block verification suite in `packages/site-runtime/src/tests/docs-model.test.ts` that evaluates every runnable Lion JSON code block in `@lionlang/core` and runs TypeScript `getPreEmitDiagnostics` over every `@lionlang/*` TypeScript snippet in `docs-model/blog/*.json` (rule `blog-code-snippets-verified`)
 - filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts` (rule `reserved-keyword-property-arbitraries-filtered`)
 - add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing (rule `shared-wal-readonly-and-fence-retry`)
+- upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests (rule `stage9-spec-lift-namespace-and-jsdoc-live`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

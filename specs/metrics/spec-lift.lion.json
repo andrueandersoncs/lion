@@ -34,6 +34,7 @@
         "isMetaProperty",
         "isNamedExports",
         "isNamedImports",
+        "isNamespaceImport",
         "isNewExpression",
         "isNoSubstitutionTemplateLiteral",
         "isNumericLiteral",
@@ -85,6 +86,16 @@
         "LionModuleSpec",
         "LionParamSpec",
         "LionReExportSpec"
+      ]
+    },
+    {
+      "from": "./spec-lift-helpers.ts",
+      "names": [
+        "extractLeadingJsDoc",
+        "rewriteSpecNamespaces"
+      ],
+      "typeNames": [
+        "NamespaceBinding"
       ]
     }
   ],
@@ -6735,6 +6746,14 @@
           ]
         ],
         [
+          "define",
+          "nsBindings",
+          [
+            "new",
+            "Map<string, NamespaceBinding>"
+          ]
+        ],
+        [
           "for-of",
           "stmt",
           [
@@ -6795,6 +6814,81 @@
                     ".",
                     "stmt",
                     "importClause"
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        "clause"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        [
+                          ".",
+                          "clause",
+                          "namedBindings"
+                        ]
+                      ]
+                    ],
+                    [
+                      "isNamespaceImport",
+                      [
+                        ".",
+                        "clause",
+                        "namedBindings"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "define",
+                      "nsName",
+                      [
+                        ".",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "clause",
+                            "namedBindings"
+                          ],
+                          "name"
+                        ],
+                        "text"
+                      ]
+                    ],
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "nsBindings",
+                        "set",
+                        "nsName",
+                        {
+                          "from": "from",
+                          "runtimeNames": [
+                            "new",
+                            "Set<string>"
+                          ],
+                          "typeNames": [
+                            "new",
+                            "Set<string>"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "continue"
+                    ]
                   ]
                 ],
                 [
@@ -8211,6 +8305,69 @@
           ]
         ],
         [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "nsBindings",
+              "size"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "define",
+              "nsResult",
+              [
+                "rewriteSpecNamespaces",
+                "interfaces",
+                "types",
+                "constants",
+                "functions",
+                "nsBindings"
+              ]
+            ],
+            [
+              "for-of",
+              "nsImp",
+              [
+                ".",
+                "nsResult",
+                "imports"
+              ],
+              [
+                "array/push!",
+                "imports",
+                [
+                  "as",
+                  [
+                    "as",
+                    "nsImp",
+                    "unknown"
+                  ],
+                  "LionImportSpec"
+                ]
+              ]
+            ],
+            [
+              "for-of",
+              "nsWarn",
+              [
+                ".",
+                "nsResult",
+                "warnings"
+              ],
+              [
+                "array/push!",
+                "warnings",
+                "nsWarn"
+              ]
+            ]
+          ]
+        ],
+        [
           "define",
           "deferredNames",
           [
@@ -8345,9 +8502,16 @@
               "description": [
                 "??",
                 [
-                  ".",
-                  "options",
-                  "description"
+                  "??",
+                  [
+                    ".",
+                    "options",
+                    "description"
+                  ],
+                  [
+                    "extractLeadingJsDoc",
+                    "sourceText"
+                  ]
                 ],
                 [
                   "template",

@@ -155,6 +155,7 @@
         "from": "./bridge.ts",
         "reExportNames": [
           "executeRexMcpTool",
+          "listenHttpServer",
           "runRexCliAction",
           "startRexBridge"
         ],

@@ -1,0 +1,69 @@
+[
+  {
+    "area": "metrics",
+    "case": "stage9-spec-lift-namespace-and-jsdoc",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", "packages/metrics/src/spec-lift.ts"]],
+      ["define", "helpers", ["repo/files", "specs/metrics"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "isNamespaceImport"],
+            ["string/includes", "src", "extractLeadingJsDoc"],
+            ["array/includes?", "helpers", "specs/metrics/spec-lift-helpers.lion.json"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage9-zero-handwritten-ts-clones",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/metrics"]],
+      ["define", "rexSrc", ["repo/read", "packages/rex/src/bridge.ts"]],
+      ["define", "cliSrc", ["repo/read", "packages/cli/src/server.ts"]],
+      ["define", "recSrc", ["repo/read", "packages/history/src/record.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "specs", "specs/metrics/repo-helpers.lion.json"],
+            ["string/includes", "rexSrc", "export const listenHttpServer"],
+            ["string/includes", "cliSrc", "listenHttpServer"],
+            ["string/includes", "recSrc", "walkDirectory"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage9-conceptual-ratchets-tightened",
+    "program": [
+      "begin",
+      ["define", "qrSpec", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "consts", ["object/get", "qrSpec", "constants"]],
+      ["define", "cloneOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "HANDWRITTEN_TS_CLONE_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 0]]]]],
+      ["define", "bpsOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "UNEXTRACTED_SURFACE_BPS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 2700]]]]],
+      ["define", "msgOk", ["array/some?", "consts", ["lambda", ["c"], ["and", ["value/equals?", ["object/get", "c", "name"], "MESSAGE_READINGS_CEILING"], ["number/lessThanOrEqualTo", ["object/get", "c", "value"], 470]]]]],
+      [
+        "cond",
+        [
+          ["and", "cloneOk", "bpsOk", "msgOk"],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

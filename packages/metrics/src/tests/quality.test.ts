@@ -29,6 +29,12 @@ import {
   redundancyRatio,
   unifiedHealthScore,
 } from "../quality-metrics-kernel.ts";
+import {
+  isCliSubcommandName,
+  isFrictionGateVerified,
+  isSafeRelativePath,
+  quoteFactRows,
+} from "../repo-helpers.ts";
 import { CORE, REPOSITORY } from "../sources.ts";
 import { scaledTestTimeout } from "../timeout.ts";
 import { between, element } from "./generators.ts";
@@ -566,5 +572,70 @@ describe("Lion formal quality proof engine", () => {
         expect(formatted).toContain("correctness:       PROVED & VALID");
       }),
     scaledTestTimeout(60_000)
+  );
+});
+
+describe("shared repo-helpers properties", () => {
+  it.prop(
+    "isSafeRelativePath, isFrictionGateVerified, quoteFactRows, and isCliSubcommandName preserve boundary invariants",
+    {
+      name: element(["check", "serve", "lion", "export", "import", ""]),
+      rel: element(["alpha", "beta", "gamma"]),
+      rowCount: between(0, 5),
+      segment: element(["a/b.ts", "/abs.ts", "../escape.ts", "a/../b.ts", ""]),
+    },
+    ({ name, rel, rowCount, segment }) => {
+      const expectedSafe =
+        segment.length > 0 &&
+        !segment.startsWith("/") &&
+        !segment.split("/").includes("..");
+      expect(isSafeRelativePath(segment)).toBe(expectedSafe);
+
+      const policies = new Set(["quality-handwritten-ts-clone-ceiling"]);
+      const probes = new Set(["stage9-zero-handwritten-ts-clones"]);
+      expect(
+        isFrictionGateVerified(
+          "policy:quality-handwritten-ts-clone-ceiling",
+          REPOSITORY,
+          policies,
+          probes
+        )
+      ).toBe(true);
+      expect(
+        isFrictionGateVerified("policy:unknown", REPOSITORY, policies, probes)
+      ).toBe(false);
+      expect(
+        isFrictionGateVerified(
+          "probe:stage9-zero-handwritten-ts-clones",
+          REPOSITORY,
+          policies,
+          probes
+        )
+      ).toBe(true);
+      expect(
+        isFrictionGateVerified("package.json", REPOSITORY, policies, probes)
+      ).toBe(true);
+      expect(
+        isFrictionGateVerified("../package.json", REPOSITORY, policies, probes)
+      ).toBe(false);
+
+      const rows = Array.from({ length: rowCount }, (_, i) => [i, `v${i}`]);
+      const quoted = quoteFactRows(rel, rows);
+      if (rowCount === 0) {
+        expect(quoted).toEqual([]);
+      } else {
+        expect(quoted.length).toBe(1);
+        const factForm = quoted[0] as unknown[];
+        expect(factForm[0]).toBe("fact");
+        expect(factForm.length).toBe(rowCount + 1);
+      }
+
+      const expectedSubcmd =
+        name !== "" &&
+        name !== "lion" &&
+        name !== "export" &&
+        name !== "import";
+      expect(isCliSubcommandName(name)).toBe(expectedSubcmd);
+    }
   );
 });

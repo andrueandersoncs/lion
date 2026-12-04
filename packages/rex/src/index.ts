@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-export { executeRexMcpTool, type RexBridgeHandle, type RexBridgeOptions, type RexCliActionOptions, runRexCliAction, startRexBridge } from "./bridge.ts";
+export { executeRexMcpTool, listenHttpServer, type RexBridgeHandle, type RexBridgeOptions, type RexCliActionOptions, runRexCliAction, startRexBridge } from "./bridge.ts";
 export { createRexCanvasController, formatVtModeBadge, normalizeBridgeBaseUrl, REX_XTERM_DARK_THEME, type RexCanvasAttentionEntry, type RexCanvasController, type RexCanvasControllerSnapshot } from "./canvas-controller.ts";
 export { LION_REX_CANVAS_TAG, LionRexCanvasElement, registerLionRexCanvasElement, type RexCanvasElementState } from "./canvas-element.ts";
 export { REX_CANVAS_STYLES, REX_OFFLINE_DEMO_EDGES, REX_OFFLINE_DEMO_TILES, type RexCanvasEdgeView, type RexCanvasTileView, rexStatusDotClass } from "./canvas-kernel.ts";

@@ -73,6 +73,42 @@
   ],
   "functions": [
     {
+      "name": "transportError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<never, EvaluationError>",
+      "body": [
+        "logicError",
+        [
+          "template",
+          [
+            "quote",
+            "proof/transport error ("
+          ],
+          "subject",
+          [
+            "quote",
+            "): "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
       "name": "mappedKeyHasVars",
       "export": false,
       "runtimeOnly": true,
@@ -194,10 +230,14 @@
           [
             "return",
             [
-              "logicError",
+              "transportError",
               [
                 "quote",
-                "proof/transport refinement mode requires an inductive-invariant or k-induction source certificate."
+                "refinement mode"
+              ],
+              [
+                "quote",
+                "requires invariant source"
               ]
             ]
           ]
@@ -270,10 +310,14 @@
           [
             "return",
             [
-              "logicError",
+              "transportError",
               [
                 "quote",
-                "proof/transport requires a valid replayable or symbolic proof/refines certificate."
+                "refinement"
+              ],
+              [
+                "quote",
+                "requires valid proof/refines"
               ]
             ]
           ]
@@ -345,10 +389,14 @@
           [
             "return",
             [
-              "logicError",
+              "transportError",
               [
                 "quote",
-                "proof/transport source invariant certificate must declare non-empty claim.vars."
+                "source invariant"
+              ],
+              [
+                "quote",
+                "requires non-empty claim.vars"
               ]
             ]
           ]
@@ -409,10 +457,14 @@
               [
                 "return",
                 [
-                  "logicError",
+                  "transportError",
                   [
                     "quote",
-                    "proof/transport refinement mapped abstract states do not match the source invariant variables."
+                    "refinement states"
+                  ],
+                  [
+                    "quote",
+                    "mismatch invariant vars"
                   ]
                 ]
               ]
@@ -820,10 +872,14 @@
         [
           "else",
           [
-            "logicError",
+            "transportError",
             [
               "quote",
-              "proof/transport pre-proved equivalence requires valid leftInverse and rightInverse certificates."
+              "pre-proved equivalence"
+            ],
+            [
+              "quote",
+              "requires valid inverses"
             ]
           ]
         ]
@@ -864,10 +920,14 @@
             [
               "yield*",
               [
-                "logicError",
+                "transportError",
                 [
                   "quote",
-                  "proof/transport equivalence option must be a specification object."
+                  "equivalence option"
+                ],
+                [
+                  "quote",
+                  "requires spec object"
                 ]
               ]
             ]
@@ -1038,10 +1098,14 @@
             [
               "yield*",
               [
-                "logicError",
+                "transportError",
                 [
                   "quote",
-                  "proof/transport equivalence expects domain, codomain, to, and from functions."
+                  "equivalence"
+                ],
+                [
+                  "quote",
+                  "expects domain/codomain/to/from"
                 ]
               ]
             ]
@@ -1292,10 +1356,14 @@
           [
             "return",
             [
-              "logicError",
+              "transportError",
               [
                 "quote",
-                "proof/transport requires a valid source proof certificate."
+                "source"
+              ],
+              [
+                "quote",
+                "requires valid certificate"
               ]
             ]
           ]
@@ -1362,10 +1430,14 @@
         [
           "return",
           [
-            "logicError",
+            "transportError",
             [
               "quote",
-              "proof/transport expects either a \"refinement\" or an \"equivalence\" option."
+              "options"
+            ],
+            [
+              "quote",
+              "expects refinement/equivalence"
             ]
           ]
         ]

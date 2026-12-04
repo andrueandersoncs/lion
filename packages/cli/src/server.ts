@@ -31,6 +31,7 @@ import type {
   InstallSnapshotRequest,
   VoteRequest,
 } from "@lionlang/core/logic/quorum";
+import { listenHttpServer } from "@lionlang/rex";
 import { Effect, Exit } from "effect";
 import {
   ApiError,
@@ -1273,10 +1274,7 @@ export const startLionServer = async (
     }
   });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, host, () => resolve());
-  });
+  await listenHttpServer(server, port, host);
 
   const addr = server.address();
   const actualPort =

@@ -19,6 +19,7 @@ import { LogicDatabase } from "@lionlang/core/logic/database";
 import { isPlainObject as isRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import { isFrictionGateVerified } from "../../metrics/src/repo-helpers.ts";
 import { ownEnvironment } from "./git.ts";
 import {
   buildStandingConstraints,
@@ -1024,9 +1025,6 @@ export const formatPlanReport = (topic: string, report: PlanReport): string =>
 const FRICTION_SOURCES = new Set(["human", "agent"]);
 const FRICTION_STATUSES = new Set(["open", "promoted", "wontfix"]);
 
-const isSafeRelativePath = (ref: string): boolean =>
-  ref.length > 0 && !ref.startsWith("/") && !ref.split("/").includes("..");
-
 const collectPolicyFiles = (repository: string): string[] => {
   const files: string[] = [];
   const legacyPath = join(repository, "policy/repo-invariants.json");
@@ -1125,21 +1123,6 @@ const readPeerFrictionIds = (
     }
   }
   return ids;
-};
-
-const isFrictionGateVerified = (
-  ref: string,
-  repository: string,
-  policyKinds: ReadonlySet<string>,
-  probeIds: ReadonlySet<string>
-): boolean => {
-  if (ref.startsWith("policy:")) {
-    return policyKinds.has(ref.slice("policy:".length));
-  }
-  if (ref.startsWith("probe:")) {
-    return probeIds.has(ref.slice("probe:".length));
-  }
-  return isSafeRelativePath(ref) && existsSync(join(repository, ref));
 };
 
 const validateFrictionAtom = (

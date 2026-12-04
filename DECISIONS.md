@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 548 questions have been decided, 310 records explain them, and of what the records assert, 1648 hold when Lion is run, 0 are broken, 720 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 549 questions have been decided, 311 records explain them, and of what the records assert, 1652 hold when Lion is run, 0 are broken, 721 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -554,6 +554,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`agent-friction-root-classes-v2-design`](#agent-friction-root-classes-v2-design) | `four-pillar-root-friction-elimination` | [Eliminate four root agent-friction classes: WAL schema evolution, generated-artifact single source, amend-aware hooks, and content-addressed dist freshness](#agent-friction-root-classes-v2) |
 | 2026-12-04 | [`quality-stage8-friction-and-sub30-extraction`](#quality-stage8-friction-and-sub30-extraction) | `root-friction-fixes-and-sub30-wave2` | [Stage 8: Self-healing Project DB schema refresh, native Effect.gen/import.meta/typeParams in spec-lift, and Wave 2 @lionlang/metrics extraction below 30% unextracted surface](#quality-stage8-friction-and-sub30-extraction) |
 | 2026-12-04 | [`shared-wal-fencing-blog-code-and-keyword-flakes`](#shared-wal-fencing-blog-code-and-keyword-flakes) | `structural-wal-blog-and-arbitrary-guards` | [Eliminate shared-WAL read-only epoch fencing, blog code-snippet drift, and reserved-keyword property-test flakes](#shared-wal-fencing-blog-code-and-keyword-flakes) |
+| 2026-12-04 | [`quality-stage9-conceptual-clones-and-spec-lift`](#quality-stage9-conceptual-clones-and-spec-lift) | `stage9-three-pillar-quality-upgrade` | [Stage 9: Zero handwritten TS AST clones, core message template unification, and spec-lift namespace/JSDoc lifting](#quality-stage9-conceptual-clones-and-spec-lift) |
 
 <a id="program-representation"></a>
 
@@ -13450,3 +13451,36 @@ Recorded 2026-12-04 in `history/notes/shared-wal-fencing-blog-code-and-keyword-f
 - Holds when Lion is run: rule `reserved-keyword-property-arbitraries-filtered` holds. "filter JS and Lion reserved words in shared identifier arbitraries across `packages/metrics/src/tests/policy-test-helpers.ts`, `extraction-guards.test.ts`, `spec-ir-and-lift.test.ts`, `spec-begin-and-grammar.test.ts`, and `packages/core/src/modules/tests/object-errors.test.ts`"
 - Stated, not checked by running Lion: decided `shared-wal-fencing-blog-code-and-keyword-flakes`: `structural-wal-blog-and-arbitrary-guards`. "Eliminate all three failure classes structurally"
 - Holds when Lion is run: rule `shared-wal-readonly-and-fence-retry` holds. "add `readOnly` and `skipRefreshIfInitialized` modes plus canonical `isTransientWalFenceError` / bounded retry-on-fence recovery across `openRepoBrain`, `refreshRepoBrain`, `openSharedQueueSession`, `runQueueCli`, `merge-queue-cli`, `worker-cli`, and `runProjectPrimeCli` so read-only queries never claim a writer epoch or write WAL records and concurrent multi-worktree writes retry cleanly on transient epoch fencing"
+
+<a id="quality-stage9-conceptual-clones-and-spec-lift"></a>
+
+## quality-stage9-conceptual-clones-and-spec-lift
+
+Now: `stage9-three-pillar-quality-upgrade`.
+
+- 2026-12-04 `quality-stage9-conceptual-clones-and-spec-lift`: `stage9-three-pillar-quality-upgrade` over `leave-remaining-ts-clones-and-message-excess`, `cross-package-cyclic-sharing`: "Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc" (`quality-stage9-conceptual-clones-and-spec-lift.json`)
+
+<a id="quality-stage9-conceptual-clones-and-spec-lift"></a>
+
+### Stage 9: Zero handwritten TS AST clones, core message template unification, and spec-lift namespace/JSDoc lifting
+
+Recorded 2026-12-04 in `history/notes/quality-stage9-conceptual-clones-and-spec-lift.json`.
+
+**Context.** After Stage 8 landed at 87.28% Unified Pareto Health with 26.75% unextracted-surface-rate and 0 cross-spec AST clones, three targeted quality opportunities remained: (1) 506 @lionlang/core message readings stating 218 rules (56.92% message-wording-excess-rate), dominated by repeated sentence templates in wire, transport, prolly, mock, calm, and envelope; (2) 6 remaining handwritten TypeScript AST clone pairs across history/metrics/site-runtime/cli/rex; and (3) spec-lift.lion.json still dropped import * as ns namespace imports and leading file JSDoc descriptions.
+
+**Decision.** Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc: (1) upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests; (2) eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli; and (3) unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING.
+
+**Consequences.** Handwritten TS AST clones drop from 6 to 0 (matching 0 cross-spec AST clones across the entire monorepo), UNEXTRACTED_SURFACE_BPS_CEILING tightens from 2900 to 2700, MESSAGE_READINGS_CEILING tightens below 470 from 506, and spec-lift handles namespace imports and leading file JSDoc with zero raw fallbacks while staying acyclic and under all file-size ceilings.
+
+**Alternatives considered.**
+
+- Leave the remaining 6 handwritten TS AST clones and 506 core error readings unaddressed. Leaves literal TS duplication above zero, keeps message-wording-excess-rate at 56.92%, and keeps spec-lift dropping file JSDoc and namespace imports.
+- Share code across packages by introducing reverse edges (metrics -> history or rex -> cli). Would break CYCLIC_IMPORT_FILE_CEILING = 0 and violate package layering; instead we respect acyclic history -> metrics and cli -> rex edges.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage9-conceptual-clones-and-spec-lift`: `stage9-three-pillar-quality-upgrade`. "Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc"
+- Holds when Lion is run: rule `stage9-spec-lift-namespace-and-jsdoc-live` holds. "upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests"
+- Holds when Lion is run: `stage9-spec-lift-namespace-and-jsdoc` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests"
+- Holds when Lion is run: `stage9-zero-handwritten-ts-clones` is `enforced`. "eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli"
+- Holds when Lion is run: `stage9-conceptual-ratchets-tightened` is `enforced`. "unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING"

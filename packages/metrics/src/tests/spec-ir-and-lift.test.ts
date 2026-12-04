@@ -491,4 +491,89 @@ export const runEffect = <A>(value: A): Effect.Effect<A> =>
     },
     OPTIONS
   );
+
+  it.prop(
+    "liftTypeScriptToSpec rewrites import * as ns namespace imports into named/typeNames imports and preserves leading file JSDoc into spec.description",
+    {
+      fnName: identArb,
+      modSlug: identArb,
+      nsAlias: identArb,
+      summaryWord: identArb,
+    },
+    ({ fnName, modSlug, nsAlias, summaryWord }) => {
+      const tsSource = `/**
+ * Leading summary for ${summaryWord} module.
+ * Second line of prose.
+ * @module ${modSlug}
+ */
+import * as ${nsAlias} from "typescript";
+
+export type AliasNode = ${nsAlias}.Node;
+export interface AliasHolder {
+  readonly sf: ${nsAlias}.SourceFile;
+}
+
+export const ${fnName} = (src: string): ${nsAlias}.SyntaxKind => {
+  const sf = ${nsAlias}.createSourceFile("x.ts", src, ${nsAlias}.ScriptTarget.Latest, true);
+  const cast = sf as ${nsAlias}.Node;
+  return cast.kind === ${nsAlias}.SyntaxKind.SourceFile
+    ? ${nsAlias}.SyntaxKind.SourceFile
+    : ${nsAlias}.SyntaxKind.Unknown;
+};
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        moduleName: `ns-${modSlug}`,
+        targetPath: `packages/metrics/src/ns-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      expect(spec.description).toBe(
+        `Leading summary for ${summaryWord} module. Second line of prose.`
+      );
+
+      // Explicit options.description takes precedence over leading JSDoc
+      const overrideRes = liftTypeScriptToSpec(tsSource, {
+        description: `Explicit ${summaryWord}`,
+        moduleName: `ns-${modSlug}`,
+        targetPath: `packages/metrics/src/ns-${modSlug}.ts`,
+      });
+      expect(overrideRes.spec.description).toBe(`Explicit ${summaryWord}`);
+
+      const tsImp = (spec.imports ?? []).find((i) => i.from === "typescript");
+      expect(tsImp).toBeDefined();
+      expect(tsImp?.names).toEqual([
+        "ScriptTarget",
+        "SyntaxKind",
+        "createSourceFile",
+      ]);
+      // SyntaxKind is used at runtime AND as a return type; it must not duplicate in typeNames
+      expect(tsImp?.typeNames).toEqual(["Node", "SourceFile"]);
+
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/ns-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      const code = verified.emitted ?? "";
+      expect(code).not.toContain(`${nsAlias}.`);
+      expect(code).toContain("createSourceFile(");
+      expect(code).toContain("ScriptTarget.Latest");
+      expect(code).toContain("SyntaxKind.SourceFile");
+
+      // Bare namespace value usage emits a loud warning instead of silently breaking
+      const bareSource = `import * as ${nsAlias} from "typescript";
+export const leak = (): unknown => ${nsAlias};
+`;
+      const bareRes = liftTypeScriptToSpec(bareSource, {
+        moduleName: `ns-bare-${modSlug}`,
+        targetPath: `packages/metrics/src/ns-bare-${modSlug}.ts`,
+      });
+      expect(
+        bareRes.warnings.some((w) =>
+          w.includes(`Namespace import "${nsAlias}"`)
+        )
+      ).toBe(true);
+    },
+    OPTIONS
+  );
 });

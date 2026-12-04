@@ -30,6 +30,9 @@ export type WireDagRecord = readonly [0, boolean | null | number | string] | rea
 const isWireRationalOk = (status: string): boolean =>
   status === "ok";
 
+const wireError = (subject: string, detail: string): Effect.Effect<never, LogicError> =>
+  Effect.fail(new LogicError({ "message": `Wire format error (${subject}): ${detail}.` }));
+
 const isPlainRecord = (value: unknown): value is Record<string, unknown> =>
   ((typeof value) === "object") && (value !== null) && !(Array.isArray(value)) && !((value instanceof Exact)) && !((value instanceof ScalarsetAtom));
 
@@ -61,13 +64,13 @@ export const encodeWire = (value: unknown): unknown => {
 const decodeRationalPair = (pair: unknown): Effect.Effect<unknown, LogicError> => {
   const status = validateRationalPair(pair, DIGITS);
   if (!(isWireRationalOk(status))) {
-    let message: string = "Wire rational denominator cannot be zero.";
+    let detail: string = "zero denominator";
     if (status === "bad-pair") {
-      message = "Wire rational expects a two-string numerator and denominator pair.";
+      detail = "expects [num,den]";
     } else if (status === "too-many-digits") {
-      message = `Wire rational exceeds the limit of ${DIGITS} digits.`;
+      detail = `exceeds ${DIGITS} digits`;
     }
-    return Effect.fail(new LogicError({ message }));
+    return wireError("rational", detail);
   }
   const tuple = pair as readonly [string, string];
   return Effect.succeed(fromRational(ratio(BigInt(tuple[0]), BigInt(tuple[1]))));
@@ -75,13 +78,13 @@ const decodeRationalPair = (pair: unknown): Effect.Effect<unknown, LogicError> =
 
 const decodeScalarsetTuple = (tuple: unknown): Effect.Effect<unknown, LogicError> => {
   if (!(Array.isArray(tuple)) || (tuple.length !== 3) || ((typeof tuple[0]) !== "string") || !(Number.isInteger(tuple[1])) || !(Number.isInteger(tuple[2]))) {
-    return Effect.fail(new LogicError({ "message": "Wire scalarset expects a [domain, index, size] triple." }));
+    return wireError("scalarset", "expects [domain,idx,size]");
   }
   const domain = tuple[0] as string;
   const index = tuple[1] as number;
   const size = tuple[2] as number;
   if ((size < 0) || (index < 0) || (index >= size)) {
-    return Effect.fail(new LogicError({ "message": "Wire scalarset index is out of bounds for its domain size." }));
+    return wireError("scalarset", "index out-of-bounds");
   }
   return Effect.succeed(new ScalarsetAtom(domain, index, size));
 };
@@ -105,7 +108,7 @@ export const decodeWire = (value: unknown): Effect.Effect<unknown, LogicError> =
   if (kind === "escaped") {
     const inner = value[ESCAPED_TAG];
     if (!(isPlainRecord(inner))) {
-      return Effect.fail(new LogicError({ "message": "Wire escaped value must be a JSON record." }));
+      return wireError("escaped value", "expects JSON record");
     }
     return decodeRecordEntries(inner);
   }
@@ -122,9 +125,6 @@ export const stringifyWire = (value: unknown, space?: number | string): string =
 /** Parses wire JSON text back into an exact Lion value. */
 export const parseWire = (text: string): Effect.Effect<unknown, LogicError> =>
   Effect.flatMap(readJson(text), decodeWire);
-
-const dagError = (message: string): Effect.Effect<never, LogicError> =>
-  Effect.fail(new LogicError({ message }));
 
 const internDagRecord = (records: WireDagRecord[], index: Map<string, number>, record: WireDagRecord): number => {
   const key = JSON.stringify(record);
@@ -170,10 +170,10 @@ export const encodeWireDag = (value: unknown): WireDagDocument => {
 const checkDagBudget = (nodes: number, maxNodes: number, depth: number, maxDepth: number): Effect.Effect<void, LogicError> => {
   const status = validateDagBudget(nodes, maxNodes, depth, maxDepth);
   if (status === "nodes-exceeded") {
-    return dagError(`Wire DAG expansion exceeded budget of ${maxNodes} nodes.`);
+    return wireError("DAG expansion", `exceeded ${maxNodes} nodes`);
   }
   if (status === "depth-exceeded") {
-    return dagError(`Wire DAG nesting exceeded maximum depth of ${maxDepth}.`);
+    return wireError("DAG nesting", `exceeded depth ${maxDepth}`);
   }
   return Effect.succeed(undefined);
 };
@@ -191,7 +191,7 @@ const asDagInt = (value: unknown): number | undefined => {
 const decodeDagArrayRecord = (payload: unknown, idx: number, values: readonly unknown[], counts: readonly number[], depths: readonly number[], maxNodes: number, maxDepth: number): Effect.Effect<{ readonly count: number; readonly depth: number; readonly value: unknown[] }, LogicError> =>
   Effect.gen(function* () {
   if (!(Array.isArray(payload))) {
-    return yield* dagError("Wire DAG array record expects a list of references.");
+    return yield* wireError("DAG array record", "expects reference list");
   }
   let total: number = 1;
   let maxChildDepth: number = 0;
@@ -199,7 +199,7 @@ const decodeDagArrayRecord = (payload: unknown, idx: number, values: readonly un
   for (const rawRef of payload) {
     const ref = asDagInt(rawRef);
     if ((ref === undefined) || !(validateDagReference(ref, idx))) {
-      return yield* dagError(`Wire DAG reference ${rawRef} must name an earlier record.`);
+      return yield* wireError("DAG reference", `${rawRef} not earlier`);
     }
     total += (counts[ref] ?? 1);
     const childDepth = (depths[ref] ?? 0) + 1;
@@ -215,7 +215,7 @@ const decodeDagArrayRecord = (payload: unknown, idx: number, values: readonly un
 const decodeDagObjectRecord = (payload: unknown, idx: number, values: readonly unknown[], counts: readonly number[], depths: readonly number[], maxNodes: number, maxDepth: number): Effect.Effect<{ readonly count: number; readonly depth: number; readonly value: Record<string, unknown> }, LogicError> =>
   Effect.gen(function* () {
   if (!(Array.isArray(payload)) || (((payload).length % 2) !== 0)) {
-    return yield* dagError("Wire DAG object record expects an even list of key/value references.");
+    return yield* wireError("DAG object record", "expects even references");
   }
   let total: number = 1;
   let maxChildDepth: number = 0;
@@ -225,14 +225,14 @@ const decodeDagObjectRecord = (payload: unknown, idx: number, values: readonly u
     const kRef = asDagInt(payload[i]);
     const vRef = asDagInt(payload[(i + 1)]);
     if ((kRef === undefined) || !(validateDagReference(kRef, idx)) || (vRef === undefined) || !(validateDagReference(vRef, idx))) {
-      return yield* dagError("Wire DAG object references must name earlier records.");
+      return yield* wireError("DAG object reference", "must precede record");
     }
     const key = values[kRef];
     if ((typeof key) !== "string") {
-      return yield* dagError("Wire DAG object key reference must point to a string.");
+      return yield* wireError("DAG object key", "must be string");
     }
     if ((seen).has(key)) {
-      return yield* dagError(`Wire DAG object contains duplicate key "${key}".`);
+      return yield* wireError("DAG object key", `duplicate "${key}"`);
     }
     (seen).add(key);
     total += (1 + (counts[vRef] ?? 1));
@@ -249,13 +249,13 @@ const decodeDagObjectRecord = (payload: unknown, idx: number, values: readonly u
 const decodeDagRecordAt = (record: unknown, idx: number, values: unknown[], counts: number[], depths: number[], maxNodes: number, maxDepth: number): Effect.Effect<void, LogicError> =>
   Effect.gen(function* () {
   if (!(Array.isArray(record)) || ((record).length !== 2)) {
-    return yield* dagError("Wire DAG record must be a [kind, payload] pair.");
+    return yield* wireError("DAG record", "expects [kind,payload]");
   }
   const kind = asDagInt(record[0]);
   const payload = record[1];
   if (kind === 0) {
     if (Array.isArray(payload) || isPlainRecord(payload)) {
-      return yield* dagError("Wire DAG scalar record cannot hold a container.");
+      return yield* wireError("DAG scalar record", "disallows containers");
     }
     (values).push(payload);
     (counts).push(1);
@@ -276,25 +276,25 @@ const decodeDagRecordAt = (record: unknown, idx: number, values: unknown[], coun
     (depths).push(res.depth);
     return;
   }
-  return yield* dagError(`Unknown wire DAG record kind: ${kind}.`);
+  return yield* wireError("DAG record kind", `unknown ${kind}`);
 });
 
 /** Decodes an opt-in `$lion/dag` v1 document in a single linear pass, enforcing strict forward-only acyclicity (`ref < idx`) and mandatory node/depth budgets before restoring exact Lion values via `decodeWire`. */
 export const decodeWireDag = (document: unknown, options?: WireDagOptions): Effect.Effect<unknown, LogicError> =>
   Effect.gen(function* () {
   if (!(isPlainRecord(document))) {
-    return yield* dagError("Wire DAG document must be a JSON object.");
+    return yield* wireError("DAG document", "expects JSON object");
   }
   if (asDagInt(document[DAG_TAG]) !== 1) {
-    return yield* dagError("Wire DAG document requires \"$lion/dag\": 1.");
+    return yield* wireError("DAG document", "requires $lion/dag: 1");
   }
   const nodes = document["nodes"];
   const root = asDagInt(document["root"]);
   if (!(Array.isArray(nodes))) {
-    return yield* dagError("Wire DAG document requires a \"nodes\" array.");
+    return yield* wireError("DAG document", "requires nodes array");
   }
   if ((root === undefined) || !(validateDagReference(root, (nodes).length))) {
-    return yield* dagError("Wire DAG root index is out of bounds.");
+    return yield* wireError("DAG root index", "out of bounds");
   }
   const maxNodes = options?.maxExpandedNodes ?? DEFAULT_DAG_MAX_EXPANDED_NODES;
   const maxDepth = options?.maxDepth ?? DEFAULT_DAG_MAX_DEPTH;

@@ -68,6 +68,9 @@ export interface EnvelopeVerification {
 
 export type PublicKeyJwk = Readonly<Record<string, unknown>>;
 
+const envelopeError = (op: string, error: unknown): LogicError =>
+  new LogicError({ "message": `Envelope ${op} failed: ${errorMessage(error)}` });
+
 /** Canonical JSON serialization with recursively sorted object keys. */
 export const canonicalJson = (value: unknown): string =>
   JSON.stringify(sortCanonicalValue(encodeWire((value === undefined ? null : value))));
@@ -83,7 +86,7 @@ const base64UrlToBytes = (text: string): Uint8Array =>
 
 /** Computes the lowercase hex SHA-256 digest of a UTF-8 string via Web Crypto. */
 export const sha256Hex = (text: string): Effect.Effect<string, LogicError> =>
-  Effect.tryPromise({ "catch": (error) => new LogicError({ "message": `SHA-256 hashing failed: ${errorMessage(error)}` }), "try": async () => {
+  Effect.tryPromise({ "catch": (error) => envelopeError("SHA-256 hash", error), "try": async () => {
   const digest = await globalThis.crypto.subtle.digest("SHA-256", (new TextEncoder()).encode(text));
   return bytesToHex(new Uint8Array(digest));
 } });
@@ -93,7 +96,7 @@ export const generateSigningKeyPair = (): Effect.Effect<
   SigningKeyPair,
   LogicError
 > =>
-  Effect.tryPromise({ "catch": (error) => new LogicError({ "message": `Ed25519 key generation failed: ${errorMessage(error)}` }), "try": async () => {
+  Effect.tryPromise({ "catch": (error) => envelopeError("Ed25519 keygen", error), "try": async () => {
   const pair = ((await globalThis.crypto.subtle.generateKey({ "name": "Ed25519" }, true, ["sign", "verify"])) as unknown) as CryptoKeyPair;
   const publicKeyJwk = ((await globalThis.crypto.subtle.exportKey("jwk", pair.publicKey)) as unknown) as PublicKeyJwk;
   return { "privateKey": pair.privateKey, "publicKey": pair.publicKey, publicKeyJwk };
@@ -109,7 +112,7 @@ export const createProofEnvelope = (options: CreateEnvelopeOptions): Effect.Effe
   if (keyPair === undefined) {
     return { "algorithm": "unsigned", payload, payloadHash, "version": 1 };
   }
-  const signature = yield* Effect.tryPromise({ "catch": (error) => new LogicError({ "message": `Envelope signing failed: ${errorMessage(error)}` }), "try": async () => {
+  const signature = yield* Effect.tryPromise({ "catch": (error) => envelopeError("signing", error), "try": async () => {
   const sig = await globalThis.crypto.subtle.sign("Ed25519", keyPair.privateKey, (new TextEncoder()).encode(payloadHash));
   return bytesToBase64Url(new Uint8Array(sig));
 } });

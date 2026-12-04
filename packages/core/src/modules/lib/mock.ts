@@ -11,6 +11,15 @@ import { call } from "@/evaluation/special-forms/function";
 import { isPlainObject, show } from "@/logic/terms";
 import { mockAllowed, virtualClockAdvance } from "@/modules/lib/mock-kernel";
 
+const mockError = (requirement: string) =>
+  logicError(`func/mock invalid spec: requires ${requirement}.`);
+
+const mockContractError = (method: string, phase: string) =>
+  logicError(`Mock method "${method}" ${phase} contract failed.`);
+
+const clockError = (op: string, expected: string) =>
+  logicError(`VirtualClock ${op} expects ${expected}.`);
+
 const specProp = (rec: unknown, key: string): unknown =>
   isPlainObject(rec) ? rec[key] : undefined;
 
@@ -38,10 +47,10 @@ export const runHole = (name: unknown, expected?: unknown, meta?: unknown) => {
 /** Synthesizes a test-only in-memory mock from an abstract model and method contracts (`requires`, `update`, `returns`, `ensures`). Refuses instantiation outside `testMode: true`. */
 export const createContractMock = (spec: unknown) => {
   if (!(isPlainObject(spec))) {
-    return logicError("func/mock expects a specification record with testMode, model, and methods.");
+    return mockError("spec record");
   }
   if (!(mockAllowed((spec.testMode === true)))) {
-    return logicError("func/mock may only be instantiated in test mode (set testMode: true).");
+    return mockError("testMode: true");
   }
   let state = ("model" in spec ? spec.model : {  }) as unknown;
   const methods = isPlainObject(spec.methods) ? spec.methods : ({  } as Record<string, unknown>);
@@ -56,7 +65,7 @@ export const createContractMock = (spec: unknown) => {
   const reqFn = specProp(mSpec, "requires");
   if (reqFn !== undefined) {
     if (!((yield* call(reqFn, prev, args)))) {
-      return yield* logicError(`Mock method "${mName}" requires contract failed.`);
+      return yield* mockContractError(mName, "requires");
     }
   }
   const updFn = specProp(mSpec, "update");
@@ -68,7 +77,7 @@ export const createContractMock = (spec: unknown) => {
   const ensFn = specProp(mSpec, "ensures");
   if (ensFn !== undefined) {
     if (!((yield* call(ensFn, prev, state, res, args)))) {
-      return yield* logicError(`Mock method "${mName}" ensures contract failed.`);
+      return yield* mockContractError(mName, "ensures");
     }
   }
   return res;
@@ -82,13 +91,13 @@ export const createContractMock = (spec: unknown) => {
 export const createVirtualClock = (startMs?: unknown) => {
   let nowMs = startMs === undefined ? 0 : Number(startMs);
   if (!(Number.isFinite(nowMs))) {
-    return logicError("time/virtual-clock expects a finite starting millisecond timestamp.");
+    return clockError("init", "finite startMs");
   }
   const timers = [] as Array<{ readonly at: number; readonly label: string; readonly value: unknown }>;
   return Effect.succeed({ "now": takes(0, (() => Effect.sync((() => nowMs)))), "pending": takes(0, (() => Effect.sync((() => timers.map(((t) => ({ "at": t.at, "label": t.label, "value": t.value }))))))), "schedule": takes([1, 3], ((delayMs: unknown, label?: unknown, value?: unknown) => {
   const d = Number(delayMs);
   if (!(Number.isFinite(d)) || (d < 0)) {
-    return logicError("VirtualClock schedule expects a non-negative delay in ms.");
+    return clockError("schedule", "non-negative delay");
   }
   const at = nowMs + d;
   const lbl = (typeof label) === "string" ? label : "timer";
@@ -97,7 +106,7 @@ export const createVirtualClock = (startMs?: unknown) => {
 })), "advanceTo": takes(1, ((target: unknown) => {
   const tNum = Number(target);
   if (!(Number.isFinite(tNum))) {
-    return logicError("VirtualClock advanceTo expects a finite timestamp.");
+    return clockError("advanceTo", "finite timestamp");
   }
   nowMs = virtualClockAdvance(nowMs, tNum);
   const fired = drainTimers(timers, nowMs);

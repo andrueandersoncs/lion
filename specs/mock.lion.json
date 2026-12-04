@@ -41,6 +41,105 @@
   ],
   "functions": [
     {
+      "name": "mockError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "requirement",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          [
+            "quote",
+            "func/mock invalid spec: requires "
+          ],
+          "requirement",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mockContractError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "method",
+          "string"
+        ],
+        [
+          "phase",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          [
+            "quote",
+            "Mock method \""
+          ],
+          "method",
+          [
+            "quote",
+            "\" "
+          ],
+          "phase",
+          [
+            "quote",
+            " contract failed."
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clockError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ],
+        [
+          "expected",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          [
+            "quote",
+            "VirtualClock "
+          ],
+          "op",
+          [
+            "quote",
+            " expects "
+          ],
+          "expected",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
       "name": "specProp",
       "export": false,
       "runtimeOnly": true,
@@ -339,8 +438,8 @@
           [
             "return",
             [
-              "logicError",
-              "func/mock expects a specification record with testMode, model, and methods."
+              "mockError",
+              "spec record"
             ]
           ]
         ],
@@ -364,8 +463,8 @@
           [
             "return",
             [
-              "logicError",
-              "func/mock may only be instantiated in test mode (set testMode: true)."
+              "mockError",
+              "testMode: true"
             ]
           ]
         ],
@@ -569,19 +668,9 @@
                         [
                           "yield*",
                           [
-                            "logicError",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "Mock method \""
-                              ],
-                              "mName",
-                              [
-                                "quote",
-                                "\" requires contract failed."
-                              ]
-                            ]
+                            "mockContractError",
+                            "mName",
+                            "requires"
                           ]
                         ]
                       ]
@@ -706,19 +795,9 @@
                         [
                           "yield*",
                           [
-                            "logicError",
-                            [
-                              "template",
-                              [
-                                "quote",
-                                "Mock method \""
-                              ],
-                              "mName",
-                              [
-                                "quote",
-                                "\" ensures contract failed."
-                              ]
-                            ]
+                            "mockContractError",
+                            "mName",
+                            "ensures"
                           ]
                         ]
                       ]
@@ -802,8 +881,9 @@
           [
             "return",
             [
-              "logicError",
-              "time/virtual-clock expects a finite starting millisecond timestamp."
+              "clockError",
+              "init",
+              "finite startMs"
             ]
           ]
         ],
@@ -975,8 +1055,9 @@
                         [
                           "return",
                           [
-                            "logicError",
-                            "VirtualClock schedule expects a non-negative delay in ms."
+                            "clockError",
+                            "schedule",
+                            "non-negative delay"
                           ]
                         ]
                       ],
@@ -1120,8 +1201,9 @@
                         [
                           "return",
                           [
-                            "logicError",
-                            "VirtualClock advanceTo expects a finite timestamp."
+                            "clockError",
+                            "advanceTo",
+                            "finite timestamp"
                           ]
                         ]
                       ],

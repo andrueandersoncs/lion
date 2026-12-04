@@ -1177,6 +1177,10 @@
       "target": "packages/metrics/src/release.ts"
     },
     {
+      "spec": "specs/metrics/repo-helpers.lion.json",
+      "target": "packages/metrics/src/repo-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/report.lion.json",
       "target": "packages/metrics/src/report.ts"
     },
@@ -1267,6 +1271,10 @@
     {
       "spec": "specs/metrics/spec-grammar-rules.lion.json",
       "target": "packages/metrics/src/spec-grammar-rules.ts"
+    },
+    {
+      "spec": "specs/metrics/spec-lift-helpers.lion.json",
+      "target": "packages/metrics/src/spec-lift-helpers.ts"
     },
     {
       "spec": "specs/metrics/spec-lift.lion.json",
@@ -1884,6 +1892,7 @@
     "packages/metrics/src/regen.ts",
     "packages/metrics/src/release-kernel.ts",
     "packages/metrics/src/release.ts",
+    "packages/metrics/src/repo-helpers.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
@@ -1907,6 +1916,7 @@
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-grammar-rules.ts",
+    "packages/metrics/src/spec-lift-helpers.ts",
     "packages/metrics/src/spec-lift.ts",
     "packages/metrics/src/telemetry.ts",
     "packages/metrics/src/timeout.ts",

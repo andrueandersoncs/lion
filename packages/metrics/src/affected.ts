@@ -30,6 +30,7 @@ import {
   type MergeFileSets,
 } from "./merge-file-sets.ts";
 import { DEFAULT_TESTS, type Mutation } from "./mutation.ts";
+import { quoteFactRows as fact } from "./repo-helpers.ts";
 
 export type {
   LockReverseGraph,
@@ -303,13 +304,6 @@ export const checkedOf = (mutation: Mutation): Checked => {
     tests: (mutation.tests ?? DEFAULT_TESTS).map((test) => `${folder}/${test}`),
   };
 };
-
-const quoted = (value: unknown) => ["quote", value];
-
-const fact = (relation: string, rows: readonly (readonly unknown[])[]) =>
-  rows.length === 0
-    ? []
-    : [["fact", ...rows.map((row) => [relation, ...row.map(quoted)])]];
 
 /** The program that asks the rules what each change picks. */
 export const programOf = (

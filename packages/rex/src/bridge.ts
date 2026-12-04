@@ -39,6 +39,17 @@ import {
   stripUnsafeOsc52,
 } from "./vt-kernel.ts";
 
+/** Binds an HTTP server to `(host, port)` and resolves once listening (or rejects on startup error). */
+export const listenHttpServer = (
+  server: Server,
+  port: number,
+  host: string
+): Promise<void> =>
+  new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(port, host, () => resolve());
+  });
+
 export interface RexBridgeOptions {
   readonly authToken?: string;
   readonly client?: RexClient;
@@ -861,10 +872,7 @@ export const startRexBridge = async (
     }
   });
 
-  await new Promise<void>((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, host, () => resolve());
-  });
+  await listenHttpServer(server, port, host);
   const address = server.address() as AddressInfo;
   const boundPort = address.port;
 

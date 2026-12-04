@@ -28,16 +28,17 @@ export const isMeasured = (path: string): boolean =>
   !TEST_FILE.test(path) &&
   !SKIPPED_DIRECTORIES.test(path);
 
-const walk = (directory: string): string[] =>
+/** Recursively lists all file paths under `directory`. */
+export const walkDirectory = (directory: string): string[] =>
   readdirSync(directory).flatMap((entry) => {
     const path = join(directory, entry);
-    return statSync(path).isDirectory() ? walk(path) : [path];
+    return statSync(path).isDirectory() ? walkDirectory(path) : [path];
   });
 
 /** The measured files of a directory as they are on disk. */
 export const inWorkingTree = (directory: string): Source[] => {
   const root = join(REPOSITORY, directory);
-  return walk(root)
+  return walkDirectory(root)
     .map((file) => ({ file, path: relative(root, file) }))
     .filter(({ path }) => isMeasured(path))
     .map(({ file, path }) => ({ path, text: readFileSync(file, "utf8") }))
