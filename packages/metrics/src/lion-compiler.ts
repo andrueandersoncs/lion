@@ -125,6 +125,7 @@ export const stripOuterParens = (text: unknown): string => {
 };
 
 const BINARY_OP_OF_TABLE: Readonly<Record<string, string | undefined>> = {
+  "!=": "!==",
   "=": "===",
   "bit/and": "&",
   "bit/or": "|",

@@ -6797,6 +6797,22 @@
               ]
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "disequality (!=)"
+          ],
+          "form": [
+            "array/make",
+            [
+              "quote",
+              "!="
+            ],
+            "X",
+            2
+          ],
+          "boolean": true
         }
       ],
       "afterFunctions": true

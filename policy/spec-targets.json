@@ -669,6 +669,10 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/release-entry.lion.json",
+      "target": "packages/metrics/release.ts"
+    },
+    {
       "spec": "specs/metrics/affected-root-scope.lion.json",
       "target": "packages/metrics/src/affected-root-scope.ts"
     },
@@ -749,6 +753,10 @@
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
     },
     {
+      "spec": "specs/metrics/policy-lockfile-workspace-version-sync.lion.json",
+      "target": "packages/metrics/src/policy/lockfile-workspace-version-sync.ts"
+    },
+    {
       "spec": "specs/metrics/policy-metrics-cli-flag-validation.lion.json",
       "target": "packages/metrics/src/policy/metrics-cli-flag-validation.ts"
     },
@@ -811,6 +819,14 @@
     {
       "spec": "specs/metrics/reach-targeting.lion.json",
       "target": "packages/metrics/src/reach-targeting.ts"
+    },
+    {
+      "spec": "specs/metrics/release-kernel.lion.json",
+      "target": "packages/metrics/src/release-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/release-cli.lion.json",
+      "target": "packages/metrics/src/release.ts"
     },
     {
       "spec": "specs/metrics/report.lion.json",
@@ -1193,6 +1209,7 @@
     "packages/history/src/plan-kernel.ts",
     "packages/history/src/probe-hints.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/release.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/cli-args-kernel.ts",
@@ -1213,6 +1230,7 @@
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
+    "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/probe-brittle-patterns.ts",
@@ -1229,6 +1247,8 @@
     "packages/metrics/src/reach-map-merge-kernel.ts",
     "packages/metrics/src/reach-map-ops.ts",
     "packages/metrics/src/reach-targeting.ts",
+    "packages/metrics/src/release-kernel.ts",
+    "packages/metrics/src/release.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",

@@ -1,0 +1,38 @@
+[
+  "begin",
+  [
+    "relation",
+    "lockfile_workspace_version",
+    ["pkg", "pkg_version", "lockfile_version"],
+    {
+      "certified": true,
+      "description": "Comparison of every versioned workspace package's package.json version against its recorded version in bun.lock",
+      "key": ["pkg"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "lockfile-workspace-version-drift",
+      "run `bun install --lockfile-only` so `bun.lock` matches `packages/*/package.json` for `{subject}` ({detail}) before packing or publishing"
+    ]
+  ],
+  [
+    "rule",
+    ["policy_violation", "lockfile-workspace-version-drift", "?pkg", "?detail"],
+    ["lockfile_workspace_version", "?pkg", "?pkg_ver", "?lock_ver"],
+    ["!=", "?pkg_ver", "?lock_ver"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "package.json=",
+        "?pkg_ver",
+        " vs bun.lock=",
+        "?lock_ver"
+      ]
+    ]
+  ]
+]

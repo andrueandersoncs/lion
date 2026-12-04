@@ -2149,13 +2149,25 @@
           [
             "and",
             [
-              "=",
+              "or",
               [
-                ".",
-                "node",
-                "specialForm"
+                "=",
+                [
+                  ".",
+                  "node",
+                  "specialForm"
+                ],
+                "not"
               ],
-              "not"
+              [
+                "=",
+                [
+                  ".",
+                  "node",
+                  "specialForm"
+                ],
+                "!="
+              ]
             ],
             "skipNot"
           ],
@@ -2163,55 +2175,79 @@
             "begin",
             [
               "define",
-              "inner",
+              "merged",
               [
-                "childByRole",
-                "node",
+                "mergeGoals",
                 [
-                  "quote",
-                  "goal"
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "node",
+                      "children"
+                    ],
+                    "filter",
+                    [
+                      "lambda",
+                      [
+                        "child"
+                      ],
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "child",
+                            "role"
+                          ],
+                          [
+                            "quote",
+                            "operator"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  "map",
+                  [
+                    "lambda",
+                    [
+                      "child"
+                    ],
+                    [
+                      "goalVars",
+                      [
+                        ".",
+                        "child",
+                        "node"
+                      ],
+                      true
+                    ]
+                  ]
                 ]
               ]
             ],
             [
               "return",
               [
-                "cond",
+                "object/spread",
                 [
+                  "kv",
+                  "transparent",
                   [
-                    "=",
-                    "inner",
-                    [
-                      "undefined"
-                    ]
-                  ],
-                  "EMPTY_GOAL"
+                    ".",
+                    "merged",
+                    "transparent"
+                  ]
                 ],
                 [
-                  "else",
+                  "kv",
+                  "vars",
                   [
-                    "object/spread",
-                    [
-                      "kv",
-                      "transparent",
-                      [
-                        ".",
-                        [
-                          "goalVars",
-                          "inner",
-                          true
-                        ],
-                        "transparent"
-                      ]
-                    ],
-                    [
-                      "kv",
-                      "vars",
-                      [
-                        "new",
-                        "Set"
-                      ]
-                    ]
+                    "new",
+                    "Set"
                   ]
                 ]
               ]

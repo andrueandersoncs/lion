@@ -39,26 +39,63 @@
           "name": "Waiting",
           "program": [
             "begin",
-            ["relation", "reading", ["sensor", "celsius"]],
-            ["fact", ["reading", "attic", 30], ["reading", "cellar", 10]],
+            [
+              "relation",
+              "reading",
+              [
+                "sensor",
+                "celsius"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "reading",
+                "attic",
+                30
+              ],
+              [
+                "reading",
+                "cellar",
+                10
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["reading", "?sensor", "?c"],
+                [
+                  "reading",
+                  "?sensor",
+                  "?c"
+                ],
                 [
                   "=",
                   "?summary",
                   {
                     "fahrenheit": [
                       "number/add",
-                      ["number/multiply", "?c", 1.8],
+                      [
+                        "number/multiply",
+                        "?c",
+                        1.8
+                      ],
                       32
                     ],
                     "level": [
                       "cond",
-                      [["number/greaterThan", "?c", 25], "hot"],
-                      ["else", "fine"]
+                      [
+                        [
+                          "number/greaterThan",
+                          "?c",
+                          25
+                        ],
+                        "hot"
+                      ],
+                      [
+                        "else",
+                        "fine"
+                      ]
                     ]
                   }
                 ]
@@ -89,8 +126,20 @@
             "query",
             [
               "and",
-              ["in", "?word", ["array/make", "apple", "cherry"]],
-              ["string/indexOf", "?word", "a"]
+              [
+                "in",
+                "?word",
+                [
+                  "array/make",
+                  "apple",
+                  "cherry"
+                ]
+              ],
+              [
+                "string/indexOf",
+                "?word",
+                "a"
+              ]
             ]
           ],
           "source": "[\"query\",\n  [\"and\", [\"in\", \"?word\", [\"array/make\", \"apple\", \"cherry\"]],\n    [\"string/indexOf\", \"?word\", \"a\"]]]"
@@ -126,33 +175,90 @@
           "name": "Asking in plain code",
           "program": [
             "begin",
-            ["relation", "parent", ["parent", "child"]],
-            ["relation", "retired", ["name"]],
+            [
+              "relation",
+              "parent",
+              [
+                "parent",
+                "child"
+              ]
+            ],
+            [
+              "relation",
+              "retired",
+              [
+                "name"
+              ]
+            ],
             [
               "fact",
-              ["parent", "ada", "ben"],
-              ["parent", "ada", "cy"],
-              ["parent", "ben", "dee"]
+              [
+                "parent",
+                "ada",
+                "ben"
+              ],
+              [
+                "parent",
+                "ada",
+                "cy"
+              ],
+              [
+                "parent",
+                "ben",
+                "dee"
+              ]
             ],
-            ["fact", ["retired", "ada"]],
+            [
+              "fact",
+              [
+                "retired",
+                "ada"
+              ]
+            ],
             {
               "children of ada": [
                 "find",
                 "?child",
-                ["parent", "ada", "?child"]
+                [
+                  "parent",
+                  "ada",
+                  "?child"
+                ]
               ],
               "ada has a grandchild": [
                 "cond",
                 [
-                  ["and", ["parent", "ada", "?c"], ["parent", "?c", "?_"]],
+                  [
+                    "and",
+                    [
+                      "parent",
+                      "ada",
+                      "?c"
+                    ],
+                    [
+                      "parent",
+                      "?c",
+                      "?_"
+                    ]
+                  ],
                   "yes"
                 ],
-                ["else", "no"]
+                [
+                  "else",
+                  "no"
+                ]
               ],
-              "ben is retired": ["retired", "ben"],
+              "ben is retired": [
+                "retired",
+                "ben"
+              ],
               "who is retired": [
                 "array/map",
-                ["array/make", "ada", "ben"],
+                [
+                  "array/make",
+                  "ada",
+                  "ben"
+                ],
                 "retired"
               ]
             }
@@ -175,29 +281,109 @@
           "name": "Asking in a rule",
           "program": [
             "begin",
-            ["relation", "parent", ["parent", "child"]],
-            ["relation", "person", ["name"]],
-            ["relation", "family", ["name", "children", "kind"]],
-            ["fact", ["person", "ada"], ["person", "ben"], ["person", "cy"]],
-            ["fact", ["parent", "ada", "ben"], ["parent", "ada", "cy"]],
+            [
+              "relation",
+              "parent",
+              [
+                "parent",
+                "child"
+              ]
+            ],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "family",
+              [
+                "name",
+                "children",
+                "kind"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "parent",
+                "ada",
+                "ben"
+              ],
+              [
+                "parent",
+                "ada",
+                "cy"
+              ]
+            ],
             [
               "rule",
               [
                 "family",
                 "?p",
-                ["find", "?c", ["parent", "?p", "?c"]],
+                [
+                  "find",
+                  "?c",
+                  [
+                    "parent",
+                    "?p",
+                    "?c"
+                  ]
+                ],
                 [
                   "cond",
-                  [["parent", "?p", "?_"], "has children"],
-                  [["parent", "?_", "?p"], "has a parent"],
-                  ["else", "alone"]
+                  [
+                    [
+                      "parent",
+                      "?p",
+                      "?_"
+                    ],
+                    "has children"
+                  ],
+                  [
+                    [
+                      "parent",
+                      "?_",
+                      "?p"
+                    ],
+                    "has a parent"
+                  ],
+                  [
+                    "else",
+                    "alone"
+                  ]
                 ]
               ],
-              ["person", "?p"]
+              [
+                "person",
+                "?p"
+              ]
             ],
             [
               "query",
-              ["family", "?name", "?children", "?kind"],
+              [
+                "family",
+                "?name",
+                "?children",
+                "?kind"
+              ],
               {
                 "order": "name"
               }
@@ -270,13 +456,35 @@
             [
               "relation",
               "order",
-              ["id", "status"],
+              [
+                "id",
+                "status"
+              ],
               {
                 "key": "id"
               }
             ],
-            ["fact", ["order", 1, "open"], ["order", 1, "paid"]],
-            ["query", ["order", "?id", "?status"]]
+            [
+              "fact",
+              [
+                "order",
+                1,
+                "open"
+              ],
+              [
+                "order",
+                1,
+                "paid"
+              ]
+            ],
+            [
+              "query",
+              [
+                "order",
+                "?id",
+                "?status"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"order\", [\"id\", \"status\"], {\"key\": \"id\"}],\n  [\"fact\", [\"order\", 1, \"open\"], [\"order\", 1, \"paid\"]],\n  [\"query\", [\"order\", \"?id\", \"?status\"]]]"
         }
@@ -311,11 +519,21 @@
           "name": "A relation that merges",
           "program": [
             "begin",
-            ["relation", "offer", ["sku", "usd"]],
+            [
+              "relation",
+              "offer",
+              [
+                "sku",
+                "usd"
+              ]
+            ],
             [
               "relation",
               "best",
-              ["sku", "usd"],
+              [
+                "sku",
+                "usd"
+              ],
               {
                 "key": "sku",
                 "merge": {
@@ -325,15 +543,50 @@
             ],
             [
               "fact",
-              ["offer", "a1", 5],
-              ["offer", "a1", 4],
-              ["offer", "b2", 9]
+              [
+                "offer",
+                "a1",
+                5
+              ],
+              [
+                "offer",
+                "a1",
+                4
+              ],
+              [
+                "offer",
+                "b2",
+                9
+              ]
             ],
-            ["rule", ["best", "?sku", "?usd"], ["offer", "?sku", "?usd"]],
-            ["fact", ["best", "b2", 7]],
+            [
+              "rule",
+              [
+                "best",
+                "?sku",
+                "?usd"
+              ],
+              [
+                "offer",
+                "?sku",
+                "?usd"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "best",
+                "b2",
+                7
+              ]
+            ],
             [
               "query",
-              ["best", "?sku", "?usd"],
+              [
+                "best",
+                "?sku",
+                "?usd"
+              ],
               {
                 "order": "sku"
               }
@@ -372,26 +625,108 @@
           "name": "Candidates of an aggregated relation",
           "program": [
             "begin",
-            ["relation", "sale", ["id", "team", "usd"]],
-            ["relation", "refund", ["id", "team", "usd"]],
-            ["relation", "spend", ["team", "usd"]],
+            [
+              "relation",
+              "sale",
+              [
+                "id",
+                "team",
+                "usd"
+              ]
+            ],
+            [
+              "relation",
+              "refund",
+              [
+                "id",
+                "team",
+                "usd"
+              ]
+            ],
+            [
+              "relation",
+              "spend",
+              [
+                "team",
+                "usd"
+              ]
+            ],
             [
               "fact",
-              ["sale", 1, "web", 500],
-              ["sale", 2, "web", 20],
-              ["sale", 3, "ops", 70]
+              [
+                "sale",
+                1,
+                "web",
+                500
+              ],
+              [
+                "sale",
+                2,
+                "web",
+                20
+              ],
+              [
+                "sale",
+                3,
+                "ops",
+                70
+              ]
             ],
-            ["fact", ["refund", 1, "web", -50]],
+            [
+              "fact",
+              [
+                "refund",
+                1,
+                "web",
+                -50
+              ]
+            ],
             [
               "rule",
-              ["spend", "?t", ["aggregate/sum", "?usd"]],
-              ["sale", "?id", "?t", "?usd"]
+              [
+                "spend",
+                "?t",
+                [
+                  "aggregate/sum",
+                  "?usd"
+                ]
+              ],
+              [
+                "sale",
+                "?id",
+                "?t",
+                "?usd"
+              ]
             ],
-            ["rule", ["spend", "?t", "?usd"], ["refund", "?id", "?t", "?usd"]],
-            ["fact", ["spend", "lab", 0]],
+            [
+              "rule",
+              [
+                "spend",
+                "?t",
+                "?usd"
+              ],
+              [
+                "refund",
+                "?id",
+                "?t",
+                "?usd"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "spend",
+                "lab",
+                0
+              ]
+            ],
             [
               "query",
-              ["spend", "?team", "?usd"],
+              [
+                "spend",
+                "?team",
+                "?usd"
+              ],
               {
                 "order": "team"
               }
@@ -438,21 +773,45 @@
                 "schema/open",
                 {
                   "id": "value/integer?",
-                  "status": ["schema/anyOf", "open", "paid"]
+                  "status": [
+                    "schema/anyOf",
+                    "open",
+                    "paid"
+                  ]
                 }
               ]
             ],
             [
               "relation",
               "order",
-              ["id", "status", "note"],
+              [
+                "id",
+                "status",
+                "note"
+              ],
               {
                 "key": "id",
                 "schema": "Order"
               }
             ],
-            ["fact", ["order", 1, "open", "gift"]],
-            ["fact", ["order", 2, "lost", "none"]]
+            [
+              "fact",
+              [
+                "order",
+                1,
+                "open",
+                "gift"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                2,
+                "lost",
+                "none"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Order\",\n    [\"schema/open\", {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"paid\"]}]],\n  [\"relation\", \"order\", [\"id\", \"status\", \"note\"], {\"key\": \"id\", \"schema\": \"Order\"}],\n  [\"fact\", [\"order\", 1, \"open\", \"gift\"]],\n  [\"fact\", [\"order\", 2, \"lost\", \"none\"]]]"
         }
@@ -490,32 +849,66 @@
             [
               "relation",
               "supplier",
-              ["id", "name"],
+              [
+                "id",
+                "name"
+              ],
               {
                 "key": "id",
                 "description": "Approved vendor accounts",
-                "synonyms": ["vendor"],
+                "synonyms": [
+                  "vendor"
+                ],
                 "certified": true
               }
             ],
             [
               "relation",
               "shipment",
-              ["id", "supplier_id", "qty"],
+              [
+                "id",
+                "supplier_id",
+                "qty"
+              ],
               {
                 "key": "id",
                 "references": {
-                  "supplier_id": ["supplier", "id"]
+                  "supplier_id": [
+                    "supplier",
+                    "id"
+                  ]
                 }
               }
             ],
-            ["fact", ["supplier", "s1", "Acme"], ["shipment", "sh1", "s1", 12]],
+            [
+              "fact",
+              [
+                "supplier",
+                "s1",
+                "Acme"
+              ],
+              [
+                "shipment",
+                "sh1",
+                "s1",
+                12
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["shipment", "?sh", "?s", "?qty"],
-                ["supplier", "?s", "?name"]
+                [
+                  "shipment",
+                  "?sh",
+                  "?s",
+                  "?qty"
+                ],
+                [
+                  "supplier",
+                  "?s",
+                  "?name"
+                ]
               ]
             ]
           ],
@@ -555,24 +948,56 @@
             [
               "relation",
               "attempt",
-              ["task", "try", "status"],
+              [
+                "task",
+                "try",
+                "status"
+              ],
               {
-                "key": ["task", "try"]
+                "key": [
+                  "task",
+                  "try"
+                ]
               }
             ],
-            ["fact", ["attempt", "t1", 1, "pass"]],
+            [
+              "fact",
+              [
+                "attempt",
+                "t1",
+                1,
+                "pass"
+              ]
+            ],
             [
               "relation",
               "attempt",
-              ["task", "try", "status", "reward"],
+              [
+                "task",
+                "try",
+                "status",
+                "reward"
+              ],
               {
-                "key": ["task", "try"],
+                "key": [
+                  "task",
+                  "try"
+                ],
                 "backfill": {
                   "reward": 0
                 }
               }
             ],
-            ["query", ["attempt", "?task", "?try", "?status", "?reward"]]
+            [
+              "query",
+              [
+                "attempt",
+                "?task",
+                "?try",
+                "?status",
+                "?reward"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"attempt\", [\"task\", \"try\", \"status\"], {\"key\": [\"task\", \"try\"]}],\n  [\"fact\", [\"attempt\", \"t1\", 1, \"pass\"]],\n  [\"relation\", \"attempt\", [\"task\", \"try\", \"status\", \"reward\"], {\"key\": [\"task\", \"try\"], \"backfill\": {\"reward\": 0}}],\n  [\"query\", [\"attempt\", \"?task\", \"?try\", \"?status\", \"?reward\"]]]"
         }
@@ -643,7 +1068,10 @@
               "Tree",
               {
                 "value": "value/number?",
-                "children": ["schema/arrayOf", "Tree"]
+                "children": [
+                  "schema/arrayOf",
+                  "Tree"
+                ]
               }
             ],
             {
@@ -716,13 +1144,24 @@
             [
               "schema",
               "Expr",
-              ["schema/anyOf", "value/number?", "Sum"],
+              [
+                "schema/anyOf",
+                "value/number?",
+                "Sum"
+              ],
               "Sum",
               {
-                "add": ["schema/arrayOf", "Expr"]
+                "add": [
+                  "schema/arrayOf",
+                  "Expr"
+                ]
               },
               "Loop",
-              ["schema/anyOf", "Loop", 1]
+              [
+                "schema/anyOf",
+                "Loop",
+                1
+              ]
             ],
             {
               "a sum of sums": [
@@ -733,7 +1172,10 @@
                     "add": [
                       1,
                       {
-                        "add": [2, 3]
+                        "add": [
+                          2,
+                          3
+                        ]
                       }
                     ]
                   }
@@ -747,13 +1189,24 @@
                     "add": [
                       1,
                       {
-                        "add": [2, "x"]
+                        "add": [
+                          2,
+                          "x"
+                        ]
                       }
                     ]
                   }
                 ]
               ],
-              "loop": ["array/map", ["array/make", 1, 2], "Loop"]
+              "loop": [
+                "array/map",
+                [
+                  "array/make",
+                  1,
+                  2
+                ],
+                "Loop"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"schema\",\n    \"Expr\", [\"schema/anyOf\", \"value/number?\", \"Sum\"],\n    \"Sum\", {\"add\": [\"schema/arrayOf\", \"Expr\"]},\n    \"Loop\", [\"schema/anyOf\", \"Loop\", 1]],\n  {\"a sum of sums\": [\"Expr\", [\"quote\", {\"add\": [1, {\"add\": [2, 3]}]}]],\n   \"a word in it\": [\"Expr\", [\"quote\", {\"add\": [1, {\"add\": [2, \"x\"]}]}]],\n   \"loop\": [\"array/map\", [\"array/make\", 1, 2], \"Loop\"]}]"
@@ -794,15 +1247,40 @@
               "EvenList",
               [
                 "schema/anyOf",
-                ["quote", []],
+                [
+                  "quote",
+                  []
+                ],
                 [
                   "lambda",
-                  ["v"],
+                  [
+                    "v"
+                  ],
                   [
                     "and",
-                    ["value/array?", "v"],
-                    ["number/greaterThan", ["array/length", "v"], 0],
-                    ["not", ["schema/fits?", ["array/tail", "v"], "EvenList"]]
+                    [
+                      "value/array?",
+                      "v"
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        "array/length",
+                        "v"
+                      ],
+                      0
+                    ],
+                    [
+                      "not",
+                      [
+                        "schema/fits?",
+                        [
+                          "array/tail",
+                          "v"
+                        ],
+                        "EvenList"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -810,15 +1288,40 @@
             [
               "schema",
               "Same",
-              ["lambda", ["v"], ["schema/fits?", "v", "Same"]]
+              [
+                "lambda",
+                [
+                  "v"
+                ],
+                [
+                  "schema/fits?",
+                  "v",
+                  "Same"
+                ]
+              ]
             ],
             {
               "even lengths": [
                 "array/map",
-                ["quote", [[], [1], [1, 2]]],
+                [
+                  "quote",
+                  [
+                    [],
+                    [
+                      1
+                    ],
+                    [
+                      1,
+                      2
+                    ]
+                  ]
+                ],
                 "EvenList"
               ],
-              "asks the same question": ["Same", 1]
+              "asks the same question": [
+                "Same",
+                1
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"schema\", \"EvenList\", [\"schema/anyOf\", [\"quote\", []],\n    [\"lambda\", [\"v\"], [\"and\", [\"value/array?\", \"v\"], [\"number/greaterThan\", [\"array/length\", \"v\"], 0],\n      [\"not\", [\"schema/fits?\", [\"array/tail\", \"v\"], \"EvenList\"]]]]]],\n  [\"schema\", \"Same\", [\"lambda\", [\"v\"], [\"schema/fits?\", \"v\", \"Same\"]]],\n  {\"even lengths\": [\"array/map\", [\"quote\", [[], [1], [1, 2]]], \"EvenList\"],\n   \"asks the same question\": [\"Same\", 1]}]"
@@ -858,9 +1361,25 @@
             [
               "schema",
               "Odd",
-              ["lambda", ["v"], ["not", ["schema/fits?", "v", "Odd"]]]
+              [
+                "lambda",
+                [
+                  "v"
+                ],
+                [
+                  "not",
+                  [
+                    "schema/fits?",
+                    "v",
+                    "Odd"
+                  ]
+                ]
+              ]
             ],
-            ["Odd", 1]
+            [
+              "Odd",
+              1
+            ]
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Odd\", [\"lambda\", [\"v\"], [\"not\", [\"schema/fits?\", \"v\", \"Odd\"]]]],\n  [\"Odd\", 1]]"
         }
@@ -899,9 +1418,25 @@
             [
               "schema",
               "Grows",
-              ["lambda", ["v"], ["schema/fits?", ["array/make", "v"], "Grows"]]
+              [
+                "lambda",
+                [
+                  "v"
+                ],
+                [
+                  "schema/fits?",
+                  [
+                    "array/make",
+                    "v"
+                  ],
+                  "Grows"
+                ]
+              ]
             ],
-            ["Grows", 1]
+            [
+              "Grows",
+              1
+            ]
           ],
           "source": "[\"begin\",\n  [\"schema\", \"Grows\", [\"lambda\", [\"v\"], [\"schema/fits?\", [\"array/make\", \"v\"], \"Grows\"]]],\n  [\"Grows\", 1]]"
         }
@@ -941,7 +1476,10 @@
               "schema",
               "Order",
               {
-                "lines": ["schema/arrayOf", "Line"]
+                "lines": [
+                  "schema/arrayOf",
+                  "Line"
+                ]
               }
             ],
             [
@@ -984,7 +1522,11 @@
         {
           "name": "The four rules",
           "program": {
-            "a function": ["schema/fits?", 3, "value/number?"],
+            "a function": [
+              "schema/fits?",
+              3,
+              "value/number?"
+            ],
             "a record": [
               "schema/fits?",
               {
@@ -1008,27 +1550,58 @@
             ],
             "a list": [
               "schema/fits?",
-              ["array/make", 2, "kg"],
-              ["array/make", "value/number?", ["schema/anyOf", "kg", "lb"]]
+              [
+                "array/make",
+                2,
+                "kg"
+              ],
+              [
+                "array/make",
+                "value/number?",
+                [
+                  "schema/anyOf",
+                  "kg",
+                  "lb"
+                ]
+              ]
             ],
             "a list too long": [
               "schema/fits?",
-              ["array/make", 2, "kg", "net"],
-              ["array/make", "value/number?", "value/string?"]
+              [
+                "array/make",
+                2,
+                "kg",
+                "net"
+              ],
+              [
+                "array/make",
+                "value/number?",
+                "value/string?"
+              ]
             ],
-            "a value": ["schema/fits?", "open", "open"],
+            "a value": [
+              "schema/fits?",
+              "open",
+              "open"
+            ],
             "data for itself": [
               "schema/fits?",
               [
                 "quote",
                 {
-                  "a": [1, 2]
+                  "a": [
+                    1,
+                    2
+                  ]
                 }
               ],
               [
                 "quote",
                 {
-                  "a": [1, 2]
+                  "a": [
+                    1,
+                    2
+                  ]
                 }
               ]
             ]
@@ -1066,10 +1639,30 @@
           "name": "A relation as a schema",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["fact", ["person", "ada"], ["person", "ben"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ada"
+              ],
+              [
+                "person",
+                "ben"
+              ]
+            ],
             {
-              "a person": ["schema/fits?", "ada", "person"],
+              "a person": [
+                "schema/fits?",
+                "ada",
+                "person"
+              ],
               "a stranger": [
                 "schema/problems",
                 {
@@ -1100,9 +1693,27 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "parent", ["parent", "child"]],
-            ["fact", ["parent", "ada", "ben"]],
-            ["schema/fits?", "ada", "parent"]
+            [
+              "relation",
+              "parent",
+              [
+                "parent",
+                "child"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "parent",
+                "ada",
+                "ben"
+              ]
+            ],
+            [
+              "schema/fits?",
+              "ada",
+              "parent"
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"parent\", [\"parent\", \"child\"]],\n  [\"fact\", [\"parent\", \"ada\", \"ben\"]],\n  [\"schema/fits?\", \"ada\", \"parent\"]]"
         }
@@ -1137,32 +1748,86 @@
           "name": "A schema as a goal",
           "program": [
             "begin",
-            ["relation", "reading", ["sensor", "value"]],
+            [
+              "relation",
+              "reading",
+              [
+                "sensor",
+                "value"
+              ]
+            ],
             [
               "schema",
               "Celsius",
               [
                 "schema/allOf",
                 "value/number?",
-                ["lambda", ["c"], ["number/greaterThan", "c", -273.15]]
+                [
+                  "lambda",
+                  [
+                    "c"
+                  ],
+                  [
+                    "number/greaterThan",
+                    "c",
+                    -273.15
+                  ]
+                ]
               ]
             ],
             [
               "fact",
-              ["reading", "attic", 30],
-              ["reading", "cellar", "cold"],
-              ["reading", "void", -300]
+              [
+                "reading",
+                "attic",
+                30
+              ],
+              [
+                "reading",
+                "cellar",
+                "cold"
+              ],
+              [
+                "reading",
+                "void",
+                -300
+              ]
             ],
             {
               "good": [
                 "find",
                 "?s",
-                ["and", ["reading", "?s", "?v"], ["Celsius", "?v"]]
+                [
+                  "and",
+                  [
+                    "reading",
+                    "?s",
+                    "?v"
+                  ],
+                  [
+                    "Celsius",
+                    "?v"
+                  ]
+                ]
               ],
               "bad": [
                 "find",
                 "?s",
-                ["and", ["reading", "?s", "?v"], ["not", ["Celsius", "?v"]]]
+                [
+                  "and",
+                  [
+                    "reading",
+                    "?s",
+                    "?v"
+                  ],
+                  [
+                    "not",
+                    [
+                      "Celsius",
+                      "?v"
+                    ]
+                  ]
+                ]
               ]
             }
           ],
@@ -1199,7 +1864,13 @@
           "name": "Patterns",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
             [
               "fact",
               [
@@ -1268,7 +1939,11 @@
               ],
               "lines": [
                 "find",
-                ["array/make", "?order", "?sku"],
+                [
+                  "array/make",
+                  "?order",
+                  "?sku"
+                ],
                 [
                   "and",
                   [
@@ -1323,8 +1998,20 @@
                 "query",
                 [
                   "=",
-                  ["array/make", "?first", "?_", "?last"],
-                  ["quote", ["a", "b", "c"]]
+                  [
+                    "array/make",
+                    "?first",
+                    "?_",
+                    "?last"
+                  ],
+                  [
+                    "quote",
+                    [
+                      "a",
+                      "b",
+                      "c"
+                    ]
+                  ]
                 ]
               ]
             }
@@ -1362,12 +2049,31 @@
           "name": "More patterns",
           "program": [
             "begin",
-            ["relation", "reading", ["sensor", "celsius"]],
+            [
+              "relation",
+              "reading",
+              [
+                "sensor",
+                "celsius"
+              ]
+            ],
             [
               "fact",
-              ["reading", "attic", 30],
-              ["reading", "cellar", 10],
-              ["reading", "roof", "n/a"]
+              [
+                "reading",
+                "attic",
+                30
+              ],
+              [
+                "reading",
+                "cellar",
+                10
+              ],
+              [
+                "reading",
+                "roof",
+                "n/a"
+              ]
             ],
             {
               "the same twice": [
@@ -1409,8 +2115,20 @@
                 "?sensor",
                 [
                   "and",
-                  ["=", "?wanted", ["schema/anyOf", 10, 30]],
-                  ["reading", "?sensor", "?wanted"]
+                  [
+                    "=",
+                    "?wanted",
+                    [
+                      "schema/anyOf",
+                      10,
+                      30
+                    ]
+                  ],
+                  [
+                    "reading",
+                    "?sensor",
+                    "?wanted"
+                  ]
                 ]
               ],
               "a predicate from a variable": [
@@ -1421,12 +2139,27 @@
                   [
                     "reading",
                     "?sensor",
-                    ["func/partial", "number/lessThan", "?least"]
+                    [
+                      "func/partial",
+                      "number/lessThan",
+                      "?least"
+                    ]
                   ],
-                  ["=", "?least", 20]
+                  [
+                    "=",
+                    "?least",
+                    20
+                  ]
                 ]
               ],
-              "a goal for query": ["query", ["schema/fits?", 1, "?x"]]
+              "a goal for query": [
+                "query",
+                [
+                  "schema/fits?",
+                  1,
+                  "?x"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"reading\", [\"sensor\", \"celsius\"]],\n  [\"fact\", [\"reading\", \"attic\", 30], [\"reading\", \"cellar\", 10], [\"reading\", \"roof\", \"n/a\"]],\n  {\"the same twice\": [\"query\",\n     [\"schema/fits?\", [\"quote\", {\"low\": 3, \"high\": 3}], {\"low\": \"?n\", \"high\": \"?n\"}]],\n   \"not the same\": [\"query\",\n     [\"schema/fits?\", [\"quote\", {\"low\": 3, \"high\": 4}], {\"low\": \"?n\", \"high\": \"?n\"}]],\n   \"a schema in a variable\": [\"find\", \"?sensor\",\n     [\"and\", [\"=\", \"?wanted\", [\"schema/anyOf\", 10, 30]], [\"reading\", \"?sensor\", \"?wanted\"]]],\n   \"a predicate from a variable\": [\"find\", \"?sensor\",\n     [\"and\", [\"reading\", \"?sensor\", [\"func/partial\", \"number/lessThan\", \"?least\"]],\n             [\"=\", \"?least\", 20]]],\n   \"a goal for query\": [\"query\", [\"schema/fits?\", 1, \"?x\"]]}]"
@@ -1467,11 +2200,27 @@
               "fee",
               [
                 "lambda",
-                ["amount"],
+                [
+                  "amount"
+                ],
                 [
                   "cond",
-                  [["number/lessThan", "amount", 100], 2],
-                  ["else", ["number/divide", "amount", 50]]
+                  [
+                    [
+                      "number/lessThan",
+                      "amount",
+                      100
+                    ],
+                    2
+                  ],
+                  [
+                    "else",
+                    [
+                      "number/divide",
+                      "amount",
+                      50
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -1481,21 +2230,53 @@
                 "?amount",
                 [
                   "and",
-                  ["schema/fits?", "?amount", "value/integer?"],
-                  ["number/lessThanOrEqualTo", "?amount", 200],
-                  ["=", ["fee", "?amount"], 3]
+                  [
+                    "schema/fits?",
+                    "?amount",
+                    "value/integer?"
+                  ],
+                  [
+                    "number/lessThanOrEqualTo",
+                    "?amount",
+                    200
+                  ],
+                  [
+                    "=",
+                    [
+                      "fee",
+                      "?amount"
+                    ],
+                    3
+                  ]
                 ]
               ],
               "is the fee ever below 2": [
                 "query",
                 [
                   "exists",
-                  ["?amount"],
+                  [
+                    "?amount"
+                  ],
                   [
                     "and",
-                    ["schema/fits?", "?amount", "value/number?"],
-                    ["number/greaterThanOrEqualTo", "?amount", 0],
-                    ["number/lessThan", ["fee", "?amount"], 2]
+                    [
+                      "schema/fits?",
+                      "?amount",
+                      "value/number?"
+                    ],
+                    [
+                      "number/greaterThanOrEqualTo",
+                      "?amount",
+                      0
+                    ],
+                    [
+                      "number/lessThan",
+                      [
+                        "fee",
+                        "?amount"
+                      ],
+                      2
+                    ]
                   ]
                 ]
               ]
@@ -1596,9 +2377,40 @@
           "name": "retract",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["fact", ["edge", "a", "b"], ["edge", "b", "c"]],
-            ["retract", ["edge", "a", "b"], ["edge", "x", "y"]]
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "b",
+                "c"
+              ]
+            ],
+            [
+              "retract",
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "x",
+                "y"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"b\", \"c\"]],\n  [\"retract\", [\"edge\", \"a\", \"b\"], [\"edge\", \"x\", \"y\"]]]"
         }
@@ -1618,17 +2430,81 @@
           "name": "retract a rule",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["relation", "linked", ["from", "to"]],
-            ["fact", ["edge", "a", "b"]],
-            ["rule", ["linked", "?x", "?y"], ["edge", "?x", "?y"]],
-            ["rule", ["linked", "?y", "?x"], ["edge", "?x", "?y"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "linked",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "linked",
+                "?x",
+                "?y"
+              ],
+              [
+                "edge",
+                "?x",
+                "?y"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "linked",
+                "?y",
+                "?x"
+              ],
+              [
+                "edge",
+                "?x",
+                "?y"
+              ]
+            ],
             {
               "taken": [
                 "retract",
-                ["rule", ["linked", "?y", "?x"], ["edge", "?x", "?y"]]
+                [
+                  "rule",
+                  [
+                    "linked",
+                    "?y",
+                    "?x"
+                  ],
+                  [
+                    "edge",
+                    "?x",
+                    "?y"
+                  ]
+                ]
               ],
-              "linked": ["query", ["linked", "?from", "?to"]]
+              "linked": [
+                "query",
+                [
+                  "linked",
+                  "?from",
+                  "?to"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"relation\", \"linked\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"]],\n  [\"rule\", [\"linked\", \"?x\", \"?y\"], [\"edge\", \"?x\", \"?y\"]],\n  [\"rule\", [\"linked\", \"?y\", \"?x\"], [\"edge\", \"?x\", \"?y\"]],\n  {\"taken\": [\"retract\", [\"rule\", [\"linked\", \"?y\", \"?x\"], [\"edge\", \"?x\", \"?y\"]]],\n   \"linked\": [\"query\", [\"linked\", \"?from\", \"?to\"]]}]"
@@ -1726,18 +2602,55 @@
           "name": "query",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
-            ["fact", ["edge", "a", "b"], ["edge", "a", "c"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "a",
+                "c"
+              ]
+            ],
             {
               "targets": [
                 "query",
-                ["edge", "a", "?to"],
+                [
+                  "edge",
+                  "a",
+                  "?to"
+                ],
                 {
                   "order": "to"
                 }
               ],
-              "holds": ["query", ["edge", "a", "b"]],
-              "fails": ["query", ["edge", "b", "a"]]
+              "holds": [
+                "query",
+                [
+                  "edge",
+                  "a",
+                  "b"
+                ]
+              ],
+              "fails": [
+                "query",
+                [
+                  "edge",
+                  "b",
+                  "a"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"a\", \"c\"]],\n  {\"targets\": [\"query\", [\"edge\", \"a\", \"?to\"], {\"order\": \"to\"}],\n   \"holds\": [\"query\", [\"edge\", \"a\", \"b\"]],\n   \"fails\": [\"query\", [\"edge\", \"b\", \"a\"]]}]"
@@ -1804,31 +2717,90 @@
           "name": "find",
           "program": [
             "begin",
-            ["relation", "customer", ["name"]],
-            ["relation", "order", ["id", "customer", "amount"]],
             [
-              "fact",
-              ["customer", "ana"],
-              ["customer", "bo"],
-              ["customer", "cy"]
+              "relation",
+              "customer",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "customer",
+                "amount"
+              ]
             ],
             [
               "fact",
-              ["order", 1, "ana", 30],
-              ["order", 2, "ana", 20],
-              ["order", 3, "bo", 50]
+              [
+                "customer",
+                "ana"
+              ],
+              [
+                "customer",
+                "bo"
+              ],
+              [
+                "customer",
+                "cy"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                "ana",
+                30
+              ],
+              [
+                "order",
+                2,
+                "ana",
+                20
+              ],
+              [
+                "order",
+                3,
+                "bo",
+                50
+              ]
             ],
             [
               "find",
               {
                 "customer": "?c",
-                "orders": ["find", "?id", ["order", "?id", "?c", "?_"]],
+                "orders": [
+                  "find",
+                  "?id",
+                  [
+                    "order",
+                    "?id",
+                    "?c",
+                    "?_"
+                  ]
+                ],
                 "total": [
                   "aggregate/sum",
-                  ["find", "?amount", ["order", "?_", "?c", "?amount"]]
+                  [
+                    "find",
+                    "?amount",
+                    [
+                      "order",
+                      "?_",
+                      "?c",
+                      "?amount"
+                    ]
+                  ]
                 ]
               },
-              ["customer", "?c"]
+              [
+                "customer",
+                "?c"
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"customer\", [\"name\"]],\n  [\"relation\", \"order\", [\"id\", \"customer\", \"amount\"]],\n  [\"fact\", [\"customer\", \"ana\"], [\"customer\", \"bo\"], [\"customer\", \"cy\"]],\n  [\"fact\", [\"order\", 1, \"ana\", 30], [\"order\", 2, \"ana\", 20], [\"order\", 3, \"bo\", 50]],\n  [\"find\",\n    {\"customer\": \"?c\",\n     \"orders\": [\"find\", \"?id\", [\"order\", \"?id\", \"?c\", \"?_\"]],\n     \"total\": [\"aggregate/sum\", [\"find\", \"?amount\", [\"order\", \"?_\", \"?c\", \"?amount\"]]]},\n    [\"customer\", \"?c\"]]]"
@@ -1895,19 +2867,73 @@
           "name": "assuming",
           "program": [
             "begin",
-            ["relation", "road", ["from", "to"]],
-            ["relation", "reaches", ["from", "to"]],
-            ["fact", ["road", "a", "b"], ["road", "b", "c"]],
-            ["rule", ["reaches", "?x", "?y"], ["road", "?x", "?y"]],
+            [
+              "relation",
+              "road",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "reaches",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "road",
+                "a",
+                "b"
+              ],
+              [
+                "road",
+                "b",
+                "c"
+              ]
+            ],
             [
               "rule",
-              ["reaches", "?x", "?z"],
-              ["road", "?x", "?y"],
-              ["reaches", "?y", "?z"]
+              [
+                "reaches",
+                "?x",
+                "?y"
+              ],
+              [
+                "road",
+                "?x",
+                "?y"
+              ]
+            ],
+            [
+              "rule",
+              [
+                "reaches",
+                "?x",
+                "?z"
+              ],
+              [
+                "road",
+                "?x",
+                "?y"
+              ],
+              [
+                "reaches",
+                "?y",
+                "?z"
+              ]
             ],
             [
               "invariant",
-              ["road", "?_", "a"],
+              [
+                "road",
+                "?_",
+                "a"
+              ],
               {
                 "assert": "none"
               }
@@ -1915,18 +2941,64 @@
             {
               "with c to d": [
                 "assuming",
-                ["fact", ["road", "c", "d"]],
-                ["find", "?t", ["reaches", "a", "?t"]]
+                [
+                  "fact",
+                  [
+                    "road",
+                    "c",
+                    "d"
+                  ]
+                ],
+                [
+                  "find",
+                  "?t",
+                  [
+                    "reaches",
+                    "a",
+                    "?t"
+                  ]
+                ]
               ],
               "without b to c": [
                 "assuming",
-                ["retract", ["road", "b", "c"]],
-                ["reaches", "a", "c"]
+                [
+                  "retract",
+                  [
+                    "road",
+                    "b",
+                    "c"
+                  ]
+                ],
+                [
+                  "reaches",
+                  "a",
+                  "c"
+                ]
               ],
               "if reaching went both ways": [
                 "assuming",
-                ["rule", ["reaches", "?y", "?x"], ["reaches", "?x", "?y"]],
-                ["find", "?t", ["reaches", "c", "?t"]]
+                [
+                  "rule",
+                  [
+                    "reaches",
+                    "?y",
+                    "?x"
+                  ],
+                  [
+                    "reaches",
+                    "?x",
+                    "?y"
+                  ]
+                ],
+                [
+                  "find",
+                  "?t",
+                  [
+                    "reaches",
+                    "c",
+                    "?t"
+                  ]
+                ]
               ],
               "without the rule that goes on": [
                 "assuming",
@@ -1934,17 +3006,48 @@
                   "retract",
                   [
                     "rule",
-                    ["reaches", "?x", "?z"],
-                    ["road", "?x", "?y"],
-                    ["reaches", "?y", "?z"]
+                    [
+                      "reaches",
+                      "?x",
+                      "?z"
+                    ],
+                    [
+                      "road",
+                      "?x",
+                      "?y"
+                    ],
+                    [
+                      "reaches",
+                      "?y",
+                      "?z"
+                    ]
                   ]
                 ],
-                ["find", "?t", ["reaches", "a", "?t"]]
+                [
+                  "find",
+                  "?t",
+                  [
+                    "reaches",
+                    "a",
+                    "?t"
+                  ]
+                ]
               ],
               "with c to a, which the invariant keeps out": [
                 "assuming",
-                ["fact", ["road", "c", "a"]],
-                ["reaches", "c", "b"]
+                [
+                  "fact",
+                  [
+                    "road",
+                    "c",
+                    "a"
+                  ]
+                ],
+                [
+                  "reaches",
+                  "c",
+                  "b"
+                ]
               ],
               "through a town nobody has named": [
                 "assuming",
@@ -1952,13 +3055,39 @@
                   "fact",
                   [
                     "exists",
-                    ["?m"],
-                    ["and", ["road", "c", "?m"], ["road", "?m", "e"]]
+                    [
+                      "?m"
+                    ],
+                    [
+                      "and",
+                      [
+                        "road",
+                        "c",
+                        "?m"
+                      ],
+                      [
+                        "road",
+                        "?m",
+                        "e"
+                      ]
+                    ]
                   ]
                 ],
-                ["reaches", "a", "e"]
+                [
+                  "reaches",
+                  "a",
+                  "e"
+                ]
               ],
-              "as it is": ["find", "?t", ["reaches", "a", "?t"]]
+              "as it is": [
+                "find",
+                "?t",
+                [
+                  "reaches",
+                  "a",
+                  "?t"
+                ]
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"relation\", \"road\", [\"from\", \"to\"]],\n  [\"relation\", \"reaches\", [\"from\", \"to\"]],\n  [\"fact\", [\"road\", \"a\", \"b\"], [\"road\", \"b\", \"c\"]],\n  [\"rule\", [\"reaches\", \"?x\", \"?y\"], [\"road\", \"?x\", \"?y\"]],\n  [\"rule\", [\"reaches\", \"?x\", \"?z\"], [\"road\", \"?x\", \"?y\"], [\"reaches\", \"?y\", \"?z\"]],\n  [\"invariant\", [\"road\", \"?_\", \"a\"], {\"assert\": \"none\"}],\n  {\"with c to d\": [\"assuming\", [\"fact\", [\"road\", \"c\", \"d\"]], [\"find\", \"?t\", [\"reaches\", \"a\", \"?t\"]]],\n   \"without b to c\": [\"assuming\", [\"retract\", [\"road\", \"b\", \"c\"]], [\"reaches\", \"a\", \"c\"]],\n   \"if reaching went both ways\": [\"assuming\",\n     [\"rule\", [\"reaches\", \"?y\", \"?x\"], [\"reaches\", \"?x\", \"?y\"]],\n     [\"find\", \"?t\", [\"reaches\", \"c\", \"?t\"]]],\n   \"without the rule that goes on\": [\"assuming\",\n     [\"retract\", [\"rule\", [\"reaches\", \"?x\", \"?z\"], [\"road\", \"?x\", \"?y\"], [\"reaches\", \"?y\", \"?z\"]]],\n     [\"find\", \"?t\", [\"reaches\", \"a\", \"?t\"]]],\n   \"with c to a, which the invariant keeps out\": [\"assuming\", [\"fact\", [\"road\", \"c\", \"a\"]], [\"reaches\", \"c\", \"b\"]],\n   \"through a town nobody has named\": [\"assuming\",\n     [\"fact\", [\"exists\", [\"?m\"], [\"and\", [\"road\", \"c\", \"?m\"], [\"road\", \"?m\", \"e\"]]]],\n     [\"reaches\", \"a\", \"e\"]],\n   \"as it is\": [\"find\", \"?t\", [\"reaches\", \"a\", \"?t\"]]}]"
@@ -2025,14 +3154,30 @@
           "name": "why",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
-            ["relation", "order", ["id"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
+            [
+              "relation",
+              "order",
+              [
+                "id"
+              ]
+            ],
             [
               "schema",
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ]
               }
             ],
             [
@@ -2054,9 +3199,18 @@
             ],
             [
               "rule",
-              ["order", "?id"],
-              ["inbox", "?doc"],
-              ["Order", "?doc"],
+              [
+                "order",
+                "?id"
+              ],
+              [
+                "inbox",
+                "?doc"
+              ],
+              [
+                "Order",
+                "?doc"
+              ],
               [
                 "inbox",
                 [
@@ -2068,14 +3222,29 @@
               ]
             ],
             {
-              "direct": ["why", ["order", 1]],
+              "direct": [
+                "why",
+                [
+                  "order",
+                  1
+                ]
+              ],
               "in find": [
                 "find",
                 {
                   "id": "?id",
-                  "proof": ["why", ["order", "?id"]]
+                  "proof": [
+                    "why",
+                    [
+                      "order",
+                      "?id"
+                    ]
+                  ]
                 },
-                ["order", "?id"]
+                [
+                  "order",
+                  "?id"
+                ]
               ]
             }
           ],
@@ -2112,14 +3281,30 @@
           "name": "why, for a fact that does not hold",
           "program": [
             "begin",
-            ["relation", "inbox", ["doc"]],
-            ["relation", "order", ["id"]],
+            [
+              "relation",
+              "inbox",
+              [
+                "doc"
+              ]
+            ],
+            [
+              "relation",
+              "order",
+              [
+                "id"
+              ]
+            ],
             [
               "schema",
               "Order",
               {
                 "id": "value/integer?",
-                "status": ["schema/anyOf", "open", "shipped"]
+                "status": [
+                  "schema/anyOf",
+                  "open",
+                  "shipped"
+                ]
               }
             ],
             [
@@ -2141,9 +3326,18 @@
             ],
             [
               "rule",
-              ["order", "?id"],
-              ["inbox", "?doc"],
-              ["Order", "?doc"],
+              [
+                "order",
+                "?id"
+              ],
+              [
+                "inbox",
+                "?doc"
+              ],
+              [
+                "Order",
+                "?doc"
+              ],
               [
                 "inbox",
                 [
@@ -2154,7 +3348,13 @@
                 ]
               ]
             ],
-            ["why", ["order", 3]]
+            [
+              "why",
+              [
+                "order",
+                3
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"inbox\", [\"doc\"]],\n  [\"relation\", \"order\", [\"id\"]],\n  [\"schema\", \"Order\", {\"id\": \"value/integer?\", \"status\": [\"schema/anyOf\", \"open\", \"shipped\"]}],\n  [\"fact\", [\"inbox\", {\"id\": 1, \"status\": \"open\"}], [\"inbox\", {\"id\": 2, \"status\": \"opne\"}]],\n  [\"rule\", [\"order\", \"?id\"],\n    [\"inbox\", \"?doc\"], [\"Order\", \"?doc\"],\n    [\"inbox\", [\"schema/open\", {\"id\": \"?id\"}]]],\n  [\"why\", [\"order\", 3]]]"
         }
@@ -2220,19 +3420,55 @@
           "name": "not",
           "program": [
             "begin",
-            ["relation", "order", ["id", "amount"]],
-            ["fact", ["order", 1, 30], ["order", 2, 120], ["order", 3, 75]],
+            [
+              "relation",
+              "order",
+              [
+                "id",
+                "amount"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "order",
+                1,
+                30
+              ],
+              [
+                "order",
+                2,
+                120
+              ],
+              [
+                "order",
+                3,
+                75
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["order", "?id", "?amount"],
+                [
+                  "order",
+                  "?id",
+                  "?amount"
+                ],
                 [
                   "not",
                   [
                     "or",
-                    ["number/lessThan", "?amount", 50],
-                    ["number/greaterThan", "?amount", 100]
+                    [
+                      "number/lessThan",
+                      "?amount",
+                      50
+                    ],
+                    [
+                      "number/greaterThan",
+                      "?amount",
+                      100
+                    ]
                   ]
                 ]
               ]
@@ -2256,26 +3492,76 @@
           "name": "not with a variable of its own",
           "program": [
             "begin",
-            ["relation", "author", ["person", "paper"]],
-            ["relation", "cites", ["paper", "cited"]],
+            [
+              "relation",
+              "author",
+              [
+                "person",
+                "paper"
+              ]
+            ],
+            [
+              "relation",
+              "cites",
+              [
+                "paper",
+                "cited"
+              ]
+            ],
             [
               "fact",
-              ["author", "ann", "p1"],
-              ["author", "bob", "p2"],
-              ["author", "cyd", "p3"]
+              [
+                "author",
+                "ann",
+                "p1"
+              ],
+              [
+                "author",
+                "bob",
+                "p2"
+              ],
+              [
+                "author",
+                "cyd",
+                "p3"
+              ]
             ],
-            ["fact", ["cites", "p1", "p3"], ["cites", "p3", "p1"]],
+            [
+              "fact",
+              [
+                "cites",
+                "p1",
+                "p3"
+              ],
+              [
+                "cites",
+                "p3",
+                "p1"
+              ]
+            ],
             [
               "query",
               [
                 "and",
-                ["author", "?person", "?_"],
+                [
+                  "author",
+                  "?person",
+                  "?_"
+                ],
                 [
                   "not",
                   [
                     "and",
-                    ["author", "?person", "?paper"],
-                    ["cites", "?_", "?paper"]
+                    [
+                      "author",
+                      "?person",
+                      "?paper"
+                    ],
+                    [
+                      "cites",
+                      "?_",
+                      "?paper"
+                    ]
                   ]
                 ]
               ]
@@ -2375,11 +3661,38 @@
         {
           "name": "Booleans",
           "program": {
-            "and": ["and", true, false],
-            "or": ["or", false, true],
-            "not": ["not", true],
-            "stops early": ["and", false, ["number/divide", 1, 0]],
-            "of none": ["array/make", ["and"], ["or"]]
+            "and": [
+              "and",
+              true,
+              false
+            ],
+            "or": [
+              "or",
+              false,
+              true
+            ],
+            "not": [
+              "not",
+              true
+            ],
+            "stops early": [
+              "and",
+              false,
+              [
+                "number/divide",
+                1,
+                0
+              ]
+            ],
+            "of none": [
+              "array/make",
+              [
+                "and"
+              ],
+              [
+                "or"
+              ]
+            ]
           },
           "source": "{\"and\": [\"and\", true, false],\n \"or\": [\"or\", false, true],\n \"not\": [\"not\", true],\n \"stops early\": [\"and\", false, [\"number/divide\", 1, 0]],\n \"of none\": [\"array/make\", [\"and\"], [\"or\"]]}"
         }
@@ -2448,11 +3761,18 @@
             [
               "quote",
               {
-                "a": [1, 2]
+                "a": [
+                  1,
+                  2
+                ]
               }
             ],
             {
-              "a": ["array/make", 1, 2]
+              "a": [
+                "array/make",
+                1,
+                2
+              ]
             }
           ],
           "source": "[\"=\", [\"quote\", {\"a\": [1, 2]}], {\"a\": [\"array/make\", 1, 2]}]"
@@ -2470,7 +3790,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"form-in\"><code>in</code></h2>"
+          "html": "<h2 id=\"form-not-equal\" data-form=\"!=\"><code>!=</code></h2>"
         }
       ]
     ]
@@ -2485,7 +3805,7 @@
       [
         "quote",
         {
-          "code": "[\"in\", element, list]",
+          "code": "[\"!=\", term, term]",
           "lang": "json"
         }
       ]
@@ -2501,7 +3821,7 @@
       [
         "quote",
         {
-          "html": "<p>With an unbound element, binds it to each distinct item of the list; with a bound one, tests membership. The element can be a record or list with variables in it, a <a href=\"#logic-patterns\">pattern</a> for the items. The list must be bound first. Without logic variables, it is plain membership and returns a boolean.</p>"
+          "html": "<p>Tests that two values or terms are not equal — the negation of <a href=\"#form-unify\"><code>=</code></a>. In plain code, it returns <code>true</code> when the two sides differ by structural equality (identity for functions and non-JSON values). Inside a rule, query, <code>find</code>, <code>invariant</code>, <code>assuming</code>, or symbolic proof, it behaves identically to <code>[\"not\", [\"=\", a, b]]</code>: it never binds variables and waits until both sides are bound or solved symbolically.</p>"
         }
       ]
     ]
@@ -2516,9 +3836,66 @@
       [
         "quote",
         {
-          "name": "Membership",
-          "program": ["in", "b", ["array/make", "a", "b"]],
-          "source": "[\"in\", \"b\", [\"array/make\", \"a\", \"b\"]]"
+          "name": "Disequality (!=)",
+          "program": [
+            "begin",
+            [
+              "relation",
+              "service",
+              [
+                "name",
+                "tier"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "service",
+                "api",
+                "gold"
+              ],
+              [
+                "service",
+                "web",
+                "gold"
+              ],
+              [
+                "service",
+                "batch",
+                "silver"
+              ]
+            ],
+            [
+              "query",
+              [
+                "and",
+                [
+                  "service",
+                  "?a",
+                  "?t1"
+                ],
+                [
+                  "service",
+                  "?b",
+                  "?t2"
+                ],
+                [
+                  "!=",
+                  "?t1",
+                  "?t2"
+                ],
+                [
+                  "!=",
+                  "?a",
+                  "batch"
+                ]
+              ],
+              {
+                "order": "a"
+              }
+            ]
+          ],
+          "source": "[\"begin\",\n  [\"relation\", \"service\", [\"name\", \"tier\"]],\n  [\"fact\", [\"service\", \"api\", \"gold\"], [\"service\", \"web\", \"gold\"], [\"service\", \"batch\", \"silver\"]],\n  [\"query\", [\"and\", [\"service\", \"?a\", \"?t1\"], [\"service\", \"?b\", \"?t2\"], [\"!=\", \"?t1\", \"?t2\"], [\"!=\", \"?a\", \"batch\"]], {\"order\": \"a\"}]]"
         }
       ]
     ]
@@ -2533,7 +3910,7 @@
       [
         "quote",
         {
-          "html": "<h2 id=\"form-exists\"><code>exists</code></h2>"
+          "html": "<h2 id=\"form-in\"><code>in</code></h2>"
         }
       ]
     ]
@@ -2548,7 +3925,7 @@
       [
         "quote",
         {
-          "code": "[\"exists\", [variable, ...], goal]\n[\"exists\", [[variable, schema], ...], goal]",
+          "code": "[\"in\", element, list]",
           "lang": "json"
         }
       ]
@@ -2564,7 +3941,7 @@
       [
         "quote",
         {
-          "html": "<ul>\n  <li>Holds when <code>goal</code> holds for some value of each listed variable. The variables must be named logic variables, each listed once, and the goal must mention each (or bind it through a sorted binder).</li>\n  <li>A binder may be written <code>[variable, schema]</code> (sorted quantification, matching <code>lambda</code> parameter contracts), which desugars to conjoining <code>[\"schema/fits?\", variable, schema]</code> with <code>goal</code> everywhere—in plain code, queries, rules, <code>find</code>, <code>why</code>, <code>assuming</code>, and <code>proof/prove</code>.</li>\n  <li>The listed variables are its own wherever it stands, as a <a href=\"#logic-asking\">question's</a> own variables are: they never bind or meet a variable of the same name outside it, and they never appear in an answer.</li>\n  <li>It is a question, also when its goal has no relation in it. As a value it is <code>true</code> or <code>false</code>, and it works in a query, a rule body, under <code>not</code>, in a <code>find</code>, as a value, and in an invariant.</li>\n  <li>As a <a href=\"#form-rule\">rule</a> head, over a relation call or an <code>and</code> of them, it says the head holds for values nobody has given. For each answer of the body whose head does not hold already, the rule invents an <a href=\"#form-some\">unknown</a> for each listed variable. It cannot list a variable the body binds, and a rule that invents cannot aggregate. A listed variable can stand as an argument of the head, or inside a record or list there, but nothing can compute with it.</li>\n  <li>Rules that invent wait until every rule that invents nothing has finished. Then every rule that invents, and whose head does not hold, invents, all at once. The other rules then run on what was invented, and so on until nothing more is invented. The result does not depend on the order rules or facts were added in.</li>\n  <li>Rules that invent may recurse only as long as what they invent never flows back into inventing more; see <a href=\"#guarantee-termination\">Termination</a>. A relation that rules invent rows of is derived in full, as an aggregated relation is.</li>\n  <li>In a <code>fact</code> or <code>retract</code>, it states the rows that the same head would invent, whether or not the head holds already. <code>why</code> takes one too.</li>\n  <li>A key makes unknowns equal. When two rows of a keyed relation have the same key and differ only where one holds an unknown that a rule of the keyed relation, or of a relation in a recursive cycle with it, invented, the unknown takes the other row's value: a given value, or, when both are such unknowns, the one that nests fewer unknowns, and of those the one that sorts first. Every row that holds it is then replaced, and the value kept never depends on the order rules or facts were added in. Two different values that are not such unknowns are still an error, and an unknown that a fact holds is given, so a key never changes it.</li>\n</ul>"
+          "html": "<p>With an unbound element, binds it to each distinct item of the list; with a bound one, tests membership. The element can be a record or list with variables in it, a <a href=\"#logic-patterns\">pattern</a> for the items. The list must be bound first. Without logic variables, it is plain membership and returns a boolean.</p>"
         }
       ]
     ]
@@ -2579,23 +3956,159 @@
       [
         "quote",
         {
+          "name": "Membership",
+          "program": [
+            "in",
+            "b",
+            [
+              "array/make",
+              "a",
+              "b"
+            ]
+          ],
+          "source": "[\"in\", \"b\", [\"array/make\", \"a\", \"b\"]]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      98,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2 id=\"form-exists\"><code>exists</code></h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      99,
+      "code",
+      [
+        "quote",
+        {
+          "code": "[\"exists\", [variable, ...], goal]\n[\"exists\", [[variable, schema], ...], goal]",
+          "lang": "json"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      100,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<ul>\n  <li>Holds when <code>goal</code> holds for some value of each listed variable. The variables must be named logic variables, each listed once, and the goal must mention each (or bind it through a sorted binder).</li>\n  <li>A binder may be written <code>[variable, schema]</code> (sorted quantification, matching <code>lambda</code> parameter contracts), which desugars to conjoining <code>[\"schema/fits?\", variable, schema]</code> with <code>goal</code> everywhere—in plain code, queries, rules, <code>find</code>, <code>why</code>, <code>assuming</code>, and <code>proof/prove</code>.</li>\n  <li>The listed variables are its own wherever it stands, as a <a href=\"#logic-asking\">question's</a> own variables are: they never bind or meet a variable of the same name outside it, and they never appear in an answer.</li>\n  <li>It is a question, also when its goal has no relation in it. As a value it is <code>true</code> or <code>false</code>, and it works in a query, a rule body, under <code>not</code>, in a <code>find</code>, as a value, and in an invariant.</li>\n  <li>As a <a href=\"#form-rule\">rule</a> head, over a relation call or an <code>and</code> of them, it says the head holds for values nobody has given. For each answer of the body whose head does not hold already, the rule invents an <a href=\"#form-some\">unknown</a> for each listed variable. It cannot list a variable the body binds, and a rule that invents cannot aggregate. A listed variable can stand as an argument of the head, or inside a record or list there, but nothing can compute with it.</li>\n  <li>Rules that invent wait until every rule that invents nothing has finished. Then every rule that invents, and whose head does not hold, invents, all at once. The other rules then run on what was invented, and so on until nothing more is invented. The result does not depend on the order rules or facts were added in.</li>\n  <li>Rules that invent may recurse only as long as what they invent never flows back into inventing more; see <a href=\"#guarantee-termination\">Termination</a>. A relation that rules invent rows of is derived in full, as an aggregated relation is.</li>\n  <li>In a <code>fact</code> or <code>retract</code>, it states the rows that the same head would invent, whether or not the head holds already. <code>why</code> takes one too.</li>\n  <li>A key makes unknowns equal. When two rows of a keyed relation have the same key and differ only where one holds an unknown that a rule of the keyed relation, or of a relation in a recursive cycle with it, invented, the unknown takes the other row's value: a given value, or, when both are such unknowns, the one that nests fewer unknowns, and of those the one that sorts first. Every row that holds it is then replaced, and the value kept never depends on the order rules or facts were added in. Two different values that are not such unknowns are still an error, and an unknown that a fact holds is given, so a key never changes it.</li>\n</ul>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "logic-forms",
+      101,
+      "example",
+      [
+        "quote",
+        {
           "name": "exists",
           "program": [
             "begin",
-            ["relation", "link", ["from", "to"]],
-            ["relation", "node", ["id"]],
-            ["fact", ["link", 3, 4], ["node", 3], ["node", 5]],
+            [
+              "relation",
+              "link",
+              [
+                "from",
+                "to"
+              ]
+            ],
+            [
+              "relation",
+              "node",
+              [
+                "id"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "link",
+                3,
+                4
+              ],
+              [
+                "node",
+                3
+              ],
+              [
+                "node",
+                5
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?next"], ["link", "?n", "?next"]],
-              ["node", "?n"]
+              [
+                "exists",
+                [
+                  "?next"
+                ],
+                [
+                  "link",
+                  "?n",
+                  "?next"
+                ]
+              ],
+              [
+                "node",
+                "?n"
+              ]
             ],
             {
-              "3 links": ["exists", ["?y"], ["link", 3, "?y"]],
-              "a value": ["exists", ["?y"], ["=", "?y", 1]],
+              "3 links": [
+                "exists",
+                [
+                  "?y"
+                ],
+                [
+                  "link",
+                  3,
+                  "?y"
+                ]
+              ],
+              "a value": [
+                "exists",
+                [
+                  "?y"
+                ],
+                [
+                  "=",
+                  "?y",
+                  1
+                ]
+              ],
               "links": [
                 "query",
-                ["link", "?from", "?to"],
+                [
+                  "link",
+                  "?from",
+                  "?to"
+                ],
                 {
                   "order": "from"
                 }
@@ -2612,7 +4125,7 @@
     [
       "doc_block",
       "logic-forms",
-      98,
+      102,
       "example",
       [
         "quote",
@@ -2621,16 +4134,42 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
             [
               "rule",
               [
                 "exists",
-                ["?m"],
-                ["mother", "?c", ["string/concat", "?m", "!"]]
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  [
+                    "string/concat",
+                    "?m",
+                    "!"
+                  ]
+                ]
               ],
-              ["person", "?c"]
+              [
+                "person",
+                "?c"
+              ]
             ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"person\", [\"name\"]],\n  [\"relation\", \"mother\", [\"child\", \"mother\"]],\n  [\"rule\", [\"exists\", [\"?m\"], [\"mother\", \"?c\", [\"string/concat\", \"?m\", \"!\"]]], [\"person\", \"?c\"]]]"
@@ -2643,7 +4182,7 @@
     [
       "doc_block",
       "logic-forms",
-      99,
+      103,
       "html",
       [
         "quote",
@@ -2658,7 +4197,7 @@
     [
       "doc_block",
       "logic-forms",
-      100,
+      104,
       "code",
       [
         "quote",
@@ -2674,7 +4213,7 @@
     [
       "doc_block",
       "logic-forms",
-      101,
+      105,
       "html",
       [
         "quote",
@@ -2689,7 +4228,7 @@
     [
       "doc_block",
       "logic-forms",
-      102,
+      106,
       "example",
       [
         "quote",
@@ -2697,30 +4236,123 @@
           "name": "some",
           "program": [
             "begin",
-            ["relation", "person", ["name"]],
-            ["relation", "mother", ["child", "mother"]],
-            ["relation", "tall", ["name"]],
-            ["fact", ["person", "ben"], ["person", "cy"]],
+            [
+              "relation",
+              "person",
+              [
+                "name"
+              ]
+            ],
+            [
+              "relation",
+              "mother",
+              [
+                "child",
+                "mother"
+              ]
+            ],
+            [
+              "relation",
+              "tall",
+              [
+                "name"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "person",
+                "ben"
+              ],
+              [
+                "person",
+                "cy"
+              ]
+            ],
             [
               "rule",
-              ["exists", ["?m"], ["mother", "?c", "?m"]],
-              ["person", "?c"]
+              [
+                "exists",
+                [
+                  "?m"
+                ],
+                [
+                  "mother",
+                  "?c",
+                  "?m"
+                ]
+              ],
+              [
+                "person",
+                "?c"
+              ]
             ],
-            ["fact", ["tall", ["some", "?m", ["mother", "ben", "?m"]]]],
+            [
+              "fact",
+              [
+                "tall",
+                [
+                  "some",
+                  "?m",
+                  [
+                    "mother",
+                    "ben",
+                    "?m"
+                  ]
+                ]
+              ]
+            ],
             {
-              "written": ["some", "?m", ["mother", "ben", "?m"]],
+              "written": [
+                "some",
+                "?m",
+                [
+                  "mother",
+                  "ben",
+                  "?m"
+                ]
+              ],
               "in a query": [
                 "query",
                 [
                   "and",
-                  ["person", "?p"],
-                  ["tall", ["some", "?m", ["mother", "?p", "?m"]]]
+                  [
+                    "person",
+                    "?p"
+                  ],
+                  [
+                    "tall",
+                    [
+                      "some",
+                      "?m",
+                      [
+                        "mother",
+                        "?p",
+                        "?m"
+                      ]
+                    ]
+                  ]
                 ]
               ],
               "not eve": [
                 "find",
                 "?c",
-                ["and", ["mother", "?c", "?m"], ["not", ["=", "?m", "eve"]]]
+                [
+                  "and",
+                  [
+                    "mother",
+                    "?c",
+                    "?m"
+                  ],
+                  [
+                    "not",
+                    [
+                      "=",
+                      "?m",
+                      "eve"
+                    ]
+                  ]
+                ]
               ]
             }
           ],
@@ -2734,7 +4366,7 @@
     [
       "doc_block",
       "logic-forms",
-      103,
+      107,
       "html",
       [
         "quote",
@@ -2749,7 +4381,7 @@
     [
       "doc_block",
       "logic-forms",
-      104,
+      108,
       "code",
       [
         "quote",
@@ -2765,7 +4397,7 @@
     [
       "doc_block",
       "logic-forms",
-      105,
+      109,
       "html",
       [
         "quote",
@@ -2780,7 +4412,7 @@
     [
       "doc_block",
       "logic-forms",
-      106,
+      110,
       "example",
       [
         "quote",
@@ -2788,14 +4420,38 @@
           "name": "snapshot",
           "program": [
             "begin",
-            ["relation", "note", ["text"]],
+            [
+              "relation",
+              "note",
+              [
+                "text"
+              ]
+            ],
             [
               "fact",
-              ["note", "plain"],
-              ["note", ["quote", "?x"]],
-              ["note", ["array/make", 1, 2]]
+              [
+                "note",
+                "plain"
+              ],
+              [
+                "note",
+                [
+                  "quote",
+                  "?x"
+                ]
+              ],
+              [
+                "note",
+                [
+                  "array/make",
+                  1,
+                  2
+                ]
+              ]
             ],
-            ["snapshot"]
+            [
+              "snapshot"
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"note\", [\"text\"]],\n  [\"fact\", [\"note\", \"plain\"], [\"note\", [\"quote\", \"?x\"]], [\"note\", [\"array/make\", 1, 2]]],\n  [\"snapshot\"]]"
         }
@@ -2807,7 +4463,7 @@
     [
       "doc_block",
       "logic-forms",
-      107,
+      111,
       "example",
       [
         "quote",
@@ -2820,28 +4476,86 @@
               "fact-fn",
               [
                 "lambda",
-                ["n"],
+                [
+                  "n"
+                ],
                 [
                   "cond",
-                  [["number/lessThanOrEqualTo", "n", 1], 1],
+                  [
+                    [
+                      "number/lessThanOrEqualTo",
+                      "n",
+                      1
+                    ],
+                    1
+                  ],
                   [
                     "else",
                     [
                       "number/multiply",
                       "n",
-                      ["fact-fn", ["number/subtract", "n", 1]]
+                      [
+                        "fact-fn",
+                        [
+                          "number/subtract",
+                          "n",
+                          1
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
             ],
-            ["relation", "num", ["n"]],
-            ["relation", "factorial", ["n", "f"]],
-            ["fact", ["num", 4]],
-            ["rule", ["factorial", "?n", ["fact-fn", "?n"]], ["num", "?n"]],
+            [
+              "relation",
+              "num",
+              [
+                "n"
+              ]
+            ],
+            [
+              "relation",
+              "factorial",
+              [
+                "n",
+                "f"
+              ]
+            ],
+            [
+              "fact",
+              [
+                "num",
+                4
+              ]
+            ],
+            [
+              "rule",
+              [
+                "factorial",
+                "?n",
+                [
+                  "fact-fn",
+                  "?n"
+                ]
+              ],
+              [
+                "num",
+                "?n"
+              ]
+            ],
             {
-              "rows": ["query", ["factorial", "?n", "?f"]],
-              "saved": ["snapshot"]
+              "rows": [
+                "query",
+                [
+                  "factorial",
+                  "?n",
+                  "?f"
+                ]
+              ],
+              "saved": [
+                "snapshot"
+              ]
             }
           ],
           "source": "[\"begin\",\n  [\"define\", \"fact-fn\", [\"lambda\", [\"n\"],\n    [\"cond\", [[\"number/lessThanOrEqualTo\", \"n\", 1], 1],\n             [\"else\", [\"number/multiply\", \"n\", [\"fact-fn\", [\"number/subtract\", \"n\", 1]]]]]]],\n  [\"relation\", \"num\", [\"n\"]],\n  [\"relation\", \"factorial\", [\"n\", \"f\"]],\n  [\"fact\", [\"num\", 4]],\n  [\"rule\", [\"factorial\", \"?n\", [\"fact-fn\", \"?n\"]], [\"num\", \"?n\"]],\n  {\"rows\": [\"query\", [\"factorial\", \"?n\", \"?f\"]],\n   \"saved\": [\"snapshot\"]}]"
@@ -2854,7 +4568,7 @@
     [
       "doc_block",
       "logic-forms",
-      108,
+      112,
       "example",
       [
         "quote",
@@ -2865,10 +4579,17 @@
             [
               "schema",
               "Expr",
-              ["schema/anyOf", "value/number?", "Sum"],
+              [
+                "schema/anyOf",
+                "value/number?",
+                "Sum"
+              ],
               "Sum",
               {
-                "add": ["schema/arrayOf", "Expr"]
+                "add": [
+                  "schema/arrayOf",
+                  "Expr"
+                ]
               }
             ],
             [
@@ -2885,13 +4606,23 @@
             [
               "relation",
               "order",
-              ["id", "total", "note"],
+              [
+                "id",
+                "total",
+                "note"
+              ],
               {
                 "key": "id",
                 "schema": "Order"
               }
             ],
-            ["relation", "summed", ["id"]],
+            [
+              "relation",
+              "summed",
+              [
+                "id"
+              ]
+            ],
             [
               "fact",
               [
@@ -2900,7 +4631,10 @@
                 [
                   "quote",
                   {
-                    "add": [2, 3]
+                    "add": [
+                      2,
+                      3
+                    ]
                   }
                 ],
                 "gift"
@@ -2908,7 +4642,10 @@
             ],
             [
               "rule",
-              ["summed", "?id"],
+              [
+                "summed",
+                "?id"
+              ],
               [
                 "order",
                 "?id",
@@ -2918,7 +4655,9 @@
                 "?_"
               ]
             ],
-            ["snapshot"]
+            [
+              "snapshot"
+            ]
           ],
           "source": "[\"begin\",\n  [\"schema\",\n    \"Expr\", [\"schema/anyOf\", \"value/number?\", \"Sum\"],\n    \"Sum\", {\"add\": [\"schema/arrayOf\", \"Expr\"]}],\n  [\"schema\", \"Order\", [\"schema/open\", {\"id\": \"value/integer?\", \"total\": \"Expr\"}]],\n  [\"relation\", \"order\", [\"id\", \"total\", \"note\"], {\"key\": \"id\", \"schema\": \"Order\"}],\n  [\"relation\", \"summed\", [\"id\"]],\n  [\"fact\", [\"order\", 1, [\"quote\", {\"add\": [2, 3]}], \"gift\"]],\n  [\"rule\", [\"summed\", \"?id\"], [\"order\", \"?id\", {\"add\": \"?parts\"}, \"?_\"]],\n  [\"snapshot\"]]"
         }
@@ -2930,7 +4669,7 @@
     [
       "doc_block",
       "logic-forms",
-      109,
+      113,
       "html",
       [
         "quote",
@@ -2945,7 +4684,7 @@
     [
       "doc_block",
       "logic-forms",
-      110,
+      114,
       "code",
       [
         "quote",
@@ -2961,7 +4700,7 @@
     [
       "doc_block",
       "logic-forms",
-      111,
+      115,
       "html",
       [
         "quote",
@@ -2976,7 +4715,7 @@
     [
       "doc_block",
       "logic-forms",
-      112,
+      116,
       "example",
       [
         "quote",
@@ -2985,15 +4724,38 @@
           "expect": "error",
           "program": [
             "begin",
-            ["relation", "edge", ["from", "to"]],
+            [
+              "relation",
+              "edge",
+              [
+                "from",
+                "to"
+              ]
+            ],
             [
               "invariant",
-              ["edge", "?x", "?x"],
+              [
+                "edge",
+                "?x",
+                "?x"
+              ],
               {
                 "assert": "none"
               }
             ],
-            ["fact", ["edge", "a", "b"], ["edge", "c", "c"]]
+            [
+              "fact",
+              [
+                "edge",
+                "a",
+                "b"
+              ],
+              [
+                "edge",
+                "c",
+                "c"
+              ]
+            ]
           ],
           "source": "[\"begin\",\n  [\"relation\", \"edge\", [\"from\", \"to\"]],\n  [\"invariant\", [\"edge\", \"?x\", \"?x\"], {\"assert\": \"none\"}],\n  [\"fact\", [\"edge\", \"a\", \"b\"], [\"edge\", \"c\", \"c\"]]]"
         }

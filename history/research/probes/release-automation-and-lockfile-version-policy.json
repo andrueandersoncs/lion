@@ -1,0 +1,101 @@
+[
+  {
+    "area": "packages",
+    "case": "lockfile-workspace-version-sync-policy",
+    "program": [
+      "begin",
+      ["define", "hasRule", ["number/greaterThan", ["array/length", ["repo/files", "policy/invariants/lockfile-workspace-version-sync.json"]], 0]],
+      ["define", "hasSpec", ["number/greaterThan", ["array/length", ["repo/files", "specs/metrics/policy-lockfile-workspace-version-sync.lion.json"]], 0]],
+      ["define", "hasCol", ["number/greaterThan", ["array/length", ["repo/files", "packages/metrics/src/policy/lockfile-workspace-version-sync.ts"]], 0]],
+      ["define", "hasTest", ["number/greaterThan", ["array/length", ["repo/files", "packages/metrics/src/tests/policy-lockfile-workspace-version-sync.test.ts"]], 0]],
+      [
+        "cond",
+        [
+          ["and", "hasRule", "hasSpec", "hasCol", "hasTest"],
+          [
+            "begin",
+            ["define", "ruleText", ["repo/read", "policy/invariants/lockfile-workspace-version-sync.json"]],
+            ["define", "colExports", ["repo/exports", "packages/metrics/src/policy/lockfile-workspace-version-sync.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["string/includes", "ruleText", ["quote", "lockfile-workspace-version-drift"]],
+                  ["array/includes?", "colExports", ["quote", "lockfileWorkspaceVersionSyncExtension"]],
+                  ["array/includes?", "colExports", ["quote", "auditLockfileWorkspaceVersions"]]
+                ],
+                ["quote", "enforced"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "packages",
+    "case": "release-automation-cli",
+    "program": [
+      "begin",
+      ["define", "hasKernelSpec", ["number/greaterThan", ["array/length", ["repo/files", "specs/metrics/release-kernel.lion.json"]], 0]],
+      ["define", "hasKernelTs", ["number/greaterThan", ["array/length", ["repo/files", "packages/metrics/src/release-kernel.ts"]], 0]],
+      ["define", "hasCliSpec", ["number/greaterThan", ["array/length", ["repo/files", "specs/metrics/release-cli.lion.json"]], 0]],
+      ["define", "hasEntryTs", ["number/greaterThan", ["array/length", ["repo/files", "packages/metrics/release.ts"]], 0]],
+      ["define", "hasTest", ["number/greaterThan", ["array/length", ["repo/files", "packages/metrics/src/tests/release.test.ts"]], 0]],
+      ["define", "rootPkg", ["repo/json", "package.json"]],
+      ["define", "scripts", ["object/get", "rootPkg", ["quote", "scripts"]]],
+      ["define", "hasScript", ["array/includes?", ["object/keys", "scripts"], ["quote", "release"]]],
+      [
+        "cond",
+        [
+          ["and", "hasKernelSpec", "hasKernelTs", "hasCliSpec", "hasEntryTs", "hasTest", "hasScript"],
+          [
+            "begin",
+            ["define", "kernelExports", ["repo/exports", "packages/metrics/src/release-kernel.ts"]],
+            ["define", "cliExports", ["repo/exports", "packages/metrics/src/release.ts"]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "kernelExports", ["quote", "findPackedManifestDrift"]],
+                  ["array/includes?", "kernelExports", ["quote", "bumpSemver"]],
+                  ["array/includes?", "cliExports", ["quote", "computePublishWaves"]],
+                  ["array/includes?", "cliExports", ["quote", "parseReleaseArgs"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "incomplete"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "docs",
+    "case": "release-guidelines-documented",
+    "program": [
+      "begin",
+      ["define", "agentsText", ["repo/read", "AGENTS.md"]],
+      ["define", "guideText", ["repo/read", "guidelines/recording-changes.md"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "agentsText", ["quote", "bun run release"]],
+            ["string/includes", "guideText", ["quote", "bun run release"]],
+            ["string/includes", "guideText", ["quote", "bun install --lockfile-only"]]
+          ],
+          ["quote", "documented"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

@@ -1,0 +1,85 @@
+{
+  "alternatives": [
+    {
+      "option": "Manually remember to run bun install --lockfile-only and inspect packed tarballs before publishing",
+      "rejected": "Already failed on @lionlang/ui@0.2.0 (which shipped depending on @lionlang/core@0.24.0 instead of 0.25.0) and nearly recurred on 0.3.0; manual checklists cannot prevent silent workspace version drift."
+    },
+    {
+      "option": "Add lockfile version checks directly into monolithic policy/repo-invariants.json and packages/metrics/src/policy.ts",
+      "rejected": "Violates Lion's modular policy invariant convention; standalone policy/invariants/<topic>.json + spec-extracted packages/metrics/src/policy/<topic>.ts auto-discovers with zero edits to policy.ts or extensions.ts."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling.",
+      "says": {
+        "area": "packages",
+        "because": "bun pm pack resolves workspace:* using bun.lock workspace versions rather than package.json, and multi-package releases require deterministic topological ordering, auth preflight, and async npm propagation verification",
+        "chose": "modular-lockfile-version-policy-and-spec-extracted-release-cli",
+        "decision": "release-automation-and-lockfile-version-policy-design",
+        "over": [
+          "manual-release-checklist",
+          "monolithic-policy-edit"
+        ]
+      }
+    },
+    {
+      "quote": "Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`.",
+      "says": {
+        "area": "packages",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "lockfile-workspace-version-sync-policy",
+            "is": "enforced"
+          }
+        ],
+        "rule": "lockfile-workspace-version-must-match-package-json",
+        "statement": "Every workspace package with a version in packages/*/package.json must match its recorded version in bun.lock so bun publish never resolves workspace:* to a stale version"
+      }
+    },
+    {
+      "quote": "Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`.",
+      "says": {
+        "area": "packages",
+        "behavior": "lockfile-workspace-version-sync-policy",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling).",
+      "says": {
+        "area": "packages",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "release-automation-cli",
+            "is": "supported"
+          }
+        ],
+        "rule": "release-cli-verifies-tarballs-and-topological-waves",
+        "statement": "bun run release verifies packed tarballs for unresolved workspace:/catalog: specifiers and stale internal versions, checks npm auth up front, and publishes in topological dependency waves"
+      }
+    },
+    {
+      "quote": "Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling).",
+      "says": {
+        "area": "packages",
+        "behavior": "release-automation-cli",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`).",
+      "says": {
+        "area": "docs",
+        "behavior": "release-guidelines-documented",
+        "is": "documented"
+      }
+    }
+  ],
+  "consequences": "Every bun run policy and pre-commit run rejects stale bun.lock workspace versions; bun run release automates preflight auth checks, tarball manifest verification, topological wave publishing, and async npm propagation polling; and all new metrics code is extracted from Lion specs with zero handwritten host-boundary growth.",
+  "context": "During the @lionlang/core@0.26.0 / @lionlang/cli@0.25.0 / @lionlang/ui@0.3.0 / @lionlang/typesafe-ai@0.1.1 release, three recurring friction classes surfaced: (1) bun pm pack resolved workspace:* from stale bun.lock versions (a bug that had already shipped @lionlang/ui@0.2.0 pinned to @lionlang/core@0.24.0 instead of 0.25.0), (2) multi-package release coordination, tarball inspection, and topological publishing were entirely manual, and (3) expired npm auth and npm's 2–4 minute async registry processing queue caused mid-flow interruptions.",
+  "decision": "Add standalone modular policy invariant lockfile-workspace-version-sync and spec-extracted bun run release CLI with auth preflight, tarball manifest verification, topological publish waves, and registry propagation polling. Add standalone modular policy invariant lockfile-workspace-version-sync (`policy/invariants/lockfile-workspace-version-sync.json` + Lion-spec collector `specs/metrics/policy-lockfile-workspace-version-sync.lion.json` -> `packages/metrics/src/policy/lockfile-workspace-version-sync.ts`) enforcing that every versioned workspace package in `packages/*/package.json` matches its workspace version in `bun.lock`. Add verified Lion release kernel `specs/metrics/release-kernel.lion.json` -> `packages/metrics/src/release-kernel.ts` and spec-extracted `bun run release` CLI (`packages/metrics/src/release.ts` + `packages/metrics/release.ts`) providing `status`, `verify` (packed tarball `workspace:`/`catalog:` and internal `@lionlang/*` version audit), and `publish` (auth preflight, topological publish waves, and `--wait-registry` npm propagation polling). Document `bun run release` and the `bun install --lockfile-only` lockfile-sync requirement in `docs-model/repo/agents.json` and `docs-model/repo/guidelines.json` (regenerating `AGENTS.md` and `guidelines/recording-changes.md`).",
+  "title": "Lockfile workspace version sync policy and automated release CLI"
+}

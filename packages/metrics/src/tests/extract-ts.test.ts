@@ -475,7 +475,7 @@ describe("verified Lion -> TypeScript extractor", () => {
   );
 
   it.prop(
-    "rejects != and non-2-arg member access (., ?.) in both validateSpecExpressions and Stage-0 compileExpr",
+    "compiles != to !== and rejects non-2-arg member access (., ?.) in both validateSpecExpressions and Stage-0 compileExpr",
     {
       extraArgs: Arbitrary.schema(
         Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3 }))
@@ -491,7 +491,7 @@ describe("verified Lion -> TypeScript extractor", () => {
         numericMode: "number" as const,
         siblings: new Set<string>(),
       };
-      // != always fails with explicit hint
+      // != is a first-class Lion operator compiled cleanly to !==
       const neqSpec: LionModuleSpec = {
         description: "neq test",
         functions: [
@@ -511,14 +511,8 @@ describe("verified Lion -> TypeScript extractor", () => {
         theorems: [],
         tier: "compiled-module",
       };
-      expect(
-        validateSpecExpressions(neqSpec).some((e) =>
-          e.includes('["not", ["=", a, b]]')
-        )
-      ).toBe(true);
-      expect(() => compileExpr(["!=", "x", "y"], env)).toThrow(
-        '["not", ["=", a, b]]'
-      );
+      expect(validateSpecExpressions(neqSpec)).toEqual([]);
+      expect(compileExpr(["!=", "x", "y"], env)).toBe("(x !== y)");
 
       // Member access (., ?.) accepts exactly 2 args and rejects all other arities
       const callArgs =
@@ -602,7 +596,7 @@ describe("verified Lion -> TypeScript extractor", () => {
               description: "bad spec with invalid operator",
               functions: [
                 {
-                  body: ["!=", "x", offset],
+                  body: ["!==", "x", offset],
                   name: "neq",
                   params: [["x", "number"]],
                   returns: "boolean",
