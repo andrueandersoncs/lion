@@ -13,6 +13,8 @@ research/
   sources/     the text of every source, as it was read: <source id>.txt
   probes/      the Lion programs whose output is a source, and run.mjs to run them
     capabilities/  live executable boolean capability probes (<run>.json) evaluated at HEAD during replay (`live_lion_has`)
+  frontier/    MAP-Elites coverage archive (`taxonomy.json`, 9 domains × 6 levels) and non-academic UX catalog (`ux-catalog.json`)
+  inbox.json   human-curated drop-box for links, ideas, and topics to evaluate next
   checks.json  the standing questions, asked after every batch
   runs/<run>/  each run's report.md and page.json; readers/ keeps what subagents returned
   model.json   built from steps/ by the replay; never edited, not committed
@@ -41,6 +43,16 @@ answers resting on stale probes, research: 213
 ```
 
 Each line after those names a source, the commit it ran at, and how many answers rest on it: the probes to run again under a new source id. The improvement loop scores it as `answers resting on stale probes, research`.
+
+### Nonstop research frontier and discovery scout
+
+From the repository root, inspect coverage across all 54 domain × abstraction-level niches, rank uncovered leads, or harvest rate-limited open discovery channels (arXiv, Semantic Scholar, OpenAlex, GitHub, RSS/Atom, and `research/inbox.json`):
+
+```bash
+bun run research-scout status
+bun run research-scout frontier --slots 8
+bun run research-scout harvest --channels arxiv,openalex,lobsters,hn,github,inbox --limit 10
+```
 
 ## The shared frame
 

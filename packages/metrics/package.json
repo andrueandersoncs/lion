@@ -25,6 +25,7 @@
     "capability": "bun run capability.ts",
     "efficacy": "bun run efficacy.ts",
     "research-audit": "bun run research-audit.ts",
+    "research-scout": "bun run research-scout.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

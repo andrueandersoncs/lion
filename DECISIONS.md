@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 506 questions have been decided, 274 records explain them, and of what the records assert, 1410 hold when Lion is run, 0 are broken, 678 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 507 questions have been decided, 275 records explain them, and of what the records assert, 1420 hold when Lion is run, 0 are broken, 679 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -512,6 +512,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`autofit-stage1-5-wiring-and-dx`](#autofit-stage1-5-wiring-and-dx) | `end-to-end-stage1-wiring-and-dx-fixes` | [Wire Stage-1 Autofit primitives end-to-end and close DX friction items](#autofit-stage1-5-wiring-and-dx) |
 | 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
+| 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
 
 <a id="program-representation"></a>
 
@@ -12082,3 +12083,42 @@ Recorded 2026-12-04 in `history/notes/tooling-papercuts-and-affected-check.json`
 - Holds when Lion is run: `history-plan-missing-quote-safe` is `supported`. "packages/history/src/plan.ts and plan-constraints.ts report missing or non-string claim.quote values as structured errors without crashing on quote.slice"
 - Holds when Lion is run: rule `affected-check-changed-scoping-rule` holds. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
 - Holds when Lion is run: `affected-check-changed-scoping` is `supported`. "specs/metrics/affected-check-scope.lion.json extracts filterMutationsForCheckScope so bun run affected --check supports --changed and --only scoping without growing affected-cli.ts past its line ceiling"
+
+<a id="nonstop-research-stage1"></a>
+
+## nonstop-research-stage1
+
+Now: `five-stage1-outer-package-nonstop-research-foundations`.
+
+- 2026-12-04 `nonstop-research-stage1`: `five-stage1-outer-package-nonstop-research-foundations` over `unattended-cron-before-safety-gates`, `network-crawlers-in-core`: "implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes" (`nonstop-research-stage1.json`)
+
+<a id="nonstop-research-stage1"></a>
+
+### Implement Stage-1 nonstop autonomous research foundations across outer packages
+
+Recorded 2026-12-04 in `history/notes/nonstop-research-stage1.json`.
+
+**Context.** The nonstop-research run (research/runs/nonstop-research/report.md) exposed four live infrastructure gaps (plain UTF-16 step sort inversion on steps 100..108, 723 KB/run git source growth, 0 UX-pattern runs and 0 harvesters across 5 flat topic buckets, and unguarded page-text.mjs) and proved five zero-core-bloat Stage-1 foundations required before turning on unattended scheduled research loops.
+
+**Decision.** We will implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes: skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests; research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas; @lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json; skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting; and @lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts).
+
+**Consequences.** Flips all five Stage-1 nonstop-research candidates to Lion does this already via live HEAD capability probes (and promotes Stage-2 scheduled runner and closed-loop feedback to Stage 1 ready to build) with zero @lionlang/core changes.
+
+**Alternatives considered.**
+
+- Turn on unattended cron scheduling and auto-merge-to-main before fixing step ordering, git bloat, triage budgets, and SSRF/prompt-injection isolation. Lexicographic UTF-16 sorting already runs 9 three-digit steps out of order, raw source commits bloat git by 144.6-723.0 MB over 200-1,000 runs, and unattended web fetches without SSRF/quarantine/branch boundaries violate OWASP LLM01/LLM06 and Lion's improvement-loop-on-branches decision.
+- Embed HTTP harvesters, crawlers, or LLM triage loops inside @lionlang/core. Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-1 components belong strictly in outer packages (@lionlang/metrics, @lionlang/site-runtime, skills/lion-research, research/frontier/).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `nonstop-research-stage1`: `five-stage1-outer-package-nonstop-research-foundations`. "implement all five Stage-1 nonstop autonomous research foundations across skills/lion-research, @lionlang/site-runtime, @lionlang/metrics, and research/frontier/ with zero @lionlang/core changes"
+- Holds when Lion is run: rule `three-tier-triage-and-budget-discard-gates-rule` holds. "@lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts)"
+- Holds when Lion is run: `three-tier-triage-and-budget-discard-gates` is `supported`. "@lionlang/metrics provides verified-kernel 3-tier triage and anti-slop discard gating (research-triage-kernel.ts) paired with hard per-run, daily, and weekly budget caps and yield circuit-breaking (research-budget-kernel.ts)"
+- Holds when Lion is run: rule `natural-step-ordering-and-cached-replay-rule` holds. "skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests"
+- Holds when Lion is run: `natural-step-ordering-and-cached-replay` is `supported`. "skills/lion-research/scripts/replay.mjs and packages/site-runtime/src/research-viewer.ts use natural numeric and timestamp step ordering eliminating lexicographic 3-digit sort inversion, and replay.mjs supports SHA-256 keyed incremental replay caching and compact excerpt manifests"
+- Holds when Lion is run: rule `map-elites-research-frontier-rule` holds. "research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas"
+- Holds when Lion is run: `map-elites-research-frontier-and-quota` is `supported`. "research/frontier/ defines a declarative Lion Datalog MAP-Elites frontier archive across 9 domains and 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern) with a UX product catalog and inbox, paired with verified-kernel research-frontier-kernel.ts enforcing >=20% uncovered-niche exploration quotas"
+- Holds when Lion is run: rule `multi-source-open-discovery-harvesters-rule` holds. "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json"
+- Holds when Lion is run: `multi-source-open-discovery-harvesters` is `supported`. "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json"
+- Holds when Lion is run: rule `ssrf-safe-fetcher-and-quarantined-reader-rule` holds. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
+- Holds when Lion is run: `ssrf-safe-fetcher-and-quarantined-reader` is `supported`. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
