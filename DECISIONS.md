@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 524 questions have been decided, 289 records explain them, and of what the records assert, 1529 hold when Lion is run, 0 are broken, 696 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 525 questions have been decided, 290 records explain them, and of what the records assert, 1537 hold when Lion is run, 0 are broken, 697 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -530,6 +530,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`nonstop-research-stage3`](#nonstop-research-stage3) | `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` | [Implement Stage-3 nonstop research polish: atomic ledger, citation snowballing, and research viewer sharding](#nonstop-research-stage3) |
 | 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
+| 2026-12-04 | [`agent-friction-class-fixes-design`](#agent-friction-class-fixes-design) | `self-verifying-full-destructuring-spec-lift` | [Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping](#agent-friction-class-fixes) |
 
 <a id="program-representation"></a>
 
@@ -12684,3 +12685,39 @@ Recorded 2026-12-04 in `history/notes/lion-arch-dogfood.json`.
 - Holds when Lion is run: `cli-arch-model-static-graph-projection` is `supported`. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
 - Holds when Lion is run: rule `ci-living-arch-self-check-rule` holds. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
 - Holds when Lion is run: `ci-living-arch-self-check` is `enforced`. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
+
+<a id="agent-friction-class-fixes-design"></a>
+
+## agent-friction-class-fixes-design
+
+Now: `self-verifying-full-destructuring-spec-lift`.
+
+- 2026-12-04 `agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift` over `manual-post-lift-patching`: "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift" (`agent-friction-class-fixes.json`)
+
+<a id="agent-friction-class-fixes"></a>
+
+### Eliminate structural agent-friction classes across spec-lift, DOM boundaries, living-arch policy, and live-merge scoping
+
+Recorded 2026-12-04 in `history/notes/agent-friction-class-fixes.json`.
+
+**Context.** Merging wiremap_research_lion with main and dogfooding lion-arch surfaced four recurring structural agent-friction classes: silent TS->Spec lift fidelity gaps, Node packages importing browser-DOM UI modules, cross-branch .lion/ architecture drift and pre-commit git-add failures against local excludes, and mid-merge --changed-packages scope inflation plus shadowed SPECIAL_WALKERS handlers.
+
+**Decision.** Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift. Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy. Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy. Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules.
+
+**Consequences.** Every structural agent-friction class encountered during the Wiremap merge and lion-arch dogfood session is permanently prevented by self-verifying tools, modular bun run policy invariants, and property-based tests.
+
+**Alternatives considered.**
+
+- Leave the session's ad-hoc patches in place without general-purpose lifter completeness, modular DOM/living-arch policy invariants, or live-merge scoping. Allows the same classes of friction (destructured TS lifting failures, Node->browser-DOM leaks, cross-branch .lion/ drift, pre-commit re-staging against local excludes, and mid-merge core mutation inflation) to recur.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift`. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Holds when Lion is run: rule `spec-lift-self-verified-destructuring-rule` holds. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Holds when Lion is run: `spec-lift-self-verified-destructuring` is `enforced`. "Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift"
+- Holds when Lion is run: rule `policy-dom-boundary-hygiene-rule` holds. "Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy"
+- Holds when Lion is run: `policy-dom-boundary-hygiene` is `enforced`. "Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy"
+- Holds when Lion is run: rule `policy-living-arch-and-hook-hygiene-rule` holds. "Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy"
+- Holds when Lion is run: `policy-living-arch-and-hook-hygiene` is `enforced`. "Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy"
+- Holds when Lion is run: rule `live-merge-check-scope-and-walker-parity-rule` holds. "Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules"
+- Holds when Lion is run: `live-merge-check-scope-and-walker-parity` is `enforced`. "Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules"

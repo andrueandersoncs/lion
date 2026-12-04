@@ -97,6 +97,10 @@
 - Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (`cli-arch-model-static-graph-projection` is `supported`)
 - Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (`cli-monorepo-reflexion-granularity` is `supported`)
 - Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-monorepo-arch-model` is `enforced`)
+- Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules (`live-merge-check-scope-and-walker-parity` is `enforced`)
+- Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (`policy-dom-boundary-hygiene` is `enforced`)
+- Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (`policy-living-arch-and-hook-hygiene` is `enforced`)
+- Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`spec-lift-self-verified-destructuring` is `enforced`)
 
 ### Documentation
 
@@ -135,6 +139,7 @@
 - default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json` (`shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`)
 - implement Stage-3 nonstop research polish across @lionlang/metrics and @lionlang/site-runtime with zero @lionlang/core changes (`nonstop-research-stage3`: `stage3-atomic-ledger-citation-snowballing-and-viewer-sharding` over `manual-spend-flags-and-unbounded-inline-viewer`, `stage3-ledger-and-harvesters-in-core`)
 - Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`)
+- Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift` over `manual-post-lift-patching`)
 
 ### Rules
 
@@ -207,6 +212,10 @@
 - Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (rule `cli-arch-model-static-graph-projection-rule`)
 - Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (rule `cli-monorepo-reflexion-granularity-rule`)
 - Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (rule `lion-monorepo-arch-model-live`)
+- Exclude purely incoming MERGE_HEAD-only files in affected --check --changed-packages during live merges and eliminate shadowed SPECIAL_WALKERS handlers in spec-grammar-rules (rule `live-merge-check-scope-and-walker-parity-rule`)
+- Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (rule `policy-dom-boundary-hygiene-rule`)
+- Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (rule `policy-living-arch-and-hook-hygiene-rule`)
+- Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (rule `spec-lift-self-verified-destructuring-rule`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

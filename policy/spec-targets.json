@@ -881,12 +881,20 @@
       "target": "packages/metrics/src/policy/docs-model-merge-safety.ts"
     },
     {
+      "spec": "specs/metrics/policy-dom-boundary-hygiene.lion.json",
+      "target": "packages/metrics/src/policy/dom-boundary-hygiene.ts"
+    },
+    {
       "spec": "specs/metrics/policy-extract-bootstrap-safety.lion.json",
       "target": "packages/metrics/src/policy/extract-bootstrap-safety.ts"
     },
     {
       "spec": "specs/metrics/policy-immutable-research-sources.lion.json",
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-living-arch-and-hook-hygiene.lion.json",
+      "target": "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts"
     },
     {
       "spec": "specs/metrics/policy-lockfile-workspace-version-sync.lion.json",
@@ -1538,8 +1546,10 @@
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
+    "packages/metrics/src/policy/dom-boundary-hygiene.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
+    "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/no-inline-js-strings.ts",

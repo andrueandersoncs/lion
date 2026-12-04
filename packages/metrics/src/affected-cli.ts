@@ -24,6 +24,7 @@ import {
   readWorkingTreeEntry,
 } from "./affected.ts";
 import {
+  changedFilesForPackageScope,
   filterMutationsForCheckScope,
   sumSeconds as seconds,
   selectCheckMutations,
@@ -612,6 +613,15 @@ const detectLiveMerge = ():
   return mergeHead && mergeBase ? { mergeBase, mergeHead } : undefined;
 };
 
+const readLiveMergeSets = (mergeBase: string, mergeHead: string) =>
+  classifyMergeFiles({
+    headToWt: git("diff", "--name-only", "HEAD"),
+    mergeBaseToHead: git("diff", "--name-only", mergeBase, "HEAD"),
+    mergeBaseToMergeHead: git("diff", "--name-only", mergeBase, mergeHead),
+    mergeHeadToWt: git("diff", "--name-only", mergeHead),
+    untracked: git("ls-files", "--others", "--exclude-standard"),
+  });
+
 /** Builds the 3-way merge changes + `MergeSpec` for an active merge commit. */
 const buildMergeChanges = (
   map: ReachMap,
@@ -628,13 +638,7 @@ const buildMergeChanges = (
   };
   readonly spec: MergeSpec;
 } => {
-  const sets = classifyMergeFiles({
-    headToWt: git("diff", "--name-only", "HEAD"),
-    mergeBaseToHead: git("diff", "--name-only", mergeBase, "HEAD"),
-    mergeBaseToMergeHead: git("diff", "--name-only", mergeBase, mergeHead),
-    mergeHeadToWt: git("diff", "--name-only", mergeHead),
-    untracked: git("ls-files", "--others", "--exclude-standard"),
-  });
+  const sets = readLiveMergeSets(mergeBase, mergeHead);
   const conflictFiles = expandSpecTargets(sets.conflict);
   const headFiles = expandSpecTargets(sets.head);
   const otherFiles = expandSpecTargets(sets.other);
@@ -845,13 +849,14 @@ const resolveScopedMutations = (
   options: AffectedCliOptions
 ): readonly Mutation[] => {
   if (options.check && options.changedPackages) {
-    const baseRef =
-      options.against ?? (git("merge-base", "main", "HEAD")[0] || "HEAD");
-    return planCheckMutations(
-      MUTATIONS,
-      new Map(),
-      expandSpecTargets(changedSince(baseRef))
-    ).active;
+    const scopedFiles = changedFilesForPackageScope(options.against, {
+      changedSince,
+      classifyLiveMerge: readLiveMergeSets,
+      detectLiveMerge,
+      expandSpecTargets,
+      mergeBaseMain: () => git("merge-base", "main", "HEAD")[0] || "HEAD",
+    });
+    return planCheckMutations(MUTATIONS, new Map(), scopedFiles).active;
   }
   return selectCheckMutations(options, MUTATIONS, () =>
     changedSince(options.against ?? "HEAD")
