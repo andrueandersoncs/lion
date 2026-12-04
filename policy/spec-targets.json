@@ -673,6 +673,10 @@
       "target": "packages/metrics/release.ts"
     },
     {
+      "spec": "specs/metrics/research-runner-entry.lion.json",
+      "target": "packages/metrics/research-runner.ts"
+    },
+    {
       "spec": "specs/metrics/research-scout-entry.lion.json",
       "target": "packages/metrics/research-scout.ts"
     },
@@ -849,6 +853,22 @@
       "target": "packages/metrics/src/research-frontier-kernel.ts"
     },
     {
+      "spec": "specs/metrics/research-pull-kernel.lion.json",
+      "target": "packages/metrics/src/research-pull-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-pull.lion.json",
+      "target": "packages/metrics/src/research-pull.ts"
+    },
+    {
+      "spec": "specs/metrics/research-runner-kernel.lion.json",
+      "target": "packages/metrics/src/research-runner-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-runner.lion.json",
+      "target": "packages/metrics/src/research-runner.ts"
+    },
+    {
       "spec": "specs/metrics/research-scout-kernel.lion.json",
       "target": "packages/metrics/src/research-scout-kernel.ts"
     },
@@ -859,6 +879,14 @@
     {
       "spec": "specs/metrics/research-triage-kernel.lion.json",
       "target": "packages/metrics/src/research-triage-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-yield-kernel.lion.json",
+      "target": "packages/metrics/src/research-yield-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/research-yield.lion.json",
+      "target": "packages/metrics/src/research-yield.ts"
     },
     {
       "spec": "specs/metrics/scenario-qa.lion.json",
@@ -1238,6 +1266,7 @@
     "packages/history/src/probe-hints.ts",
     "packages/metrics/affected.ts",
     "packages/metrics/release.ts",
+    "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-root-scope.ts",
@@ -1282,9 +1311,15 @@
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
+    "packages/metrics/src/research-pull-kernel.ts",
+    "packages/metrics/src/research-pull.ts",
+    "packages/metrics/src/research-runner-kernel.ts",
+    "packages/metrics/src/research-runner.ts",
     "packages/metrics/src/research-scout-kernel.ts",
     "packages/metrics/src/research-scout.ts",
     "packages/metrics/src/research-triage-kernel.ts",
+    "packages/metrics/src/research-yield-kernel.ts",
+    "packages/metrics/src/research-yield.ts",
     "packages/metrics/src/scenario-qa.ts",
     "packages/metrics/src/semantic-merge-engines.ts",
     "packages/metrics/src/skill-eval.ts",

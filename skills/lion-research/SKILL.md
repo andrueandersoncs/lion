@@ -67,7 +67,7 @@ research/<topic>/
 node <this skill's folder>/scripts/replay.mjs
 ```
 
-It runs every step in natural order (`00`..`99` before `100`+, followed by conflict-free `YYYYMMDD-HHMMSS-<slug>.json` steps) into a new model and replaces `model.json` only when all of them pass; a step that fails prints its error and leaves the model as it was. Unchanged replays reuse `.cache/replay-cache.json` keyed by SHA-256 over steps, live capability probes, and the CLI binary (pass `--no-cache` for a cold replay). Replaying proves the model can be rebuilt from its sources.
+It runs every step in natural order (`00`..`99` before `100`+, followed by conflict-free `YYYYMMDD-HHMMSS-<slug>.json` steps) into a new model and replaces `model.json` only when all of them pass; a step that fails prints its error and leaves the model as it was. Unchanged replays reuse `.cache/replay-cache.json` keyed by SHA-256 over steps, live capability probes, the CLI binary, and git `HEAD`/workspace status (pass `--no-cache` for a cold replay). Replaying proves the model can be rebuilt from its sources.
 
 Write the frame as `steps/01-frame.src.json`. The replay writes it out as `01-frame.json`, putting the skill's time functions wherever the frame says `"@utc-minutes"` or `"@utc-text"`, so the frame you edit stays short. Edit the `.src.json` file only.
 

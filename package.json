@@ -24,6 +24,7 @@
     "capability": "bun run --cwd packages/metrics capability",
     "efficacy": "bun run --cwd packages/metrics efficacy",
     "research-audit": "bun run --cwd packages/metrics research-audit",
+    "research-runner": "bun run --cwd packages/metrics research-runner",
     "research-scout": "bun run --cwd packages/metrics research-scout",
     "compare": "bun run --cwd packages/metrics compare",
     "affected": "bun run --cwd packages/metrics affected",

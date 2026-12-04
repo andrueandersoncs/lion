@@ -112,9 +112,10 @@ bun run oracle
 # lion check's lints, written in Lion, asked of every program the repository holds
 bun run variants
 
-# The research model's stale evidence, and the nonstop research frontier & discovery scout
+# The research model's stale evidence, and the nonstop research frontier & scheduled runner
 bun run stale
 bun run research-scout status
+bun run research-runner digest
 
 # Measure complexity, speed, growth, and how well the tests catch broken code
 bun run measure --against main

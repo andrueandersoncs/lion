@@ -83,13 +83,70 @@ export const compareStepNames = (a, b) => {
   return ka.name < kb.name ? -1 : 1;
 };
 
+const REPO_GIT_ENV_KEYS = new Set([
+  "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+  "GIT_COMMON_DIR",
+  "GIT_DIR",
+  "GIT_INDEX_FILE",
+  "GIT_OBJECT_DIRECTORY",
+  "GIT_WORK_TREE",
+]);
+
+const cleanGitEnv = () =>
+  Object.fromEntries(
+    Object.entries(process.env).filter(([k]) => !REPO_GIT_ENV_KEYS.has(k))
+  );
+
+/**
+ * Computes a deterministic SHA-256 fingerprint of the enclosing git repository's
+ * HEAD commit and working-tree status across packages/, research/, policy/, and
+ * skills/, so live repo/* probes never reuse stale cached replay snapshots.
+ */
+export const computeRepoFingerprint = (repoRoot, runGitFn) => {
+  const execGit =
+    runGitFn ??
+    ((args) => {
+      const r = spawnSync("git", args, {
+        cwd: repoRoot,
+        encoding: "utf8",
+        env: cleanGitEnv(),
+      });
+      return r.status === 0 ? (r.stdout ?? "") : null;
+    });
+  const head = execGit(["rev-parse", "HEAD"]);
+  if (head === null) {
+    return "non-git";
+  }
+  const status =
+    execGit([
+      "status",
+      "--porcelain=v1",
+      "--",
+      "packages/",
+      "research/",
+      "policy/",
+      "skills/",
+    ]) ?? "";
+  return createHash("sha256")
+    .update(`head:${head.trim()}\nstatus:${status}\n`)
+    .digest("hex");
+};
+
 /**
  * Computes a deterministic SHA-256 cache key covering the sorted step files,
- * optional live-probes step, and optional Lion runtime/CLI binaries.
+ * optional live-probes step, optional Lion runtime/CLI binaries, and optional
+ * git HEAD + dirty-tree fingerprint.
  */
-export const computeReplayCacheKey = (stepPaths, extraPaths = []) => {
+export const computeReplayCacheKey = (
+  stepPaths,
+  extraPaths = [],
+  repoFingerprint = ""
+) => {
   const hash = createHash("sha256");
-  hash.update("lion-replay-cache-v1\n");
+  hash.update("lion-replay-cache-v2\n");
+  if (repoFingerprint) {
+    hash.update(`repo:${repoFingerprint}\n`);
+  }
   for (const file of [...stepPaths, ...extraPaths]) {
     hash.update(`file:${file}\n`);
     if (existsSync(file)) {
@@ -319,10 +376,13 @@ const main = () => {
     }
     stepPaths.push(liveStepPath);
   }
+  const repoRoot = resolve(process.cwd(), "..");
   const cliBin = resolve(process.cwd(), "../packages/cli/dist/bin.mjs");
+  const repoFingerprint = computeRepoFingerprint(repoRoot);
   const cacheKey = computeReplayCacheKey(
     stepPaths,
-    existsSync(cliBin) ? [cliBin] : []
+    existsSync(cliBin) ? [cliBin] : [],
+    repoFingerprint
   );
   if (!noCache && isReplayCacheHit(cacheKey)) {
     if (liveStepPath) {

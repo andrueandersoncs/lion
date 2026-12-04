@@ -14,6 +14,7 @@ research/
   probes/      the Lion programs whose output is a source, and run.mjs to run them
     capabilities/  live executable boolean capability probes (<run>.json) evaluated at HEAD during replay (`live_lion_has`)
   frontier/    MAP-Elites coverage archive (`taxonomy.json`, 9 domains × 6 levels) and non-academic UX catalog (`ux-catalog.json`)
+  charter.json declarative nonstop-research charter (budgets, daily caps, domain weights, isolated level pools, `allowAutoMergeToMain: false`)
   inbox.json   human-curated drop-box for links, ideas, and topics to evaluate next
   checks.json  the standing questions, asked after every batch
   runs/<run>/  each run's report.md and page.json; readers/ keeps what subagents returned
@@ -52,6 +53,10 @@ From the repository root, inspect coverage across all 54 domain × abstraction-l
 bun run research-scout status
 bun run research-scout frontier --slots 8
 bun run research-scout harvest --channels arxiv,openalex,lobsters,hn,github,inbox --limit 10
+bun run research-runner pull
+bun run research-runner yield
+bun run research-runner digest
+bun run research-runner stage --dry-run
 ```
 
 ## The shared frame

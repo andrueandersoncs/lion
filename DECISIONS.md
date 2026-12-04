@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 507 questions have been decided, 275 records explain them, and of what the records assert, 1420 hold when Lion is run, 0 are broken, 679 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 508 questions have been decided, 276 records explain them, and of what the records assert, 1430 hold when Lion is run, 0 are broken, 680 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -513,6 +513,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`anti-workaround-language-fix-guideline-design`](#anti-workaround-language-fix-guideline-design) | `codify-root-language-fix-guideline-and-policy-load-error-guard` | [Codify fix-language-gaps-in-Lion rule and policy-load-error assertion](#anti-workaround-language-fix-guideline) |
 | 2026-12-04 | [`tooling-papercuts-and-affected-check`](#tooling-papercuts-and-affected-check) | `root-cause-tooling-papercut-fixes` | [Fix extraction-guards arg order, history missing-quote crash, and affected --check --changed scoping](#tooling-papercuts-and-affected-check) |
 | 2026-12-04 | [`nonstop-research-stage1`](#nonstop-research-stage1) | `five-stage1-outer-package-nonstop-research-foundations` | [Implement Stage-1 nonstop autonomous research foundations across outer packages](#nonstop-research-stage1) |
+| 2026-12-04 | [`nonstop-research-stage2`](#nonstop-research-stage2) | `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` | [Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner](#nonstop-research-stage2) |
 
 <a id="program-representation"></a>
 
@@ -12122,3 +12123,42 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage1.json`.
 - Holds when Lion is run: `multi-source-open-discovery-harvesters` is `supported`. "@lionlang/metrics provides rate-limited read-only discovery harvesters (research-scout-kernel.ts and research-scout.ts, exposed via bun run research-scout) spanning OpenAlex, arXiv Atom, Semantic Scholar, GitHub, Hacker News, Lobsters, lab RSS, UX catalog, and research/inbox.json"
 - Holds when Lion is run: rule `ssrf-safe-fetcher-and-quarantined-reader-rule` holds. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
 - Holds when Lion is run: `ssrf-safe-fetcher-and-quarantined-reader` is `supported`. "skills/lion-research/scripts/page-text.mjs enforces HTTP/HTTPS-only SSRF/private-IP blocking, redirect re-validation, timeouts, and max byte caps, and skills/lion-research/scripts/quarantined-reader.mjs enforces zero-tool privilege separation and data_not_instructions spotlighting"
+
+<a id="nonstop-research-stage2"></a>
+
+## nonstop-research-stage2
+
+Now: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield`.
+
+- 2026-12-04 `nonstop-research-stage2`: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield` over `unattended-auto-merge-and-global-bandit-pool`, `scheduler-and-pull-in-core`: "implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes" (`nonstop-research-stage2.json`)
+
+<a id="nonstop-research-stage2"></a>
+
+### Implement Stage-2 nonstop research loops: charter, demand-pull, level-isolated yield, and branch-isolated runner
+
+Recorded 2026-12-04 in `history/notes/nonstop-research-stage2.json`.
+
+**Context.** Stage 1 (commit ec3383c2) landed the five zero-core-bloat nonstop research foundations and automatically promoted branch-isolated-scheduled-runner-and-digest and closed-loop-feedback-from-lion-health-and-implementation to ready-to-build in Lion's research ontology, while identifying git-HEAD replay cache invalidation as an immediate hardening improvement.
+
+**Decision.** We will implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes: research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance; @lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads; @lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools; @lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval; and skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes.
+
+**Consequences.** Flips the two remaining Stage-2 nonstop-research candidates (branch-isolated-scheduled-runner-and-digest and closed-loop-feedback-from-lion-health-and-implementation) to Lion does this already via live HEAD capability probes while keeping zero @lionlang/core changes, strict HITL branch governance, and automatic replay cache invalidation.
+
+**Alternatives considered.**
+
+- Run unattended research directly on main with automatic commits and merges and a single global bandit reward pool across all abstraction levels. Violates Lion's improvement-loop-on-branches HITL governance and OWASP LLM06 excessive-agency safeguards, and a shared global reward pool allows fast short-term feature/system shipping to starve foundational L0-L2 (field, subfield, paradigm) and L5 (ux_pattern) exploration.
+- Embed scheduling, git branch staging, or health-signal scraping inside @lionlang/core. Violates Lion's evaluates entirely in memory guarantee and core complexity budget; all Stage-2 runner, demand-pull, yield calibration, and charter files belong strictly in outer packages (@lionlang/metrics, research/, skills/lion-research/).
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `nonstop-research-stage2`: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield`. "implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes"
+- Holds when Lion is run: rule `git-head-aware-replay-cache-invalidation-rule` holds. "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes"
+- Holds when Lion is run: `git-head-aware-replay-cache-invalidation` is `supported`. "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes"
+- Holds when Lion is run: rule `declarative-research-charter-rule` holds. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
+- Holds when Lion is run: `declarative-research-charter` is `supported`. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
+- Holds when Lion is run: rule `demand-pull-health-queries-rule` holds. "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads"
+- Holds when Lion is run: `demand-pull-health-queries` is `supported`. "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads"
+- Holds when Lion is run: rule `level-isolated-channel-yield-calibration-rule` holds. "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools"
+- Holds when Lion is run: `level-isolated-channel-yield-calibration` is `supported`. "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools"
+- Holds when Lion is run: rule `branch-isolated-scheduled-runner-and-digest-rule` holds. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
+- Holds when Lion is run: `branch-isolated-scheduled-runner-and-digest` is `supported`. "@lionlang/metrics provides spec-extracted branch-isolated scheduled runner and ranked digest tooling (research-runner-kernel.ts, research-runner.ts, and bun run research-runner) enforcing research/auto/* branch isolation, daily deep-dive caps, budget/yield gates, and explicit bun run merge-main HITL approval"
