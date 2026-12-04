@@ -1,0 +1,27 @@
+{
+  "atifSchemaVersion": "ATIF-v1.6",
+  "blackboardConflictCaught": true,
+  "budgetExhaustedUncatchable": true,
+  "contractVerified": {
+    "refines": true,
+    "valid": true
+  },
+  "exposedToolCount": 16,
+  "failClosedUnknownPricing": true,
+  "harnessHasReifiedRelations": true,
+  "hooksOrderIndependent": true,
+  "maxToolStepsEnforced": true,
+  "maxToolStepsInRuntimeCount": 4,
+  "metaRejectedOverfitAndPromoted": true,
+  "outerAgentInvokeOk": true,
+  "recursionLimitUncatchable": true,
+  "reifiedPromptVisible": true,
+  "reifiedToolSchemasCount": 16,
+  "replayDriftDetected": true,
+  "replayPrefixSucceeded": true,
+  "returnConflictCaught": true,
+  "schemaGuardRecovered": true,
+  "structuredInputRedacted": true,
+  "subagentRunRows": 1,
+  "turnHistoryCount": 2
+}

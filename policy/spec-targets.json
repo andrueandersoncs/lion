@@ -1,8 +1,32 @@
 {
   "entries": [
     {
+      "spec": "specs/agent/context-helpers.lion.json",
+      "target": "packages/agent/src/context-helpers.ts"
+    },
+    {
       "spec": "specs/agent/diagnostics.lion.json",
       "target": "packages/agent/src/diagnostics.ts"
+    },
+    {
+      "spec": "specs/agent/governance.lion.json",
+      "target": "packages/agent/src/governance.ts"
+    },
+    {
+      "spec": "specs/agent/meta-optimize.lion.json",
+      "target": "packages/agent/src/meta-optimize.ts"
+    },
+    {
+      "spec": "specs/agent/model-helpers.lion.json",
+      "target": "packages/agent/src/model-helpers.ts"
+    },
+    {
+      "spec": "specs/agent/protocol-and-consolidation.lion.json",
+      "target": "packages/agent/src/protocol-and-consolidation.ts"
+    },
+    {
+      "spec": "specs/agent/replay.lion.json",
+      "target": "packages/agent/src/replay.ts"
     },
     {
       "spec": "specs/agent/runtime-helpers.lion.json",
@@ -665,8 +689,28 @@
       "target": "packages/history/src/probe-hints.ts"
     },
     {
+      "spec": "specs/history/ts-closure.lion.json",
+      "target": "packages/history/src/ts-closure.ts"
+    },
+    {
       "spec": "specs/metrics/affected-entry.lion.json",
       "target": "packages/metrics/affected.ts"
+    },
+    {
+      "spec": "specs/metrics/merge-queue-entry.lion.json",
+      "target": "packages/metrics/merge-queue.ts"
+    },
+    {
+      "spec": "specs/metrics/proc-eval.lion.json",
+      "target": "packages/metrics/proc-eval.ts"
+    },
+    {
+      "spec": "specs/metrics/project-prime.lion.json",
+      "target": "packages/metrics/project-prime.ts"
+    },
+    {
+      "spec": "specs/metrics/queue-entry.lion.json",
+      "target": "packages/metrics/queue.ts"
     },
     {
       "spec": "specs/metrics/release-entry.lion.json",
@@ -683,6 +727,14 @@
     {
       "spec": "specs/metrics/affected-check-scope.lion.json",
       "target": "packages/metrics/src/affected-check-scope.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-modes.lion.json",
+      "target": "packages/metrics/src/affected-modes.ts"
+    },
+    {
+      "spec": "specs/metrics/affected-planning.lion.json",
+      "target": "packages/metrics/src/affected-planning.ts"
     },
     {
       "spec": "specs/metrics/affected-root-scope.lion.json",
@@ -705,6 +757,10 @@
       "target": "packages/metrics/src/codelet-credit.ts"
     },
     {
+      "spec": "specs/metrics/compute-slots.lion.json",
+      "target": "packages/metrics/src/compute-slots.ts"
+    },
+    {
       "spec": "specs/metrics/docs-model-merge.lion.json",
       "target": "packages/metrics/src/docs-model-merge.ts"
     },
@@ -715,6 +771,10 @@
     {
       "spec": "specs/metrics/extract-bootstrap-kernel.lion.json",
       "target": "packages/metrics/src/extract-bootstrap-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/gepa-procedure.lion.json",
+      "target": "packages/metrics/src/gepa-procedure.ts"
     },
     {
       "spec": "specs/metrics/git-spawn-env-kernel.lion.json",
@@ -747,6 +807,14 @@
     {
       "spec": "specs/metrics/merge-file-sets.lion.json",
       "target": "packages/metrics/src/merge-file-sets.ts"
+    },
+    {
+      "spec": "specs/metrics/merge-queue-cli.lion.json",
+      "target": "packages/metrics/src/merge-queue-cli.ts"
+    },
+    {
+      "spec": "specs/metrics/merge-queue.lion.json",
+      "target": "packages/metrics/src/merge-queue.ts"
     },
     {
       "spec": "specs/metrics/mutations.lion.json",
@@ -811,6 +879,18 @@
     {
       "spec": "specs/metrics/probe-ast.lion.json",
       "target": "packages/metrics/src/probe-ast.ts"
+    },
+    {
+      "spec": "specs/metrics/proc-eval-engine.lion.json",
+      "target": "packages/metrics/src/proc-eval.ts"
+    },
+    {
+      "spec": "specs/metrics/project-db-collectors.lion.json",
+      "target": "packages/metrics/src/project-db-collectors.ts"
+    },
+    {
+      "spec": "specs/metrics/queue-cli.lion.json",
+      "target": "packages/metrics/src/queue-cli.ts"
     },
     {
       "spec": "specs/metrics/reach-health-kernel.lion.json",
@@ -915,6 +995,10 @@
     {
       "spec": "specs/metrics/vitest-failures.lion.json",
       "target": "packages/metrics/src/vitest-failures.ts"
+    },
+    {
+      "spec": "specs/metrics/work-queue.lion.json",
+      "target": "packages/metrics/src/work-queue.ts"
     },
     {
       "spec": "specs/metrics/workloads.lion.json",
@@ -1098,7 +1182,13 @@
     }
   ],
   "targets": [
+    "packages/agent/src/context-helpers.ts",
     "packages/agent/src/diagnostics.ts",
+    "packages/agent/src/governance.ts",
+    "packages/agent/src/meta-optimize.ts",
+    "packages/agent/src/model-helpers.ts",
+    "packages/agent/src/protocol-and-consolidation.ts",
+    "packages/agent/src/replay.ts",
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
     "packages/cli/src/admission-kernel.ts",
@@ -1264,19 +1354,28 @@
     "packages/history/src/changelog.ts",
     "packages/history/src/plan-kernel.ts",
     "packages/history/src/probe-hints.ts",
+    "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/merge-queue.ts",
+    "packages/metrics/proc-eval.ts",
+    "packages/metrics/project-prime.ts",
+    "packages/metrics/queue.ts",
     "packages/metrics/release.ts",
     "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
     "packages/metrics/src/affected-check-scope.ts",
+    "packages/metrics/src/affected-modes.ts",
+    "packages/metrics/src/affected-planning.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
+    "packages/metrics/src/compute-slots.ts",
     "packages/metrics/src/docs-model-merge.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
+    "packages/metrics/src/gepa-procedure.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
@@ -1285,6 +1384,8 @@
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",
     "packages/metrics/src/merge-file-sets.ts",
+    "packages/metrics/src/merge-queue-cli.ts",
+    "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
@@ -1301,6 +1402,9 @@
     "packages/metrics/src/policy/types.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/probe-ast.ts",
+    "packages/metrics/src/proc-eval.ts",
+    "packages/metrics/src/project-db-collectors.ts",
+    "packages/metrics/src/queue-cli.ts",
     "packages/metrics/src/reach-health-kernel.ts",
     "packages/metrics/src/reach-health.ts",
     "packages/metrics/src/reach-map-merge-kernel.ts",
@@ -1327,6 +1431,7 @@
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
     "packages/metrics/src/vitest-failures.ts",
+    "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/workloads.ts",
     "packages/repl/src/editor/document.ts",
     "packages/repl/src/editor/editor.worker.ts",

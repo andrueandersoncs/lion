@@ -36,6 +36,10 @@
     "policy": "bun run --cwd packages/metrics policy",
     "extract": "bun run --cwd packages/metrics extract",
     "mcp:repo": "bun run --cwd packages/metrics mcp-repo",
+    "project:prime": "bun run --cwd packages/metrics project-prime",
+    "queue": "bun run --cwd packages/metrics queue",
+    "merge-queue": "bun run --cwd packages/metrics merge-queue",
+    "proc-eval": "bun run --cwd packages/metrics proc-eval",
     "history": "bun run --cwd packages/history history"
   },
   "devDependencies": {

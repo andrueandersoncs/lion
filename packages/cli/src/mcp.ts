@@ -2244,6 +2244,35 @@ export const handleMcpRequest = (
 };
 
 /** Runs the Lion MCP server over stdin/stdout newline-delimited JSON-RPC. */
+const dispatchStdioLine = async (
+  session: LionRuntimeSession,
+  trimmed: string
+): Promise<void> => {
+  let parsed: JsonRpcRequest;
+  try {
+    parsed = JSON.parse(trimmed) as JsonRpcRequest;
+  } catch (error) {
+    const errResp: JsonRpcResponse = {
+      error: {
+        code: -32_700,
+        message: `Parse error: ${error instanceof Error ? error.message : String(error)}`,
+      },
+      id: null,
+      jsonrpc: "2.0",
+    };
+    process.stdout.write(`${JSON.stringify(errResp)}\n`);
+    return;
+  }
+  try {
+    const response = await Effect.runPromise(handleMcpRequest(session, parsed));
+    if (response !== undefined) {
+      process.stdout.write(`${JSON.stringify(response)}\n`);
+    }
+  } catch {
+    // Keep subsequent queued requests flowing on unexpected failure.
+  }
+};
+
 export const serveMcpStdio = (
   options: LionMcpOptions = {}
 ): Effect.Effect<void, unknown> =>
@@ -2256,36 +2285,19 @@ export const serveMcpStdio = (
             input: process.stdin,
             terminal: false,
           });
+          let stdioQueue = Promise.resolve();
           rl.on("line", (line) => {
             const trimmed = line.trim();
             if (trimmed.length === 0) {
               return;
             }
-            let parsed: JsonRpcRequest;
-            try {
-              parsed = JSON.parse(trimmed) as JsonRpcRequest;
-            } catch (error) {
-              const errResp: JsonRpcResponse = {
-                error: {
-                  code: -32_700,
-                  message: `Parse error: ${error instanceof Error ? error.message : String(error)}`,
-                },
-                id: null,
-                jsonrpc: "2.0",
-              };
-              process.stdout.write(`${JSON.stringify(errResp)}\n`);
-              return;
-            }
-            Effect.runPromise(handleMcpRequest(session, parsed)).then(
-              (response) => {
-                if (response !== undefined) {
-                  process.stdout.write(`${JSON.stringify(response)}\n`);
-                }
-              },
-              () => undefined
+            stdioQueue = stdioQueue.then(() =>
+              dispatchStdioLine(session, trimmed)
             );
           });
-          rl.on("close", () => resolve());
+          rl.on("close", () => {
+            stdioQueue.finally(() => resolve());
+          });
         })
     );
   });

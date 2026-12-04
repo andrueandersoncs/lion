@@ -65,6 +65,33 @@
         "Effect",
         "Schema"
       ]
+    },
+    {
+      "from": "typescript",
+      "names": [
+        "canHaveModifiers",
+        "createSourceFile",
+        "getModifiers",
+        "isBindingElement",
+        "isClassDeclaration",
+        "isEnumDeclaration",
+        "isExportDeclaration",
+        "isFunctionDeclaration",
+        "isIdentifier",
+        "isInterfaceDeclaration",
+        "isNamedExports",
+        "isNamespaceExport",
+        "isTypeAliasDeclaration",
+        "isVariableStatement",
+        "ScriptTarget",
+        "SyntaxKind"
+      ],
+      "typeNames": [
+        "BindingName",
+        "ExportDeclaration",
+        "Node",
+        "Statement"
+      ]
     }
   ],
   "interfaces": {
@@ -138,44 +165,6 @@
         "regex",
         "([()[\\]{},;:.])\\s+",
         "g"
-      ]
-    },
-    {
-      "name": "EXPORT_DECL_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "\\bexport\\s+(?:declare\\s+)?(?:async\\s+)?(?:const|let|var|function|class|type|interface|enum)\\s+([A-Za-z_$][\\w$]*)",
-        "g"
-      ]
-    },
-    {
-      "name": "EXPORT_BRACE_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "\\bexport\\s+(?:type\\s+)?\\{([^}]+)\\}",
-        "g"
-      ]
-    },
-    {
-      "name": "AS_ALIAS_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "\\s+as\\s+"
-      ]
-    },
-    {
-      "name": "TYPE_PREFIX_RE",
-      "export": false,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "^type\\s+"
       ]
     },
     {
@@ -1029,6 +1018,369 @@
       ]
     },
     {
+      "name": "hasExportModifier",
+      "export": false,
+      "params": [
+        [
+          "node",
+          "Node"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "and",
+        [
+          "canHaveModifiers",
+          "node"
+        ],
+        [
+          "??",
+          [
+            "ts/opt-mcall",
+            [
+              "getModifiers",
+              "node"
+            ],
+            "some",
+            [
+              "lambda",
+              [
+                "m"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "m",
+                  "kind"
+                ],
+                [
+                  ".",
+                  "SyntaxKind",
+                  "ExportKeyword"
+                ]
+              ]
+            ]
+          ],
+          false
+        ]
+      ]
+    },
+    {
+      "name": "collectBindingExportNames",
+      "export": false,
+      "params": [
+        [
+          "name",
+          "BindingName"
+        ],
+        [
+          "out",
+          "Set<string>"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "isIdentifier",
+            "name"
+          ],
+          [
+            "begin",
+            [
+              ".call",
+              "out",
+              "add",
+              [
+                ".",
+                "name",
+                "text"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "el",
+          [
+            ".",
+            "name",
+            "elements"
+          ],
+          [
+            "if",
+            [
+              "isBindingElement",
+              "el"
+            ],
+            [
+              "collectBindingExportNames",
+              [
+                ".",
+                "el",
+                "name"
+              ],
+              "out"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectExportDeclNames",
+      "export": false,
+      "params": [
+        [
+          "stmt",
+          "ExportDeclaration"
+        ],
+        [
+          "names",
+          "Set<string>"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "clause",
+          [
+            ".",
+            "stmt",
+            "exportClause"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "clause",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "if",
+          [
+            "isNamedExports",
+            "clause"
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "spec",
+              [
+                ".",
+                "clause",
+                "elements"
+              ],
+              [
+                ".call",
+                "names",
+                "add",
+                [
+                  ".",
+                  [
+                    ".",
+                    "spec",
+                    "name"
+                  ],
+                  "text"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "isNamespaceExport",
+              "clause"
+            ],
+            [
+              ".call",
+              "names",
+              "add",
+              [
+                ".",
+                [
+                  ".",
+                  "clause",
+                  "name"
+                ],
+                "text"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectStmtExportNames",
+      "export": false,
+      "params": [
+        [
+          "stmt",
+          "Statement"
+        ],
+        [
+          "names",
+          "Set<string>"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "isExportDeclaration",
+            "stmt"
+          ],
+          [
+            "begin",
+            [
+              "collectExportDeclNames",
+              "stmt",
+              "names"
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "hasExportModifier",
+              "stmt"
+            ]
+          ],
+          [
+            "return"
+          ]
+        ],
+        [
+          "if",
+          [
+            "isVariableStatement",
+            "stmt"
+          ],
+          [
+            "begin",
+            [
+              "for-of",
+              "decl",
+              [
+                ".",
+                [
+                  ".",
+                  "stmt",
+                  "declarationList"
+                ],
+                "declarations"
+              ],
+              [
+                "collectBindingExportNames",
+                [
+                  ".",
+                  "decl",
+                  "name"
+                ],
+                "names"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "or",
+              [
+                "isFunctionDeclaration",
+                "stmt"
+              ],
+              [
+                "or",
+                [
+                  "isClassDeclaration",
+                  "stmt"
+                ],
+                [
+                  "or",
+                  [
+                    "isInterfaceDeclaration",
+                    "stmt"
+                  ],
+                  [
+                    "or",
+                    [
+                      "isTypeAliasDeclaration",
+                      "stmt"
+                    ],
+                    [
+                      "isEnumDeclaration",
+                      "stmt"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "stmt",
+                  "name"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "names",
+            "add",
+            [
+              ".",
+              [
+                ".",
+                "stmt",
+                "name"
+              ],
+              "text"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "extractExportsFromSource",
       "export": false,
       "params": [
@@ -1043,6 +1395,24 @@
         "begin",
         [
           "define",
+          "sf",
+          [
+            "createSourceFile",
+            [
+              "quote",
+              "module.ts"
+            ],
+            "source",
+            [
+              ".",
+              "ScriptTarget",
+              "Latest"
+            ],
+            true
+          ]
+        ],
+        [
+          "define",
           "names",
           [
             "new",
@@ -1051,154 +1421,16 @@
         ],
         [
           "for-of",
-          "match",
+          "stmt",
           [
-            ".call",
-            "source",
-            "matchAll",
-            "EXPORT_DECL_RE"
+            ".",
+            "sf",
+            "statements"
           ],
           [
-            "if",
-            [
-              "index",
-              "match",
-              1
-            ],
-            [
-              "begin",
-              [
-                ".call",
-                "names",
-                "add",
-                [
-                  "index",
-                  "match",
-                  1
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "match",
-          [
-            ".call",
-            "source",
-            "matchAll",
-            "EXPORT_BRACE_RE"
-          ],
-          [
-            "define",
-            "body",
-            [
-              "??",
-              [
-                "index",
-                "match",
-                1
-              ],
-              [
-                "quote",
-                ""
-              ]
-            ]
-          ],
-          [
-            "for-of",
-            "part",
-            [
-              ".call",
-              "body",
-              "split",
-              [
-                "quote",
-                ","
-              ]
-            ],
-            [
-              "define",
-              "cleaned",
-              [
-                ".call",
-                [
-                  ".call",
-                  "part",
-                  "trim"
-                ],
-                "replace",
-                "TYPE_PREFIX_RE",
-                [
-                  "quote",
-                  ""
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                "cleaned"
-              ],
-              [
-                "begin",
-                [
-                  "continue"
-                ]
-              ]
-            ],
-            [
-              "define",
-              "pieces",
-              [
-                ".call",
-                "cleaned",
-                "split",
-                "AS_ALIAS_RE"
-              ]
-            ],
-            [
-              "define",
-              "exported",
-              [
-                ".call",
-                [
-                  "??",
-                  [
-                    "??",
-                    [
-                      "index",
-                      "pieces",
-                      1
-                    ],
-                    [
-                      "index",
-                      "pieces",
-                      0
-                    ]
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ],
-                "trim"
-              ]
-            ],
-            [
-              "if",
-              "exported",
-              [
-                "begin",
-                [
-                  ".call",
-                  "names",
-                  "add",
-                  "exported"
-                ]
-              ]
-            ]
+            "collectStmtExportNames",
+            "stmt",
+            "names"
           ]
         ],
         [

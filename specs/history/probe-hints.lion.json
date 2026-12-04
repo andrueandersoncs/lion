@@ -16,7 +16,7 @@
       "doc": "Canonical probe builtins printed by `history new-note` and on unbound-name probe errors.",
       "value": [
         "quote",
-        "Probe builtins: [\"begin\", [\"define\", name, val], body] (no \"let\"), [\"cond\", [test, then], [\"else\", fallback]] (no \"if\"), object/get (no \"record/get\"), repo/exports, repo/read, repo/json, repo/files, repo/includes-normalized?, [\"repo/includes-tokens?\", text, [\"quote\", [\"tok1\", \"tok2\"]]], string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic [\"and\", ...] / [\"or\", ...] (boolean/and & boolean/or are binary), boolean/not"
+        "Probe builtins: [\"begin\", [\"define\", name, val], body] (no \"let\"), [\"cond\", [test, then], [\"else\", fallback]] (no \"if\"), object/get (no \"record/get\"), repo/exports, repo/read, repo/read-closure, repo/json, repo/files, repo/includes-normalized?, [\"repo/includes-tokens?\", text, [\"quote\", [\"tok1\", \"tok2\"]]], string/includes, string/indexOf, string/split, array/at, array/includes?, array/length, number/greaterThan, number/lessThan, value/equals?, variadic [\"and\", ...] / [\"or\", ...] (boolean/and & boolean/or are binary), boolean/not"
       ]
     },
     {

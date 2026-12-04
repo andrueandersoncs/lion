@@ -603,6 +603,11 @@
           "name": "lastTouched",
           "doc": "Base relations touched by the most recent committed mutation, or `undefined` when rules/invariants changed.",
           "type": "ReadonlySet<string> | undefined"
+        },
+        {
+          "name": "restoringSnapshot",
+          "doc": "Internal flag set while restoring invariants from an already-validated Prolly checkpoint without forcing eager fact hydration.",
+          "init": false
         }
       ],
       "methods": [
@@ -17540,6 +17545,99 @@
           ]
         ],
         [
+          "define",
+          "register",
+          [
+            ".call",
+            "Effect",
+            "sync",
+            [
+              "lambda",
+              [],
+              [
+                "begin",
+                [
+                  "set-prop!",
+                  "database",
+                  "invariants",
+                  [
+                    "array/make",
+                    [
+                      "spread",
+                      [
+                        ".",
+                        "database",
+                        "invariants"
+                      ]
+                    ],
+                    [
+                      "object/spread",
+                      [
+                        "...",
+                        "invariant"
+                      ],
+                      [
+                        "...",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              "key",
+                              [
+                                "undefined"
+                              ]
+                            ],
+                            [
+                              "object/spread"
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "object/spread",
+                              [
+                                "kv",
+                                "key",
+                                "key"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "assign",
+                  [
+                    ".",
+                    "database",
+                    "revision"
+                  ],
+                  "+=",
+                  1
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".",
+            "database",
+            "restoringSnapshot"
+          ],
+          [
+            "begin",
+            [
+              "return",
+              "register"
+            ]
+          ]
+        ],
+        [
           "return",
           [
             ".call",
@@ -17556,85 +17654,8 @@
             [
               ".call",
               "Effect",
-              "tap",
-              [
-                "lambda",
-                [],
-                [
-                  ".call",
-                  "Effect",
-                  "sync",
-                  [
-                    "lambda",
-                    [],
-                    [
-                      "begin",
-                      [
-                        "set-prop!",
-                        "database",
-                        "invariants",
-                        [
-                          "array/make",
-                          [
-                            "spread",
-                            [
-                              ".",
-                              "database",
-                              "invariants"
-                            ]
-                          ],
-                          [
-                            "object/spread",
-                            [
-                              "...",
-                              "invariant"
-                            ],
-                            [
-                              "...",
-                              [
-                                "cond",
-                                [
-                                  [
-                                    "=",
-                                    "key",
-                                    [
-                                      "undefined"
-                                    ]
-                                  ],
-                                  [
-                                    "object/spread"
-                                  ]
-                                ],
-                                [
-                                  "else",
-                                  [
-                                    "object/spread",
-                                    [
-                                      "kv",
-                                      "key",
-                                      "key"
-                                    ]
-                                  ]
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "assign",
-                        [
-                          ".",
-                          "database",
-                          "revision"
-                        ],
-                        "+=",
-                        1
-                      ]
-                    ]
-                  ]
-                ]
-              ]
+              "andThen",
+              "register"
             ]
           ]
         ]

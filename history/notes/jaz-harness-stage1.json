@@ -1,0 +1,150 @@
+{
+  "alternatives": [
+    {
+      "option": "Add a language-native invoke special form or ambient LLM I/O directly inside @lionlang/core",
+      "rejected": "Violates Lion's core guarantees that every Lion program evaluates purely in memory and remains deterministic offline, while adding network/effect complexity to @lionlang/core."
+    },
+    {
+      "option": "Embed an unsandboxed in-process PythonREPL or accumulate nested prev_history call-stack frames in RAM",
+      "rejected": "Arbitrary in-process Python execution breaks Lion's memory-sandboxed ExecutionMeter and permission boundaries, while nested prev_history call stacks grow O(depth * history) in RAM and duplicate Lion's indexed lossless JournaledDatabase."
+    },
+    {
+      "option": "Leave @lionlang/agent with dead max_tool_steps config, no BudgetPool, no recursive subagent-invoke tool, and no prefix-resumable replay adapter",
+      "rejected": "Leaves recursive subagent orchestration unreachable from model tool calls, allows unbounded cost/recursion fan-out across subagent trees, keeps system prompts/tool schemas invisible to lion-eval, lacks order-independent lifecycle hooks and Lion schema return validation, and forces expensive full re-runs when debugging mid-trajectory failures."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export.",
+      "says": {
+        "area": "host",
+        "because": "Adopting JAZ's five Stage-1 architectural levers declaratively inside @lionlang/agent activates dead max_tool_steps governance, bounds cost and recursion across subagent trees with uncatchable steers limits, unlocks programmatic self-inspection and recursive subagent orchestration over CoW forks, gates in-loop self-improvement against held-out collapse, and enables fast prefix-resumable replay while keeping @lionlang/core 100% pure in-memory",
+        "chose": "declarative-jaz-stage1-agent-harness",
+        "decision": "jaz-harness-stage1",
+        "over": [
+          "core-llm-invoke-special-form",
+          "inprocess-python-repl-and-nested-prev-history"
+        ]
+      }
+    },
+    {
+      "quote": "tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-budget-pool-and-lifecycle-hooks",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-budget-pool-and-lifecycle-hooks",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-budget-pool-hooks-and-return-guard",
+        "statement": "@lionlang/agent enforces tree-wide BudgetPool cost/call caps, fail-closed unknown pricing, active declarative max_tool_steps, tail ContextWindowWarning, Lion returnSchema validation with rejectFinishOnUnobservedOutput, and order-independent composable AgentHook/HookEffect lifecycle spans with uncatchable steers aborts"
+      }
+    },
+    {
+      "quote": "reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-reified-prompt-and-self-inspection",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-reified-prompt-and-self-inspection",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-reified-prompt-and-structured-input",
+        "statement": "@lionlang/agent reifies immutable epoch-keyed system_prompt, tool_schema, subagent_run, and turn_history relations in harness.json readable by lion-eval and provides secret-redacting bounded renderStructuredInput"
+      }
+    },
+    {
+      "quote": "model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-recursive-subagent-invoke",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-recursive-subagent-invoke",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-recursive-subagent-invoke-over-cow",
+        "statement": "@lionlang/agent exposes model-callable subagent-invoke and outer-package makeAgentBindings agent/invoke over isolated CoW journal forks with per-fork model/tool/helper overrides, RecursionLimit depth and concurrency caps, shared BudgetPool, and lossless subagent_run trajectory return"
+      }
+    },
+    {
+      "quote": "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-guarded-inloop-self-improvement",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-guarded-inloop-self-improvement",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-guarded-meta-optimize-heldout-gate",
+        "statement": "@lionlang/agent provides BudgetPool-capped metaOptimize that inspects failed subagent trajectories, proposes prompt and persisted Lion define helper updates on CoW forks, rejects held-out regressions automatically, and promotes winning improvements atomically"
+      }
+    },
+    {
+      "quote": "a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export",
+      "says": {
+        "area": "host",
+        "behavior": "jaz-prefix-resumable-replay-adapter",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export",
+      "says": {
+        "area": "host",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "jaz-prefix-resumable-replay-adapter",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-prefix-resumable-replay-adapter",
+        "statement": "@lionlang/agent provides createReplayModelAdapter and createRecordingModelAdapter with canonical SHA-256 step hashing, drift detection, seamless handoff to liveFallback at any checkpoint, and lossless exportAtifTrajectory"
+      }
+    }
+  ],
+  "consequences": "All five JAZ Stage-1 proposals land cleanly in @lionlang/agent with verified runtime-kernel guards and zero @lionlang/core spec growth, verified by property-based tests, executable history probes, and live research capability probes.",
+  "context": "Research run jaz-harness (arXiv:2609.26891v3, jaz-lang/jaz v0.2.0 @ 40b91257ab) identified one live @lionlang/agent gap (dead max_tool_steps config) and five high-leverage harness improvements (tree-wide BudgetPool + RecursionLimit + active max_tool_steps + Lion schema return guard + order-independent AgentHook/HookEffect spans; reified system_prompt/tool_schema/turn_history relations + renderStructuredInput; model-callable subagent-invoke and outer-package agent/invoke over CoW forks; held-out regression-gated metaOptimize over persisted Lion helper defines; and prefix-resumable createReplayModelAdapter with ATIF export) while rejecting core LLM invoke special forms, arbitrary in-process PythonREPL, and nested RAM prev_history call stacks.",
+  "decision": "We will implement all five JAZ Stage-1 proposals strictly in @lionlang/agent with zero @lionlang/core spec changes: tree-wide BudgetPool with fail-closed pricing and uncatchable steers aborts paired with active max_tool_steps enforcement, ContextWindowWarning, Lion schema return validation with unobserved-output finish rejection, and order-independent composable AgentHook/HookEffect lifecycle spans; reified system_prompt, tool_schema, subagent_run, and turn_history journal relations with bounded redacted renderStructuredInput; model-callable recursive subagent-invoke and outer-package agent/invoke bindings over CoW journal forks with per-fork overrides and lossless trajectory return; guarded in-loop metaOptimize self-improvement over persisted Lion helper defines with held-out regression rejection and BudgetPool capping; and a SHA-256 drift-checking prefix-resumable createReplayModelAdapter with ATIF trajectory export.",
+  "title": "Implement JAZ Stage-1 recursive harness proposals in @lionlang/agent"
+}

@@ -1,0 +1,36 @@
+built at commit fd4811f7
+=== UNIFIED PROJECT DATABASE EMPIRICAL AUDIT ===
+model files audited: 12
+total declared relations across audited model files: 403
+cross-silo relation name collisions: 22
+cross-silo arity clashes: 8
+cross-silo same-arity name collisions: 14
+arity clash names: blocked(2 vs 3), changed(2 vs 3), expects(2 vs 3), paid_off(2 vs 3), predicts(2 vs 3), source(3 vs 6), stated(2 vs 3), untested(1 vs 3)
+history note files: 407
+history total claims: 6153
+history total decision claims: 617
+mcp-repo dropped history decisions: 331 of 617 (53.6%)
+mcp-repo stubbed non-decision notes: 121
+research model total relations: 142
+mcp-repo dropped research relations: 139 of 142
+research model claims: 2718
+research model candidates: 206
+policy friction topic files: 61
+policy friction lessons total: 203 (agent: 183, human: 20)
+AGENTS.md lines: 191
+CLAUDE.md lines: 53
+AGENTS.md mentions mcp:repo or lion-workspace: false
+AGENTS.md contains stale 132 of 142 spec count: true
+history GUIDELINES count vs docs-model guidelines: 7 vs 10
+harness-stats.ts CLI callers: 0
+failure-analysis.ts CLI callers: 0
+.pi/skills linked count: 1 (debug-mode)
+merge-main DEFAULT_MERGE_RETRIES: 2
+merge-main MAX_MERGE_RETRIES: 5
+LazyProllySpine attached with 0 invariants: true
+LazyProllySpine attached with 1 invariant: false
+concurrent async JournaledDatabase.commit rejected: 1 of 2 (in-memory facts=2, revision=2)
+current openRepoBrain cold seed ms: 1700.4
+current openRepoBrain CALM confluent relations: 103, coordinated: 62
+unified namespaced prototype load (823 facts) ms: 18.4
+unified namespaced preflight join query ms: 5.05 (hits: 26)

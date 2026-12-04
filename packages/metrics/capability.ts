@@ -110,10 +110,15 @@ const worked = (lion: Lion, tasks: readonly Task[], out: string) =>
       ),
       firstRan: run.worked.filter((each) => firstTryRan(each.attempts)).length,
       folder: run.folder,
+      minutes: run.worked.reduce(
+        (sum, each) => sum + (each.spent.minutes ?? 0),
+        0
+      ),
       models: [
         ...new Set(run.worked.flatMap((each) => each.spent.models)),
       ].sort(),
       notRun: run.notRun.length,
+      turns: run.worked.reduce((sum, each) => sum + (each.spent.turns ?? 0), 0),
       worked: run.worked.length,
     };
     return { solutions: run.solutions, summary };
