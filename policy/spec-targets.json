@@ -813,6 +813,10 @@
       "target": "packages/metrics/src/affected-modes.ts"
     },
     {
+      "spec": "specs/metrics/affected-new-files.lion.json",
+      "target": "packages/metrics/src/affected-new-files.ts"
+    },
+    {
       "spec": "specs/metrics/affected-planning.lion.json",
       "target": "packages/metrics/src/affected-planning.ts"
     },
@@ -833,6 +837,10 @@
       "target": "packages/metrics/src/bundled-asset-path-kernel.ts"
     },
     {
+      "spec": "specs/metrics/checkout.lion.json",
+      "target": "packages/metrics/src/checkout.ts"
+    },
+    {
       "spec": "specs/metrics/cli-args-kernel.lion.json",
       "target": "packages/metrics/src/cli-args-kernel.ts"
     },
@@ -849,6 +857,10 @@
       "target": "packages/metrics/src/compute-slots.ts"
     },
     {
+      "spec": "specs/metrics/doc-programs.lion.json",
+      "target": "packages/metrics/src/doc-programs.ts"
+    },
+    {
       "spec": "specs/metrics/docs-model-merge.lion.json",
       "target": "packages/metrics/src/docs-model-merge.ts"
     },
@@ -861,6 +873,10 @@
       "target": "packages/metrics/src/extract-bootstrap-kernel.ts"
     },
     {
+      "spec": "specs/metrics/generated-paths.lion.json",
+      "target": "packages/metrics/src/generated-paths.ts"
+    },
+    {
       "spec": "specs/metrics/gepa-procedure.lion.json",
       "target": "packages/metrics/src/gepa-procedure.ts"
     },
@@ -871,6 +887,10 @@
     {
       "spec": "specs/metrics/grid-cases.lion.json",
       "target": "packages/metrics/src/grid-cases.ts"
+    },
+    {
+      "spec": "specs/metrics/grid.lion.json",
+      "target": "packages/metrics/src/grid.ts"
     },
     {
       "spec": "specs/metrics/harness-stats-kernel.lion.json",
@@ -897,6 +917,10 @@
       "target": "packages/metrics/src/lion-compiler.ts"
     },
     {
+      "spec": "specs/metrics/loop-diff.lion.json",
+      "target": "packages/metrics/src/loop-diff.ts"
+    },
+    {
       "spec": "specs/metrics/loop.lion.json",
       "target": "packages/metrics/src/loop.ts"
     },
@@ -915,6 +939,10 @@
     {
       "spec": "specs/metrics/merge-queue.lion.json",
       "target": "packages/metrics/src/merge-queue.ts"
+    },
+    {
+      "spec": "specs/metrics/message-rules.lion.json",
+      "target": "packages/metrics/src/message-rules.ts"
     },
     {
       "spec": "specs/metrics/mutations.lion.json",
@@ -1169,12 +1197,28 @@
       "target": "packages/metrics/src/spec-lift.ts"
     },
     {
+      "spec": "specs/metrics/telemetry.lion.json",
+      "target": "packages/metrics/src/telemetry.ts"
+    },
+    {
+      "spec": "specs/metrics/timeout.lion.json",
+      "target": "packages/metrics/src/timeout.ts"
+    },
+    {
       "spec": "specs/metrics/tsdown-asset-exports-kernel.lion.json",
       "target": "packages/metrics/src/tsdown-asset-exports-kernel.ts"
     },
     {
+      "spec": "specs/metrics/variants.lion.json",
+      "target": "packages/metrics/src/variants.ts"
+    },
+    {
       "spec": "specs/metrics/vitest-failures.lion.json",
       "target": "packages/metrics/src/vitest-failures.ts"
+    },
+    {
+      "spec": "specs/metrics/vocabulary.lion.json",
+      "target": "packages/metrics/src/vocabulary.ts"
     },
     {
       "spec": "specs/metrics/work-queue.lion.json",
@@ -1649,32 +1693,39 @@
     "packages/metrics/research-scout.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-modes.ts",
+    "packages/metrics/src/affected-new-files.ts",
     "packages/metrics/src/affected-planning.ts",
     "packages/metrics/src/affected-root-scope.ts",
     "packages/metrics/src/agent-runner.ts",
     "packages/metrics/src/bayesian-posterior.ts",
     "packages/metrics/src/bundled-asset-path-kernel.ts",
+    "packages/metrics/src/checkout.ts",
     "packages/metrics/src/cli-args-kernel.ts",
     "packages/metrics/src/codelet-credit-kernel.ts",
     "packages/metrics/src/codelet-credit.ts",
     "packages/metrics/src/compute-slots.ts",
+    "packages/metrics/src/doc-programs.ts",
     "packages/metrics/src/docs-model-merge.ts",
     "packages/metrics/src/eval-gates.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
+    "packages/metrics/src/generated-paths.ts",
     "packages/metrics/src/gepa-procedure.ts",
     "packages/metrics/src/git-spawn-env-kernel.ts",
     "packages/metrics/src/grid-cases.ts",
+    "packages/metrics/src/grid.ts",
     "packages/metrics/src/harness-stats-kernel.ts",
     "packages/metrics/src/harness-stats.ts",
     "packages/metrics/src/jaz-eval-cli.ts",
     "packages/metrics/src/jaz-eval-kernel.ts",
     "packages/metrics/src/jaz-eval.ts",
     "packages/metrics/src/lion-compiler.ts",
+    "packages/metrics/src/loop-diff.ts",
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",
     "packages/metrics/src/merge-file-sets.ts",
     "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/merge-queue.ts",
+    "packages/metrics/src/message-rules.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/outer-boundary-kernel.ts",
     "packages/metrics/src/policy-ast-helpers.ts",
@@ -1738,8 +1789,12 @@
     "packages/metrics/src/spec-dsl-hints.ts",
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift.ts",
+    "packages/metrics/src/telemetry.ts",
+    "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",
+    "packages/metrics/src/variants.ts",
     "packages/metrics/src/vitest-failures.ts",
+    "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/workloads.ts",

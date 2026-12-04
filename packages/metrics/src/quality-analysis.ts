@@ -319,6 +319,7 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
       const desc = (typeof spec["description"]) === "string" ? (spec["description"] as string) : "";
       const fns = Array.isArray(spec["functions"]) ? (spec["functions"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
       const consts = Array.isArray(spec["constants"]) ? (spec["constants"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
+      const classes = Array.isArray(spec["classes"]) ? (spec["classes"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
       const theorems = Array.isArray(spec["theorems"]) ? (spec["theorems"] as readonly Record<string, unknown>[]) : ([] as readonly Record<string, unknown>[]);
       const isBarrel = spec["barrel"] !== undefined;
       const targetPath = join(repoRoot, target);
@@ -329,6 +330,12 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
       }
       const fnNames: string[] = [];
       const constNames = new Set<string>();
+      const classNames = new Set<string>();
+      for (const cl of classes) {
+        if ((typeof cl["name"]) === "string") {
+          classNames.add((cl["name"] as string));
+        }
+      }
       for (const c of consts) {
         if ((typeof c["name"]) === "string") {
           constNames.add((c["name"] as string));
@@ -343,6 +350,7 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
       const naiveEdges: (readonly [string, string])[] = [];
       const funcEdges: (readonly [string, string])[] = [];
       const constUsers = new Map<string, string[]>();
+      const classUsers = new Map<string, string[]>();
       for (const f of fns) {
         {
           totalFunctions += 1;
@@ -395,6 +403,13 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
                   constUsers.set(r, us);
                 }
               }
+              if (classNames.has(r)) {
+                {
+                  const cus = classUsers.get(r) ?? [];
+                  cus.push(fname);
+                  classUsers.set(r, cus);
+                }
+              }
             }
           }
         }
@@ -407,6 +422,45 @@ export const analyzeSpecCorpus = (repoRoot: string, specRelPaths: readonly strin
               const u2 = us[j] as string;
               naiveEdges.push([u1, u2]);
               funcEdges.push([u1, u2]);
+            }
+          }
+        }
+      }
+      for (const c of consts) {
+        {
+          const cname = (typeof c["name"]) === "string" ? (c["name"] as string) : "";
+          const crefs = new Set<string>();
+          collectIdentifiers(c["value"], crefs);
+          const touching = new Set<string>((constUsers.get(cname) ?? []));
+          for (const r of crefs) {
+            if (fnSet.has(r)) {
+              touching.add(r);
+            }
+          }
+          const matched = [...(touching)];
+          for (let i = 0; i < matched.length; i += 1) {
+            for (let j = i + 1; j < matched.length; j += 1) {
+              funcEdges.push([(matched[i] as string), (matched[j] as string)]);
+            }
+          }
+        }
+      }
+      for (const cl of classes) {
+        {
+          const clname = (typeof cl["name"]) === "string" ? (cl["name"] as string) : "";
+          const clrefs = new Set<string>();
+          collectIdentifiers(cl["fields"], clrefs);
+          collectIdentifiers(cl["methods"], clrefs);
+          const touching = new Set<string>((classUsers.get(clname) ?? []));
+          for (const r of clrefs) {
+            if (fnSet.has(r)) {
+              touching.add(r);
+            }
+          }
+          const matched = [...(touching)];
+          for (let i = 0; i < matched.length; i += 1) {
+            for (let j = i + 1; j < matched.length; j += 1) {
+              funcEdges.push([(matched[i] as string), (matched[j] as string)]);
             }
           }
         }

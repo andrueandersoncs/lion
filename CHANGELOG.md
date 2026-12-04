@@ -50,6 +50,10 @@
 - Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (`policy-dom-boundary-hygiene` is `enforced`)
 - Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (`policy-living-arch-and-hook-hygiene` is `enforced`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`spec-lift-self-verified-destructuring` is `enforced`)
+- add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) (`stage7-cohesion-assembly-edges` is `enforced`)
+- with property-based tests in packages/metrics/src/tests/quality.test.ts (`stage7-cohesion-property-tests` is `enforced`)
+- extract 10 non-bootstrap @lionlang/metrics modules (timeout, vocabulary, doc-programs, generated-paths, checkout, loop-diff, telemetry, variants, message-rules, grid) into canonical specs/metrics/*.lion.json files (`stage7-metrics-extraction-wave` is `enforced`)
+- tighten policy/invariants/outer-host-boundary.json (metrics host ceiling <= 69, generated floor >= 111, host LOC ceiling <= 26800) and add quality_unextracted_surface_bps (ratcheted ceiling <= 3200 bps = 32.00%) to specs/metrics/policy-quality-ratchet.lion.json and policy/invariants/quality-ratchet.json (`stage7-ratchets-tightened` is `enforced`)
 
 ### Decided
 
@@ -69,6 +73,7 @@
 - Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result. (`moldable-contextual-inspector-views-design`: `declarative-moldable-contextual-inspector-views` over `core-embedded-view-hooks`, `raw-json-only-repl-output`)
 - implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes (`research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge` over `unreviewed-auto-enqueue-into-worker`, `manual-copy-paste-into-work-queue`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift` over `manual-post-lift-patching`)
+- Execute Option 2 and Option 1 together in one verified wave (`quality-stage7-cohesion-and-metrics-extraction`: `structural-cohesion-and-metrics-spec-wave` over `synthetic-cohesion-edges-only`, `unratcheted-metrics-host-surface`)
 
 ### Rules
 
@@ -123,6 +128,7 @@
 - Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (rule `policy-dom-boundary-hygiene-rule`)
 - Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (rule `policy-living-arch-and-hook-hygiene-rule`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (rule `spec-lift-self-verified-destructuring-rule`)
+- add structural constant-initializer+user edges and class-body+instantiator edges to analyzeSpecCorpus in specs/metrics/quality-analysis.lion.json (keeping naiveEdges as the direct-call baseline) (rule `stage7-cohesion-assembly-edges-live`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 
