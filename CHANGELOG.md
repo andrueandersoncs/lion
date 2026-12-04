@@ -32,6 +32,10 @@
 - Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (`policy-dom-boundary-hygiene` is `enforced`)
 - Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (`policy-living-arch-and-hook-hygiene` is `enforced`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`spec-lift-self-verified-destructuring` is `enforced`)
+- AGENTS.md, CLAUDE.md, and guidelines/documentation.md instruct agents to publish feature announcements under docs-model/blog/<slug>.json via bun run docs and share the live https://lionlang.dev/blog/<slug>.html URL instead of pasting marketing copy in chat while keeping AGENTS.md and CLAUDE.md under 200 lines (`agents-md-live-blog-workflow` is `supported`)
+- docs-model/schema.json declares the certified blog_post relation with Datalog doc_violation checks and loadDocsModel ingests docs-model/blog/*.json through spec-extracted render-blog.ts (`docs-model-blog-schema-and-loader` is `supported`)
+- the JAZ harness-as-a-language session announcement is published at docs/blog/harness-as-a-language-without-fighting-python.html and indexed on docs/blog.html with verified Claude Haiku and Sonnet numbers and Twitter/X link-card metadata (`jaz-session-blog-post-published` is `supported`)
+- specs/site-runtime/render-blog.lion.json generates docs/blog.html and docs/blog/<slug>.html with OpenGraph/Twitter-card metadata, canonical lionlang.dev URLs, and zero inline scripts while site-catalog.lion.json and render-index.lion.json expose Blog in site navigation and footer (`site-runtime-blog-renderer-and-nav` is `supported`)
 
 ### Decided
 
@@ -44,6 +48,7 @@
 - Extract a formally verified predicate-matching kernel (specs/repl/moldable-views-kernel.lion.json) and @lionlang/ui contextual view builder (specs/repl/moldable-inspector.lion.json), wire multi-lens view switching into specs/repl/repl-ui.lion.json and packages/repl/src/editor/editor.ts, and preserve a collapsible Raw JSON accordion on every inspected result. (`moldable-contextual-inspector-views-design`: `declarative-moldable-contextual-inspector-views` over `core-embedded-view-hooks`, `raw-json-only-repl-output`)
 - implement a human-gated research-to-queue bridge in @lionlang/metrics connecting Lion's live research roadmap to the shared CALM work queue with zero @lionlang/core changes (`research-to-queue-bridge`: `human-gated-research-roadmap-and-promote-bridge` over `unreviewed-auto-enqueue-into-worker`, `manual-copy-paste-into-work-queue`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (`agent-friction-class-fixes-design`: `self-verifying-full-destructuring-spec-lift` over `manual-post-lift-patching`)
+- publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (`live-site-blog-publishing-design`: `lion-docs-model-live-site-blog-publishing` over `chat-only-marketing-materials`, `handwritten-static-blog-html`)
 
 ### Rules
 
@@ -72,6 +77,7 @@
 - Enforce Node-vs-browser DOM boundary hygiene via a standalone modular policy invariant checked by bun run policy (rule `policy-dom-boundary-hygiene-rule`)
 - Enforce living architecture Reflexion convergence, .gitignore .lion/ allowlisting, and git add -u pre-commit hygiene inside bun run policy (rule `policy-living-arch-and-hook-hygiene-rule`)
 - Eliminate silent spec-lift fidelity gaps across all TS destructuring sites and enforce fail-closed schema/AST/emitted-TS validation inside bun run extract --lift (rule `spec-lift-self-verified-destructuring-rule`)
+- publish Lion feature announcements directly on lionlang.dev via declarative docs-model/blog/*.json posts, spec-extracted render-blog.ts HTML generation, unified Blog site navigation, and updated AGENTS.md instructions that return the live blog URL instead of pasting blog or Twitter/X copy in chat (rule `live-site-blog-publishing-invariant`)
 
 ## 2026-12-04 — @lionlang/rex 0.1.0, @lionlang/cli 0.26.0, @lionlang/ui 0.4.0
 

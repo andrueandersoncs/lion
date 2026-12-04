@@ -904,13 +904,29 @@
       "params": [
         [
           "page",
-          "\"changelog\" | \"docs\" | \"index\" | \"research\""
+          "\"blog\" | \"changelog\" | \"docs\" | \"index\" | \"research\""
+        ],
+        [
+          "basePrefix?",
+          "string"
         ]
       ],
       "returns": "readonly SiteNavLink[]",
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "define",
+          "root",
+          [
+            "??",
+            "basePrefix",
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
         [
           "define",
           "prefix",
@@ -933,8 +949,12 @@
             [
               "else",
               [
-                "quote",
-                "index.html"
+                "template",
+                "root",
+                [
+                  "quote",
+                  "index.html"
+                ]
               ]
             ]
           ]
@@ -995,8 +1015,12 @@
             "array/make",
             {
               "href": [
-                "quote",
-                "playground.html"
+                "template",
+                "root",
+                [
+                  "quote",
+                  "playground.html"
+                ]
               ],
               "label": [
                 "quote",
@@ -1017,8 +1041,12 @@
                 ]
               ],
               "href": [
-                "quote",
-                "docs.html"
+                "template",
+                "root",
+                [
+                  "quote",
+                  "docs.html"
+                ]
               ],
               "label": [
                 "quote",
@@ -1031,12 +1059,38 @@
                 "page",
                 [
                   "quote",
+                  "blog"
+                ]
+              ],
+              "href": [
+                "template",
+                "root",
+                [
+                  "quote",
+                  "blog.html"
+                ]
+              ],
+              "label": [
+                "quote",
+                "Blog"
+              ]
+            },
+            {
+              "current": [
+                "=",
+                "page",
+                [
+                  "quote",
                   "research"
                 ]
               ],
               "href": [
-                "quote",
-                "research.html"
+                "template",
+                "root",
+                [
+                  "quote",
+                  "research.html"
+                ]
               ],
               "label": [
                 "quote",
@@ -1075,8 +1129,12 @@
                 "prop",
                 "href",
                 [
-                  "quote",
-                  "llms.txt"
+                  "template",
+                  "root",
+                  [
+                    "quote",
+                    "llms.txt"
+                  ]
                 ]
               ],
               [
@@ -1098,8 +1156,12 @@
                 ]
               ],
               "href": [
-                "quote",
-                "changelog.html"
+                "template",
+                "root",
+                [
+                  "quote",
+                  "changelog.html"
+                ]
               ],
               "label": [
                 "quote",
@@ -1323,13 +1385,29 @@
       "params": [
         [
           "options",
-          "{\n  readonly page: \"docs\" | \"index\";\n  readonly scrolled?: boolean;\n}"
+          "{\n  readonly basePrefix?: string;\n  readonly page: \"blog\" | \"docs\" | \"index\";\n  readonly scrolled?: boolean;\n}"
         ]
       ],
       "returns": "string",
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "define",
+          "root",
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "basePrefix"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ]
+        ],
         [
           "define",
           "links",
@@ -1339,7 +1417,8 @@
               ".",
               "options",
               "page"
-            ]
+            ],
+            "root"
           ]
         ],
         [
@@ -1368,8 +1447,12 @@
             [
               "else",
               [
-                "quote",
-                "index.html"
+                "template",
+                "root",
+                [
+                  "quote",
+                  "index.html"
+                ]
               ]
             ]
           ]

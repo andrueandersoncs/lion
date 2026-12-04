@@ -18,6 +18,7 @@ import { SPECIAL_FORM_NAMES } from "@lionlang/core/schemas/evaluation";
 import { makeUiBindings } from "@lionlang/ui";
 import { isUiNode, type UiNode } from "@lionlang/ui/types";
 import { Effect } from "effect";
+import { type BlogPost, loadBlogPosts } from "./render-blog.ts";
 
 export interface DocQuadrant {
   readonly id: string;
@@ -61,6 +62,7 @@ export interface RepoDocsOutput {
 }
 
 export interface LoadedDocsModel {
+  readonly blogPosts: readonly BlogPost[];
   readonly database: LogicDatabase;
   readonly pages: readonly DocPage[];
   readonly quadrants: readonly DocQuadrant[];
@@ -574,11 +576,12 @@ export const loadDocsModel = async (
     );
   }
 
+  const blogPosts = await loadBlogPosts(modelDir, database);
   const violations = await checkDocsModelViolations(database);
   const repo = (await runJsonFile(
     join(modelDir, "render-repo.json"),
     database
   )) as RepoDocsOutput;
 
-  return { database, pages, quadrants, repo, violations };
+  return { blogPosts, database, pages, quadrants, repo, violations };
 };

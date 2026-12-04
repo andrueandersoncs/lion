@@ -45,6 +45,7 @@ export const DOCS_OUTPUT_FILES = [
   "AGENTS.md",
   "CLAUDE.md",
   "README.md",
+  "docs/blog.html",
   "docs/docs.html",
   "docs/index.html",
   "docs/llms-full.txt",
@@ -53,7 +54,10 @@ export const DOCS_OUTPUT_FILES = [
 ] as const;
 
 /** Directory prefixes rewritten by `bun run docs` (`packages/site-runtime/build-docs.ts`). */
-export const DOCS_OUTPUT_PREFIXES: readonly string[] = ["guidelines/"];
+export const DOCS_OUTPUT_PREFIXES: readonly string[] = [
+  "docs/blog/",
+  "guidelines/",
+];
 
 /** Standalone interactive artifact pages rewritten by `build-artifacts.ts`. */
 export const ARTIFACT_OUTPUT_FILES = [
