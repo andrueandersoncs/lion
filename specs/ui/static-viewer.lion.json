@@ -14,16 +14,18 @@
       ]
     },
     {
+      "from": "./geometry-scene.ts",
+      "fromSpec": "specs/ui/geometry-scene.lion.json",
+      "names": ["layoutViewerGraph"]
+    },
+    {
       "from": "./graph-layout-ops.ts",
       "fromSpec": "specs/ui/graph-layout-ops.lion.json",
       "names": [
-        "barycenterOrderLayer",
         "bundleIdenticalExternals",
-        "computeGroupRegions",
-        "fitLayoutToViewport",
         "shortenDottedLabels"
       ],
-      "typeNames": ["DiffGraphEdge", "DiffGraphNode", "GroupRegionBox", "LayoutNodeBox"]
+      "typeNames": ["DiffGraphNode"]
     },
     {
       "from": "./share-contract-kernel.ts",
@@ -172,112 +174,6 @@
           ["throw", ["new", "Error", ["quote", "Fragment payload rejected by format/allowlist validator"]]]
         ],
         ["return", "env"]
-      ]
-    },
-    {
-      "name": "layoutViewerGraph",
-      "export": true,
-      "doc": "Computes layered barycenter-ordered node positions and kernel-cleared nested group regions using shared graph-layout-ops.",
-      "params": [
-        ["nodes", "readonly DiffGraphNode[]"],
-        ["edges", "readonly DiffGraphEdge[]"],
-        ["groupParents", "ReadonlyMap<string, string>"]
-      ],
-      "returns": "{ readonly height: number; readonly pos: ReadonlyMap<string, LayoutNodeBox>; readonly regions: readonly GroupRegionBox[]; readonly width: number }",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "rank", ["new", "Map<string, number>"]],
-        ["for-of", "n", "nodes", ["map/set!", "rank", [".", "n", "id"], 0]],
-        [
-          "for-of",
-          "_pass",
-          "nodes",
-          [
-            "for-of",
-            "e",
-            "edges",
-            [
-              "block",
-              ["define", "rf", ["map/get", "rank", [".", "e", "from"]]],
-              ["define", "rt", ["map/get", "rank", [".", "e", "to"]]],
-              ["if", ["and", ["not", ["value/undefined?", "rf"]], ["not", ["value/undefined?", "rt"]], ["number/greaterThan", ["number/add", "rf", 1], "rt"]], ["map/set!", "rank", [".", "e", "to"], [".call", ["global", "Math"], "min", ["number/subtract", ["array/length", "nodes"], 1], ["number/add", "rf", 1]]]]
-            ]
-          ]
-        ],
-        ["define", "layers", ["new", "Map<number, DiffGraphNode[]>"]],
-        ["for-of", "n", "nodes", ["block", ["define", "r", ["??", ["map/get", "rank", [".", "n", "id"]], 0]], ["define", "b", ["??", ["map/get", "layers", "r"], ["as", ["array/make"], "DiffGraphNode[]"]]], ["array/push!", "b", "n"], ["map/set!", "layers", "r", "b"]]],
-        ["define", "sortedRanks", [".call", [".call", ["global", "Array"], "from", [".call", "layers", "keys"]], "sort", ["lambda", ["a", "b"], ["number/subtract", "a", "b"]]]],
-        ["let", "prevOrder", ["new", "Map<string, number>"]],
-        [
-          "for-of",
-          "r",
-          "sortedRanks",
-          [
-            "block",
-            ["define", "ordered", ["as", ["barycenterOrderLayer", ["??", ["map/get", "layers", "r"], ["array/make"]], "edges", "prevOrder"], "DiffGraphNode[]"]],
-            ["map/set!", "layers", "r", "ordered"],
-            ["define", "nextOrder", ["new", "Map<string, number>"]],
-            [".call", "ordered", "forEach", ["lambda", ["n", "idx"], ["map/set!", "nextOrder", [".", "n", "id"], "idx"]]],
-            ["set!", "prevOrder", "nextOrder"]
-          ]
-        ],
-        ["define", "sizes", ["new", "Map<string, { readonly h: number; readonly w: number }>"]],
-        [
-          "for-of",
-          "n",
-          "nodes",
-          [
-            "block",
-            ["define", "sub", ["or", [".", "n", "subtitle"], [".", "n", "kind"], ["quote", ""]]],
-            ["define", "w", [".call", ["global", "Math"], "max", 134, [".call", ["global", "Math"], "min", 230, [".call", ["global", "Math"], "ceil", ["number/add", [".call", ["global", "Math"], "max", ["number/multiply", [".", [".", "n", "label"], "length"], 8.4], ["number/multiply", [".", "sub", "length"], 6.8]], 36]]]]],
-            ["map/set!", "sizes", [".", "n", "id"], { "h": ["cond", ["sub", 54], ["else", 40]], "w": "w" }]
-          ]
-        ],
-        ["define", "colGap", 128],
-        ["define", "rowGap", 58],
-        ["define", "padX", 84],
-        ["define", "padTop", 104],
-        ["define", "padBot", 64],
-        ["define", "colWidths", [".call", "sortedRanks", "map", ["lambda", ["r"], [".call", ["global", "Math"], "max", ["spread", [".call", ["??", ["map/get", "layers", "r"], ["array/make"]], "map", ["lambda", ["n"], ["??", ["?.", ["map/get", "sizes", [".", "n", "id"]], "w"], 140]]]]]]]],
-        ["define", "contentW", ["number/add", [".call", "colWidths", "reduce", ["lambda", ["a", "b"], ["number/add", "a", "b"]], 0], ["number/multiply", [".call", ["global", "Math"], "max", 0, ["number/subtract", ["array/length", "sortedRanks"], 1]], "colGap"]]],
-        ["define", "maxH", [".call", ["global", "Math"], "max", 120, ["spread", [".call", "sortedRanks", "map", ["lambda", ["r"], ["begin", ["define", "b", ["??", ["map/get", "layers", "r"], ["array/make"]]], ["return", ["number/add", [".call", "b", "reduce", ["lambda", ["s", "n"], ["number/add", "s", ["??", ["?.", ["map/get", "sizes", [".", "n", "id"]], "h"], 54]]], 0], ["number/multiply", [".call", ["global", "Math"], "max", 0, ["number/subtract", ["array/length", "b"], 1]], "rowGap"]]]]]]]]],
-        ["define", "width", [".call", ["global", "Math"], "max", 760, ["number/add", "contentW", ["number/multiply", "padX", 2]]]],
-        ["define", "height", [".call", ["global", "Math"], "max", 340, ["number/add", ["number/add", "maxH", "padTop"], "padBot"]]],
-        ["define", "pos", ["new", "Map<string, LayoutNodeBox>"]],
-        ["let", "cx", ["number/divide", ["number/subtract", "width", "contentW"], 2]],
-        ["define", "midY", ["number/add", "padTop", ["number/divide", ["number/subtract", ["number/subtract", "height", "padTop"], "padBot"], 2]]],
-        [
-          ".call",
-          "sortedRanks",
-          "forEach",
-          [
-            "lambda",
-            ["r", "ci"],
-            [
-              "begin",
-              ["define", "b", ["??", ["map/get", "layers", "r"], ["array/make"]]],
-              ["define", "cw", ["??", ["index", "colWidths", "ci"], 140]],
-              ["define", "lh", ["number/add", [".call", "b", "reduce", ["lambda", ["s", "n"], ["number/add", "s", ["??", ["?.", ["map/get", "sizes", [".", "n", "id"]], "h"], 54]]], 0], ["number/multiply", [".call", ["global", "Math"], "max", 0, ["number/subtract", ["array/length", "b"], 1]], "rowGap"]]],
-              ["let", "cy", ["number/subtract", "midY", ["number/divide", "lh", 2]]],
-              [
-                "for-of",
-                "n",
-                "b",
-                [
-                  "block",
-                  ["define", "box", ["??", ["map/get", "sizes", [".", "n", "id"]], { "h": 54, "w": 140 }]],
-                  ["map/set!", "pos", [".", "n", "id"], { "h": [".", "box", "h"], "id": [".", "n", "id"], "rank": "r", "w": [".", "box", "w"], "x": ["number/add", "cx", ["number/divide", "cw", 2]], "y": ["number/add", "cy", ["number/divide", [".", "box", "h"], 2]] }],
-                  ["set!", "cy", ["number/add", "cy", ["number/add", [".", "box", "h"], "rowGap"]]]
-                ]
-              ],
-              ["set!", "cx", ["number/add", "cx", ["number/add", "cw", "colGap"]]]
-            ]
-          ]
-        ],
-        ["define", "regions", ["computeGroupRegions", "nodes", "pos", "groupParents"]],
-        ["define", "fitted", ["fitLayoutToViewport", "pos", "regions", "width", "height"]],
-        ["return", { "height": [".", "fitted", "height"], "pos": [".", "fitted", "positions"], "regions": [".", "fitted", "groupRegions"], "width": [".", "fitted", "width"] }]
       ]
     },
     {
@@ -458,37 +354,55 @@
             ["define", "p1", ["map/get", [".", "laid", "pos"], [".", "e", "from"]]],
             ["define", "p2", ["map/get", [".", "laid", "pos"], [".", "e", "to"]]],
             ["if", ["or", ["value/undefined?", "p1"], ["value/undefined?", "p2"]], ["continue"]],
-            ["define", "isBack", ["or", ["number/lessThanOrEqualTo", [".", "p2", "rank"], [".", "p1", "rank"]], ["number/greaterThan", [".call", ["global", "Math"], "abs", ["number/subtract", [".", "p2", "rank"], [".", "p1", "rank"]]], 1]]],
+            ["define", "isForward", ["number/greaterThan", [".", "p2", "x"], ["number/add", [".", "p1", "x"], ["number/divide", ["number/add", [".", "p1", "w"], [".", "p2", "w"]], 2]]]],
+            ["define", "isBackward", ["number/greaterThan", [".", "p1", "x"], ["number/add", [".", "p2", "x"], ["number/divide", ["number/add", [".", "p1", "w"], [".", "p2", "w"]], 2]]]],
             ["let-decl", "d", "string"],
             ["let-decl", "lx", "number"],
             ["let-decl", "ly", "number"],
             ["let-decl", "len", "number"],
             [
               "if",
-              "isBack",
-              [
-                "block",
-                ["define", "sx", [".", "p1", "x"]],
-                ["define", "sy", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]],
-                ["define", "ex", [".", "p2", "x"]],
-                ["define", "ey", ["number/subtract", ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 4]],
-                ["define", "cx", ["number/divide", ["number/add", "sx", "ex"], 2]],
-                ["define", "cy", ["number/subtract", [".call", ["global", "Math"], "min", "sy", "ey"], 62]],
-                ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " Q "], "cx", ["quote", " "], "cy", ["quote", " "], "ex", ["quote", " "], "ey"]],
-                ["set!", "lx", "cx"],
-                ["set!", "ly", ["number/divide", ["number/add", ["number/add", "sy", ["number/multiply", 2, "cy"]], "ey"], 4]],
-                ["set!", "len", [".call", ["global", "Math"], "ceil", ["number/multiply", [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]], 1.35]]]
-              ],
+              "isForward",
               [
                 "block",
                 ["define", "sx", ["number/add", ["number/add", [".", "p1", "x"], ["number/divide", [".", "p1", "w"], 2]], 1]],
                 ["define", "sy", [".", "p1", "y"]],
                 ["define", "ex", ["number/subtract", ["number/subtract", [".", "p2", "x"], ["number/divide", [".", "p2", "w"], 2]], 5]],
                 ["define", "ey", [".", "p2", "y"]],
-                ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " L "], "ex", ["quote", " "], "ey"]],
-                ["set!", "lx", ["number/divide", ["number/add", "sx", "ex"], 2]],
+                ["define", "mx", ["number/divide", ["number/add", "sx", "ex"], 2]],
+                ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " C "], "mx", ["quote", " "], "sy", ["quote", " "], "mx", ["quote", " "], "ey", ["quote", " "], "ex", ["quote", " "], "ey"]],
+                ["set!", "lx", "mx"],
                 ["set!", "ly", ["number/subtract", ["number/divide", ["number/add", "sy", "ey"], 2], 14]],
-                ["set!", "len", [".call", ["global", "Math"], "ceil", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]]]]]
+                ["set!", "len", [".call", ["global", "Math"], "ceil", ["number/multiply", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]]], 1.15]]]
+              ],
+              [
+                "if",
+                "isBackward",
+                [
+                  "block",
+                  ["define", "sx", [".", "p1", "x"]],
+                  ["define", "sy", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]],
+                  ["define", "ex", [".", "p2", "x"]],
+                  ["define", "ey", ["number/subtract", ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 4]],
+                  ["define", "cx", ["number/divide", ["number/add", "sx", "ex"], 2]],
+                  ["define", "cy", ["number/subtract", [".call", ["global", "Math"], "min", "sy", "ey"], 56]],
+                  ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " Q "], "cx", ["quote", " "], "cy", ["quote", " "], "ex", ["quote", " "], "ey"]],
+                  ["set!", "lx", "cx"],
+                  ["set!", "ly", ["number/divide", ["number/add", ["number/add", "sy", ["number/multiply", 2, "cy"]], "ey"], 4]],
+                  ["set!", "len", [".call", ["global", "Math"], "ceil", ["number/multiply", [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]], 1.35]]]
+                ],
+                [
+                  "block",
+                  ["define", "goesDown", ["number/greaterThan", [".", "p2", "y"], [".", "p1", "y"]]],
+                  ["define", "sx", [".", "p1", "x"]],
+                  ["define", "sy", ["cond", ["goesDown", ["number/add", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]], ["else", ["number/subtract", [".", "p1", "y"], ["number/divide", [".", "p1", "h"], 2]]]]],
+                  ["define", "ex", [".", "p2", "x"]],
+                  ["define", "ey", ["cond", ["goesDown", ["number/subtract", ["number/subtract", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 5]], ["else", ["number/add", ["number/add", [".", "p2", "y"], ["number/divide", [".", "p2", "h"], 2]], 5]]]],
+                  ["set!", "d", ["template", ["quote", "M "], "sx", ["quote", " "], "sy", ["quote", " L "], "ex", ["quote", " "], "ey"]],
+                  ["set!", "lx", ["number/add", ["number/divide", ["number/add", "sx", "ex"], 2], 24]],
+                  ["set!", "ly", ["number/divide", ["number/add", "sy", "ey"], 2]],
+                  ["set!", "len", [".call", ["global", "Math"], "ceil", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "hypot", ["number/subtract", "ex", "sx"], ["number/subtract", "ey", "sy"]]]]]
+                ]
               ]
             ],
             ["define", "ch", ["??", [".", "e", "ch"], ["quote", "same"]]],
@@ -497,9 +411,10 @@
             ["define", "cls", ["template", ["quote", "lion-fv-edge"], ["cond", [[".", "e", "broken"], ["quote", " is-broken"]], [["=", "ch", ["quote", "add"]], ["quote", " is-add"]], [["=", "ch", ["quote", "del"]], ["quote", " is-del"]], ["else", ["quote", ""]]]]],
             ["define", "path", ["mkSvg", ["quote", "path"], { "class": "cls", "d": "d", "marker-end": ["template", ["quote", "url(#"], "marker", ["quote", ")"]], "stroke-dasharray": ["cond", [["=", "ch", ["quote", "add"]], "len"], ["else", ["undefined"]]], "stroke-dashoffset": 0 }]],
             [".call", "g", "appendChild", "path"],
+            ["define", "showLabel", ["and", ["number/greaterThan", [".", [".", "e", "label"], "length"], 0], ["or", ["number/lessThanOrEqualTo", ["array/length", "edges"], 10], ["not", ["=", "ch", ["quote", "same"]]], ["=", [".", "e", "broken"], true], ["not", ["=", [".", "e", "label"], ["quote", "import"]]]]]],
             [
               "if",
-              ["number/greaterThan", [".", [".", "e", "label"], "length"], 0],
+              "showLabel",
               [
                 "block",
                 ["define", "pw", [".call", ["global", "Math"], "ceil", ["number/add", ["number/multiply", [".", [".", "e", "label"], "length"], 6.5], 14]]],

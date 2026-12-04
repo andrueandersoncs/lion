@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 520 questions have been decided, 285 records explain them, and of what the records assert, 1503 hold when Lion is run, 0 are broken, 692 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 521 questions have been decided, 286 records explain them, and of what the records assert, 1511 hold when Lion is run, 0 are broken, 693 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -526,6 +526,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`jaz-harness-stage2`](#jaz-harness-stage2) | `declarative-jaz-stage2-eval-replay-and-guards` | [Implement JAZ Stage-2 statistical eval, ATIF replay round-trip, least-privilege parallel subagents, and spec-compiler DX guards](#jaz-harness-stage2) |
 | 2026-12-04 | [`agy-default-runner-and-parallel-worker-pool`](#agy-default-runner-and-parallel-worker-pool) | `spec-extracted-agy-default-runner-and-worker-pool` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
 | 2026-12-04 | [`shared-wal-default-for-mcp-and-prime`](#shared-wal-default-for-mcp-and-prime) | `shared-wal-default-with-ephemeral-opt-out` | [Default shared SQLite WAL on mcp:repo/project:prime, spec-extracted agy worker pool, and executable-graded empirical proc-eval A/B GEPA hill-climb](#shared-wal-agy-worker-pool-and-empirical-proc-eval) |
+| 2026-12-04 | [`lion-arch-dogfood-on-lion`](#lion-arch-dogfood-on-lion) | `lion-monorepo-living-architecture` | [Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection](#lion-arch-dogfood) |
 
 <a id="program-representation"></a>
 
@@ -12539,3 +12540,39 @@ Recorded 2026-12-04 in `history/notes/shared-wal-agy-worker-pool-and-empirical-p
 Now: `shared-wal-default-with-ephemeral-opt-out`.
 
 - 2026-12-04 `shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`: "default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json`" (`shared-wal-agy-worker-pool-and-empirical-proc-eval.json`)
+
+<a id="lion-arch-dogfood-on-lion"></a>
+
+## lion-arch-dogfood-on-lion
+
+Now: `lion-monorepo-living-architecture`.
+
+- 2026-12-04 `lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`: "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md" (`lion-arch-dogfood.json`)
+
+<a id="lion-arch-dogfood"></a>
+
+### Dogfood lion-arch on Lion's monorepo with workspace Reflexion and static-graph projection
+
+Recorded 2026-12-04 in `history/notes/lion-arch-dogfood.json`.
+
+**Context.** Before publishing the new lion-arch workflow, dogfooding it on the Lion monorepo itself surfaced two structural class gaps: Reflexion only compared file-level imports (producing thousands of false divergences on package-level monorepo models) and `lion artifact --static-graph` / `lion diff --link` did not project declarative Lion `node`/`group`/`member`/`edge` programs into the viewer's `ViewerPagePayload` schema.
+
+**Decision.** Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md. Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops. Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link. Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene.
+
+**Consequences.** Lion's own 10-package architecture is canonically modeled and machine-verified on every commit, while monorepo Reflexion and declarative model-to-viewer projection work out of the box for every lion-arch adopter.
+
+**Alternatives considered.**
+
+- Leave lion-arch untested on Lion itself and ship only synthetic fixture tests. Leaves monorepo package-level Reflexion and declarative Lion-model static-graph projection gaps undetected before public release.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture`. "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md"
+- Holds when Lion is run: rule `lion-monorepo-arch-model-live` holds. "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md"
+- Holds when Lion is run: `lion-monorepo-arch-model` is `enforced`. "Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md"
+- Holds when Lion is run: rule `cli-monorepo-reflexion-granularity-rule` holds. "Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops"
+- Holds when Lion is run: `cli-monorepo-reflexion-granularity` is `supported`. "Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops"
+- Holds when Lion is run: rule `cli-arch-model-static-graph-projection-rule` holds. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
+- Holds when Lion is run: `cli-arch-model-static-graph-projection` is `supported`. "Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link"
+- Holds when Lion is run: rule `ci-living-arch-self-check-rule` holds. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"
+- Holds when Lion is run: `ci-living-arch-self-check` is `enforced`. "Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene"

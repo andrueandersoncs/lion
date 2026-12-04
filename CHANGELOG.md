@@ -81,6 +81,10 @@
 - verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts (`jaz-stage2-metrics-paired-eval` is `supported`)
 - fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent (`jaz-stage2-spec-compiler-dx-guards` is `supported`)
 - declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle (`jaz-stage2-subagent-policy-and-parallel` is `supported`)
+- Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (`ci-living-arch-self-check` is `enforced`)
+- Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (`cli-arch-model-static-graph-projection` is `supported`)
+- Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (`cli-monorepo-reflexion-granularity` is `supported`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-monorepo-arch-model` is `enforced`)
 
 ### Documentation
 
@@ -114,6 +118,7 @@
 - We will implement JAZ Stage-2 strictly across @lionlang/agent and @lionlang/metrics (zero @lionlang/core changes) using spec-first Lion modules: verified-kernel multi-seed paired statistical agent evaluation and ATIF checkpoint replay diffing wired to harness-stats.ts; lossless journal and ATIF-v1.6 round-trip conversion into RecordedModelTurn plus trajectory diffing; declarative per-subagent policy_blocked_tool least-privilege enforcement, bounded parallel invokeSubagentsParallel with fail-fast steers cancellation, and unified JAZ telemetry in exportDiagnosticBundle; hardened multi-round metaOptimize with static checkLion helper pre-validation, per-seed non-regression/cost-ratio gating, and certified meta_optimization_run provenance; and fail-closed Lion spec-grammar guards, explicit extract failure diagnostics, and exactOptionalPropertyTypes in @lionlang/agent. (`jaz-harness-stage2`: `declarative-jaz-stage2-eval-replay-and-guards` over `single-round-unvalidated-meta-optimize`, `write-only-atif-export`, `silent-spec-compiler-footguns`)
 - author `specs/metrics/agent-runner.lion.json` (`agy` default binary resolution, `stream-json` NDJSON telemetry parser, pluggable `--runner agy|claude|cmd`, proved concurrency/heartbeat clamping) and `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) (`agy-default-runner-and-parallel-worker-pool`: `spec-extracted-agy-default-runner-and-worker-pool` over `claude-only-runner`, `handwritten-worker-scripts`)
 - default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out and prefix-aware `active_lock` derivation in `policy/project-db.json` (`shared-wal-default-for-mcp-and-prime`: `shared-wal-default-with-ephemeral-opt-out` over `in-memory-default-requiring-store-flag`, `separate-sqlite-file-per-tool`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (`lion-arch-dogfood-on-lion`: `lion-monorepo-living-architecture` over `synthetic-fixtures-only`)
 
 ### Rules
 
@@ -177,6 +182,10 @@
 - default both `bun run mcp:repo` and `bun run project:prime` onto the shared `<git-common-dir>/lion-project.sqlite` WAL with `--ephemeral` opt-out (rule `mcp-repo-and-prime-default-to-shared-wal`)
 - upgrade `bun run proc-eval --agents` to use `agy` as default runner (`--runner agy|claude|cmd`, default model `gemini-4-neon-medium`), parse real `stream-json` tool timelines and token usage, execute deterministic per-task `gradeCmd` + generated-TS hand-edit HFI checks inside each detached worktree (rule `proc-eval-uses-agy-and-executable-graders`)
 - `specs/metrics/worker-cli.lion.json` + `specs/metrics/worker-entry.lion.json` (`bun run worker`) to run N parallel isolated branch worktrees with background lease heartbeats, `work/friction_event` logging, and optional `--drain-merge-queue` atomic CAS landing (rule `worker-pool-parallel-worktrees-and-heartbeats`)
+- Verify Lion's own .lion architecture model continuously in CI for fmt idempotency, Reflexion soundness, Datalog invariants, and GeometryScene layout hygiene (rule `ci-living-arch-self-check-rule`)
+- Project declarative Lion architecture models into allowlist-valid static-graph payloads for lion artifact --static-graph and lion diff --link (rule `cli-arch-model-static-graph-projection-rule`)
+- Support workspace package-level Reflexion alongside file-level Reflexion in arch-ops (rule `cli-monorepo-reflexion-granularity-rule`)
+- Dogfood lion-arch on Lion's 10-package monorepo with separated .lion/model.json, .lion/evidence.json, and .lion/conventions.md (rule `lion-monorepo-arch-model-live`)
 
 ## 2026-12-04 — @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0, @lionlang/typesafe-ai 0.1.1
 

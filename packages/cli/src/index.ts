@@ -547,6 +547,29 @@ const inspectCommand = Command.make(
   )
 );
 
+const readBaselineModelForLink = (
+  link: boolean,
+  gitRef: string | undefined,
+  beforePath: string
+): Effect.Effect<unknown> =>
+  Effect.gen(function* () {
+    if (!link) {
+      return undefined;
+    }
+    const rawBase =
+      gitRef === undefined
+        ? yield* Effect.tryPromise(() => readFile(beforePath, "utf8")).pipe(
+            Effect.orElseSucceed(() => undefined)
+          )
+        : loadGitBaseText(process.cwd(), gitRef, beforePath);
+    if (rawBase === undefined) {
+      return undefined;
+    }
+    return yield* Effect.try(() => JSON.parse(rawBase)).pipe(
+      Effect.orElseSucceed(() => undefined)
+    );
+  });
+
 const diffCommand = Command.make(
   "diff",
   {
@@ -640,15 +663,23 @@ const diffCommand = Command.make(
         afterStore = yield* loadExistingDatabase(afterPath);
       }
       const diff = yield* diffDatabases(beforeStore, afterStore, { derived });
+      const baselineModel = yield* readBaselineModelForLink(
+        link,
+        gitRef,
+        beforePath
+      );
       const rendered = formatDiffCliOutput(
         diff as unknown as Record<string, unknown>,
         {
           afterEvidencePath: Option.getOrUndefined(evidenceAfter),
           baseLabel: gitRef ?? beforePath,
+          baselineModel,
           beforeEvidencePath: Option.getOrUndefined(evidenceBefore),
           format,
           gitBase: gitRef,
-          headLabel: afterPath ?? beforePath,
+          headLabel:
+            afterPath ??
+            (hasPreview ? applyFiles.join(",") || "proposal" : beforePath),
           link,
           lionVersion: VERSION,
           viewerUrl,

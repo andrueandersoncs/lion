@@ -329,6 +329,157 @@ export const extractStaticImportEdges = (repoRoot: string): readonly { readonly 
   return edges;
 };
 
+const discoverWorkspacePackageMap = (repoRoot: string): ReadonlyMap<string, string> => {
+  const dirToPkg = new Map<string, string>();
+  const pkgsDir = join(repoRoot, "packages");
+  if (!(existsSync(pkgsDir))) {
+    return dirToPkg;
+  }
+  for (const ent of readdirSync(pkgsDir, { "withFileTypes": true })) {
+    if (ent.isDirectory()) {
+      {
+        const pkgJsonPath = join(pkgsDir, ent.name, "package.json");
+        if (existsSync(pkgJsonPath)) {
+          try {
+            {
+              const raw = readFileSync(pkgJsonPath, "utf8");
+              const parsed = JSON.parse(raw) as Record<string, unknown>;
+              const pName = (parsed).name;
+              if ((typeof (pName) === "string") && (pName.length > 0)) {
+                (dirToPkg).set(ent.name, pName);
+              }
+            }
+          } catch (_err) {
+            {
+
+            }
+          }
+        }
+      }
+    }
+  }
+  return dirToPkg;
+};
+
+/** Statically extracts cross-package workspace import edges across packages/*\/ non-test .ts and .lion.json files for monorepo-level Reflexion checking. */
+export const extractStaticWorkspaceEdges = (repoRoot: string): readonly { readonly src: string; readonly tgt: string }[] => {
+  const dirToPkg = discoverWorkspacePackageMap(repoRoot);
+  const edges = [] as { readonly src: string; readonly tgt: string }[];
+  if (dirToPkg.size === 0) {
+    return edges;
+  }
+  const pkgNames = new Set<string>(Array.from(dirToPkg.values()));
+  const pkgsRoot = join(repoRoot, "packages");
+  const seen = new Set<string>();
+  const resolvePkg = (spec: string, fileDir: string, srcDir: string): string | undefined => {
+  if (spec.startsWith("..")) {
+    {
+      const resolved = resolve(fileDir, spec);
+      const relPkg = (relative(pkgsRoot, resolved)).replaceAll("\\", "/");
+      const firstSeg = (relPkg.split("/"))[0] ?? "";
+      if ((firstSeg !== srcDir) && (dirToPkg).has(firstSeg)) {
+        return (dirToPkg).get(firstSeg);
+      }
+      return undefined;
+    }
+  }
+  if ((pkgNames).has(spec)) {
+    return spec;
+  }
+  const parts = spec.split("/");
+  const p0 = parts[0] ?? "";
+  if (p0.startsWith("@") && (parts.length >= 2)) {
+    {
+      const scoped = `${p0}/${parts[1] ?? ""}`;
+      if ((pkgNames).has(scoped)) {
+        return scoped;
+      }
+    }
+  }
+  return undefined;
+};
+  const recordPkgEdge = (srcPkg: string, tgtPkg: string | undefined): void => {
+  if (!(((tgtPkg) === undefined)) && (tgtPkg !== srcPkg)) {
+    {
+      const k = `${srcPkg}->${tgtPkg}`;
+      if (!((seen).has(k))) {
+        {
+          (seen).add(k);
+          (edges).push({ "src": srcPkg, "tgt": tgtPkg });
+        }
+      }
+    }
+  }
+};
+  for (const pair of dirToPkg.entries()) {
+    {
+      const srcDir = pair[0];
+      const srcPkg = pair[1];
+      const walkPkg = (dir: string): void => {
+  if (!(existsSync(dir))) {
+    return;
+  }
+  for (const ent of readdirSync(dir, { "withFileTypes": true })) {
+    {
+      const ename = ent.name;
+      if ((ename === "node_modules") || (ename === ".git") || (ename === "dist") || (ename === "tests") || (ename === ".cache")) {
+        continue;
+      }
+      const full = join(dir, ename);
+      if (ent.isDirectory()) {
+        walkPkg(full);
+      } else if (ent.isFile() && !(ename.endsWith(".test.ts")) && (ename.endsWith(".ts") || ename.endsWith(".lion.json"))) {
+        {
+          const text = readFileSync(full, "utf8");
+          const fDir = dirname(full);
+          if (ename.endsWith(".lion.json")) {
+            try {
+              {
+                const obj = JSON.parse(text) as Record<string, unknown>;
+                const imps = (obj).imports;
+                if (Array.isArray(imps)) {
+                  for (const imp of imps) {
+                    {
+                      const spec = ((imp as Record<string, unknown>)).from;
+                      if (typeof (spec) === "string") {
+                        recordPkgEdge(srcPkg, resolvePkg(spec, fDir, srcDir));
+                      }
+                    }
+                  }
+                }
+              }
+            } catch (_err) {
+              {
+
+              }
+            }
+          } else {
+            {
+              TS_IMPORT_RE.lastIndex = 0;
+              let m = TS_IMPORT_RE.exec(text);
+              while (!(((m) === null))) {
+                {
+                  const spec = m[1];
+                  if (typeof (spec) === "string") {
+                    recordPkgEdge(srcPkg, resolvePkg(spec, fDir, srcDir));
+                  }
+                  m = TS_IMPORT_RE.exec(text);
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+};
+      walkPkg(join(pkgsRoot, srcDir));
+    }
+  }
+  edges.sort(((a, b) => (`${a.src}->${a.tgt}`).localeCompare(`${b.src}->${b.tgt}`)));
+  return edges;
+};
+
 /** Verifies all code-snippet anchors symlink-safely with exact case and anti-self-reference checks, credential linting, and optional two-sided Reflexion divergence detection. */
 export const verifyAnchorsInRepo = (options: { readonly denyDir?: string | undefined; readonly evidence: readonly CodeAnchorRecord[]; readonly modeledEdges?: readonly { readonly kind: string; readonly src: string; readonly tgt: string }[] | undefined; readonly reflexion?: boolean | undefined; readonly repoRoot: string; readonly strictSecrets?: boolean | undefined }): AnchorCheckSummary => {
   const problems = [] as AnchorProblem[];
@@ -376,7 +527,10 @@ export const verifyAnchorsInRepo = (options: { readonly denyDir?: string | undef
   if (Boolean(options.reflexion)) {
     {
       const modeled = options.modeledEdges ?? [];
-      const staticEdges = extractStaticImportEdges(options.repoRoot);
+      const wsMap = discoverWorkspacePackageMap(options.repoRoot);
+      const wsNames = new Set<string>(Array.from(wsMap.values()));
+      const useWorkspaceGranularity = (wsNames.size > 0) && modeled.some(((e) => (wsNames).has(e.src) || (wsNames).has(e.tgt)));
+      const staticEdges = useWorkspaceGranularity ? extractStaticWorkspaceEdges(options.repoRoot) : extractStaticImportEdges(options.repoRoot);
       const modeledSet = new Set<string>(modeled.map(((e) => `${e.src}->${e.tgt}`)));
       const staticSet = new Set<string>(staticEdges.map(((e) => `${e.src}->${e.tgt}`)));
       const allSet = new Set<string>([...(Array.from(modeledSet)), ...(Array.from(staticSet))]);
@@ -711,4 +865,86 @@ export const renderMarkdownPrDiffReport = (diff: Record<string, unknown>, option
     }
   }
   return `${lines.join("\n")}\n`;
+};
+
+/** Projects a declarative Lion architecture program (node/group/member/edge facts) into an allowlist-valid static-viewer graph payload, or passes through an existing graph payload unchanged. */
+export const projectArchitectureModelToGraph = (parsed: unknown, title = "Lion Architecture"): Record<string, unknown> => {
+  if ((typeof (parsed) === "object" && (parsed) !== null && !Array.isArray(parsed)) && !(((parsed) === null)) && !(Array.isArray(parsed)) && Array.isArray(((parsed as Record<string, unknown>)).nodes)) {
+    return parsed as Record<string, unknown>;
+  }
+  const nodeMap = new Map<string, Record<string, unknown>>();
+  const groupMap = new Map<string, Record<string, unknown>>();
+  const memberMap = new Map<string, string>();
+  const edges = [] as Record<string, unknown>[];
+  const unwrap = (v: unknown): unknown => Array.isArray(v) && ((v).length === 2) && (v[0] === "quote") ? v[1] : v;
+  const safeKind = (raw: string, fallback: string): string => isValidShareWord("kind", raw) ? raw : fallback;
+  const safePresence = (raw: string): string => isValidShareWord("presence", raw) ? raw : "observed";
+  const presenceToCh = (pres: string): string => {
+  if (pres === "planned") {
+    return "add";
+  }
+  if (pres === "removed") {
+    return "del";
+  }
+  return "same";
+};
+  if (Array.isArray(parsed) && (parsed[0] === "begin")) {
+    for (const form of parsed.slice(1)) {
+      if (Array.isArray(form) && (form[0] === "fact")) {
+        for (const atom of form.slice(1)) {
+          if (Array.isArray(atom) && (typeof (atom[0]) === "string")) {
+            {
+              const rel = atom[0] as string;
+              if ((rel === "node") && ((atom).length >= 2)) {
+                {
+                  const id = String(unwrap(atom[1]));
+                  const label = (atom).length >= 3 ? String(unwrap(atom[2])) : id;
+                  const rawKind = (atom).length >= 4 ? String(unwrap(atom[3])) : "package";
+                  const rawPres = (atom).length >= 5 ? String(unwrap(atom[4])) : "observed";
+                  const pres = safePresence(rawPres);
+                  const kind = safeKind(rawKind, "package");
+                  (nodeMap).set(id, { "ch": presenceToCh(pres), "group": "", id, kind, label, "presence": pres, "subtitle": kind });
+                }
+              }
+              if ((rel === "group") && ((atom).length >= 2)) {
+                {
+                  const gid = String(unwrap(atom[1]));
+                  const glabel = (atom).length >= 3 ? String(unwrap(atom[2])) : gid;
+                  const gparent = (atom).length >= 4 ? String(unwrap(atom[3])) : "";
+                  (groupMap).set(gid, { "id": gid, "label": glabel, "parent": gparent });
+                }
+              }
+              if ((rel === "member") && ((atom).length >= 3)) {
+                (memberMap).set(String(unwrap(atom[1])), String(unwrap(atom[2])));
+              }
+              if ((rel === "edge") && ((atom).length >= 3)) {
+                {
+                  const src = String(unwrap(atom[1]));
+                  const tgt = String(unwrap(atom[2]));
+                  const rawKind = (atom).length >= 4 ? String(unwrap(atom[3])) : "import";
+                  const rawPres = (atom).length >= 5 ? String(unwrap(atom[4])) : "observed";
+                  const via = (atom).length >= 6 ? String(unwrap(atom[5])) : "";
+                  const pres = safePresence(rawPres);
+                  const kind = safeKind(rawKind, "import");
+                  const eLabel = via.length > 0 ? `${kind} via ${via}` : kind;
+                  (edges).push({ "ch": presenceToCh(pres), "from": src, kind, "label": eLabel, "presence": pres, "to": tgt });
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  for (const nPair of nodeMap.entries()) {
+    {
+      const nid = nPair[0];
+      const nObj = nPair[1];
+      const grp = (memberMap).get(nid);
+      if (!(((grp) === undefined))) {
+        nObj.group = grp;
+      }
+    }
+  }
+  return { edges, "groups": Array.from(groupMap.values()), "nodes": Array.from(nodeMap.values()), title };
 };
