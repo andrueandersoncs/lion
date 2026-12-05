@@ -21,6 +21,7 @@ import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractT
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
 import { collectMissingProcedureDeliverables, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, isFeatureMagnitude, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
+import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
 
 export interface WorkerTraceRunInput {
   readonly afi: number;
@@ -867,3 +868,15 @@ export const runWorkerCli = async (args: WorkerCliOptions): Promise<WorkerPoolRe
   }
   return report;
 };
+
+/** DuoDiscover Stage 2A bottom-up fleet briefing helper: summarizes winning targets, stalled dead-ends to avoid, and higher-gain transfer candidates for a worker. */
+export const briefWorker = (workerId: string, fleet: readonly FleetWorkerSummary[]): FleetWorkerBriefing =>
+  buildWorkerBriefing(workerId, fleet);
+
+/** DuoDiscover Stage 2A bottom-up patch combination gate: merges confirmed worker patches only when true-eval confirmation, full tests, merge-queue bisection, and semantic conflict checks all pass. */
+export const combineConfirmed = (patches: readonly ConfirmedPatchInput[], verification: CombinePatchVerification): CombinedPatchVerdict =>
+  combineConfirmedWorkerPatches(patches, verification);
+
+/** Runs one bottom-up progress-driven fleet orchestration round (stall termination, target deduplication, progress-weighted slot allocation, briefing, transfer, and combine selection). */
+export const orchestrateFleetRound = (workers: readonly FleetWorkerSummary[], options: BottomUpFleetOptions): BottomUpFleetPlan =>
+  planBottomUpFleetRound(workers, options);

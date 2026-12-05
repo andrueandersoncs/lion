@@ -1,0 +1,54 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave worker-cli.ts uncoordinated without stall termination, target deduplication, briefing, transfer, or combine, and run GEPA / metaOptimize without multi-fidelity yardstick screening",
+      "rejected": "Leaves parallel fleets exposed to 40%-60% duplicate-target crowding, un-capped stalled worker spend, and full multi-seed true-evaluation cost on every weak GEPA or metaOptimize candidate."
+    },
+    {
+      "option": "Use a single trimmed repo-wide proxy for GEPA and metaOptimize or skip true-eval confirmation after combining worker patches",
+      "rejected": "DuoDiscover research proved task-wide trimmed proxies validate on only 21% of repo tasks due to Amdahl distortion and unverified patch combinations break on semantic conflicts."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model",
+      "says": {
+        "area": "metrics",
+        "because": "Stage 1 verified yardstick fidelity and sandboxed co-discovery unblocked Stage 2 fleet orchestration and multi-fidelity GEPA/metaOptimize screening while keeping @lionlang/core pure and preserving pinned-judge and CoW held-out promotion gates",
+        "chose": "duodiscover-stage2-fleet-and-funnel",
+        "decision": "duodiscover-stage2-fleet-and-funnel-design",
+        "over": [
+          "uncoordinated-fleet-and-single-fidelity-gepa",
+          "repo-wide-proxy-and-unverified-combine"
+        ]
+      }
+    },
+    {
+      "quote": "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "duodiscover-stage2-fleet-and-funnel-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "duodiscover-stage2-fleet-and-funnel-invariant",
+        "statement": "Lion ships a formally verified bottom-up progress-driven fleet orchestrator (briefWorker, combineConfirmed, allocateByProgress) and per-category multi-fidelity yardstick screening in gepa-procedure and metaOptimize (0 @lionlang/core LOC, 0 unvalidated proxy promotions, TLA+ safety/neg-BMC/liveness/refinement verified)."
+      }
+    },
+    {
+      "quote": "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model",
+      "says": {
+        "area": "metrics",
+        "behavior": "duodiscover-stage2-fleet-and-funnel-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Completes 100% of DuoDiscover's adoption roadmap (0 open to_build candidates in research/runs/duodiscover), flips all 3 Stage-2 live capability probes in research/probes/capabilities/duodiscover.json to true while keeping all 3 guardrails false, and preserves 0 @lionlang/core LOC.",
+  "context": "Unblocked in Lion's CALM work queue after landing DuoDiscover Stage 1A + 1B (cd808387); tracks res-bottom-up-progress-fleet-orchestrator and res-multi-fidelity-gepa-and-meta-optimize-funnel.",
+  "decision": "We will implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model.",
+  "title": "DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel"
+}
