@@ -1,6 +1,6 @@
 // Generated from specs/cli/memory-commands.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Unified `lion memory <distill|consolidate|audit|compile>` CLI subcommands backed by the shared tenant-partitioned trace-to-memory engine.
+ * Unified `lion memory <distill|consolidate|query|audit|compile>` CLI subcommands backed by the shared tenant-partitioned trace-to-memory engine.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -13,7 +13,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Console, Effect, Option } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 import { toUserError } from "./ast-commands.ts";
-import { auditMemorySurface, planMemoryConsolidateForSurface, planMemoryDistillForSurface, planWorkflowCompileForSurface } from "./mcp-memory-tools.ts";
+import { auditMemorySurface, planMemoryConsolidateForSurface, planMemoryDistillForSurface, planWorkflowCompileForSurface, queryMemorySurface } from "./mcp-memory-tools.ts";
 import { readDatabaseOrEmpty } from "./runtime-commands.ts";
 
 const buildTenantArgFromFlags = (org: Option.Option<string>, repo: Option.Option<string>, agent: Option.Option<string>): { readonly agent?: string; readonly org?: string; readonly repo?: string } | undefined => {
@@ -91,4 +91,19 @@ const memoryCompileCommand = (Command.make("compile", { "agent": tenantAgentFlag
   return yield* Console.log(JSON.stringify({ "compiled": planned.compiled, "database": args.database, "errors": planned.errors, "minBreakevenRuns": planned.minBreakevenRuns, "reason": planned.reason, "tenant": planned.tenant, "verifiedTraceCount": planned.verifiedTraceCount, "workflowId": planned.workflowId }, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Compile k >= 3 diverse verified traces into a deterministic typed Lion workflow gated by recurrence break-even"));
 
-export const memoryCommand = (Command.make("memory")).pipe(Command.withSubcommands([memoryDistillCommand, memoryConsolidateCommand, memoryAuditCommand, memoryCompileCommand]), Command.withDescription("Distill, consolidate, audit, and compile agent execution trace memories"));
+const memoryQueryCommand = (Command.make("query", { "agent": tenantAgentFlag, "database": memoryDbFlag, "limit": (Flag.Int("limit")).pipe(Flag.withDescription("Maximum rows or hybrid search hits to return"), Flag.optional), "org": tenantOrgFlag, "relation": (Flag.String("relation")).pipe(Flag.withDefault("procedural_memory")), "repo": tenantRepoFlag, "semanticQuery": (Flag.String("semantic-query")).pipe(Flag.withDescription("Optional natural-language hybrid BM25 + RaBitQ ANN query"), Flag.optional), "topic": (Flag.String("topic")).pipe(Flag.withDescription("Optional topic filter"), Flag.optional), "validAt": (Flag.Int("valid-at")).pipe(Flag.withDescription("Optional event-time validAtMs timestamp"), Flag.optional) }, ((args) => (Effect.gen(function* () {
+  const loaded = yield* readDatabaseOrEmpty(args.database);
+  const tenant = buildTenantArgFromFlags(args.org, args.repo, args.agent);
+  const lim = Option.getOrUndefined(args.limit);
+  const sem = Option.getOrUndefined(args.semanticQuery);
+  const top = Option.getOrUndefined(args.topic);
+  const valAt = Option.getOrUndefined(args.validAt);
+  const evalReadOnly = (prog: unknown) => Effect.gen(function* () {
+  const res = yield* run(prog, stdlib, { "database": loaded.store, "permissions": { "readOnly": true } });
+  return { "revision": 0, "value": res };
+});
+  const report = yield* queryMemorySurface(loaded.store, evalReadOnly, { ...(!(((lim) === undefined)) ? { "limit": lim } : {}), "relation": args.relation, ...(!(((sem) === undefined)) ? { "semanticQuery": sem } : {}), ...(!(((tenant) === undefined)) ? { tenant } : {}), ...(!(((top) === undefined)) ? { "topic": top } : {}), ...(!(((valAt) === undefined)) ? { "validAtMs": valAt } : {}) });
+  return yield* Console.log(JSON.stringify(report, null, 2));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Query distilled trace memories with bi-temporal filtering, tenant partitioning, and optional hybrid BM25 + RaBitQ ANN semantic search"));
+
+export const memoryCommand = (Command.make("memory")).pipe(Command.withSubcommands([memoryDistillCommand, memoryConsolidateCommand, memoryQueryCommand, memoryAuditCommand, memoryCompileCommand]), Command.withDescription("Distill, consolidate, query, audit, and compile agent execution trace memories"));

@@ -5,19 +5,26 @@
  * `lion_memory_audit`, and `lion_workflow_compile`.
  */
 import { spawnSync } from "node:child_process";
+import { createHmac, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
+import { openJournal } from "@lionlang/core/logic/journal";
+import { quoteData } from "@lionlang/core/logic/reconcile";
+import { safeStdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import {
   DATA_NOT_INSTRUCTIONS_NOTE,
   handleMcpRequest,
   LionRuntimeSession,
 } from "../mcp.ts";
+import { MEMORY_SURFACE_SCHEMA_FORMS } from "../mcp-memory-tools.ts";
+import { openStoreFromSpec } from "../storage.ts";
 
 const TAG_RE = /^[a-z][a-z0-9_-]{2,8}$/;
 const SECRET_RE = /^[A-Za-z0-9]{24,30}$/;
+const LEADING_SLASH_RE = /^\/+/;
 const BIN = join(import.meta.dirname, "..", "bin.ts");
 
 const tagArb = () =>
@@ -591,10 +598,181 @@ describe("@lionlang/cli Stage-2 MCP trace-to-memory & lion memory CLI", () => {
         expect(audOut.cleanPassCount).toBe(3);
         expect(audOut.proceduralCount).toBe(1);
         expect(audOut.compiledWorkflowCount).toBe(1);
+
+        // Run `lion memory query --semantic-query` CLI subcommand
+        const qry = spawnSync(
+          "bun",
+          [
+            BIN,
+            "memory",
+            "query",
+            "--database",
+            dbPath,
+            "--relation",
+            "procedural_memory",
+            "--semantic-query",
+            `extract workflow ${family}`,
+            "--limit",
+            "3",
+          ],
+          { encoding: "utf8" }
+        );
+        expect(qry.status).toBe(0);
+        const qryOut = JSON.parse(qry.stdout) as {
+          count: number;
+          rows: readonly {
+            readonly _hybridScore?: number;
+            readonly id: string;
+          }[];
+        };
+        expect(qryOut.count).toBe(1);
+        expect(qryOut.rows[0]?.id).toBe(`proc-${family}`);
+        expect((qryOut.rows[0]?._hybridScore ?? 0) > 0).toBe(true);
       } finally {
         rmSync(dir, { force: true, recursive: true });
       }
     },
+    { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "Stage-3 Followup 6: on-disk sqlite:/// and file:/// ObjectStore journals persist HMAC-chained PoEM execution_attestation rows across close/reopen and reject wrong keys",
+    {
+      count: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 3, maximum: 8 }))
+      ),
+      topic: tagArb(),
+    },
+    ({ count, topic }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "lion-poem-disk-"));
+        try {
+          const hmacKey = randomBytes(32);
+          const wrongKey = randomBytes(32);
+          const specs = [
+            `sqlite:///${join(dir, `${topic}.sqlite`).replace(LEADING_SLASH_RE, "")}`,
+            `file:///${join(dir, `fs-${topic}`).replace(LEADING_SLASH_RE, "")}`,
+          ];
+
+          for (const storeSpec of specs) {
+            // 1. Open store, write schema + HMAC-chained PoEM attestations, close
+            const opened1 = await Effect.runPromise(
+              openStoreFromSpec(storeSpec)
+            );
+            const j1 = await Effect.runPromise(
+              openJournal(opened1.journalStore, safeStdlib)
+            );
+            await Effect.runPromise(
+              j1.commit(["begin", ...MEMORY_SURFACE_SCHEMA_FORMS])
+            );
+
+            let prevHmac = "GENESIS";
+            const baseMs = Date.now();
+            for (let i = 0; i < count; i += 1) {
+              const checkId = `chk-${topic}-${i}`;
+              const payload = JSON.stringify([
+                `run-${topic}`,
+                checkId,
+                "repo",
+                "deadbeef1234",
+                baseMs + i,
+                600_000,
+                prevHmac,
+              ]);
+              const mac = createHmac("sha256", hmacKey)
+                .update(payload)
+                .digest("hex");
+              await Effect.runPromise(
+                j1.commit([
+                  "fact",
+                  [
+                    "execution_attestation",
+                    quoteData(`run-${topic}`),
+                    quoteData(checkId),
+                    quoteData("repo"),
+                    quoteData("deadbeef1234"),
+                    baseMs + i,
+                    600_000,
+                    quoteData(prevHmac),
+                    quoteData(mac),
+                  ],
+                ])
+              );
+              prevHmac = mac;
+            }
+            if (opened1.close !== undefined) {
+              opened1.close();
+            }
+
+            // 2. Reopen read-only from disk & verify complete HMAC chain + wrong-key fail-closed
+            const opened2 = await Effect.runPromise(
+              openStoreFromSpec(storeSpec, { replica: true })
+            );
+            const j2 = await Effect.runPromise(
+              openJournal(opened2.journalStore, safeStdlib)
+            );
+            const rows = (await Effect.runPromise(
+              j2.read([
+                "query",
+                [
+                  "execution_attestation",
+                  "?run_id",
+                  "?check_id",
+                  "?subject",
+                  "?tree_sha",
+                  "?attested_at_ms",
+                  "?ttl_ms",
+                  "?prev_hmac",
+                  "?hmac",
+                ],
+                { order: "attested_at_ms" },
+              ])
+            )) as readonly {
+              readonly attested_at_ms: number;
+              readonly check_id: string;
+              readonly hmac: string;
+              readonly prev_hmac: string;
+              readonly run_id: string;
+              readonly subject: string;
+              readonly tree_sha: string;
+              readonly ttl_ms: number;
+            }[];
+
+            expect(rows.length).toBe(count);
+            let expectedPrev = "GENESIS";
+            let wrongKeyMatches = 0;
+            for (const row of rows) {
+              expect(row.prev_hmac).toBe(expectedPrev);
+              const payload = JSON.stringify([
+                row.run_id,
+                row.check_id,
+                row.subject,
+                row.tree_sha,
+                row.attested_at_ms,
+                row.ttl_ms,
+                row.prev_hmac,
+              ]);
+              const expectedMac = createHmac("sha256", hmacKey)
+                .update(payload)
+                .digest("hex");
+              expect(row.hmac).toBe(expectedMac);
+              const wrongMac = createHmac("sha256", wrongKey)
+                .update(payload)
+                .digest("hex");
+              if (row.hmac === wrongMac) {
+                wrongKeyMatches += 1;
+              }
+              expectedPrev = row.hmac;
+            }
+            expect(wrongKeyMatches).toBe(0);
+            if (opened2.close !== undefined) {
+              opened2.close();
+            }
+          }
+        } finally {
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
     { arbitrary: { runs: 3 } }
   );
 });

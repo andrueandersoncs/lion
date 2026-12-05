@@ -355,6 +355,7 @@ export class LionRuntimeSession {
   readonly limits: ExecutionLimits | undefined;
   readonly mode: "replica" | "writer";
   readonly objectStoreJournal: ObjectStoreJournalStore | undefined;
+  readonly operatorToken: string | undefined;
   readonly permissions: DatabasePermissions | undefined;
   readonly quorumNode: QuorumNode | undefined;
   readonly replica: ReadReplica | undefined;
@@ -371,6 +372,7 @@ export class LionRuntimeSession {
     readonly journal?: JournaledDatabase;
     readonly limits?: ExecutionLimits;
     readonly objectStoreJournal?: ObjectStoreJournalStore;
+    readonly operatorToken?: string;
     readonly permissions?: DatabasePermissions;
     readonly quorum?: QuorumPeerConfig;
     readonly quorumNode?: QuorumNode;
@@ -387,6 +389,7 @@ export class LionRuntimeSession {
     this.limits = params.limits;
     this.permissions = params.permissions;
     this.objectStoreJournal = params.objectStoreJournal;
+    this.operatorToken = params.operatorToken;
     this.spillThreshold = Math.max(0, params.spillThreshold ?? 0);
     this.lastCompactRevision = params.journal?.revision ?? 0;
     this.quorumNode =
@@ -460,6 +463,9 @@ export class LionRuntimeSession {
         ...(options.objectStoreJournal === undefined
           ? {}
           : { objectStoreJournal: options.objectStoreJournal }),
+        ...(options.operatorToken === undefined
+          ? {}
+          : { operatorToken: options.operatorToken }),
         ...(options.permissions === undefined
           ? {}
           : { permissions: options.permissions }),

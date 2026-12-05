@@ -90,6 +90,50 @@
       ],
       "returns": "boolean",
       "body": ["and", "bindingsIntact", "outputFitsSchema"]
+    },
+    {
+      "name": "workflowHeldOutGateAllows",
+      "doc": "Held-out CoW validation gate: returns true iff no held-out suite is configured (!hasHeldOut) OR totalCases > 0, 0 <= passedCases <= totalCases, 0 <= minPassRatePermille <= 1000, and passedCases * 1000 >= totalCases * minPassRatePermille.",
+      "params": [
+        ["hasHeldOut", "boolean"],
+        ["passedCases", "number"],
+        ["totalCases", "number"],
+        ["minPassRatePermille", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["boolean/not", "hasHeldOut"],
+        [
+          "and",
+          ["number/greaterThan", "totalCases", 0],
+          ["number/greaterThanOrEqualTo", "passedCases", 0],
+          ["number/lessThanOrEqualTo", "passedCases", "totalCases"],
+          ["number/greaterThanOrEqualTo", "minPassRatePermille", 0],
+          ["number/lessThanOrEqualTo", "minPassRatePermille", 1000],
+          [
+            "number/greaterThanOrEqualTo",
+            ["number/multiply", "passedCases", 1000],
+            ["number/multiply", "totalCases", "minPassRatePermille"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shadowDecisionRouteIsLocal",
+      "doc": "Returns true iff a ShadowSystemOneProxy DECIDE step ran purely locally (graduated, did not abstain, and did not trigger drift demotion).",
+      "params": [
+        ["isGraduated", "boolean"],
+        ["isAbstained", "boolean"],
+        ["isDemoted", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isGraduated",
+        ["boolean/not", "isAbstained"],
+        ["boolean/not", "isDemoted"]
+      ]
     }
   ],
   "theorems": [
@@ -210,6 +254,48 @@
         ["=", ["workflowOutputPassesFallbackGuard", false, true], false],
         ["=", ["workflowOutputPassesFallbackGuard", true, false], false],
         ["=", ["workflowOutputPassesFallbackGuard", true, true], true]
+      ]
+    },
+    {
+      "name": "workflowHeldOutGateAllows fails closed when held-out suite has totalCases <= 0, out-of-range passedCases, or pass rate below threshold",
+      "goal": [
+        "and",
+        ["=", ["workflowHeldOutGateAllows", false, 0, 0, 1000], true],
+        [
+          "not",
+          [
+            "exists",
+            ["?p", "?t"],
+            [
+              "and",
+              ["schema/fits?", "?p", "value/integer?"],
+              ["schema/fits?", "?t", "value/integer?"],
+              [
+                "or",
+                ["number/lessThanOrEqualTo", "?t", 0],
+                ["number/lessThan", "?p", 0],
+                ["number/greaterThan", "?p", "?t"],
+                [
+                  "number/lessThan",
+                  ["number/multiply", "?p", 1000],
+                  ["number/multiply", "?t", 900]
+                ]
+              ],
+              ["=", ["workflowHeldOutGateAllows", true, "?p", "?t", 900], true]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shadowDecisionRouteIsLocal is true exclusively when graduated without abstention or demotion",
+      "goal": [
+        "and",
+        ["=", ["shadowDecisionRouteIsLocal", true, false, false], true],
+        ["=", ["shadowDecisionRouteIsLocal", false, false, false], false],
+        ["=", ["shadowDecisionRouteIsLocal", true, true, false], false],
+        ["=", ["shadowDecisionRouteIsLocal", true, false, true], false],
+        ["=", ["shadowDecisionRouteIsLocal", true, true, true], false]
       ]
     }
   ]

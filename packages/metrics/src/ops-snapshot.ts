@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
@@ -206,6 +207,26 @@ export interface OpsLiveWorkerItem {
   readonly updatedAtMs: number;
 }
 
+export interface OpsPendingProposalItem {
+  readonly id: string;
+  readonly kind: string;
+  readonly proposalKey: string;
+  readonly status: string;
+}
+
+export interface OpsTraceMemorySummary {
+  readonly attestationCount: number;
+  readonly cleanPassCount: number;
+  readonly compiledWorkflowCount: number;
+  readonly contaminatedPassCount: number;
+  readonly guardrailCount: number;
+  readonly pendingProposalCount: number;
+  readonly pendingProposals: readonly OpsPendingProposalItem[];
+  readonly proceduralCount: number;
+  readonly semanticCount: number;
+  readonly traceCount: number;
+}
+
 export interface OpsSnapshot {
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
@@ -224,6 +245,7 @@ export interface OpsSnapshot {
   readonly storePath: string;
   readonly tasks: readonly OpsTaskItem[];
   readonly telemetry: readonly OpsTelemetryItem[];
+  readonly traceMemory?: OpsTraceMemorySummary | undefined;
   readonly updatedAt: string;
   readonly workerRuns: readonly OpsWorkerRunReport[];
 }
@@ -518,6 +540,7 @@ export const collectOpsSnapshot = async (options: {
   const telemetry = [] as OpsTelemetryItem[];
   const frictionEvents = [] as OpsFrictionItem[];
   const hbRows = [] as Record<string, unknown>[];
+  let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
   const handle = options.handle !== undefined ? options.handle : (await openSharedQueueSession(repoRoot, resolvedStore, { "readOnly": true }));
@@ -538,6 +561,23 @@ export const collectOpsSnapshot = async (options: {
             hbRows.push(hbr);
           }
         }
+      }
+      try {
+        {
+          const memAudit = auditMemorySurface(handle.session.database);
+          const pendingProps = [] as OpsPendingProposalItem[];
+          const propRel = handle.session.database.facts.get("curation_proposal");
+          if (propRel !== undefined) {
+            for (const prow of propRel.values()) {
+              if ((prow[5] === "pending") && (pendingProps.length < 8)) {
+                pendingProps.push({ "id": String(prow[0]), "kind": String(prow[2]), "proposalKey": String(prow[1]), "status": "pending" });
+              }
+            }
+          }
+          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)) };
+        }
+      } catch (tmErr) {
+        undefined;
       }
       const depsByTask = new Map<string, string[]>();
       for (const br of blockRows) {
@@ -664,5 +704,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
+  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

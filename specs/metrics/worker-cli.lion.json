@@ -43,6 +43,19 @@
       ]
     },
     {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": [
+        "LionRuntimeSession"
+      ]
+    },
+    {
+      "from": "../../cli/src/trace-ingest.ts",
+      "names": [
+        "ingestTraceText",
+        "TRACE_SCHEMA_FORMS"
+      ]
+    },
+    {
       "from": "./agent-runner.ts",
       "names": [
         "clampHeartbeatMs",
@@ -147,6 +160,7 @@
     "WorkerTaskExecutor": "(ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>"
   },
   "interfaces": {
+    "WorkerTraceRunInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly runId: string;\n  readonly taskId: string;\n  readonly taskTitle?: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n}",
     "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly blogUrls?: readonly string[] | undefined;\n  readonly branch: string;\n  readonly costUsd?: number | undefined;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly missingDeliverables?: readonly string[] | undefined;\n  readonly ok: boolean;\n  readonly reportPath?: string | undefined;\n  readonly resumedFromBranch?: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n  readonly wipSaved?: boolean | undefined;\n}",
     "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly matchPattern?: string | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
@@ -199,6 +213,162 @@
     }
   ],
   "functions": [
+    {
+      "name": "buildWorkerRunTraceIngestProgram",
+      "doc": "Converts a completed or failed worker run into a redacted canonical ATIF-v1.6 Lion trace ingestion program (trace_run, trace_step, trace_screening, stage1_trace_memory) with any missing trace schema declarations prepended.",
+      "export": true,
+      "params": [
+        [
+          "input",
+          "WorkerTraceRunInput"
+        ],
+        [
+          "existingRelations",
+          "ReadonlySet<string> | undefined",
+          ["undefined"]
+        ]
+      ],
+      "returns": "{ readonly contentHash: string; readonly program: readonly unknown[]; readonly runId: string; readonly screening: unknown; readonly stepCount: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "steps", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        [
+          ".call",
+          "steps",
+          "push",
+          {
+            "content": ["cond", [["and", ["!=", [".", "input", "taskTitle"], ["undefined"]], ["number/greaterThan", [".", [".", "input", "taskTitle"], "length"], 0]], ["template", ["quote", "Task "], [".", "input", "taskId"], ["quote", ": "], [".", "input", "taskTitle"]]], ["else", ["template", ["quote", "Task "], [".", "input", "taskId"]]]],
+            "role": ["quote", "user"],
+            "status": ["quote", "ok"]
+          }
+        ],
+        [
+          ".call",
+          "steps",
+          "push",
+          {
+            "content": ["template", ["quote", "branch="], [".", "input", "branch"], ["quote", " turns="], [".", "input", "turns"], ["quote", " tokens="], [".", "input", "tokens"], ["quote", " afi="], [".", "input", "afi"], ["quote", " changedFiles="], [".call", [".", "input", "changedFiles"], "join", ["quote", ","]]],
+            "role": ["quote", "tool"],
+            "status": ["quote", "ok"],
+            "tool_name": ["quote", "worker_git_diff"]
+          }
+        ],
+        [
+          "if",
+          ["or", ["and", ["!=", [".", "input", "error"], ["undefined"]], ["number/greaterThan", [".", [".", "input", "error"], "length"], 0]], ["number/greaterThan", [".", [".", "input", "missingDeliverables"], "length"], 0]],
+          [
+            ".call",
+            "steps",
+            "push",
+            {
+              "content": ["template", ["quote", "error="], ["??", [".", "input", "error"], ["quote", "none"]], ["quote", " missingDeliverables="], [".call", [".", "input", "missingDeliverables"], "join", ["quote", ","]]],
+              "role": ["quote", "tool"],
+              "status": ["quote", "error"],
+              "tool_name": ["quote", "worker_verifier"]
+            }
+          ]
+        ],
+        [
+          ".call",
+          "steps",
+          "push",
+          {
+            "content": [".call", [".", "input", "finalText"], "slice", 0, 2000],
+            "role": ["quote", "assistant"],
+            "status": ["if", [".", "input", "ok"], ["quote", "ok"], ["quote", "error"]]
+          }
+        ],
+        [
+          "define",
+          "atif",
+          {
+            "agent": { "name": [".", "input", "agentId"], "version": ["quote", "worker-cli"] },
+            "schema_version": ["quote", "ATIF-v1.6"],
+            "session_id": [".", "input", "runId"],
+            "status": ["if", [".", "input", "ok"], ["quote", "ok"], ["quote", "error"]],
+            "steps": "steps"
+          }
+        ],
+        [
+          "define",
+          "ingested",
+          [
+            "ingestTraceText",
+            [".call", ["global", "JSON"], "stringify", "atif"],
+            {
+              "format": ["quote", "atif"],
+              "includeSchema": false,
+              "keepText": true,
+              "redact": true,
+              "runId": [".", "input", "runId"],
+              "sourceUri": ["template", ["quote", "worker://"], [".", "input", "branch"]],
+              "trustTier": ["quote", "host_attested"]
+            }
+          ]
+        ],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          "TRACE_SCHEMA_FORMS",
+          [
+            "if",
+            [".call", ["global", "Array"], "isArray", "decl"],
+            [
+              "begin",
+              ["define", "relName", ["index", "decl", 1]],
+              [
+                "if",
+                ["and", ["=", ["typeof", "relName"], ["quote", "string"]], ["or", ["=", "existingRelations", ["undefined"]], ["not", [".call", "existingRelations", "has", "relName"]]]],
+                [".call", "forms", "push", "decl"]
+              ]
+            ]
+          ]
+        ],
+        [".call", "forms", "push", [".", "ingested", "lionProgram"]],
+        [
+          "return",
+          {
+            "contentHash": [".", "ingested", "contentHash"],
+            "program": ["array/concat", ["array/make", ["quote", "begin"]], "forms"],
+            "runId": [".", "ingested", "runId"],
+            "screening": [".", "ingested", "screening"],
+            "stepCount": [".", "ingested", "stepCount"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "recordWorkerRunTrace",
+      "doc": "Non-fatally ingests a worker run execution trace into the shared SQLite Unified Project Database so Mission Control and memory distillation can inspect it.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "input",
+          "WorkerTraceRunInput"
+        ]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "existing", ["new", "Set<string>", [".call", [".", [".", "session", "database"], "relations"], "keys"]]],
+          ["define", "built", ["buildWorkerRunTraceIngestProgram", "input", "existing"]],
+          ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", [".", "built", "program"]]]],
+          ["return", true]
+        ],
+        "traceErr",
+        ["return", false]
+      ]
+    },
     {
       "name": "appendWorkerLogLine",
       "doc": "Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers.",
@@ -2116,6 +2286,28 @@
                         ]
                       ],
                       [
+                        "ts/await",
+                        [
+                          "recordWorkerRunTrace",
+                          "s",
+                          {
+                            "afi": "afi",
+                            "agentId": "agentId",
+                            "branch": "branch",
+                            "changedFiles": "changedFiles",
+                            "epoch": [".", "receipt", "epoch"],
+                            "finalText": "finalText",
+                            "missingDeliverables": "missingDeliverables",
+                            "ok": true,
+                            "runId": "runId",
+                            "taskId": [".", "receipt", "taskId"],
+                            "taskTitle": "taskTitle",
+                            "tokens": "tokens",
+                            "turns": "turns"
+                          }
+                        ]
+                      ],
+                      [
                         "if",
                         ["number/greaterThan", "afi", 0],
                         [
@@ -2250,6 +2442,29 @@
                       "magnitude": "magnitude",
                       "passed": false,
                       "runId": "runId",
+                      "tokens": "tokens",
+                      "turns": "turns"
+                    }
+                  ]
+                ],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerRunTrace",
+                    "s",
+                    {
+                      "afi": "afi",
+                      "agentId": "agentId",
+                      "branch": "branch",
+                      "changedFiles": "changedFiles",
+                      "epoch": [".", "receipt", "epoch"],
+                      "error": "errMsg",
+                      "finalText": "finalText",
+                      "missingDeliverables": "missingDeliverables",
+                      "ok": false,
+                      "runId": "runId",
+                      "taskId": [".", "receipt", "taskId"],
+                      "taskTitle": "taskTitle",
                       "tokens": "tokens",
                       "turns": "turns"
                     }

@@ -17,6 +17,10 @@
       "names": ["Effect"]
     },
     {
+      "from": "../../cli/src/mcp-memory-tools.ts",
+      "names": ["auditMemorySurface"]
+    },
+    {
       "from": "./merge-queue-cli.ts",
       "names": ["gitExec"]
     },
@@ -76,7 +80,9 @@
     "OpsWorkerBranchDetail": "{\n  readonly ahead: number;\n  readonly branch: string;\n  readonly status: \"active-lease\" | \"orphan\" | \"queued-merge\";\n}",
     "OpsBranchSummary": "{\n  readonly researchBranches: readonly string[];\n  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;\n  readonly workerBranches: readonly string[];\n}",
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
-    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
+    "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
+    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -607,6 +613,7 @@
         ["define", "telemetry", ["as", ["array/make"], "OpsTelemetryItem[]"]],
         ["define", "frictionEvents", ["as", ["array/make"], "OpsFrictionItem[]"]],
         ["define", "hbRows", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        ["let", "traceMemory", { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": ["array/make"], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 }, "OpsTraceMemorySummary"],
         ["let", "claimableCount", 0, "number"],
         ["define", "ownedHandle", ["=", [".", "options", "handle"], ["undefined"]]],
         ["define", "handle", ["if", ["!=", [".", "options", "handle"], ["undefined"]], [".", "options", "handle"], ["ts/await", ["openSharedQueueSession", "repoRoot", "resolvedStore", { "readOnly": true }]]]],
@@ -628,6 +635,57 @@
                 ["define", "rawHbs", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/worker_heartbeat"], ["quote", "?agent"], ["quote", "?task"], ["quote", "?epoch"], ["quote", "?pid"], ["quote", "?branch"], ["quote", "?phase"], ["quote", "?updated_at"]]]]]],
                 ["for-of", "hbr", "rawHbs", [".call", "hbRows", "push", "hbr"]]
               ]
+            ],
+            [
+              "try",
+              [
+                "block",
+                ["define", "memAudit", ["auditMemorySurface", [".", [".", "handle", "session"], "database"]]],
+                ["define", "pendingProps", ["as", ["array/make"], "OpsPendingProposalItem[]"]],
+                ["define", "propRel", [".call", [".", [".", [".", "handle", "session"], "database"], "facts"], "get", ["quote", "curation_proposal"]]],
+                [
+                  "if",
+                  ["!=", "propRel", ["undefined"]],
+                  [
+                    "for-of",
+                    "prow",
+                    [".call", "propRel", "values"],
+                    [
+                      "if",
+                      ["and", ["=", ["index", "prow", 5], ["quote", "pending"]], ["number/lessThan", [".", "pendingProps", "length"], 8]],
+                      [
+                        ".call",
+                        "pendingProps",
+                        "push",
+                        {
+                          "id": ["ts/call", ["global", "String"], ["index", "prow", 0]],
+                          "kind": ["ts/call", ["global", "String"], ["index", "prow", 2]],
+                          "proposalKey": ["ts/call", ["global", "String"], ["index", "prow", 1]],
+                          "status": ["quote", "pending"]
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "traceMemory",
+                  {
+                    "attestationCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "attestationCount"]], 0]],
+                    "cleanPassCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "cleanPassCount"]], 0]],
+                    "compiledWorkflowCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "compiledWorkflowCount"]], 0]],
+                    "contaminatedPassCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "contaminatedPassCount"]], 0]],
+                    "guardrailCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "guardrailCount"]], 0]],
+                    "pendingProposalCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "pendingProposalCount"]], 0]],
+                    "pendingProposals": "pendingProps",
+                    "proceduralCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "proceduralCount"]], 0]],
+                    "semanticCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "semanticCount"]], 0]],
+                    "traceCount": ["ts/call", ["global", "Number"], ["??", ["index", "memAudit", ["quote", "traceCount"]], 0]]
+                  }
+                ]
+              ],
+              "tmErr",
+              ["undefined"]
             ],
             ["define", "depsByTask", ["new", "Map<string, string[]>"]],
             [
@@ -902,6 +960,7 @@
             "storePath": "resolvedStore",
             "tasks": "tasks",
             "telemetry": "telemetry",
+            "traceMemory": "traceMemory",
             "updatedAt": [".call", ["new", "Date"], "toISOString"],
             "workerRuns": ["readWorkerRunReports", "repoRoot", "resolvedStore"]
           }

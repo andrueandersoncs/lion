@@ -22367,6 +22367,151 @@
               "src/tests/memory-mcp.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler-kernel: workflowHeldOutGateAllows ignores held-out failure rate"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  !(hasHeldOut) || ((totalCases > 0) && (passedCases >= 0) && (passedCases <= totalCases) && (minPassRatePermille >= 0) && (minPassRatePermille <= 1000) && ((passedCases * 1000) >= (totalCases * minPassRatePermille)));"
+          ],
+          "replace": [
+            "quote",
+            "  !(hasHeldOut) || (totalCases >= 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler-kernel: shadowDecisionRouteIsLocal treats abstained or demoted route as local"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  isGraduated && !(isAbstained) && !(isDemoted);"
+          ],
+          "replace": [
+            "quote",
+            "  isGraduated;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler: compileTracesToWorkflow skips held-out CoW validation rejection"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "    if (!(workflowHeldOutGateAllows(true, passedCount, totalCases, minPermille))) {"
+          ],
+          "replace": [
+            "quote",
+            "    if (false && !(workflowHeldOutGateAllows(true, passedCount, totalCases, minPermille))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-mcp-memory-tools: lion_memory_approve bypasses timingSafeEqual operatorToken verification"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/mcp-memory-tools.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  if ((expectedBuf.length !== providedBuf.length) || !(timingSafeEqual(expectedBuf, providedBuf))) {"
+          ],
+          "replace": [
+            "quote",
+            "  if (false && ((expectedBuf.length !== providedBuf.length) || !(timingSafeEqual(expectedBuf, providedBuf)))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/memory-stage3.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-memory-vector-index: hybridSearchMemoryRows omits database excise tombstone check"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/memory-vector-index.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  const res = (yield* index.hybridSearch(qVec, options.queryText, { \"database\": db, ...(!(((options.excisedIds) === undefined)) ? { \"excisedIds\": options.excisedIds } : {}), \"idColumn\": idCol, limit, \"relationName\": options.relation })) as HybridSearchResult;"
+          ],
+          "replace": [
+            "quote",
+            "  const res = (yield* index.hybridSearch(qVec, options.queryText, { \"idColumn\": idCol, limit, \"relationName\": options.relation })) as HybridSearchResult;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/memory-stage3.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true
