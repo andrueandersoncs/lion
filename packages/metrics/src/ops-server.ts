@@ -14,7 +14,7 @@ import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMet
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldRunScheduledMergeSweep, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -546,15 +546,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (type === "enqueue-research-merge") {
     {
       const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Refused non-research branch for HITL merge enqueue: ${br}`);
+      if (!(assertBranchIsolatedSafety(br, true))) {
+        throw new Error(`Refused non-research branch for merge enqueue: ${br}`);
       }
       const baseSha = resolveGitSha(repoRoot, "HEAD");
       const headSha = resolveGitSha(repoRoot, br);
       const mqId = `mq-res-${br.slice(14)}`;
       await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": mqId, "status": "queued" })));
       latestSnap = await buildCurrentSnapshot();
-      return `Enqueued HITL-reviewed research branch ${br} into merge queue (run Drain Merge Queue or bun run merge-main to land)`;
+      return `Enqueued verified research branch ${br} into speculative merge queue for automatic landing`;
     }
   }
   if (type === "discard-research-branch") {
@@ -596,8 +596,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       if (type === "auto-resolve-branch") {
         {
           const br = (String((action["branch"] ?? ""))).trim();
-          if (!(br.startsWith("worker/"))) {
-            throw new Error("Only worker/* branches may be auto-resolved from Mission Control.");
+          if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
+            throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
           }
           mqArgs.push("--branches", br, "--auto-resolve-conflicts");
         }
@@ -781,6 +781,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   return true;
 };
   const maybeAutoLandMergeQueue = () => {
+  for (const b of latestSnap.branches.workerBranchDetails ?? []) {
+    if ((b.status === "orphan") && (b.ahead === 0)) {
+      gitExec(repoRoot, ["branch", "-d", b.branch]);
+    }
+  }
   const autoCfg = uiState.autonomy;
   if (!(autoCfg.autoLandBranches)) {
     return false;
@@ -793,35 +798,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs))) {
     return false;
   }
-  const mqArgs = ["run", "merge-queue"];
-  if (storePath !== undefined) {
-    mqArgs.push("--store", storePath);
-  }
-  spawnManaged("merge-queue", mqArgs);
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoLandAtMs": nowMs } };
-  return true;
-};
-  const maybeTriggerMergeSweep = () => {
-  for (const b of latestSnap.branches.workerBranchDetails ?? []) {
-    if ((b.status === "orphan") && (b.ahead === 0)) {
-      gitExec(repoRoot, ["branch", "-d", b.branch]);
-    }
-  }
-  const autoCfg = uiState.autonomy;
-  const ivMin = autoCfg.mergeSweepIntervalMin;
-  const runningMq = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length;
-  const pendingCnt = (latestSnap.mergeItems.filter(((m) => m.status === "queued"))).length;
-  const nowMs = Date.now();
-  const elapsedMs = autoCfg.lastMergeSweepAtMs === 0 ? (ivMin * 60_000) : (nowMs - autoCfg.lastMergeSweepAtMs);
-  if (!(shouldRunScheduledMergeSweep(ivMin, runningMq, pendingCnt, elapsedMs))) {
-    return false;
-  }
   const mqArgs = ["run", "merge-queue", "--drain-all", "--auto-resolve-conflicts"];
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
   spawnManaged("merge-queue", mqArgs);
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastMergeSweepAtMs": nowMs } };
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoLandAtMs": nowMs } };
   return true;
 };
   const runBackgroundTick = async () => {
@@ -857,9 +839,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     uiDirty = true;
   }
   if (maybeAutoLandMergeQueue()) {
-    uiDirty = true;
-  }
-  if (maybeTriggerMergeSweep()) {
     uiDirty = true;
   }
   const s = await buildCurrentSnapshot();

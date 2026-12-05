@@ -119,6 +119,16 @@
         "quote",
         "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n"
       ]
+    },
+    {
+      "name": "SHARED_STORE_CHAINS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, Promise<unknown>>",
+      "value": [
+        "new",
+        "Map"
+      ]
     }
   ],
   "functions": [
@@ -714,138 +724,157 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["define", "storeKey", ["resolveSharedProjectDbPath", "repoRoot", "overrideStorePath"]],
+        ["define", "prev", ["??", [".call", "SHARED_STORE_CHAINS", "get", "storeKey"], [".call", ["global", "Promise"], "resolve"]]],
+        ["let", "release", ["lambda", [], ["undefined"]], "() => void"],
+        ["define", "gate", ["new", "Promise", ["lambda", ["r"], ["set!", "release", ["lambda", [], ["ts/call", "r", ["undefined"]]]]]]],
+        [".call", "SHARED_STORE_CHAINS", "set", "storeKey", [".call", "prev", "then", ["lambda", [], "gate"]]],
+        ["ts/await", "prev"],
         [
-          "let",
-          "lastErr",
+          "try",
           [
-            "undefined"
-          ],
-          "unknown"
-        ],
-        [
-          "for-range",
-          "attempt",
-          0,
-          "maxAttempts",
-          [
-            "let",
-            "handle",
+            "begin",
             [
-              "undefined"
-            ],
-            "SharedQueueSessionHandle | undefined"
-          ],
-          [
-            "try",
-            [
-              "begin",
+              "let",
+              "lastErr",
               [
-                "set!",
+                "undefined"
+              ],
+              "unknown"
+            ],
+            [
+              "for-range",
+              "attempt",
+              0,
+              "maxAttempts",
+              [
+                "let",
                 "handle",
                 [
-                  "ts/await",
-                  [
-                    "openSharedQueueSession",
-                    "repoRoot",
-                    "overrideStorePath"
-                  ]
-                ]
+                  "undefined"
+                ],
+                "SharedQueueSessionHandle | undefined"
               ],
               [
-                "define",
-                "out",
+                "try",
                 [
-                  "ts/await",
+                  "begin",
                   [
-                    "ts/call",
-                    "fn",
-                    "handle"
-                  ]
-                ]
-              ],
-              [
-                ".call",
-                "handle",
-                "close"
-              ],
-              [
-                "return",
-                "out"
-              ]
-            ],
-            "err",
-            [
-              "begin",
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
+                    "set!",
                     "handle",
                     [
-                      "undefined"
+                      "ts/await",
+                      [
+                        "openSharedQueueSession",
+                        "repoRoot",
+                        "overrideStorePath"
+                      ]
                     ]
+                  ],
+                  [
+                    "define",
+                    "out",
+                    [
+                      "ts/await",
+                      [
+                        "ts/call",
+                        "fn",
+                        "handle"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "handle",
+                    "close"
+                  ],
+                  ["ts/call", "release"],
+                  [
+                    "return",
+                    "out"
                   ]
                 ],
+                "err",
                 [
-                  ".call",
-                  "handle",
-                  "close"
-                ]
-              ],
-              [
-                "set!",
-                "lastErr",
-                "err"
-              ],
-              [
-                "if",
-                [
-                  "or",
+                  "begin",
                   [
-                    "not",
+                    "if",
                     [
-                      "isTransientWalFenceError",
+                      "not",
+                      [
+                        "=",
+                        "handle",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      "handle",
+                      "close"
+                    ]
+                  ],
+                  [
+                    "set!",
+                    "lastErr",
+                    "err"
+                  ],
+                  [
+                    "if",
+                    [
+                      "or",
+                      [
+                        "not",
+                        [
+                          "isTransientWalFenceError",
+                          "err"
+                        ]
+                      ],
+                      [
+                        "number/greaterThanOrEqualTo",
+                        [
+                          "number/add",
+                          "attempt",
+                          1
+                        ],
+                        "maxAttempts"
+                      ]
+                    ],
+                    [
+                      "throw",
                       "err"
                     ]
                   ],
                   [
-                    "number/greaterThanOrEqualTo",
+                    "ts/await",
                     [
-                      "number/add",
-                      "attempt",
-                      1
-                    ],
-                    "maxAttempts"
-                  ]
-                ],
-                [
-                  "throw",
-                  "err"
-                ]
-              ],
-              [
-                "ts/await",
-                [
-                  "sleepWatchMs",
-                  [
-                    "number/multiply",
-                    25,
-                    [
-                      "number/add",
-                      "attempt",
-                      1
+                      "sleepWatchMs",
+                      [
+                        "number/multiply",
+                        25,
+                        [
+                          "number/add",
+                          "attempt",
+                          1
+                        ]
+                      ]
                     ]
                   ]
                 ]
               ]
+            ],
+            [
+              "throw",
+              "lastErr"
             ]
+          ],
+          "outerErr",
+          [
+            "block",
+            ["ts/call", "release"],
+            ["throw", "outerErr"]
           ]
-        ],
-        [
-          "throw",
-          "lastErr"
         ]
       ]
     },

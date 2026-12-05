@@ -394,6 +394,7 @@
             "and",
             ["=", ["object/get", "s", "harvested"], 0],
             ["=", ["object/get", "s", "persisted"], 0],
+            ["=", ["object/get", "s", "verified12"], 0],
             ["=", ["object/get", "s", "roadmap"], 0],
             ["=", ["object/get", "s", "promoted"], 0],
             ["=", ["object/get", "s", "autoMerged"], 0]
@@ -406,10 +407,12 @@
             "and",
             ["number/greaterThanOrEqualTo", ["object/get", "s", "harvested"], 0],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "persisted"], ["object/get", "s", "harvested"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "verified12"], 0],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "roadmap"], 0],
             ["number/greaterThanOrEqualTo", ["object/get", "s", "promoted"], 0],
             ["number/lessThanOrEqualTo", ["object/get", "s", "promoted"], ["object/get", "s", "roadmap"]],
-            ["=", ["object/get", "s", "autoMerged"], 0]
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "autoMerged"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "autoMerged"], ["object/get", "s", "verified12"]]
           ]
         ],
         "next": [
@@ -421,26 +424,39 @@
               "and",
               ["=", ["object/get", "s2", "harvested"], ["number/add", ["object/get", "s", "harvested"], 1]],
               ["=", ["object/get", "s2", "persisted"], ["number/add", ["object/get", "s", "persisted"], 1]],
+              ["=", ["object/get", "s2", "verified12"], ["object/get", "s", "verified12"]],
               ["=", ["object/get", "s2", "roadmap"], ["object/get", "s", "roadmap"]],
               ["=", ["object/get", "s2", "promoted"], ["object/get", "s", "promoted"]],
-              ["=", ["object/get", "s2", "autoMerged"], 0]
+              ["=", ["object/get", "s2", "autoMerged"], ["object/get", "s", "autoMerged"]]
             ],
             [
               "and",
               ["=", ["object/get", "s2", "harvested"], ["object/get", "s", "harvested"]],
               ["=", ["object/get", "s2", "persisted"], ["object/get", "s", "persisted"]],
+              ["=", ["object/get", "s2", "verified12"], ["number/add", ["object/get", "s", "verified12"], 1]],
               ["=", ["object/get", "s2", "roadmap"], ["number/add", ["object/get", "s", "roadmap"], 1]],
               ["=", ["object/get", "s2", "promoted"], ["object/get", "s", "promoted"]],
-              ["=", ["object/get", "s2", "autoMerged"], 0]
+              ["=", ["object/get", "s2", "autoMerged"], ["object/get", "s", "autoMerged"]]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "autoMerged"], ["object/get", "s", "verified12"]],
+              ["=", ["object/get", "s2", "harvested"], ["object/get", "s", "harvested"]],
+              ["=", ["object/get", "s2", "persisted"], ["object/get", "s", "persisted"]],
+              ["=", ["object/get", "s2", "verified12"], ["object/get", "s", "verified12"]],
+              ["=", ["object/get", "s2", "roadmap"], ["object/get", "s", "roadmap"]],
+              ["=", ["object/get", "s2", "promoted"], ["object/get", "s", "promoted"]],
+              ["=", ["object/get", "s2", "autoMerged"], ["number/add", ["object/get", "s", "autoMerged"], 1]]
             ],
             [
               "and",
               ["number/lessThan", ["object/get", "s", "promoted"], ["object/get", "s", "roadmap"]],
               ["=", ["object/get", "s2", "harvested"], ["object/get", "s", "harvested"]],
               ["=", ["object/get", "s2", "persisted"], ["object/get", "s", "persisted"]],
+              ["=", ["object/get", "s2", "verified12"], ["object/get", "s", "verified12"]],
               ["=", ["object/get", "s2", "roadmap"], ["object/get", "s", "roadmap"]],
               ["=", ["object/get", "s2", "promoted"], ["number/add", ["object/get", "s", "promoted"], 1]],
-              ["=", ["object/get", "s2", "autoMerged"], 0]
+              ["=", ["object/get", "s2", "autoMerged"], ["object/get", "s", "autoMerged"]]
             ]
           ]
         ],
@@ -451,7 +467,7 @@
             "and",
             ["number/greaterThanOrEqualTo", ["object/get", "s", "persisted"], ["object/get", "s", "harvested"]],
             ["number/lessThanOrEqualTo", ["object/get", "s", "promoted"], ["object/get", "s", "roadmap"]],
-            ["=", ["object/get", "s", "autoMerged"], 0]
+            ["number/lessThanOrEqualTo", ["object/get", "s", "autoMerged"], ["object/get", "s", "verified12"]]
           ]
         ],
         "vars": {
@@ -459,7 +475,8 @@
           "harvested": "value/integer?",
           "persisted": "value/integer?",
           "promoted": "value/integer?",
-          "roadmap": "value/integer?"
+          "roadmap": "value/integer?",
+          "verified12": "value/integer?"
         }
       }
     ]
@@ -474,8 +491,9 @@
         "cond",
         [["=", "act", "stutter"], "s"],
         [["and", ["=", "act", "harvest_and_persist"], ["=", "s", 0]], 1],
-        [["and", ["=", "act", "run_researcher"], ["=", "s", 1]], 2],
-        [["and", ["=", "act", "human_promote"], ["=", "s", 2]], 3],
+        [["and", ["=", "act", "run_researcher_12gates"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "auto_land_main"], ["=", "s", 2]], 3],
+        [["and", ["=", "act", "auto_promote_stage1"], ["=", "s", 3]], 4],
         ["else", null]
       ]
     ]
@@ -486,12 +504,12 @@
     [
       "proof/liveness",
       {
-        "actions": ["array/make", "stutter", "harvest_and_persist", "run_researcher", "human_promote"],
+        "actions": ["array/make", "stutter", "harvest_and_persist", "run_researcher_12gates", "auto_land_main", "auto_promote_stage1"],
         "init": ["array/make", 0],
         "p": 0,
-        "q": 3,
+        "q": 4,
         "step": "harvest_step",
-        "wf": ["array/make", "harvest_and_persist", "run_researcher", "human_promote"]
+        "wf": ["array/make", "harvest_and_persist", "run_researcher_12gates", "auto_land_main", "auto_promote_stage1"]
       }
     ]
   ],
@@ -1405,7 +1423,7 @@
             ["number/lessThanOrEqualTo", ["object/get", "s", "gatesPassed"], 12],
             ["or", ["=", ["object/get", "s", "repairAttempted"], 0], ["=", ["object/get", "s", "repairAttempted"], 1]],
             ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]],
-            ["=", ["object/get", "s", "autoMerged"], 0]
+            ["or", ["=", ["object/get", "s", "autoMerged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12], ["=", ["object/get", "s", "committedStaged"], 1]]]
           ]
         ],
         "next": [
@@ -1436,11 +1454,24 @@
               "and",
               ["=", ["object/get", "s", "executed"], 1],
               ["=", ["object/get", "s", "gatesPassed"], 12],
+              ["=", ["object/get", "s", "committedStaged"], 0],
               ["=", ["object/get", "s2", "executed"], 1],
               ["=", ["object/get", "s2", "gatesPassed"], 12],
               ["=", ["object/get", "s2", "repairAttempted"], ["object/get", "s", "repairAttempted"]],
               ["=", ["object/get", "s2", "committedStaged"], 1],
               ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "executed"], 1],
+              ["=", ["object/get", "s", "gatesPassed"], 12],
+              ["=", ["object/get", "s", "committedStaged"], 1],
+              ["=", ["object/get", "s", "autoMerged"], 0],
+              ["=", ["object/get", "s2", "executed"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 12],
+              ["=", ["object/get", "s2", "repairAttempted"], ["object/get", "s", "repairAttempted"]],
+              ["=", ["object/get", "s2", "committedStaged"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 1]
             ]
           ]
         ],
@@ -1450,7 +1481,7 @@
           [
             "and",
             ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]],
-            ["=", ["object/get", "s", "autoMerged"], 0]
+            ["or", ["=", ["object/get", "s", "autoMerged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12], ["=", ["object/get", "s", "committedStaged"], 1]]]
           ]
         ],
         "vars": {
@@ -1459,6 +1490,47 @@
           "executed": "value/integer?",
           "gatesPassed": "value/integer?",
           "repairAttempted": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "unverified_research_auto_land_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "executed"], 1],
+            ["=", ["object/get", "s", "gatesPassed"], 10],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "autoMerged"], 0],
+            ["=", ["object/get", "s2", "executed"], 1],
+            ["=", ["object/get", "s2", "gatesPassed"], 10],
+            ["=", ["object/get", "s2", "autoMerged"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "autoMerged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]]
+        ],
+        "vars": {
+          "autoMerged": "value/integer?",
+          "executed": "value/integer?",
+          "gatesPassed": "value/integer?"
         }
       }
     ]
@@ -1957,14 +2029,14 @@
       "valid": ["proof/valid?", "external_worker_log_tail_liveness"]
     },
     {
-      "detail": ["quote", "Scout persists all harvested leads, promotions stay <= roadmap, autoMerged == 0"],
+      "detail": ["quote", "Scout persists all harvested leads, promotions stay <= roadmap, and autoMerged <= verified12 (only 12/12-verified runs auto-land)"],
       "holds": ["=", ["object/get", "research_pipeline_safety", "proved"], true],
       "kind": ["quote", "TLA+ proof/invariant"],
       "name": ["quote", "research_pipeline_safety"],
       "valid": ["proof/valid?", "research_pipeline_safety"]
     },
     {
-      "detail": ["quote", "Under WF(harvest, research, promote), scout leads progress to human-promoted queue tasks"],
+      "detail": ["quote", "Under WF(harvest, run_researcher_12gates, auto_land_main, auto_promote_stage1), scout leads land on main and auto-promote to work/task"],
       "holds": ["=", ["object/get", "research_pipeline_liveness", "holds"], true],
       "kind": ["quote", "TLA+ proof/liveness"],
       "name": ["quote", "research_pipeline_liveness"],
@@ -2013,11 +2085,18 @@
       "valid": ["proof/valid?", "merge_lifecycle_refines_settlement"]
     },
     {
-      "detail": ["quote", "Autonomous research branches only commit as staged after execution and 12/12 quality gates pass (autoMerged == 0)"],
+      "detail": ["quote", "Autonomous research branches only commit and auto-land on main after execution and 12/12 quality gates pass"],
       "holds": ["=", ["object/get", "research_execution_gate_safety", "proved"], true],
       "kind": ["quote", "TLA+ proof/invariant"],
       "name": ["quote", "research_execution_gate_safety"],
       "valid": ["proof/valid?", "research_execution_gate_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches unverified research auto-land bug attempting autoMerged=1 with gatesPassed=10 (< 12)"],
+      "holds": ["and", ["=", ["object/get", "unverified_research_auto_land_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "unverified_research_auto_land_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "unverified_research_auto_land_bug_caught"],
+      "valid": ["=", ["object/get", "unverified_research_auto_land_bug_bmc", "phase"], ["quote", "property"]]
     },
     {
       "detail": ["quote", "Negative BMC check catches legacy stage-only bug committing staged branch with executed=0, gatesPassed=0"],
