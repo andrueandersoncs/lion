@@ -25,6 +25,12 @@
       ]
     },
     {
+      "from": "@/logic/calm-kernel",
+      "names": [
+        "classifyEffectTier"
+      ]
+    },
+    {
       "from": "@/logic/certificate",
       "names": [
         "contradictionCertificate"
@@ -188,7 +194,7 @@
     },
     {
       "name": "IMPURE_FORMS",
-      "doc": "Special forms that are impure or cannot participate in pure inductive proofs.",
+      "doc": "Non-effect logic/proof/meta forms that cannot participate in pure inductive proofs (effectful ops derive from calm-kernel).",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
@@ -200,7 +206,6 @@
           "assuming",
           "delay",
           "eval",
-          "fact",
           [
             "quote",
             "find"
@@ -215,13 +220,11 @@
             "quote",
             "relation"
           ],
-          "retract",
           "rule",
           [
             "quote",
             "schema"
           ],
-          "set!",
           "why"
         ]
       ]
@@ -1074,6 +1077,50 @@
       ]
     },
     {
+      "name": "isImpureHead",
+      "doc": "Whether a form head is impure per calm-kernel or disallowed in pure inductive proofs.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "head",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        [
+          "=",
+          [
+            "typeof",
+            "head"
+          ],
+          "string"
+        ],
+        [
+          "or",
+          [
+            "not",
+            [
+              "=",
+              [
+                "classifyEffectTier",
+                "head"
+              ],
+              "cartesian"
+            ]
+          ],
+          [
+            ".call",
+            "IMPURE_FORMS",
+            "has",
+            "head"
+          ]
+        ]
+      ]
+    },
+    {
       "name": "isPureExpr",
       "doc": "Checks that a lambda body (and its pure helpers) has no side effects.",
       "export": false,
@@ -1198,21 +1245,8 @@
         [
           "if",
           [
-            "and",
-            [
-              "=",
-              [
-                "typeof",
-                "head"
-              ],
-              "string"
-            ],
-            [
-              ".call",
-              "IMPURE_FORMS",
-              "has",
-              "head"
-            ]
+            "isImpureHead",
+            "head"
           ],
           [
             "begin",

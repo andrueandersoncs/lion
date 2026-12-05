@@ -1,0 +1,632 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "CALM SQLite WAL work queue with two-state was epoch fencing, parallel git-worktree worker pool with validate-cmd/strict-procedure/WIP resume, Zuul-style AIMD speculative merge-queue, 19 kernel-verified Mission Control formal/TLA+ checks, order-independent 12-stage AgentHook/ATIF-v1.6 replay, Datalog screenCheating, reified history plans, and CoW subagents with BudgetPool & workspaceRoot"
+    ],
+    [
+      "candidate",
+      "adversarial-verifier-and-integrity-modes",
+      "Independent adversarial Critic, Challenger, and cross-model Verifier stage with declarative integrity modes (standard/strict/benchmark) wiring existing screenCheating and epoch-bound work/verification_gate admission in @lionlang/metrics and @lionlang/agent"
+    ],
+    [
+      "candidate",
+      "two-phase-scoping-and-milestone-handoff",
+      "Two-phase scoping brief (work/brief with objective acceptance commands and one-click Mission Control HITL approval complementing history plans) plus clean-context work/milestone successor handoffs seeded from Project DB facts for L/P-N campaigns"
+    ],
+    [
+      "candidate",
+      "structured-board-and-approval-bubbling",
+      "Append-only CALM work/board_post typed coordination feed with zero-token deterministic work/stalled_task watchdog, child subagent pending_approval bubbling to parent/Mission Control with DatabasePermissions human ACLs, and Deny > Ask > Allow permission precedence with shell-substitution hardening"
+    ],
+    [
+      "candidate",
+      "declarative-lion-workflows-and-subagent-worktrees",
+      "Declarative Lion JSON workflow combinators (phase, parallel, pipeline) with returnSchema validation in outer @lionlang/agent plus model-selectable inherit vs git-worktree auto-provisioning on subagent-invoke with WIP-safe cleanup"
+    ],
+    [
+      "candidate",
+      "python-workflow-runtime-in-core",
+      "Embed Antigravity's external Python workflow interpreter and Python script orchestration syntax directly inside @lionlang/core"
+    ],
+    [
+      "candidate",
+      "prompt-only-file-ownership-without-fencing",
+      "Replace Lion's kernel-enforced Kleppmann was lease epochs and Datalog work/scope_conflict invariants with prompt-directed exclusive file ownership"
+    ],
+    [
+      "candidate",
+      "shared-directory-unisolated-parallel-writes",
+      "Run concurrent mutating parallel workers inside a single shared project directory without per-worker git worktree isolation"
+    ],
+    [
+      "candidate",
+      "turbo-unrestricted-auto-approval-and-llm-only-signoff",
+      "Adopt unrestricted Turbo sandbox-off auto-approval and LLM-only Success Auditor sign-off bypassing formal proofs and HITL branch governance"
+    ],
+    [
+      "candidate",
+      "heavy-eight-persona-orchestration-for-small-tasks",
+      "Apply Antigravity Teamwork's full eight-persona hierarchy (Sentinel, Orchestrator, Explorer, Worker, Critic, Challenger, Auditor, Success Auditor) unconditionally across XS and S tasks"
+    ],
+
+    ["weighed_in", "calm-fenced-queue-merge-and-formal-ops", "antigravity-teamwork"],
+    ["weighed_in", "adversarial-verifier-and-integrity-modes", "antigravity-teamwork"],
+    ["weighed_in", "two-phase-scoping-and-milestone-handoff", "antigravity-teamwork"],
+    ["weighed_in", "structured-board-and-approval-bubbling", "antigravity-teamwork"],
+    ["weighed_in", "declarative-lion-workflows-and-subagent-worktrees", "antigravity-teamwork"],
+    ["weighed_in", "python-workflow-runtime-in-core", "antigravity-teamwork"],
+    ["weighed_in", "prompt-only-file-ownership-without-fencing", "antigravity-teamwork"],
+    ["weighed_in", "shared-directory-unisolated-parallel-writes", "antigravity-teamwork"],
+    ["weighed_in", "turbo-unrestricted-auto-approval-and-llm-only-signoff", "antigravity-teamwork"],
+    ["weighed_in", "heavy-eight-persona-orchestration-for-small-tasks", "antigravity-teamwork"],
+
+    [
+      "uses",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "Lion CALM SQLite WAL work queue, worktree worker pool with validate-cmd/strict-procedure/WIP resume, Zuul AIMD speculative merge-queue, formal/TLA+ Mission Control, 12-stage AgentHook/ATIF-v1.6 replay, Datalog screenCheating, reified history plans, and CoW BudgetPool subagents"
+    ],
+    [
+      "uses",
+      "adversarial-verifier-and-integrity-modes",
+      "independent Critic/Challenger/cross-model Verifier stage with declarative integrity modes and work/verification_gate admission"
+    ],
+    [
+      "uses",
+      "two-phase-scoping-and-milestone-handoff",
+      "two-phase work/brief scoping approval and structured clean-context work/milestone successor handoffs"
+    ],
+    [
+      "uses",
+      "structured-board-and-approval-bubbling",
+      "typed CALM work/board_post feed with deterministic stall watchdog, subagent approval bubbling, and Deny > Ask > Allow permission precedence"
+    ],
+    [
+      "uses",
+      "declarative-lion-workflows-and-subagent-worktrees",
+      "declarative outer-package Lion JSON workflow combinators (phase/parallel/pipeline) and model-selectable subagent git-worktree isolation"
+    ],
+    [
+      "uses",
+      "python-workflow-runtime-in-core",
+      "embedded external Python interpreter workflow runtime inside @lionlang/core"
+    ],
+    [
+      "uses",
+      "prompt-only-file-ownership-without-fencing",
+      "prompt-only exclusive file ownership without Kleppmann fencing epochs or Datalog scope-lock invariants"
+    ],
+    [
+      "uses",
+      "shared-directory-unisolated-parallel-writes",
+      "concurrent mutating parallel workers sharing one project directory without git worktree isolation"
+    ],
+    [
+      "uses",
+      "turbo-unrestricted-auto-approval-and-llm-only-signoff",
+      "unrestricted Turbo sandbox-disabled auto-approval with LLM-only Success Auditor sign-off"
+    ],
+    [
+      "uses",
+      "heavy-eight-persona-orchestration-for-small-tasks",
+      "unconditional eight-persona Teamwork orchestration hierarchy across XS and S single-file tasks"
+    ],
+
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "CALM-partitioned SQLite WAL work queue with two-state was epoch fencing, DAG acyclicity, and write scope-conflict invariants"
+    ],
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "parallel git-worktree worker pool with TTL lease heartbeats, validate-cmd/strict-procedure checks, and WIP checkpoint branch resume"
+    ],
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "Zuul-style speculative merge-queue conductor with TCP-AIMD batching, binary bisection, and atomic git update-ref CAS"
+    ],
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "kernel-verified formal specs and TLA+ invariant, BMC, fairness liveness, and refinement proofs over ops orchestration"
+    ],
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "CoW-forkable subagents with shared BudgetPool cost/call caps, recursion depth limits, and returnSchema validation"
+    ],
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "order-independent AgentHook/HookEffect lifecycle spans (12 stages), ATIF-v1.6 trajectory export, and SHA-256 drift-checking replay"
+    ],
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "Datalog screenCheating rules, reified history plan_complete verification, and DatabasePermissions.writableRelations ACLs"
+    ],
+    [
+      "offers",
+      "calm-fenced-queue-merge-and-formal-ops",
+      "programmatic forkSubagent({ workspaceRoot }) isolation, harness policy_blocked_tool invariants, and human-gated curation proposal queue"
+    ],
+
+    [
+      "offers",
+      "adversarial-verifier-and-integrity-modes",
+      "independent adversarial Critic, Challenger, and cross-model Verifier stage gating work/merge_item admission"
+    ],
+    [
+      "offers",
+      "adversarial-verifier-and-integrity-modes",
+      "declarative integrity modes (standard, strict, benchmark) wiring screenCheating and anti-mock audits into worker runs"
+    ],
+    [
+      "offers",
+      "adversarial-verifier-and-integrity-modes",
+      "Datalog work/verification_gate relation certifying distinct verifier identity, model, and command evidence hash before merge"
+    ],
+
+    [
+      "offers",
+      "two-phase-scoping-and-milestone-handoff",
+      "declarative work/brief scoping artifact with objective acceptance commands and one-click HITL approval for L/P-N campaigns"
+    ],
+    [
+      "offers",
+      "two-phase-scoping-and-milestone-handoff",
+      "structured work/milestone clean-context successor handoffs seeded from Project DB facts and git SHA without prose drift"
+    ],
+
+    [
+      "offers",
+      "structured-board-and-approval-bubbling",
+      "append-only CALM work/board_post typed coordination feed with zero-token deterministic work/stalled_task watchdog"
+    ],
+    [
+      "offers",
+      "structured-board-and-approval-bubbling",
+      "child subagent pending_approval bubbling up to parent host and Mission Control with non-delegable human ACL isolation"
+    ],
+    [
+      "offers",
+      "structured-board-and-approval-bubbling",
+      "unified Deny > Ask > Allow target-rule permission precedence with shell-substitution exact-match hardening"
+    ],
+
+    [
+      "offers",
+      "declarative-lion-workflows-and-subagent-worktrees",
+      "declarative Lion JSON workflow combinators (phase, parallel, pipeline) in outer @lionlang/agent with returnSchema checks"
+    ],
+    [
+      "offers",
+      "declarative-lion-workflows-and-subagent-worktrees",
+      "model-selectable git worktree isolation mode (inherit vs worktree) on @lionlang/agent subagent-invoke with WIP-safe cleanup"
+    ],
+
+    [
+      "offers",
+      "python-workflow-runtime-in-core",
+      "embedded Python workflow script runtime and external interpreter orchestration inside @lionlang/core"
+    ],
+    [
+      "offers",
+      "prompt-only-file-ownership-without-fencing",
+      "prompt-directed exclusive file ownership replacing kernel-enforced Kleppmann lease epochs and Datalog scope locks"
+    ],
+    [
+      "offers",
+      "shared-directory-unisolated-parallel-writes",
+      "concurrent mutating parallel workers editing a single shared project directory without git worktree isolation"
+    ],
+    [
+      "offers",
+      "turbo-unrestricted-auto-approval-and-llm-only-signoff",
+      "unrestricted Turbo auto-approval disabling sandboxes and LLM-only Success Auditor sign-off bypassing formal/HITL gates"
+    ],
+    [
+      "offers",
+      "heavy-eight-persona-orchestration-for-small-tasks",
+      "unconditional eight-persona Teamwork orchestration hierarchy applied uniformly across XS and S single-file tasks"
+    ],
+
+    ["concern", "at-c-verifier-token-latency-amplification"],
+    ["concern", "at-c-scoping-overhead-and-handoff-loss"],
+    ["concern", "at-c-board-chatter-and-approval-fatigue"],
+    ["concern", "at-c-worktree-disk-churn-and-unisolated-ports"],
+    ["concern", "at-c-prompt-ownership-breaks-fencing-safety"],
+    ["concern", "at-c-shared-dir-writes-break-worktree-bisection"],
+    ["concern", "at-c-turbo-llm-signoff-breaks-hitl-and-formal-gates"],
+    ["concern", "at-c-eight-persona-complexity-overhead-on-small-tasks"],
+
+    ["concern_meta", "at-c-verifier-token-latency-amplification", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "at-c-scoping-overhead-and-handoff-loss", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "at-c-board-chatter-and-approval-fatigue", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "at-c-worktree-disk-churn-and-unisolated-ports", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "at-c-prompt-ownership-breaks-fencing-safety", "composability_break", "always_on"],
+    ["concern_meta", "at-c-shared-dir-writes-break-worktree-bisection", "composability_break", "always_on"],
+    ["concern_meta", "at-c-turbo-llm-signoff-breaks-hitl-and-formal-gates", "composability_break", "always_on"],
+    ["concern_meta", "at-c-eight-persona-complexity-overhead-on-small-tasks", "complexity_cost", "always_on"],
+
+    [
+      "mitigation",
+      "at-c-verifier-token-latency-amplification",
+      "Gate adversarial Critic/Challenger/Verifier passes strictly to M/L/P-N tasks (skip XS/S), bind work/verification_gate to current lease epoch so stale passes cannot leak across reclaims, cap critique rounds at <= 2 under shared BudgetPool limits (using 25%-50% of 8-persona budget), and pair with deterministic screenCheating + validate-cmd + formal proofs (0 @lionlang/core LOC)"
+    ],
+    [
+      "mitigation",
+      "at-c-scoping-overhead-and-handoff-loss",
+      "Require approved work/brief and clean-context work/milestone handoffs strictly for L/P-N campaigns (opt-in for M, bypassed for XS/S), reuse existing history plan_complete assertions rather than duplicating plan schemas, and pass handoff state via schema-validated Datalog facts (work/milestone, work/observation, head_sha) instead of lossy prose"
+    ],
+    [
+      "mitigation",
+      "at-c-board-chatter-and-approval-fatigue",
+      "Restrict work/board_post to schema-typed structured kinds with per-task post caps, use zero-token deterministic Datalog work/stalled_task watchdogs instead of LLM monitors, isolate human approval_decision writes via existing DatabasePermissions.writableRelations so peers can never self-approve, and layer Deny > Ask > Allow pre-approvals + shell-substitution exact-match fallback with optional OS sandbox wrappers in outer @lionlang/agent"
+    ],
+    [
+      "mitigation",
+      "at-c-worktree-disk-churn-and-unisolated-ports",
+      "Default subagent-invoke workspaceMode to inherit for read-only subagents and opt-in worktree only for mutating parallel fan-out, reuse existing forkSubagent({ workspaceRoot }) + cleanGitEnv, commit dirty WIP on fail-fast cancellation, run git worktree remove/prune on teardown, enforce resolveConfinedPath + compute-slot ceilings, and document port/DB non-isolation"
+    ],
+
+    [
+      "alternative_in_lion",
+      "python-workflow-runtime-in-core",
+      "Declarative Lion JSON workflow combinators evaluated inside outer @lionlang/agent host while keeping @lionlang/core 100% pure JSON in-memory"
+    ],
+    [
+      "alternative_in_lion",
+      "prompt-only-file-ownership-without-fencing",
+      "policy/work-queue.json two-state was Kleppmann lease epoch fencing, work/scope_conflict invariants, work/stale_observation, and atomic git update-ref CAS"
+    ],
+    [
+      "alternative_in_lion",
+      "shared-directory-unisolated-parallel-writes",
+      "Per-worker isolated git worktrees (worker/<task>-e<epoch>) with WIP checkpoint resume and Zuul-style speculative merge-queue binary bisection"
+    ],
+    [
+      "alternative_in_lion",
+      "turbo-unrestricted-auto-approval-and-llm-only-signoff",
+      "Deny > Ask > Allow sandboxed permission rules with shell-substitution hardening, deterministic proof/valid? + screenCheating + policy gates, and human-approved bun run merge-main / Mission Control"
+    ],
+    [
+      "alternative_in_lion",
+      "heavy-eight-persona-orchestration-for-small-tasks",
+      "Magnitude-tiered routing (XS/S single worker -> M worker + verifier gate -> L/P-N full brief, milestone handoffs, Critic/Challenger/Auditor, and speculative merge-queue)"
+    ],
+
+    [
+      "assumption",
+      "at-a-worker-already-runs-adversarial-verifier",
+      "Lion's bun run worker already runs an independent adversarial Critic/Challenger verifier and screenCheating gate before enqueuing work/merge_item"
+    ],
+    [
+      "assumption",
+      "at-a-subagent-already-bubbles-approvals-and-worktrees",
+      "Lion's @lionlang/agent subagent-invoke already provisions isolated git worktrees and bubbles child pending_approval facts up to the parent host"
+    ],
+    [
+      "assumption",
+      "at-a-teamwork-outperforms-lion-on-coordination-safety",
+      "Lion lacks kernel-enforced CALM lease fencing and scope-conflict invariants and therefore needs Antigravity Teamwork's prompt-directed file ownership"
+    ],
+    [
+      "assumption",
+      "at-a-harness-already-blocks-shell-substitution",
+      "Lion's @lionlang/agent harness.json policy_blocked_command rules already block shell command substitution ($(...)) and git -c option escapes"
+    ],
+    [
+      "assumption",
+      "at-a-deny-ask-allow-precedence-kernel-sound",
+      "Unified Deny > Ask > Allow permission precedence with shell-substitution exact-match hardening is supported by Antigravity and provably fail-closed in Lion"
+    ],
+
+    [
+      "expects",
+      "at-a-worker-already-runs-adversarial-verifier",
+      { "lion has": "independent adversarial Critic, Challenger, and cross-model Verifier stage gating work/merge_item admission" },
+      true
+    ],
+    [
+      "expects",
+      "at-a-subagent-already-bubbles-approvals-and-worktrees",
+      { "lion has": "child subagent pending_approval bubbling up to parent host and Mission Control with non-delegable human ACL isolation" },
+      true
+    ],
+    [
+      "expects",
+      "at-a-teamwork-outperforms-lion-on-coordination-safety",
+      { "lion has": "CALM-partitioned SQLite WAL work queue with two-state was epoch fencing, DAG acyclicity, and write scope-conflict invariants" },
+      false
+    ],
+    [
+      "expects",
+      "at-a-harness-already-blocks-shell-substitution",
+      { "lion has": "unified Deny > Ask > Allow target-rule permission precedence with shell-substitution exact-match hardening" },
+      true
+    ],
+    [
+      "expects_cover",
+      "at-a-deny-ask-allow-precedence-kernel-sound",
+      "structured-board-and-approval-bubbling",
+      "unified Deny > Ask > Allow target-rule permission precedence with shell-substitution exact-match hardening"
+    ],
+
+    [
+      "obligation",
+      "at-ob-fencing-and-scope-safety",
+      "Prove via unbounded TLA+ proof/invariant (epoch-bound verifier gate), dual injected-bug proof/bmc counterexamples (unfenced dual-writers and stale-epoch verification bypass), proof/liveness (WF+SF), proof/refines, graph/dominators chokepoint proof, assuming counterfactuals, and live policy/work-queue.json invariant rejection that fenced epoch-bound verification preserves safety and liveness"
+    ],
+    [
+      "obligation",
+      "at-ob-permission-precedence-and-bubbling",
+      "Prove via live proof/smt (proof/valid? = true) and live harness.json/DatabasePermissions probes that Deny > Ask > Allow with shell-substitution exact-match hardening never grants allow on unquoted substitution (fixing the live harness.json bypass) and that a multi-hop child+peer+board coalition cannot satisfy a human approval_decision"
+    ],
+    [
+      "obligation",
+      "at-ob-orchestration-cost-and-merge-bounds",
+      "Prove via live exact integer linear-fractional proof/bounds (proof/valid? = true) and graph/cycles that AIMD merge batching yields [1.83x, 4.89x] Amdahl speedup, magnitude-gated routing saves [1.82x, 2.50x] contexts vs 4-persona Teamwork ([3.64x, 5.00x] vs 8-persona) while capping M/L verifier overhead at [25%, 50%] of 8-persona cost, and all four adoptions add 0 workspace cycles and 0 @lionlang/core LOC"
+    ],
+    [
+      "obligation",
+      "at-ob-caveats-and-guardrails",
+      "Verify mechanically that all four recommended Stage-1 adoptions carry typed caveats and mitigations (unexamined_adoption = 0) and >= 3 independent publishers, Lion's baseline derives Lion does this already, and all five anti-patterns are mechanically rejected or deferred"
+    ]
+  ],
+
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "at-ob-fencing-and-scope-safety",
+      "proved",
+      "Unbounded TLA+ proof/invariant (epoch-bound verifiedEpoch == epoch), proof/liveness (WF+SF), and proof/refines all pass with proof/valid? = true; dual injected-bug proof/bmc traces catch unfenced dual-writers (3 steps) and stale-epoch verifier reuse (3 steps); graph/dominators proves independent_verifier dominates main only when gated; assuming flips scope conflicts 0 -> 2; live policy/work-queue.json rejects overlap, stale epoch, and DAG cycles"
+    ],
+    ["stated", { "counted": "at unfenced bmc trace len" }, "?tl1"],
+    ["number/greaterThan", "?tl1", 0],
+    ["stated", { "counted": "at stale epoch bypass trace len" }, "?tl2"],
+    ["number/greaterThan", "?tl2", 0],
+    ["stated", { "counted": "at base scope conflicts" }, 0],
+    ["stated", { "counted": "at counterfactual scope conflicts" }, "?cc"],
+    ["number/greaterThan", "?cc", 0],
+    ["stated", { "counted": "at work queue invariant count" }, "?inv"],
+    ["number/greaterThanOrEqualTo", "?inv", 4],
+    ["stated", { "counted": "at screen cheating live hits" }, "?ch"],
+    ["number/greaterThanOrEqualTo", "?ch", 3]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "at-ob-permission-precedence-and-bubbling",
+      "proved",
+      "Live proof/smt (proof/valid? = true) proves Deny > Ask > Allow + shell-substitution exact-match fallback is fail-closed over all 5-input combinations (fixing live harness.json bypass) and proves UNSAT that a child+peer+board coalition can forge a human approval_decision under DatabasePermissions.writableRelations"
+    ],
+    ["obligation", "at-ob-permission-precedence-and-bubbling", "?_"],
+    [
+      "=",
+      true,
+      [
+        "proof/valid?",
+        [
+          "object/get",
+          [
+            "proof/smt",
+            {
+              "formula": [
+                "quote",
+                [
+                  "and",
+                  ["number/greaterThanOrEqualTo", "deny", 0],
+                  ["number/lessThanOrEqualTo", "deny", 1],
+                  ["number/greaterThanOrEqualTo", "ask", 0],
+                  ["number/lessThanOrEqualTo", "ask", 1],
+                  ["number/greaterThanOrEqualTo", "prefix_allow", 0],
+                  ["number/lessThanOrEqualTo", "prefix_allow", 1],
+                  ["number/greaterThanOrEqualTo", "exact_allow", 0],
+                  ["number/lessThanOrEqualTo", "exact_allow", 1],
+                  ["number/greaterThanOrEqualTo", "has_subst", 0],
+                  ["number/lessThanOrEqualTo", "has_subst", 1],
+                  [
+                    "or",
+                    ["and", ["=", "has_subst", 1], ["=", "eff_allow", "exact_allow"]],
+                    ["and", ["=", "has_subst", 0], ["=", "eff_allow", 1], ["number/greaterThanOrEqualTo", ["number/add", "prefix_allow", "exact_allow"], 1]],
+                    ["and", ["=", "has_subst", 0], ["=", "prefix_allow", 0], ["=", "exact_allow", 0], ["=", "eff_allow", 0]]
+                  ],
+                  [
+                    "or",
+                    ["and", ["=", "deny", 1], ["=", "out", 0]],
+                    ["and", ["=", "deny", 0], ["=", "ask", 1], ["=", "out", 1]],
+                    ["and", ["=", "deny", 0], ["=", "ask", 0], ["=", "eff_allow", 1], ["=", "out", 2]],
+                    ["and", ["=", "deny", 0], ["=", "ask", 0], ["=", "eff_allow", 0], ["=", "out", 1]]
+                  ],
+                  [
+                    "or",
+                    ["and", ["=", "deny", 1], ["not", ["=", "out", 0]]],
+                    ["and", ["=", "ask", 1], ["=", "out", 2]],
+                    ["and", ["=", "has_subst", 1], ["=", "exact_allow", 0], ["=", "out", 2]],
+                    ["and", ["=", "deny", 0], ["=", "ask", 0], ["=", "prefix_allow", 0], ["=", "exact_allow", 0], ["not", ["=", "out", 1]]]
+                  ]
+                ]
+              ],
+              "sorts": [
+                "quote",
+                {
+                  "ask": "int",
+                  "deny": "int",
+                  "eff_allow": "int",
+                  "exact_allow": "int",
+                  "has_subst": "int",
+                  "out": "int",
+                  "prefix_allow": "int"
+                }
+              ]
+            }
+          ],
+          "proof"
+        ]
+      ]
+    ],
+    [
+      "=",
+      true,
+      [
+        "proof/valid?",
+        [
+          "object/get",
+          [
+            "proof/smt",
+            {
+              "formula": [
+                "quote",
+                [
+                  "and",
+                  ["=", "child_req", 1],
+                  ["=", "peer_endorse", 1],
+                  ["=", "board_post_ok", 1],
+                  ["=", "writer_has_human_acl", 0],
+                  ["number/lessThanOrEqualTo", "approval_fact_written", "writer_has_human_acl"],
+                  ["number/lessThanOrEqualTo", "approval_fact_written", "human_signed"],
+                  ["number/lessThanOrEqualTo", "tool_permitted", "approval_fact_written"],
+                  ["=", "tool_permitted", 1]
+                ]
+              ],
+              "sorts": [
+                "quote",
+                {
+                  "approval_fact_written": "int",
+                  "board_post_ok": "int",
+                  "child_req": "int",
+                  "human_signed": "int",
+                  "peer_endorse": "int",
+                  "tool_permitted": "int",
+                  "writer_has_human_acl": "int"
+                }
+              ]
+            }
+          ],
+          "proof"
+        ]
+      ]
+    ]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "at-ob-orchestration-cost-and-merge-bounds",
+      "bounded",
+      "Live integer linear-fractional proof/bounds (proof/valid? = true) prove AIMD batching yields [1.83x, 4.89x] Amdahl speedup, magnitude-gated routing saves [1.82x, 2.50x] contexts vs 4-persona Teamwork ([3.64x, 5.00x] vs 8-persona) while bounding M/L verifier overhead to [25%, 50%] of 8-persona cost; graph/cycles proves 0 outer-package cycles vs 1 if orchestration enters @lionlang/core"
+    ],
+    [
+      "=",
+      true,
+      [
+        "proof/valid?",
+        [
+          "proof/bounds",
+          ["number/divide", ["number/multiply", 11, "?w"], ["number/add", "?w", 10]],
+          [
+            "and",
+            ["schema/fits?", "?w", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?w", 2],
+            ["number/lessThanOrEqualTo", "?w", 8]
+          ]
+        ],
+        { "atLeast": 1.8 }
+      ]
+    ],
+    [
+      "=",
+      true,
+      [
+        "proof/valid?",
+        [
+          "proof/bounds",
+          ["number/divide", 40, ["number/add", 10, ["number/multiply", 3, "?large"]]],
+          [
+            "and",
+            ["schema/fits?", "?large", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?large", 2],
+            ["number/lessThanOrEqualTo", "?large", 4]
+          ]
+        ],
+        { "atLeast": 1.8 }
+      ]
+    ],
+    [
+      "=",
+      true,
+      [
+        "proof/valid?",
+        [
+          "proof/bounds",
+          ["number/divide", ["number/add", 1, ["number/add", "?r", "?c"]], 8],
+          [
+            "and",
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?r", 1],
+            ["number/lessThanOrEqualTo", "?r", 2],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThanOrEqualTo", "?c", 1]
+          ]
+        ],
+        { "atMost": 0.5 }
+      ]
+    ],
+    ["stated", { "counted": "at clean outer package cycles" }, 0],
+    ["stated", { "counted": "at core orch dependency cycles" }, 1]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "at-ob-caveats-and-guardrails",
+      "proved",
+      "0 unexamined adoptions across all 4 recommended Stage-1 adoptions (each backed by >= 3 independent publishers); Lion baseline derives Lion does this already; all 5 incompatible, composability-breaking, or over-complex patterns mechanically rejected or deferred"
+    ],
+    ["not", ["and", ["weighed_in", "?c", "antigravity-teamwork"], ["unexamined_adoption", "?c"]]],
+    ["verdict", "calm-fenced-queue-merge-and-formal-ops", "Lion does this already"],
+    ["verdict", "adversarial-verifier-and-integrity-modes", "worth adopting"],
+    ["standing", "adversarial-verifier-and-integrity-modes", "?_g1", "?p1"],
+    ["number/greaterThanOrEqualTo", "?p1", 3],
+    ["verdict", "two-phase-scoping-and-milestone-handoff", "worth adopting"],
+    ["standing", "two-phase-scoping-and-milestone-handoff", "?_g2", "?p2"],
+    ["number/greaterThanOrEqualTo", "?p2", 3],
+    ["verdict", "structured-board-and-approval-bubbling", "worth adopting"],
+    ["standing", "structured-board-and-approval-bubbling", "?_g3", "?p3"],
+    ["number/greaterThanOrEqualTo", "?p3", 3],
+    ["verdict", "declarative-lion-workflows-and-subagent-worktrees", "worth adopting"],
+    ["standing", "declarative-lion-workflows-and-subagent-worktrees", "?_g4", "?p4"],
+    ["number/greaterThanOrEqualTo", "?p4", 3],
+    ["verdict", "python-workflow-runtime-in-core", "conflicts with what Lion guarantees"],
+    ["verdict", "prompt-only-file-ownership-without-fencing", "defer (breaks composability)"],
+    ["verdict", "shared-directory-unisolated-parallel-writes", "defer (breaks composability)"],
+    ["verdict", "turbo-unrestricted-auto-approval-and-llm-only-signoff", "defer (breaks composability)"],
+    ["verdict", "heavy-eight-persona-orchestration-for-small-tasks", "defer (high complexity)"]
+  ],
+
+  [
+    "fact",
+    [
+      "comprehensiveness_proof",
+      "antigravity-teamwork",
+      30,
+      30,
+      "research/probes/at-comprehensiveness-proof.json"
+    ]
+  ],
+  [
+    "invariant",
+    ["and", ["weighed_in", "?c", "antigravity-teamwork"], ["unexamined_adoption", "?c"]],
+    { "assert": "none" }
+  ],
+  "at-framed"
+]

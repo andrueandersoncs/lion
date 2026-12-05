@@ -2,8 +2,77 @@
   "module": "range-index-kernel",
   "target": "packages/core/src/logic/range-index-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified ordered range-index comparison classification, interval boundary matching, and window clamping kernel.",
+  "description": "Verified ordered range-index comparison classification, canonical comparison-op normalization/flipping, interval boundary matching, and window clamping kernel.",
+  "types": {
+    "NormalizedCmpOp": "\"!=\" | \"<\" | \"<=\" | \"=\" | \">\" | \">=\""
+  },
+  "constants": [
+    {
+      "name": "NUMERIC_ORDER_OPS",
+      "doc": "Canonical list of Lion numeric ordering comparison operators.",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "quote",
+        [
+          "number/greaterThan",
+          "number/greaterThanOrEqualTo",
+          "number/lessThan",
+          "number/lessThanOrEqualTo"
+        ]
+      ]
+    }
+  ],
   "functions": [
+    {
+      "name": "flipComparisonOp",
+      "doc": "Reverses an ordered Lion comparison operator when swapping operands (`a < b` <=> `b > a`), or undefined if not an ordered comparison.",
+      "nullAsUndefined": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ]
+      ],
+      "returns": "string | undefined",
+      "body": [
+        "cond",
+        [["value/equals?", "op", ["quote", "number/lessThan"]], ["quote", "number/greaterThan"]],
+        [["value/equals?", "op", ["quote", "number/lessThanOrEqualTo"]], ["quote", "number/greaterThanOrEqualTo"]],
+        [["value/equals?", "op", ["quote", "number/greaterThan"]], ["quote", "number/lessThan"]],
+        [["value/equals?", "op", ["quote", "number/greaterThanOrEqualTo"]], ["quote", "number/lessThanOrEqualTo"]],
+        [["value/equals?", "op", ["quote", "string/lessThan"]], ["quote", "string/greaterThan"]],
+        [["value/equals?", "op", ["quote", "string/greaterThan"]], ["quote", "string/lessThan"]],
+        ["else", null]
+      ]
+    },
+    {
+      "name": "normalizeComparisonOp",
+      "doc": "Normalizes a Lion symbolic or namespaced numeric comparison operator to its canonical operator token, or undefined if not a comparison.",
+      "nullAsUndefined": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ]
+      ],
+      "returns": "NormalizedCmpOp | undefined",
+      "body": [
+        "cond",
+        [["value/equals?", "op", ["quote", "!="]], ["quote", "!="]],
+        [["value/equals?", "op", ["quote", "<"]], ["quote", "<"]],
+        [["value/equals?", "op", ["quote", "<="]], ["quote", "<="]],
+        [["value/equals?", "op", ["quote", "="]], ["quote", "="]],
+        [["value/equals?", "op", ["quote", ">"]], ["quote", ">"]],
+        [["value/equals?", "op", ["quote", ">="]], ["quote", ">="]],
+        [["value/equals?", "op", ["quote", "number/equals?"]], ["quote", "="]],
+        [["value/equals?", "op", ["quote", "number/greaterThan"]], ["quote", ">"]],
+        [["value/equals?", "op", ["quote", "number/greaterThanOrEqualTo"]], ["quote", ">="]],
+        [["value/equals?", "op", ["quote", "number/lessThan"]], ["quote", "<"]],
+        [["value/equals?", "op", ["quote", "number/lessThanOrEqualTo"]], ["quote", "<="]],
+        ["else", null]
+      ]
+    },
     {
       "name": "isLowerBoundOp",
       "doc": "Whether a Lion comparison operator constrains a lower bound (`>`, `>=`).",
@@ -411,6 +480,55 @@
                 ],
                 "?len"
               ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "flipComparisonOp is an involution on ordered comparisons, swaps lower/upper direction, preserves inclusivity, and normalizeComparisonOp covers all NUMERIC_ORDER_OPS",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?op"],
+            [
+              "and",
+              [
+                "in",
+                "?op",
+                [
+                  "quote",
+                  [
+                    "number/lessThan",
+                    "number/lessThanOrEqualTo",
+                    "number/greaterThan",
+                    "number/greaterThanOrEqualTo",
+                    "string/lessThan",
+                    "string/greaterThan"
+                  ]
+                ]
+              ],
+              [
+                "or",
+                ["not", ["=", ["flipComparisonOp", ["flipComparisonOp", "?op"]], "?op"]],
+                ["not", ["=", ["isLowerBoundOp", ["flipComparisonOp", "?op"]], ["isUpperBoundOp", "?op"]]],
+                ["not", ["=", ["isInclusiveRangeOp", ["flipComparisonOp", "?op"]], ["isInclusiveRangeOp", "?op"]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?op"],
+            [
+              "and",
+              ["in", "?op", "NUMERIC_ORDER_OPS"],
+              ["=", ["normalizeComparisonOp", "?op"], null]
             ]
           ]
         ]

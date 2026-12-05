@@ -13,7 +13,7 @@ import { apply, call } from "@/evaluation/special-forms/function";
 import { lambdaOf, suspendArguments } from "@/evaluation/special-forms/lambda";
 import type { Vars } from "@/logic/model";
 import { notRecord, schemaBeingDeclaredMsg } from "@/logic/reasons";
-import { answerKey, buildOf, builtBy, compareValues, DeferredCall, expression, isArgumentsOnly, isForm, isListTerm, isPlainObject, isQuestion, lambdaInfo, type LionFunction, LogicForm, logicFunction, LogicValue, LogicVariable, memoWeak, nameFunctions, nameOf, patternParts, readsOnlyArguments, recordKeys, registerSchema, relationOf, render, sameValue, ScalarsetAtom, scalarsetSpec, schemaBuilder, type SchemaInfo, schemaOf, show, Unknown, valueChildren } from "@/logic/terms";
+import { answerKey, buildOf, builtBy, compareValues, DeferredCall, expression, isArgumentsOnly, isForm, isListTerm, isPlainObject, isQuestion, lambdaInfo, type LionFunction, LogicForm, logicFunction, LogicValue, LogicVariable, memoWeak, nameFunctions, nameOf, patternParts, readsOnlyArguments, recordKeys, registerSchema, relationOf, render, sameValue, ScalarsetAtom, scalarsetSpec, schemaBuilder, type SchemaInfo, schemaOf, show, throughNames, Unknown, valueChildren } from "@/logic/terms";
 import { type Checking, LionCheckingService } from "@/services/checking";
 import { LionEnvironmentService } from "@/services/evaluation";
 import type { EvaluateResult, EvaluationError } from "@/types/evaluation";
@@ -69,9 +69,6 @@ type CheckBuilt = (
   vars: Vars
 ) => Fitting;
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  ((((typeof value) === "object") && (value !== null)) && !(Array.isArray(value))) && !((value instanceof Unknown));
-
 /** Says the value does not fit, and keeps the problem at the place being checked, or one `step` further in, when problems are kept. A part with the wrong value shows the schema and the value; a part that is missing shows only the schema, and a part that should not be there shows only the value. */
 const fail = ({ out, path, write }: Check, { schema, value }: { readonly schema?: unknown; readonly value?: unknown }, step?: Step) => {
   if (write !== undefined) {
@@ -109,18 +106,12 @@ const every = <P>(parts: Iterable<P>, at: Check, vars: Vars, check: (part: P, va
 const holds = (predicate: LionFunction, value: unknown, { term }: Check, vars: Vars) =>
   ((term === undefined ? call(predicate, value) : Effect.flatMap(apply(predicate, [value]), ((result) => result instanceof LogicValue ? term(result, vars) : Effect.succeed(result))))).pipe(Effect.flatMap(((result) => result instanceof LogicValue ? Effect.fail(new WaitingError({ "value": result })) : Effect.succeed((result === true)))), Effect.catchIf(((error) => !(((error instanceof WaitingError) || (error instanceof UnboundNameError)))), (() => Effect.succeed(false)))) as Effect.Effect<boolean, WaitingError | UnboundNameError, never>;
 
-/** What a named schema stands for: its shape, through every name. Names that only lead back to each other stand for nothing more than themselves. */
-const unnamed = (schema: unknown, seen = new Set<unknown>()): unknown => {
-  const named = schemaOf(schema);
-  return (named?.definition === undefined) || seen.has(schema) ? schema : unnamed(named.shape, seen.add(schema));
-};
-
 /** The schemas a schema is built from, when `by` builds it: for a schema that is built, also under a name, and for a call that waits to build one. */
 const partsOf = (schema: unknown, by: LionFunction) => {
   if (schema instanceof DeferredCall) {
     return schema.fn === by ? schema.args : undefined;
   }
-  const built = buildOf(unnamed(schema));
+  const built = buildOf(throughNames(schema));
   return built?.by === by ? built.args : undefined;
 };
 
@@ -130,7 +121,7 @@ const recordOf = (schema: unknown) => {
     const keys = recordKeys(schema.fn);
     return keys === undefined ? undefined : { keys, "parts": schema.args };
   }
-  const record = unnamed(schema);
+  const record = throughNames(schema);
   return isPlainObject(record) ? { "keys": Object.keys(record), "parts": Object.values(record) } : undefined;
 };
 
@@ -181,7 +172,7 @@ const andRest = (named: Fitting, differs: boolean, rest: unknown, left: unknown,
 /** A record fits a record of schemas that names some of its keys, with values that fit, when the record of its other keys fits the schema of the rest: `{}` for a record of schemas on its own, so it has no other keys, and what `schema/open` was given. A key whose schema is optional can be left out, and a key the schema names never belongs to the rest. */
 const checkRecord = (schema: unknown, value: unknown, at: Check, vars: Vars, rest: unknown = NOTHING_LEFT, whole: unknown = schema): Fitting => {
   const record = recordOf(schema);
-  if ((record === undefined) || !(isRecord(value))) {
+  if ((record === undefined) || !(isPlainObject(value))) {
     return Effect.succeed(fail(at, { schema, value }));
   }
   const { keys, parts } = record;
@@ -449,7 +440,7 @@ const listOf = (schema: unknown): readonly unknown[] | undefined => {
   if (isListTerm(schema)) {
     return ((schema as DeferredCall)).args;
   }
-  const list = unnamed(schema);
+  const list = throughNames(schema);
   return Array.isArray(list) ? list : undefined;
 };
 
@@ -539,7 +530,7 @@ const checkDependentValue = (parts: readonly unknown[], value: unknown, at: Chec
   const field = parts[0] as string;
   const headSchema = parts[1];
   const tailFn = parts[2];
-  if (!(isRecord(value)) || !(Object.hasOwn(value, field))) {
+  if (!(isPlainObject(value)) || !(Object.hasOwn(value, field))) {
     return fail(at, { schema, value });
   }
   const headVal = value[field];
@@ -660,7 +651,7 @@ const substituteInductiveRef = (shape: unknown, name: string, selfSchema: unknow
 const checkInductiveValue = (parts: readonly unknown[], value: unknown, at: Check, schema: unknown, vars: Vars): Fitting => {
   const name = parts[0] as string;
   const ctors = parts[1] as Record<string, Record<string, unknown>>;
-  if (!(isRecord(value))) {
+  if (!(isPlainObject(value))) {
     return Effect.succeed(fail(at, { schema, value }));
   }
   const tag = value["tag"];
@@ -720,7 +711,7 @@ const elimStep = (val: unknown, name: string, ctors: Record<string, Record<strin
 
 /** Constructs a total structural recursor (catamorphism with ι-reduction) over a `schema/inductive` descriptor. */
 export const makeInductiveElim = (inductiveSchema: unknown, handlers: unknown): Effect.Effect<unknown, EvaluationError> => {
-  const built = buildOf(unnamed(inductiveSchema));
+  const built = buildOf(throughNames(inductiveSchema));
   if ((built === undefined) || (nameOf(built.by) !== "schema/inductive")) {
     return logicError(schemaSpecProblem("schema/elim", show(inductiveSchema)));
   }
@@ -835,7 +826,7 @@ export const builders = { "allOf": builder("schema/allOf", ANY, ((parts, value, 
     }
   }
   return found.size === 0 ? fail(at, { schema, value }) : [...(found.values())];
-}))), "arrayOf": builder("schema/arrayOf", [1, 2], (([item, most], value, at, schema, vars) => Array.isArray(value) && ((most === undefined) || (value.length <= (most as number))) ? checkEntries(value.entries(), item, at, vars) : Effect.succeed(fail(at, { schema, value }))), { "refuses": ([, most]) => (most === undefined) || ((((typeof most) === "number") && Number.isInteger(most)) && (most >= 0)) ? undefined : schemaSpecProblem("maxItems", show(most)), "what": "item schema, max" }), "recordOf": builder("schema/recordOf", 1, (([item], value, at, schema, vars) => isRecord(value) ? checkEntries(Object.entries(value), item, at, vars) : Effect.succeed(fail(at, { schema, value })))), "optional": builder("schema/optional", 1, (([inner], value, at, _, vars) => check(inner, value, at, vars))), "open": builder("schema/open", [1, 2], (([shape, ...rest], value, at, schema, vars) => {
+}))), "arrayOf": builder("schema/arrayOf", [1, 2], (([item, most], value, at, schema, vars) => Array.isArray(value) && ((most === undefined) || (value.length <= (most as number))) ? checkEntries(value.entries(), item, at, vars) : Effect.succeed(fail(at, { schema, value }))), { "refuses": ([, most]) => (most === undefined) || ((((typeof most) === "number") && Number.isInteger(most)) && (most >= 0)) ? undefined : schemaSpecProblem("maxItems", show(most)), "what": "item schema, max" }), "recordOf": builder("schema/recordOf", 1, (([item], value, at, schema, vars) => isPlainObject(value) ? checkEntries(Object.entries(value), item, at, vars) : Effect.succeed(fail(at, { schema, value })))), "optional": builder("schema/optional", 1, (([inner], value, at, _, vars) => check(inner, value, at, vars))), "open": builder("schema/open", [1, 2], (([shape, ...rest], value, at, schema, vars) => {
   const left = rest.length === 0 ? ANYTHING_LEFT : rest[0];
   const items = listOf(shape);
   if (items !== undefined) {

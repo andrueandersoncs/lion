@@ -196,6 +196,7 @@
         "LogicForm",
         "LogicValue",
         "LogicVariable",
+        "lowerBound",
         "memoWeak",
         "mergeLabel",
         "patternParts",
@@ -204,6 +205,7 @@
         "rewriteUnknowns",
         "sameValue",
         "show",
+        "stripRenameSuffix",
         "termVariables",
         "Unknown",
         "valueChildren",
@@ -972,17 +974,6 @@
       "value": [
         "regex",
         "[.#/]"
-      ]
-    },
-    {
-      "name": "LENGTH_MARK",
-      "doc": "The length a name of a list's shape ends with.",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "#\\d+$"
       ]
     },
     {
@@ -2794,108 +2785,38 @@
           "body": [
             "begin",
             [
-              "let",
-              "low",
-              0
-            ],
-            [
-              "let",
-              "high",
-              [
-                ".",
-                "bucket",
-                "length"
-              ]
-            ],
-            [
-              "while",
-              [
-                "number/lessThan",
-                "low",
-                "high"
-              ],
-              [
-                "define",
-                "middle",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Math"
-                  ],
-                  "floor",
-                  [
-                    "number/divide",
-                    [
-                      "number/add",
-                      "low",
-                      "high"
-                    ],
-                    2
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "at",
-                [
-                  "??",
-                  [
-                    ".call",
-                    [
-                      ".",
-                      "this",
-                      "slots"
-                    ],
-                    "get",
-                    [
-                      "valueKey",
-                      [
-                        "as",
-                        [
-                          "index",
-                          "bucket",
-                          "middle"
-                        ],
-                        "Tuple"
-                      ]
-                    ]
-                  ],
-                  0
-                ]
-              ],
-              [
-                "if",
-                [
-                  "number/lessThan",
-                  "at",
-                  "slot"
-                ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "low",
-                    [
-                      "number/add",
-                      "middle",
-                      1
-                    ]
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "set!",
-                    "high",
-                    "middle"
-                  ]
-                ]
-              ]
-            ],
-            [
               "return",
-              "low"
+              [
+                "lowerBound",
+                "bucket",
+                [
+                  "lambda",
+                  [
+                    "row"
+                  ],
+                  [
+                    "number/lessThan",
+                    [
+                      "??",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "this",
+                          "slots"
+                        ],
+                        "get",
+                        [
+                          "valueKey",
+                          "row"
+                        ]
+                      ],
+                      0
+                    ],
+                    "slot"
+                  ]
+                ]
+              ]
             ]
           ]
         },
@@ -14003,11 +13924,8 @@
                             "?"
                           ],
                           [
-                            ".call",
-                            "name",
-                            "replace",
-                            "LENGTH_MARK",
-                            ""
+                            "stripRenameSuffix",
+                            "name"
                           ]
                         ],
                         [

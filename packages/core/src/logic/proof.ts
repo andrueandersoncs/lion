@@ -8,6 +8,7 @@
 
 import { Effect, Result } from "effect";
 import { asLogicFailure, errorMessage, expects as expectsError, LogicError, logicError, takes } from "@/errors/evaluation";
+import { walkLionAst } from "@/evaluation/ast-walk";
 import { checkCalcCertificate } from "@/logic/calc-kernel";
 import { checksProof, contradictionCertificate, type ProofCertificate } from "@/logic/certificate";
 import { type CompiledRule, compiling, type Literal, questionPlans, Solved } from "@/logic/compile";
@@ -108,13 +109,11 @@ type BoundEntry = BoundEnd<WitnessRecord>;
 
 type BoundAccumulator = BoundsAcc<WitnessRecord>;
 
-const isRecord = isPlainObject;
-
 const proofRulesMsg = (subject: string, detail: string): string =>
   proofRulesInductionFailedMsg(subject, detail);
 
 const verifyAbsentWay = (way: unknown): boolean => {
-  if (!(isRecord(way))) {
+  if (!(isPlainObject(way))) {
     return false;
   }
   if (("because" in way) && !((Array.isArray(way.because) && way.because.every(verifyWhyPremise)))) {
@@ -150,7 +149,7 @@ const isValidSamePremise = (pair: unknown): boolean => {
 
 /** Checks a `why` premise node (fact, check, same, absent, or nested derivation). */
 const verifyWhyPremise = (node: unknown): boolean => {
-  if (!(isRecord(node))) {
+  if (!(isPlainObject(node))) {
     return false;
   }
   if ("check" in node) {
@@ -189,7 +188,7 @@ const verifyDerivation = (rec: Record<string, unknown>): boolean => {
 };
 
 const lineMatchesBound = (line: unknown, bound: Rational, isMin: boolean, inclusive: boolean): boolean => {
-  if (!(((isRecord(line) && isRecord(line.sum)) && isNumber(line.constant)))) {
+  if (!(((isPlainObject(line) && isPlainObject(line.sum)) && isNumber(line.constant)))) {
     return false;
   }
   const keys = Object.keys(line.sum);
@@ -206,11 +205,11 @@ const lineMatchesBound = (line: unknown, bound: Rational, isMin: boolean, inclus
 };
 
 const certMatchesBound = (cert: unknown, bound: Rational, isMin: boolean, inclusive: boolean): boolean => {
-  if (!((isRecord(cert) && Array.isArray(cert.constraints)))) {
+  if (!((isPlainObject(cert) && Array.isArray(cert.constraints)))) {
     return true;
   }
   const last = cert.constraints.at(-1);
-  if (!(((isRecord(last) && isRecord(last.sum)) && (BOUND_VAR in last.sum)))) {
+  if (!(((isPlainObject(last) && isPlainObject(last.sum)) && (BOUND_VAR in last.sum)))) {
     return true;
   }
   return lineMatchesBound(last, bound, isMin, inclusive);
@@ -231,7 +230,7 @@ const verifiedEdge = (value: unknown, proof: unknown, isMin?: boolean, inclusive
 };
 
 const boundsEdgesValid = (rec: Record<string, unknown>, minRat: Rational | null, maxRat: Rational | null): boolean =>
-  (((minRat === null) || (maxRat === null)) || (compare(minRat, maxRat) <= 0)) && ((((minRat !== null) || (maxRat !== null)) || isRecord(rec.witnessMin)) || isRecord(rec.witnessMax));
+  (((minRat === null) || (maxRat === null)) || (compare(minRat, maxRat) <= 0)) && ((((minRat !== null) || (maxRat !== null)) || isPlainObject(rec.witnessMin)) || isPlainObject(rec.witnessMax));
 
 const verifyBoundsResult = (rec: Record<string, unknown>): boolean => {
   if (rec.satisfiable === false) {
@@ -262,7 +261,7 @@ const verifyProofValue = (proof: unknown): boolean => {
   if (Array.isArray(proof)) {
     return (proof.length > 0) && proof.every(verifyProofValue);
   }
-  if (!(isRecord(proof))) {
+  if (!(isPlainObject(proof))) {
     return false;
   }
   if (((typeof proof.kind) === "string") && Object.hasOwn(KINDED_PROOF_VERIFIERS, proof.kind)) {
@@ -332,7 +331,7 @@ const verifyArrayClaimBinding = (proof: unknown, claim: readonly unknown[]): boo
 };
 
 const verifyStringClaimBinding = (proof: unknown, claim: string): boolean =>
-  ((isRecord(proof) && (proof.kind === "induction")) && (proof.basis === "rules")) && ((proof.target === claim) || (Array.isArray(proof.target) && proof.target.includes(claim)));
+  ((isPlainObject(proof) && (proof.kind === "induction")) && (proof.basis === "rules")) && ((proof.target === claim) || (Array.isArray(proof.target) && proof.target.includes(claim)));
 
 const verifyOptimizeClaim = (proof: Record<string, unknown>, claim: Record<string, unknown>): boolean => {
   const isMin = proof.direction === "min";
@@ -341,10 +340,10 @@ const verifyOptimizeClaim = (proof: Record<string, unknown>, claim: Record<strin
 };
 
 const unwrapInnerProof = (proof: unknown): Record<string, unknown> | undefined => {
-  if (!(isRecord(proof))) {
+  if (!(isPlainObject(proof))) {
     return undefined;
   }
-  if ((proof.proved === true) && isRecord(proof.proof)) {
+  if ((proof.proved === true) && isPlainObject(proof.proof)) {
     return proof.proof;
   }
   return proof;
@@ -355,8 +354,8 @@ const verifyCalcClaim = (inner: Record<string, unknown>, claim: Record<string, u
 
 const verifyClaimBinding = (proof: unknown, claim: unknown): boolean => {
   const inner = unwrapInnerProof(proof);
-  if (isRecord(claim)) {
-    if (!(isRecord(proof))) {
+  if (isPlainObject(claim)) {
+    if (!(isPlainObject(proof))) {
       return false;
     }
     if (inner?.kind === "calc") {
@@ -958,7 +957,7 @@ export const proveRules = (database: LogicDatabase, target: unknown, schema?: un
 
 /** Walks structural explanation fields (`because`, `matches`, `but`) of a `why` tree. */
 const walkExplanation = (node: unknown, visit: (record: Record<string, unknown>) => void) => {
-  if (!(isRecord(node))) {
+  if (!(isPlainObject(node))) {
     return;
   }
   visit(node);
@@ -1037,7 +1036,7 @@ const witnessOf = (model: Model, goal: unknown, vars: Vars): LogicEffect<Record<
 
 /** Normalizes a `whyGoal` tree for the kernel without ever masking an invalid certificate, induction proof, or derivation with `{ kind: "trivial" }`. */
 const ensureKernelProof = (tree: unknown): unknown => {
-  if (!(isRecord(tree))) {
+  if (!(isPlainObject(tree))) {
     return tree;
   }
   if (Array.isArray(tree.certificate) && (tree.certificate.length === 0)) {
@@ -1131,8 +1130,8 @@ const extractVerifiedLemmas = (options: unknown): Effect.Effect<readonly Verifie
   }
   const lemmas: VerifiedLemma[] = [];
   for (const item of rawUsing) {
-    const goal = isRecord(item) ? provedGoals.get(item) : undefined;
-    if (((!(isRecord(item)) || (item.proved !== true)) || !(verifyProof(item))) || (goal === undefined)) {
+    const goal = isPlainObject(item) ? provedGoals.get(item) : undefined;
+    if (((!(isPlainObject(item)) || (item.proved !== true)) || !(verifyProof(item))) || (goal === undefined)) {
       return Effect.fail(proofSpecLogicError("proof/prove", "using item", show(item)));
     }
     const exists = isForm(goal, "not") ? existsParts(goal.parts[0]) : undefined;
@@ -1247,7 +1246,7 @@ const tryProveWithOptions = (model: Model, goal: unknown, vars: Vars, options: u
 const proveGoalDirect = (model: Model, goal: unknown, vars: Vars): LogicEffect<Record<string, unknown>> =>
   Effect.gen(function* () {
   const { held, tree } = yield* whyGoal(model, goal, vars);
-  const treeRecord = isRecord(tree) ? tree : undefined;
+  const treeRecord = isPlainObject(tree) ? tree : undefined;
   const facts = treeRecord === undefined ? [] : extractExplanationFacts(treeRecord);
   const assumptions = treeRecord === undefined ? [] : extractExplanationAssumptions(treeRecord);
   if (held) {
@@ -1584,7 +1583,7 @@ export const sensitivityGoal = (database: LogicDatabase, model: Model, goal: unk
     return sensitivityResult(false);
   }
   const assume = ((model.base ?? model)).assume;
-  const facts = isRecord(tree) ? extractExplanationFacts(tree) : [];
+  const facts = isPlainObject(tree) ? extractExplanationFacts(tree) : [];
   if ((facts.length === 0) || (assume === undefined)) {
     return sensitivityResult(true);
   }
@@ -1598,13 +1597,16 @@ export const sensitivityGoal = (database: LogicDatabase, model: Model, goal: unk
 });
 
 const mentionsTypePredicate = (expr: unknown): boolean => {
-  if ((typeof expr) === "string") {
-    return TYPE_PREDICATES.has(expr);
+  let found = false;
+  walkLionAst(expr, ((node) => {
+  if (found || (((typeof node) === "string") && TYPE_PREDICATES.has(node))) {
+    {
+      found = true;
+      return false;
+    }
   }
-  if (((typeof expr) !== "object") || (expr === null)) {
-    return false;
-  }
-  return (Object.values(expr)).some(mentionsTypePredicate);
+}), { "trackScope": false });
+  return found;
 };
 
 const proveAciOver = (model: Model, fn: unknown, domain: unknown) =>

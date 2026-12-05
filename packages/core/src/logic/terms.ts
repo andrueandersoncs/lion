@@ -3,11 +3,13 @@
  * Core logic AST and runtime value classes (`LogicValue`, `LogicVariable`, `Atom`, `DeferredCall`, `LogicForm`, `Unknown`) and structural equality.
  *
  * Formally verified in Lion (`proof/valid?` = true):
+ * - [prove] binary heap parent/child index arithmetic inverts left and right child indices for all non-negative integers (proved: true, proof/valid?: true)
  */
 
 import { Effect } from "effect";
 import type { Environment } from "@/evaluation/environment";
 import { compareNumbers, decimalDigits, Exact, fromRational, isNumber, ratio } from "@/numbers/exact";
+import { heapLeft, heapParent, heapRight } from "@/modules/graph-kernel";
 
 export interface CustomMerge {
   /** Whether Lion's symbolic solver proved associativity, commutativity, and idempotence. */
@@ -163,6 +165,13 @@ export type FormName = | "not"
   | "schema/fits?";
 
 export type Goal = Atom | LogicForm | DeferredCall | LogicVariable | boolean;
+
+export type SchemaDescriptor = | { readonly kind: "named"; readonly info: SchemaInfo }
+  | { readonly kind: "combinator"; readonly args: readonly unknown[]; readonly by: LionFunction; readonly name: string }
+  | { readonly kind: "predicate"; readonly fn: LionFunction; readonly name: string | undefined }
+  | { readonly kind: "tuple"; readonly items: readonly unknown[] }
+  | { readonly kind: "record"; readonly fields: Record<string, unknown> }
+  | { readonly kind: "literal"; readonly value: unknown };
 
 const NONE: readonly RelationInfo[] = [];
 
@@ -891,6 +900,68 @@ export const reconcileActHandlerMsg = (kind: string, id: string): string =>
 export const trajectoryRuleFalseMsg = (name: string): string =>
   `Trajectory rule "${name}" returned false.`;
 
+/** Strips an internal `#<digits>` alpha-rename or length suffix from a logic variable name. */
+export const stripRenameSuffix = (name: string): string =>
+  name.replace(RENAMED, "");
+
+/** Unwraps named schema references to their underlying shape, stopping cleanly on cycles or undeclared forward refs. */
+export const throughNames = (schema: unknown, seen = new Set<unknown>()): unknown => {
+  const named = schemaOf(schema);
+  if ((named === undefined) || ((named.definition === undefined) && (named.shape === undefined)) || seen.has(schema)) {
+    return schema;
+  }
+  seen.add(schema);
+  return throughNames(named.shape, seen);
+};
+
+/** Returns the inner schema of a `schema/optional`, or undefined for any other schema. */
+export const optionalInner = (schema: unknown): unknown => {
+  const built = buildOf(throughNames(schema));
+  return (built !== undefined) && (nameOf(built.by) === "schema/optional") ? built.args[0] : undefined;
+};
+
+/** Classifies any Lion schema value into a canonical 6-variant `SchemaDescriptor` (named, combinator, predicate, tuple, record, literal). */
+export const describeSchema = (schema: unknown): SchemaDescriptor => {
+  const named = schemaOf(schema);
+  if (named !== undefined) {
+    return { "kind": "named", "info": named };
+  }
+  const built = buildOf(schema);
+  if (built !== undefined) {
+    {
+      const fnName = nameOf(built.by);
+      if (fnName !== undefined) {
+        return { "args": built.args, "by": built.by, "kind": "combinator", "name": fnName };
+      }
+    }
+  }
+  if ((typeof schema) === "function") {
+    return { "fn": (schema as LionFunction), "kind": "predicate", "name": nameOf(schema) };
+  }
+  if (Array.isArray(schema)) {
+    return { "items": schema, "kind": "tuple" };
+  }
+  if (isPlainObject(schema)) {
+    return { "fields": schema, "kind": "record" };
+  }
+  return { "kind": "literal", "value": schema };
+};
+
+/** Binary-searches the first index in sorted `items` where `isBefore(items[i])` is false. */
+export const lowerBound = <T>(items: readonly T[], isBefore: (item: T) => boolean): number => {
+  let lo = 0;
+  let hi = items.length;
+  while (lo < hi) {
+    const mid = Math.floor(((lo + hi) / 2));
+    if (isBefore((items[mid] as T))) {
+      lo = mid + 1;
+    } else {
+      hi = mid;
+    }
+  }
+  return lo;
+};
+
 /** Every logic value shows as the Lion expression that evaluates to it. */
 export abstract class LogicValue {
   private mentioned: readonly string[] | undefined;
@@ -1062,6 +1133,82 @@ export class ScalarsetAtom {
 
   toJSON(): unknown {
     return { "$lion/scalarset": [this.domain, this.index, this.size] };
+  }
+}
+
+/** Generic binary heap ordered by `before(a, b)` (true when `a` has higher priority than `b`). */
+export class BinaryHeap<T> {
+  private readonly items: T[] = [];
+
+  private readonly before: (a: T, b: T) => boolean;
+
+  constructor(before: (a: T, b: T) => boolean) {
+    this.before = before;
+  }
+
+  get size() {
+    return this.items.length;
+  }
+
+  peek(): T | undefined {
+    return this.items[0];
+  }
+
+  private siftDown(start: number): void {
+    const { items } = this;
+    let at = start;
+    for (; ; ) {
+      const left = heapLeft(at);
+      const right = heapRight(at);
+      let next = at;
+      if ((left < items.length) && this.before((items[left] as T), (items[next] as T))) {
+        next = left;
+      }
+      if ((right < items.length) && this.before((items[right] as T), (items[next] as T))) {
+        next = right;
+      }
+      if (next === at) {
+        break;
+      }
+      [items[at], items[next]] = [(items[next] as T), (items[at] as T)];
+      at = next;
+    }
+  }
+
+  push(item: T): void {
+    const { items } = this;
+    items.push(item);
+    let at = items.length - 1;
+    while (at > 0) {
+      const parent = heapParent(at);
+      if (!(this.before((items[at] as T), (items[parent] as T)))) {
+        break;
+      }
+      [items[at], items[parent]] = [(items[parent] as T), (items[at] as T)];
+      at = parent;
+    }
+  }
+
+  replaceTop(item: T): void {
+    this.items[0] = item;
+    this.siftDown(0);
+  }
+
+  pop(): T | undefined {
+    const { items } = this;
+    const top = items[0];
+    const last = items.pop();
+    if ((items.length > 0) && (last !== undefined)) {
+      {
+        items[0] = last;
+        this.siftDown(0);
+      }
+    }
+    return top;
+  }
+
+  toArray(): T[] {
+    return [...(this.items)];
   }
 }
 

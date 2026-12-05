@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 580 questions have been decided, 338 records explain them, and of what the records assert, 1769 hold when Lion is run, 0 are broken, 752 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 584 questions have been decided, 340 records explain them, and of what the records assert, 1781 hold when Lion is run, 0 are broken, 756 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -583,9 +583,13 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
+| 2026-12-05 | [`autonomous-research-executor-and-ops-qa-design`](#autonomous-research-executor-and-ops-qa-design) | `verified-closed-loop-autonomous-research-executor-and-ops-qa` | [Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes](#autonomous-research-executor-and-ops-qa) |
 | 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 | 2026-12-05 | [`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) | `stage14-94pct-pareto-merge-safety-and-sub12-extraction` | [Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) |
+| 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 
 <a id="program-representation"></a>
 
@@ -14345,6 +14349,41 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-execution-qa.json`.
 - Holds when Lion is run: `mission-control-real-research-ux` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
 - Holds when Lion is run: `posthog-coherence-autonomous-run` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
 
+<a id="autonomous-research-executor-and-ops-qa-design"></a>
+
+## autonomous-research-executor-and-ops-qa-design
+
+Now: `verified-closed-loop-autonomous-research-executor-and-ops-qa`.
+
+- 2026-12-05 `autonomous-research-executor-and-ops-qa-design`: `verified-closed-loop-autonomous-research-executor-and-ops-qa` over `digest-only-research-stub`, `unverified-single-pass-research-on-main`: "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes." (`autonomous-research-executor-and-ops-qa.json`)
+
+<a id="autonomous-research-executor-and-ops-qa"></a>
+
+### Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-executor-and-ops-qa.json`.
+
+**Context.** Live browser QA dogfooding of Lion Mission Control (bun run ops) with https://antigravity.google/docs/teamwork/ revealed that Run Research Cycle only invoked research-runner stage (creating an uncommitted 36-line digest stub), synchronous startup verification delayed server bind by ~25s, inbox notes had a key mismatch, branch slugs used opaque timestamps, and @lionlang/ui suffered from 2638px single-column DAG stacking, bottom-viewport select menu clipping, and mid-word button/badge wrapping.
+
+**Decision.** Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes.
+
+**Consequences.** Operators can drop any URL into Lion Mission Control's Research Inbox, click Research Now, watch live streaming progress, inspect a 12-gate deterministic quality scorecard and interactive explorer.html, and merge verified research/auto/* branches via HITL bun run merge-main with quality matching or surpassing manual Lion research runs.
+
+**Alternatives considered.**
+
+- Keep research-runner stage as a digest-only stub and run research manually in chat. Leaves the Mission Control web app unable to actually research submitted URLs autonomously, silently exiting 0 with an empty digest stub and zero Lion model, probes, or report.
+- Execute autonomous research directly on main without isolated branches, deterministic 12-gate verification, or adversarial critique. Violates HITL branch governance (allowAutoMergeToMain = false) and allows single-pass unverified research with paraphrased quotes, single-publisher bias, unclosed obligations, or unexamined caveats.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-executor-and-ops-qa-design`: `verified-closed-loop-autonomous-research-executor-and-ops-qa`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: rule `autonomous-research-executor-and-ops-qa-invariant` holds. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-executor-verified` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-autonomous-research-dashboard` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-autonomous-research-formal-proofs-and-tla` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `ui-dag-grid-select-flip-and-nowrap-controls` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-dogfood-teamwork-verified` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+
 <a id="agent-trace-memory-stage4-operational-activation"></a>
 
 ## agent-trace-memory-stage4-operational-activation
@@ -14445,3 +14484,56 @@ Recorded 2026-12-05 in `history/notes/quality-stage14-94pct-pareto-merge-safety-
 - Holds when Lion is run: `stage14-merge-main-safety-and-ceiling-relief` is `enforced`. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
 - Holds when Lion is run: `stage14-core-topic-locality-80pct-and-sub255-messages` is `enforced`. "centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255"
 - Holds when Lion is run: `stage14-sub12-extraction-wave` is `enforced`. "extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings"
+
+<a id="single-source-ast-walk-and-primitives"></a>
+
+## single-source-ast-walk-and-primitives
+
+Now: `shared-eval-ast-walker-and-terms-primitives`.
+
+- 2026-12-05 `single-source-ast-walk-and-primitives`: `shared-eval-ast-walker-and-terms-primitives` over `per-module-raw-ast-walkers-and-micro-primitives`: "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="single-source-core-grammar-tables-and-ast-walk"></a>
+
+### Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker
+
+Recorded 2026-12-05 in `history/notes/single-source-core-grammar-tables-and-ast-walk.json`.
+
+**Context.** The code-redundancy architectural audit (pillar 4: single-source-core-grammar-tables-and-ast-walk) identified duplicated grammar/option tables in json-schema.ts (missing QueryOptions.stats and 7 RelationOptions keys), drifted effect-purity tables in lint.ts and induction.ts (missing fact, retract, shared/write, shared/update from calm-kernel.ts), 4 scattered aggregate lists, duplicated comparison-op maps, 10+ ad-hoc AST walkers (including proof.ts walking into quote), buggy fit.ts isRecord, and duplicated micro-primitives (lowerBound, BinaryHeap, RENAMED regex, throughNames/optionalInner, SchemaDescriptor).
+
+**Decision.** Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts. Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts. Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts.
+
+**Consequences.** Eliminates grammar option drift in json-schema.ts, fixes missing linear effect ops in analysis/lint.ts and induction.ts, fixes fit.ts isRecord accepting Exact/ScalarsetAtom/Delayed, fixes proof.ts walking into quoted forms, and consolidates aggregate flags, comparison ops, schema combinator descriptors, AST walking, and core micro-primitives under verified Lion specs while respecting forbidden_layer_edge, pure_kernel_file, and compiled.ts zero-allocation hot paths.
+
+**Alternatives considered.**
+
+- Patch json-schema.ts and lint.ts point-by-point while leaving duplicate tables and AST walkers intact. Leaves k >= 2 independent copies of grammar options, effect purity tables, aggregate capabilities, comparison ops, schema combinator dispatches, and Lion AST walkers that mechanically drift apart.
+- Move shared AST walker into analysis/ or pull core tables into compiled.ts. Violates forbidden_layer_edge (evaluation/logic cannot import analysis) or adds allocation overhead to compiled.ts hot paths.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `single-source-core-grammar-tables-design`: `single-source-json-schema-derivation`. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Stated, not checked by running Lion: decided `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables`. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Stated, not checked by running Lion: decided `single-source-ast-walk-and-primitives`: `shared-eval-ast-walker-and-terms-primitives`. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+- Holds when Lion is run: rule `json-schema-derives-from-query-options-and-special-forms` holds. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Holds when Lion is run: rule `lint-and-induction-derive-purity-from-calm-kernel` holds. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Holds when Lion is run: rule `shared-scope-aware-ast-walker-and-primitives` holds. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+- Holds when Lion is run: `json-schema-derived-from-core-tables` is `supported`. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Holds when Lion is run: `purity-and-aggregate-tables-from-kernels` is `supported`. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Holds when Lion is run: `shared-ast-walk-and-core-micro-primitives` is `supported`. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+
+<a id="single-source-core-grammar-tables-design"></a>
+
+## single-source-core-grammar-tables-design
+
+Now: `single-source-json-schema-derivation`.
+
+- 2026-12-05 `single-source-core-grammar-tables-design`: `single-source-json-schema-derivation` over `hand-duplicated-json-schema-tables`: "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="single-source-effect-and-aggregate-kernels"></a>
+
+## single-source-effect-and-aggregate-kernels
+
+Now: `verified-kernel-capability-tables`.
+
+- 2026-12-05 `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`: "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)

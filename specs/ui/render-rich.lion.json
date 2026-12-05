@@ -10180,6 +10180,53 @@
           ]
         ],
         [
+          "if",
+          [
+            "and",
+            ["=", ["array/length", "sortedRanks"], 1],
+            ["=", ["array/length", "edges"], 0],
+            ["not", "hasGroups"],
+            ["number/greaterThan", ["array/length", "nodes"], 4]
+          ],
+          [
+            "block",
+            ["define", "gridBucket", ["??", ["map/get", "layers", ["??", ["index", "sortedRanks", 0], 0]], "nodes"]],
+            ["define", "gridCols", [".call", ["global", "Math"], "min", 4, [".call", ["global", "Math"], "max", 2, [".call", ["global", "Math"], "ceil", [".call", ["global", "Math"], "sqrt", ["array/length", "gridBucket"]]]]]],
+            ["define", "gridRows", [".call", ["global", "Math"], "ceil", ["number/divide", ["array/length", "gridBucket"], "gridCols"]]],
+            ["define", "maxNodeW", [".call", ["global", "Math"], "max", 140, ["spread", [".call", "gridBucket", "map", ["lambda", ["n"], ["??", ["?.", ["map/get", "sizes", [".", "n", "id"]], "w"], 140]]]]]],
+            ["define", "maxNodeH", [".call", ["global", "Math"], "max", 54, ["spread", [".call", "gridBucket", "map", ["lambda", ["n"], ["??", ["?.", ["map/get", "sizes", [".", "n", "id"]], "h"], 54]]]]]],
+            ["define", "gGapX", 28],
+            ["define", "gGapY", 24],
+            ["define", "gPad", 32],
+            ["define", "gridContentW", ["number/add", ["number/multiply", "gridCols", "maxNodeW"], ["number/multiply", ["number/subtract", "gridCols", 1], "gGapX"]]],
+            ["define", "gridContentH", ["number/add", ["number/multiply", "gridRows", "maxNodeH"], ["number/multiply", ["number/subtract", "gridRows", 1], "gGapY"]]],
+            ["define", "gWidth", [".call", ["global", "Math"], "max", "minWidth", ["number/add", "gridContentW", ["number/multiply", "gPad", 2]]]],
+            ["define", "gHeight", [".call", ["global", "Math"], "max", "minHeight", ["number/add", "gridContentH", ["number/multiply", "gPad", 2]]]],
+            ["define", "gStartX", ["number/divide", ["number/subtract", "gWidth", "gridContentW"], 2]],
+            ["define", "gStartY", ["number/divide", ["number/subtract", "gHeight", "gridContentH"], 2]],
+            ["define", "gridPositions", ["new", "Map<string, GraphNodeBox>"]],
+            [
+              ".call",
+              "gridBucket",
+              "forEach",
+              [
+                "lambda",
+                ["n", "idx"],
+                [
+                  "begin",
+                  ["define", "box", ["??", ["map/get", "sizes", [".", "n", "id"]], { "h": 54, "w": 140 }]],
+                  ["define", "col", ["number/remainder", "idx", "gridCols"]],
+                  ["define", "row", [".call", ["global", "Math"], "floor", ["number/divide", "idx", "gridCols"]]],
+                  ["define", "cx", ["number/add", "gStartX", ["number/add", ["number/multiply", "col", ["number/add", "maxNodeW", "gGapX"]], ["number/divide", "maxNodeW", 2]]]],
+                  ["define", "cy", ["number/add", "gStartY", ["number/add", ["number/multiply", "row", ["number/add", "maxNodeH", "gGapY"]], ["number/divide", "maxNodeH", 2]]]],
+                  ["map/set!", "gridPositions", [".", "n", "id"], { "h": [".", "box", "h"], "id": [".", "n", "id"], "rank": 0, "w": [".", "box", "w"], "x": "cx", "y": "cy" }]
+                ]
+              ]
+            ],
+            ["return", ["fitLayoutToViewport", "gridPositions", ["array/make"], "gWidth", "gHeight"]]
+          ]
+        ],
+        [
           "define",
           "colWidths",
           [

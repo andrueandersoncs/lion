@@ -26,6 +26,15 @@
         "isNumber",
         "ratio"
       ]
+    },
+    {
+      "from": "@/modules/graph-kernel",
+      "fromSpec": "specs/graph-kernel.lion.json",
+      "names": [
+        "heapLeft",
+        "heapParent",
+        "heapRight"
+      ]
     }
   ],
   "interfaces": {
@@ -42,7 +51,8 @@
     "LionFunction": "(...args: unknown[]) => unknown",
     "MergeKind": "string | CustomMerge",
     "FormName": "| \"not\"\n  | \"was\"\n  | \"and\"\n  | \"or\"\n  | \"=\"\n  | \"in\"\n  | \"find\"\n  | \"query\"\n  | \"assuming\"\n  | \"why\"\n  | \"proof/prove\"\n  | \"proof/bounds\"\n  | \"proof/optimize\"\n  | \"proof/sensitivity\"\n  | \"fact\"\n  | \"retract\"\n  | \"where\"\n  | \"rule\"\n  | \"invariant\"\n  | \"exists\"\n  | \"some\"\n  | \"schema/fits?\"",
-    "Goal": "Atom | LogicForm | DeferredCall | LogicVariable | boolean"
+    "Goal": "Atom | LogicForm | DeferredCall | LogicVariable | boolean",
+    "SchemaDescriptor": "| { readonly kind: \"named\"; readonly info: SchemaInfo }\n  | { readonly kind: \"combinator\"; readonly args: readonly unknown[]; readonly by: LionFunction; readonly name: string }\n  | { readonly kind: \"predicate\"; readonly fn: LionFunction; readonly name: string | undefined }\n  | { readonly kind: \"tuple\"; readonly items: readonly unknown[] }\n  | { readonly kind: \"record\"; readonly fields: Record<string, unknown> }\n  | { readonly kind: \"literal\"; readonly value: unknown }"
   },
   "constants": [
     {
@@ -1378,6 +1388,543 @@
                   ".",
                   "this",
                   "size"
+                ]
+              ]
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "BinaryHeap",
+      "doc": "Generic binary heap ordered by `before(a, b)` (true when `a` has higher priority than `b`).",
+      "export": true,
+      "afterFunctions": true,
+      "typeParams": "T",
+      "fields": [
+        {
+          "name": "items",
+          "modifiers": "private readonly",
+          "type": "T[]",
+          "init": [
+            "array/make"
+          ]
+        },
+        {
+          "name": "before",
+          "modifiers": "private readonly",
+          "type": "(a: T, b: T) => boolean"
+        }
+      ],
+      "methods": [
+        {
+          "kind": "constructor",
+          "name": "constructor",
+          "params": [
+            [
+              "before",
+              "(a: T, b: T) => boolean"
+            ]
+          ],
+          "body": [
+            "begin",
+            [
+              "set-prop!",
+              "this",
+              "before",
+              "before"
+            ]
+          ]
+        },
+        {
+          "kind": "get",
+          "name": "size",
+          "params": [],
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                ".",
+                [
+                  ".",
+                  "this",
+                  "items"
+                ],
+                "length"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "peek",
+          "params": [],
+          "returns": "T | undefined",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "index",
+                [
+                  ".",
+                  "this",
+                  "items"
+                ],
+                0
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "siftDown",
+          "modifiers": "private",
+          "params": [
+            [
+              "start",
+              "number"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "define-destr",
+              "{ items }",
+              [
+                "items"
+              ],
+              "this"
+            ],
+            [
+              "let",
+              "at",
+              "start"
+            ],
+            [
+              "for",
+              null,
+              null,
+              null,
+              [
+                "define",
+                "left",
+                [
+                  "heapLeft",
+                  "at"
+                ]
+              ],
+              [
+                "define",
+                "right",
+                [
+                  "heapRight",
+                  "at"
+                ]
+              ],
+              [
+                "let",
+                "next",
+                "at"
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "number/lessThan",
+                    "left",
+                    [
+                      ".",
+                      "items",
+                      "length"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "this",
+                    "before",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "left"
+                      ],
+                      "T"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "next"
+                      ],
+                      "T"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "next",
+                  "left"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "number/lessThan",
+                    "right",
+                    [
+                      ".",
+                      "items",
+                      "length"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "this",
+                    "before",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "right"
+                      ],
+                      "T"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "next"
+                      ],
+                      "T"
+                    ]
+                  ]
+                ],
+                [
+                  "set!",
+                  "next",
+                  "right"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "next",
+                  "at"
+                ],
+                [
+                  "break"
+                ]
+              ],
+              [
+                "assign",
+                [
+                  "array/make",
+                  [
+                    "index",
+                    "items",
+                    "at"
+                  ],
+                  [
+                    "index",
+                    "items",
+                    "next"
+                  ]
+                ],
+                "=",
+                [
+                  "array/make",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "items",
+                      "next"
+                    ],
+                    "T"
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "items",
+                      "at"
+                    ],
+                    "T"
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "at",
+                "next"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "push",
+          "params": [
+            [
+              "item",
+              "T"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "define-destr",
+              "{ items }",
+              [
+                "items"
+              ],
+              "this"
+            ],
+            [
+              ".call",
+              "items",
+              "push",
+              "item"
+            ],
+            [
+              "let",
+              "at",
+              [
+                "number/subtract",
+                [
+                  ".",
+                  "items",
+                  "length"
+                ],
+                1
+              ]
+            ],
+            [
+              "while",
+              [
+                "number/greaterThan",
+                "at",
+                0
+              ],
+              [
+                "define",
+                "parent",
+                [
+                  "heapParent",
+                  "at"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "this",
+                    "before",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "at"
+                      ],
+                      "T"
+                    ],
+                    [
+                      "as",
+                      [
+                        "index",
+                        "items",
+                        "parent"
+                      ],
+                      "T"
+                    ]
+                  ]
+                ],
+                [
+                  "break"
+                ]
+              ],
+              [
+                "assign",
+                [
+                  "array/make",
+                  [
+                    "index",
+                    "items",
+                    "at"
+                  ],
+                  [
+                    "index",
+                    "items",
+                    "parent"
+                  ]
+                ],
+                "=",
+                [
+                  "array/make",
+                  [
+                    "as",
+                    [
+                      "index",
+                      "items",
+                      "parent"
+                    ],
+                    "T"
+                  ],
+                  [
+                    "as",
+                    [
+                      "index",
+                      "items",
+                      "at"
+                    ],
+                    "T"
+                  ]
+                ]
+              ],
+              [
+                "set!",
+                "at",
+                "parent"
+              ]
+            ]
+          ]
+        },
+        {
+          "name": "replaceTop",
+          "params": [
+            [
+              "item",
+              "T"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "set-index!",
+              [
+                ".",
+                "this",
+                "items"
+              ],
+              0,
+              "item"
+            ],
+            [
+              ".call",
+              "this",
+              "siftDown",
+              0
+            ]
+          ]
+        },
+        {
+          "name": "pop",
+          "params": [],
+          "returns": "T | undefined",
+          "body": [
+            "begin",
+            [
+              "define-destr",
+              "{ items }",
+              [
+                "items"
+              ],
+              "this"
+            ],
+            [
+              "define",
+              "top",
+              [
+                "index",
+                "items",
+                0
+              ]
+            ],
+            [
+              "define",
+              "last",
+              [
+                ".call",
+                "items",
+                "pop"
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "items",
+                    "length"
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    "last",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "set-index!",
+                  "items",
+                  0,
+                  "last"
+                ],
+                [
+                  ".call",
+                  "this",
+                  "siftDown",
+                  0
+                ]
+              ]
+            ],
+            [
+              "return",
+              "top"
+            ]
+          ]
+        },
+        {
+          "name": "toArray",
+          "params": [],
+          "returns": "T[]",
+          "body": [
+            "begin",
+            [
+              "return",
+              [
+                "array/make",
+                [
+                  "spread",
+                  [
+                    ".",
+                    "this",
+                    "items"
+                  ]
                 ]
               ]
             ]
@@ -8513,7 +9060,543 @@
           "\" returned false."
         ]
       ]
+    },
+    {
+      "name": "stripRenameSuffix",
+      "doc": "Strips an internal `#<digits>` alpha-rename or length suffix from a logic variable name.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        ".call",
+        "name",
+        "replace",
+        "RENAMED",
+        ""
+      ]
+    },
+    {
+      "name": "throughNames",
+      "doc": "Unwraps named schema references to their underlying shape, stopping cleanly on cycles or undeclared forward refs.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ],
+        [
+          "seen",
+          "",
+          [
+            "new",
+            "Set<unknown>"
+          ]
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "named",
+          [
+            "schemaOf",
+            "schema"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "named",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "and",
+              [
+                "=",
+                [
+                  ".",
+                  "named",
+                  "definition"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "named",
+                  "shape"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "seen",
+              "has",
+              "schema"
+            ]
+          ],
+          [
+            "return",
+            "schema"
+          ]
+        ],
+        [
+          ".call",
+          "seen",
+          "add",
+          "schema"
+        ],
+        [
+          "return",
+          [
+            "throughNames",
+            [
+              ".",
+              "named",
+              "shape"
+            ],
+            "seen"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "optionalInner",
+      "doc": "Returns the inner schema of a `schema/optional`, or undefined for any other schema.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
+      "returns": "unknown",
+      "body": [
+        "begin",
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            [
+              "throughNames",
+              "schema"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    "built",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    "nameOf",
+                    [
+                      ".",
+                      "built",
+                      "by"
+                    ]
+                  ],
+                  "schema/optional"
+                ]
+              ],
+              [
+                "index",
+                [
+                  ".",
+                  "built",
+                  "args"
+                ],
+                0
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "describeSchema",
+      "doc": "Classifies any Lion schema value into a canonical 6-variant `SchemaDescriptor` (named, combinator, predicate, tuple, record, literal).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "schema",
+          "unknown"
+        ]
+      ],
+      "returns": "SchemaDescriptor",
+      "body": [
+        "begin",
+        [
+          "define",
+          "named",
+          [
+            "schemaOf",
+            "schema"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "named",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "kind": [
+                "quote",
+                "named"
+              ],
+              "info": "named"
+            }
+          ]
+        ],
+        [
+          "define",
+          "built",
+          [
+            "buildOf",
+            "schema"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "built",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "fnName",
+              [
+                "nameOf",
+                [
+                  ".",
+                  "built",
+                  "by"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "fnName",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "args": [
+                    ".",
+                    "built",
+                    "args"
+                  ],
+                  "by": [
+                    ".",
+                    "built",
+                    "by"
+                  ],
+                  "kind": [
+                    "quote",
+                    "combinator"
+                  ],
+                  "name": "fnName"
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "schema"
+            ],
+            "function"
+          ],
+          [
+            "return",
+            {
+              "fn": [
+                "as",
+                "schema",
+                "LionFunction"
+              ],
+              "kind": [
+                "quote",
+                "predicate"
+              ],
+              "name": [
+                "nameOf",
+                "schema"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "schema"
+          ],
+          [
+            "return",
+            {
+              "items": "schema",
+              "kind": [
+                "quote",
+                "tuple"
+              ]
+            }
+          ]
+        ],
+        [
+          "if",
+          [
+            "isPlainObject",
+            "schema"
+          ],
+          [
+            "return",
+            {
+              "fields": "schema",
+              "kind": [
+                "quote",
+                "record"
+              ]
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "kind": [
+              "quote",
+              "literal"
+            ],
+            "value": "schema"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "lowerBound",
+      "doc": "Binary-searches the first index in sorted `items` where `isBefore(items[i])` is false.",
+      "export": true,
+      "runtimeOnly": true,
+      "typeParams": "T",
+      "params": [
+        [
+          "items",
+          "readonly T[]"
+        ],
+        [
+          "isBefore",
+          "(item: T) => boolean"
+        ]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        [
+          "let",
+          "lo",
+          0
+        ],
+        [
+          "let",
+          "hi",
+          [
+            ".",
+            "items",
+            "length"
+          ]
+        ],
+        [
+          "while",
+          [
+            "number/lessThan",
+            "lo",
+            "hi"
+          ],
+          [
+            "define",
+            "mid",
+            [
+              "number/floor",
+              [
+                "number/divide",
+                [
+                  "number/add",
+                  "lo",
+                  "hi"
+                ],
+                2
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "isBefore",
+              [
+                "as",
+                [
+                  "index",
+                  "items",
+                  "mid"
+                ],
+                "T"
+              ]
+            ],
+            [
+              "set!",
+              "lo",
+              [
+                "number/add",
+                "mid",
+                1
+              ]
+            ],
+            [
+              "set!",
+              "hi",
+              "mid"
+            ]
+          ]
+        ],
+        [
+          "return",
+          "lo"
+        ]
+      ]
     }
   ],
-  "theorems": []
+  "theorems": [
+    {
+      "name": "binary heap parent/child index arithmetic inverts left and right child indices for all non-negative integers",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            "?i"
+          ],
+          [
+            "and",
+            [
+              "schema/fits?",
+              "?i",
+              "value/integer?"
+            ],
+            [
+              "number/greaterThanOrEqualTo",
+              "?i",
+              0
+            ],
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "heapParent",
+                    [
+                      "heapLeft",
+                      "?i"
+                    ]
+                  ],
+                  "?i"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "heapParent",
+                    [
+                      "heapRight",
+                      "?i"
+                    ]
+                  ],
+                  "?i"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
 }

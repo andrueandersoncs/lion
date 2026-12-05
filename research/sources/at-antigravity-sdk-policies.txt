@@ -1,0 +1,235 @@
+Skip to content Google Antigravity Docs
+Search docs... ⌘K
+? ESC Cancel
+All App × CLI × IDE × Extensions × SDK × Blog × Releases ×
+Explore Antigravity
+Getting Started Install & launch your first agent → Remote Control Drive desktop & CLI sessions from any browser → Agent Skills & Rules Reusable workflows & workspace instructions → Subagents & Teamwork Parallel multi-agent orchestration → Antigravity SDK Build custom Python agents & hooks → Permissions & Sandbox File access controls & safe execution →
+Try searching Remote Control Agent skills Custom subagents IDE extensions Sandbox permissions
+↑ ↓ Navigate ↵ Open esc Close
+Open web app Download
+Select theme Dark Light Auto
+EN English (United States) Bahasa Indonesia (Indonesia) Deutsch (Deutschland) English (Canada) English (United Kingdom) Español (España) Español (México) Français (France) Italiano (Italia) Polski (Polska) Português (Brasil) हिन्दी (भारत) ไทย (ประเทศไทย) 日本語 (日本) 简体中文 (中国) 繁體中文 (台灣) 한국어 (대한민국)
+Get Started Features Commands Learn SDK
+Changelog Blog ↗
+New Gemini 4 Neon and Orchestrator now in Google Antigravity Read post
+Overview
+Start here
+Quickstart
+Authenticate
+Choose a model
+Build with Google
+IDE extensions
+Overview
+Visual Studio Code
+Visual Studio
+Eclipse
+JetBrains IDEs
+Android Studio
+Zed
+Xcode
+Other editors (ACP)
+Antigravity CLI
+Settings and tips
+Troubleshooting
+CLI features
+Migrate to Antigravity
+Claude Code
+Codex
+Cursor
+Gemini CLI
+Firebase Studio
+Workflows to skills
+Plans and billing
+Plans
+Enterprise
+Google Workspace accounts
+Pay As You Go
+CLI AI credits
+Resources
+FAQ
+Overview
+Work with agents
+Projects
+Mentions and quoting
+Voice mode
+Search and command palette
+Side panel and Overview panel
+Jupyter notebooks
+Browser Browser use
+Allowlist and denylist
+IDE browser overview
+Browser recordings
+Chrome profile
+Work remotely
+Remote Control
+Connect over SSH
+Remote Agents
+Extend
+Custom subagents
+Customization discovery
+Lifecycle hooks
+Marketplace
+MCP
+MCP Apps
+Plugins
+Rules
+Sidecars
+Skills
+Build plugins
+Security and settings
+Permissions
+Terminal sandbox
+Settings Overview
+Agent settings
+Artifact review
+Review agent work
+Review changes
+Artifacts Overview
+Implementation plan
+Walkthrough
+Visual screenshots
+CLI and editors
+Antigravity CLI Best practices
+Prompting and interaction
+Managing conversations
+Execution modes
+Reviewing artifacts
+Headless mode
+Agent Client Protocol (ACP)
+Status line customization
+Terminal title customization
+Vim editor mode
+IDE extensions Agent side panel
+Agent overview
+Review changes in the editor
+Antigravity IDE Tab completion
+Task groups
+IDE workflows
+Overview
+CLI reference
+Featured
+Planning /plan
+Design interview /grill-me
+Goals /goal
+Deep reasoning /boost
+Swarms /swarm
+Agent teams /teamwork
+Dynamic workflows /run-workflow
+App and CLI
+/agy-customizations
+/antigravity-guide
+/boost
+/browser
+/btw
+/compact
+/goal
+/grill-me
+/learn
+/plan
+/run-workflow
+/schedule
+/swarm
+/teamwork
+App only
+/automation
+/generative_ui
+/mcp-app-development
+CLI only
+/agents
+/changelog
+/codesearch
+/context
+/credits
+/diff
+/effort
+/permissions
+/resume
+/statusline
+/title
+/usage
+/voice
+Overview
+AI foundations
+Prompting and instructions
+Context windows and tokens
+How AI agents work
+Verification and guardrails
+Build guides
+Playable 3D browser world
+ANTIGRAVITY SDK
+Overview and quickstart
+Local models
+Personas
+Tools and skills
+MCP
+Policies
+Subagents
+Structured output
+Lifecycle and hooks
+Select theme Dark Light Auto
+On this page Overview
+Declarative policy engine
+Interactive loop with human approval
+Sample code
+On this page
+Overview
+Declarative policy engine
+Interactive loop with human approval
+Sample code
+Policies - Antigravity SDK sdk Antigravity SDK Antigravity SDK Policies - Antigravity SDK Antigravity SDK Antigravity SDK Antigravity SDK
+Antigravity SDK Policies Markdown Copy Markdown View Markdown
+Safety policies and permissions
+Section titled “Safety policies and permissions”
+The SDK provides a declarative policy engine for controlling tool execution and
+requesting human approval.
+By default, custom Python functions and standard read-only tools are
+allowed, while high-risk system operations (such as executing shell commands
+using run_command ) require explicit permission or policy rules.
+Declarative policy engine
+Section titled “Declarative policy engine”
+Define explicit rules to allow, deny, or request human approval for tool calls.
+For example, you can configure the SDK to require approval when an agent
+attempts to execute shell commands:
+from google.antigravity import LocalAgentConfig
+from google.antigravity.hooks.policy import deny, allow, ask_user
+async def my_handler (tool_call):
+print ( f "Tool approval requested for: { tool_call.name } " )
+return True
+policies = [
+deny( "*" ), # Deny all tools by default
+allow( "view_file" ), # Allow file viewing
+ask_user( "run_command" , handler = my_handler), # Ask approval for shell
+]
+config = LocalAgentConfig( policies = policies)
+Interactive loop with human approval
+Section titled “Interactive loop with human approval”
+In CLI applications, you can prompt the user interactively before high-risk
+tools are executed.
+For example, use run_interactive_loop combined with policy.safe_defaults
+to start a console session that prompts for user approval whenever any write
+tool (file creation, editing, or shell execution) is requested:
+import asyncio
+from google.antigravity import LocalAgentConfig
+from google.antigravity.hooks import policy
+from google.antigravity.utils import interactive
+from google.antigravity.utils.interactive import run_interactive_loop
+# safe_defaults allows read-only tools and asks user for write operations
+policies = policy.safe_defaults( handler = interactive.ask_user_handler)
+config = LocalAgentConfig( policies = policies)
+if __name__ == "__main__" :
+asyncio.run(run_interactive_loop(config))
+During execution, interactive approval prompts appear in the console:
+Starting interactive loop. Type 'exit' or 'quit' to end.
+User: Run the 'ls' command to see what is in this directory.
+Policy check: Tool execution requested: run_command
+Arguments: {'CommandLine': 'ls -la'}
+Allow execution? (y/n) [n]:
+Sample code
+Section titled “Sample code”
+For full working code examples, check out the GitHub repository:
+policies.py
+human_in_the_loop.py
+Previous
+MCP Next
+Subagents
+About Google Google Products Privacy Terms Manage cookies

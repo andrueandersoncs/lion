@@ -10923,6 +10923,11 @@
                         "(() => void) | undefined"
                       ],
                       [
+                        "let-decl",
+                        "timer",
+                        "ReturnType<typeof setTimeout> | undefined"
+                      ],
+                      [
                         "define",
                         "cleanup",
                         [
@@ -10968,7 +10973,7 @@
                         ]
                       ],
                       [
-                        "define",
+                        "set!",
                         "timer",
                         [
                           "ts/call",
