@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 574 questions have been decided, 332 records explain them, and of what the records assert, 1745 hold when Lion is run, 0 are broken, 746 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 575 questions have been decided, 333 records explain them, and of what the records assert, 1747 hold when Lion is run, 0 are broken, 747 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -580,6 +580,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
 | 2026-12-05 | [`auto-followup-and-branch-landing-design`](#auto-followup-and-branch-landing-design) | `automatic-followup-enqueue-and-branch-landing` | [Automatic Worker Follow-Up Enqueueing and Automatic Speculative Branch Landing](#auto-followup-and-branch-landing) |
+| 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
 
 <a id="program-representation"></a>
 
@@ -14241,3 +14242,34 @@ Recorded 2026-12-05 in `history/notes/auto-followup-and-branch-landing.json`.
 - Holds when Lion is run: `merge-queue-auto-regen-generated-conflicts` is `supported`. "The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree."
 - Holds when Lion is run: `merge-queue-auto-enqueue-reconcile-task` is `supported`. "When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms."
 - Holds when Lion is run: `ops-auto-land-queued-branches` is `supported`. "Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks."
+
+<a id="duodiscover-stage2-fleet-and-funnel-design"></a>
+
+## duodiscover-stage2-fleet-and-funnel-design
+
+Now: `duodiscover-stage2-fleet-and-funnel`.
+
+- 2026-12-05 `duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel` over `uncoordinated-fleet-and-single-fidelity-gepa`, `repo-wide-proxy-and-unverified-combine`: "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model" (`duodiscover-stage2-fleet-and-funnel.json`)
+
+<a id="duodiscover-stage2-fleet-and-funnel"></a>
+
+### DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel
+
+Recorded 2026-12-05 in `history/notes/duodiscover-stage2-fleet-and-funnel.json`.
+
+**Context.** Unblocked in Lion's CALM work queue after landing DuoDiscover Stage 1A + 1B (cd808387); tracks res-bottom-up-progress-fleet-orchestrator and res-multi-fidelity-gepa-and-meta-optimize-funnel.
+
+**Decision.** We will implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model.
+
+**Consequences.** Completes 100% of DuoDiscover's adoption roadmap (0 open to_build candidates in research/runs/duodiscover), flips all 3 Stage-2 live capability probes in research/probes/capabilities/duodiscover.json to true while keeping all 3 guardrails false, and preserves 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Leave worker-cli.ts uncoordinated without stall termination, target deduplication, briefing, transfer, or combine, and run GEPA / metaOptimize without multi-fidelity yardstick screening. Leaves parallel fleets exposed to 40%-60% duplicate-target crowding, un-capped stalled worker spend, and full multi-seed true-evaluation cost on every weak GEPA or metaOptimize candidate.
+- Use a single trimmed repo-wide proxy for GEPA and metaOptimize or skip true-eval confirmation after combining worker patches. DuoDiscover research proved task-wide trimmed proxies validate on only 21% of repo tasks due to Amdahl distortion and unverified patch combinations break on semantic conflicts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: rule `duodiscover-stage2-fleet-and-funnel-invariant` holds. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: `duodiscover-stage2-fleet-and-funnel-ready` is `supported`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"

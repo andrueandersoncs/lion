@@ -28,6 +28,16 @@
         "dirname",
         "join"
       ]
+    },
+    {
+      "from": "./fleet-orchestrator.ts",
+      "names": [
+        "allocateSlotsByProgress"
+      ],
+      "typeNames": [
+        "FleetWorkerSummary",
+        "ProgressSlotAllocation"
+      ]
     }
   ],
   "interfaces": {
@@ -1246,6 +1256,28 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "allocateByProgress",
+      "doc": "DuoDiscover Stage 2A progress-weighted true-evaluation compute-slot allocator: routes scarce validation slots toward workers confirming gains while capping total slots <= totalSlots.",
+      "export": true,
+      "params": [
+        [
+          "workers",
+          "readonly FleetWorkerSummary[]"
+        ],
+        [
+          "totalSlots",
+          "number"
+        ]
+      ],
+      "returns": "readonly ProgressSlotAllocation[]",
+      "runtimeOnly": true,
+      "body": [
+        "allocateSlotsByProgress",
+        "workers",
+        "totalSlots"
       ]
     }
   ],

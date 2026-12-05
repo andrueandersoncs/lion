@@ -160,6 +160,23 @@
         "shouldAllowWorkerCompletion",
         "shouldRunSelfRepair"
       ]
+    },
+    {
+      "from": "./fleet-orchestrator.ts",
+      "names": [
+        "buildWorkerBriefing",
+        "combineConfirmedWorkerPatches",
+        "planBottomUpFleetRound"
+      ],
+      "typeNames": [
+        "BottomUpFleetOptions",
+        "BottomUpFleetPlan",
+        "CombinedPatchVerdict",
+        "CombinePatchVerification",
+        "ConfirmedPatchInput",
+        "FleetWorkerBriefing",
+        "FleetWorkerSummary"
+      ]
     }
   ],
   "types": {
@@ -3733,6 +3750,42 @@
           "report"
         ]
       ]
+    },
+    {
+      "name": "briefWorker",
+      "doc": "DuoDiscover Stage 2A bottom-up fleet briefing helper: summarizes winning targets, stalled dead-ends to avoid, and higher-gain transfer candidates for a worker.",
+      "export": true,
+      "params": [
+        ["workerId", "string"],
+        ["fleet", "readonly FleetWorkerSummary[]"]
+      ],
+      "returns": "FleetWorkerBriefing",
+      "runtimeOnly": true,
+      "body": ["buildWorkerBriefing", "workerId", "fleet"]
+    },
+    {
+      "name": "combineConfirmed",
+      "doc": "DuoDiscover Stage 2A bottom-up patch combination gate: merges confirmed worker patches only when true-eval confirmation, full tests, merge-queue bisection, and semantic conflict checks all pass.",
+      "export": true,
+      "params": [
+        ["patches", "readonly ConfirmedPatchInput[]"],
+        ["verification", "CombinePatchVerification"]
+      ],
+      "returns": "CombinedPatchVerdict",
+      "runtimeOnly": true,
+      "body": ["combineConfirmedWorkerPatches", "patches", "verification"]
+    },
+    {
+      "name": "orchestrateFleetRound",
+      "doc": "Runs one bottom-up progress-driven fleet orchestration round (stall termination, target deduplication, progress-weighted slot allocation, briefing, transfer, and combine selection).",
+      "export": true,
+      "params": [
+        ["workers", "readonly FleetWorkerSummary[]"],
+        ["options", "BottomUpFleetOptions"]
+      ],
+      "returns": "BottomUpFleetPlan",
+      "runtimeOnly": true,
+      "body": ["planBottomUpFleetRound", "workers", "options"]
     }
   ],
   "theorems": []

@@ -1057,6 +1057,14 @@
       "target": "packages/metrics/src/failure-analysis.ts"
     },
     {
+      "spec": "specs/metrics/fleet-orchestrator-kernel.lion.json",
+      "target": "packages/metrics/src/fleet-orchestrator-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/fleet-orchestrator.lion.json",
+      "target": "packages/metrics/src/fleet-orchestrator.ts"
+    },
+    {
       "spec": "specs/metrics/functions.lion.json",
       "target": "packages/metrics/src/functions.ts"
     },
@@ -2226,6 +2234,8 @@
     "packages/metrics/src/extract-batch.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
     "packages/metrics/src/failure-analysis.ts",
+    "packages/metrics/src/fleet-orchestrator-kernel.ts",
+    "packages/metrics/src/fleet-orchestrator.ts",
     "packages/metrics/src/functions.ts",
     "packages/metrics/src/generated-artifacts-manifest.ts",
     "packages/metrics/src/generated-paths.ts",
