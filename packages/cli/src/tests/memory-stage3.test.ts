@@ -311,4 +311,30 @@ describe("@lionlang/cli Stage-3 hybrid BM25+ANN retrieval and operator lion_memo
       }),
     { arbitrary: { runs: 4 } }
   );
+
+  it.effect.prop(
+    "lion mcp --operator-token / LION_MCP_OPERATOR_TOKEN wires operatorToken into MCP session fail-closed gating",
+    {
+      secret: secretArb(),
+      wrongSecret: secretArb(),
+    },
+    ({ secret, wrongSecret }) =>
+      Effect.gen(function* () {
+        const badSecret =
+          wrongSecret === secret ? `${wrongSecret}z` : wrongSecret;
+        const session = yield* LionRuntimeSession.create({
+          operatorToken: secret,
+        });
+        expect(session.operatorToken).toBe(secret);
+
+        const denied = yield* callMcp(session, 201, "lion_memory_approve", {
+          decision: "approved",
+          operatorToken: badSecret,
+          proposalId: "prop:missing",
+          reviewer: "op",
+        });
+        expect((denied?.result as { isError: boolean }).isError).toBe(true);
+      }),
+    { arbitrary: { runs: 4 } }
+  );
 });

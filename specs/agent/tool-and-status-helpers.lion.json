@@ -216,6 +216,24 @@
                   ]
                 }
               ]
+            ],
+            "writeFile": [
+              "lambda",
+              [["path", "string"], ["content", "string"]],
+              [
+                ".call",
+                "Effect",
+                "sync",
+                [
+                  "lambda",
+                  [],
+                  [
+                    "begin",
+                    ["stmt", [".call", "files", "set", "path", "content"]],
+                    ["return", ["template", ["quote", "Wrote "], [".", "content", "length"], ["quote", " bytes to "], "path"]]
+                  ]
+                ]
+              ]
             ]
           }
         ]

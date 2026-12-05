@@ -51,6 +51,7 @@
       // BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
       "!packages/agent/src/context-helpers.ts",
       "!packages/agent/src/diagnostics.ts",
+      "!packages/agent/src/dogfood-runner.ts",
       "!packages/agent/src/governance-kernel.ts",
       "!packages/agent/src/governance.ts",
       "!packages/agent/src/grounding.ts",
@@ -449,6 +450,8 @@
       "!packages/metrics/src/worker-cli.ts",
       "!packages/metrics/src/worker-fleet-live.ts",
       "!packages/metrics/src/worker-followups.ts",
+      "!packages/metrics/src/worker-memory-loop-kernel.ts",
+      "!packages/metrics/src/worker-memory-loop.ts",
       "!packages/metrics/src/worker-procedure-kernel.ts",
       "!packages/metrics/src/workloads.ts",
       "!packages/metrics/src/yardstick-codiscovery.ts",
