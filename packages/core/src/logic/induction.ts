@@ -9,6 +9,7 @@
 import { Effect, Result } from "effect";
 import { errorMessage } from "@/errors/evaluation";
 import { lookup, UNBOUND } from "@/evaluation/environment";
+import { classifyEffectTier } from "@/logic/calm-kernel";
 import { contradictionCertificate, type ProofCertificate } from "@/logic/certificate";
 import type { Literal, Solved } from "@/logic/compile";
 import { type NumberSym, numberSym, polyIntegral, polyScale, polySub, sameLinear } from "@/logic/polynomial";
@@ -262,6 +263,10 @@ const isPureResolvedHead = (resolved: unknown, seenBodies: Set<unknown>): boolea
   return ((typeof resolved) !== "function") || isArgumentsOnly(resolved);
 };
 
+/** Whether a form head is impure per calm-kernel or disallowed in pure inductive proofs. */
+const isImpureHead = (head: unknown): boolean =>
+  ((typeof head) === "string") && ((classifyEffectTier(head) !== "cartesian") || IMPURE_FORMS.has(head));
+
 /** Checks that a lambda body (and its pure helpers) has no side effects. */
 const isPureExpr = (expr: unknown, env: LambdaInfo["environment"], seenBodies: Set<unknown>, scope?: ReadonlyMap<string, Cases>): boolean => {
   if (!(Array.isArray(expr))) {
@@ -271,7 +276,7 @@ const isPureExpr = (expr: unknown, env: LambdaInfo["environment"], seenBodies: S
   if ((expr.length === 0) || (head === "quote")) {
     return true;
   }
-  if (((typeof head) === "string") && IMPURE_FORMS.has(head)) {
+  if (isImpureHead(head)) {
     return false;
   }
   if ((head === "lambda") || (head === "define")) {
@@ -1611,7 +1616,7 @@ export const proveByInduction = (step: Solved, evaluate: (part: unknown) => Effe
   return numeric ?? refused(inductionFailMsg("no induction target"));
 });
 
-/** Special forms that are impure or cannot participate in pure inductive proofs. */
-const IMPURE_FORMS = new Set(["assuming", "delay", "eval", "fact", "find", "invariant", "proof/bounds", "proof/optimize", "proof/prove", "proof/sensitivity", "query", "relation", "retract", "rule", "schema", "set!", "why"]);
+/** Non-effect logic/proof/meta forms that cannot participate in pure inductive proofs (effectful ops derive from calm-kernel). */
+const IMPURE_FORMS = new Set(["assuming", "delay", "eval", "find", "invariant", "proof/bounds", "proof/optimize", "proof/prove", "proof/sensitivity", "query", "relation", "rule", "schema", "why"]);
 
 const PURE_PASS_FORMS = new Set(["begin", "and", "or", "not", "=", "match"]);

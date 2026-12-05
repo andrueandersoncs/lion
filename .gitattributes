@@ -109,6 +109,7 @@ packages/core/src/analysis/autofix.ts merge=lion-generated
 packages/core/src/analysis/checks.ts merge=lion-generated
 packages/core/src/analysis/lint.ts merge=lion-generated
 packages/core/src/evaluation/asking.ts merge=lion-generated
+packages/core/src/evaluation/ast-walk.ts merge=lion-generated
 packages/core/src/evaluation/base-forms/array.ts merge=lion-generated
 packages/core/src/evaluation/base-forms/primitive.ts merge=lion-generated
 packages/core/src/evaluation/base-forms/record.ts merge=lion-generated

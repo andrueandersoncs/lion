@@ -3,9 +3,6 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": {
-    "./*": "./src/*.ts"
-  },
   "description": "Measures Lion's complexity: how much code there is and how it branches, and how many exceptions the semantics have.",
   "scripts": {
     "measure": "bun run measure.ts",
@@ -51,5 +48,8 @@
     "@effect/vitest": "4.1.2",
     "@types/node": "latest",
     "vitest": "^5.0.1"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
   }
 }
