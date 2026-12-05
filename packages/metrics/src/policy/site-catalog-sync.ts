@@ -65,7 +65,7 @@ export const readSiteCatalogEntries = (repoRoot: string): readonly CatalogEntryS
   return out;
 };
 
-const readTextOrEmpty = (absPath: string): string =>
+export const readTextOrEmpty = (absPath: string): string =>
   existsSync(absPath) ? readFileSync(absPath, "utf8") : "";
 
 /** Collects Datalog facts comparing ARTIFACT_SPECS against packages/examples/, docs/artifacts/, docs/playground.html, docs/index.html, and docs/docs.html. */

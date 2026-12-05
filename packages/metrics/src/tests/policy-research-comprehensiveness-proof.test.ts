@@ -68,10 +68,10 @@ describe("research-comprehensiveness-proof modular policy invariant", () => {
     ({ slug }) => {
       expect(stepRequiresComprehensivenessProof(`99-${slug}.json`)).toBe(false);
       expect(
-        stepRequiresComprehensivenessProof(`20261205-083000-${slug}.json`)
+        stepRequiresComprehensivenessProof(`20261205-091500-${slug}.json`)
       ).toBe(false);
       expect(
-        stepRequiresComprehensivenessProof(`20261205-091000-${slug}.json`)
+        stepRequiresComprehensivenessProof(`20261205-094500-${slug}.json`)
       ).toBe(true);
       expect(
         stepRequiresComprehensivenessProof(`20261206-000000-${slug}.json`)

@@ -9,6 +9,7 @@ import {
   toJsonSchema,
 } from "@/logic/json-schema";
 import { safeStdlib, stdlib } from "@/modules";
+import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 
 /** Minimal Draft 2020-12 JSON Schema validator used to verify constrained-decoding schemas. */
 const matchesJsonSchema = (
@@ -358,5 +359,78 @@ describe("JSON Schema compiler", () => {
           matchesJsonSchema(["fact", ["edge", "a", "b"]], query, queryDefs)
         ).toBe(false);
       })
+  );
+
+  it.prop(
+    "resolves every $ref across all modes, covers every SPECIAL_FORM_NAMES entry in full mode, and validates binary != expressions",
+    {
+      left: smallPos,
+      mode: Arbitrary.schema(Schema.Literals(["full", "mutation", "query"])),
+      right: smallPos,
+    },
+    ({ left, mode, right }) => {
+      const schema = lionProgramJsonSchema({ mode });
+      const defs = schema.$defs as Record<string, JsonSchema>;
+
+      const collectRefs = (node: unknown, out: string[]): void => {
+        if (Array.isArray(node)) {
+          for (const item of node) {
+            collectRefs(item, out);
+          }
+          return;
+        }
+        if (typeof node === "object" && node !== null) {
+          const rec = node as Record<string, unknown>;
+          if (typeof rec.$ref === "string") {
+            out.push(rec.$ref);
+          }
+          for (const value of Object.values(rec)) {
+            collectRefs(value, out);
+          }
+        }
+      };
+
+      const refs: string[] = [];
+      collectRefs(schema, refs);
+      for (const ref of refs) {
+        expect(ref.startsWith("#/$defs/")).toBe(true);
+        const key = ref.slice("#/$defs/".length);
+        expect(defs[key]).toBeDefined();
+      }
+
+      if (mode === "full") {
+        const branches = (defs.CallExpression?.anyOf ?? []) as readonly {
+          readonly $ref?: string;
+        }[];
+        const definedHeads = new Set<string>();
+        for (const branch of branches) {
+          const key = branch.$ref?.slice("#/$defs/".length);
+          const def = key ? defs[key] : undefined;
+          let variants: readonly JsonSchema[] = [];
+          if (Array.isArray(def?.anyOf)) {
+            variants = def.anyOf as readonly JsonSchema[];
+          } else if (def !== undefined) {
+            variants = [def];
+          }
+          for (const variant of variants) {
+            const head = (
+              variant.prefixItems as
+                | readonly { readonly const?: string }[]
+                | undefined
+            )?.[0]?.const;
+            if (head !== undefined) {
+              definedHeads.add(head);
+            }
+          }
+        }
+        for (const formName of SPECIAL_FORM_NAMES) {
+          expect(definedHeads.has(formName)).toBe(true);
+        }
+      }
+
+      // Binary `!=` is valid in full, query, and mutation modes; unary `!=` is rejected.
+      expect(matchesJsonSchema(["!=", left, right], schema, defs)).toBe(true);
+      expect(matchesJsonSchema(["!=", left], schema, defs)).toBe(false);
+    }
   );
 });

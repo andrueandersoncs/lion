@@ -1,0 +1,133 @@
+{
+  "sources": [],
+  "claims": [
+    {
+      "id": "cr-s1",
+      "source": "cc-parnas-1972",
+      "quote": "A module is a responsibility assignment encapsulating a design decision (secret). If a single design decision or semantic rule is scattered across many modules, changing that decision requires coordinated edits across every module; conversely, bundling unrelated design decisions into one module degrades comprehensibility and product flexibility.",
+      "says": {
+        "covers": "single-source core JSON schema special forms, calm-derived lint purity tables, and shared lexical AST walker",
+        "by": "single-source derivation of JSON Schema, calm-kernel effect tiers, aggregate-kernel capabilities, and scope-aware Lion AST walking",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s2",
+      "source": "cc-parnas-1972",
+      "quote": "Parnas established information hiding as the primary criterion for modular decomposition: every module should be characterized by its knowledge of a design decision that it hides from all others.",
+      "says": {
+        "covers": "single-source MCP tool registry, canonical rex_callback_event schema, acyclic Node HTTP/SSE kit, and unified secret-env scrubbing",
+        "by": "single-source spec MCP registry, canonical rex_callback_event schema, acyclic Node HTTP/SSE micro-kit, and unified secret-env scrubbing",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s3",
+      "source": "cc-parnas-1972",
+      "quote": "If a single design decision or semantic rule is scattered across many modules, changing that decision requires coordinated edits across every module; conversely, bundling unrelated design decisions into one module degrades comprehensibility and product flexibility.",
+      "says": {
+        "covers": "byte-safe single SHA-256 hashing and single-pass canonical wire serialization without Prolly double-encoding",
+        "by": "single byte-safe SHA-256 module and single-pass canonical wire serializer replacing double-encodeWire and UTF-8 binary hashing",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s4",
+      "source": "cc-parnas-1972",
+      "quote": "If a single design decision or semantic rule is scattered across many modules, changing that decision requires coordinated edits across every module; conversely, bundling unrelated design decisions into one module degrades comprehensibility and product flexibility.",
+      "says": {
+        "covers": "unified transition-system spec parser, canonical temporal edge tuple, shared ACI law prover, and kinded certificate registry",
+        "by": "shared transition-system spec parser, canonical temporal edge encoding, single forAllGoal ACI law prover, and kinded certificate dispatch",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s5",
+      "source": "cc-parnas-1972",
+      "quote": "every module should be characterized by its knowledge of a design decision that it hides from all others.",
+      "says": {
+        "covers": "DOM-free @lionlang/ui/html, unified pan/zoom viewport controller, VDOM static graph viewer, single proof inspector, and clean REPL workspace",
+        "by": "DOM-free @lionlang/ui/html, unified pan/zoom viewport controller and kernel, VDOM-backed static viewer and compiler IR, and unified site chrome",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s6",
+      "source": "cc-roy-cordy-2007",
+      "quote": "- Type-4 (Semantic Clones): Code fragments that perform the same computation or execute the same semantic function even though implemented via different syntactic structures.",
+      "says": {
+        "covers": "single unified core lexical search engine with active WAND threshold and observer-backed query stats",
+        "by": "single pluggable LexicalIndex engine with active top-k WAND threshold, wired LsmSpine range scans, and observer-hooked runQueryBodies",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s7",
+      "source": "cc-roy-cordy-2007",
+      "quote": "- Type-3 (Near-Miss / Modified Clones): Copied fragments that have been further modified with statements, types, or variables added, modified, or removed.",
+      "says": {
+        "covers": "shared skills eval grade-lib.mjs, unified safe-runner probe helpers, and synced typographic quote normalization",
+        "by": "shared intra-skill eval grade-lib.mjs, unified probe safe-runner helpers, and parity-checked quote normalization",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s8",
+      "source": "cc-roy-cordy-2007",
+      "quote": "- Type-3 (Near-Miss / Modified Clones): Copied fragments that have been further modified with statements, types, or variables added, modified, or removed.",
+      "says": {
+        "covers": "unified 15-var cleanGitEnv, temp-worktree lifecycle, atomic file writer, and single headless Claude CLI runner with shared SubQ pricing",
+        "by": "unified 15-var cleanGitEnv, temp-worktree lifecycle, atomic writes, symlink-safe path resolver, and consolidated headless Claude CLI runner",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s9",
+      "source": "cc-roy-cordy-2007",
+      "quote": "- Type-3 (Near-Miss / Modified Clones): Copied fragments that have been further modified with statements, types, or variables added, modified, or removed.",
+      "says": {
+        "covers": "shared RepoScanContext, recursive spec-proof-trust, single dist-freshness pipeline, unified semantic merger, and shared SpecDialectTable",
+        "by": "shared RepoScanContext, cached TS module graph, recursive spec discovery, unified dist-freshness and semantic-merge pipelines, and SpecDialectTable",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s10",
+      "source": "wm-archunit-guide",
+      "quote": "That is, ArchUnit can check dependencies between packages and classes, layers and slices, check for cyclic dependencies and more.",
+      "says": {
+        "covers": "policy invariants enforcing zero unreachable verified-kernel exports, spec-generated duplicate export checks, and universal CLI flag validation",
+        "by": "declarative Datalog architecture policy invariants enforcing kernel export reachability, spec-generated duplicate checks, and universal CLI flag validation",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s11",
+      "source": "wm-depcruiser-rules",
+      "quote": "- [`orphan`](#orphans)\n   - [`reachable`](#reachable---detecting-dead-wood-and-transient-dependencies)",
+      "says": {
+        "covers": "policy invariants enforcing zero unreachable verified-kernel exports, spec-generated duplicate export checks, and universal CLI flag validation",
+        "by": "declarative Datalog architecture policy invariants enforcing kernel export reachability, spec-generated duplicate checks, and universal CLI flag validation",
+        "is": true
+      }
+    },
+    {
+      "id": "cr-s12",
+      "source": "wm-depcruiser-rules",
+      "quote": "- [`orphan`](#orphans)\n   - [`reachable`](#reachable---detecting-dead-wood-and-transient-dependencies)",
+      "says": {
+        "adopted": "declarative Datalog architecture policy invariants enforcing kernel export reachability, spec-generated duplicate checks, and universal CLI flag validation",
+        "in": "dependency-cruiser"
+      }
+    },
+    {
+      "id": "cr-s13",
+      "source": "wm-archunit-guide",
+      "quote": "That is, ArchUnit can check dependencies between packages and classes, layers and slices, check for cyclic dependencies and more.",
+      "says": {
+        "adopted": "declarative Datalog architecture policy invariants enforcing kernel export reachability, spec-generated duplicate checks, and universal CLI flag validation",
+        "in": "ArchUnit"
+      }
+    }
+  ]
+}

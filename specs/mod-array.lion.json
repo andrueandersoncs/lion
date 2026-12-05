@@ -92,7 +92,7 @@
             [
               "kv",
               "expected",
-              "a value that is not empty"
+              "not empty"
             ]
           ]
         ]

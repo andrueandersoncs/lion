@@ -110,6 +110,7 @@
         "enumerate",
         "fixAll",
         "solve as solveConstraints",
+        "solverLimitMsg",
         "sortsFor",
         "variable"
       ],
@@ -14874,20 +14875,16 @@
                       "kv",
                       "message",
                       [
-                        "template",
+                        "solverLimitMsg",
                         [
                           "quote",
-                          "The values no goal binds can be shaped in more than "
+                          "schema shapes"
                         ],
                         [
                           ".call",
                           "MOST_WAYS",
                           "toLocaleString",
                           "en"
-                        ],
-                        [
-                          "quote",
-                          " ways together. Narrow their schemas."
                         ]
                       ]
                     ]

@@ -3195,25 +3195,10 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
-        [
-          "template",
-          "caller",
-          [
-            "quote",
-            " temporal spec error ("
-          ],
-          "kind",
-          [
-            "quote",
-            "): "
-          ],
-          "detail",
-          [
-            "quote",
-            "."
-          ]
-        ]
+        "proofSpecError",
+        "caller",
+        "kind",
+        "detail"
       ]
     },
     {

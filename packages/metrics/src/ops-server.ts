@@ -343,7 +343,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (type === "start-worker") {
     {
       const d = uiState.drafts;
-      const cmdArgs = ["run", "worker", "--concurrency", d.workerConcurrency, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "1200"}s`];
+      const cmdArgs = ["run", "worker", "--concurrency", d.workerConcurrency, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
       if (storePath !== undefined) {
         cmdArgs.push("--store", storePath);
       }

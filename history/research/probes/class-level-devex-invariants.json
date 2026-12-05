@@ -344,7 +344,7 @@
                   "friction_surface_count",
                   "legacy_friction_count",
                   "reach_isolation_violation",
-                  "friction-symptom-cluster"
+                  "countFrictionSurfaces"
                 ]
               ]
             ],

@@ -2,7 +2,7 @@
   "module": "metrics-policy-research-comprehensiveness-proof",
   "target": "packages/metrics/src/policy/research-comprehensiveness-proof.ts",
   "tier": "compiled-module",
-  "description": "Modular policy extension enforcing that research/steps/01-frame.{src.,}json declares comprehensiveness_proof(4) and incomplete_comprehensiveness(3), every registered comprehensiveness_proof points to a valid Lion proof program (proof/prove + proof/valid? + counterfactual assuming) with covered >= universe > 0, and every research run added at or after 20261205-091000 ships a verified Lion proof of comprehensiveness.",
+  "description": "Modular policy extension enforcing that research/steps/01-frame.{src.,}json declares comprehensiveness_proof(4) and incomplete_comprehensiveness(3), every registered comprehensiveness_proof points to a valid Lion proof program (proof/prove + proof/valid? + counterfactual assuming) with covered >= universe > 0, and every research run added at or after 20261205-094500 ships a verified Lion proof of comprehensiveness.",
   "imports": [
     {
       "from": "node:fs",
@@ -46,7 +46,7 @@
       "name": "MANDATE_STEP_CUTOFF",
       "export": false,
       "runtimeOnly": true,
-      "value": ["quote", "20261205-091000"]
+      "value": ["quote", "20261205-094500"]
     },
     {
       "name": "researchComprehensivenessProofExtension",
@@ -84,7 +84,7 @@
     {
       "name": "stepRequiresComprehensivenessProof",
       "export": true,
-      "doc": "Returns true iff a timestamp-slug research step filename was introduced on or after the comprehensiveness mandate cutoff (20261205-091000).",
+      "doc": "Returns true iff a timestamp-slug research step filename was introduced on or after the comprehensiveness mandate cutoff (20261205-094500).",
       "params": [["stepFile", "string"]],
       "returns": "boolean",
       "runtimeOnly": true,

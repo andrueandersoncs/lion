@@ -919,7 +919,7 @@ const decidable = (code: Code): boolean => {
 /** A key that reads an item of a list. */
 const INDEX = /^\d+$/;
 
-const TOO_MANY = /more than/;
+const TOO_MANY = /Solver limit exceeded \(case splits\)/;
 
 describe("the cases of symbolic values", () => {
   it.prop(

@@ -69,6 +69,12 @@
       "typeNames": [
         "EvaluationError"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "proofSpecLogicError"
+      ]
     }
   ],
   "functions": [
@@ -88,23 +94,17 @@
       ],
       "returns": "Effect.Effect<never, EvaluationError>",
       "body": [
-        "logicError",
+        ".call",
+        "Effect",
+        "fail",
         [
-          "template",
+          "proofSpecLogicError",
           [
             "quote",
-            "proof/transport error ("
+            "proof/transport"
           ],
           "subject",
-          [
-            "quote",
-            "): "
-          ],
-          "detail",
-          [
-            "quote",
-            "."
-          ]
+          "detail"
         ]
       ]
     },

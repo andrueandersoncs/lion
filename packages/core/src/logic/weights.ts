@@ -17,6 +17,7 @@ import type { Stratum } from "@/logic/strata";
 import { addMapSet, answerKey, Atom, callsOf, compareValues, getMapMap, getOrSet, isForm, isGroundValue, isPlainObject, LogicValue, LogicVariable, memoWeak, mentioned, type MergeKind, ownVariables, patternParts, pushMap, type RelationInfo, sameValue, show, Unknown, valueChildren, valueKey } from "@/logic/terms";
 import { candidateLevel, endOf, intersectFrom, intersectUntil, isHiddenRelation, nextStageStart, stageOf } from "@/logic/weights-kernel";
 import { isNumber, type LionNumber, product, quotient, sum } from "@/numbers/exact";
+import { keyConflictDerivedMsg, keyConflictDiffMsg } from "@/logic/query-options";
 
 export interface Entry {
   /** The level the row is held from, or `NEVER`. */
@@ -1473,12 +1474,12 @@ const tell = (run: Run, { a, b, info }: KeyClash) =>
   const columns = JSON.stringify(keyColumns(info));
   const rules = givingTo(run, info.name);
   if (rules.some(((rule) => rule.aggregates.length > 0))) {
-    return `"${shown}" is keyed by ${columns}, but it would hold ${show([shown, ...(b)])} and ${show([shown, ...(a)])}, which differ in a column that does not merge.`;
+    return keyConflictDiffMsg(shown, columns, show([shown, ...(b)]), show([shown, ...(a)]));
   }
   const byB = yield* giversOf(run, info.name, b);
   const byA = byB.size > 0 ? byB : (yield* giversOf(run, info.name, a));
   const [derived, held, by] = (byB.size === 0) && (byA.size > 0) ? [a, b, byA] : [b, a, byB];
-  return `"${shown}" is keyed by ${columns}, but ${show((leastRule(by))?.source)} derived ${show([shown, ...(derived)])} while ${show([shown, ...(held)])} holds.`;
+  return keyConflictDerivedMsg(shown, columns, show((leastRule(by))?.source), show([shown, ...(derived)]), show([shown, ...(held)]));
 });
 
 /** The least of the clashes among the rows that hold, as far as a run can find them, and every row in one, by relation and key. */

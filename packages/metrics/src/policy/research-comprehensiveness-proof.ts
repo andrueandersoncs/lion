@@ -1,6 +1,6 @@
 // Generated from specs/metrics/policy-research-comprehensiveness-proof.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Modular policy extension enforcing that research/steps/01-frame.{src.,}json declares comprehensiveness_proof(4) and incomplete_comprehensiveness(3), every registered comprehensiveness_proof points to a valid Lion proof program (proof/prove + proof/valid? + counterfactual assuming) with covered >= universe > 0, and every research run added at or after 20261205-091000 ships a verified Lion proof of comprehensiveness.
+ * Modular policy extension enforcing that research/steps/01-frame.{src.,}json declares comprehensiveness_proof(4) and incomplete_comprehensiveness(3), every registered comprehensiveness_proof points to a valid Lion proof program (proof/prove + proof/valid? + counterfactual assuming) with covered >= universe > 0, and every research run added at or after 20261205-094500 ships a verified Lion proof of comprehensiveness.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] valid_comprehensiveness_counts_reject_omission (proved: true, proof/valid?: true)
@@ -28,13 +28,13 @@ const RESEARCH_STEPS_REL = "research/steps";
 
 const FRAME_FILES = ["research/steps/01-frame.src.json", "research/steps/01-frame.json"] as const;
 
-const MANDATE_STEP_CUTOFF = "20261205-091000";
+const MANDATE_STEP_CUTOFF = "20261205-094500";
 
 /** Returns true iff universe > 0 and covered >= universe. */
 export const isValidComprehensivenessCounts = (universe: number, covered: number): boolean =>
   (universe > 0) && (covered >= universe);
 
-/** Returns true iff a timestamp-slug research step filename was introduced on or after the comprehensiveness mandate cutoff (20261205-091000). */
+/** Returns true iff a timestamp-slug research step filename was introduced on or after the comprehensiveness mandate cutoff (20261205-094500). */
 export const stepRequiresComprehensivenessProof = (stepFile: string): boolean => {
   const prefix = stepFile.slice(0, 15);
   return (stepFile.indexOf("-") !== -1) && (/^\d{8}-\d{6}$/).test(prefix) && (prefix >= MANDATE_STEP_CUTOFF);

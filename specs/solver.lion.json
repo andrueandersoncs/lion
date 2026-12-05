@@ -139,6 +139,113 @@
   ],
   "functions": [
     {
+      "name": "solverLimitMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "limit",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Solver limit exceeded ("
+        ],
+        "kind",
+        [
+          "quote",
+          "): "
+        ],
+        "limit",
+        [
+          "quote",
+          ". Narrow the question."
+        ]
+      ]
+    },
+    {
+      "name": "proofSpecMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "op",
+        [
+          "quote",
+          " invalid spec ("
+        ],
+        "kind",
+        [
+          "quote",
+          "): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "proofSpecLogicError",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "LogicError",
+      "body": [
+        "new",
+        "LogicError",
+        {
+          "message": [
+            "proofSpecMsg",
+            "op",
+            "kind",
+            "detail"
+          ]
+        }
+      ]
+    },
+    {
       "name": "boundsUnsupportedMsg",
       "export": false,
       "runtimeOnly": true,
@@ -150,16 +257,16 @@
       ],
       "returns": "string",
       "body": [
-        "template",
+        "proofSpecMsg",
         [
           "quote",
-          "proof/bounds unsupported constraint: "
+          "proof/bounds"
         ],
-        "detail",
         [
           "quote",
-          "."
-        ]
+          "constraint"
+        ],
+        "detail"
       ]
     },
     {
@@ -763,30 +870,33 @@
             "kv",
             "message",
             [
-              "template",
+              "solverLimitMsg",
               [
                 "quote",
-                "These constraints are too many to decide soon: more than "
+                "constraints/cases"
               ],
               [
-                ".call",
-                "MOST_CONSTRAINTS",
-                "toLocaleString",
-                "en"
-              ],
-              [
-                "quote",
-                " arise while eliminating their variables, or more than "
-              ],
-              [
-                ".call",
-                "MOST_CASES",
-                "toLocaleString",
-                "en"
-              ],
-              [
-                "quote",
-                " cases split from \"not equal\". Narrow the question."
+                "template",
+                [
+                  "quote",
+                  ""
+                ],
+                [
+                  ".call",
+                  "MOST_CONSTRAINTS",
+                  "toLocaleString",
+                  "en"
+                ],
+                [
+                  "quote",
+                  "/"
+                ],
+                [
+                  ".call",
+                  "MOST_CASES",
+                  "toLocaleString",
+                  "en"
+                ]
               ]
             ]
           ]
@@ -7796,20 +7906,16 @@
                               "kv",
                               "message",
                               [
-                                "template",
+                                "solverLimitMsg",
                                 [
                                   "quote",
-                                  "A question may give at most "
+                                  "answers"
                                 ],
                                 [
                                   ".call",
                                   "MOST_SOLUTIONS",
                                   "toLocaleString",
                                   "en"
-                                ],
-                                [
-                                  "quote",
-                                  " answers from values no goal binds. Narrow it."
                                 ]
                               ]
                             ]

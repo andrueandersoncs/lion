@@ -18,6 +18,7 @@ import { enqueueWorkTask, queryRows } from "../work-queue.ts";
 import {
   buildWorkerPrompt,
   DEFAULT_WORKER_PRINT_TIMEOUT,
+  parsePorcelainZPaths,
   runWorkerPool,
 } from "../worker-cli.ts";
 import {
@@ -106,31 +107,55 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
   );
 
   it.prop(
-    "parses --strict-procedure and 600s default timeout, and injects full Lion Procedure checklists into buildWorkerPrompt",
+    "parses --strict-procedure and unlimited 0s default timeout, preserves dotfiles in parsePorcelainZPaths, and injects full Lion Procedure + resume context into buildWorkerPrompt",
     {
       isResearch: Schema.Boolean,
       mag: magnitudeArb,
+      mergedCleanly: Schema.Boolean,
       slug: slugArb,
       strictProcedure: Schema.Boolean,
     },
-    ({ isResearch, mag, slug, strictProcedure }) => {
+    ({ isResearch, mag, mergedCleanly, slug, strictProcedure }) => {
       const argv = strictProcedure ? ["--strict-procedure"] : [];
       const parsed = parseWorkerArgs(argv);
-      expect(parsed.printTimeout).toBe(DEFAULT_WORKER_PRINT_TIMEOUT);
+      expect(DEFAULT_WORKER_PRINT_TIMEOUT).toBe("0s");
+      expect(parsed.printTimeout).toBe("0s");
       expect(parsed.strictProcedure).toBe(strictProcedure);
       expect(parsed.unknownFlags).toEqual([]);
+
+      // Porcelain -z parser preserves leading dots on dotfiles and skips rename source tokens
+      const rawZ = ` M .${slug}rc\0?? .lion/${slug}.json\0R  src/${slug}-new.ts\0src/${slug}-old.ts\0A  nested/${slug}.ts\0`;
+      expect(parsePorcelainZPaths(rawZ)).toEqual([
+        `.${slug}rc`,
+        `.lion/${slug}.json`,
+        `src/${slug}-new.ts`,
+        `nested/${slug}.ts`,
+      ]);
 
       const taskId = isResearch ? `res-${slug}` : `task-${slug}`;
       const prompt = buildWorkerPrompt(
         taskId,
         `Implement ${slug}`,
         "worker-1",
-        1,
-        `worker/${taskId}-e1`,
-        mag
+        2,
+        `worker/${taskId}-e2`,
+        mag,
+        {
+          branch: `worker/${taskId}-e1`,
+          changedFiles: [`.${slug}rc`, `src/${slug}.ts`],
+          mergedCleanly,
+          missingDeliverables: ["blog-post"],
+        }
       );
       expect(prompt).toContain(`Implement ${slug}`);
       expect(prompt).toContain("bun run project:prime --fast");
+      expect(prompt).toContain(`worker/${taskId}-e1`);
+      if (mergedCleanly) {
+        expect(prompt).toContain("already been merged into this worktree");
+        expect(prompt).toContain("blog-post");
+      } else {
+        expect(prompt).toContain("conflicted with latest base");
+      }
       const expectsFull = isFeatureMagnitude(mag) || isResearch;
       expect(prompt.includes("bun run history new-note")).toBe(expectsFull);
       expect(prompt.includes("docs-model/blog/<slug>.json")).toBe(expectsFull);
@@ -170,6 +195,8 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
           }
 
           // Pass 1 (epoch 1): omit history note, blog post, and test file -> strictProcedure MUST fail closed
+          // AND MUST preserve partial edits (including a dotfile) as a wip(worker) checkpoint commit!
+          const baseSha = git(repoRoot, ["rev-parse", "HEAD"]);
           const firstReport = await runWorkerPool({
             clockNowMs: 2000,
             concurrency: 1,
@@ -178,6 +205,11 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
               writeFileSync(
                 join(worktreeDir, `${seed}.txt`),
                 "partial work only\n",
+                "utf8"
+              );
+              writeFileSync(
+                join(worktreeDir, `.${seed}-wip`),
+                "dotfile preserved\n",
                 "utf8"
               );
               return Promise.resolve({ ok: true, turns: 2 });
@@ -196,6 +228,9 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
           const firstOutcome = firstReport.outcomes[0];
           expect(firstOutcome?.ok).toBe(false);
           expect(firstOutcome?.mergedQueued).toBe(false);
+          expect(firstOutcome?.wipSaved).toBe(true);
+          expect(firstOutcome?.headSha).toBeDefined();
+          expect(firstOutcome?.headSha).not.toBe(baseSha);
           expect(firstOutcome?.error).toBe(
             "procedure-missing:history-note,blog-post,property-tests"
           );
@@ -210,13 +245,26 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
               ? existsSync(firstOutcome.reportPath)
               : false
           ).toBe(true);
+          const firstSavedReport = JSON.parse(
+            readFileSync(firstOutcome?.reportPath ?? "", "utf8")
+          ) as {
+            readonly changedFiles: readonly string[];
+            readonly wipSaved: boolean;
+          };
+          expect(firstSavedReport.wipSaved).toBe(true);
+          expect(firstSavedReport.changedFiles).toContain(`.${seed}-wip`);
+          expect(firstSavedReport.changedFiles).toContain(`${seed}.txt`);
 
-          // Pass 2 (epoch 2): include history note, docs-model/blog post, and property test -> succeeds & lands!
+          // Pass 2 (epoch 2): MUST auto-resume epoch-1 WIP files in worktree, add remaining deliverables, and land!
+          let sawPriorTxt = false;
+          let sawPriorDotfile = false;
           const secondReport = await runWorkerPool({
             clockNowMs: 3000,
             concurrency: 1,
             drainMergeQueue: true,
             executeTask: ({ worktreeDir }) => {
+              sawPriorTxt = existsSync(join(worktreeDir, `${seed}.txt`));
+              sawPriorDotfile = existsSync(join(worktreeDir, `.${seed}-wip`));
               mkdirSync(join(worktreeDir, "history/notes"), {
                 recursive: true,
               });
@@ -252,16 +300,21 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
             workerPrefix: `strict-${seed}`,
           });
 
+          expect(sawPriorTxt).toBe(true);
+          expect(sawPriorDotfile).toBe(true);
           expect(secondReport.completed).toBe(1);
           expect(secondReport.failed).toBe(0);
           const secondOutcome = secondReport.outcomes[0];
           expect(secondOutcome?.ok).toBe(true);
           expect(secondOutcome?.epoch).toBe(2);
+          expect(secondOutcome?.resumedFromBranch).toBe(`worker/${taskId}-e1`);
           expect(secondOutcome?.mergedQueued).toBe(true);
           expect(secondOutcome?.missingDeliverables).toEqual([]);
           expect(secondOutcome?.blogUrls).toEqual([
             `https://lionlang.dev/blog/${blogSlug}.html`,
           ]);
+          expect(existsSync(join(repoRoot, `${seed}.txt`))).toBe(true);
+          expect(existsSync(join(repoRoot, `.${seed}-wip`))).toBe(true);
           expect(secondOutcome?.reportPath).toBeDefined();
           const savedReport = JSON.parse(
             readFileSync(secondOutcome?.reportPath ?? "", "utf8")
