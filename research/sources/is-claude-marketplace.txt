@@ -1,0 +1,13 @@
+{
+  "name": "ibelick",
+  "owner": {
+    "name": "Julien Thibeaut"
+  },
+  "plugins": [
+    {
+      "name": "skills",
+      "source": "./",
+      "description": "Making things with agents."
+    }
+  ]
+}
