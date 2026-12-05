@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 578 questions have been decided, 336 records explain them, and of what the records assert, 1762 hold when Lion is run, 0 are broken, 750 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 579 questions have been decided, 337 records explain them, and of what the records assert, 1764 hold when Lion is run, 0 are broken, 751 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -584,6 +584,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
 | 2026-12-05 | [`autonomous-research-executor-and-ops-qa-design`](#autonomous-research-executor-and-ops-qa-design) | `verified-closed-loop-autonomous-research-executor-and-ops-qa` | [Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes](#autonomous-research-executor-and-ops-qa) |
+| 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 
 <a id="program-representation"></a>
 
@@ -14377,3 +14378,34 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-executor-and-ops-qa.js
 - Holds when Lion is run: `ops-autonomous-research-formal-proofs-and-tla` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
 - Holds when Lion is run: `ui-dag-grid-select-flip-and-nowrap-controls` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
 - Holds when Lion is run: `autonomous-research-dogfood-teamwork-verified` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+
+<a id="duodiscover-live-fleet-and-ops-activation-design"></a>
+
+## duodiscover-live-fleet-and-ops-activation-design
+
+Now: `duodiscover-live-fleet-and-ops-activation`.
+
+- 2026-12-05 `duodiscover-live-fleet-and-ops-activation-design`: `duodiscover-live-fleet-and-ops-activation` over `library-only-stage12-exports`, `inlined-worker-cli-monolith`: "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC" (`duodiscover-live-fleet-and-ops-activation.json`)
+
+<a id="duodiscover-live-fleet-and-ops-activation"></a>
+
+### DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry
+
+Recorded 2026-12-05 in `history/notes/duodiscover-live-fleet-and-ops-activation.json`.
+
+**Context.** Follows 100% completion of DuoDiscover Stage 1 (cd808387) and Stage 2 (9d5ee02b) to activate both live across workers, proc-eval, and Mission Control while completing research-live-stress-test-streaming-and-repair.
+
+**Decision.** We will activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC.
+
+**Consequences.** Activates DuoDiscover Stage 1+2 across live autonomous worker waves, proc-eval GEPA runs, and Lion Mission Control with 0 @lionlang/core LOC, passing formal UI + TLA+ + paired harness-stats verification.
+
+**Alternatives considered.**
+
+- Leave DuoDiscover Stage 1+2 functions as standalone library exports without activating live fleet orchestration inside runWorkerPool, multi-fidelity GEPA screening inside proc-eval, or fleet/yardstick visibility in Mission Control. Leaves autonomous worker waves unbriefed, hides fleet deduplication/stall/slot state from Mission Control operators, and omits live paired proc-eval measurements of multi-fidelity savings.
+- Inline fleet state persistence and orchestration directly into worker-cli.ts and ops-snapshot.ts. Would breach worker-cli.ts's 1000-LOC tooling ceiling (currently 954 LOC) and bloat ops-snapshot.ts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duodiscover-live-fleet-and-ops-activation-design`: `duodiscover-live-fleet-and-ops-activation`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
+- Holds when Lion is run: rule `duodiscover-live-fleet-and-ops-invariant` holds. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
+- Holds when Lion is run: `duodiscover-live-fleet-and-ops-ready` is `supported`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
