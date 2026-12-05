@@ -13856,6 +13856,53 @@
           ]
         ],
         [
+          "define",
+          "ovx",
+          [
+            ".call",
+            [".", "rule", "decls"],
+            "get",
+            ["quote", "overflow-x"]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "ovx", ["undefined"]]],
+            [".call", "OVERFLOW_SCROLL_RE", "test", "ovx"],
+            ["not", [".call", [".", "rule", "decls"], "has", ["quote", "height"]]],
+            ["not", [".call", [".", "rule", "decls"], "has", ["quote", "min-height"]]]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "fs",
+              [
+                "??",
+                [".call", [".", "rule", "decls"], "get", ["quote", "flex-shrink"]],
+                ["quote", ""]
+              ]
+            ],
+            [
+              ".call",
+              "facts",
+              "push",
+              [
+                "array/make",
+                ["quote", "css_overflow_x_scroll"],
+                "sel",
+                [
+                  "cond",
+                  [[".call", "FLEX_SHRINK_ZERO_RE", "test", "fs"], 1],
+                  ["else", 0]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "lowerFlexBarCssFact",
           "sel",
           [
@@ -14116,6 +14163,12 @@
           ["quote", "relation"],
           ["quote", "css_container_body_spaced"],
           ["array/make", ["quote", "kind"]]
+        ],
+        [
+          "array/make",
+          ["quote", "relation"],
+          ["quote", "css_overflow_x_scroll"],
+          ["array/make", ["quote", "sel"], ["quote", "non_shrinking"]]
         ],
         [
           "array/make",
@@ -14608,6 +14661,18 @@
           ],
           ["array/make", ["quote", "css_container_root"], ["quote", "?kind"], ["quote", "?body_sel"]],
           ["array/make", ["quote", "not"], ["array/make", ["quote", "css_container_body_spaced"], ["quote", "?kind"]]]
+        ],
+        [
+          "array/make",
+          ["quote", "rule"],
+          [
+            "array/make",
+            ["quote", "css_violation"],
+            ["quote", "css/shrinkable-overflow-scroll-box"],
+            ["quote", "?sel"],
+            ["quote", "Rule sets overflow-x: auto|scroll without flex-shrink: 0, allowing flex-column stacks to collapse it to border height (e.g. 2px)"]
+          ],
+          ["array/make", ["quote", "css_overflow_x_scroll"], ["quote", "?sel"], 0]
         ]
       ],
       "export": false,
@@ -16262,6 +16327,26 @@
         "regex",
         "\\b(auto|scroll|hidden|clip)\\b",
         "i"
+      ]
+    },
+    {
+      "export": false,
+      "name": "OVERFLOW_SCROLL_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\b(auto|scroll)\\b",
+        "i"
+      ]
+    },
+    {
+      "export": false,
+      "name": "FLEX_SHRINK_ZERO_RE",
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "^0$",
+        ""
       ]
     },
     {

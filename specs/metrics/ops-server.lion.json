@@ -49,7 +49,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldRunScheduledMergeSweep", "shouldTriggerScheduledResearch", "validateInboxUrl"]
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -892,13 +892,13 @@
                 [
                   "block",
                   ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branchName"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", ["assertBranchIsolatedSafety", "br", false]], ["throw", ["new", "Error", ["template", ["quote", "Refused non-research branch for HITL merge enqueue: "], "br"]]]],
+                  ["if", ["not", ["assertBranchIsolatedSafety", "br", true]], ["throw", ["new", "Error", ["template", ["quote", "Refused non-research branch for merge enqueue: "], "br"]]]],
                   ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "HEAD"]]],
                   ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
                   ["define", "mqId", ["template", ["quote", "mq-res-"], [".call", "br", "slice", 14]]],
                   ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "br", "epoch": 1, "headSha": "headSha", "id": "mqId", "status": ["quote", "queued"] }]]]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Enqueued HITL-reviewed research branch "], "br", ["quote", " into merge queue (run Drain Merge Queue or bun run merge-main to land)"]]]
+                  ["return", ["template", ["quote", "Enqueued verified research branch "], "br", ["quote", " into speculative merge queue for automatic landing"]]]
                 ]
               ],
               [
@@ -949,7 +949,7 @@
                     [
                       "block",
                       ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                      ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be auto-resolved from Mission Control."]]]],
+                      ["if", ["and", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["not", [".call", "br", "startsWith", ["quote", "research/auto/"]]]], ["throw", ["new", "Error", ["quote", "Only worker/* or research/auto/* branches may be auto-resolved from Mission Control."]]]],
                       [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
                     ],
                     [
@@ -1168,6 +1168,7 @@
             [],
             [
               "begin",
+              ["for-of", "b", ["??", [".", [".", "latestSnap", "branches"], "workerBranchDetails"], ["array/make"]], ["if", ["and", ["=", [".", "b", "status"], ["quote", "orphan"]], ["=", [".", "b", "ahead"], 0]], ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-d"], [".", "b", "branch"]]]]],
               ["define", "autoCfg", [".", "uiState", "autonomy"]],
               ["if", ["not", [".", "autoCfg", "autoLandBranches"]], ["return", false]],
               ["define", "queuedCount", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", "OpsSnapshot[\"mergeItems\"][number]"]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
@@ -1176,34 +1177,10 @@
               ["define", "cooldownMs", 30000],
               ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoLandAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoLandAtMs"]]]],
               ["if", ["not", ["shouldAutoLandMergeQueue", [".", "autoCfg", "autoLandBranches"], "queuedCount", "runningMerge", "elapsedMs", "cooldownMs"]], ["return", false]],
-              ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"]]],
-              ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-              ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
-              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
-              ["return", true]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "maybeTriggerMergeSweep",
-          [
-            "lambda",
-            [],
-            [
-              "begin",
-              ["for-of", "b", ["??", [".", [".", "latestSnap", "branches"], "workerBranchDetails"], ["array/make"]], ["if", ["and", ["=", [".", "b", "status"], ["quote", "orphan"]], ["=", [".", "b", "ahead"], 0]], ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-d"], [".", "b", "branch"]]]]],
-              ["define", "autoCfg", [".", "uiState", "autonomy"]],
-              ["define", "ivMin", [".", "autoCfg", "mergeSweepIntervalMin"]],
-              ["define", "runningMq", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"]],
-              ["define", "pendingCnt", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", ""]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
-              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
-              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastMergeSweepAtMs"], 0], ["number/multiply", "ivMin", 60000], ["number/subtract", "nowMs", [".", "autoCfg", "lastMergeSweepAtMs"]]]],
-              ["if", ["not", ["shouldRunScheduledMergeSweep", "ivMin", "runningMq", "pendingCnt", "elapsedMs"]], ["return", false]],
               ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"], ["quote", "--auto-resolve-conflicts"]]],
               ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
               ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
-              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastMergeSweepAtMs": "nowMs" }] }]],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
               ["return", true]
             ]
           ]
@@ -1244,7 +1221,6 @@
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
-              ["if", ["ts/call", "maybeTriggerMergeSweep"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
               ["set!", "latestSnap", "s"],
               ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],
