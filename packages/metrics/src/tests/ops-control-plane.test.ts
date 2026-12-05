@@ -410,9 +410,15 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 54 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 56+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(54);
+    expect(checks.length).toBeGreaterThanOrEqual(56);
+    expect(
+      checks.some((c) => c.name === "fleet_snapshot_slot_conservation")
+    ).toBe(true);
+    expect(checks.some((c) => c.name === "fleet_ops_telemetry_safety")).toBe(
+      true
+    );
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     expect(createDefaultOpsUiState().autonomy.autoLandBranches).toBe(true);
     for (const reqName of [

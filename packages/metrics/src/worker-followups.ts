@@ -6,6 +6,7 @@
  */
 
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import type { GitMergeCycleReport } from "./merge-queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
 import { clampMaxFollowups } from "./worker-procedure-kernel.ts";
 
@@ -97,4 +98,12 @@ export const enqueueDiscoveredFollowups = async (session: LionRuntimeSession, fi
     }
   }
   return enqueued;
+};
+
+/** Accumulates sequential single-flight speculative merge-queue cycle reports into one combined GitMergeCycleReport. */
+export const mergeWorkerMergeReports = (prev: GitMergeCycleReport | undefined, next: GitMergeCycleReport): GitMergeCycleReport => {
+  if (prev === undefined) {
+    return next;
+  }
+  return { "cycle": { "batchSize": (prev.cycle.batchSize + next.cycle.batchSize), "bisectionSteps": (prev.cycle.bisectionSteps + next.cycle.bisectionSteps), "deferred": next.cycle.deferred, "merged": [...(prev.cycle.merged), ...(next.cycle.merged)], "nextWindow": next.cycle.nextWindow, "rejected": [...(prev.cycle.rejected), ...(next.cycle.rejected)], "validationsRun": (prev.cycle.validationsRun + next.cycle.validationsRun) }, "dryRun": next.dryRun, "finalTargetSha": next.finalTargetSha, "initialTargetSha": prev.initialTargetSha, "targetBranch": next.targetBranch };
 };

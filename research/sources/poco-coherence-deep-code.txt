@@ -1,0 +1,273 @@
+Pinned read-only source extracts from PostHog/coherence @ 87b7723962aa25f0bdb6e7d045e7a0a4c07e631f (v1.18.0)
+
+=== src/enforcement/server.ts (L78-L88) ===
+/** How long a client waits for the answer to a question the server answers at once (status, stop, http). */
+export const QUICK_REQUEST_MS = 10_000;
+/** How long a client waits for the answer to an instrument question: a cold project load fits well inside it. */
+export const REQUEST_MS = 5 * 60 * 1000;
+/** HTTP: how long a client may take to send its headers, and its whole request. */
+const HTTP_HEADERS_MS = 5_000;
+const HTTP_REQUEST_MS = 10_000;
+/** HTTP: the most connections at once; a page holds two or three. */
+const HTTP_MAX_CONNECTIONS = 64;
+const CODE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const CLI = CLI_BESIDE;
+
+=== src/enforcement/server.ts (L240-L275) ===
+ * this server's loopback address with its port (a DNS-rebinding page names
+ * its own host), the method GET or HEAD (the API is read-only), an Origin,
+ * when sent, this server's own, and a fetch the browser marks cross-site is
+ * refused; then the token: in the query for the page itself (the address the
+ * launcher opens), in the Authorization header for everything else, so no
+ * other page can make the browser send it.
+ */
+export function admitHttp(request: { method?: string | undefined; url?: string | undefined; headers: IncomingHttpHeaders }, port: number, token: string): Admission {
+  const own = [`127.0.0.1:${port}`, `localhost:${port}`];
+  const host = request.headers.host;
+  if (host === undefined || !own.includes(host.toLowerCase())) return { ok: false, status: 421, reason: "refused: the Host header names another server" };
+  if (request.method !== "GET" && request.method !== "HEAD") return { ok: false, status: 405, reason: "refused: this server answers GET and HEAD only" };
+  const origin = request.headers.origin;
+  if (origin !== undefined && !own.some((address) => origin.toLowerCase() === `http://${address}`)) return { ok: false, status: 403, reason: "refused: a request from another origin" };
+  if (request.headers["sec-fetch-site"] === "cross-site") return { ok: false, status: 403, reason: "refused: a cross-site request" };
+  let url: URL;
+  try {
+    url = new URL(request.url ?? "/", `http://127.0.0.1:${port}`);
+  } catch {
+    return { ok: false, status: 400, reason: "refused: an unreadable address" };
+  }
+  const authorization = request.headers.authorization;
+  const given = url.pathname === "/" ? url.searchParams.get("token") : authorization?.startsWith("Bearer ") === true ? authorization.slice("Bearer ".length) : undefined;
+  if (!sameSecret(given, token)) return { ok: false, status: 401, reason: "refused: the token is missing or wrong; open the address `coherence scope` prints" };
+  return { ok: true, url };
+}
+
+/** Headers every HTTP answer carries. None is a CORS header: no other origin may read anything here. */
+const HTTP_HEADERS: Record<string, string> = {
+  "cache-control": "no-store",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "x-frame-options": "DENY",
+  "cross-origin-resource-policy": "same-origin",
+};
+
+
+=== src/enforcement/server.ts (L571-L595) ===
+    const factory = httpFactory;
+    opening ??= (async () => {
+      const made = factory({ root, adapter: queued, log, keepAlive: touch });
+      app = made;
+      let port = 0;
+      const listener = createHttpServer({ headersTimeout: options.httpHeadersMs ?? HTTP_HEADERS_MS, requestTimeout: Math.max(HTTP_REQUEST_MS, (options.httpHeadersMs ?? HTTP_HEADERS_MS) + 1), connectionsCheckingInterval: 250, keepAliveTimeout: 5_000 }, (request, response) => {
+        touch();
+        for (const [name, value] of Object.entries(HTTP_HEADERS)) response.setHeader(name, value);
+        const admitted = admitHttp(request, port, token);
+        if (!admitted.ok) {
+          response.writeHead(admitted.status, { "content-type": "text/plain; charset=utf-8", connection: "close", ...(admitted.status === 405 ? { allow: "GET, HEAD" } : {}) });
+          response.end(`${admitted.reason}\n`);
+          return;
+        }
+        Promise.resolve(made.handle(request, response, admitted.url)).catch((error: unknown) => {
+          log(`http: ${error instanceof Error ? error.message : String(error)}`);
+          if (!response.headersSent) response.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+          response.end("the reading failed to answer\n");
+        });
+      });
+      listener.maxConnections = HTTP_MAX_CONNECTIONS;
+      const listen = (at: number): Promise<void> =>
+        new Promise<void>((r, reject) => {
+          listener.once("error", reject);
+          // Loopback alone: never 0.0.0.0 or ::.
+
+=== src/lifecycle/hook.ts (L2546-L2664) ===
+    // Stable sort matching contributors by per-event priority (default 0 preserves array order).
+    const ordered = contributors
+      .filter((c) => c.events.includes(event))
+      .map((c, index) => ({ c, index, p: c.priority?.[event] ?? 0 }))
+      .sort((a, b) => a.p - b.p || a.index - b.index)
+      .map((entry) => entry.c);
+
+    const parts: string[] = [];
+    let hasRefuse = false;
+    let blockStop = false;
+    const commits: (() => void)[] = [];
+    const alwaysCommits: (() => void)[] = [];
+    const deadlineMs = options.deadlineMs ?? DEFAULT_HOOK_DEADLINE_MS;
+    const deadlineAt = deadlineMs > 0 ? Date.now() + deadlineMs : undefined;
+    const perCapMs = options.contributorTimeoutMs;
+
+    for (const contributor of ordered) {
+      const controller = new AbortController();
+      const ctx: ContributorContext = Object.create(baseCtx, {
+        signal: { value: controller.signal, enumerable: true },
+      });
+      const remainingDeadline = deadlineAt === undefined ? undefined : deadlineAt - Date.now();
+      const effectiveTimeoutMs =
+        remainingDeadline !== undefined && perCapMs !== undefined && perCapMs > 0
+          ? Math.min(remainingDeadline, perCapMs)
+          : remainingDeadline !== undefined
+            ? remainingDeadline
+            : perCapMs !== undefined && perCapMs > 0
+              ? perCapMs
+              : undefined;
+
+      const contribStart = Date.now();
+      let res;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        if (effectiveTimeoutMs !== undefined && effectiveTimeoutMs <= 0) {
+          const err = new Error(`hook deadline exceeded (${deadlineMs}ms)`);
+          controller.abort(err);
+          throw err;
+        }
+        if (effectiveTimeoutMs !== undefined) {
+          const timeoutRace = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+              const err = new Error(`timed out after ${effectiveTimeoutMs}ms`);
+              controller.abort(err);
+              reject(err);
+            }, effectiveTimeoutMs);
+          });
+          const task = Promise.resolve().then(() => contributor.run(ctx));
+          res = await Promise.race([task, timeoutRace]);
+        } else {
+          res = await contributor.run(ctx);
+        }
+        // Catch synchronous (or tight-loop) contributors that overrun the deadline before the event loop can fire setTimeout.
+        const now = Date.now();
+        if (deadlineAt !== undefined && now > deadlineAt) {
+          const err = new Error(`hook deadline exceeded (${deadlineMs}ms)`);
+          controller.abort(err);
+          throw err;
+        }
+        if (perCapMs !== undefined && perCapMs > 0 && now - contribStart > perCapMs) {
+          const err = new Error(`timed out after ${perCapMs}ms`);
+          controller.abort(err);
+          throw err;
+        }
+      } catch (error) {
+        if (isParsersNotStarted(error)) throw error;
+        // Isolate a failing or timing-out contributor so other contributors still run.
+        // Only enforcing contributors fail closed at SubagentStop; advisory contributors (gaps, economy, latency, advice, etc.) stay advisory and never refuse a stop.
+        const message = `Hook contributor "${contributor.id}" failed: ${error instanceof Error ? error.message : String(error)}`;
+        parts.push(message);
+        if (event === "SubagentStop" && contributor.enforces === true) hasRefuse = true;
+        continue;
+      } finally {
+        if (timer !== undefined) clearTimeout(timer);
+      }
+      if (res === undefined) continue;
+      if (res.refuse !== undefined && res.refuse !== "") {
+        parts.push(res.refuse);
+        hasRefuse = true;
+      }
+      if (res.advisory !== undefined && res.advisory !== "") parts.push(res.advisory);
+      if (res.context !== undefined && res.context !== "") parts.push(res.context);
+      if (res.blockStop === true) blockStop = true;
+      if (res.commit !== undefined) {
+        if (res.commitAlways === true) alwaysCommits.push(res.commit);
+        else commits.push(res.commit);
+      }
+    }
+    if (session !== undefined && START_EVENTS.has(event) && !within(root, host)) {
+      alwaysCommits.push(() => markOriented(root, session));
+    }
+
+    const compose = (...fns: readonly ((() => void) | undefined)[]): (() => void) | undefined => {
+      const active = fns.filter((fn): fn is () => void => fn !== undefined);
+      return active.length > 0 ? (): void => { for (const fn of active) fn(); } : undefined;
+    };
+    const allCommits = compose(...alwaysCommits, ...commits);
+    const activeCommits = voice.override === undefined ? allCommits : compose(...alwaysCommits);
+    const alwaysOnly = compose(...alwaysCommits);
+    const stopMessageResult = async (body: string, commitFn?: () => void): Promise<HookResult> => {
+      const message = await voiced(root, input, body === "" ? "" : `Regulate (${event}):\n${body}`, voice);
+      if (message === "") return { stdout: "", stderr: "", exit: 0, ...(commitFn !== undefined ? { commit: commitFn } : {}) };
+      return { stdout: JSON.stringify({ systemMessage: message }) + "\n", stderr: "", exit: 0, ...(commitFn !== undefined ? { commit: commitFn } : {}) };
+    };
+
+    if (event === "SubagentStop") {
+      if (hasRefuse && input.stop_hook_active !== true) {
+        // The refusal is enforcement: no override reaches its reason, and an append only follows it.
+        const { override: _unheard, ...heard } = voice;
+        const reason = await voiced(root, input, `Regulate found what this session owes; settle it before stopping.\n${parts.join("\n")}`, heard);
+        return { stdout: "", stderr: reason, exit: REFUSE_EXIT, ...(allCommits !== undefined ? { commit: allCommits } : {}) };
+      }
+      // The stop goes through: what this subagent recorded waits for its coordinator's next boundary.
+      const parent = typeof input.session_id === "string" && input.session_id !== "" ? input.session_id : undefined;
+      if (session !== undefined && parent !== undefined && !isMainThread(input)) leaveReturn(root, parent, session, agentOf(input));
+      return stopMessageResult(parts.join("\n"), activeCommits);
+    }
+
+
+=== src/lifecycle/install.ts (L73-L95) ===
+/** The settings file install writes for a host: the shared one, or with `local` the host's personal one (undefined for a host that has none). */
+export function settingsFile(host: Host, local = false): string | undefined {
+  return local ? LOCAL_SETTINGS_FILE[host] : SETTINGS_FILE[host];
+}
+
+/** How long a hook may run, in seconds. The check reads every changed file once. */
+const TIMEOUT_SECONDS = 60;
+
+/**
+ * Codex spills a start hook's context over 2,500 tokens by default; the
+ * injection is held under 9,500 characters, and this keeps a stricter
+ * tokenizer from spilling it anyway.
+ */
+const CODEX_CONTEXT_LIMIT = 4000;
+
+/** The events whose output is context for the model rather than a verdict. */
+
+/**
+ * A command is Coherence's when the program it runs is this tool's binary
+ * (`coherence`, bare, at the end of a path such as node_modules/.bin, or the
+ * `$coherence` the located command runs) or this tool's own cli path
+ * (`src/cli.ts`, as Coherence's own checkout wires it), followed by `hook
+ * <Event>`. A stranger's cli.ts, or a program whose name merely contains
+
+=== src/lifecycle/hook-command.ts (L1-L31) ===
+/**
+ * The shell text of the hook command, read back: what an installed hook's
+ * command spells, so a hook an earlier Coherence wrote can be told from the
+ * one install writes now. Like install.ts, which writes that shell, this
+ * spells paths into node_modules, because the command is shell an agent host
+ * runs before any Node resolver exists; it builds no path to open.
+ */
+
+import { PACKAGE_NAME } from "../core/index.ts";
+import { SIBLING } from "./project.ts";
+
+/** Whether a command is Coherence's hook for `event`: this tool's binary, its own src/cli.ts, or its own src/lifecycle/self-hook.ts (including its cli.ts fallback form), followed by hook <event> (hook-antigravity <event> for Antigravity), as install's ownership test reads it. */
+export function isOwnHook(command: unknown, event: string): boolean {
+  if (typeof command !== "string") return false;
+  const suffix = `hook(?:-antigravity)?\\s+${event}\\s*$`;
+  return (
+    new RegExp(`(?:^|[\\s"'/$])(?:coherence|src/cli\\.ts|src/lifecycle/self-hook\\.ts)"?\\s+${suffix}`).test(command) ||
+    new RegExp(`src/lifecycle/self-hook\\.ts".*src/cli\\.ts"[^)]*\\)"\\s+${suffix}`).test(command)
+  );
+}
+
+/**
+ * Whether a command of ours is the located command an earlier Coherence
+ * wrote, which looked at a checkout beside the project before the installed
+ * package, so a stale clone there answered instead of the installed release.
+ */
+export function searchesCheckoutFirst(command: string): boolean {
+  const sibling = command.indexOf(`/../${SIBLING}/src/cli.ts`);
+  const installed = command.indexOf(`node_modules/${PACKAGE_NAME}/dist/cli.js`);
+  return sibling !== -1 && installed !== -1 && sibling < installed;
+}
+
+=== src/journal/verbs.ts (L275-L287) ===
+export function retract(argv: string[], ctx: Context): Written {
+  const parsed = parseFlags(argv, withCommon({ because: "one" }));
+  const who = attribution(parsed);
+  const of = onePositional(parsed, "the id to retract");
+  const because = required(parsed, "because", "a retraction records what refuted the record");
+  const loaded = answerable(ctx.cwd);
+  const found = target(loaded, of, null, "retract");
+  if (found.kind === "retraction") throw new JournalError(`retract: ${of} is itself a retraction`);
+  refuseIfAnswered(loaded, of, "retract", ["retraction"]);
+  const record: Retraction = { ...head("retraction", who, ctx, `${of}\n${because}`), of, because };
+  return write(ctx, record);
+}
+

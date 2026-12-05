@@ -769,6 +769,38 @@
     ]
   ],
   [
+    "define",
+    "fleet_snapshot_slot_conservation_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?act", "?dedup", "?term", "?alloc", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?act", "value/integer?"],
+            ["schema/fits?", "?dedup", "value/integer?"],
+            ["schema/fits?", "?term", "value/integer?"],
+            ["schema/fits?", "?alloc", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?act", 0],
+            ["number/greaterThanOrEqualTo", "?dedup", 0],
+            ["number/greaterThanOrEqualTo", "?term", 0],
+            ["number/greaterThanOrEqualTo", "?alloc", 0],
+            ["number/lessThanOrEqualTo", "?alloc", "?cap"],
+            [
+              "or",
+              ["number/lessThan", ["number/add", "?act", ["number/add", "?dedup", "?term"]], "?act"],
+              ["number/greaterThan", "?alloc", "?cap"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -916,6 +948,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "worker_default_immediate_land"],
       "valid": ["proof/valid?", "worker_default_immediate_land_proof"]
+    },
+    {
+      "detail": ["quote", "Live DuoDiscover fleet snapshot counts conserve active + dedup + terminated >= active and allocated slots <= totalSlots"],
+      "holds": ["=", ["object/get", "fleet_snapshot_slot_conservation_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "fleet_snapshot_slot_conservation"],
+      "valid": ["proof/valid?", "fleet_snapshot_slot_conservation_proof"]
     }
   ]
 ]

@@ -161,6 +161,11 @@
             "parametersJson": "{\"path\":\"string\",\"old-string\":\"string\",\"new-string\":\"string\"}"
           },
           {
+            "description": "Create or overwrite a UTF-8 workspace file inside the confined workspace root.",
+            "name": "write-file",
+            "parametersJson": "{\"path\":\"string\",\"content\":\"string\"}"
+          },
+          {
             "description": "Statically analyze, lint, and suggest RFC 6902 patches for a Lion JSON program.",
             "name": "lion-check",
             "parametersJson": "{\"programJson\":\"string\",\"applyFixes\":\"boolean|null\"}"

@@ -5,8 +5,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
 import {
+  buildAdversarialReviewPrompt,
   buildAutonomousResearchPrompt,
   executeAutonomousResearchLead,
+  findUnrelatedModifiedResearchFiles,
   hydrateResearchLeadMetadata,
 } from "../research-execute.ts";
 import {
@@ -37,6 +39,8 @@ const yearMonthArb = Arbitrary.schema(
 const versionArb = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 9 }))
 );
+const SLUG_PAIR_RE = /^[a-z]{4,8}-[a-z]{4,8}$/;
+const SHORT_PREFIX_RE = /^[a-z]{3,4}$/;
 const slugWordArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z]{3,12}$/))
 );
@@ -450,5 +454,72 @@ describe("Autonomous Research Execution Engine & Verified Quality Kernel", () =>
       expect(json).toContain(`"href":"https://arxiv.org/abs/2610.17184"`);
       expect(json).not.toContain("](https://arxiv.org/abs/2610.17184)");
     }
+  );
+
+  it.prop(
+    "findUnrelatedModifiedResearchFiles flags prior-run mutations while allowing current-run paths, and --deep-review enables adversarial review",
+    {
+      otherSlug: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SLUG_PAIR_RE))
+      ),
+      prefix: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SHORT_PREFIX_RE))
+      ),
+      slug: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(SLUG_PAIR_RE))
+      ),
+    },
+    ({ otherSlug, prefix, slug }) => {
+      if (otherSlug === slug || otherSlug.includes(prefix)) {
+        return;
+      }
+      const paths = [
+        `research/steps/20261205-1531581-${prefix}-frame.json`,
+        `research/notes/20261205-1531582-${prefix}-sources.json`,
+        `research/sources/${prefix}-readme.txt`,
+        `research/runs/${slug}/report.md`,
+        "research/steps/106-eg-frame.json",
+        `research/runs/${otherSlug}/report.md`,
+        "research/README.md",
+      ];
+      const flagged = findUnrelatedModifiedResearchFiles(paths, slug, prefix);
+      expect(flagged).toContain("research/steps/106-eg-frame.json");
+      expect(flagged).toContain(`research/runs/${otherSlug}/report.md`);
+      expect(flagged).not.toContain(
+        `research/steps/20261205-1531581-${prefix}-frame.json`
+      );
+      expect(flagged).not.toContain(`research/runs/${slug}/report.md`);
+      expect(flagged).not.toContain("research/README.md");
+
+      const parsed = parseRunnerArgs([
+        "execute",
+        "--url",
+        `https://github.com/org/${slug}`,
+        "--deep-review",
+        "--dry-run",
+      ]);
+      expect(parsed.command).toBe("execute");
+      expect(parsed.deepReview).toBe(true);
+
+      const prompt = buildAdversarialReviewPrompt(
+        {
+          abstract: "",
+          arxivId: "",
+          authors: "",
+          categories: "",
+          domain: "ai_agents_neurosymbolic",
+          htmlUrl: `https://github.com/org/${slug}`,
+          level: "system",
+          publishedCompact: "20261205",
+          slug,
+          title: slug,
+          url: `https://github.com/org/${slug}`,
+        },
+        prefix
+      );
+      expect(prompt).toContain(`research/runs/${slug}/report.md`);
+      expect(prompt).toContain("NEVER modify pre-existing files");
+    },
+    { arbitrary: { runs: 40 } }
   );
 });

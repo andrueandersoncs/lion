@@ -271,7 +271,7 @@ const formatRequestForClaude = (req: AgentModelRequest, toolGuide: string): stri
 };
 
 /** Creates a live Effect-native ModelAdapter backed by isolated `claude -p --output-format json` calls with real token and USD cost accounting. */
-export const createClaudeCliModelAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
+const createClaudeCliModelAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
   let seq = 0;
   return { "generate": ((req: AgentModelRequest) => Effect.tryPromise({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (async () => {
   seq = seq + 1;
