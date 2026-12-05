@@ -95,6 +95,12 @@
       ]
     },
     {
+      "from": "./research-promote.ts",
+      "names": [
+        "promoteRoadmapCandidatesToQueue"
+      ]
+    },
+    {
       "from": "./sources.ts",
       "names": [
         "REPOSITORY"
@@ -145,7 +151,7 @@
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
     "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
-    "GitMergeCycleReport": "{\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly targetBranch: string;\n}",
+    "GitMergeCycleReport": "{\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
     "MergeQueueCliOptions": "{\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
@@ -1214,7 +1220,7 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "hasResearch", [".call", "mergedItems", "some", ["lambda", [["it", "MergeQueueCandidate"]], ["or", [".call", [".", "it", "branch"], "includes", ["quote", "res-"]], [".call", [".", "it", "id"], "includes", ["quote", "res-"]]]]]],
+        ["define", "hasResearch", [".call", "mergedItems", "some", ["lambda", [["it", "MergeQueueCandidate"]], ["or", [".call", [".", "it", "branch"], "startsWith", ["quote", "research/auto/"]], [".call", [".", "it", "branch"], "includes", ["quote", "res-"]], [".call", [".", "it", "id"], "includes", ["quote", "res-"]]]]]],
         ["if", ["not", "hasResearch"], ["return", false]],
         ["define", "researchDir", ["join", "repoRoot", ["quote", "research"]]],
         ["define", "replayScript", ["join", "repoRoot", ["quote", "skills/lion-research/scripts/replay.mjs"]]],
@@ -2769,6 +2775,37 @@
           ]
         ],
         ["define", "probesRefreshed", ["if", ["and", ["not", "dryRun"], ["!=", [".", "options", "refreshProbes"], false], ["number/greaterThan", [".", [".", "cycle", "merged"], "length"], 0]], ["refreshResearchProbesAfterMerge", "repoRoot", [".", "cycle", "merged"]], false]],
+        ["define", "promotedTasks", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["and", ["not", "dryRun"], "useDb", ["number/greaterThan", [".", [".", "cycle", "merged"], "length"], 0]],
+          [
+            "for-of",
+            "mItem",
+            [".", "cycle", "merged"],
+            [
+              "if",
+              [".call", [".", "mItem", "branch"], "startsWith", ["quote", "research/auto/"]],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "rawTail", [".call", [".", "mItem", "branch"], "slice", 14]],
+                  ["define", "runSlug", [".call", "rawTail", "replace", ["new", "RegExp", ["quote", "^\\d{8}-"]], ["quote", ""]]],
+                  ["define", "promRep", ["ts/await", ["promoteRoadmapCandidatesToQueue", { "dryRun": false, "repoRoot": "repoRoot", "runId": "runSlug", "storePath": [".", "options", "storePath"] }]]],
+                  [
+                    "for-of",
+                    "pRow",
+                    [".", "promRep", "results"],
+                    ["if", ["=", [".", "pRow", "status"], ["quote", "enqueued"]], [".call", "promotedTasks", "push", [".", "pRow", "taskId"]]]
+                  ]
+                ],
+                "promErr",
+                ["undefined"]
+              ]
+            ]
+          ]
+        ],
         [
           "return",
           {
@@ -2779,6 +2816,7 @@
             "finalTargetSha": "currentTargetSha",
             "initialTargetSha": "initialTargetSha",
             "probesRefreshed": "probesRefreshed",
+            "promotedTasks": "promotedTasks",
             "targetBranch": "targetBranch"
           }
         ]

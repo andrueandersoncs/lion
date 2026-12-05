@@ -6,18 +6,19 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
+import { randomBytes, timingSafeEqual } from "node:crypto";
+import { existsSync, statSync, unlinkSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
+import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, parseCookieValue } from "../../cli/src/admission.ts";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldRunScheduledMergeSweep, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState, handleOpsTeamworkAction, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { hydrateResearchLeadMetadata } from "./research-execute.ts";
+import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -25,20 +26,26 @@ import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease }
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
+  readonly authToken?: string | undefined;
   readonly autoLandBranches?: boolean | undefined;
+  readonly corsOrigins?: readonly string[] | undefined;
   readonly host?: string | undefined;
   readonly includeInitialRoadmap?: boolean | undefined;
   readonly pollIntervalMs?: number | undefined;
   readonly port?: number | undefined;
   readonly repoRoot?: string | undefined;
   readonly storePath?: string | undefined;
+  readonly tokenPath?: string | undefined;
 }
 
 export interface OpsServerHandle {
+  readonly authToken: string;
   readonly close: () => Promise<void>;
   readonly host: string;
+  readonly launchUrl: string;
   readonly port: number;
   readonly server: Server;
+  readonly tokenPath: string;
   readonly url: string;
 }
 
@@ -54,44 +61,26 @@ interface ManagedProcRecord {
   status: "exited" | "running" | "stopped";
 }
 
-/** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
-export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined => {
-  if ((typeof raw) !== "string") {
-    return undefined;
+/** Constant-time comparison for Mission Control bearer/session tokens using node:crypto timingSafeEqual. */
+const matchesOpsToken = (candidate: string, expected: string): boolean => {
+  if ((candidate.length === 0) || (expected.length === 0)) {
+    return false;
   }
-  const s = (raw.trim()).toLowerCase();
-  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
-    return s as OpsUiState["activeTab"];
+  const a = Buffer.from(candidate, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) {
+    return false;
   }
-  return undefined;
+  return timingSafeEqual(a, b);
 };
 
+/** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
+export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined =>
+  normalizeOpsTabValue(raw);
+
 /** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean => {
-  const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
-  const slug = safeId.length > 0 ? safeId : "task";
-  const runsDir = join(repoRoot, ".cache/worker-runs");
-  const archDir = join(runsDir, "archived");
-  const base = `${slug}-e${epoch}`;
-  const jsonSrc = join(runsDir, `${base}.json`);
-  const logSrc = join(runsDir, `${base}.log`);
-  let moved: boolean = false;
-  if (existsSync(jsonSrc)) {
-    {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(jsonSrc, join(archDir, `${base}.json`));
-      moved = true;
-    }
-  }
-  if (existsSync(logSrc)) {
-    {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(logSrc, join(archDir, `${base}.log`));
-      moved = true;
-    }
-  }
-  return moved;
-};
+export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean =>
+  archiveWorkerRunReportFiles(repoRoot, taskId, epoch);
 
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
@@ -101,6 +90,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     throw new Error(`Security guard: bun run ops only binds to loopback hosts (127.0.0.1, localhost, ::1); refused ${host}`);
   }
   const requestedPort = options.port === 0 ? 0 : clampOpsPort((options.port ?? 3040));
+  let boundPort: number = requestedPort;
+  const rawAuthToken = options.authToken !== undefined ? options.authToken.trim() : "";
+  const authToken = rawAuthToken.length > 0 ? rawAuthToken : (randomBytes(24)).toString("base64url");
+  const corsOrigins = options.corsOrigins ?? [];
+  let tokenFilePath: string = "";
   const storePath = options.storePath;
   const pollMs = options.pollIntervalMs ?? 2500;
   const opsOperatorToken = (randomBytes(16)).toString("hex");
@@ -300,17 +294,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       } catch (clkErr) {
         undefined;
       }
-      const d = uiState.drafts;
-      const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-      if (storePath !== undefined) {
-        cmdArgs.push("--store", storePath);
-      }
-      if (d.workerStrictProcedure) {
-        cmdArgs.push("--strict-procedure");
-      }
-      if (d.workerDrainMerge) {
-        cmdArgs.push("--drain-merge-queue");
-      }
+      const cmdArgs = buildOpsRetryCmdArgs(uiState.drafts, tid, storePath);
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rid ? undefined : uiState.selectedRunId };
       latestSnap = await buildCurrentSnapshot();
@@ -453,9 +437,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const existing = readResearchInbox(repoRoot);
       const nextId = `inbox-${Date.now()}`;
-      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "status": "queued", title, "url": finalUrl }]);
+      const relUrls = parseRelatedUrlsText((d.inboxRelatedUrls ?? ""));
+      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "relatedUrls": (relUrls.length > 0 ? relUrls : undefined), "status": "queued", title, "url": finalUrl }]);
       writeInboxItems(repoRoot, nextItems);
-      uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxTitle": "", "inboxUrl": "" } };
+      uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "" } };
       latestSnap = await buildCurrentSnapshot();
       return `Added inbox lead: ${title} (${dom} / ${lvl})`;
     }
@@ -498,27 +483,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const d = uiState.drafts;
       const explicitTask = type === "run-task" ? (String((action["taskId"] ?? ""))).trim() : ((d.workerTaskFilter ?? "")).trim();
       const conc = type === "run-task" ? "1" : d.workerConcurrency;
-      const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-      if (storePath !== undefined) {
-        cmdArgs.push("--store", storePath);
-      }
-      if (explicitTask.length > 0) {
-        cmdArgs.push("--task", explicitTask);
-      }
-      if (d.workerStrictProcedure) {
-        cmdArgs.push("--strict-procedure");
-      }
-      if (d.workerVerifyGate === false) {
-        cmdArgs.push("--no-default-validate");
-      }
-      if (d.workerWatch && (type !== "run-task")) {
-        cmdArgs.push("--watch");
-      } else if (d.workerOnce || (type === "run-task")) {
-        cmdArgs.push("--once");
-      }
-      if (d.workerDrainMerge) {
-        cmdArgs.push("--drain-merge-queue");
-      }
+      const cmdArgs = buildOpsWorkerCmdArgs(d, explicitTask, conc, storePath, (type === "run-task"));
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
@@ -559,7 +524,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (type === "run-research-cycle") {
     {
       const d = uiState.drafts;
-      const proc = spawnManaged("research", ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel]);
+      const rcArgs = ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel];
+      if (storePath !== undefined) {
+        rcArgs.push("--store", storePath);
+      }
+      const proc = spawnManaged("research", rcArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
       return `Started autonomous deep research (${proc.id}) with ${d.researchRunner} / ${d.researchModel}`;
@@ -573,6 +542,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       if (lid.length > 0) {
         execArgs.push("--lead-id", lid);
       }
+      if (storePath !== undefined) {
+        execArgs.push("--store", storePath);
+      }
       const proc = spawnManaged("research", execArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
@@ -582,15 +554,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (type === "enqueue-research-merge") {
     {
       const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Refused non-research branch for HITL merge enqueue: ${br}`);
+      if (!(assertBranchIsolatedSafety(br, true))) {
+        throw new Error(`Refused non-research branch for merge enqueue: ${br}`);
       }
       const baseSha = resolveGitSha(repoRoot, "HEAD");
       const headSha = resolveGitSha(repoRoot, br);
       const mqId = `mq-res-${br.slice(14)}`;
       await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": mqId, "status": "queued" })));
       latestSnap = await buildCurrentSnapshot();
-      return `Enqueued HITL-reviewed research branch ${br} into merge queue (run Drain Merge Queue or bun run merge-main to land)`;
+      return `Enqueued verified research branch ${br} into speculative merge queue for automatic landing`;
     }
   }
   if (type === "discard-research-branch") {
@@ -625,28 +597,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if ((type === "run-merge-queue") || (type === "auto-resolve-branch")) {
     {
-      const mqArgs = ["run", "merge-queue", "--drain-all"];
-      if (storePath !== undefined) {
-        mqArgs.push("--store", storePath);
-      }
-      if (type === "auto-resolve-branch") {
-        {
-          const br = (String((action["branch"] ?? ""))).trim();
-          if (!(br.startsWith("worker/"))) {
-            throw new Error("Only worker/* branches may be auto-resolved from Mission Control.");
-          }
-          mqArgs.push("--branches", br, "--auto-resolve-conflicts");
-        }
-      } else {
-        {
-          if (action["dryRun"] === true) {
-            mqArgs.push("--dry-run");
-          }
-          if (action["autoResolve"] === true) {
-            mqArgs.push("--auto-resolve-conflicts");
-          }
-        }
-      }
+      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath);
       const proc = spawnManaged("merge-queue", mqArgs);
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
@@ -696,49 +647,67 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     {
       const rawUrl = req.url ?? "/";
       const pathOnly = (rawUrl.split("?"))[0] ?? "/";
+      const reqMethod = req.method ?? "GET";
+      const hostHeader = (typeof req.headers["host"]) === "string" ? (req.headers["host"] as string) : "";
       const origin = (typeof req.headers["origin"]) === "string" ? (req.headers["origin"] as string) : undefined;
-      if (req.method === "OPTIONS") {
+      const fetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
+      const corsAllowed = (origin !== undefined) && isAllowedCorsOrigin(origin, corsOrigins);
+      const corsHeaderOrigin = corsAllowed ? origin : undefined;
+      const authHeader = (typeof req.headers["authorization"]) === "string" ? ((req.headers["authorization"] as string)).trim() : "";
+      const bearerCandidate = authHeader.startsWith("Bearer ") ? (authHeader.slice(7)).trim() : "";
+      const bearerOk = matchesOpsToken(bearerCandidate, authToken);
+      const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
+      const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
+      const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
+      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
+      const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
+      const requireAuth = reqMethod !== "OPTIONS";
+      const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
+      const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSite), (origin !== undefined), ((origin !== undefined) && isSameLoopbackOrigin(origin, boundPort)), corsAllowed, requireAuth, tokenOk);
+      if (verdict !== "admit") {
         {
-          sendJson(res, 204, { "ok": true }, origin);
+          sendOpsAdmissionRejection(res, verdict, isDocRoot, tokenFilePath);
           return;
         }
       }
-      if ((req.method === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, origin)) {
+      if (reqMethod === "OPTIONS") {
+        {
+          sendJson(res, 204, { "ok": true }, corsHeaderOrigin);
+          return;
+        }
+      }
+      if ((reqMethod === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, corsHeaderOrigin, authToken)) {
         return;
       }
-      if ((req.method === "GET") && (pathOnly === "/api/ops/snapshot")) {
+      if ((reqMethod === "GET") && (pathOnly === "/api/ops/snapshot")) {
         {
           latestSnap = await buildCurrentSnapshot();
-          sendJson(res, 200, latestSnap, origin);
+          sendJson(res, 200, latestSnap, corsHeaderOrigin);
           return;
         }
       }
-      if ((req.method === "GET") && (pathOnly === "/api/ops/ui")) {
+      if ((reqMethod === "GET") && (pathOnly === "/api/ops/ui")) {
         {
           const reqTab = parseOpsQueryTab(rawUrl) ?? uiState.activeTab;
           latestSnap = await buildCurrentSnapshot();
-          sendJson(res, 200, { "activeTab": reqTab, rev, "tree": renderForTab(reqTab) }, origin);
+          sendJson(res, 200, { "activeTab": reqTab, rev, "tree": renderForTab(reqTab) }, corsHeaderOrigin);
           return;
         }
       }
-      if ((req.method === "GET") && (pathOnly === "/api/ops/events")) {
+      if ((reqMethod === "GET") && (pathOnly === "/api/ops/events")) {
         {
           const clientTab = parseOpsQueryTab(rawUrl) ?? uiState.activeTab;
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
-          res.setHeader("Cache-Control", "no-cache");
-          res.setHeader("Connection", "keep-alive");
           sseClients.set(res, clientTab);
-          res.write(`event: ui\ndata: ${JSON.stringify({ "activeTab": clientTab, rev, "tree": renderForTab(clientTab) })}\n\n`);
+          writeOpsSseHandshake(res, clientTab, rev, renderForTab(clientTab));
           req.on("close", (() => sseClients.delete(res)));
           return;
         }
       }
-      if ((req.method === "POST") && (pathOnly === "/api/ops/action")) {
+      if ((reqMethod === "POST") && (pathOnly === "/api/ops/action")) {
         {
           if (req.headers["x-lion-ops"] !== "1") {
             {
-              sendJson(res, 403, { "error": "Missing X-Lion-Ops: 1 CSRF header." }, origin);
+              sendJson(res, 403, { "error": "Missing X-Lion-Ops: 1 CSRF header." }, corsHeaderOrigin);
               return;
             }
           }
@@ -752,21 +721,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
               const msg = await handleAction(act, parsed.value);
               if ((actType === "update-draft") && (act["debounce"] === true)) {
                 {
-                  sendJson(res, 200, { "message": msg, "ok": true, rev }, origin);
+                  sendJson(res, 200, { "message": msg, "ok": true, rev }, corsHeaderOrigin);
                   return;
                 }
               }
-              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "clear-toast")) {
+              const meta = resolveOpsActionMeta(actType, queryTab, uiState.activeTab);
+              if (meta.showToast) {
                 {
                   toastSetAtMs = Date.now();
                   uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
                 }
               }
-              const jumpsToWorkers = (actType === "select-run") || (actType === "select-process") || (actType === "select-live-worker") || (actType === "start-worker") || (actType === "retry-run") || (actType === "run-research-cycle") || (actType === "run-inbox-research") || (actType === "auto-resolve-branch");
-              const jumpsToResearchers = actType === "select-research-run";
-              const responseTab = actType === "set-tab" ? uiState.activeTab : (jumpsToWorkers ? "workers" : (jumpsToResearchers ? "researchers" : (queryTab ?? uiState.activeTab)));
+              const responseTab = meta.responseTab;
               const tree = actType === "set-tab" ? renderForTab(responseTab) : broadcastUi(responseTab);
-              sendJson(res, 200, { "activeTab": responseTab, "message": msg, "ok": true, rev, tree }, origin);
+              sendJson(res, 200, { "activeTab": responseTab, "message": msg, "ok": true, rev, tree }, corsHeaderOrigin);
             }
           } catch (actErr) {
             {
@@ -775,16 +743,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
               uiState = { ...(uiState), "toast": { "message": errText, "tone": "error" } };
               const errTab = queryTab ?? uiState.activeTab;
               const tree = broadcastUi(errTab);
-              sendJson(res, 400, { "activeTab": errTab, "error": errText, "ok": false, rev, tree }, origin);
+              sendJson(res, 400, { "activeTab": errTab, "error": errText, "ok": false, rev, tree }, corsHeaderOrigin);
             }
           }
           return;
         }
       }
-      sendJson(res, 404, { "error": `Not found: ${pathOnly}` }, origin);
+      sendJson(res, 404, { "error": `Not found: ${pathOnly}` }, corsHeaderOrigin);
     }
   } catch (reqErr) {
-    sendJson(res, 500, { "error": (reqErr instanceof Error ? reqErr.message : String(reqErr)) }, undefined);
+    {
+      const reqErrMsg = reqErr instanceof Error ? reqErr.message : String(reqErr);
+      const reqErrStatus = reqErrMsg.includes("256 KB") ? 413 : 500;
+      sendJson(res, reqErrStatus, { "error": reqErrMsg }, undefined);
+    }
   }
 }));
   const maybeTriggerScheduledResearch = () => {
@@ -806,6 +778,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   return true;
 };
   const maybeAutoLandMergeQueue = () => {
+  for (const b of latestSnap.branches.workerBranchDetails ?? []) {
+    if ((b.status === "orphan") && (b.ahead === 0)) {
+      gitExec(repoRoot, ["branch", "-d", b.branch]);
+    }
+  }
   const autoCfg = uiState.autonomy;
   if (!(autoCfg.autoLandBranches)) {
     return false;
@@ -818,35 +795,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (!(shouldAutoLandMergeQueue(autoCfg.autoLandBranches, queuedCount, runningMerge, elapsedMs, cooldownMs))) {
     return false;
   }
-  const mqArgs = ["run", "merge-queue"];
-  if (storePath !== undefined) {
-    mqArgs.push("--store", storePath);
-  }
-  spawnManaged("merge-queue", mqArgs);
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoLandAtMs": nowMs } };
-  return true;
-};
-  const maybeTriggerMergeSweep = () => {
-  for (const b of latestSnap.branches.workerBranchDetails ?? []) {
-    if ((b.status === "orphan") && (b.ahead === 0)) {
-      gitExec(repoRoot, ["branch", "-d", b.branch]);
-    }
-  }
-  const autoCfg = uiState.autonomy;
-  const ivMin = autoCfg.mergeSweepIntervalMin;
-  const runningMq = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "merge-queue")))).length;
-  const pendingCnt = (latestSnap.mergeItems.filter(((m) => m.status === "queued"))).length;
-  const nowMs = Date.now();
-  const elapsedMs = autoCfg.lastMergeSweepAtMs === 0 ? (ivMin * 60_000) : (nowMs - autoCfg.lastMergeSweepAtMs);
-  if (!(shouldRunScheduledMergeSweep(ivMin, runningMq, pendingCnt, elapsedMs))) {
-    return false;
-  }
   const mqArgs = ["run", "merge-queue", "--drain-all", "--auto-resolve-conflicts"];
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
   spawnManaged("merge-queue", mqArgs);
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastMergeSweepAtMs": nowMs } };
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoLandAtMs": nowMs } };
   return true;
 };
   const runBackgroundTick = async () => {
@@ -884,9 +838,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (maybeAutoLandMergeQueue()) {
     uiDirty = true;
   }
-  if (maybeTriggerMergeSweep()) {
-    uiDirty = true;
-  }
   const s = await buildCurrentSnapshot();
   latestSnap = s;
   const nextKey = snapFingerprint(s);
@@ -914,12 +865,22 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
   }
 }), pollMs) : undefined;
+  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
+  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
+  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
+  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
   await new Promise(((resolve, reject) => {
   server.once("error", reject);
   return server.listen(requestedPort, host, (() => resolve(undefined)));
 }));
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
+  boundPort = actualPort;
+  const defaultTokenPath = join(repoRoot, ".cache/ops-server", `token-${actualPort}`);
+  tokenFilePath = options.tokenPath ?? defaultTokenPath;
+  persistOpsTokenFile(tokenFilePath, authToken);
+  const baseUrl = `http://${host}:${actualPort}`;
+  const launchUrl = `${baseUrl}/?token=${authToken}`;
   let closed: boolean = false;
   const warmupTimer = setTimeout((() => {
   if (closed) {
@@ -944,7 +905,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }))).catch((() => undefined));
   }
 }), 10);
-  return { "close": (async () => {
+  return { authToken, "close": (async () => {
   closed = true;
   clearTimeout(warmupTimer);
   if (initialBgTimer !== undefined) {
@@ -971,6 +932,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   } catch (repCloseErr) {
     undefined;
   }
+  try {
+    if (existsSync(tokenFilePath)) {
+      unlinkSync(tokenFilePath);
+    }
+  } catch (tokUnlinkErr) {
+    undefined;
+  }
+  server.closeAllConnections();
   return await new Promise(((resolve) => server.close((() => resolve(undefined)))));
-}), host, "port": actualPort, server, "url": `http://${host}:${actualPort}` };
+}), host, launchUrl, "port": actualPort, server, "tokenPath": tokenFilePath, "url": baseUrl };
 };

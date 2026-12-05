@@ -62,6 +62,64 @@
         ["let", "eventSource", ["null"], "EventSource | null"],
         ["let", "bannerEl", ["null"], "HTMLElement | null"],
         ["define", "tabHashEnabled", ["=", [".call", "root", "getAttribute", ["quote", "data-lion-tab-hash"]], ["quote", "1"]]],
+        [
+          "define",
+          "resolveAuthToken",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "attrTok", ["??", [".call", "root", "getAttribute", ["quote", "data-auth-token"]], ["quote", ""]]],
+              ["if", ["number/greaterThan", [".", [".call", "attrTok", "trim"], "length"], 0], ["return", [".call", "attrTok", "trim"]]],
+              [
+                "if",
+                ["and", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["!=", [".", ["global", "window"], "location"], ["undefined"]]],
+                [
+                  "try",
+                  [
+                    "block",
+                    ["define", "sp", ["new", "URLSearchParams", [".", [".", ["global", "window"], "location"], "search"]]],
+                    ["define", "qTok", ["??", [".call", "sp", "get", ["quote", "token"]], ["quote", ""]]],
+                    [
+                      "if",
+                      ["number/greaterThan", [".", [".call", "qTok", "trim"], "length"], 0],
+                      [
+                        "block",
+                        [".call", "sp", "delete", ["quote", "token"]],
+                        ["define", "remQ", [".call", "sp", "toString"]],
+                        ["define", "cleanUrl", ["template", [".", [".", ["global", "window"], "location"], "pathname"], ["if", ["number/greaterThan", [".", "remQ", "length"], 0], ["template", ["quote", "?"], "remQ"], ["quote", ""]], [".", [".", ["global", "window"], "location"], "hash"]]],
+                        ["if", ["and", ["!=", [".", ["global", "window"], "history"], ["undefined"]], ["=", ["typeof", [".", [".", ["global", "window"], "history"], "replaceState"]], ["quote", "function"]]], [".call", [".", ["global", "window"], "history"], "replaceState", ["null"], ["quote", ""], "cleanUrl"]],
+                        ["return", [".call", "qTok", "trim"]]
+                      ]
+                    ]
+                  ],
+                  "tokErr",
+                  ["undefined"]
+                ]
+              ],
+              ["return", ["quote", ""]]
+            ]
+          ]
+        ],
+        ["define", "authToken", ["ts/call", "resolveAuthToken"]],
+        [
+          "if",
+          ["and", ["number/greaterThan", [".", "authToken", "length"], 0], ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["!=", [".", ["global", "window"], "location"], ["undefined"]], [".call", [".", [".", ["global", "window"], "location"], "search"], "includes", ["quote", "token="]]],
+          [
+            "try",
+            [
+              "block",
+              ["define", "spClean", ["new", "URLSearchParams", [".", [".", ["global", "window"], "location"], "search"]]],
+              [".call", "spClean", "delete", ["quote", "token"]],
+              ["define", "remQ2", [".call", "spClean", "toString"]],
+              ["define", "cleanUrl2", ["template", [".", [".", ["global", "window"], "location"], "pathname"], ["if", ["number/greaterThan", [".", "remQ2", "length"], 0], ["template", ["quote", "?"], "remQ2"], ["quote", ""]], [".", [".", ["global", "window"], "location"], "hash"]]],
+              ["if", ["and", ["!=", [".", ["global", "window"], "history"], ["undefined"]], ["=", ["typeof", [".", [".", ["global", "window"], "history"], "replaceState"]], ["quote", "function"]]], [".call", [".", ["global", "window"], "history"], "replaceState", ["null"], ["quote", ""], "cleanUrl2"]]
+            ],
+            "scrubErr",
+            ["undefined"]
+          ]
+        ],
         ["define", "getWindowHash", ["lambda", [], ["return", ["if", ["and", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["!=", [".", ["global", "window"], "location"], ["undefined"]]], [".", [".", ["global", "window"], "location"], "hash"], ["undefined"]]]]],
         ["let", "currentTab", ["if", "tabHashEnabled", ["??", ["readTabFromHash", ["ts/call", "getWindowHash"]], ["quote", "overview"]], ["undefined"]], "string | undefined"],
         [
@@ -185,7 +243,7 @@
                         ["ts/call", "withTabQuery", ["template", "apiBase", ["quote", "/action"]]],
                         {
                           "body": [".call", ["global", "JSON"], "stringify", { "action": "action", "value": "value" }],
-                          "headers": { "Content-Type": ["quote", "application/json"], "X-Lion-Ops": ["quote", "1"] },
+                          "headers": ["if", ["number/greaterThan", [".", "authToken", "length"], 0], { "Authorization": ["template", ["quote", "Bearer "], "authToken"], "Content-Type": ["quote", "application/json"], "X-Lion-Ops": ["quote", "1"] }, { "Content-Type": ["quote", "application/json"], "X-Lion-Ops": ["quote", "1"] }],
                           "method": ["quote", "POST"]
                         }
                       ]
@@ -307,7 +365,8 @@
                 "try",
                 [
                   "block",
-                  ["define", "res", ["ts/await", ["ts/call", ["global", "fetch"], ["ts/call", "withTabQuery", ["template", "apiBase", ["quote", "/ui"]]]]]],
+                  ["define", "uiUrl", ["ts/call", "withTabQuery", ["template", "apiBase", ["quote", "/ui"]]]],
+                  ["define", "res", ["ts/await", ["if", ["number/greaterThan", [".", "authToken", "length"], 0], ["ts/call", ["global", "fetch"], "uiUrl", { "headers": { "Authorization": ["template", ["quote", "Bearer "], "authToken"] } }], ["ts/call", ["global", "fetch"], "uiUrl"]]]],
                   ["define", "payload", ["as", ["ts/await", [".call", "res", "json"]], "LiveUiPayload"]],
                   ["setDisconnected", ["undefined"]],
                   ["applyTree", [".", "payload", "tree"], [".", "payload", "rev"]],

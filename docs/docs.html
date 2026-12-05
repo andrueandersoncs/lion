@@ -23,7 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=3cb7097950">
+    <link rel="stylesheet" href="styles.css?v=ab99a7a2f6">
     <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link
       rel="icon"
@@ -33,9 +33,9 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=3cb7097950"></script>
-    <script type="module" src="playground.js?v=3cb7097950"></script>
-    <script type="module" src="docs.js?v=3cb7097950"></script>
+    <script type="module" src="script.js?v=ab99a7a2f6"></script>
+    <script type="module" src="playground.js?v=ab99a7a2f6"></script>
+    <script type="module" src="docs.js?v=ab99a7a2f6"></script>
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
@@ -11374,7 +11374,7 @@ for (const { pointer, value, meaning } of flattenAnalysis(
 </table></div>
 <h2 id="guarantees-auth">Authentication and network safety</h2>
 <ul>
-  <li><strong>Fail-closed non-loopback bind</strong>: <code>lion serve</code> refuses to start on any host other than <code>127.0.0.1</code>, <code>localhost</code>, or <code>::1</code> when neither <code>--auth-token</code> nor <code>apiKeys</code> is configured, unless <code>--allow-insecure-no-auth</code> is explicitly passed.</li>
+  <li><strong>Fail-closed non-loopback bind &amp; 4-predicate loopback guard</strong>: <code>lion serve</code> refuses to start on any host other than <code>127.0.0.1</code>, <code>localhost</code>, or <code>::1</code> when neither <code>--auth-token</code> nor <code>apiKeys</code> is configured, unless <code>--allow-insecure-no-auth</code> is explicitly passed; on loopback binds, Lion's verified 4-predicate guard (<code>classifyLoopbackHttpAdmission</code>) enforces exact <code>Host</code> pinning (<code>421 misdirected_request</code>), W3C <code>Sec-Fetch-Site: cross-site</code> and cross-origin rejection (<code>403</code>, zero wildcard <code>*</code> CORS; exact opt-in <code>corsOrigins</code> only), constant-time per-instance mode-<code>0600</code> bearer tokens (<code>401</code>), and bounded Slowloris timeouts (<code>headersTimeout = 5000</code>, <code>requestTimeout = 10000</code>).</li>
   <li><strong>Scoped tenant-bound API keys</strong>: <code>ApiKeyRegistry</code> stores only SHA-256 hashes of secrets, enforces independent <code>read</code>, <code>write</code>, and <code>admin</code> scopes, optional tenant allow-lists, expiration, zero-downtime overlap rotation, and non-escalating delegation.</li>
 </ul>
 
@@ -11389,6 +11389,7 @@ for (const { pointer, value, meaning } of flattenAnalysis(
     <tr data-guarantee-error="not_found" data-guarantee-status="404" data-guarantee-retryable="false"><td><code>not_found</code></td><td><code>404</code></td><td><code>false</code></td><td>Unknown route, branch, API key, or idempotency commit receipt.</td></tr>
     <tr data-guarantee-error="conflict" data-guarantee-status="409" data-guarantee-retryable="true"><td><code>conflict</code></td><td><code>409</code></td><td><code>true</code></td><td>Optimistic concurrency revision mismatch or CAS conflict; client may re-read and retry.</td></tr>
     <tr data-guarantee-error="payload_too_large" data-guarantee-status="413" data-guarantee-retryable="false"><td><code>payload_too_large</code></td><td><code>413</code></td><td><code>false</code></td><td>Request body exceeds <code>maxBodyBytes</code>.</td></tr>
+    <tr data-guarantee-error="misdirected_request" data-guarantee-status="421" data-guarantee-retryable="false"><td><code>misdirected_request</code></td><td><code>421</code></td><td><code>false</code></td><td>Loopback HTTP request carried an untrusted or wrong-port <code>Host</code> header (DNS-rebinding protection).</td></tr>
     <tr data-guarantee-error="overloaded" data-guarantee-status="429" data-guarantee-retryable="true"><td><code>overloaded</code></td><td><code>429</code></td><td><code>true</code></td><td>Fair admission queue full, tenant queue full, longest-queue shed, or queue wait timeout.</td></tr>
     <tr data-guarantee-error="rate_limited" data-guarantee-status="429" data-guarantee-retryable="true"><td><code>rate_limited</code></td><td><code>429</code></td><td><code>true</code></td><td>Execution step, fact, or resource limit exceeded.</td></tr>
     <tr data-guarantee-error="internal_error" data-guarantee-status="500" data-guarantee-retryable="false"><td><code>internal_error</code></td><td><code>500</code></td><td><code>false</code></td><td>Unexpected server error.</td></tr>

@@ -1,0 +1,537 @@
+{
+  "sources": [
+    {
+      "id": "lpkc-src-1",
+      "url": "https://ericelmoznino.github.io/blog/2026/11/27/laws-of-physics-and-kolmogorov-complexity/",
+      "title": "Why the Laws of Physics Matter to Kolmogorov Complexity",
+      "publisher": "Eric Elmoznino",
+      "kind": "primary",
+      "published": 20261127,
+      "for": "lpkc-lead-physical-machine-cost"
+    },
+    {
+      "id": "lpkc-src-2",
+      "url": "https://arxiv.org/abs/0704.1147",
+      "title": "Information, complexity, brains and reality (Kolmogorov Manifesto) — arXiv abstract",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20070409,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-src-3",
+      "url": "https://arxiv.org/html/0704.1147v1",
+      "title": "Information, complexity, brains and reality (Kolmogorov Manifesto) — full text",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20070409,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-src-4",
+      "url": "https://www.giulioruffini.com/kt/",
+      "title": "Kolmogorov Theory — Program Bibliography",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20261121,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-ruffini-navigating-2024",
+      "url": "https://zenodo.org/records/21008492",
+      "title": "Navigating Complexity: How Resource-Limited Agents Derive Probability and Generate Emergence",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20260824,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-ruffini-symmetry-full",
+      "url": "https://arxiv.org/html/2510.10586v1",
+      "title": "Compositional Symmetry as Compression: Lie-Pseudogroup Structure in Algorithmic Agents",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20251012,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-ruffini-regulator-full",
+      "url": "https://arxiv.org/html/2510.10300v3",
+      "title": "The Algorithmic Regulator (arXiv:2510.10300v3)",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20251015,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-ruffini-gart-2026",
+      "url": "https://www.mdpi.com/1099-4300/28/11/1182",
+      "title": "The Good Algorithmic Regulator Theorem: Model It, Transmit It, or Leave It in the World (Entropy 28, 1182)",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20261101,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-ruffini-emergence-2026",
+      "url": "https://www.mdpi.com/1099-4300/28/10/1090",
+      "title": "From More Is Different to Algorithmic Emergence: Regularity, Compression, and the Limits of Discovery (Entropy 28, 1090)",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20261015,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-ruffini-ktlean-2026",
+      "url": "https://zenodo.org/records/21008868",
+      "title": "A Lean 4 Formalization of Kolmogorov Theory: Axioms, Theorems, and Project Status (KT-LEAN)",
+      "publisher": "Giulio Ruffini",
+      "kind": "primary",
+      "published": 20261121,
+      "for": "lpkc-lead-kt-program"
+    },
+    {
+      "id": "lpkc-deutsch-2013",
+      "url": "https://arxiv.org/abs/1210.7439",
+      "title": "Constructor Theory (arXiv:1210.7439v2)",
+      "publisher": "David Deutsch",
+      "kind": "primary",
+      "published": 20130117,
+      "for": "lpkc-lead-physical-machine-cost"
+    },
+    {
+      "id": "lpkc-ozkural-2015-full",
+      "url": "https://arxiv.org/html/1501.00601v3",
+      "title": "Ultimate Intelligence Part I: Physical Completeness and Objectivity of Induction (arXiv:1501.00601v3)",
+      "publisher": "Eray Ozkural",
+      "kind": "primary",
+      "published": 20150409,
+      "for": "lpkc-lead-physical-machine-cost"
+    },
+    {
+      "id": "lpkc-soklakov-2000",
+      "url": "https://arxiv.org/abs/cs/0009001",
+      "title": "Complexity analysis for algorithmically simple strings (arXiv:cs/0009001v3)",
+      "publisher": "Andrei N. Soklakov",
+      "kind": "primary",
+      "published": 20020226,
+      "for": "lpkc-lead-physical-machine-cost"
+    },
+    {
+      "id": "lpkc-rathmanner-hutter-full",
+      "url": "https://www.mdpi.com/1099-4300/13/6/1076",
+      "title": "A Philosophical Treatise of Universal Induction (Entropy 13(6):1076-1136)",
+      "publisher": "Rathmanner & Hutter",
+      "kind": "primary",
+      "published": 20110528,
+      "for": "lpkc-lead-physical-machine-cost"
+    },
+    {
+      "id": "lpkc-goldblum-2024",
+      "url": "https://arxiv.org/abs/2304.05366",
+      "title": "The No Free Lunch Theorem, Kolmogorov Complexity, and the Role of Inductive Biases in Machine Learning (ICML 2024)",
+      "publisher": "Goldblum, Finzi, Rowan & Wilson",
+      "kind": "primary",
+      "published": 20240607,
+      "for": "lpkc-lead-ml-generalization"
+    },
+    {
+      "id": "lpkc-wilson-2025",
+      "url": "https://arxiv.org/abs/2503.02113",
+      "title": "Deep Learning is Not So Mysterious or Different (ICML 2025)",
+      "publisher": "Andrew Gordon Wilson",
+      "kind": "primary",
+      "published": 20250710,
+      "for": "lpkc-lead-ml-generalization"
+    }
+  ],
+  "claims": [
+    {
+      "id": "lpkc-s01",
+      "source": "lpkc-src-1",
+      "quote": "A machine is a reasonable yardstick for complexity when it’s built from parts that its universe makes cheap — and which parts are cheap is a fact about physics, not computer science (or even mathematics).",
+      "says": {
+        "covers": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length",
+        "by": "physically grounded two-part machine-plus-program MDL complexity accounting",
+        "is": true
+      },
+      "where": "Introduction"
+    },
+    {
+      "id": "lpkc-s02",
+      "source": "lpkc-src-1",
+      "quote": "In practice, this means that we can only ever approximate Kolmogorov complexity from above using empirical, computable compression algorithms.",
+      "says": {
+        "covers": "exact Kolmogorov complexity is uncomputable so two-part host-plus-spec MDL is a coding-frame upper bound rather than absolute K",
+        "by": "physically grounded two-part machine-plus-program MDL complexity accounting",
+        "is": false
+      },
+      "where": "A few basic properties"
+    },
+    {
+      "id": "lpkc-s03",
+      "source": "lpkc-src-1",
+      "quote": "For any single string, there’s some universal language that gives it a one-bit description, so the invariance theorem tells us nothing about how complex any one fixed string is.",
+      "says": {
+        "raises": "invariance theorem leaves finite single-string complexity machine-dependent"
+      },
+      "where": "The invariance theorem and the choice of programming language"
+    },
+    {
+      "id": "lpkc-s04",
+      "source": "lpkc-src-1",
+      "quote": "The invariance theorem only applies to machines that can simulate each other, and which machines a universe allows is a question about its physics.",
+      "says": {
+        "raises": "hypercomputation primitives such as Deutsch Infinity Hotel break the invariance theorem with no additive constant"
+      },
+      "where": "No constant at all"
+    },
+    {
+      "id": "lpkc-s05",
+      "source": "lpkc-src-1",
+      "quote": "In the hotel’s universe, then, the quantity this whole post has been about would be computable. Even its most basic properties depend on physics.",
+      "says": {
+        "defines": "physical contingency of Kolmogorov complexity computability under alternate physical laws"
+      },
+      "where": "Computing the uncomputable"
+    },
+    {
+      "id": "lpkc-s06",
+      "source": "lpkc-src-1",
+      "quote": "The difference is that no ordinary Turing machine can implement the halting test for all inputs.",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "unbounded halting-oracle or non-terminating Solomonoff enumeration inside @lionlang/core",
+        "is": false
+      },
+      "where": "Deutsch's Infinity Hotel"
+    },
+    {
+      "id": "lpkc-s07",
+      "source": "lpkc-src-1",
+      "quote": "In our universe, Landauer’s principle says that erasing a bit of information takes a minimum amount of energy. 15 So the work needed to build the gerrymandered machine grows with the length of the string it was built around.",
+      "says": {
+        "covers": "fixed decoder and host-boundary byte overhead dominates tiny single-file diffs unless amortized across multi-spec horizons",
+        "by": "physically grounded two-part machine-plus-program MDL complexity accounting",
+        "is": false
+      },
+      "where": "What makes a machine cheap?"
+    },
+    {
+      "id": "lpkc-s08",
+      "source": "lpkc-ozkural-2015-full",
+      "quote": "The physical constraints on a stochastic source however rules out hypercomputers, which would have to contain either infinite amount of algorithmic information (infinite memory), or be infinitely fast, both of which would require infinite entropy, and infinite energy.",
+      "says": {
+        "covers": "unbounded halting-oracle or non-terminating Solomonoff enumeration inside @lionlang/core breaks stratified Datalog termination, assuming rollback, and zero-solver proof/valid?",
+        "by": "unbounded halting-oracle or non-terminating Solomonoff enumeration inside @lionlang/core",
+        "is": false
+      },
+      "where": "Section 3.2 Randomness, computability and quantum mechanics"
+    },
+    {
+      "id": "lpkc-s09",
+      "source": "lpkc-ozkural-2015-full",
+      "quote": "Which naturally gives rise to the definition of physical message complexity as the volume of the smallest machine that can compute a message, eliminating the requirement of a reference machine.",
+      "says": {
+        "covers": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length",
+        "by": "physically grounded two-part machine-plus-program MDL complexity accounting",
+        "is": true
+      },
+      "where": "Section 4.1 The universe as the reference machine"
+    },
+    {
+      "id": "lpkc-s10",
+      "source": "lpkc-soklakov-2000",
+      "quote": "The interesting problem is to define a class of computers which is restricted in a {\\it natural} way modeling the real-life situation where only a limited class of computers is physically available to us.",
+      "says": {
+        "covers": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length",
+        "by": "physically grounded two-part machine-plus-program MDL complexity accounting",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s11",
+      "source": "lpkc-deutsch-2013",
+      "quote": "generalising the theory of computation to include all physical transformations",
+      "says": {
+        "defines": "constructor-theoretic physical grounding of computation"
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s12",
+      "source": "lpkc-rathmanner-hutter-full",
+      "quote": "In deciding on which UTM to use for this definition it seems reasonable to choose the “most” natural UTM but this is obviously a circular endeavor.",
+      "says": {
+        "raises": "short-compiler criterion for natural reference UTMs is circular without external physical grounding"
+      },
+      "where": "Section 6.1 Choice of Universal Turing Machine"
+    },
+    {
+      "id": "lpkc-s13",
+      "source": "lpkc-src-2",
+      "quote": "I argue that it is natural to interpret cognition as the art of finding algorithms that apprach the Solomonoff-Kolmogorov-Chaitin (algorithmic) Complexity limit with appropriate tradeoffs.",
+      "says": {
+        "defines": "cognition as resource-bounded algorithmic compression"
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s14",
+      "source": "lpkc-src-3",
+      "quote": "That is, perhaps there is an absolute definition of KC: the shortest description of a computer plus algorithm length.",
+      "says": {
+        "covers": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length",
+        "by": "physically grounded two-part machine-plus-program MDL complexity accounting",
+        "is": true
+      },
+      "where": "Section 1.5 Turing machines in dynamical systems: towards absolute complexity"
+    },
+    {
+      "id": "lpkc-s15",
+      "source": "lpkc-src-3",
+      "quote": "At any rate, it is important to keep in mind that we cannot focus only on the length of programs: the hardware to run programs is also important, and has to be taken into account in the evolution/natural selection analysis of Kolmogorov Complexity.",
+      "says": {
+        "raises": "hardware and machine execution cost must be counted alongside program length"
+      },
+      "where": "Section 1.5"
+    },
+    {
+      "id": "lpkc-s16",
+      "source": "lpkc-src-4",
+      "quote": "With the latent variable indexing candidate compressors, a point-mass posterior recovers two-part MDL, the exact posterior recovers the Bayesian mixture code, and a restricted posterior gives its variational approximation.",
+      "says": {
+        "defines": "unification of AIT, two-part MDL, Bayesian mixture coding, and variational free energy"
+      },
+      "where": "2026 From Kolmogorov to Free Energy summary"
+    },
+    {
+      "id": "lpkc-s17",
+      "source": "lpkc-ruffini-navigating-2024",
+      "quote": "We formalize precision as inverse-variance weighting of prediction errors at the Comparator and show what it gives the agent: a principled model-updating process carried out by the Updater (a submodule of the Modeling Engine), in which a confidence-dependent gain determines how much each prediction error revises the model --- so that reliable, persistent errors reshape the model while structureless errors are retained as residual noise, and structural learning saturates once the compressible regularity has been captured.",
+      "says": {
+        "covers": "Comparator inverse-variance precision-weighted model updater in @lionlang/typesafe-ai and @lionlang/agent",
+        "by": "Comparator inverse-variance precision-weighted model updating",
+        "is": true
+      },
+      "where": "Description"
+    },
+    {
+      "id": "lpkc-s18",
+      "source": "lpkc-ruffini-navigating-2024",
+      "quote": "We then introduce precision---the confidence the agent assigns to its model relative to noisy data---as the second-order quantity that arbitrates the trade-off between trusting the prediction and trusting the observation.",
+      "says": {
+        "covers": "inverse-variance precision weighting requires a residual calibration window where cold-start priors can briefly misclassify regime shifts as noise",
+        "by": "Comparator inverse-variance precision-weighted model updating",
+        "is": false
+      },
+      "where": "Description"
+    },
+    {
+      "id": "lpkc-s19",
+      "source": "lpkc-ruffini-navigating-2024",
+      "quote": "while operating under limited data access, finite computational resources, and the fundamental limits of algorithmic information theory (AIT).",
+      "says": {
+        "covers": "over-confident precision gain could delay drift demotion on adversarial distribution shifts if not paired with a hard audit floor",
+        "by": "Comparator inverse-variance precision-weighted model updating",
+        "is": false
+      },
+      "where": "Description"
+    },
+    {
+      "id": "lpkc-s20",
+      "source": "lpkc-ruffini-symmetry-full",
+      "quote": "Compositional symmetry is a program schema : complex transformations are built by nesting a few primitive moves near the identity. Agents that align their internal structure with this recursive grammar compress better, learn with fewer samples, and generalize over orbits of the same symmetry.",
+      "says": {
+        "covers": "opt-in finite symmetry-group orbit canonicalization in Datalog and bounded critical-pair compatibility checking in proof/simp",
+        "by": "opt-in finite symmetry-group orbit quotienting and discrete critical-pair compatibility checking",
+        "is": true
+      },
+      "where": "Section 1 Introduction — Intuition"
+    },
+    {
+      "id": "lpkc-s21",
+      "source": "lpkc-ruffini-symmetry-full",
+      "quote": "In plainer terms, it acts as a structured consistency checker : it tracks, order by order in derivatives, whether local symmetry rules can be stitched into a coherent global transformation, and pinpoints exactly where that stitching fails.",
+      "says": {
+        "defines": "Spencer complex as structured local-to-global compatibility consistency checker"
+      },
+      "where": "Section 1 Introduction"
+    },
+    {
+      "id": "lpkc-s22",
+      "source": "lpkc-ruffini-symmetry-full",
+      "quote": "Although this is certainly possible in some cases (e.g., tracking robotic, jointed cats), it may fail when the generative model’s latent space is very complex.",
+      "says": {
+        "covers": "embedding continuous Lie pseudogroup ODEs, jet bundles, Spencer PDE cohomology, and transcendental matrix exponentials into @lionlang/core bloats core and breaks exact rational arithmetic",
+        "by": "core-embedded continuous Lie pseudogroup ODE and Spencer PDE machinery",
+        "is": false
+      },
+      "where": "Section 5 Conclusions and Future Directions"
+    },
+    {
+      "id": "lpkc-s23",
+      "source": "lpkc-ruffini-symmetry-full",
+      "quote": "We propose a framework where the relevant structural prior is simplicity (Solomonoff) as compositional symmetry , where natural streams are well described by (local) actions of finite‑parameter Lie pseudogroups on geometrically and topologically complex low‑dimensional configuration manifolds (latent spaces).",
+      "says": {
+        "covers": "native continuous Lie pseudogroup ODE integrators and Spencer PDE cohomology inside @lionlang/core",
+        "by": "core-embedded continuous Lie pseudogroup ODE and Spencer PDE machinery",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s24",
+      "source": "lpkc-ruffini-symmetry-full",
+      "quote": "Remark. All constructions are local: actions, exponentials, and invariant leaves are taken in the chart domains where the pseudogroup is defined; global statements require additional compatibility (Spencer exactness).",
+      "says": {
+        "covers": "embedding symmetry orbit canonicalization into incremental Z-set weights maintenance risks complicating db/as-of, retract, and why provenance",
+        "by": "opt-in finite symmetry-group orbit quotienting and discrete critical-pair compatibility checking",
+        "is": false
+      },
+      "where": "Section 3 Remark"
+    },
+    {
+      "id": "lpkc-s25",
+      "source": "lpkc-ruffini-regulator-full",
+      "quote": "On the realized episode, a regulator behaves as if it minimized the conditional description length of the readout.",
+      "says": {
+        "defines": "Algorithmic Regulator Theorem (ART 2025) baseline formulation"
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s26",
+      "source": "lpkc-ruffini-gart-2026",
+      "quote": "The Good Algorithmic Regulator Theorem bounds their difference in prefix Kolmogorov complexity by the information initially shared between the world and the regulator, plus a counterfactual residual, up to logarithmic coding overhead.",
+      "says": {
+        "covers": "GART matched-null counterfactual-residual four-ledger auditor for agent evaluation harnesses",
+        "by": "GART matched-null counterfactual-residual four-ledger regulation auditing",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s27",
+      "source": "lpkc-ruffini-gart-2026",
+      "quote": "A lossless compressor supplies an upper bound on K , including the fixed cost of its decoder, not its exact value.",
+      "says": {
+        "covers": "practical compressors provide upper bounds on K plus decoder slack O(log N) that can mask small matched-null regulation gaps",
+        "by": "GART matched-null counterfactual-residual four-ledger regulation auditing",
+        "is": false
+      },
+      "where": "Section 1 Introduction"
+    },
+    {
+      "id": "lpkc-s28",
+      "source": "lpkc-ruffini-gart-2026",
+      "quote": "ART bounded the posterior weight of a specified world–regulator explanation [ 1 ], but this does not control the total weight of a class of explanations. Appendix A.3 proves the failure of its unrestricted aggregate inference. GART supplies a residual-conditioned replacement under any probability law on admissible explanations (Corollary 4).",
+      "says": {
+        "covers": "running matched-null counterfactual episodes doubles agent evaluation compute unless scoped to offline benchmark harnesses",
+        "by": "GART matched-null counterfactual-residual four-ledger regulation auditing",
+        "is": false
+      },
+      "where": "Section 1 Introduction"
+    },
+    {
+      "id": "lpkc-s29",
+      "source": "lpkc-ruffini-emergence-2026",
+      "quote": "Definition 3 gives a sufficient certificate using explicit code lengths. A representation and model pass the test when, with their own description cost counted, they describe the data they keep in fewer bits than a baseline fixed in advance, and do so again on observations obtained later.",
+      "says": {
+        "covers": "held-out algorithmic-emergence reuse certificate and Levin step-budget scoring in bongard-induce and ast-condense",
+        "by": "algorithmic-emergence reuse certification and Levin step-budgeted rule induction",
+        "is": true
+      },
+      "where": "Section 1 Introduction"
+    },
+    {
+      "id": "lpkc-s30",
+      "source": "lpkc-ruffini-emergence-2026",
+      "quote": "No algorithm that always halts with a valid description finds a shortening whenever one exists (the discovery barrier, Theorem 2). No such algorithm stays within a fixed number of bits of the shortest description (the optimality barrier, Theorem 3), and each leaves records with logarithmic-length descriptions unshortened at every sufficiently large length (Proposition 1).",
+      "says": {
+        "covers": "every total terminating rule-induction algorithm has blind spots at all sufficiently large lengths by Ruffini Discovery and Optimality Barriers",
+        "by": "algorithmic-emergence reuse certification and Levin step-budgeted rule induction",
+        "is": false
+      },
+      "where": "Section 1 Introduction"
+    },
+    {
+      "id": "lpkc-s31",
+      "source": "lpkc-ruffini-emergence-2026",
+      "quote": "A longer implementation of the same functional regularity may be preferable if it produces predictions faster, uses less working memory, or requires less energy to run.",
+      "says": {
+        "covers": "held-out reuse scoring and Levin step-budget accounting add induction search latency and require deterministic train/held-out splits",
+        "by": "algorithmic-emergence reuse certification and Levin step-budgeted rule induction",
+        "is": false
+      },
+      "where": "Section 1 Introduction"
+    },
+    {
+      "id": "lpkc-s32",
+      "source": "lpkc-ruffini-ktlean-2026",
+      "quote": "Every KT corollary is then proved from that layer with no {sorry}, and a toy model witnesses that the axiom layer is jointly satisfiable (so the corollaries are not vacuously true).",
+      "says": {
+        "covers": "delimited axiom-layer manifest and joint-satisfiability toy-model witness audit in spec-proof-trust",
+        "by": "delimited axiom-layer manifests paired with joint-satisfiability toy-model witnesses",
+        "is": true
+      },
+      "where": "Description"
+    },
+    {
+      "id": "lpkc-s33",
+      "source": "lpkc-ruffini-ktlean-2026",
+      "quote": "We do not re-prove classical AIT: the standard AIT and probability results (the invariance theorem, the coding theorem, symmetry of information, Kraft's inequality, Bayes' rule, the Solomonoff--Levin universal semimeasure, the recursion theorem, Rice's and Chaitin's theorems, and the Vereshchagin--Vitányi structure-function results) are taken as a clearly delimited axiom layer.",
+      "says": {
+        "covers": "finite toy satisfiability witnesses prove joint consistency of an axiom layer but do not establish completeness or real-world fidelity",
+        "by": "delimited axiom-layer manifests paired with joint-satisfiability toy-model witnesses",
+        "is": false
+      },
+      "where": "Description"
+    },
+    {
+      "id": "lpkc-s34",
+      "source": "lpkc-ruffini-ktlean-2026",
+      "quote": "This working paper states the methodology, fixes the axiom layer, inventories every theorem/lemma across the KT corpus with its current formalization status, and sets a prioritized roadmap.",
+      "says": {
+        "covers": "authoring explicit axiom manifests and finite satisfiability witnesses adds spec-maintenance effort and extraction verification time",
+        "by": "delimited axiom-layer manifests paired with joint-satisfiability toy-model witnesses",
+        "is": false
+      },
+      "where": "Description"
+    },
+    {
+      "id": "lpkc-s35",
+      "source": "lpkc-goldblum-2024",
+      "quote": "While virtually all uniformly sampled datasets have high complexity, real-world problems disproportionately generate low-complexity data, and we argue that neural network models share this same preference, formalized using Kolmogorov complexity.",
+      "says": {
+        "covers": "held-out algorithmic-emergence reuse certificate and Levin step-budget scoring in bongard-induce and ast-condense",
+        "by": "algorithmic-emergence reuse certification and Levin step-budgeted rule induction",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s36",
+      "source": "lpkc-wilson-2025",
+      "quote": "We present soft inductive biases as a key unifying principle in explaining these phenomena: rather than restricting the hypothesis space to avoid overfitting, embrace a flexible hypothesis space, with a soft preference for simpler solutions that are consistent with the data.",
+      "says": {
+        "covers": "Comparator inverse-variance precision-weighted model updater in @lionlang/typesafe-ai and @lionlang/agent",
+        "by": "Comparator inverse-variance precision-weighted model updating",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "lpkc-s37",
+      "source": "lpkc-src-1",
+      "quote": "Go through programs in order of length, skip the ones that the device says will never halt, run the rest, and stop at the first one that prints the string.",
+      "says": {
+        "covers": "unbounded Solomonoff search or halting-oracle primitive directly inside @lionlang/core",
+        "by": "unbounded halting-oracle or non-terminating Solomonoff enumeration inside @lionlang/core",
+        "is": true
+      },
+      "where": "Computing the uncomputable"
+    }
+  ]
+}

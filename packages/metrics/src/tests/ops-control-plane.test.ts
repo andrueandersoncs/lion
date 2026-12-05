@@ -410,9 +410,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 44+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 58+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(44);
+    expect(checks.length).toBeGreaterThanOrEqual(58);
     expect(
       checks.some((c) => c.name === "fleet_snapshot_slot_conservation")
     ).toBe(true);
@@ -427,15 +427,20 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "external_worker_visibility_soundness",
       "lease_active_claimed_only",
       "autonomy_budget_and_overlap_guard",
+      "auto_promote_gate_fail_closed",
       "auto_land_merge_queue_guard",
       "followup_enqueue_bounded_no_storm",
+      "research_auto_land_requires_12_gates",
+      "worker_default_immediate_land",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
       "research_quality_gate_fail_closed",
       "research_execution_gate_safety",
+      "unverified_research_auto_land_bug_caught",
       "research_stage_without_exec_bug_caught",
       "research_execution_liveness",
       "research_execution_refinement",
+      "auto_promote_unexamined_bypass_caught",
       "auto_background_sync_safety",
       "worker_restart_visibility_safety",
       "worker_restart_blind_spot_bug_caught",
@@ -499,9 +504,11 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           "ops-res-refresh-rm",
           "ops-btn-verify-models",
           "ops-quick-actions-card",
+          "ops-mq-auto-sweep",
         ]) {
           expect(serialized).not.toContain(removedId);
         }
+        expect(serialized).not.toContain("HITL");
         const verified = yield* verifyUiTree(tree);
         expect(verified.violations).toEqual([]);
         expect(verified.hardPassed).toBe(true);
@@ -538,29 +545,32 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
             storePath,
           });
           srv = activeSrv;
+          const authHeaders = {
+            Authorization: `Bearer ${activeSrv.authToken}`,
+          };
 
-          const indexRes = await fetch(`${activeSrv.url}/`);
+          const indexRes = await fetch(activeSrv.launchUrl);
           expect(indexRes.status).toBe(200);
           expect(await indexRes.text()).toContain('id="lion-live-root"');
 
-          const shellRes = await fetch(`${activeSrv.url}/ops-shell.js`);
+          const sessionCookieHeader = {
+            Cookie: `lion_ops_session=${activeSrv.authToken}`,
+          };
+          const shellRes = await fetch(`${activeSrv.url}/ops-shell.js`, {
+            headers: sessionCookieHeader,
+          });
           expect(shellRes.status).toBe(200);
           expect((await shellRes.text()).length).toBeGreaterThan(1000);
 
-          const cssRes = await fetch(`${activeSrv.url}/ui-styles.css`);
+          const cssRes = await fetch(`${activeSrv.url}/ui-styles.css`, {
+            headers: sessionCookieHeader,
+          });
           expect(cssRes.status).toBe(200);
           expect(await cssRes.text()).toContain(".ops-shell");
 
-          const preflightRes = await fetch(`${activeSrv.url}/api/ops/action`, {
-            headers: { Origin: "http://localhost:5173" },
-            method: "OPTIONS",
+          const uiRes = await fetch(`${activeSrv.url}/api/ops/ui`, {
+            headers: authHeaders,
           });
-          expect(preflightRes.status).toBe(204);
-          expect(preflightRes.headers.get("access-control-allow-origin")).toBe(
-            "http://localhost:5173"
-          );
-
-          const uiRes = await fetch(`${activeSrv.url}/api/ops/ui`);
           expect(uiRes.status).toBe(200);
           const uiJson = (await uiRes.json()) as {
             readonly rev: number;
@@ -568,10 +578,13 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           };
           expect(uiJson.tree.$ui).toBe("stack");
 
-          // CSRF rejection without X-Lion-Ops: 1
+          // CSRF rejection without X-Lion-Ops: 1 (even with valid Bearer token)
           const csrfRes = await fetch(`${activeSrv.url}/api/ops/action`, {
             body: JSON.stringify({ action: { type: "refresh" } }),
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              ...authHeaders,
+              "Content-Type": "application/json",
+            },
             method: "POST",
           });
           expect(csrfRes.status).toBe(403);
@@ -583,6 +596,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
             fetch(`${activeSrv.url}/api/ops/action`, {
               body: JSON.stringify({ action, value }),
               headers: {
+                ...authHeaders,
                 "Content-Type": "application/json",
                 "X-Lion-Ops": "1",
               },
@@ -622,7 +636,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           const enqRes = await postAction({ type: "enqueue-task" });
           expect(enqRes.status).toBe(200);
 
-          const snapRes = await fetch(`${activeSrv.url}/api/ops/snapshot`);
+          const snapRes = await fetch(`${activeSrv.url}/api/ops/snapshot`, {
+            headers: authHeaders,
+          });
           expect(snapRes.status).toBe(200);
           const snap = (await snapRes.json()) as OpsSnapshot;
           expect(snap.tasks.some((t) => t.id === taskId)).toBe(true);
@@ -733,10 +749,14 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
 
           // Multi-tab ?tab= isolation: /api/ops/ui?tab=queue and ?tab=proofs stay independent
           const qUi = (await (
-            await fetch(`${activeSrv.url}/api/ops/ui?tab=queue`)
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=queue`, {
+              headers: authHeaders,
+            })
           ).json()) as { readonly activeTab?: string; readonly tree: unknown };
           const pUi = (await (
-            await fetch(`${activeSrv.url}/api/ops/ui?tab=proofs`)
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=proofs`, {
+              headers: authHeaders,
+            })
           ).json()) as { readonly activeTab?: string; readonly tree: unknown };
           expect(qUi.activeTab).toBe("queue");
           expect(JSON.stringify(qUi.tree)).toContain("ops-tab-queue");
@@ -753,7 +773,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           const landOn = await postAction({ type: "set-auto-land" }, true);
           expect(landOn.status).toBe(200);
           const mUi = (await (
-            await fetch(`${activeSrv.url}/api/ops/ui?tab=merge`)
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=merge`, {
+              headers: authHeaders,
+            })
           ).json()) as { readonly tree: unknown };
           expect(JSON.stringify(mUi.tree)).toContain("ops-merge-auto-land");
 

@@ -108,6 +108,17 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
       expect(parsedFlags.drainMergeQueue).toBe(true);
       expect(parsedFlags.unknownFlags).toContain("bogus");
 
+      // Immediate main landing defaults ON; --no-drain-merge-queue explicitly opts out:
+      const parsedDefault = parseWorkerArgs(["--once"]);
+      expect(parsedDefault.drainMergeQueue).toBe(true);
+      expect(parsedDefault.unknownFlags).toEqual([]);
+      const parsedOptOut = parseWorkerArgs([
+        "--once",
+        "--no-drain-merge-queue",
+      ]);
+      expect(parsedOptOut.drainMergeQueue).toBe(false);
+      expect(parsedOptOut.unknownFlags).toEqual([]);
+
       // Real agy v1.5.5 stream-json NDJSON parsing:
       const primeEvent = JSON.stringify({
         event: "step_update",

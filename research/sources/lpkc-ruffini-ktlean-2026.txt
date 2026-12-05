@@ -1,0 +1,118 @@
+Skip to main
+Communities
+My dashboard
+Log in
+Sign up
+Barcelona Computational Foundation (BCOM)
+Published November 21, 2026
+| Version 0.8.0
+Preprint
+Open
+A Lean 4 Formalization of Kolmogorov Theory: Axioms, Theorems, and Project Status
+Authors/Creators
+Ruffini, Giulio 1
+Show affiliations
+1.
+BCOM, Neuroelectrics
+Description
+We are building {KTAIT}, a Lean~4 + Mathlib formalization whose purpose is narrow and load-bearing: to machine-check that the Kolmogorov-Theory (KT) corollaries follow logically from an explicit algorithmic-information-theory (AIT) interface, and that the KT ontology is typed so that structural errors (e.g.\ comparing a whole pattern to its own part) cannot silently compile. We do not re-prove classical AIT: the standard AIT and probability results (the invariance theorem, the coding theorem, symmetry of information, Kraft's inequality, Bayes' rule, the Solomonoff--Levin universal semimeasure, the recursion theorem, Rice's and Chaitin's theorems, and the Vereshchagin--Vitányi structure-function results) are taken as a clearly delimited axiom layer. Every KT corollary is then proved from that layer with no {sorry}, and a toy model witnesses that the axiom layer is jointly satisfiable (so the corollaries are not vacuously true). The development has since grown beyond that interface: it also checks finite and algebraic results that need no AIT hypothesis, among them the operational algebra of computation (WP0004) and the exact and approximate emulation and group-lifting results used for brain simulation (WP0215). This working paper states the methodology, fixes the axiom layer, inventories every theorem/lemma across the KT corpus with its current formalization status, and sets a prioritized roadmap.
+Files
+WP0195-stamped.pdf
+Files
+(964.4 kB)
+Name
+Size
+WP0195-stamped.pdf
+md5:c9e6289bb880dffbccc4f40cd6ae8977
+964.4 kB
+Preview
+Download
+114
+Views
+48
+Downloads
+Show more details
+All versions
+This version
+Views
+Total views
+114
+8
+Downloads
+Total downloads
+48
+13
+Data volume
+Total data volume
+42.2 MB
+12.5 MB
+More info on how stats are collected....
+Versions
+External resources
+Indexed in
+OpenAIRE
+Communities
+Keywords and subjects
+Keywords
+Digital Physics & Algorithmic Information Theory
+Mathematics
+Details
+DOI
+DOI Badge
+DOI
+10.5281/zenodo.24425735
+Markdown
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24425735.svg)](https://doi.org/10.5281/zenodo.24425735)
+reStructuredText
+.. image:: https://zenodo.org/badge/DOI/10.5281/zenodo.24425735.svg
+:target: https://doi.org/10.5281/zenodo.24425735
+HTML
+<a href="https://doi.org/10.5281/zenodo.24425735"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.24425735.svg" alt="DOI"></a>
+Image URL
+https://zenodo.org/badge/DOI/10.5281/zenodo.24425735.svg
+Target URL
+https://doi.org/10.5281/zenodo.24425735
+Resource type
+Preprint
+Publisher
+Zenodo
+Rights
+License
+Creative Commons Attribution 4.0 International
+Citation
+Export
+Technical metadata
+Created
+November 21, 2026
+Modified
+November 21, 2026
+Jump up
+About
+About
+Policies
+Infrastructure
+Principles
+Projects
+Roadmap
+Contact
+Blog
+Blog
+Support
+Help
+FAQ
+Developers
+REST API
+OAI-PMH
+Contribute
+GitHub
+Donate
+Funded by
+Powered by
+CERN Data Centre & InvenioRDM
+Status
+Privacy policy
+Cookie policy
+Terms of Use
+This site uses cookies. Find out more on how we use cookies
+Accept all cookies
+Accept only essential cookies

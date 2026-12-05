@@ -50,6 +50,7 @@
     ["explored_run", "freehand-harness", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "autofit", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "nonstop-research", "ai_agents_neurosymbolic", "subfield"],
+    ["explored_run", "laws-of-physics-and-kolmogorov-complexity", "ai_agents_neurosymbolic", "paradigm"],
     ["explored_run", "antigravity-teamwork", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "repl-on-lion-ui", "hci_ux_end_user", "system"],
     ["explored_run", "full-repo-spec-extraction", "incremental_build_systems", "paradigm"],

@@ -2,11 +2,11 @@
   "module": "metrics-research-runner-kernel",
   "target": "packages/metrics/src/research-runner-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, HITL no-auto-merge governance, daily review-queue caps, and budget/yield pause gates.",
+  "description": "Verified safety and scheduling kernel for branch-isolated nonstop research execution enforcing research/auto/* branch isolation, 12-gate verified auto-landing governance, daily caps, and budget/yield pause gates.",
   "functions": [
     {
       "name": "assertBranchIsolatedSafety",
-      "doc": "Fail-closed branch-isolation invariant: returns true iff auto-merge to main is disabled and targetBranch is strictly under research/auto/ without traversal or protected branch names.",
+      "doc": "Fail-closed branch-isolation invariant: returns true iff targetBranch is strictly under research/auto/ without traversal or protected branch names (never executing directly on main/master regardless of allowAutoMergeToMain).",
       "params": [
         ["targetBranch", "string"],
         ["allowAutoMergeToMain", "boolean"]
@@ -14,13 +14,29 @@
       "returns": "boolean",
       "body": [
         "and",
-        ["=", "allowAutoMergeToMain", false],
+        ["or", ["=", "allowAutoMergeToMain", true], ["=", "allowAutoMergeToMain", false]],
         ["!=", "targetBranch", ["quote", "main"]],
         ["!=", "targetBranch", ["quote", "master"]],
         ["string/startsWith", "targetBranch", ["quote", "research/auto/"]],
         ["not", ["string/includes", "targetBranch", ["quote", ".."]]],
         ["not", ["string/includes", "targetBranch", ["quote", " "]]],
         ["number/greaterThan", ["string/length", "targetBranch"], 14]
+      ]
+    },
+    {
+      "name": "canAutoLandResearchBranch",
+      "doc": "Fail-closed 12-gate research auto-landing guard: permits automatic enqueue/landing onto main iff charter allowAutoMergeToMain is true, all 12 quality gates passed, and targetBranch satisfies strict research/auto/* isolation.",
+      "params": [
+        ["allowAutoMergeToMain", "boolean"],
+        ["passedAllGates", "boolean"],
+        ["targetBranch", "string"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["=", "allowAutoMergeToMain", true],
+        ["=", "passedAllGates", true],
+        ["assertBranchIsolatedSafety", "targetBranch", "allowAutoMergeToMain"]
       ]
     },
     {
@@ -149,15 +165,20 @@
   ],
   "theorems": [
     {
-      "name": "assertBranchIsolatedSafety blocks main, master, auto-merge-true, traversal, and unprefixed branches",
+      "name": "assertBranchIsolatedSafety enforces research/auto/* isolation and canAutoLandResearchBranch requires 12/12 gates",
       "goal": [
         "and",
         ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/20261204-hazel"], false], true],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/20261204-hazel"], true], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/20261204-hazel"], true], true],
         ["=", ["assertBranchIsolatedSafety", ["quote", "main"], false], false],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "master"], false], false],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/../main"], false], false],
-        ["=", ["assertBranchIsolatedSafety", ["quote", "feature/foo"], false], false]
+        ["=", ["assertBranchIsolatedSafety", ["quote", "main"], true], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "master"], true], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "research/auto/../main"], true], false],
+        ["=", ["assertBranchIsolatedSafety", ["quote", "feature/foo"], true], false],
+        ["=", ["canAutoLandResearchBranch", true, true, ["quote", "research/auto/20261204-hazel"]], true],
+        ["=", ["canAutoLandResearchBranch", true, false, ["quote", "research/auto/20261204-hazel"]], false],
+        ["=", ["canAutoLandResearchBranch", false, true, ["quote", "research/auto/20261204-hazel"]], false],
+        ["=", ["canAutoLandResearchBranch", true, true, ["quote", "main"]], false]
       ]
     },
     {

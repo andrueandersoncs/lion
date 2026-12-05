@@ -1,0 +1,120 @@
+[
+  {
+    "feature": "two-part host-boundary and spec MDL accounting pricing reference-machine cost alongside program length",
+    "id": "cap-lpkc-two-part-mdl-accounting",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src/mdl-accounting.ts"]],
+      ["define", "code", ["repo/read", "packages/metrics/src/code.ts"]],
+      ["or", ["number/greaterThan", ["array/length", "files"], 0], ["string/includes", "code", "hostBoundaryBits"], ["string/includes", "code", "twoPartMdl"]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "held-out algorithmic-emergence reuse certificate and Levin step-budget scoring in bongard-induce and ast-condense",
+    "id": "cap-lpkc-emergence-reuse-and-levin",
+    "program": [
+      "begin",
+      ["define", "bi", ["repo/read", "packages/metrics/src/bongard-induce.ts"]],
+      ["define", "ac", ["repo/read", "packages/metrics/src/ast-condense.ts"]],
+      ["and", ["or", ["string/includes", "bi", "emergenceCertificate"], ["string/includes", "bi", "levinCost"]], ["or", ["string/includes", "ac", "emergenceCertificate"], ["string/includes", "ac", "heldOutSavings"]]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "Comparator inverse-variance precision-weighted model updater in @lionlang/typesafe-ai and @lionlang/agent",
+    "id": "cap-lpkc-comparator-precision-updater",
+    "program": [
+      "begin",
+      ["define", "sp", ["repo/read", "packages/typesafe-ai/src/shadow-proxy.ts"]],
+      ["or", ["string/includes", "sp", "inverseVariancePrecision"], ["string/includes", "sp", "comparatorGain"]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "GART matched-null counterfactual-residual four-ledger auditor for agent evaluation harnesses",
+    "id": "cap-lpkc-gart-counterfactual-auditor",
+    "program": [
+      "begin",
+      ["define", "mo", ["repo/read", "packages/agent/src/meta-optimize.ts"]],
+      ["define", "gov", ["repo/read", "packages/agent/src/governance.ts"]],
+      ["or", ["string/includes", "mo", "counterfactualResidual"], ["string/includes", "mo", "matchedNullGap"], ["string/includes", "gov", "fourLedgerBalance"]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "opt-in finite symmetry-group orbit canonicalization in Datalog and bounded critical-pair compatibility checking in proof/simp",
+    "id": "cap-lpkc-symmetry-orbit-datalog-simp",
+    "program": [
+      "begin",
+      ["define", "w", ["repo/read", "packages/core/src/logic/weights.ts"]],
+      ["define", "s", ["repo/read", "packages/core/src/logic/simp.ts"]],
+      ["and", ["or", ["string/includes", "w", "symmetryOrbit"], ["string/includes", "w", "quotientCanonicalize"]], ["or", ["string/includes", "s", "criticalPair"], ["string/includes", "s", "spencerCompatibility"]]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "delimited axiom-layer manifest and joint-satisfiability toy-model witness audit in spec-proof-trust",
+    "id": "cap-lpkc-kt-lean-axiom-sat-witness",
+    "program": [
+      "begin",
+      ["define", "spt", ["repo/read", "packages/metrics/src/policy/spec-proof-trust.ts"]],
+      ["and", ["string/includes", "spt", "axiomLayerManifest"], ["string/includes", "spt", "jointSatisfiabilityWitness"]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "opt-in valid-JSON wire DAG compression with bounded decode budgets",
+    "id": "cap-lpkc-wire-dag-compression",
+    "program": [
+      "begin",
+      ["define", "wk", ["repo/exports", "packages/core/src/evaluation/wire-kernel.ts"]],
+      ["define", "w", ["repo/exports", "packages/core/src/evaluation/wire.ts"]],
+      ["and", ["array/includes?", "wk", "DAG_TAG"], ["array/includes?", "wk", "validateDagBudget"], ["array/includes?", "w", "WireDagDocument"]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "deterministic sandbox step and wall-clock resource budgets with ResourceLimitError",
+    "id": "cap-lpkc-sandbox-resource-budgets",
+    "program": [
+      "begin",
+      ["define", "sb", ["repo/read", "packages/core/src/evaluation/sandbox.ts"]],
+      ["and", ["string/includes", "sb", "maxSteps"], ["string/includes", "sb", "maxDurationMs"], ["string/includes", "sb", "ResourceLimitError"]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "equivariance-checked schema/scalarset symmetry reduction for temporal safety verification",
+    "id": "cap-lpkc-scalarset-temporal-symmetry",
+    "program": [
+      "begin",
+      ["define", "t", ["repo/read", "packages/core/src/logic/temporal.ts"]],
+      ["define", "js", ["repo/read", "packages/core/src/logic/json-schema.ts"]],
+      ["and", ["string/includes", "t", "scalarset"], ["string/includes", "t", "symmetry"], ["string/includes", "js", ["quote", "schema/scalarset"]]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "native continuous Lie pseudogroup ODE integrators and Spencer PDE cohomology inside @lionlang/core",
+    "id": "cap-lpkc-core-continuous-lie-ode",
+    "program": [
+      "begin",
+      ["define", "f1", ["repo/files", "packages/core/src/logic/lie-pseudogroup.ts"]],
+      ["define", "f2", ["repo/files", "packages/core/src/logic/spencer-complex.ts"]],
+      ["or", ["number/greaterThan", ["array/length", "f1"], 0], ["number/greaterThan", ["array/length", "f2"], 0]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  },
+  {
+    "feature": "unbounded Solomonoff search or halting-oracle primitive directly inside @lionlang/core",
+    "id": "cap-lpkc-core-unbounded-oracle",
+    "program": [
+      "begin",
+      ["define", "sb", ["repo/read", "packages/core/src/evaluation/sandbox.ts"]],
+      ["define", "w", ["repo/read", "packages/core/src/logic/weights.ts"]],
+      ["or", ["string/includes", "sb", "haltingOracle"], ["string/includes", "w", "solomonoffSearch"]]
+    ],
+    "run": "laws-of-physics-and-kolmogorov-complexity"
+  }
+]

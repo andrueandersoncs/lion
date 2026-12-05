@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 584 questions have been decided, 340 records explain them, and of what the records assert, 1783 hold when Lion is run, 0 are broken, 756 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 587 questions have been decided, 343 records explain them, and of what the records assert, 1799 hold when Lion is run, 0 are broken, 761 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -585,10 +585,13 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
 | 2026-12-05 | [`autonomous-research-executor-and-ops-qa-design`](#autonomous-research-executor-and-ops-qa-design) | `verified-closed-loop-autonomous-research-executor-and-ops-qa` | [Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes](#autonomous-research-executor-and-ops-qa) |
 | 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
+| 2026-12-05 | [`autonomous-research-executor-design`](#autonomous-research-executor-design) | `host-gated-autonomous-research-executor-and-ops-ux` | [End-to-End Autonomous Research Executor & Mission Control Research UX](#autonomous-research-executor) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
+| 2026-12-05 | [`full-autonomous-landing-no-hitl-design`](#full-autonomous-landing-no-hitl-design) | `immediate-worker-landing-and-12-gate-research-auto-land` | [Immediate worker auto-landing, 12-gate research auto-merge, and unified zero-HITL Mission Control](#full-autonomous-landing-no-hitl) |
 | 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 
 <a id="program-representation"></a>
@@ -12685,8 +12688,8 @@ Recorded 2026-12-04 in `history/notes/nonstop-research-stage2.json`.
 - Stated, not checked by running Lion: decided `nonstop-research-stage2`: `stage2-branch-isolated-runner-charter-pull-and-level-isolated-yield`. "implement Stage-2 nonstop autonomous research loops across research/charter.json, @lionlang/metrics, and skills/lion-research with zero @lionlang/core changes"
 - Holds when Lion is run: rule `git-head-aware-replay-cache-invalidation-rule` holds. "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes"
 - Holds when Lion is run: `git-head-aware-replay-cache-invalidation` is `supported`. "skills/lion-research/scripts/replay.mjs folds git HEAD and workspace status into computeReplayCacheKey so live repo/* capability probes invalidate cached replay snapshots automatically whenever repository code changes"
-- Holds when Lion is run: rule `declarative-research-charter-rule` holds. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
-- Holds when Lion is run: `declarative-research-charter` is `supported`. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
+- Replaced by a later word: rule `declarative-research-charter-rule` holds. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
+- Replaced by a later word: `declarative-research-charter` is `supported`. "research/charter.json declaratively configures per-run, daily, and weekly dollar budgets, daily deep-dive caps (1-3/day), domain weights, isolated abstraction-level minimum share pools, inbox overrides, and explicit allowAutoMergeToMain false governance"
 - Holds when Lion is run: rule `demand-pull-health-queries-rule` holds. "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads"
 - Holds when Lion is run: `demand-pull-health-queries` is `supported`. "@lionlang/metrics provides spec-extracted demand-pull health query modules (research-pull-kernel.ts and research-pull.ts) converting Lion capability gaps, policy/friction lessons, stale research probes, and improvement/scale observations into prioritized research leads"
 - Holds when Lion is run: rule `level-isolated-channel-yield-calibration-rule` holds. "@lionlang/metrics provides spec-extracted per-level isolated channel and niche yield calibration (research-yield-kernel.ts and research-yield.ts) ensuring short-term feature/system shipping rates cannot starve L0-L2 foundational or L5 UX exploration pools"
@@ -14312,9 +14315,9 @@ Recorded 2026-12-05 in `history/notes/merge-queue-auto-conflict-resolver.json`.
 - Stated, not checked by running Lion: decided `merge-queue-auto-conflict-resolver-design`: `bounded-conflict-resolver-and-sweeper`. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
 - Holds when Lion is run: `schema-evolution-relation-preservation` is `supported`. "refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime."
 - Holds when Lion is run: `merge-queue-bounded-conflict-resolver` is `supported`. "merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh."
-- Holds when Lion is run: `ops-merge-sweeper-and-auto-resolve-ui` is `supported`. "Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls."
+- Replaced by a later word: `ops-merge-sweeper-and-auto-resolve-ui` is `supported`. "Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls."
 - Holds when Lion is run: `ops-conflict-resolve-formal-and-oracle-gates` is `supported`. "Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants."
-- Holds when Lion is run: rule `merge-queue-auto-conflict-resolver-invariant` holds. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
+- Replaced by a later word: rule `merge-queue-auto-conflict-resolver-invariant` holds. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
 
 <a id="autonomous-research-execution-qa-design"></a>
 
@@ -14421,6 +14424,40 @@ Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage4.json`.
 - Holds when Lion is run: `cli-and-repo-mcp-operator-token-plumbing` is `supported`. "specs/cli/runtime-commands.lion.json, specs/metrics/mcp-repo.lion.json, and docs-model/pages/reference/cli.json expose --operator-token and LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo."
 - Holds when Lion is run: `metrics-stage4-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-4 mutation anchors covering shouldAutoPromoteWorkerGuardrail, ops approve-proposal allowlist, and agent write-file confinement."
 
+<a id="autonomous-research-executor-design"></a>
+
+## autonomous-research-executor-design
+
+Now: `host-gated-autonomous-research-executor-and-ops-ux`.
+
+- 2026-12-05 `autonomous-research-executor-design`: `host-gated-autonomous-research-executor-and-ops-ux` over `digest-only-stub-runner`, `unverified-auto-merge-researcher`: "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes." (`autonomous-research-executor.json`)
+
+<a id="autonomous-research-executor"></a>
+
+### End-to-End Autonomous Research Executor & Mission Control Research UX
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-executor.json`.
+
+**Context.** Live QA dogfooding of Lion Mission Control on Kolmogorov complexity and physics research links exposed five structural gaps: Run Research Cycle only wrote a digest stub without running an autonomous researcher; Research Inbox only accepted one URL and dropped notes (note vs notes mismatch); Adoption Roadmap hung on Syncing roadmap in fresh worktrees lacking research/model.json; clicking Run Research Cycle jumped off the Researchers tab with no Research Runs viewer; and desktop table badges/identifiers wrapped awkwardly.
+
+**Decision.** Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes.
+
+**Consequences.** Operators submit single or multi-URL research briefs directly from the top Research Inbox card in Lion Mission Control (bun run ops), launch real branch-isolated autonomous deep dives (bun run research-runner execute) with SSRF-safe pre-fetching, live phase pills (Fetch -> Agent -> Gate/Repair -> Staged), live codebase probes, Lion formal proofs, mandatory comprehensiveness proofs, automatic host-side mechanical anti-slop verification + bounded self-repair loops, atomic ledger accounting, charter-gated auto-promotion of verified to_build items into the CALM Work Queue (autoPromoteToQueue: true, wiring Stage-2 builds_on -> blockedBy while refusing unexamined adoptions), and in-tab report/verdict inspection with 1-click Queue Merge ready for human-gated bun run merge-main (allowAutoMergeToMain: false). Updates the earlier manual-only enqueue constraint in research-to-queue-bridge.json via explicit charter toggle with formal and TLA+ fail-closed proofs (27/27 Mission Control proofs + 6 research-execute-kernel theorems).
+
+**Alternatives considered.**
+
+- Keep research-runner stage as a digest-only stub and execute deep research manually in chat. Leaves the Mission Control Run Research Cycle button non-functional for actual investigation, drops companion URLs and notes, never enforces host-side mechanical anti-slop/comprehensiveness gates or auto-repair, and fails to deliver an end-to-end autonomous research workflow.
+- Run autonomous research directly on main without mechanical anti-slop gating or HITL merge review. Violates research/charter.json allowAutoMergeToMain=false governance, OWASP LLM06 excessive-agency safeguards, and Lion's comprehensiveness-proof policy.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-executor-design`: `host-gated-autonomous-research-executor-and-ops-ux`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: rule `autonomous-research-executor-invariant` holds. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-execute-kernel-and-engine` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-mission-control-autonomous-research-ux` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-autonomous-research-formal-and-tla-proofs` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-executor-blog-published` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+
 <a id="duodiscover-live-fleet-and-ops-activation-design"></a>
 
 ## duodiscover-live-fleet-and-ops-activation-design
@@ -14439,7 +14476,7 @@ Recorded 2026-12-05 in `history/notes/duodiscover-live-fleet-and-ops-activation.
 
 **Decision.** We will activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC.
 
-**Consequences.** Activates DuoDiscover Stage 1+2 across live autonomous worker waves, proc-eval GEPA runs, and Lion Mission Control with 0 @lionlang/core LOC, passing formal UI + TLA+ + paired harness-stats verification.
+**Consequences.** Activates DuoDiscover Stage 1+2 across live autonomous worker waves, proc-eval GEPA runs, and Lion Mission Control with 0 @lionlang/core LOC, passing formal UI + TLA+ + paired harness-stats verification. Live browser QA also caught and permanently fixed overflow-x flex-column table collapse in @lionlang/ui via flex-shrink: 0 and the universal css/shrinkable-overflow-scroll-box Datalog verifier rule, plus upgraded Stage 1/2 blog snippets to executable Lion JSON proofs.
 
 **Alternatives considered.**
 
@@ -14451,6 +14488,48 @@ Recorded 2026-12-05 in `history/notes/duodiscover-live-fleet-and-ops-activation.
 - Stated, not checked by running Lion: decided `duodiscover-live-fleet-and-ops-activation-design`: `duodiscover-live-fleet-and-ops-activation`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
 - Holds when Lion is run: rule `duodiscover-live-fleet-and-ops-invariant` holds. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
 - Holds when Lion is run: `duodiscover-live-fleet-and-ops-ready` is `supported`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
+- Holds when Lion is run: `ui-overflow-x-flex-shrink-collapse` is `fixed`. "Live browser QA also caught and permanently fixed overflow-x flex-column table collapse in @lionlang/ui via flex-shrink: 0 and the universal css/shrinkable-overflow-scroll-box Datalog verifier rule, plus upgraded Stage 1/2 blog snippets to executable Lion JSON proofs."
+
+<a id="full-autonomous-landing-no-hitl-design"></a>
+
+## full-autonomous-landing-no-hitl-design
+
+Now: `immediate-worker-landing-and-12-gate-research-auto-land`.
+
+- 2026-12-05 `full-autonomous-landing-no-hitl-design`: `immediate-worker-landing-and-12-gate-research-auto-land` over `opt-in-worker-merge-and-hitl-research-stops`, `direct-unverified-commits-on-main`: "Remove HITL merge and promotion stops across Lion's worker pool, autonomous research pipeline, and Mission Control while preserving strict branch isolation, 12-gate mechanical quality auditing, fail-closed unexamined-adoption refusal, and speculative CAS landing on main." (`full-autonomous-landing-no-hitl.json`)
+
+<a id="full-autonomous-landing-no-hitl"></a>
+
+### Immediate worker auto-landing, 12-gate research auto-merge, and unified zero-HITL Mission Control
+
+Recorded 2026-12-05 in `history/notes/full-autonomous-landing-no-hitl.json`.
+
+**Context.** Previously, bun run worker required --drain-merge-queue to merge completed tasks, research/charter.json hardcoded allowAutoMergeToMain = false with a manual HITL review stop, research-promote threw a manual HITL gate error without explicit flags, and Mission Control's Merge tab exposed two overlapping controls (Auto-land queued branches and Merge Sweeper) alongside HITL wording. The user explicitly requested zero HITL review stops so completed work-queue items and verified research runs land on main immediately.
+
+**Decision.** Remove HITL merge and promotion stops across Lion's worker pool, autonomous research pipeline, and Mission Control while preserving strict branch isolation, 12-gate mechanical quality auditing, fail-closed unexamined-adoption refusal, and speculative CAS landing on main. Explicitly retire nonstop-research-stage2's allowAutoMergeToMain = false HITL governance rule in favor of 12-gate verified branch-isolated auto-landing onto main. research/charter.json sets allowAutoMergeToMain to true (superseding the legacy allowAutoMergeToMain = false expectation). Retire the separate Merge Sweeper UI selector rule in favor of one unified Auto-land queued branches control with automatic conflict resolution and orphan pruning. Mission Control removes the duplicate ops-mq-auto-sweep Merge Sweeper dropdown from app.lion.json (superseding ops-merge-sweeper-and-auto-resolve-ui). bun run worker defaults drainMergeQueue to true (with --no-drain-merge-queue opt-out) and triggers serialized immediate speculative merge-queue landing with auto-resolve as soon as each completed work-queue task finishes. research/charter.json enables allowAutoMergeToMain = true (mode branch_isolated_auto_land), research-runner-kernel enforces canAutoLandResearchBranch requiring 12/12 gates and research/auto/* isolation, research-execute auto-enqueues passing branches into work/merge_item, and merge-queue auto-promotes examined Stage-1 candidates after landing research/auto/* branches. research-promote defaults to promoting examined Stage-1 to_build candidates automatically without a manual HITL selection gate while keeping fail-closed unexamined-adoption refusal intact. Mission Control unifies Merge tab automation into one Auto-land queued branches control with auto-resolve and orphan pruning, removes HITL labels and duplicate Merge Sweeper, and proves 12-gate research auto-landing safety, liveness, default immediate worker landing, and negative unverified auto-land BMC in formal-spec.lion.json and tla-model.lion.json.
+
+**Consequences.** Every completed work-queue item and every 12/12-verified autonomous research run lands onto main automatically via speculative CAS merge-queue with bounded auto-conflict resolution, examined Stage-1 research recommendations promote into work/task automatically, Mission Control's Merge tab has one clean auto-landing toggle, and 54 Lion formal proofs + TLA+ checks prove unverified branches can never auto-land.
+
+**Alternatives considered.**
+
+- Keep --drain-merge-queue opt-in and retain HITL review stops (allowAutoMergeToMain = false, promote HITL gate, duplicate Merge Sweeper control). Leaves completed worker branches and 12/12-verified autonomous research runs idle in branches/queues until manual intervention despite already passing mechanical verification gates, contradicting the user's explicit zero-HITL autonomous landing direction.
+- Commit worker or research runs directly onto main without isolated branches or quality gates. Destroys rollback safety and atomic CAS guarantees; keeping strict isolated branches (worker/* and research/auto/*) plus 12/12 quality gates and speculative merge-queue validation gives full autonomy without sacrificing soundness.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `full-autonomous-landing-no-hitl-design`: `immediate-worker-landing-and-12-gate-research-auto-land`. "Remove HITL merge and promotion stops across Lion's worker pool, autonomous research pipeline, and Mission Control while preserving strict branch isolation, 12-gate mechanical quality auditing, fail-closed unexamined-adoption refusal, and speculative CAS landing on main."
+- Holds when Lion is run: rule `research-auto-promote-examined-stage1-rule` holds. "research-promote defaults to promoting examined Stage-1 to_build candidates automatically without a manual HITL selection gate while keeping fail-closed unexamined-adoption refusal intact."
+- Holds when Lion is run: `research-auto-promote-examined-stage1` is `supported`. "research-promote defaults to promoting examined Stage-1 to_build candidates automatically without a manual HITL selection gate while keeping fail-closed unexamined-adoption refusal intact."
+- Holds when Lion is run: rule `ops-unified-auto-land-and-12gate-tla-rule` holds. "Mission Control unifies Merge tab automation into one Auto-land queued branches control with auto-resolve and orphan pruning, removes HITL labels and duplicate Merge Sweeper, and proves 12-gate research auto-landing safety, liveness, default immediate worker landing, and negative unverified auto-land BMC in formal-spec.lion.json and tla-model.lion.json."
+- Holds when Lion is run: `ops-unified-auto-land-and-12gate-tla` is `supported`. "Mission Control unifies Merge tab automation into one Auto-land queued branches control with auto-resolve and orphan pruning, removes HITL labels and duplicate Merge Sweeper, and proves 12-gate research auto-landing safety, liveness, default immediate worker landing, and negative unverified auto-land BMC in formal-spec.lion.json and tla-model.lion.json."
+- Stated, not checked by running Lion: rule `declarative-research-charter-rule` is withdrawn. "Explicitly retire nonstop-research-stage2's allowAutoMergeToMain = false HITL governance rule in favor of 12-gate verified branch-isolated auto-landing onto main."
+- Holds when Lion is run: `declarative-research-charter` is `missing`. "research/charter.json sets allowAutoMergeToMain to true (superseding the legacy allowAutoMergeToMain = false expectation)."
+- Stated, not checked by running Lion: rule `merge-queue-auto-conflict-resolver-invariant` is withdrawn. "Retire the separate Merge Sweeper UI selector rule in favor of one unified Auto-land queued branches control with automatic conflict resolution and orphan pruning."
+- Holds when Lion is run: `ops-merge-sweeper-and-auto-resolve-ui` is `missing`. "Mission Control removes the duplicate ops-mq-auto-sweep Merge Sweeper dropdown from app.lion.json (superseding ops-merge-sweeper-and-auto-resolve-ui)."
+- Holds when Lion is run: rule `worker-immediate-auto-land-default-rule` holds. "bun run worker defaults drainMergeQueue to true (with --no-drain-merge-queue opt-out) and triggers serialized immediate speculative merge-queue landing with auto-resolve as soon as each completed work-queue task finishes."
+- Holds when Lion is run: `worker-immediate-auto-land-default` is `supported`. "bun run worker defaults drainMergeQueue to true (with --no-drain-merge-queue opt-out) and triggers serialized immediate speculative merge-queue landing with auto-resolve as soon as each completed work-queue task finishes."
+- Holds when Lion is run: rule `declarative-research-charter-12gate-auto-land-rule` holds. "research/charter.json enables allowAutoMergeToMain = true (mode branch_isolated_auto_land), research-runner-kernel enforces canAutoLandResearchBranch requiring 12/12 gates and research/auto/* isolation, research-execute auto-enqueues passing branches into work/merge_item, and merge-queue auto-promotes examined Stage-1 candidates after landing research/auto/* branches."
+- Holds when Lion is run: `research-12-gate-auto-landing-no-hitl` is `supported`. "research/charter.json enables allowAutoMergeToMain = true (mode branch_isolated_auto_land), research-runner-kernel enforces canAutoLandResearchBranch requiring 12/12 gates and research/auto/* isolation, research-execute auto-enqueues passing branches into work/merge_item, and merge-queue auto-promotes examined Stage-1 candidates after landing research/auto/* branches."
 
 <a id="single-source-ast-walk-and-primitives"></a>
 
@@ -14504,6 +14583,39 @@ Now: `single-source-json-schema-derivation`.
 Now: `verified-kernel-capability-tables`.
 
 - 2026-12-05 `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`: "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="loopback-http-guard-hardening-design"></a>
+
+## loopback-http-guard-hardening-design
+
+Now: `unified-verified-loopback-http-guard`.
+
+- 2026-12-05 `loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard` over `x-lion-ops-header-only`, `duplicated-ad-hoc-server-checks`: "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers" (`loopback-http-guard-hardening.json`)
+
+<a id="loopback-http-guard-hardening"></a>
+
+### Unified verified loopback HTTP admission guard across all 4 local Lion servers
+
+Recorded 2026-12-05 in `history/notes/loopback-http-guard-hardening.json`.
+
+**Context.** Live auditing Lion HEAD during the PostHog/coherence study uncovered DNS-rebinding HTTP 200 responses, cross-port localhost CORS reflection, wildcard ACAO: * cross-site POST /v1/eval execution, query-param API token auth, and missing HTTP server timeouts/body caps across all 4 local Lion HTTP servers.
+
+**Decision.** We will enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers, adding 0 LOC to @lionlang/core.
+
+**Consequences.** Eliminates DNS-rebinding, cross-site web, cross-port local CORS, query-param token leakage, and Slowloris/unbounded-body exposure across ops-server.ts, cli/server.ts, rex/bridge.ts, and cli/ui-commands.ts with 0 @lionlang/core LOC, flipping both PostHog/coherence loopback capability probes to true.
+
+**Alternatives considered.**
+
+- Patch only ops-server.ts X-Lion-Ops header without Host pinning, bearer token, Fetch Metadata, or fixing the other 3 servers. The PostHog/coherence host audit and formal proof refuted X-Lion-Ops-only protection ({has_x_header: 1, admitted: 1}) and exposed live DNS-rebinding, cross-site eval (ACAO: *), query-param token leakage, and unbounded proxy body accumulation across all 4 local Lion servers.
+- Duplicate ad-hoc Host/CORS/token checks independently inside each of the 4 server modules. Duplicating security predicates across 4 servers creates drift and violates Lion's single-source verified-kernel rule; one kernel-proved spec in @lionlang/rex shared by @lionlang/rex, @lionlang/cli, and @lionlang/metrics eliminates the entire problem class.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: rule `loopback-http-guard-hardening-invariant` holds. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: `loopback-http-verified-kernel` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: `loopback-http-all-four-servers-hardened` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+- Holds when Lion is run: `loopback-http-live-shell-bearer-auth` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 
 <a id="antigravity-teamwork-stage1-adoptions-design"></a>
 

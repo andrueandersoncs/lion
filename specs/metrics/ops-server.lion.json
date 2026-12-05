@@ -11,11 +11,11 @@
     },
     {
       "from": "node:crypto",
-      "names": ["randomBytes"]
+      "names": ["randomBytes", "timingSafeEqual"]
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync"]
+      "names": ["existsSync", "statSync", "unlinkSync"]
     },
     {
       "from": "node:http",
@@ -25,6 +25,10 @@
     {
       "from": "node:path",
       "names": ["join"]
+    },
+    {
+      "from": "../../cli/src/admission.ts",
+      "names": ["classifyLoopbackHttpAdmission", "isAllowedCorsOrigin", "isCrossSiteFetchMetadata", "isExactLoopbackHostHeader", "isSameLoopbackOrigin", "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS", "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS", "LOOPBACK_HTTP_MAX_CONNECTIONS", "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS", "parseCookieValue"]
     },
     {
       "from": "../../ui/src/types.ts",
@@ -40,7 +44,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldRunScheduledMergeSweep", "shouldTriggerScheduledResearch", "validateInboxUrl"]
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -49,7 +53,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "handleOpsTeamworkAction", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems"],
+      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "handleOpsTeamworkAction", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -59,7 +63,7 @@
     },
     {
       "from": "./research-execute.ts",
-      "names": ["hydrateResearchLeadMetadata"]
+      "names": ["hydrateResearchLeadMetadata", "parseRelatedUrlsText"]
     },
     {
       "from": "./research-promote.ts",
@@ -84,12 +88,31 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly autoLandBranches?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
-    "OpsServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly url: string;\n}",
+    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
+    "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
   "constants": [],
   "functions": [
+    {
+      "name": "matchesOpsToken",
+      "export": false,
+      "doc": "Constant-time comparison for Mission Control bearer/session tokens using node:crypto timingSafeEqual.",
+      "params": [
+        ["candidate", "string"],
+        ["expected", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", [".", "candidate", "length"], 0], ["=", [".", "expected", "length"], 0]], ["return", false]],
+        ["define", "a", [".call", ["global", "Buffer"], "from", "candidate", ["quote", "utf8"]]],
+        ["define", "b", [".call", ["global", "Buffer"], "from", "expected", ["quote", "utf8"]]],
+        ["if", ["!=", [".", "a", "length"], [".", "b", "length"]], ["return", false]],
+        ["return", ["timingSafeEqual", "a", "b"]]
+      ]
+    },
     {
       "name": "normalizeOpsTab",
       "export": true,
@@ -97,17 +120,7 @@
       "params": [["raw", "unknown"]],
       "returns": "OpsUiState[\"activeTab\"] | undefined",
       "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["!=", ["typeof", "raw"], ["quote", "string"]], ["return", ["undefined"]]],
-        ["define", "s", [".call", [".call", "raw", "trim"], "toLowerCase"]],
-        [
-          "if",
-          ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]],
-          ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]
-        ],
-        ["return", ["undefined"]]
-      ]
+      "body": ["normalizeOpsTabValue", "raw"]
     },
     {
       "name": "archiveWorkerRunReport",
@@ -120,38 +133,7 @@
       ],
       "returns": "boolean",
       "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
-        ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
-        ["define", "runsDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
-        ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
-        ["define", "base", ["template", "slug", ["quote", "-e"], "epoch"]],
-        ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
-        ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
-        ["let", "moved", false, "boolean"],
-        [
-          "if",
-          ["existsSync", "jsonSrc"],
-          [
-            "block",
-            ["mkdirSync", "archDir", { "recursive": true }],
-            ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]],
-            ["set!", "moved", true]
-          ]
-        ],
-        [
-          "if",
-          ["existsSync", "logSrc"],
-          [
-            "block",
-            ["mkdirSync", "archDir", { "recursive": true }],
-            ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]],
-            ["set!", "moved", true]
-          ]
-        ],
-        ["return", "moved"]
-      ]
+      "body": ["archiveWorkerRunReportFiles", "repoRoot", "taskId", "epoch"]
     },
     {
       "name": "startOpsServer",
@@ -167,6 +149,11 @@
         ["define", "host", ["??", [".", "options", "host"], ["quote", "127.0.0.1"]]],
         ["if", ["not", ["isLoopbackHost", "host"]], ["throw", ["new", "Error", ["template", ["quote", "Security guard: bun run ops only binds to loopback hosts (127.0.0.1, localhost, ::1); refused "], "host"]]]],
         ["define", "requestedPort", ["if", ["=", [".", "options", "port"], 0], 0, ["clampOpsPort", ["??", [".", "options", "port"], 3040]]]],
+        ["let", "boundPort", "requestedPort", "number"],
+        ["define", "rawAuthToken", ["if", ["!=", [".", "options", "authToken"], ["undefined"]], [".call", [".", "options", "authToken"], "trim"], ["quote", ""]]],
+        ["define", "authToken", ["if", ["number/greaterThan", [".", "rawAuthToken", "length"], 0], "rawAuthToken", [".call", ["randomBytes", 24], "toString", ["quote", "base64url"]]]],
+        ["define", "corsOrigins", ["??", [".", "options", "corsOrigins"], ["array/make"]]],
+        ["let", "tokenFilePath", ["quote", ""], "string"],
         ["define", "storePath", [".", "options", "storePath"]],
         ["define", "pollMs", ["??", [".", "options", "pollIntervalMs"], 2500]],
         ["define", "opsOperatorToken", [".call", ["randomBytes", 16], "toString", ["quote", "hex"]]],
@@ -532,11 +519,7 @@
                   ["define", "rid", ["template", "tid", ["quote", "-e"], "ep"]],
                   ["archiveWorkerRunReport", "repoRoot", "tid", "ep"],
                   ["try", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], [".call", ["global", "Date"], "now"]]]]]], "clkErr", ["undefined"]],
-                  ["define", "d", [".", "uiState", "drafts"]],
-                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "tid", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
-                  ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-                  ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["define", "cmdArgs", ["buildOpsRetryCmdArgs", [".", "uiState", "drafts"], "tid", "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"], "selectedRunId": ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["undefined"], [".", "uiState", "selectedRunId"]] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -749,9 +732,10 @@
                   ],
                   ["define", "existing", ["readResearchInbox", "repoRoot"]],
                   ["define", "nextId", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]],
-                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": [".", "d", "inboxNotes"], "status": ["quote", "queued"], "title": "title", "url": "finalUrl" }]]],
+                  ["define", "relUrls", ["parseRelatedUrlsText", ["??", [".", "d", "inboxRelatedUrls"], ["quote", ""]]]],
+                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": [".", "d", "inboxNotes"], "relatedUrls": ["if", ["number/greaterThan", [".", "relUrls", "length"], 0], "relUrls", ["undefined"]], "status": ["quote", "queued"], "title": "title", "url": "finalUrl" }]]],
                   ["writeInboxItems", "repoRoot", "nextItems"],
-                  ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxNotes": ["quote", ""], "inboxTitle": ["quote", ""], "inboxUrl": ["quote", ""] }] }]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxNotes": ["quote", ""], "inboxRelatedUrls": ["quote", ""], "inboxTitle": ["quote", ""], "inboxUrl": ["quote", ""] }] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Added inbox lead: "], "title", ["quote", " ("], "dom", ["quote", " / "], "lvl", ["quote", ")"]]]
                 ]
@@ -804,13 +788,7 @@
                   ["define", "d", [".", "uiState", "drafts"]],
                   ["define", "explicitTask", ["if", ["=", "type", ["quote", "run-task"]], [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]], "trim"], [".call", ["??", [".", "d", "workerTaskFilter"], ["quote", ""]], "trim"]]],
                   ["define", "conc", ["if", ["=", "type", ["quote", "run-task"]], ["quote", "1"], [".", "d", "workerConcurrency"]]],
-                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], "conc", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--model"], ["??", [".", "d", "workerModel"], ["quote", "gemini-4-neon-high"]], ["quote", "--effort"], ["??", [".", "d", "workerEffort"], ["quote", "high"]], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
-                  ["if", ["number/greaterThan", [".", "explicitTask", "length"], 0], [".call", "cmdArgs", "push", ["quote", "--task"], "explicitTask"]],
-                  ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-                  ["if", ["=", [".", "d", "workerVerifyGate"], false], [".call", "cmdArgs", "push", ["quote", "--no-default-validate"]]],
-                  ["if", ["and", [".", "d", "workerWatch"], ["not", ["=", "type", ["quote", "run-task"]]]], [".call", "cmdArgs", "push", ["quote", "--watch"]], ["if", ["or", [".", "d", "workerOnce"], ["=", "type", ["quote", "run-task"]]], [".call", "cmdArgs", "push", ["quote", "--once"]]]],
-                  ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["define", "cmdArgs", ["buildOpsWorkerCmdArgs", "d", "explicitTask", "conc", "storePath", ["=", "type", ["quote", "run-task"]]]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -860,7 +838,9 @@
                 [
                   "block",
                   ["define", "d", [".", "uiState", "drafts"]],
-                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], [".", "d", "researchRunner"], ["quote", "--model"], [".", "d", "researchModel"]]]],
+                  ["define", "rcArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], [".", "d", "researchRunner"], ["quote", "--model"], [".", "d", "researchModel"]]],
+                  ["if", ["!=", "storePath", ["undefined"]], [".call", "rcArgs", "push", ["quote", "--store"], "storePath"]],
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], "rcArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Started autonomous deep research ("], [".", "proc", "id"], ["quote", ") with "], [".", "d", "researchRunner"], ["quote", " / "], [".", "d", "researchModel"]]]
@@ -875,6 +855,7 @@
                   ["define", "lid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "leadId"]], ["quote", ""]]]],
                   ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], [".", "d", "researchRunner"], ["quote", "--model"], [".", "d", "researchModel"]]],
                   ["if", ["number/greaterThan", [".", "lid", "length"], 0], [".call", "execArgs", "push", ["quote", "--lead-id"], "lid"]],
+                  ["if", ["!=", "storePath", ["undefined"]], [".call", "execArgs", "push", ["quote", "--store"], "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], "execArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -887,13 +868,13 @@
                 [
                   "block",
                   ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branchName"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", ["assertBranchIsolatedSafety", "br", false]], ["throw", ["new", "Error", ["template", ["quote", "Refused non-research branch for HITL merge enqueue: "], "br"]]]],
+                  ["if", ["not", ["assertBranchIsolatedSafety", "br", true]], ["throw", ["new", "Error", ["template", ["quote", "Refused non-research branch for merge enqueue: "], "br"]]]],
                   ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "HEAD"]]],
                   ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
                   ["define", "mqId", ["template", ["quote", "mq-res-"], [".call", "br", "slice", 14]]],
                   ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "br", "epoch": 1, "headSha": "headSha", "id": "mqId", "status": ["quote", "queued"] }]]]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Enqueued HITL-reviewed research branch "], "br", ["quote", " into merge queue (run Drain Merge Queue or bun run merge-main to land)"]]]
+                  ["return", ["template", ["quote", "Enqueued verified research branch "], "br", ["quote", " into speculative merge queue for automatic landing"]]]
                 ]
               ],
               [
@@ -936,23 +917,7 @@
                 ["or", ["=", "type", ["quote", "run-merge-queue"]], ["=", "type", ["quote", "auto-resolve-branch"]]],
                 [
                   "block",
-                  ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-                  [
-                    "if",
-                    ["=", "type", ["quote", "auto-resolve-branch"]],
-                    [
-                      "block",
-                      ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                      ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be auto-resolved from Mission Control."]]]],
-                      [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
-                    ],
-                    [
-                      "block",
-                      ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
-                      ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
-                    ]
-                  ],
+                  ["define", "mqArgs", ["buildOpsMergeQueueArgs", "type", "action", "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -1015,64 +980,90 @@
                   "block",
                   ["define", "rawUrl", ["??", [".", "req", "url"], ["quote", "/"]]],
                   ["define", "pathOnly", ["??", ["index", [".call", "rawUrl", "split", ["quote", "?"]], 0], ["quote", "/"]]],
+                  ["define", "reqMethod", ["??", [".", "req", "method"], ["quote", "GET"]]],
+                  ["define", "hostHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "host"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "host"]], "string"], ["quote", ""]]],
                   ["define", "origin", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "origin"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "origin"]], "string"], ["undefined"]]],
+                  ["define", "fetchSite", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]], "string"], ["quote", ""]]],
+                  ["define", "corsAllowed", ["and", ["!=", "origin", ["undefined"]], ["isAllowedCorsOrigin", "origin", "corsOrigins"]]],
+                  ["define", "corsHeaderOrigin", ["if", "corsAllowed", "origin", ["undefined"]]],
+                  ["define", "authHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "authorization"]]], ["quote", "string"]], [".call", ["as", ["index", [".", "req", "headers"], ["quote", "authorization"]], "string"], "trim"], ["quote", ""]]],
+                  ["define", "bearerCandidate", ["if", [".call", "authHeader", "startsWith", ["quote", "Bearer "]], [".call", [".call", "authHeader", "slice", 7], "trim"], ["quote", ""]]],
+                  ["define", "bearerOk", ["matchesOpsToken", "bearerCandidate", "authToken"]],
+                  ["define", "cookieHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "cookie"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "cookie"]], "string"], ["quote", ""]]],
+                  ["define", "cookieOk", ["matchesOpsToken", ["parseCookieValue", "cookieHeader", ["quote", "lion_ops_session"]], "authToken"]],
+                  ["define", "isDocRoot", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]]],
+                  ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]]]]],
+                  ["define", "queryOk", ["and", "isDocRoot", ["matchesOpsToken", ["parseOpsQueryToken", "rawUrl"], "authToken"]]],
+                  ["define", "requireAuth", ["!=", "reqMethod", ["quote", "OPTIONS"]]],
+                  ["define", "tokenOk", ["if", "isDocRoot", ["or", "bearerOk", "cookieOk", "queryOk"], ["if", "isSessionAssetOrSse", ["or", "bearerOk", "cookieOk"], "bearerOk"]]],
                   [
-                    "if",
-                    ["=", [".", "req", "method"], ["quote", "OPTIONS"]],
+                    "define",
+                    "verdict",
                     [
-                      "block",
-                      ["sendJson", "res", 204, { "ok": true }, "origin"],
-                      ["return"]
+                      "classifyLoopbackHttpAdmission",
+                      ["isExactLoopbackHostHeader", "hostHeader", "boundPort"],
+                      ["isCrossSiteFetchMetadata", "fetchSite"],
+                      ["!=", "origin", ["undefined"]],
+                      ["and", ["!=", "origin", ["undefined"]], ["isSameLoopbackOrigin", "origin", "boundPort"]],
+                      "corsAllowed",
+                      "requireAuth",
+                      "tokenOk"
                     ]
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["tryServeOpsStaticGet", "res", "pathOnly", "repoRoot", "shellJsPath", "uiCssPath", "origin"]],
+                    ["!=", "verdict", ["quote", "admit"]],
+                    [
+                      "block",
+                      ["sendOpsAdmissionRejection", "res", "verdict", "isDocRoot", "tokenFilePath"],
+                      ["return"]
+                    ]
+                  ],
+                  ["if", ["=", "reqMethod", ["quote", "OPTIONS"]], ["block", ["sendJson", "res", 204, { "ok": true }, "corsHeaderOrigin"], ["return"]]],
+                  [
+                    "if",
+                    ["and", ["=", "reqMethod", ["quote", "GET"]], ["tryServeOpsStaticGet", "res", "pathOnly", "repoRoot", "shellJsPath", "uiCssPath", "corsHeaderOrigin", "authToken"]],
                     ["return"]
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/snapshot"]]],
+                    ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/snapshot"]]],
                     [
                       "block",
                       ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                      ["sendJson", "res", 200, "latestSnap", "origin"],
+                      ["sendJson", "res", 200, "latestSnap", "corsHeaderOrigin"],
                       ["return"]
                     ]
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/ui"]]],
+                    ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/ui"]]],
                     [
                       "block",
                       ["define", "reqTab", ["??", ["parseOpsQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
                       ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                      ["sendJson", "res", 200, { "activeTab": "reqTab", "rev": "rev", "tree": ["ts/call", "renderForTab", "reqTab"] }, "origin"],
+                      ["sendJson", "res", 200, { "activeTab": "reqTab", "rev": "rev", "tree": ["ts/call", "renderForTab", "reqTab"] }, "corsHeaderOrigin"],
                       ["return"]
                     ]
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/events"]]],
+                    ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/events"]]],
                     [
                       "block",
                       ["define", "clientTab", ["??", ["parseOpsQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/event-stream; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-cache"]],
-                      [".call", "res", "setHeader", ["quote", "Connection"], ["quote", "keep-alive"]],
                       [".call", "sseClients", "set", "res", "clientTab"],
-                      [".call", "res", "write", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "activeTab": "clientTab", "rev": "rev", "tree": ["ts/call", "renderForTab", "clientTab"] }], ["quote", "\n\n"]]],
+                      ["writeOpsSseHandshake", "res", "clientTab", "rev", ["ts/call", "renderForTab", "clientTab"]],
                       [".call", "req", "on", ["quote", "close"], ["lambda", [], [".call", "sseClients", "delete", "res"]]],
                       ["return"]
                     ]
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "POST"]], ["=", "pathOnly", ["quote", "/api/ops/action"]]],
+                    ["and", ["=", "reqMethod", ["quote", "POST"]], ["=", "pathOnly", ["quote", "/api/ops/action"]]],
                     [
                       "block",
-                      ["if", ["!=", ["index", [".", "req", "headers"], ["quote", "x-lion-ops"]], ["quote", "1"]], ["block", ["sendJson", "res", 403, { "error": ["quote", "Missing X-Lion-Ops: 1 CSRF header."] }, "origin"], ["return"]]],
+                      ["if", ["!=", ["index", [".", "req", "headers"], ["quote", "x-lion-ops"]], ["quote", "1"]], ["block", ["sendJson", "res", 403, { "error": ["quote", "Missing X-Lion-Ops: 1 CSRF header."] }, "corsHeaderOrigin"], ["return"]]],
                       ["define", "queryTab", ["parseOpsQueryTab", "rawUrl"]],
                       ["define", "rawBody", ["ts/await", ["readRequestBody", "req"]]],
                       ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "rawBody"], "{ readonly action?: Record<string, unknown>; readonly value?: unknown }"]],
@@ -1083,13 +1074,12 @@
                         [
                           "block",
                           ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
-                          ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "origin"], ["return"]]],
-                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-research-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "select-live-worker"]], ["!=", "actType", ["quote", "clear-toast"]]], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
-                          ["define", "jumpsToWorkers", ["or", ["=", "actType", ["quote", "select-run"]], ["=", "actType", ["quote", "select-process"]], ["=", "actType", ["quote", "select-live-worker"]], ["=", "actType", ["quote", "start-worker"]], ["=", "actType", ["quote", "retry-run"]], ["=", "actType", ["quote", "run-research-cycle"]], ["=", "actType", ["quote", "run-inbox-research"]], ["=", "actType", ["quote", "auto-resolve-branch"]]]],
-                          ["define", "jumpsToResearchers", ["=", "actType", ["quote", "select-research-run"]]],
-                          ["define", "responseTab", ["if", ["=", "actType", ["quote", "set-tab"]], [".", "uiState", "activeTab"], ["if", "jumpsToWorkers", ["quote", "workers"], ["if", "jumpsToResearchers", ["quote", "researchers"], ["??", "queryTab", [".", "uiState", "activeTab"]]]]]],
+                          ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "corsHeaderOrigin"], ["return"]]],
+                          ["define", "meta", ["resolveOpsActionMeta", "actType", "queryTab", [".", "uiState", "activeTab"]]],
+                          ["if", [".", "meta", "showToast"], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
+                          ["define", "responseTab", [".", "meta", "responseTab"]],
                           ["define", "tree", ["if", ["=", "actType", ["quote", "set-tab"]], ["ts/call", "renderForTab", "responseTab"], ["ts/call", "broadcastUi", "responseTab"]]],
-                          ["sendJson", "res", 200, { "activeTab": "responseTab", "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
+                          ["sendJson", "res", 200, { "activeTab": "responseTab", "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "corsHeaderOrigin"]
                         ],
                         "actErr",
                         [
@@ -1099,16 +1089,21 @@
                           ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "errText", "tone": ["quote", "error"] } }]],
                           ["define", "errTab", ["??", "queryTab", [".", "uiState", "activeTab"]]],
                           ["define", "tree", ["ts/call", "broadcastUi", "errTab"]],
-                          ["sendJson", "res", 400, { "activeTab": "errTab", "error": "errText", "ok": false, "rev": "rev", "tree": "tree" }, "origin"]
+                          ["sendJson", "res", 400, { "activeTab": "errTab", "error": "errText", "ok": false, "rev": "rev", "tree": "tree" }, "corsHeaderOrigin"]
                         ]
                       ],
                       ["return"]
                     ]
                   ],
-                  ["sendJson", "res", 404, { "error": ["template", ["quote", "Not found: "], "pathOnly"] }, "origin"]
+                  ["sendJson", "res", 404, { "error": ["template", ["quote", "Not found: "], "pathOnly"] }, "corsHeaderOrigin"]
                 ],
                 "reqErr",
-                ["sendJson", "res", 500, { "error": ["if", ["instanceof", "reqErr", "Error"], [".", "reqErr", "message"], ["ts/call", ["global", "String"], "reqErr"]] }, ["undefined"]]
+                [
+                  "block",
+                  ["define", "reqErrMsg", ["if", ["instanceof", "reqErr", "Error"], [".", "reqErr", "message"], ["ts/call", ["global", "String"], "reqErr"]]],
+                  ["define", "reqErrStatus", ["if", [".call", "reqErrMsg", "includes", ["quote", "256 KB"]], 413, 500]],
+                  ["sendJson", "res", "reqErrStatus", { "error": "reqErrMsg" }, ["undefined"]]
+                ]
               ]
             ]
           ]
@@ -1144,6 +1139,7 @@
             [],
             [
               "begin",
+              ["for-of", "b", ["??", [".", [".", "latestSnap", "branches"], "workerBranchDetails"], ["array/make"]], ["if", ["and", ["=", [".", "b", "status"], ["quote", "orphan"]], ["=", [".", "b", "ahead"], 0]], ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-d"], [".", "b", "branch"]]]]],
               ["define", "autoCfg", [".", "uiState", "autonomy"]],
               ["if", ["not", [".", "autoCfg", "autoLandBranches"]], ["return", false]],
               ["define", "queuedCount", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", "OpsSnapshot[\"mergeItems\"][number]"]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
@@ -1152,34 +1148,10 @@
               ["define", "cooldownMs", 30000],
               ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoLandAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoLandAtMs"]]]],
               ["if", ["not", ["shouldAutoLandMergeQueue", [".", "autoCfg", "autoLandBranches"], "queuedCount", "runningMerge", "elapsedMs", "cooldownMs"]], ["return", false]],
-              ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"]]],
-              ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-              ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
-              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
-              ["return", true]
-            ]
-          ]
-        ],
-        [
-          "define",
-          "maybeTriggerMergeSweep",
-          [
-            "lambda",
-            [],
-            [
-              "begin",
-              ["for-of", "b", ["??", [".", [".", "latestSnap", "branches"], "workerBranchDetails"], ["array/make"]], ["if", ["and", ["=", [".", "b", "status"], ["quote", "orphan"]], ["=", [".", "b", "ahead"], 0]], ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-d"], [".", "b", "branch"]]]]],
-              ["define", "autoCfg", [".", "uiState", "autonomy"]],
-              ["define", "ivMin", [".", "autoCfg", "mergeSweepIntervalMin"]],
-              ["define", "runningMq", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"]],
-              ["define", "pendingCnt", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", ""]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
-              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
-              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastMergeSweepAtMs"], 0], ["number/multiply", "ivMin", 60000], ["number/subtract", "nowMs", [".", "autoCfg", "lastMergeSweepAtMs"]]]],
-              ["if", ["not", ["shouldRunScheduledMergeSweep", "ivMin", "runningMq", "pendingCnt", "elapsedMs"]], ["return", false]],
               ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"], ["quote", "--auto-resolve-conflicts"]]],
               ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
               ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
-              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastMergeSweepAtMs": "nowMs" }] }]],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
               ["return", true]
             ]
           ]
@@ -1220,7 +1192,6 @@
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
-              ["if", ["ts/call", "maybeTriggerMergeSweep"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
               ["set!", "latestSnap", "s"],
               ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],
@@ -1282,6 +1253,10 @@
             ["undefined"]
           ]
         ],
+        ["set!", [".", "server", "headersTimeout"], "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"],
+        ["set!", [".", "server", "requestTimeout"], "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"],
+        ["set!", [".", "server", "keepAliveTimeout"], "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"],
+        ["set!", [".", "server", "maxConnections"], "LOOPBACK_HTTP_MAX_CONNECTIONS"],
         [
           "ts/await",
           [
@@ -1300,6 +1275,12 @@
         ],
         ["define", "addr", [".call", "server", "address"]],
         ["define", "actualPort", ["if", ["and", ["!=", "addr", ["null"]], ["=", ["typeof", "addr"], ["quote", "object"]]], [".", "addr", "port"], "requestedPort"]],
+        ["set!", "boundPort", "actualPort"],
+        ["define", "defaultTokenPath", ["join", "repoRoot", ["quote", ".cache/ops-server"], ["template", ["quote", "token-"], "actualPort"]]],
+        ["set!", "tokenFilePath", ["??", [".", "options", "tokenPath"], "defaultTokenPath"]],
+        ["persistOpsTokenFile", "tokenFilePath", "authToken"],
+        ["define", "baseUrl", ["template", ["quote", "http://"], "host", ["quote", ":"], "actualPort"]],
+        ["define", "launchUrl", ["template", "baseUrl", ["quote", "/?token="], "authToken"]],
         ["let", "closed", false, "boolean"],
         [
           "define",
@@ -1341,6 +1322,7 @@
         [
           "return",
           {
+            "authToken": "authToken",
             "close": [
               "ts/async-lambda",
               [],
@@ -1364,6 +1346,8 @@
                 ],
                 [".call", "sseClients", "clear"],
                 ["try", ["ts/call", [".", "replicaHandle", "close"]], "repCloseErr", ["undefined"]],
+                ["try", ["if", ["existsSync", "tokenFilePath"], ["unlinkSync", "tokenFilePath"]], "tokUnlinkErr", ["undefined"]],
+                [".call", "server", "closeAllConnections"],
                 [
                   "ts/await",
                   [
@@ -1375,9 +1359,11 @@
               ]
             ],
             "host": "host",
+            "launchUrl": "launchUrl",
             "port": "actualPort",
             "server": "server",
-            "url": ["template", ["quote", "http://"], "host", ["quote", ":"], "actualPort"]
+            "tokenPath": "tokenFilePath",
+            "url": "baseUrl"
           }
         ]
       ]
