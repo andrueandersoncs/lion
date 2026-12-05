@@ -18,8 +18,8 @@
           {
             "kind": "prose",
             "text": [
-              "Over 929 commits, Lion has grown from a JSON-based Lisp on Effect into a full-stack language and verification ecosystem spanning **11 workspace packages**, a zero-dependency **Python 3 SDK**, **445 declarative Lion specs** (**490** kernel-verified theorems), **29 special forms**, **207 standard library functions**, **28 kernel-verified proof certificate kinds**, **29 CLI subcommands**, **45 pure JSON `ui/*` primitives**, **37 modular policy invariants**, and **24 showcase apps**.",
-              "Rather than leaving that full capability inventory trapped in a static wall of Markdown, we published it directly on the live website as the **[Lion Capability Atlas](https://lionlang.dev/artifacts/capability-atlas.html)** (and editable live in **[Lion Studio](https://lionlang.dev/playground.html#preset=capability-atlas)**) — authored 100% as a declarative Lion JSON + Datalog + `@lionlang/ui` program (`packages/examples/capability-atlas.json`) with `0` lines added to `@lionlang/core`."
+              "Over 938 commits, Lion has grown from a JSON-based Lisp on Effect into a full-stack language and verification ecosystem spanning **11 workspace packages**, a zero-dependency **Python 3 SDK**, **455 declarative Lion specs** (**490** kernel-verified theorems), **29 special forms**, **207 standard library functions**, **28 kernel-verified proof certificate kinds**, **29 CLI subcommands**, **45 pure JSON `ui/*` primitives**, **37 modular policy invariants**, and **24 showcase apps**.",
+              "Rather than leaving that full capability inventory trapped in a static wall of Markdown, we published it directly on the live website as the **[Lion Capability Atlas](https://lionlang.dev/artifacts/capability-atlas.html)** (and editable live in **[Lion Studio](https://lionlang.dev/playground.html#preset=capability-atlas)**) — authored 100% as a declarative Lion JSON + Datalog + `@lionlang/ui` program (`packages/examples/capability-atlas.json`) and automatically synchronized at build time via `specs/site-runtime/capability-atlas-sync.lion.json`."
             ]
           },
           {
@@ -31,8 +31,8 @@
               },
               {
                 "label": "Declarative Specs",
-                "note": "108 verified-kernel + 337 compiled-module across all 11 packages",
-                "value": "445 / 490 thms"
+                "note": "108 verified-kernel + 347 compiled-module synced live at build time",
+                "value": "455 / 490 thms"
               },
               {
                 "label": "Reference Index",
@@ -81,8 +81,8 @@
           },
           {
             "kind": "callout",
-            "text": "Running a code-grounded sweep also surfaced four concrete audit nuances documented transparently inside the Atlas: `json-schema.ts` `SPECIAL_FORM_DEFS` omits `!=` despite `SPECIAL_FORM_NAMES` having 29 forms; `modules/graph.ts` header JSDoc mentions A*, MST, and max-flow while `GRAPH_SPECS` exports 12 algorithms; `modules/quantity.ts` implements exact unit-exponent algebra without an SI prefix factor table; and Datomic capabilities span `db/*` alongside `snapshot`, `assuming`, `exciseDatabase`, `lion diff`, and `listenDatabase`.",
-            "title": "Code-verified audit nuances preserved transparently",
+            "text": "Running a code-grounded sweep also surfaced two concrete discrepancies that we fixed immediately and guarded with tests: `specs/json-schema.lion.json` now defines `FormNotEqual` for `!=` across `SPECIAL_FORM_DEF_NAMES`, `COMMON_FORMS`, and `SPECIAL_FORM_DEFS` (guarded by a `$ref` & `SPECIAL_FORM_NAMES` parity property test), and `specs/mod-graph.lion.json` now accurately documents all 12 implemented `GRAPH_SPECS` algorithms. The two remaining architectural notes (`modules/quantity.ts` dimensional exponent algebra without an SI prefix factor table, and Datomic capabilities spanning `db/*` alongside `snapshot`/`assuming`/`exciseDatabase`) remain documented transparently inside the Atlas.",
+            "title": "Code-verified audit findings fixed and documented",
             "tone": "amber"
           },
           {
@@ -92,9 +92,9 @@
           },
           {
             "items": [
-              "**Point-in-time snapshot**: `packages/examples/capability-atlas.json` captures HEAD (`f78c74e7`, 929 commits); future packages or specs will require updating its facts (or generating them directly from the Unified Project DB in a follow-up).",
-              "**Payload footprint**: Storing all 16 full-text families and 423 reference items inside one zero-loss JSON artifact keeps the page 100% offline-exportable with zero network calls at the cost of a ~874 KB standalone HTML payload.",
-              "**Zero `@lionlang/core` cost**: No core specs, evaluator paths, or runtime dependencies were touched."
+              "**Live build-time synchronization**: `specs/site-runtime/capability-atlas-sync.lion.json` dynamically recomputes package spec counts, theorem totals, special forms, stdlib functions, CLI subcommands, UI primitives/skills, modular policy invariants, showcase apps, and the `@lionlang/core` TypeScript host boundary during `build-artifacts.ts` (enforced by `build-artifacts.ts --check`), while prose family descriptions remain curated in `packages/examples/capability-atlas.json`.",
+              "**Payload footprint**: Storing all 16 full-text families and 424 reference items inside one zero-loss JSON artifact keeps the page 100% offline-exportable with zero network calls at the cost of a ~877 KB standalone HTML payload.",
+              "**Zero `@lionlang/core` complexity growth**: Adding `FormNotEqual` to `specs/json-schema.lion.json` and updating `specs/mod-graph.lion.json` JSDoc had `0` delta across core code lines, functions, paths, and nesting-weighted decisions."
             ],
             "kind": "list",
             "ordered": false

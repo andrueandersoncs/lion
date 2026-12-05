@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 561 questions have been decided, 319 records explain them, and of what the records assert, 1690 hold when Lion is run, 0 are broken, 733 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 562 questions have been decided, 320 records explain them, and of what the records assert, 1692 hold when Lion is run, 0 are broken, 734 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -567,6 +567,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`quality-stage11-sub20-extraction-and-sub40-messages`](#quality-stage11-sub20-extraction-and-sub40-messages) | `stage11-sub20-extraction-and-sub40-messages` | [Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate](#quality-stage11-sub20-extraction-and-sub40-messages) |
 | 2026-12-05 | [`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) | `stage12-90pct-pareto-cohesion-and-lifter-roots` | [Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) |
 | 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
+| 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
 
 <a id="program-representation"></a>
 
@@ -13800,3 +13801,33 @@ Recorded 2026-12-05 in `history/notes/site-capability-atlas.json`.
 - Stated, not checked by running Lion: decided `site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog`. "publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json"
 - Holds when Lion is run: rule `site-capability-atlas-invariant` holds. "linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json"
 - Holds when Lion is run: `site-capability-atlas-published` is `supported`. "Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page"
+
+<a id="site-capability-atlas-live-sync-design"></a>
+
+## site-capability-atlas-live-sync-design
+
+Now: `live-synced-capability-atlas-and-core-audit-fixes`.
+
+- 2026-12-05 `site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes` over `manual-static-capability-atlas-snapshot`: "add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time" (`site-capability-atlas-live-sync.json`)
+
+<a id="site-capability-atlas-live-sync"></a>
+
+### Live-synced Capability Atlas, json-schema != parity, and research nav
+
+Recorded 2026-12-05 in `history/notes/site-capability-atlas-live-sync.json`.
+
+**Context.** The comprehensive capability audit surfaced a real dangling $ref bug for != in json-schema.ts, stale A*/MST/max-flow JSDoc in mod-graph, a missing Capabilities nav link in research.html, and the need to auto-sync capability-atlas.json against live HEAD counts so future commits never cause Atlas drift.
+
+**Decision.** We will add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time. Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav.
+
+**Consequences.** Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD.
+
+**Alternatives considered.**
+
+- Keep capability-atlas.json manually maintained as a static snapshot and leave json-schema != / mod-graph JSDoc / research.html nav untouched. Leaves a dangling #/$defs/Form!= reference in lionProgramJsonSchema, lets Capability Atlas counts drift on every spec/stdlib change, keeps stale graph JSDoc, and omits Capabilities from research.html nav.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes`. "add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time"
+- Holds when Lion is run: rule `site-capability-atlas-live-sync-invariant` holds. "Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav"
+- Holds when Lion is run: `site-capability-atlas-live-sync-ready` is `supported`. "Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD"
