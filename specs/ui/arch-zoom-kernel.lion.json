@@ -1,0 +1,141 @@
+{
+  "module": "ui-arch-zoom-kernel",
+  "target": "packages/ui/src/arch-zoom-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for 3-level progressive architecture detail zoom (overview < services < full) and non-overlapping domain/system/owner swimlane geometry.",
+  "constants": [
+    {
+      "name": "SWIMLANE_GAP",
+      "export": true,
+      "type": "number",
+      "value": 36
+    },
+    {
+      "name": "SWIMLANE_PADDING",
+      "export": true,
+      "type": "number",
+      "value": 24
+    }
+  ],
+  "types": {
+    "ArchZoomLevel": "\"overview\" | \"services\" | \"full\""
+  },
+  "functions": [
+    {
+      "name": "normalizeArchZoomLevel",
+      "export": true,
+      "doc": "Normalizes a zoom level string into overview, services, or full (defaulting safely to full).",
+      "params": [["raw", "string"]],
+      "returns": "ArchZoomLevel",
+      "body": [
+        "begin",
+        ["define", "k", ["string/toLowerCase", ["string/trim", "raw"]]],
+        [
+          "cond",
+          [["=", "k", "overview"], "overview"],
+          [["=", "k", "services"], "services"],
+          ["else", "full"]
+        ]
+      ]
+    },
+    {
+      "name": "archZoomRank",
+      "export": true,
+      "doc": "Maps an ArchZoomLevel to its strictly increasing detail rank (overview=0 < services=1 < full=2).",
+      "params": [["level", "ArchZoomLevel"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["=", "level", "overview"], 0],
+        [["=", "level", "services"], 1],
+        ["else", 2]
+      ]
+    },
+    {
+      "name": "isZoomDetailIncluded",
+      "export": true,
+      "doc": "Returns true iff an architecture entity of tier rank (0=domain, 1=service, 2=message/schema) is visible at zoomLevel.",
+      "params": [
+        ["entityTierRank", "number"],
+        ["zoomLevel", "ArchZoomLevel"]
+      ],
+      "returns": "boolean",
+      "body": ["number/lessThanOrEqualTo", "entityTierRank", ["archZoomRank", "zoomLevel"]]
+    },
+    {
+      "name": "computeSwimlaneOriginX",
+      "export": true,
+      "doc": "Computes the deterministic non-overlapping left X coordinate of swimlane column laneIndex.",
+      "params": [
+        ["laneIndex", "number"],
+        ["laneWidth", "number"],
+        ["laneGap", "number"]
+      ],
+      "returns": "number",
+      "body": ["number/multiply", "laneIndex", ["number/add", "laneWidth", "laneGap"]]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "archZoomRank is strictly monotonic across overview (0) < services (1) < full (2)",
+      "goal": [
+        "and",
+        ["=", ["archZoomRank", "overview"], 0],
+        ["=", ["archZoomRank", "services"], 1],
+        ["=", ["archZoomRank", "full"], 2],
+        ["number/lessThan", ["archZoomRank", "overview"], ["archZoomRank", "services"]],
+        ["number/lessThan", ["archZoomRank", "services"], ["archZoomRank", "full"]]
+      ]
+    },
+    {
+      "name": "normalizeArchZoomLevel maps overview, services, full faithfully and defaults unknown values to full",
+      "goal": [
+        "and",
+        ["=", ["normalizeArchZoomLevel", "overview"], "overview"],
+        ["=", ["normalizeArchZoomLevel", "SERVICES"], "services"],
+        ["=", ["normalizeArchZoomLevel", "full"], "full"],
+        ["=", ["normalizeArchZoomLevel", "unknown"], "full"]
+      ]
+    },
+    {
+      "name": "isZoomDetailIncluded enforces nested visibility overview <= services <= full across entity tiers 0, 1, 2",
+      "goal": [
+        "and",
+        ["=", ["isZoomDetailIncluded", 0, "overview"], true],
+        ["=", ["isZoomDetailIncluded", 1, "overview"], false],
+        ["=", ["isZoomDetailIncluded", 2, "overview"], false],
+        ["=", ["isZoomDetailIncluded", 0, "services"], true],
+        ["=", ["isZoomDetailIncluded", 1, "services"], true],
+        ["=", ["isZoomDetailIncluded", 2, "services"], false],
+        ["=", ["isZoomDetailIncluded", 0, "full"], true],
+        ["=", ["isZoomDetailIncluded", 1, "full"], true],
+        ["=", ["isZoomDetailIncluded", 2, "full"], true]
+      ]
+    },
+    {
+      "name": "computeSwimlaneOriginX guarantees adjacent swimlanes never overlap whenever laneWidth > 0 and laneGap >= 0",
+      "goal": [
+        "not",
+        [
+          "exists",
+          [
+            ["?idx", "value/integer?"],
+            ["?w", "value/integer?"],
+            ["?g", "value/integer?"]
+          ],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "?idx", 0],
+            ["number/greaterThan", "?w", 0],
+            ["number/greaterThanOrEqualTo", "?g", 0],
+            [
+              "number/greaterThan",
+              ["number/add", ["computeSwimlaneOriginX", "?idx", "?w", "?g"], "?w"],
+              ["computeSwimlaneOriginX", ["number/add", "?idx", 1], "?w", "?g"]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

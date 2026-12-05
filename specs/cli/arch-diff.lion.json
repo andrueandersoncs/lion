@@ -1,0 +1,296 @@
+{
+  "module": "cli-arch-diff",
+  "target": "packages/cli/src/arch-diff.ts",
+  "tier": "compiled-module",
+  "description": "Baseline-graph ArchitectureDiff blast-radius classifier powered by @lionlang/core native schema/includes? directional compatibility with reader-default normalization and explicit schemaUnknown reporting.",
+  "imports": [
+    { "from": "@lionlang/core/evaluation/evaluate", "names": ["run"] },
+    { "from": "@lionlang/core/logic/terms", "names": ["isPlainObject"] },
+    { "from": "@lionlang/core/modules", "names": ["safeStdlib"] },
+    { "from": "effect", "names": ["Effect"] },
+    {
+      "from": "./arch-diff-kernel.ts",
+      "fromSpec": "specs/cli/arch-diff-kernel.lion.json",
+      "names": ["classifyArchImpactKind", "classifySchemaCompatDirection", "isBreakingArchImpact", "normalizeCompatStrategy"],
+      "typeNames": ["ArchImpactKind", "SchemaCompatStrategy", "SchemaCompatVerdict"]
+    },
+    {
+      "from": "./contract-ingest.ts",
+      "fromSpec": "specs/cli/contract-ingest.lion.json",
+      "names": ["convertAvroToLionSchema", "convertJsonSchemaToLionSchema"]
+    }
+  ],
+  "interfaces": {
+    "ArchCatalogMessage": "{\n  readonly consumers: readonly string[];\n  readonly id: string;\n  readonly ownerTeam?: string | undefined;\n  readonly producers: readonly string[];\n  readonly rawSchema?: Record<string, unknown> | undefined;\n}",
+    "ArchCatalogSnapshot": "{\n  readonly messages: readonly ArchCatalogMessage[];\n  readonly serviceOwners?: Readonly<Record<string, string>> | undefined;\n}",
+    "SchemaCompatCheckResult": "{\n  readonly breaking: boolean | null;\n  readonly newSubOld: boolean;\n  readonly oldSubNew: boolean;\n  readonly schemaUnknown: boolean;\n  readonly strategy: SchemaCompatStrategy;\n  readonly verdict: SchemaCompatVerdict;\n}",
+    "ArchDiffChangeRecord": "{\n  readonly breaking: boolean | null;\n  readonly detail: string;\n  readonly impactedConsumers: readonly string[];\n  readonly impactedTeams: readonly string[];\n  readonly kind: ArchImpactKind;\n  readonly messageId: string;\n  readonly schemaUnknown?: boolean | undefined;\n}",
+    "ArchitectureDiffBlastRadiusReport": "{\n  readonly breakingCount: number;\n  readonly changes: readonly ArchDiffChangeRecord[];\n  readonly impactedConsumers: readonly string[];\n  readonly impactedTeams: readonly string[];\n  readonly strategy: SchemaCompatStrategy;\n  readonly unknownSchemaCount: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "normalizeSchemaForCompat",
+      "export": true,
+      "doc": "Normalizes JSON Schema or Avro schemas into Lion schema ASTs while relaxing required fields that carry explicit reader defaults (caveat even-c-schema-default-value-semantics) before invoking @lionlang/core schema/includes?.",
+      "params": [["rawSchema", "unknown"]],
+      "returns": "{ readonly known: boolean; readonly lionSchema: unknown }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["isPlainObject", "rawSchema"]], ["return", { "known": false, "lionSchema": ["undefined"] }]],
+        ["define", "rec", ["as", "rawSchema", "Record<string, unknown>"]],
+        [
+          "if",
+          ["and", ["=", ["index", "rec", ["quote", "type"]], ["quote", "record"]], [".call", ["global", "Array"], "isArray", ["index", "rec", ["quote", "fields"]]]],
+          [
+            "block",
+            ["define", "shape", ["as", {}, "Record<string, unknown>"]],
+            [
+              "for-of",
+              "f",
+              ["as", ["index", "rec", ["quote", "fields"]], "unknown[]"],
+              [
+                "if",
+                ["isPlainObject", "f"],
+                [
+                  "block",
+                  ["define", "fr", ["as", "f", "Record<string, unknown>"]],
+                  ["define", "fn", ["ts/call", ["global", "String"], ["??", ["index", "fr", ["quote", "name"]], ["quote", ""]]]],
+                  ["if", ["=", [".", "fn", "length"], 0], ["continue"]],
+                  ["define", "inner", ["convertAvroToLionSchema", ["index", "fr", ["quote", "type"]]]],
+                  ["define", "hasDefault", ["object/has?", "fr", ["quote", "default"]]],
+                  ["set!", ["index", "shape", "fn"], ["cond", ["hasDefault", ["array/make", ["quote", "schema/optional"], "inner"]], ["else", "inner"]]]
+                ]
+              ]
+            ],
+            ["return", { "known": true, "lionSchema": "shape" }]
+          ]
+        ],
+        [
+          "if",
+          ["or", ["isPlainObject", ["index", "rec", ["quote", "properties"]]], ["=", ["typeof", ["index", "rec", ["quote", "type"]]], ["quote", "string"]], [".call", ["global", "Array"], "isArray", ["index", "rec", ["quote", "enum"]]]],
+          [
+            "block",
+            ["if", ["not", ["isPlainObject", ["index", "rec", ["quote", "properties"]]]], ["return", { "known": true, "lionSchema": ["convertJsonSchemaToLionSchema", "rec"] }]],
+            ["define", "props", ["as", ["index", "rec", ["quote", "properties"]], "Record<string, unknown>"]],
+            ["define", "reqArr", ["index", "rec", ["quote", "required"]]],
+            ["define", "reqSet", ["new", "Set<string>"]],
+            ["if", [".call", ["global", "Array"], "isArray", "reqArr"], ["for-of", "rq", "reqArr", [".call", "reqSet", "add", ["ts/call", ["global", "String"], "rq"]]]],
+            ["define", "shape", ["as", {}, "Record<string, unknown>"]],
+            [
+              "for-of",
+              "entry",
+              [".call", ["global", "Object"], "entries", "props"],
+              [
+                "block",
+                ["define", "k", ["index", "entry", 0]],
+                ["define", "v", ["index", "entry", 1]],
+                ["define", "sub", ["convertJsonSchemaToLionSchema", "v"]],
+                ["define", "hasDefault", ["and", ["isPlainObject", "v"], ["object/has?", ["as", "v", "Record<string, unknown>"], ["quote", "default"]]]],
+                ["set!", ["index", "shape", "k"], ["cond", [["and", [".call", "reqSet", "has", "k"], ["not", "hasDefault"]], "sub"], ["else", ["array/make", ["quote", "schema/optional"], "sub"]]]]
+              ]
+            ],
+            ["return", { "known": true, "lionSchema": "shape" }]
+          ]
+        ],
+        ["return", { "known": false, "lionSchema": ["undefined"] }]
+      ]
+    },
+    {
+      "name": "checkDirectionalSchemaCompat",
+      "export": true,
+      "doc": "Evaluates directional BACKWARD/FORWARD/FULL/NONE schema compatibility directly via @lionlang/core native schema/includes? after reader-default normalization.",
+      "params": [
+        ["oldSchema", "unknown"],
+        ["newSchema", "unknown"],
+        ["strategyRaw", "string = \"BACKWARD\""]
+      ],
+      "returns": "SchemaCompatCheckResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "strategy", ["normalizeCompatStrategy", "strategyRaw"]],
+        ["if", ["=", "strategy", ["quote", "NONE"]], ["return", { "breaking": false, "newSubOld": true, "oldSubNew": true, "schemaUnknown": false, "strategy": "strategy", "verdict": ["quote", "compatible"] }]],
+        ["define", "oldNorm", ["normalizeSchemaForCompat", "oldSchema"]],
+        ["define", "newNorm", ["normalizeSchemaForCompat", "newSchema"]],
+        ["define", "known", ["and", [".", "oldNorm", "known"], [".", "newNorm", "known"]]],
+        [
+          "if",
+          ["not", "known"],
+          ["return", { "breaking": ["null"], "newSubOld": false, "oldSubNew": false, "schemaUnknown": true, "strategy": "strategy", "verdict": ["quote", "unknown"] }]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "prog",
+              [
+                "array/make",
+                ["quote", "begin"],
+                ["array/make", ["quote", "schema"], ["quote", "OldContract"], [".", "oldNorm", "lionSchema"]],
+                ["array/make", ["quote", "schema"], ["quote", "NewContract"], [".", "newNorm", "lionSchema"]],
+                {
+                  "newSubOld": ["array/make", ["quote", "schema/includes?"], ["quote", "NewContract"], ["quote", "OldContract"]],
+                  "oldSubNew": ["array/make", ["quote", "schema/includes?"], ["quote", "OldContract"], ["quote", "NewContract"]]
+                }
+              ]
+            ],
+            ["define", "res", ["as", [".call", "Effect", "runSync", ["run", "prog", "safeStdlib"]], "{ readonly newSubOld: boolean; readonly oldSubNew: boolean }"]],
+            ["define", "oldSubNew", ["=", [".", "res", "oldSubNew"], true]],
+            ["define", "newSubOld", ["=", [".", "res", "newSubOld"], true]],
+            ["define", "verdict", ["classifySchemaCompatDirection", "oldSubNew", "newSubOld", true, "strategy"]],
+            ["return", { "breaking": ["=", "verdict", ["quote", "breaking"]], "newSubOld": "newSubOld", "oldSubNew": "oldSubNew", "schemaUnknown": false, "strategy": "strategy", "verdict": "verdict" }]
+          ],
+          "evalErr",
+          ["return", { "breaking": ["null"], "newSubOld": false, "oldSubNew": false, "schemaUnknown": true, "strategy": "strategy", "verdict": ["quote", "unknown"] }]
+        ]
+      ]
+    },
+    {
+      "name": "computeArchitectureDiffBlastRadius",
+      "export": true,
+      "doc": "Computes a baseline-graph ArchitectureDiff blast-radius report classifying schema_breaking_change, message_removed, producer_removed, and consumer_removed with impacted consumers and owning teams.",
+      "params": [
+        ["baseline", "ArchCatalogSnapshot"],
+        ["proposed", "ArchCatalogSnapshot"],
+        ["strategyRaw", "string = \"BACKWARD\""]
+      ],
+      "returns": "ArchitectureDiffBlastRadiusReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "strategy", ["normalizeCompatStrategy", "strategyRaw"]],
+        ["define", "owners", ["??", [".", "baseline", "serviceOwners"], {}]],
+        ["define", "teamsFor", ["lambda", [["svcs", "readonly string[]"]], ["block", ["define", "ts", ["new", "Set<string>"]], ["for-of", "sv", "svcs", ["block", ["define", "tm", ["index", "owners", "sv"]], ["if", ["and", ["!=", "tm", ["undefined"]], ["number/greaterThan", [".", "tm", "length"], 0]], [".call", "ts", "add", "tm"]]]], ["return", [".call", [".call", ["global", "Array"], "from", "ts"], "sort"]]]]],
+        ["define", "baseMap", ["new", "Map<string, ArchCatalogMessage>"]],
+        ["for-of", "m", [".", "baseline", "messages"], [".call", "baseMap", "set", [".", "m", "id"], "m"]],
+        ["define", "propMap", ["new", "Map<string, ArchCatalogMessage>"]],
+        ["for-of", "m", [".", "proposed", "messages"], [".call", "propMap", "set", [".", "m", "id"], "m"]],
+        ["define", "changes", ["as", ["array/make"], "ArchDiffChangeRecord[]"]],
+        ["define", "allConsumers", ["new", "Set<string>"]],
+        ["define", "allTeams", ["new", "Set<string>"]],
+        ["let", "breakingCount", 0, "number"],
+        ["let", "unknownSchemaCount", 0, "number"],
+        ["define", "sortedBaseIds", [".call", [".call", ["global", "Array"], "from", [".call", "baseMap", "keys"]], "sort"]],
+        [
+          "for-of",
+          "mid",
+          "sortedBaseIds",
+          [
+            "block",
+            ["define", "bm", [".call", "baseMap", "get", "mid"]],
+            ["if", ["=", "bm", ["undefined"]], ["continue"]],
+            ["define", "pm", [".call", "propMap", "get", "mid"]],
+            ["define", "baseConsumers", [".call", [".call", [".", "bm", "consumers"], "slice"], "sort"]],
+            ["define", "baseTeams", ["ts/call", "teamsFor", "baseConsumers"]],
+            [
+              "if",
+              ["=", "pm", ["undefined"]],
+              [
+                "block",
+                ["define", "k", ["classifyArchImpactKind", ["quote", "message_removed"]]],
+                ["if", ["isBreakingArchImpact", "k"], ["set!", "breakingCount", ["number/add", "breakingCount", 1]]],
+                ["for-of", "c", "baseConsumers", [".call", "allConsumers", "add", "c"]],
+                ["for-of", "t", "baseTeams", [".call", "allTeams", "add", "t"]],
+                [".call", "changes", "push", { "breaking": true, "detail": ["template", ["quote", "Message `"], "mid", ["quote", "` removed from catalog"]], "impactedConsumers": "baseConsumers", "impactedTeams": "baseTeams", "kind": "k", "messageId": "mid" }],
+                ["continue"]
+              ]
+            ],
+            ["define", "propProdSet", ["new", "Set<string>", [".", "pm", "producers"]]],
+            [
+              "for-of",
+              "prod",
+              [".", "bm", "producers"],
+              [
+                "if",
+                ["not", [".call", "propProdSet", "has", "prod"]],
+                [
+                  "block",
+                  ["define", "k", ["classifyArchImpactKind", ["quote", "producer_removed"]]],
+                  ["set!", "breakingCount", ["number/add", "breakingCount", 1]],
+                  ["for-of", "c", "baseConsumers", [".call", "allConsumers", "add", "c"]],
+                  ["for-of", "t", "baseTeams", [".call", "allTeams", "add", "t"]],
+                  [".call", "changes", "push", { "breaking": true, "detail": ["template", ["quote", "Producer `"], "prod", ["quote", "` removed from `"], "mid", ["quote", "`"]], "impactedConsumers": "baseConsumers", "impactedTeams": "baseTeams", "kind": "k", "messageId": "mid" }]
+                ]
+              ]
+            ],
+            ["define", "propConsSet", ["new", "Set<string>", [".", "pm", "consumers"]]],
+            [
+              "for-of",
+              "cons",
+              [".", "bm", "consumers"],
+              [
+                "if",
+                ["not", [".call", "propConsSet", "has", "cons"]],
+                [
+                  "block",
+                  ["define", "k", ["classifyArchImpactKind", ["quote", "consumer_removed"]]],
+                  ["define", "cTeams", ["ts/call", "teamsFor", ["array/make", "cons"]]],
+                  ["set!", "breakingCount", ["number/add", "breakingCount", 1]],
+                  [".call", "allConsumers", "add", "cons"],
+                  ["for-of", "t", "cTeams", [".call", "allTeams", "add", "t"]],
+                  [".call", "changes", "push", { "breaking": true, "detail": ["template", ["quote", "Consumer `"], "cons", ["quote", "` removed from `"], "mid", ["quote", "`"]], "impactedConsumers": ["array/make", "cons"], "impactedTeams": "cTeams", "kind": "k", "messageId": "mid" }]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["or", ["!=", [".", "bm", "rawSchema"], ["undefined"]], ["!=", [".", "pm", "rawSchema"], ["undefined"]]],
+              [
+                "block",
+                ["define", "compat", ["checkDirectionalSchemaCompat", [".", "bm", "rawSchema"], [".", "pm", "rawSchema"], "strategy"]],
+                [
+                  "if",
+                  [".", "compat", "schemaUnknown"],
+                  [
+                    "block",
+                    ["set!", "unknownSchemaCount", ["number/add", "unknownSchemaCount", 1]],
+                    [".call", "changes", "push", { "breaking": ["null"], "detail": ["template", ["quote", "Schema for `"], "mid", ["quote", "` could not be parsed cleanly (breaking=null)"]], "impactedConsumers": "baseConsumers", "impactedTeams": "baseTeams", "kind": ["quote", "non_breaking"], "messageId": "mid", "schemaUnknown": true }]
+                  ],
+                  [
+                    "if",
+                    ["=", [".", "compat", "breaking"], true],
+                    [
+                      "block",
+                      ["define", "k", ["classifyArchImpactKind", ["quote", "schema_breaking_change"]]],
+                      ["set!", "breakingCount", ["number/add", "breakingCount", 1]],
+                      ["for-of", "c", "baseConsumers", [".call", "allConsumers", "add", "c"]],
+                      ["for-of", "t", "baseTeams", [".call", "allTeams", "add", "t"]],
+                      [".call", "changes", "push", { "breaking": true, "detail": ["template", ["quote", "Breaking "], "strategy", ["quote", " schema change on `"], "mid", ["quote", "` (Old<=New="], [".", "compat", "oldSubNew"], ["quote", ", New<=Old="], [".", "compat", "newSubOld"], ["quote", ")"]], "impactedConsumers": "baseConsumers", "impactedTeams": "baseTeams", "kind": "k", "messageId": "mid", "schemaUnknown": false }]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", { "breakingCount": "breakingCount", "changes": "changes", "impactedConsumers": [".call", [".call", ["global", "Array"], "from", "allConsumers"], "sort"], "impactedTeams": [".call", [".call", ["global", "Array"], "from", "allTeams"], "sort"], "strategy": "strategy", "unknownSchemaCount": "unknownSchemaCount" }]
+      ]
+    },
+    {
+      "name": "renderArchitectureDiffMarkdown",
+      "export": true,
+      "doc": "Renders a concise PR Markdown blast-radius report from computeArchitectureDiffBlastRadius.",
+      "params": [["report", "ArchitectureDiffBlastRadiusReport"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "lines", ["array/make", ["template", ["quote", "## Architecture Diff Blast Radius ("], [".", "report", "strategy"], ["quote", ")"]], ["quote", ""], ["template", ["quote", "- **Breaking changes:** "], [".", "report", "breakingCount"], ["quote", " | **Unknown schemas:** "], [".", "report", "unknownSchemaCount"], ["quote", " | **Impacted consumers:** "], [".", [".", "report", "impactedConsumers"], "length"], ["quote", " | **Impacted teams:** "], [".", [".", "report", "impactedTeams"], "length"]]]],
+        [
+          "if",
+          ["number/greaterThan", [".", [".", "report", "changes"], "length"], 0],
+          [
+            "block",
+            [".call", "lines", "push", ["quote", ""], ["quote", "| Message | Impact | Breaking | Impacted Consumers | Detail |"], ["quote", "|---|---|---|---|---|"]],
+            ["for-of", "c", [".", "report", "changes"], [".call", "lines", "push", ["template", ["quote", "| `"], [".", "c", "messageId"], ["quote", "` | `"], [".", "c", "kind"], ["quote", "` | "], ["cond", [["=", [".", "c", "breaking"], ["null"]], ["quote", "unknown"]], [[".", "c", "breaking"], ["quote", "yes"]], ["else", ["quote", "no"]]], ["quote", " | "], [".call", [".", "c", "impactedConsumers"], "join", ["quote", ", "]], ["quote", " | "], [".", "c", "detail"], ["quote", " |"]]]]
+          ]
+        ],
+        ["return", ["template", [".call", "lines", "join", ["quote", "\n"]], ["quote", "\n"]]]
+      ]
+    }
+  ],
+  "theorems": []
+}

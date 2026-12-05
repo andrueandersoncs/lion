@@ -30,6 +30,22 @@
       ]
     },
     {
+      "from": "./arch-diff.ts",
+      "fromSpec": "specs/cli/arch-diff.lion.json",
+      "names": [
+        "checkDirectionalSchemaCompat",
+        "computeArchitectureDiffBlastRadius",
+        "renderArchitectureDiffMarkdown"
+      ],
+      "typeNames": [
+        "ArchCatalogMessage",
+        "ArchCatalogSnapshot",
+        "ArchDiffChangeRecord",
+        "ArchitectureDiffBlastRadiusReport",
+        "SchemaCompatCheckResult"
+      ]
+    },
+    {
       "from": "./arch-kernel.ts",
       "fromSpec": "specs/cli/arch-kernel.lion.json",
       "names": [
@@ -1339,6 +1355,41 @@
           }
         ]
       ]
+    },
+    {
+      "name": "diffArchitectureCatalogs",
+      "export": true,
+      "doc": "Computes baseline-graph blast-radius impact (schema_breaking_change, message_removed, producer_removed, consumer_removed) using @lionlang/core schema/includes? directional compatibility.",
+      "params": [
+        ["baseline", "ArchCatalogSnapshot"],
+        ["proposed", "ArchCatalogSnapshot"],
+        ["strategy", "string", ["quote", "BACKWARD"]]
+      ],
+      "returns": "ArchitectureDiffBlastRadiusReport",
+      "runtimeOnly": true,
+      "body": ["return", ["computeArchitectureDiffBlastRadius", "baseline", "proposed", "strategy"]]
+    },
+    {
+      "name": "renderArchitectureBlastRadiusMarkdown",
+      "export": true,
+      "doc": "Formats an ArchitectureDiffBlastRadiusReport as PR Markdown.",
+      "params": [["report", "ArchitectureDiffBlastRadiusReport"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": ["return", ["renderArchitectureDiffMarkdown", "report"]]
+    },
+    {
+      "name": "checkContractSchemaCompat",
+      "export": true,
+      "doc": "Checks directional schema compatibility via @lionlang/core schema/includes? with reader-default normalization.",
+      "params": [
+        ["oldSchema", "unknown"],
+        ["newSchema", "unknown"],
+        ["strategy", "string", ["quote", "BACKWARD"]]
+      ],
+      "returns": "SchemaCompatCheckResult",
+      "runtimeOnly": true,
+      "body": ["return", ["checkDirectionalSchemaCompat", "oldSchema", "newSchema", "strategy"]]
     }
   ]
 }

@@ -10,6 +10,7 @@ import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync, statSyn
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { exceedsShareUrlBudget, isShareableFormatVersion, isValidShareWord, SHARE_LINK_FORMAT } from "@lionlang/ui/artifact";
+import { type ArchCatalogMessage, type ArchCatalogSnapshot, type ArchDiffChangeRecord, type ArchitectureDiffBlastRadiusReport, checkDirectionalSchemaCompat, computeArchitectureDiffBlastRadius, renderArchitectureDiffMarkdown, type SchemaCompatCheckResult } from "./arch-diff.ts";
 import { classifyReflexionEdgeStatus, effectiveSnippetCap, isDeclarativeCommutativeHead, SNIPPET_MAX_CHARS } from "./arch-kernel.ts";
 
 export interface CodeAnchorRecord {
@@ -947,4 +948,19 @@ export const projectArchitectureModelToGraph = (parsed: unknown, title = "Lion A
     }
   }
   return { edges, "groups": Array.from(groupMap.values()), "nodes": Array.from(nodeMap.values()), title };
+};
+
+/** Computes baseline-graph blast-radius impact (schema_breaking_change, message_removed, producer_removed, consumer_removed) using @lionlang/core schema/includes? directional compatibility. */
+export const diffArchitectureCatalogs = (baseline: ArchCatalogSnapshot, proposed: ArchCatalogSnapshot, strategy = "BACKWARD"): ArchitectureDiffBlastRadiusReport => {
+  return computeArchitectureDiffBlastRadius(baseline, proposed, strategy);
+};
+
+/** Formats an ArchitectureDiffBlastRadiusReport as PR Markdown. */
+export const renderArchitectureBlastRadiusMarkdown = (report: ArchitectureDiffBlastRadiusReport): string => {
+  return renderArchitectureDiffMarkdown(report);
+};
+
+/** Checks directional schema compatibility via @lionlang/core schema/includes? with reader-default normalization. */
+export const checkContractSchemaCompat = (oldSchema: unknown, newSchema: unknown, strategy = "BACKWARD"): SchemaCompatCheckResult => {
+  return checkDirectionalSchemaCompat(oldSchema, newSchema, strategy);
 };
