@@ -35,6 +35,10 @@
       "names": ["copyWorkingTree", "removeCheckout"]
     },
     {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv"]
+    },
+    {
       "from": "./lion.ts",
       "names": ["load"]
     },
@@ -104,12 +108,17 @@
                 "begin",
                 [
                   "define",
+                  "baseEnv",
+                  ["cleanGitEnv", [".", ["global", "process"], "env"]]
+                ],
+                [
+                  "define",
                   "env",
                   [
                     "if",
                     ["=", "extraEnv", ["undefined"]],
-                    [".", ["global", "process"], "env"],
-                    ["object/spread", [".", ["global", "process"], "env"], "extraEnv"]
+                    "baseEnv",
+                    ["object/spread", "baseEnv", "extraEnv"]
                   ]
                 ],
                 [

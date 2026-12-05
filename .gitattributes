@@ -365,6 +365,7 @@ packages/metrics/src/merge-driver.ts merge=lion-generated
 packages/metrics/src/merge-file-sets.ts merge=lion-generated
 packages/metrics/src/merge-main.ts merge=lion-generated
 packages/metrics/src/merge-queue-cli.ts merge=lion-generated
+packages/metrics/src/merge-queue-lock-kernel.ts merge=lion-generated
 packages/metrics/src/merge-queue.ts merge=lion-generated
 packages/metrics/src/message-rules.ts merge=lion-generated
 packages/metrics/src/mutation.ts merge=lion-generated

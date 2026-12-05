@@ -136,7 +136,7 @@ describe("affected --check --changed / --only scoping", () => {
           "packages/metrics/affected.ts",
           "--check",
           "--only",
-          "packages/examples/index.ts",
+          "packages/metrics/src/nonexistent-unmutated-sentinel.ts",
         ],
         { cwd: REPO_ROOT, encoding: "utf8", env: cleanGitEnv() }
       );
