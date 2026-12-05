@@ -486,7 +486,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  max-height: 240px;
+  max-height: min(16rem, 45vh);
   padding: 0.3rem;
   overflow-y: auto;
   background: var(--lion-ui-surface-elevated);
@@ -495,6 +495,7 @@
   box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
 }
 
+.lion-ui-select-root.is-dropup .lion-ui-select-menu,
 .lion-ui-select-root.is-flip-up .lion-ui-select-menu {
   top: auto;
   bottom: calc(100% + 0.35rem);
@@ -695,6 +696,7 @@
 .lion-ui-table td {
   padding: 0.5rem 0.75rem;
   color: var(--lion-ui-fg-subtle);
+  overflow-wrap: break-word;
   border-top: 1px solid var(--lion-ui-border);
 }
 
