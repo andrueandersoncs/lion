@@ -293,6 +293,7 @@ export const formatQualityReport = (report: QualityReport, top = 5, showProofDet
     lines.push(`    - ${g.count}x (${g.nodes} nodes): ${(g.items.map(((i) => `${i.location}#${i.name}`))).join(", ")}`);
   }
   lines.push(`  Circular runtime import SCC files: ${report.cyclicImportFiles.length} (Newman-Girvan Q=${report.ts.modularityQ.toFixed(4)}, internal=${pct(report.ts.internalEdgeRatio)})`);
+  lines.push(`  Advisory component cohesion: ${report.ts.gravityWells.length} non-exposed gravity wells (fan-in >= 3), ${report.ts.splitClusters.length} CNM split-cluster candidates (Q >= 0.30)`);
   lines.push(`  Functional-LCOM4 mean cohesion: ${pct(report.spec.meanFunctionalCohesion)} (vs naive OOP LCOM4: ${pct(report.spec.meanNaiveCohesion)})`);
   lines.push(`  Stdlib naming inconsistencies: ${report.conceptual.stdlibInconsistencies.length} -> ${report.conceptual.stdlibInconsistencies.join(", ")}`);
   lines.push(`  Conceptual topic splits: ${report.conceptual.topicSplits.length} -> ${(report.conceptual.topicSplits.map(((s) => s.topics.join("/")))).join(", ")}`);

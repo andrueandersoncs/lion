@@ -1,0 +1,115 @@
+[
+  {
+    "area": "metrics",
+    "case": "component-boundaries-kernel-verified",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/metrics/src"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "files", ["quote", "packages/metrics/src/component-boundaries-kernel.ts"]],
+            ["array/includes?", "files", ["quote", "packages/metrics/src/component-boundaries-tla.lion.json"]],
+            ["string/includes", ["repo/read", "packages/metrics/src/component-boundaries-kernel.ts"], ["quote", "proof/valid?: true"]],
+            ["string/includes", ["repo/read", "packages/metrics/src/component-boundaries-tla.lion.json"], ["quote", "proof/invariant"]],
+            ["string/includes", ["repo/read", "packages/metrics/src/component-boundaries-tla.lion.json"], ["quote", "proof/bmc"]],
+            ["string/includes", ["repo/read", "packages/metrics/src/component-boundaries-tla.lion.json"], ["quote", "proof/liveness"]],
+            ["string/includes", ["repo/read", "packages/metrics/src/component-boundaries-tla.lion.json"], ["quote", "proof/refines"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "component-cohesion-cnm-and-gravity-wells",
+    "program": [
+      "begin",
+      ["define", "qa", ["repo/read", "packages/metrics/src/quality-analysis.ts"]],
+      ["define", "files", ["repo/files", "packages/metrics/src"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "files", ["quote", "packages/metrics/src/component-cohesion.ts"]],
+            ["string/includes", "qa", ["quote", "gravityWell"]],
+            ["string/includes", "qa", ["quote", "splitCluster"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "dot-lion-model-file-exposed-and-datalog-rules",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", ".lion/model.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "m", ["quote", "file_exposed"]],
+            ["string/includes", "m", ["quote", "surface_violation"]],
+            ["string/includes", "m", ["quote", "comp_in_cycle"]],
+            ["string/includes", "m", ["quote", "gravity_well"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "component-boundaries-policy-gate",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants"]],
+      ["define", "polFiles", ["repo/files", "packages/metrics/src/policy"]],
+      ["define", "testFiles", ["repo/files", "packages/metrics/src/tests"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invFiles", ["quote", "policy/invariants/component-boundaries.json"]],
+            ["array/includes?", "polFiles", ["quote", "packages/metrics/src/policy/component-boundaries.ts"]],
+            ["array/includes?", "testFiles", ["quote", "packages/metrics/src/tests/policy-component-boundaries.test.ts"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "docs",
+    "case": "component-boundaries-docs-and-blog",
+    "program": [
+      "begin",
+      ["define", "blogFiles", ["repo/files", "docs-model/blog"]],
+      ["define", "htmlFiles", ["repo/files", "docs/blog"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "blogFiles", ["quote", "docs-model/blog/component-exposes-boundaries-and-cohesion-diagnostics.json"]],
+            ["array/includes?", "htmlFiles", ["quote", "docs/blog/component-exposes-boundaries-and-cohesion-diagnostics.html"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

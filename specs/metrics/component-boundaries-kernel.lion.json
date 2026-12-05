@@ -1,0 +1,234 @@
+{
+  "module": "metrics-component-boundaries-kernel",
+  "target": "packages/metrics/src/component-boundaries-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified pure kernel for component-level file_exposed surface enforcement, shrink-only set-inclusion component cycle baselining, gravity-well fan-in thresholds (>= 3), and Clauset-Newman-Moore split-cluster modularity criteria (Q >= 0.30).",
+  "constants": [
+    {
+      "name": "GRAVITY_WELL_FAN_IN",
+      "type": "number",
+      "value": 3,
+      "doc": "Minimum distinct external caller components required to flag an unexposed file as an advisory gravity well."
+    },
+    {
+      "name": "SPLIT_MIN_FILES",
+      "type": "number",
+      "value": 12,
+      "doc": "Minimum file count within a single component before Clauset-Newman-Moore split-cluster modularity analysis runs."
+    },
+    {
+      "name": "SPLIT_MIN_MODULARITY",
+      "type": "number",
+      "value": 0.3,
+      "doc": "Minimum greedy Newman-Girvan modularity Q required to propose an advisory split-cluster partition."
+    },
+    {
+      "name": "SPLIT_MIN_CLUSTER",
+      "type": "number",
+      "value": 3,
+      "doc": "Minimum number of files in a community for it to count as a qualifying split cluster."
+    }
+  ],
+  "functions": [
+    {
+      "name": "isGravityWell",
+      "doc": "Returns true iff a non-exposed file has external caller component fan-in at least threshold.",
+      "params": [
+        ["externalCallerCount", "number"],
+        ["isExposed", "boolean"],
+        ["threshold", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        ["boolean/not", "isExposed"],
+        ["number/greaterThanOrEqualTo", "externalCallerCount", "threshold"]
+      ]
+    },
+    {
+      "name": "isSurfaceViolation",
+      "doc": "Returns true iff a cross-component import targets an unexposed file inside a component that declares a public file_exposed surface.",
+      "params": [
+        ["sameComponent", "boolean"],
+        ["componentHasExposes", "boolean"],
+        ["targetIsExposed", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        ["boolean/not", "sameComponent"],
+        ["boolean/and", "componentHasExposes", ["boolean/not", "targetIsExposed"]]
+      ]
+    },
+    {
+      "name": "isUnbaselinedCycleMember",
+      "doc": "Returns true iff a component participates in an intra-package SCC cycle and is not in the frozen shrink-only cycle baseline.",
+      "params": [
+        ["inCycle", "boolean"],
+        ["inBaseline", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        "inCycle",
+        ["boolean/not", "inBaseline"]
+      ]
+    },
+    {
+      "name": "qualifiesForSplitCluster",
+      "doc": "Returns true iff a component meets all Clauset-Newman-Moore advisory split-cluster thresholds (files >= 12, Q >= 0.30, and >= 2 clusters of size >= 3).",
+      "params": [
+        ["fileCount", "number"],
+        ["modularityQ", "number"],
+        ["qualifyingClusters", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        ["number/greaterThanOrEqualTo", "fileCount", "SPLIT_MIN_FILES"],
+        [
+          "boolean/and",
+          ["number/greaterThanOrEqualTo", "modularityQ", "SPLIT_MIN_MODULARITY"],
+          ["number/greaterThanOrEqualTo", "qualifyingClusters", 2]
+        ]
+      ]
+    },
+    {
+      "name": "isSetInclusionSubset",
+      "doc": "Returns true iff a new cycle-baseline set satisfies strict set inclusion (zero keys added outside the prior frozen baseline).",
+      "params": [
+        ["baselineSize", "number"],
+        ["retainedCount", "number"],
+        ["addedOutsideCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "boolean/and",
+        ["number/greaterThanOrEqualTo", "baselineSize", 0],
+        [
+          "boolean/and",
+          ["number/greaterThanOrEqualTo", "retainedCount", 0],
+          [
+            "boolean/and",
+            ["number/lessThanOrEqualTo", "retainedCount", "baselineSize"],
+            ["=", "addedOutsideCount", 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "cnmModularityDelta",
+      "doc": "Computes the Clauset-Newman-Moore modularity delta 2 * (eij - ai * aj) for merging two connected communities.",
+      "params": [
+        ["eij", "number"],
+        ["ai", "number"],
+        ["aj", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "number/multiply",
+        2,
+        ["number/subtract", "eij", ["number/multiply", "ai", "aj"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "isGravityWell never flags any exposed facade regardless of external caller fan-in",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["=", ["isGravityWell", "?n", true, "?t"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isGravityWell never flags a file with external fan-in below threshold",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["number/lessThan", "?n", "?t"],
+            ["=", ["isGravityWell", "?n", false, "?t"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSurfaceViolation enforces closed exposes surfaces strictly on cross-component reach-ins",
+      "goal": [
+        "and",
+        ["=", ["isSurfaceViolation", true, true, false], false],
+        ["=", ["isSurfaceViolation", false, false, false], false],
+        ["=", ["isSurfaceViolation", false, true, true], false],
+        ["=", ["isSurfaceViolation", false, true, false], true]
+      ]
+    },
+    {
+      "name": "isUnbaselinedCycleMember fails closed on any unbaselined cyclic component and permits non-cyclic or baselined components",
+      "goal": [
+        "and",
+        ["=", ["isUnbaselinedCycleMember", true, false], true],
+        ["=", ["isUnbaselinedCycleMember", true, true], false],
+        ["=", ["isUnbaselinedCycleMember", false, false], false],
+        ["=", ["isUnbaselinedCycleMember", false, true], false]
+      ]
+    },
+    {
+      "name": "qualifiesForSplitCluster rejects any component below file count 12, modularity Q 0.30, or 2 clusters",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?files", "?q", "?clusters"],
+          [
+            "and",
+            ["schema/fits?", "?files", "value/integer?"],
+            ["schema/fits?", "?q", "value/number?"],
+            ["schema/fits?", "?clusters", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?files", 12],
+              ["number/lessThan", "?q", 0.3],
+              ["number/lessThan", "?clusters", 2]
+            ],
+            ["=", ["qualifiesForSplitCluster", "?files", "?q", "?clusters"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isSetInclusionSubset rejects every key-swap widening with addedOutside >= 1 even when cardinality shrinks",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?base", "?retained", "?added"],
+          [
+            "and",
+            ["schema/fits?", "?base", "value/integer?"],
+            ["schema/fits?", "?retained", "value/integer?"],
+            ["schema/fits?", "?added", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?base", 0],
+            ["number/greaterThanOrEqualTo", "?retained", 0],
+            ["number/greaterThanOrEqualTo", "?added", 1],
+            ["number/lessThanOrEqualTo", ["number/add", "?retained", "?added"], "?base"],
+            ["=", ["isSetInclusionSubset", "?base", "?retained", "?added"], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}

@@ -59,6 +59,18 @@
         "componentCohesion",
         "localityScore"
       ]
+    },
+    {
+      "from": "./component-cohesion.ts",
+      "names": [
+        "detectGravityWells",
+        "detectSplitClusters",
+        "extractExposedFilesFromModel"
+      ],
+      "typeNames": [
+        "GravityWellDiagnostic",
+        "SplitClusterDiagnostic"
+      ]
     }
   ],
   "interfaces": {
@@ -67,7 +79,7 @@
     "DuplicateExportGroup": "{\n  readonly count: number;\n  readonly name: string;\n  readonly owners: readonly string[];\n}",
     "SpecCohesionEntry": "{\n  readonly components: number;\n  readonly functionalCohesion: number;\n  readonly functions: number;\n  readonly naiveCohesion: number;\n  readonly naiveComponents: number;\n  readonly spec: string;\n  readonly target: string;\n}",
     "SpecCorpusAnalysis": "{\n  readonly cloneGroups: readonly CloneGroup[];\n  readonly conformingSpecs: number;\n  readonly duplicateExports: readonly DuplicateExportGroup[];\n  readonly meanFunctionalCohesion: number;\n  readonly meanNaiveCohesion: number;\n  readonly nonBarrelSpecs: number;\n  readonly nonTrivialFunctions: number;\n  readonly redundantExportOwners: number;\n  readonly redundantFunctions: number;\n  readonly totalExportedFunctions: number;\n  readonly totalFunctions: number;\n  readonly totalSpecs: number;\n  readonly worstCohesion: readonly SpecCohesionEntry[];\n}",
-    "TypeScriptCorpusAnalysis": "{\n  readonly cloneGroups: readonly CloneGroup[];\n  readonly generatedFiles: number;\n  readonly handwrittenFiles: number;\n  readonly importEdges: readonly (readonly [string, string])[];\n  readonly importedSymbolsByTarget: ReadonlyMap<string, readonly (readonly string[])[]>;\n  readonly internalEdgeRatio: number;\n  readonly modularityQ: number;\n  readonly modularityScore: number;\n  readonly nonTestFiles: number;\n  readonly nonTrivialFunctions: number;\n  readonly packages: readonly string[];\n  readonly redundantFunctions: number;\n  readonly undirectedEdges: number;\n}",
+    "TypeScriptCorpusAnalysis": "{\n  readonly cloneGroups: readonly CloneGroup[];\n  readonly generatedFiles: number;\n  readonly gravityWells: readonly GravityWellDiagnostic[];\n  readonly handwrittenFiles: number;\n  readonly importEdges: readonly (readonly [string, string])[];\n  readonly importedSymbolsByTarget: ReadonlyMap<string, readonly (readonly string[])[]>;\n  readonly internalEdgeRatio: number;\n  readonly modularityQ: number;\n  readonly modularityScore: number;\n  readonly nonTestFiles: number;\n  readonly nonTrivialFunctions: number;\n  readonly packages: readonly string[];\n  readonly redundantFunctions: number;\n  readonly splitClusters: readonly SplitClusterDiagnostic[];\n  readonly undirectedEdges: number;\n}",
     "TopicSplit": "{\n  readonly canonical: string;\n  readonly topics: readonly string[];\n}",
     "TopicScattering": "{\n  readonly fileCount: number;\n  readonly locality: number;\n  readonly topic: string;\n}",
     "FileTopicMixing": "{\n  readonly file: string;\n  readonly purity: number;\n  readonly topicCount: number;\n  readonly topics: readonly string[];\n}",
@@ -6209,10 +6221,42 @@
           ]
         ],
         [
+          "let",
+          "exposedByComp",
+          ["new", "Map<string, ReadonlySet<string>>"],
+          "ReadonlyMap<string, ReadonlySet<string>>"
+        ],
+        [
+          "define",
+          "modelPath",
+          ["join", "repoRoot", ["quote", ".lion/model.json"]]
+        ],
+        [
+          "if",
+          ["existsSync", "modelPath"],
+          [
+            "try",
+            ["set!", "exposedByComp", ["extractExposedFilesFromModel", [".call", ["global", "JSON"], "parse", ["readFileSync", "modelPath", ["quote", "utf8"]]]]],
+            "_err",
+            ["block"]
+          ]
+        ],
+        [
+          "define",
+          "gravityWells",
+          ["detectGravityWells", "nonTestRelPaths", "importEdges", "exposedByComp", true]
+        ],
+        [
+          "define",
+          "splitClusters",
+          ["detectSplitClusters", "nonTestRelPaths", "importEdges"]
+        ],
+        [
           "return",
           {
             "cloneGroups": "cloneGroups",
             "generatedFiles": "generatedFiles",
+            "gravityWells": "gravityWells",
             "handwrittenFiles": "handwrittenFiles",
             "importEdges": "importEdges",
             "importedSymbolsByTarget": "importedSymbolsByTarget",
@@ -6237,6 +6281,7 @@
               "sort"
             ],
             "redundantFunctions": "redundantFunctions",
+            "splitClusters": "splitClusters",
             "undirectedEdges": "m"
           }
         ]

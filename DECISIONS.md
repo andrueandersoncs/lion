@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 584 questions have been decided, 340 records explain them, and of what the records assert, 1781 hold when Lion is run, 0 are broken, 756 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 585 questions have been decided, 341 records explain them, and of what the records assert, 1787 hold when Lion is run, 0 are broken, 757 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -590,6 +590,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
+| 2026-12-05 | [`component-exposes-boundaries-cohesion-design`](#component-exposes-boundaries-cohesion-design) | `datalog-component-exposes-and-advisory-cnm-cohesion` | [Component-level file_exposed boundaries, intra-package cycle detection, and CNM cohesion diagnostics](#component-exposes-boundaries-cohesion) |
 
 <a id="program-representation"></a>
 
@@ -14537,3 +14538,38 @@ Recorded 2026-12-05 in `history/notes/loopback-http-guard-hardening.json`.
 - Holds when Lion is run: `loopback-http-verified-kernel` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-all-four-servers-hardened` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-live-shell-bearer-auth` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+
+<a id="component-exposes-boundaries-cohesion-design"></a>
+
+## component-exposes-boundaries-cohesion-design
+
+Now: `datalog-component-exposes-and-advisory-cnm-cohesion`.
+
+- 2026-12-05 `component-exposes-boundaries-cohesion-design`: `datalog-component-exposes-and-advisory-cnm-cohesion` over `hard-blocking-modularity-heuristics`, `in-core-boundary-analyzer`: "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC." (`component-exposes-boundaries-cohesion.json`)
+
+<a id="component-exposes-boundaries-cohesion"></a>
+
+### Component-level file_exposed boundaries, intra-package cycle detection, and CNM cohesion diagnostics
+
+Recorded 2026-12-05 in `history/notes/component-exposes-boundaries-cohesion.json`.
+
+**Context.** PostHog/coherence research (research/runs/posthog-coherence/report.md) proved that Lion's 0 file-level import cycles still concealed 2 intra-package component SCC cycles (core/{errors,evaluation,logic,modules,schemas} and metrics/{(root),policy}) and 30 non-index gravity wells, with no component-level file_exposed surface enforcement or Clauset-Newman-Moore split-cluster diagnostics.
+
+**Decision.** Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC.
+
+**Consequences.** Adds zero LOC to @lionlang/core while enforcing public component file_exposed surfaces and shrink-only component-cycle baselines in bun run policy, surfacing advisory gravity-well and CNM split-cluster diagnostics in bun run quality and @lionlang/metrics, shipping kernel-verified proofs plus a TLA+ behavioral model, and flipping both PostHog/coherence component-boundary capability probes.
+
+**Alternatives considered.**
+
+- Enforce gravity-well fan-in and CNM modularity Q >= 0.30 as hard CI policy failures without exposing intentional facades or baselining pre-existing cycles. Modularity resolution limits and Lion's 2 pre-existing brownfield component cycles plus intentional facades would cause false-positive CI failures; keeping cohesion diagnostics advisory while enforcing closed exposes surfaces and a shrink-only set-inclusion cycle baseline honors both research caveats.
+- Add component boundary checking directly into @lionlang/core. Breaks the 0 @lionlang/core LOC boundary constraint and adds filesystem/AST analysis to core; all static graph, CNM, and policy logic belongs strictly in @lionlang/metrics and .lion/model.json.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `component-exposes-boundaries-cohesion-design`: `datalog-component-exposes-and-advisory-cnm-cohesion`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: rule `component-exposes-boundaries-cohesion-invariant` holds. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-boundaries-kernel-verified` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-cohesion-cnm-and-gravity-wells` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `dot-lion-model-file-exposed-and-datalog-rules` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-boundaries-policy-gate` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."
+- Holds when Lion is run: `component-boundaries-docs-and-blog` is `supported`. "Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC."

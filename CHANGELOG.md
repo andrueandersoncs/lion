@@ -83,6 +83,7 @@
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`purity-and-aggregate-tables-from-kernels` is `supported`)
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (`shared-ast-walk-and-core-micro-primitives` is `supported`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-all-four-servers-hardened` is `supported`; `loopback-http-live-shell-bearer-auth` is `supported`; `loopback-http-verified-kernel` is `supported`)
+- Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC. (`component-boundaries-kernel-verified` is `supported`; `component-boundaries-policy-gate` is `supported`; `component-cohesion-cnm-and-gravity-wells` is `supported`; `dot-lion-model-file-exposed-and-datalog-rules` is `supported`)
 
 ### Documentation
 
@@ -90,6 +91,7 @@
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-mission-control-blog-published` is `supported`)
 - Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page (`site-capability-atlas-published` is `supported`)
 - Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD (`site-capability-atlas-live-sync-ready` is `supported`)
+- Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC. (`component-boundaries-docs-and-blog` is `supported`)
 
 ### Decided
 
@@ -129,6 +131,7 @@
 - Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts (`single-source-core-grammar-tables-design`: `single-source-json-schema-derivation` over `hand-duplicated-json-schema-tables`)
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard` over `x-lion-ops-header-only`, `duplicated-ad-hoc-server-checks`)
+- Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC. (`component-exposes-boundaries-cohesion-design`: `datalog-component-exposes-and-advisory-cnm-cohesion` over `hard-blocking-modularity-heuristics`, `in-core-boundary-analyzer`)
 
 ### Rules
 
@@ -170,6 +173,7 @@
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (rule `lint-and-induction-derive-purity-from-calm-kernel`)
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (rule `shared-scope-aware-ast-walker-and-primitives`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (rule `loopback-http-guard-hardening-invariant`)
+- Implement component-level public file_exposed surface enforcement and intra-package component cycle detection in Lion Datalog (.lion/model.json + modular policy gate) alongside advisory gravity-well fan-in (>= 3) and deterministic Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics in @lionlang/metrics with 0 @lionlang/core LOC. (rule `component-exposes-boundaries-cohesion-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
