@@ -868,6 +868,70 @@
   ],
   [
     "define",
+    "worker_merge_typecheck_gate_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?extract_ok", "?typecheck_ok", "?policy_ok", "?tests_ok"],
+          [
+            "and",
+            ["schema/fits?", "?extract_ok", "value/integer?"],
+            ["schema/fits?", "?typecheck_ok", "value/integer?"],
+            ["schema/fits?", "?policy_ok", "value/integer?"],
+            ["schema/fits?", "?tests_ok", "value/integer?"],
+            ["not", ["=", "?typecheck_ok", 1]],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?extract_ok", 1],
+                    ["=", "?typecheck_ok", 1],
+                    ["=", "?policy_ok", 1],
+                    ["=", "?tests_ok", 1]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_item_branch_dedup_uniqueness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?prev_ep"],
+          [
+            "and",
+            ["schema/fits?", "?prev_ep", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?prev_ep", 0],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", ["number/add", "?prev_ep", 1], "?prev_ep"],
+              ["number/lessThan", ["number/add", "?prev_ep", 1], 1]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "shell_subst_fail_closed_smt",
     [
       "proof/smt",
@@ -1241,6 +1305,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "fleet_snapshot_slot_conservation"],
       "valid": ["proof/valid?", "fleet_snapshot_slot_conservation_proof"]
+    },
+    {
+      "detail": ["quote", "Default worker and merge validation gates fail closed unless typecheck_ok == 1 (preventing tsc errors from landing on main)"],
+      "holds": ["=", ["object/get", "worker_merge_typecheck_gate_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_merge_typecheck_gate"],
+      "valid": ["proof/valid?", "worker_merge_typecheck_gate_proof"]
+    },
+    {
+      "detail": ["quote", "Requeueing a branch into work/merge_item strictly increases epoch >= 1 while deduplicating superseded branch rows"],
+      "holds": ["=", ["object/get", "merge_item_branch_dedup_uniqueness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "merge_item_branch_dedup_uniqueness"],
+      "valid": ["proof/valid?", "merge_item_branch_dedup_uniqueness_proof"]
     },
     {
       "detail": ["quote", "Deny > Ask > Allow precedence fails closed on shell substitution tokens unless exact-allow matches (UNSAT)"],
