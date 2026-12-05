@@ -105,7 +105,9 @@
       "names": [
         "completeMergedWorkTask",
         "enqueueMergeItem",
+        "enqueueWorkTask",
         "extractTaskIdFromMergeItem",
+        "queryRows",
         "reopenOrQuarantineWorkTask"
       ]
     },
@@ -123,14 +125,15 @@
     {
       "from": "./worker-procedure-kernel.ts",
       "names": [
+        "canEnqueueReconcile",
         "shouldRunConflictResolve"
       ]
     }
   ],
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
-    "GitMergeCycleOptions": "{\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
-    "GitMergeCycleReport": "{\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly targetBranch: string;\n}",
+    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
+    "GitMergeCycleReport": "{\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly targetBranch: string;\n}",
     "MergeQueueCliOptions": "{\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
@@ -998,6 +1001,62 @@
       ]
     },
     {
+      "name": "buildReconcileSlug",
+      "export": true,
+      "doc": "Normalizes a rejected worker or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter.",
+      "params": [
+        ["branch", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "step1", ["if", [".call", "branch", "startsWith", ["quote", "worker/"]], [".call", "branch", "slice", 7], "branch"]],
+        ["define", "step2", [".call", "step1", "replace", ["regex", "-e\\d+$", ""], ["quote", ""]]],
+        ["define", "step3", [".call", [".call", "step2", "replace", ["regex", "^reconcile-", ""], ["quote", ""]], "replace", ["regex", "-r\\d+$", ""], ["quote", ""]]],
+        ["define", "clean", [".call", [".call", [".call", [".call", "step3", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]], "slice", 0, 56]],
+        ["return", ["if", ["number/greaterThan", [".", "clean", "length"], 0], "clean", ["quote", "branch"]]]
+      ]
+    },
+    {
+      "name": "ensureWorktreeDepsInstalled",
+      "export": false,
+      "params": [
+        ["wtDir", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["not", ["existsSync", ["join", "wtDir", ["quote", "bun.lock"]]]],
+          ["return"]
+        ],
+        [
+          "define",
+          "inst",
+          [
+            "spawnSync",
+            ["quote", "bun"],
+            ["array/make", ["quote", "install"], ["quote", "--frozen-lockfile"], ["quote", "--offline"]],
+            { "cwd": "wtDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+          ]
+        ],
+        [
+          "if",
+          ["not", ["=", [".", "inst", "status"], 0]],
+          [
+            "spawnSync",
+            ["quote", "bun"],
+            ["array/make", ["quote", "install"], ["quote", "--frozen-lockfile"]],
+            { "cwd": "wtDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }
+          ]
+        ],
+        ["return"]
+      ]
+    },
+    {
       "name": "resolveGeneratedMergeConflicts",
       "doc": "Auto-resolves merge conflicts in a detached merge-queue worktree when every conflicted path is a Lion generated artifact, deferring regeneration to single-batch extract/docs/history regen.",
       "export": true,
@@ -1244,6 +1303,7 @@
             }
           ]
         ],
+        ["let", "depsInstalled", false, "boolean"],
         ["let", "needsGeneratedRegen", false, "boolean"],
         [
           "for-of",
@@ -1340,104 +1400,18 @@
           "if",
           [
             "and",
+            ["not", "depsInstalled"],
             [
               "or",
               ["!=", "effectiveValidateCmd", ["undefined"]],
               ["!=", "effectiveRegenCmd", ["undefined"]]
             ],
-            [
-              "existsSync",
-              [
-                "join",
-                "wtDir",
-                [
-                  "quote",
-                  "bun.lock"
-                ]
-              ]
-            ]
+            ["existsSync", ["join", "wtDir", ["quote", "bun.lock"]]]
           ],
           [
             "block",
-            [
-              "define",
-              "inst",
-              [
-                "spawnSync",
-                [
-                  "quote",
-                  "bun"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "install"
-                  ],
-                  [
-                    "quote",
-                    "--frozen-lockfile"
-                  ],
-                  [
-                    "quote",
-                    "--offline"
-                  ]
-                ],
-                {
-                  "cwd": "wtDir",
-                  "encoding": [
-                    "quote",
-                    "utf8"
-                  ],
-                  "env": [
-                    "cleanGitEnv"
-                  ]
-                }
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    ".",
-                    "inst",
-                    "status"
-                  ],
-                  0
-                ]
-              ],
-              [
-                "spawnSync",
-                [
-                  "quote",
-                  "bun"
-                ],
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "install"
-                  ],
-                  [
-                    "quote",
-                    "--frozen-lockfile"
-                  ]
-                ],
-                {
-                  "cwd": "wtDir",
-                  "encoding": [
-                    "quote",
-                    "utf8"
-                  ],
-                  "env": [
-                    "cleanGitEnv"
-                  ]
-                }
-              ]
-            ]
+            ["ensureWorktreeDepsInstalled", "wtDir"],
+            ["set!", "depsInstalled", true]
           ]
         ],
         [
@@ -2585,6 +2559,86 @@
             ]
           ]
         ],
+        ["define", "autoEnqueueReconcile", ["and", ["!=", [".", "options", "autoEnqueueReconcile"], false], ["not", "dryRun"], "useDb"]],
+        ["define", "enqueuedReconciles", ["as", ["array/make"], "string[]"]],
+        [
+          "if",
+          ["and", "autoEnqueueReconcile", ["number/greaterThan", [".", [".", "cycle", "rejected"], "length"], 0]],
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              [".", "options", "storePath"],
+              [
+                "ts/async-lambda",
+                [["h", "SharedQueueSessionHandle"]],
+                [
+                  "begin",
+                  ["define", "existingTaskRows", ["ts/await", ["queryRows", [".", "h", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?status"], ["quote", "?_ts"]]]]]],
+                  ["define", "activeRecPrefixes", ["new", "Set<string>"]],
+                  [
+                    "for-of",
+                    "rej",
+                    [".", "cycle", "rejected"],
+                    [
+                      "block",
+                      ["if", [".call", [".", "rej", "reason"], "startsWith", ["quote", "stale-epoch"]], ["continue"]],
+                      ["define", "slug", ["buildReconcileSlug", [".", [".", "rej", "item"], "branch"]]],
+                      ["define", "prefix", ["template", ["quote", "reconcile-"], "slug", ["quote", "-r"]]],
+                      ["if", [".call", "activeRecPrefixes", "has", "prefix"], ["continue"]],
+                      ["let", "attemptCount", 0, "number"],
+                      ["let", "hasActive", false, "boolean"],
+                      [
+                        "for-of",
+                        "tRow",
+                        "existingTaskRows",
+                        [
+                          "block",
+                          ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "id"]], ["quote", ""]]]],
+                          [
+                            "if",
+                            [".call", "tid", "startsWith", "prefix"],
+                            [
+                              "block",
+                              ["set!", "attemptCount", ["number/add", "attemptCount", 1]],
+                              ["define", "tst", ["ts/call", ["global", "String"], ["??", ["index", "tRow", ["quote", "status"]], ["quote", ""]]]],
+                              ["if", ["!=", "tst", ["quote", "done"]], ["set!", "hasActive", true]]
+                            ]
+                          ]
+                        ]
+                      ],
+                      ["define", "nextAttempt", ["number/add", "attemptCount", 1]],
+                      [
+                        "if",
+                        ["and", ["not", "hasActive"], ["canEnqueueReconcile", "nextAttempt", 2]],
+                        [
+                          "block",
+                          ["define", "recId", ["template", "prefix", "nextAttempt"]],
+                          [
+                            "ts/await",
+                            [
+                              "enqueueWorkTask",
+                              [".", "h", "session"],
+                              {
+                                "createdAtMs": [".call", ["global", "Date"], "now"],
+                                "id": "recId",
+                                "magnitude": ["quote", "M"],
+                                "title": ["template", ["quote", "Reconcile and land branch "], [".", [".", "rej", "item"], "branch"], ["quote", " onto "], "targetBranch", ["quote", " (rejection: "], [".call", [".", "rej", "reason"], "slice", 0, 120], ["quote", ") — merge "], [".", [".", "rej", "item"], "branch"], ["quote", " into this worktree (forked from latest "], "targetBranch", ["quote", "), resolve handwritten conflicts preserving both sides, regenerate derived outputs, verify, and leave changes ready for automatic merge-queue landing."]]
+                              }
+                            ]
+                          ],
+                          [".call", "activeRecPrefixes", "add", "prefix"],
+                          [".call", "enqueuedReconciles", "push", "recId"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
         ["define", "probesRefreshed", ["if", ["and", ["not", "dryRun"], ["!=", [".", "options", "refreshProbes"], false], ["number/greaterThan", [".", [".", "cycle", "merged"], "length"], 0]], ["refreshResearchProbesAfterMerge", "repoRoot", [".", "cycle", "merged"]], false]],
         [
           "return",
@@ -2592,6 +2646,7 @@
             "conflictResolutions": [".", "resolveStats", "count"],
             "cycle": "cycle",
             "dryRun": "dryRun",
+            "enqueuedReconciles": "enqueuedReconciles",
             "finalTargetSha": "currentTargetSha",
             "initialTargetSha": "initialTargetSha",
             "probesRefreshed": "probesRefreshed",

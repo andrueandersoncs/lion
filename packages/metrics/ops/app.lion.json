@@ -1905,6 +1905,8 @@
         ["define", "branches", ["object/get", "snap", ["quote", "branches"]]],
         ["define", "res_br", ["object/get", "branches", ["quote", "researchBranches"]]],
         ["define", "work_br", ["object/get", "branches", ["quote", "workerBranches"]]],
+        ["define", "auto_cfg", ["object/get", "state", ["quote", "autonomy"], {}]],
+        ["define", "auto_land", ["object/get", "auto_cfg", ["quote", "autoLandBranches"], true]],
         ["define", "res_runs", ["object/get", "snap", ["quote", "researchRuns"], ["array/make"]]],
         [
           "define",
@@ -1926,12 +1928,17 @@
             "ui/card",
             {
               "id": ["quote", "ops-mq-card"],
-              "subtitle": ["quote", "Speculative batch merge queue (work/merge_item) with generated-file regen and atomic git update-ref CAS landing."],
+              "subtitle": [
+                "cond",
+                ["auto_land", ["quote", "Automatic branch landing ON — queued worker branches auto-regen generated conflicts and land on main; handwritten conflicts auto-enqueue bounded reconcile tasks."]],
+                ["else", ["quote", "Automatic branch landing paused — use Drain Queue or re-enable auto-landing."]]
+              ],
               "title": ["string/concat", ["quote", "Speculative Merge Queue ("], ["number/toString", ["array/length", "m_items"]], ["quote", ")"]]
             },
             [
               "ui/row",
               { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-mq-actions"] },
+              ["ui/toggle", { "checked": "auto_land", "id": ["quote", "ops-merge-auto-land"], "label": ["quote", "Auto-land queued branches"], "onChange": { "type": ["quote", "set-auto-land"] } }],
               ["ui/button", { "action": { "dryRun": true, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-dry"], "label": ["quote", "Dry Run"], "variant": ["quote", "ghost"] }],
               ["ui/button", { "action": { "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-drain"], "label": ["quote", "Drain Queue"], "variant": ["quote", "primary"] }],
               ["ui/button", { "action": { "autoResolve": true, "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-autoresolve-drain"], "label": ["quote", "Auto-Resolve & Drain"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],

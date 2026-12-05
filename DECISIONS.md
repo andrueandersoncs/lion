@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 576 questions have been decided, 334 records explain them, and of what the records assert, 1751 hold when Lion is run, 0 are broken, 748 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 577 questions have been decided, 335 records explain them, and of what the records assert, 1756 hold when Lion is run, 0 are broken, 749 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -579,6 +579,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
+| 2026-12-05 | [`auto-followup-and-branch-landing-design`](#auto-followup-and-branch-landing-design) | `automatic-followup-enqueue-and-branch-landing` | [Automatic Worker Follow-Up Enqueueing and Automatic Speculative Branch Landing](#auto-followup-and-branch-landing) |
 | 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
@@ -14210,6 +14211,39 @@ Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
 - Stated, not checked by running Lion: decided `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+
+<a id="auto-followup-and-branch-landing-design"></a>
+
+## auto-followup-and-branch-landing-design
+
+Now: `automatic-followup-enqueue-and-branch-landing`.
+
+- 2026-12-05 `auto-followup-and-branch-landing-design`: `automatic-followup-enqueue-and-branch-landing` over `manual-followup-and-manual-branch-landing`: "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models." (`auto-followup-and-branch-landing.json`)
+
+<a id="auto-followup-and-branch-landing"></a>
+
+### Automatic Worker Follow-Up Enqueueing and Automatic Speculative Branch Landing
+
+Recorded 2026-12-05 in `history/notes/auto-followup-and-branch-landing.json`.
+
+**Context.** Even with continuous autonomous workers and Mission Control live monitoring, two manual loops remained: discovered follow-ups had to be manually re-queued by humans or chat agents, and queued worker branches required manually triggering merge-queue or manually rebasing whenever parallel branches collided on generated artifacts or handwritten files.
+
+**Decision.** Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models.
+
+**Consequences.** Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task. The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree. When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms. Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks.
+
+**Alternatives considered.**
+
+- Require a human or chat agent to manually list follow-ups, manually run bun run merge-queue, and manually rebase branches after generated-artifact or handwritten conflicts. Leaves completed worker branches unlanded until manual intervention, drops branches with harmless generated-file conflicts as rejected, and requires humans to re-type discovered follow-ups into the work queue.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `auto-followup-and-branch-landing-design`: `automatic-followup-enqueue-and-branch-landing`. "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models."
+- Holds when Lion is run: rule `auto-followup-and-branch-landing-invariant` holds. "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models."
+- Holds when Lion is run: `worker-auto-followup-enqueue` is `supported`. "Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task."
+- Holds when Lion is run: `merge-queue-auto-regen-generated-conflicts` is `supported`. "The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree."
+- Holds when Lion is run: `merge-queue-auto-enqueue-reconcile-task` is `supported`. "When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms."
+- Holds when Lion is run: `ops-auto-land-queued-branches` is `supported`. "Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks."
 
 <a id="duodiscover-stage2-fleet-and-funnel-design"></a>
 
