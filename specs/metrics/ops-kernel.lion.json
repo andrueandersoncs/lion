@@ -15,6 +15,7 @@
         "array/make",
         ["quote", "add-inbox-lead"],
         ["quote", "advance-clock"],
+        ["quote", "approve-proposal"],
         ["quote", "archive-run"],
         ["quote", "auto-resolve-branch"],
         ["quote", "autofill-inbox-url"],
@@ -29,6 +30,7 @@
         ["quote", "queue-scout-lead"],
         ["quote", "refresh"],
         ["quote", "refresh-roadmap"],
+        ["quote", "reject-proposal"],
         ["quote", "release-task"],
         ["quote", "remove-inbox-lead"],
         ["quote", "retry-run"],
@@ -42,6 +44,7 @@
         ["quote", "select-process"],
         ["quote", "select-research-run"],
         ["quote", "select-run"],
+        ["quote", "set-auto-land"],
         ["quote", "set-autonomy"],
         ["quote", "set-tab"],
         ["quote", "start-worker"],
@@ -164,6 +167,26 @@
       ]
     },
     {
+      "name": "shouldAutoLandMergeQueue",
+      "doc": "Fail-closed guard for automatic background branch landing: returns true iff auto-land is enabled, queuedCount > 0, no merge-queue cycle is currently running, cooldownMs >= 0, and elapsedMs >= cooldownMs.",
+      "params": [
+        ["enabled", "boolean"],
+        ["queuedCount", "number"],
+        ["runningMergeCount", "number"],
+        ["elapsedMs", "number"],
+        ["cooldownMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enabled",
+        ["number/greaterThan", "queuedCount", 0],
+        ["number/lessThanOrEqualTo", "runningMergeCount", 0],
+        ["number/greaterThanOrEqualTo", "cooldownMs", 0],
+        ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
+      ]
+    },
+    {
       "name": "shouldRunScheduledMergeSweep",
       "doc": "Fail-closed guard for autonomous background merge-queue sweeps: returns true iff intervalMin > 0, no overlapping merge-queue subprocess is running, pendingCount > 0, and elapsedMs >= intervalMin * 60000.",
       "params": [
@@ -217,9 +240,11 @@
       "name": "isAllowedOpsAction accepts known control actions and rejects arbitrary strings",
       "goal": [
         "and",
+        ["=", ["isAllowedOpsAction", ["quote", "approve-proposal"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "auto-resolve-branch"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "enqueue-task"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "promote-candidate"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "reject-proposal"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "start-worker"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "stop-process"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "exec-shell"]], false]
@@ -282,6 +307,38 @@
               ["number/greaterThanOrEqualTo", "?st", "?dc"],
               ["number/greaterThanOrEqualTo", "?sw", "?wc"],
               ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoLandMergeQueue never triggers when disabled, empty, overlapping, or inside cooldown",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?q", "?r", "?el", "?cd"],
+          [
+            "and",
+            ["schema/fits?", "?q", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldAutoLandMergeQueue", false, "?q", "?r", "?el", "?cd"], true],
+              [
+                "and",
+                ["=", ["shouldAutoLandMergeQueue", true, "?q", "?r", "?el", "?cd"], true],
+                [
+                  "or",
+                  ["number/lessThanOrEqualTo", "?q", 0],
+                  ["number/greaterThan", "?r", 0],
+                  ["number/lessThan", "?cd", 0],
+                  ["number/lessThan", "?el", "?cd"]
+                ]
+              ]
             ]
           ]
         ]

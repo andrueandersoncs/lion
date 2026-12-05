@@ -9,6 +9,11 @@ import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { factsOf, lint } from "@/analysis/lint";
 import { run } from "@/evaluation/evaluate";
+import {
+  classifyEffectTier,
+  LINEAR_EFFECT_OPS,
+  MARKOV_EFFECT_OPS,
+} from "@/logic/calm-kernel";
 import { stdlib } from "@/modules";
 
 const boolean = Arbitrary.schema(Schema.Boolean);
@@ -229,7 +234,7 @@ describe("the lint of a list written as a call", () => {
   );
 
   it.effect.prop(
-    "markov-copy-risk and linear-drop-in-rule fire iff stochastic or side-channel ops appear unquoted inside a Datalog rule",
+    "markov-copy-risk and linear-drop-in-rule fire iff stochastic or side-channel ops from calm-kernel appear unquoted inside a Datalog rule",
     {
       inRule: Schema.Boolean,
       op: Schema.Literals([
@@ -237,8 +242,13 @@ describe("the lint of a list written as a call", () => {
         "ask",
         "time/now",
         "jev/ask",
+        "math/random",
         "set!",
         "console/log",
+        "fact",
+        "retract",
+        "shared/write",
+        "shared/update",
       ]),
       quoted: Schema.Boolean,
     },
@@ -249,6 +259,8 @@ describe("the lint of a list written as a call", () => {
           callExpr = ["number/add", "?x", 1];
         } else if (op === "set!") {
           callExpr = ["set!", "acc", "?x"];
+        } else if (op === "fact" || op === "retract") {
+          callExpr = [op, ["src", 1]];
         } else {
           callExpr = [op, "?x"];
         }
@@ -268,12 +280,12 @@ describe("the lint of a list written as a call", () => {
         const hasLinear = linted.some((item) =>
           item.warning.includes("linear-drop-in-rule")
         );
-        const isMarkovOp =
-          op === "ask" || op === "time/now" || op === "jev/ask";
-        const isLinearOp = op === "set!" || op === "console/log";
-        expect(hasMarkov).toBe(inRule && !quoted && isMarkovOp);
-        expect(hasLinear).toBe(inRule && !quoted && isLinearOp);
+        const tier = classifyEffectTier(op);
+        expect(MARKOV_EFFECT_OPS.includes(op)).toBe(tier === "markov");
+        expect(LINEAR_EFFECT_OPS.includes(op)).toBe(tier === "linear");
+        expect(hasMarkov).toBe(inRule && !quoted && tier === "markov");
+        expect(hasLinear).toBe(inRule && !quoted && tier === "linear");
       }),
-    { arbitrary: { runs: 40 } }
+    { arbitrary: { runs: 60 } }
   );
 });

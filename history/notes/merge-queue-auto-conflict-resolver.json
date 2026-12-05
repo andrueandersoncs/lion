@@ -5,6 +5,16 @@
       "rejected": "Leaves verified autonomous worker branches stranded whenever main moves concurrently, forces manual follow-up rebases, and breaks project:prime after any relation description update."
     }
   ],
+  "commits": [
+    {
+      "commit": "0af0691",
+      "quote": "feat(metrics): add bounded merge-queue conflict auto-resolver, schema-evolution preservation, and Mission Control sweeper"
+    },
+    {
+      "commit": "0ac1b99",
+      "quote": "fix(metrics): route semantic merge failures to auto-resolver, preserve Kleppmann lease owner on reopen, and re-validate on CAS race"
+    }
+  ],
   "claims": [
     {
       "quote": "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates.",

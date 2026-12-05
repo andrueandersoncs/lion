@@ -151,12 +151,21 @@
       "names": [
         "recordWorkTelemetry"
       ]
+    },
+    {
+      "from": "./worker-fleet-live.ts",
+      "names": [
+        "buildProcEvalCategoryYardstick"
+      ],
+      "typeNames": [
+        "ProcEvalCategoryYardstickConfig"
+      ]
     }
   ],
   "types": {
     "TaskMagnitude": "\"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\"",
     "ProcedureMode": "\"baseline\" | \"db-first\" | \"db-first-v2\" | \"db-first-v3\"",
-    "ProcEvalGepaRunner": "(baseline: { readonly description: string; readonly id: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly traces: readonly ProcedureTrace[] }, candidates: readonly { readonly description: string; readonly id: string; readonly parentId?: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly summary?: ProcedureEvalSummary; readonly traces: readonly ProcedureTrace[] }[]) => Promise<ProcEvalGepaResult>"
+    "ProcEvalGepaRunner": "(baseline: { readonly description: string; readonly id: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly traces: readonly ProcedureTrace[] }, candidates: readonly { readonly description: string; readonly id: string; readonly parentId?: string; readonly pinnedJudge: { readonly baselineScore: number; readonly candidateScore: number; readonly judgeBinaryPinned: boolean; readonly modifiedJudgeSurface: boolean }; readonly summary?: ProcedureEvalSummary; readonly traces: readonly ProcedureTrace[] }[], options?: { readonly yardstick?: ProcEvalCategoryYardstickConfig }) => Promise<ProcEvalGepaResult>"
   },
   "interfaces": {
     "ProcedureTaskSpec": "{\n  readonly baselineTurns: number;\n  readonly description: string;\n  readonly gradeCmd?: string | undefined;\n  readonly id: string;\n  readonly magnitude: TaskMagnitude;\n  readonly targetPaths: readonly string[];\n}",
@@ -169,7 +178,7 @@
     "MetricStatisticalComparison": "{\n  readonly bootstrap: ClusterBootstrapResult;\n  readonly holmPValue: number;\n  readonly metric: string;\n  readonly permutation: PermutationResult;\n  readonly wilcoxon: WilcoxonResult;\n}",
     "ProcedureComparisonReport": "{\n  readonly metrics: readonly MetricStatisticalComparison[];\n  readonly passRateTost: TostEquivalenceResult;\n  readonly stratifiedTurns: StratifiedComparisonResult;\n}",
     "ProcEvalGepaResult": "{\n  readonly accepted: readonly { readonly id: string }[];\n  readonly frontier: readonly { readonly id: string }[];\n  readonly proposals: readonly unknown[];\n  readonly rejected: readonly unknown[];\n  readonly verdicts: readonly unknown[];\n}",
-    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly compareV1?: boolean | undefined;\n  readonly compareV2?: boolean | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly fromDb?: boolean | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rounds?: number | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n}",
+    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly compareV1?: boolean | undefined;\n  readonly compareV2?: boolean | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly fromDb?: boolean | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rounds?: number | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n  readonly yardstickCategory?: string | undefined;\n}",
     "LiveAgentSuiteOptions": "{\n  readonly budgetUsd: number;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly json?: boolean | undefined;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly outDir: string;\n  readonly printTimeout?: string | undefined;\n  readonly procedureMode: ProcedureMode;\n  readonly repoRoot: string;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly rounds?: number | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly taskBudgetUsd: number;\n  readonly tasks: readonly ProcedureTaskSpec[];\n}"
   },
   "constants": [
@@ -7821,6 +7830,21 @@
                       }
                     ]
                   ]
+                ],
+                [
+                  "cond",
+                  [
+                    ["!=", [".", "args", "yardstickCategory"], ["undefined"]],
+                    {
+                      "yardstick": [
+                        "buildProcEvalCategoryYardstick",
+                        [".", "args", "yardstickCategory"],
+                        0.5,
+                        [".call", ["global", "Math"], "max", 8, [".", "suite", "length"]]
+                      ]
+                    }
+                  ],
+                  ["else", {}]
                 ]
               ]
             ]

@@ -5,8 +5,10 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { BUILTIN_AGGREGATE_OPS } from "@/logic/aggregate-kernel";
 import type { LogicDatabase } from "@/logic/database";
-import { buildOf, isPlainObject, nameOf, scalarsetSpec, schemaOf } from "@/logic/terms";
+import { FORM_OPTIONS } from "@/logic/query-options";
+import { describeSchema, isPlainObject, optionalInner, scalarsetSpec, schemaOf } from "@/logic/terms";
 import { decimalDigits, Exact } from "@/numbers/exact";
 import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 
@@ -83,10 +85,12 @@ const isLiteralConstant = (schema: JsonSchema): boolean =>
 const compileRecordSchema = (record: Record<string, unknown>, ctx: Context, additionalProperties: boolean | JsonSchema): JsonSchema => {
   const properties: Record<string, JsonSchema> = {  };
   const required: string[] = [];
-  for (const [key, fieldSchema] of Object.entries(record)) {
-    const built = buildOf(fieldSchema);
-    const isOpt = (built !== undefined) && (nameOf(built.by) === "schema/optional");
-    properties[key] = compileSchema((isOpt ? built.args[0] : fieldSchema), ctx);
+  for (const entry of Object.entries(record)) {
+    const key = entry[0];
+    const fieldSchema = entry[1];
+    const opt = optionalInner(fieldSchema);
+    const isOpt = opt !== undefined;
+    properties[key] = compileSchema((isOpt ? opt : fieldSchema), ctx);
     if (!(isOpt)) {
       required.push(key);
     }
@@ -172,36 +176,29 @@ const compileBuiltSchema = (fnName: string, args: readonly unknown[], ctx: Conte
 };
 
 const compileSchema = (schema: unknown, ctx: Context): JsonSchema => {
-  const named = schemaOf(schema);
-  if (named !== undefined) {
-    if (!((ctx.visiting.has(named.name) || (named.name in ctx.defs)))) {
-      ctx.visiting.add(named.name);
-      ctx.defs[named.name] = compileSchema(named.shape, ctx);
-      ctx.visiting.delete(named.name);
-    }
-    return { "$ref": `#/$defs/${named.name}` };
+  const desc = describeSchema(schema);
+  switch (desc.kind) {
+    case "named":
+      const named = desc.info;
+      if (!((ctx.visiting.has(named.name) || (named.name in ctx.defs)))) {
+        {
+          ctx.visiting.add(named.name);
+          ctx.defs[named.name] = compileSchema(named.shape, ctx);
+          ctx.visiting.delete(named.name);
+        }
+      }
+      return { "$ref": `#/$defs/${named.name}` };
+    case "combinator":
+      return compileBuiltSchema(desc.name, desc.args, ctx);
+    case "predicate":
+      return (desc.name !== undefined) && (desc.name in VALUE_PREDICATE_MAP) ? (VALUE_PREDICATE_MAP[desc.name] as JsonSchema) : {  };
+    case "tuple":
+      return compileTupleSchema(desc.items, ctx, false);
+    case "record":
+      return compileRecordSchema(desc.fields, ctx, false);
+    case "literal":
+      return { "const": toJsonLiteral(desc.value) };
   }
-  const built = buildOf(schema);
-  if (built !== undefined) {
-    const fnName = nameOf(built.by);
-    if (fnName !== undefined) {
-      return compileBuiltSchema(fnName, built.args, ctx);
-    }
-  }
-  if ((typeof schema) === "function") {
-    const fnName = nameOf(schema);
-    if ((fnName !== undefined) && (fnName in VALUE_PREDICATE_MAP)) {
-      return VALUE_PREDICATE_MAP[fnName] as JsonSchema;
-    }
-    return {  };
-  }
-  if (Array.isArray(schema)) {
-    return compileTupleSchema(schema, ctx, false);
-  }
-  if (isPlainObject(schema)) {
-    return compileRecordSchema(schema, ctx, false);
-  }
-  return { "const": toJsonLiteral(schema) };
 };
 
 /** Compiles any Lion schema value (predicate, record/list shape, `schema/*` combinator, or named schema) to a standard JSON Schema object. */
@@ -233,6 +230,10 @@ const variadicTuple = (prefixItems: readonly JsonSchema[], items: JsonSchema): J
 
 const strictObject = (properties: Readonly<Record<string, JsonSchema>>, required?: readonly string[]): JsonSchema =>
   ({ "additionalProperties": false, properties, ...((required === undefined ? {  } : { required })), "type": "object" });
+
+/** Derives a strict JSON Schema object directly from a `FORM_OPTIONS.<form>.names` list. */
+const optionsSchemaFor = (names: readonly string[], required?: readonly string[]): JsonSchema =>
+  strictObject(Object.fromEntries(names.map(((name) => [name, (OPTION_SCHEMAS[name] ?? {  })]))), required);
 
 const tupleForm = (head: string, rest: readonly JsonSchema[], variadic?: JsonSchema): JsonSchema => {
   const prefixItems: JsonSchema[] = [{ "const": head }, ...(rest)];
@@ -276,7 +277,7 @@ export const lionProgramJsonSchema = (options: LionProgramJsonSchemaOptions = { 
   const mode = options.mode ?? "full";
   const includeDraftHeader = options.includeDraftHeader ?? true;
   const strictCalls = options.strictCalls ?? (mode !== "full");
-  const defs: Record<string, JsonSchema> = { "Identifier": { "minLength": 1, "not": { "const": "__proto__" }, "type": "string" }, "LambdaParam": { "anyOf": [IDENT_REF, fixedTuple([IDENT_REF, EXPR_REF])] }, "LambdaParams": { "anyOf": [IDENT_REF, { "items": { "$ref": "#/$defs/LambdaParam" }, "type": "array" }] }, "LogicVariable": { "pattern": "^\\?[A-Za-z_][A-Za-z0-9_-]*$", "type": "string" }, "Pair": fixedTuple([EXPR_REF, EXPR_REF]), "QueryOptions": strictObject({ "assert": { "enum": ["none", "some"] }, "limit": { "minimum": 0, "type": "integer" }, "offset": { "minimum": 0, "type": "integer" }, "order": STRING_OR_ARRAY }), "RelationOptions": strictObject({ "key": STRING_OR_ARRAY, "merge": { "additionalProperties": { "anyOf": [{ "pattern": "^aggregate/", "type": "string" }, { "$ref": "#/$defs/FormLambda" }] }, "type": "object" }, "schema": { "type": "string" } }), ...(SPECIAL_FORM_DEFS) };
+  const defs: Record<string, JsonSchema> = { "Identifier": { "minLength": 1, "not": { "const": "__proto__" }, "type": "string" }, "LambdaParam": { "anyOf": [IDENT_REF, fixedTuple([IDENT_REF, EXPR_REF])] }, "LambdaParams": { "anyOf": [IDENT_REF, { "items": { "$ref": "#/$defs/LambdaParam" }, "type": "array" }] }, "LogicVariable": { "pattern": "^\\?[A-Za-z_][A-Za-z0-9_-]*$", "type": "string" }, "Pair": fixedTuple([EXPR_REF, EXPR_REF]), "QueryOptions": optionsSchemaFor(FORM_OPTIONS.query.names), "RelationOptions": optionsSchemaFor(FORM_OPTIONS.relation.names), ...(SPECIAL_FORM_DEFS) };
   const allowedFormNames = FORMS_BY_MODE[mode];
   const callBranches: JsonSchema[] = allowedFormNames.map(((name) => ({ "$ref": `#/$defs/${formDefName(name)}` })));
   const reservedNames: string[] = options.allowShadowing ? [] : [...(SPECIAL_FORM_NAMES)];
@@ -305,12 +306,17 @@ const STRING_OR_ARRAY: JsonSchema = { "anyOf": [{ "type": "string" }, { "items":
 
 const SPECIAL_FORM_DEF_NAMES: Readonly<Record<string, string>> = { "=": "FormUnify", "!=": "FormNotEqual", "set!": "FormSet" };
 
-const COMMON_FORMS = ("begin,define,quote,lambda,cond,match,exists,some,was,not,and,or,=,!=,in").split(",");
+/** Per-option JSON Schemas keyed by canonical option name from `FORM_OPTIONS`. */
+const OPTION_SCHEMAS: Readonly<Record<string, JsonSchema>> = { "assert": { "enum": ["none", "some"] }, "backfill": { "type": "object" }, "certified": { "type": "boolean" }, "description": { "type": "string" }, "fulltext": { "items": { "minLength": 1, "type": "string" }, "type": "array" }, "history": { "type": "boolean" }, "key": STRING_OR_ARRAY, "limit": { "minimum": 0, "type": "integer" }, "merge": { "additionalProperties": { "anyOf": [{ "enum": BUILTIN_AGGREGATE_OPS }, { "$ref": "#/$defs/FormLambda" }] }, "type": "object" }, "offset": { "minimum": 0, "type": "integer" }, "order": STRING_OR_ARRAY, "persist": { "type": "boolean" }, "references": { "additionalProperties": fixedTuple([{ "minLength": 1, "type": "string" }, { "minLength": 1, "type": "string" }]), "type": "object" }, "schema": { "type": "string" }, "stats": { "type": "boolean" }, "synonyms": { "items": { "minLength": 1, "type": "string" }, "type": "array" }, "where": EXPR_REF };
 
-const READ_ONLY_FORMS: readonly string[] = [...(COMMON_FORMS), "eval", "query", "find", "assuming", "why", "snapshot", "set!", "delay"];
+const MUTATION_ONLY_FORMS = new Set(["relation", "schema", "rule", "fact", "retract", "invariant"]);
 
-const MUTATION_FORMS: readonly string[] = [...(COMMON_FORMS), "relation", "schema", "rule", "fact", "retract", "invariant"];
+const QUERY_ONLY_FORMS = new Set(["eval", "query", "find", "assuming", "why", "snapshot", "set!", "delay"]);
 
-const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = { ...(formsWith(["and", "begin", "or"], [], EXPR_REF)), ...(formsWith(["delay", "eval", "not", "was", "why"], [EXPR_REF])), ...(formsWith(["find", "in", "=", "!="], [EXPR_REF, EXPR_REF])), ...(formsWith(["fact", "retract"], [EXPR_REF], EXPR_REF)), ...(formsWith(["assuming", "rule"], [EXPR_REF, EXPR_REF], EXPR_REF)), "FormCond": tupleForm("cond", [{ "$ref": "#/$defs/Pair" }], { "$ref": "#/$defs/Pair" }), "FormDefine": tupleFormOptional("define", [IDENT_REF, EXPR_REF], strictObject({ "persist": { "type": "boolean" } }, ["persist"])), "FormExists": tupleForm("exists", [{ "items": { "anyOf": [LOGIC_VAR_REF, fixedTuple([LOGIC_VAR_REF, EXPR_REF])] }, "minItems": 1, "type": "array" }, EXPR_REF]), "FormInvariant": tupleForm("invariant", [EXPR_REF, strictObject({ "assert": { "enum": ["none", "some"] } }, ["assert"])]), "FormLambda": tupleFormOptional("lambda", [{ "$ref": "#/$defs/LambdaParams" }, EXPR_REF], EXPR_REF), "FormMatch": tupleForm("match", [EXPR_REF, { "$ref": "#/$defs/Pair" }], EXPR_REF), "FormQuery": tupleFormOptional("query", [EXPR_REF], { "$ref": "#/$defs/QueryOptions" }), "FormQuote": tupleForm("quote", [{  }]), "FormRelation": tupleFormOptional("relation", [IDENT_REF, { "items": { "type": "string" }, "type": "array" }], { "$ref": "#/$defs/RelationOptions" }), "FormSchema": tupleForm("schema", [IDENT_REF, EXPR_REF], EXPR_REF), "FormSet": tupleForm("set!", [IDENT_REF, EXPR_REF]), "FormSnapshot": tupleForm("snapshot", []), "FormSome": tupleForm("some", [LOGIC_VAR_REF, EXPR_REF]) };
+const READ_ONLY_FORMS: readonly string[] = SPECIAL_FORM_NAMES.filter(((name) => !(MUTATION_ONLY_FORMS.has(name))));
+
+const MUTATION_FORMS: readonly string[] = SPECIAL_FORM_NAMES.filter(((name) => !(QUERY_ONLY_FORMS.has(name))));
+
+const SPECIAL_FORM_DEFS: Readonly<Record<string, JsonSchema>> = { ...(formsWith(["and", "begin", "or"], [], EXPR_REF)), ...(formsWith(["delay", "eval", "not", "was", "why"], [EXPR_REF])), ...(formsWith(["find", "in", "=", "!="], [EXPR_REF, EXPR_REF])), ...(formsWith(["fact", "retract"], [EXPR_REF], EXPR_REF)), ...(formsWith(["assuming", "rule"], [EXPR_REF, EXPR_REF], EXPR_REF)), "FormCond": tupleForm("cond", [{ "$ref": "#/$defs/Pair" }], { "$ref": "#/$defs/Pair" }), "FormDefine": tupleFormOptional("define", [IDENT_REF, EXPR_REF], optionsSchemaFor(FORM_OPTIONS.define.names, FORM_OPTIONS.define.names)), "FormExists": tupleForm("exists", [{ "items": { "anyOf": [LOGIC_VAR_REF, fixedTuple([LOGIC_VAR_REF, EXPR_REF])] }, "minItems": 1, "type": "array" }, EXPR_REF]), "FormInvariant": tupleForm("invariant", [EXPR_REF, optionsSchemaFor(FORM_OPTIONS.invariant.names, FORM_OPTIONS.invariant.names)]), "FormLambda": tupleFormOptional("lambda", [{ "$ref": "#/$defs/LambdaParams" }, EXPR_REF], EXPR_REF), "FormMatch": tupleForm("match", [EXPR_REF, { "$ref": "#/$defs/Pair" }], EXPR_REF), "FormQuery": tupleFormOptional("query", [EXPR_REF], { "$ref": "#/$defs/QueryOptions" }), "FormQuote": tupleForm("quote", [{  }]), "FormRelation": tupleFormOptional("relation", [IDENT_REF, { "items": { "type": "string" }, "type": "array" }], { "$ref": "#/$defs/RelationOptions" }), "FormSchema": tupleForm("schema", [IDENT_REF, EXPR_REF], EXPR_REF), "FormSet": tupleForm("set!", [IDENT_REF, EXPR_REF]), "FormSnapshot": tupleForm("snapshot", []), "FormSome": tupleForm("some", [LOGIC_VAR_REF, EXPR_REF]) };
 
 const FORMS_BY_MODE: Readonly<Record<ProgramSchemaMode, readonly string[]>> = { "full": SPECIAL_FORM_NAMES, "mutation": MUTATION_FORMS, "query": READ_ONLY_FORMS };

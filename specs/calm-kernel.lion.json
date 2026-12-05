@@ -3,9 +3,58 @@
   "target": "packages/core/src/logic/calm-kernel.ts",
   "tier": "verified-kernel",
   "description": "Verified CALM (Consistency As Logical Monotonicity) join-semilattice, coordination-point, and three-tier Cartesian/Markov/Linear effect classification kernel.",
+  "imports": [
+    {
+      "from": "@/logic/aggregate-kernel",
+      "fromSpec": "specs/aggregate-kernel.lion.json",
+      "names": [
+        "isLatticeAggregateKind"
+      ]
+    }
+  ],
   "types": {
     "EffectTier": "\"cartesian\" | \"linear\" | \"markov\""
   },
+  "constants": [
+    {
+      "name": "LINEAR_EFFECT_OPS",
+      "doc": "Canonical list of linear (side-channel drop / mutation) Lion forms and operators that are neither copy-natural nor discard-natural.",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "quote",
+        [
+          "console/error",
+          "console/log",
+          "console/warn",
+          "fact",
+          "retract",
+          "set!",
+          "shared/update",
+          "shared/write"
+        ]
+      ]
+    },
+    {
+      "name": "MARKOV_EFFECT_OPS",
+      "doc": "Canonical list of markov (stochastic / non-deterministic) Lion operators that are discard-natural but not copy-natural.",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "quote",
+        [
+          "ask",
+          "jev/ask",
+          "jev/classify",
+          "jev/score",
+          "math/random",
+          "opaque-host",
+          "random",
+          "time/now"
+        ]
+      ]
+    }
+  ],
   "functions": [
     {
       "name": "isBuiltinLatticeAggregate",
@@ -18,43 +67,8 @@
       ],
       "returns": "boolean",
       "body": [
-        "cond",
-        [
-          [
-            "value/equals?",
-            "kind",
-            "min"
-          ],
-          true
-        ],
-        [
-          [
-            "value/equals?",
-            "kind",
-            "max"
-          ],
-          true
-        ],
-        [
-          [
-            "value/equals?",
-            "kind",
-            "shortest"
-          ],
-          true
-        ],
-        [
-          [
-            "value/equals?",
-            "kind",
-            "union"
-          ],
-          true
-        ],
-        [
-          "else",
-          false
-        ]
+        "isLatticeAggregateKind",
+        "kind"
       ]
     },
     {
@@ -138,22 +152,8 @@
       "returns": "EffectTier",
       "body": [
         "cond",
-        [["value/equals?", "head", ["quote", "fact"]], "linear"],
-        [["value/equals?", "head", ["quote", "retract"]], "linear"],
-        [["value/equals?", "head", ["quote", "set!"]], "linear"],
-        [["value/equals?", "head", ["quote", "console/log"]], "linear"],
-        [["value/equals?", "head", ["quote", "console/warn"]], "linear"],
-        [["value/equals?", "head", ["quote", "console/error"]], "linear"],
-        [["value/equals?", "head", ["quote", "shared/write"]], "linear"],
-        [["value/equals?", "head", ["quote", "shared/update"]], "linear"],
-        [["value/equals?", "head", ["quote", "ask"]], "markov"],
-        [["value/equals?", "head", ["quote", "time/now"]], "markov"],
-        [["value/equals?", "head", ["quote", "random"]], "markov"],
-        [["value/equals?", "head", ["quote", "math/random"]], "markov"],
-        [["value/equals?", "head", ["quote", "jev/ask"]], "markov"],
-        [["value/equals?", "head", ["quote", "jev/classify"]], "markov"],
-        [["value/equals?", "head", ["quote", "jev/score"]], "markov"],
-        [["value/equals?", "head", ["quote", "opaque-host"]], "markov"],
+        [["array/includes?", "LINEAR_EFFECT_OPS", "head"], "linear"],
+        [["array/includes?", "MARKOV_EFFECT_OPS", "head"], "markov"],
         ["else", "cartesian"]
       ]
     },
@@ -472,7 +472,31 @@
         ["=", ["classifyEffectTier", ["quote", "time/now"]], "markov"],
         ["=", ["classifyEffectTier", ["quote", "opaque-host"]], "markov"],
         ["=", ["classifyEffectTier", ["quote", "number/add"]], "cartesian"],
-        ["=", ["classifyEffectTier", ["quote", "string/concat"]], "cartesian"]
+        ["=", ["classifyEffectTier", ["quote", "string/concat"]], "cartesian"],
+        [
+          "not",
+          [
+            "exists",
+            ["?op"],
+            [
+              "and",
+              ["in", "?op", "LINEAR_EFFECT_OPS"],
+              ["not", ["=", ["classifyEffectTier", "?op"], "linear"]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?op"],
+            [
+              "and",
+              ["in", "?op", "MARKOV_EFFECT_OPS"],
+              ["not", ["=", ["classifyEffectTier", "?op"], "markov"]]
+            ]
+          ]
+        ]
       ]
     },
     {

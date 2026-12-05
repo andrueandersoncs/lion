@@ -9,6 +9,10 @@
       "target": "packages/agent/src/diagnostics.ts"
     },
     {
+      "spec": "specs/agent/dogfood-runner.lion.json",
+      "target": "packages/agent/src/dogfood-runner.ts"
+    },
+    {
       "spec": "specs/agent/governance-kernel.lion.json",
       "target": "packages/agent/src/governance-kernel.ts"
     },
@@ -215,6 +219,10 @@
     {
       "spec": "specs/eval-asking.lion.json",
       "target": "packages/core/src/evaluation/asking.ts"
+    },
+    {
+      "spec": "specs/eval-ast-walk.lion.json",
+      "target": "packages/core/src/evaluation/ast-walk.ts"
     },
     {
       "spec": "specs/bf-array.lion.json",
@@ -1597,6 +1605,22 @@
       "target": "packages/metrics/src/worker-cli.ts"
     },
     {
+      "spec": "specs/metrics/worker-fleet-live.lion.json",
+      "target": "packages/metrics/src/worker-fleet-live.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-followups.lion.json",
+      "target": "packages/metrics/src/worker-followups.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-memory-loop-kernel.lion.json",
+      "target": "packages/metrics/src/worker-memory-loop-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-memory-loop.lion.json",
+      "target": "packages/metrics/src/worker-memory-loop.ts"
+    },
+    {
       "spec": "specs/metrics/worker-procedure-kernel.lion.json",
       "target": "packages/metrics/src/worker-procedure-kernel.ts"
     },
@@ -1976,6 +2000,7 @@
   "targets": [
     "packages/agent/src/context-helpers.ts",
     "packages/agent/src/diagnostics.ts",
+    "packages/agent/src/dogfood-runner.ts",
     "packages/agent/src/governance-kernel.ts",
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
@@ -2028,6 +2053,7 @@
     "packages/core/src/analysis/checks.ts",
     "packages/core/src/analysis/lint.ts",
     "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/ast-walk.ts",
     "packages/core/src/evaluation/base-forms/array.ts",
     "packages/core/src/evaluation/base-forms/primitive.ts",
     "packages/core/src/evaluation/base-forms/record.ts",
@@ -2373,6 +2399,10 @@
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli.ts",
+    "packages/metrics/src/worker-fleet-live.ts",
+    "packages/metrics/src/worker-followups.ts",
+    "packages/metrics/src/worker-memory-loop-kernel.ts",
+    "packages/metrics/src/worker-memory-loop.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
     "packages/metrics/src/workloads.ts",
     "packages/metrics/src/yardstick-codiscovery.ts",

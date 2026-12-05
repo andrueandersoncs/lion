@@ -26,6 +26,12 @@
       ]
     },
     {
+      "from": "@/evaluation/ast-walk",
+      "names": [
+        "walkLionAst"
+      ]
+    },
+    {
       "from": "@/evaluation/evaluate",
       "names": [
         "run"
@@ -62,10 +68,30 @@
       ]
     },
     {
+      "from": "@/logic/aggregate-kernel",
+      "names": [
+        "COUNT_AGGREGATE_OPS",
+        "FANOUT_AGGREGATE_OPS"
+      ]
+    },
+    {
       "from": "@/logic/aggregates",
       "names": [
         "aggregateMixedRelationMsg",
         "aggregateJoinFanoutMsg"
+      ]
+    },
+    {
+      "from": "@/logic/calm-kernel",
+      "names": [
+        "LINEAR_EFFECT_OPS",
+        "MARKOV_EFFECT_OPS"
+      ]
+    },
+    {
+      "from": "@/logic/range-index-kernel",
+      "names": [
+        "NUMERIC_ORDER_OPS"
       ]
     }
   ],
@@ -94,20 +120,6 @@
       ]
     },
     {
-      "name": "FANOUT_AGGREGATES",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "array/make",
-        "aggregate/collect",
-        "aggregate/count",
-        "aggregate/mean",
-        "aggregate/median",
-        "aggregate/sum"
-      ]
-    },
-    {
       "name": "PIN_OPS",
       "export": false,
       "afterFunctions": true,
@@ -117,19 +129,6 @@
         "=",
         "number/equals?",
         "string/equals?"
-      ]
-    },
-    {
-      "name": "LENGTH_CMP_OPS",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "array/make",
-        "number/greaterThan",
-        "number/greaterThanOrEqualTo",
-        "number/lessThan",
-        "number/lessThanOrEqualTo"
       ]
     },
     {
@@ -182,38 +181,6 @@
         "array/length",
         "array/empty?",
         "array/includes?"
-      ]
-    },
-    {
-      "name": "MARKOV_STOCHASTIC_OPS",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "array/make",
-        "ask",
-        "time/now",
-        "random",
-        "math/random",
-        "jev/ask",
-        "jev/classify",
-        "jev/score"
-      ]
-    },
-    {
-      "name": "LINEAR_DROP_OPS",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "array/make",
-        [
-          "quote",
-          "set!"
-        ],
-        "console/log",
-        "console/warn",
-        "console/error"
       ]
     },
     {
@@ -2039,11 +2006,7 @@
             "?agg",
             [
               "q",
-              [
-                "array/make",
-                "aggregate/count",
-                "aggregate/countUnique"
-              ]
+              "COUNT_AGGREGATE_OPS"
             ]
           ],
           [
@@ -2136,7 +2099,7 @@
             "?name",
             [
               "q",
-              "FANOUT_AGGREGATES"
+              "FANOUT_AGGREGATE_OPS"
             ]
           ]
         ],
@@ -2888,7 +2851,7 @@
             "?op",
             [
               "q",
-              "LENGTH_CMP_OPS"
+              "NUMERIC_ORDER_OPS"
             ]
           ],
           [
@@ -3972,7 +3935,7 @@
             "?op",
             [
               "q",
-              "MARKOV_STOCHASTIC_OPS"
+              "MARKOV_EFFECT_OPS"
             ]
           ]
         ],
@@ -4037,7 +4000,7 @@
             "?op",
             [
               "q",
-              "LINEAR_DROP_OPS"
+              "LINEAR_EFFECT_OPS"
             ]
           ]
         ]
@@ -5312,61 +5275,51 @@
       ]
     },
     {
-      "name": "walkHoles",
-      "export": false,
+      "name": "extractHoles",
+      "doc": "Extracts every unfilled typed, pending-change, or merge-conflict func/hole call from a Lion JSON program with its JSON pointer, expected schema, and metadata.",
       "runtimeOnly": true,
       "params": [
         [
-          "node",
+          "program",
           "unknown"
-        ],
-        [
-          "path",
-          "StructuralPath"
-        ],
-        [
-          "holes",
-          "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"
         ]
       ],
-      "returns": "void",
+      "returns": "readonly { readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }[]",
       "body": [
         "begin",
         [
-          "if",
+          "define",
+          "holes",
           [
-            ".call",
+            "as",
             [
-              "global",
-              "Array"
+              "array/make"
             ],
-            "isArray",
-            "node"
-          ],
+            "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"
+          ]
+        ],
+        [
+          "walkLionAst",
+          "program",
           [
-            "begin",
+            "lambda",
             [
-              "if",
-              [
-                "=",
-                [
-                  "index",
-                  "node",
-                  0
-                ],
-                [
-                  "quote",
-                  "quote"
-                ]
-              ],
-              [
-                "return"
-              ]
+              "node",
+              "ctx"
             ],
             [
               "if",
               [
                 "and",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "node"
+                ],
                 [
                   "=",
                   [
@@ -5390,7 +5343,7 @@
                 ]
               ],
               [
-                "begin",
+                "block",
                 [
                   "define",
                   "hName",
@@ -5485,193 +5438,48 @@
                   ".call",
                   "holes",
                   "push",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "kind",
-                      "hKind"
-                    ],
-                    [
-                      "kv",
-                      "meta",
+                  {
+                    "kind": "hKind",
+                    "meta": [
+                      "??",
                       [
-                        "??",
-                        [
-                          "index",
-                          "node",
-                          3
-                        ],
-                        null
-                      ]
+                        "index",
+                        "node",
+                        3
+                      ],
+                      null
                     ],
-                    [
-                      "kv",
-                      "name",
-                      "hName"
-                    ],
-                    [
-                      "kv",
-                      "pointer",
+                    "name": "hName",
+                    "pointer": [
+                      "pathToPointer",
                       [
-                        "pathToPointer",
+                        ".",
+                        "ctx",
                         "path"
                       ]
                     ],
-                    [
-                      "kv",
-                      "schema",
+                    "schema": [
+                      "??",
                       [
-                        "??",
-                        [
-                          "index",
-                          "node",
-                          2
-                        ],
-                        null
-                      ]
+                        "index",
+                        "node",
+                        2
+                      ],
+                      null
                     ]
-                  ]
+                  }
                 ],
                 [
-                  "return"
+                  "return",
+                  false
                 ]
               ]
-            ],
-            [
-              "for",
-              [
-                "let",
-                "i",
-                0
-              ],
-              [
-                "number/lessThan",
-                "i",
-                [
-                  ".",
-                  "node",
-                  "length"
-                ]
-              ],
-              [
-                "assign",
-                "i",
-                "+=",
-                1
-              ],
-              [
-                "walkHoles",
-                [
-                  "index",
-                  "node",
-                  "i"
-                ],
-                [
-                  "array/make",
-                  [
-                    "spread",
-                    "path"
-                  ],
-                  "i"
-                ],
-                "holes"
-              ]
-            ],
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "node",
-                null
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                "node"
-              ],
-              "object"
             ]
           ],
-          [
-            "for-of",
-            "entry",
-            [
-              ".call",
-              [
-                "global",
-                "Object"
-              ],
-              "entries",
-              "node"
-            ],
-            [
-              "walkHoles",
-              [
-                "index",
-                "entry",
-                1
-              ],
-              [
-                "array/make",
-                [
-                  "spread",
-                  "path"
-                ],
-                [
-                  "index",
-                  "entry",
-                  0
-                ]
-              ],
-              "holes"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "extractHoles",
-      "doc": "Extracts every unfilled typed, pending-change, or merge-conflict func/hole call from a Lion JSON program with its JSON pointer, expected schema, and metadata.",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "program",
-          "unknown"
-        ]
-      ],
-      "returns": "readonly { readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }[]",
-      "body": [
-        "begin",
-        [
-          "define",
-          "holes",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"
-          ]
-        ],
-        [
-          "walkHoles",
-          "program",
-          [
-            "array/make"
-          ],
-          "holes"
+          {
+            "trackPath": true,
+            "trackScope": false
+          }
         ],
         [
           "return",

@@ -10,18 +10,19 @@
  * - [prove] joinEffectTiers forms an associative, commutative, idempotent join-semilattice over cartesian < markov < linear (proved: true, proof/valid?: true)
  */
 
+import { isLatticeAggregateKind } from "@/logic/aggregate-kernel";
+
 export type EffectTier = "cartesian" | "linear" | "markov";
 
-const IS_BUILTIN_LATTICE_AGGREGATE_TABLE: Readonly<Record<string, boolean>> = {
-  "max": true,
-  "min": true,
-  "shortest": true,
-  "union": true,
-};
+/** Canonical list of linear (side-channel drop / mutation) Lion forms and operators that are neither copy-natural nor discard-natural. */
+export const LINEAR_EFFECT_OPS: readonly string[] = ["console/error","console/log","console/warn","fact","retract","set!","shared/update","shared/write"];
+
+/** Canonical list of markov (stochastic / non-deterministic) Lion operators that are discard-natural but not copy-natural. */
+export const MARKOV_EFFECT_OPS: readonly string[] = ["ask","jev/ask","jev/classify","jev/score","math/random","opaque-host","random","time/now"];
 
 /** Whether a built-in aggregate forms an associative, commutative, idempotent join-semilattice. */
 export const isBuiltinLatticeAggregate = (kind: string): boolean =>
-  IS_BUILTIN_LATTICE_AGGREGATE_TABLE[kind] ?? false;
+  isLatticeAggregateKind(kind);
 
 const CLASSIFY_NON_MONOTONIC_FORM_TABLE: Readonly<Record<string, "assuming" | "negation" | undefined>> = {
   "assuming": "assuming",
@@ -36,28 +37,16 @@ export const classifyNonMonotonicForm = (head: string): "assuming" | "negation" 
 export const isDatabaseCoordinationFree = (coordinatedCount: number, invariantCount: number): boolean =>
   (coordinatedCount === 0) && (invariantCount === 0);
 
-const CLASSIFY_EFFECT_TIER_TABLE: Readonly<Record<string, EffectTier>> = {
-  "ask": "markov",
-  "console/error": "linear",
-  "console/log": "linear",
-  "console/warn": "linear",
-  "fact": "linear",
-  "jev/ask": "markov",
-  "jev/classify": "markov",
-  "jev/score": "markov",
-  "math/random": "markov",
-  "opaque-host": "markov",
-  "random": "markov",
-  "retract": "linear",
-  "set!": "linear",
-  "shared/update": "linear",
-  "shared/write": "linear",
-  "time/now": "markov",
-};
-
 /** Classifies a Lion form or call head into three categorical effect tiers: `cartesian` (deterministic pure; copy and discard natural), `markov` (stochastic/non-deterministic; discardable, never copy-natural), or `linear` (open side-channel drop/mutation; neither copyable nor discardable until closed). */
-export const classifyEffectTier = (head: string): EffectTier =>
-  CLASSIFY_EFFECT_TIER_TABLE[head] ?? "cartesian";
+export const classifyEffectTier = (head: string): EffectTier => {
+  if ((LINEAR_EFFECT_OPS).includes(head)) {
+    return "linear";
+  }
+  if ((MARKOV_EFFECT_OPS).includes(head)) {
+    return "markov";
+  }
+  return "cartesian";
+};
 
 /** Whether duplicating/hoisting/outer-broadcasting a computation of `tier` preserves semantics (`true` iff `cartesian`; `2D6 != D6 * 2` for `markov` and `linear`). */
 export const isCopyNatural = (tier: EffectTier): boolean =>
