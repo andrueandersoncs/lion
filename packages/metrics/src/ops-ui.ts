@@ -6,6 +6,7 @@
  */
 
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -17,6 +18,8 @@ import type { OpsInboxItem, OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "
 import { REPOSITORY } from "./sources.ts";
 
 export interface OpsAutonomyState {
+  readonly autoLandBranches: boolean;
+  readonly lastAutoLandAtMs: number;
   readonly lastMergeSweepAtMs: number;
   readonly lastTriggeredAtMs: number;
   readonly mergeSweepIntervalMin: number;
@@ -91,7 +94,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -167,4 +170,36 @@ export const parseOpsQueryTab = (rawUrl: string): OpsUiState["activeTab"] | unde
   } catch (qErr) {
     return undefined;
   }
+};
+
+/** Reads a bounded (<= 256 KB) UTF-8 request body from an IncomingMessage. */
+export const readOpsRequestBody = (req: IncomingMessage): Promise<string> =>
+  new Promise(((resolve, reject) => {
+  const chunks = [] as Buffer[];
+  let total: number = 0;
+  req.on("data", ((chunk: Buffer) => {
+  total += chunk.length;
+  if (total > 262_144) {
+    reject(new Error("Request body exceeds 256 KB limit"));
+  }
+  return chunks.push(chunk);
+}));
+  req.on("end", (() => resolve((Buffer.concat(chunks)).toString("utf8"))));
+  return req.on("error", reject);
+}));
+
+/** Writes a JSON response with loopback-only CORS headers for Lion Mission Control. */
+export const sendOpsJson = (res: ServerResponse, status: number, payload: unknown, origin: string | undefined = undefined): void => {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  if ((origin !== undefined) && (origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:"))) {
+    {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Lion-Ops");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    }
+  }
+  res.end(JSON.stringify(payload));
+  return;
 };

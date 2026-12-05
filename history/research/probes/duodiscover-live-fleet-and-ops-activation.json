@@ -1,0 +1,32 @@
+[
+  {
+    "area": "metrics",
+    "case": "duodiscover-live-fleet-and-ops-ready",
+    "program": [
+      "begin",
+      ["define", "wfl", ["repo/files", "specs/metrics/worker-fleet-live.lion.json"]],
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "os", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      ["define", "pe", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
+      ["define", "coreY", ["repo/files", "packages/core/src/*yardstick*.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "wfl"], 0],
+            ["string/includes", "wc", "recordLiveFleetWaveSnapshot"],
+            ["string/includes", "wc", "loadLiveFleetBriefingSection"],
+            ["string/includes", "os", "readLiveFleetSnapshot"],
+            ["string/includes", "app", "ops-fleet-card"],
+            ["string/includes", "pe", "yardstick"],
+            ["=", ["array/length", "coreY"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

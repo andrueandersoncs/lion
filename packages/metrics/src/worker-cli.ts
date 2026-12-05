@@ -20,8 +20,10 @@ import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collector
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
+import { enqueueDiscoveredFollowups } from "./worker-followups.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, isFeatureMagnitude, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
+import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
 
 export interface WorkerTraceRunInput {
   readonly afi: number;
@@ -53,6 +55,7 @@ export interface WorkerTaskOutcome {
   readonly blogUrls?: readonly string[] | undefined;
   readonly branch: string;
   readonly costUsd?: number | undefined;
+  readonly enqueuedFollowups?: readonly string[] | undefined;
   readonly epoch: number;
   readonly error?: string | undefined;
   readonly headSha?: string | undefined;
@@ -156,7 +159,7 @@ export interface WorkerCliOptions {
   readonly workerPrefix?: string | undefined;
 }
 
-export type WorkerTaskExecutor = (ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>;
+export type WorkerTaskExecutor = (ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly finalText?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>;
 
 export const DEFAULT_WORKER_PRINT_TIMEOUT: string = "0s";
 
@@ -418,7 +421,7 @@ export const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined,
   const needsFullProcedure = isFeatureMagnitude(magnitude) || isResearch;
   const resumeSection = resumeContext === undefined ? "" : (resumeContext.mergedCleanly ? `\nResume context: Prior partial WIP from branch \`${resumeContext.branch}\` has already been merged into this worktree (${resumeContext.changedFiles.length > 0 ? resumeContext.changedFiles.join(", ") : "existing checkpoint commit"}). Inspect and build upon the existing files instead of rewriting from scratch${resumeContext.missingDeliverables.length > 0 ? `, and complete remaining missing deliverables: ${resumeContext.missingDeliverables.join(", ")}` : ""}.\n` : `\nResume context: Prior partial WIP branch \`${resumeContext.branch}\` conflicted with latest base; this worktree starts clean. You may inspect \`git show ${resumeContext.branch}\` to reuse prior work.\n`);
   const featureChecklist = needsFullProcedure ? `\nFull Lion Procedure (required for magnitude ${magnitude} / ${taskKind} tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative \`specs/\` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) formal specifications using Lion's proof features (\`proof/prove\`, \`proof/smt\`, \`proof/bounds\`, \`proof/valid?\`) and (b) a TLA+ behavioral model (\`proof/invariant\`, \`proof/bmc\` with injected-bug counterexample, \`proof/liveness\` with fairness \`wf\`/\`sf\`, \`proof/refines\`) when introducing stateful protocols or new capabilities.\n2. Reify your plan in Lion via \`bun run history new-note <topic>\`, confirm \`bun run history plan <topic>\` starts \`[TODO]\`, reach \`plan_complete\` (verified independently by the orchestrator!), and run \`bun run history write && bun run history check\`.\n3. Write property-based tests (\`it.prop\`/\`it.effect.prop\` — example-only tests fail the procedure gate) verifying your changes and run \`bunx vitest run <your-test-files>\`; if touching \`@lionlang/core\`, run \`bun run measure --against main\`, \`bun run bench --against main\`, and \`bun run scale --against main\`.\n${taskKind === "refactor" ? "4. Update `docs-model/` if user-facing behavior changed and run `bun run docs` (a marketing blog post is optional for internal refactors).\n" : "4. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), run `bun run docs`, and confirm `bun run compare main --docs`.\n"}5. When you hit structural friction, record root-cause class lessons in \`policy/friction/<topic>.json\`.\n${isResearch ? "6. Because this is a research-promoted task (`res-*`), read the referenced `research/runs/<run>/report.md` and `research/probes/capabilities/<run>.json` first, honor every recorded caveat/mitigation, run `(cd research && node ../skills/lion-research/scripts/replay.mjs)`, and confirm the candidate's live capability probe(s) flip in `bun run research-runner roadmap`.\n" : ""}` : "";
-  return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}\nDB-first v3 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files.${featureChecklist}Independent quality bar (enforced before merge): run \`bun run extract --changed && bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run && bun run build\` and verify every new test and history plan passes. Leave your verified changes in the working tree without running \`git commit\` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n`;
+  return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}\nDB-first v3 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files.${featureChecklist}If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as \`FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>\` so the worker orchestrator automatically enqueues them into \`work/task\`.\nIndependent quality bar (enforced before merge): run \`bun run extract --changed && bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run && bun run build\` and verify every new test and history plan passes. Leave your verified changes in the working tree without running \`git commit\` (the orchestrator independently re-verifies your worktree, runs self-repair if anything fails, persists shared run telemetry, and lands cleanly via the generated-file-aware speculative merge queue).\n`;
 };
 
 const execCmdAsync = (cmd: string, args: readonly string[], cwd: string): Promise<{ readonly ok: boolean; readonly stderr: string; readonly stdout: string }> => {
@@ -610,6 +613,9 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         ok = execRes.ok;
         turns = execRes.turns ?? 1;
         errMsg = execRes.error;
+        if (execRes.finalText !== undefined) {
+          finalText = execRes.finalText;
+        }
       }
     } else {
       {
@@ -632,7 +638,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   const formatted = `[${agentId}] ${line}`;
   process.stderr.write(`${formatted}\n`);
   appendWorkerLogLine(workerLogPath, formatted);
-}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext), "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin });
+}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": `${buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext)}${loadLiveFleetBriefingSection(repoRoot, agentId)}`, "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin });
         ok = runRes.exitCode === 0;
         turns = runRes.parsed.turns;
         tokens = runRes.parsed.totalTokens;
@@ -757,7 +763,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   }
   if (ok) {
     {
-      const stalePaths = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+      const completionInfo = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const staleAll = await Effect.runPromise(queryStaleObservations(s, repoRoot));
   const staleMine = (staleAll.filter(((st) => st.agentId === agentId))).map(((st) => st.path));
   if (staleMine.length > 0) {
@@ -766,6 +772,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   if (hasCommits) {
     await enqueueMergeItem(s, { baseSha, branch, "epoch": receipt.epoch, headSha, "id": `mq-${receipt.taskId}-e${receipt.epoch}`, "status": "queued" });
   }
+  const enqueuedFollowups = await enqueueDiscoveredFollowups(s, finalText, receipt.taskId, 3);
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 0, magnitude, "passed": true, runId, tokens, turns });
   await recordWorkerRunTrace(s, { afi, agentId, branch, changedFiles, "epoch": receipt.epoch, finalText, missingDeliverables, "ok": true, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
   if (afi > 0) {
@@ -779,9 +786,15 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   } else {
     await completeWorkTask(s, { agentId, "epoch": receipt.epoch, "taskId": receipt.taskId });
   }
-  return staleMine;
+  return { enqueuedFollowups, "stalePaths": staleMine };
 }));
-      return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, selfRepairs, stalePaths, "taskId": receipt.taskId, tokens, turns, wipSaved };
+      if (completionInfo.enqueuedFollowups.length > 0) {
+        {
+          appendWorkerLogLine(workerLogPath, `[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}`);
+          process.stderr.write(`[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}\n`);
+        }
+      }
+      return { afi, agentId, blogUrls, branch, costUsd, "enqueuedFollowups": completionInfo.enqueuedFollowups, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, selfRepairs, "stalePaths": completionInfo.stalePaths, "taskId": receipt.taskId, tokens, turns, wipSaved };
     }
   }
   await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
@@ -865,6 +878,9 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   }
 })));
     const waveAdded = outcomes.length - beforeWave;
+    if (waveAdded > 0) {
+      recordLiveFleetWaveSnapshot(repoRoot, watchWaves, concurrency, outcomes);
+    }
     if ((options.drainMergeQueue === true) && ((waveAdded > 0) || ((watchWaves === 1) && !(watchMode)))) {
       {
         const waveMerge = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd")), "conflictEffort": options.effort, "conflictModel": options.model, "conflictRunner": options.runner, "drainAll": true, "dryRun": false, "maxAttempts": (options.maxAttempts ?? DEFAULT_WORKER_MAX_ATTEMPTS), "noDefaultValidate": options.noDefaultValidate, "regenCmd": (options.regenCmd !== undefined ? options.regenCmd : ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd") && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_MERGE_REGEN_CMD : undefined)), repoRoot, storePath, targetBranch, "validateCmd": (options.validateCmd !== undefined ? options.validateCmd : ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd") && (options.noDefaultValidate !== true) && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_WORKER_VALIDATE_CMD : undefined)) });

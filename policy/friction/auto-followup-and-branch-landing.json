@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "merge-queue-dropped-generated-conflicts-and-stalled-reconciles",
+      "human",
+      "merge-queue",
+      "promoted",
+      "packages/metrics/src/merge-queue-cli.ts",
+      "probe:merge-queue-auto-regen-generated-conflicts"
+    ],
+    [
+      "friction_lesson",
+      "discovered-followups-required-manual-enqueue-and-manual-landing",
+      "human",
+      "workers",
+      "promoted",
+      "packages/metrics/src/worker-cli.ts",
+      "probe:worker-auto-followup-enqueue"
+    ]
+  ]
+]

@@ -9,6 +9,10 @@
       "names": ["existsSync", "mkdirSync", "readFileSync", "statSync", "writeFileSync"]
     },
     {
+      "from": "node:http",
+      "typeNames": ["IncomingMessage", "ServerResponse"]
+    },
+    {
       "from": "node:path",
       "names": ["dirname", "join"]
     },
@@ -46,7 +50,7 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
+    "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
     "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
@@ -124,6 +128,8 @@
       "body": {
         "activeTab": ["quote", "overview"],
         "autonomy": {
+          "autoLandBranches": true,
+          "lastAutoLandAtMs": 0,
           "lastMergeSweepAtMs": 0,
           "lastTriggeredAtMs": 0,
           "mergeSweepIntervalMin": 0,
@@ -402,6 +408,76 @@
         ],
         "qErr",
         ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "readOpsRequestBody",
+      "export": true,
+      "doc": "Reads a bounded (<= 256 KB) UTF-8 request body from an IncomingMessage.",
+      "params": [["req", "IncomingMessage"]],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "new",
+        "Promise",
+        [
+          "lambda",
+          [["resolve", ""], ["reject", ""]],
+          [
+            "begin",
+            ["define", "chunks", ["as", ["array/make"], "Buffer[]"]],
+            ["let", "total", 0, "number"],
+            [
+              ".call",
+              "req",
+              "on",
+              ["quote", "data"],
+              [
+                "lambda",
+                [["chunk", "Buffer"]],
+                [
+                  "begin",
+                  ["set!", "total", ["number/add", "total", [".", "chunk", "length"]]],
+                  ["if", ["number/greaterThan", "total", 262144], ["ts/call", "reject", ["new", "Error", ["quote", "Request body exceeds 256 KB limit"]]]],
+                  [".call", "chunks", "push", "chunk"]
+                ]
+              ]
+            ],
+            [".call", "req", "on", ["quote", "end"], ["lambda", [], ["ts/call", "resolve", [".call", [".call", ["global", "Buffer"], "concat", "chunks"], "toString", ["quote", "utf8"]]]]],
+            [".call", "req", "on", ["quote", "error"], "reject"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sendOpsJson",
+      "export": true,
+      "doc": "Writes a JSON response with loopback-only CORS headers for Lion Mission Control.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["status", "number"],
+        ["payload", "unknown"],
+        ["origin", "string | undefined = undefined"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set!", [".", "res", "statusCode"], "status"],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/json; charset=utf-8"]],
+        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+        [
+          "if",
+          ["and", ["!=", "origin", ["undefined"]], ["or", [".call", "origin", "startsWith", ["quote", "http://localhost:"]], [".call", "origin", "startsWith", ["quote", "http://127.0.0.1:"]]]],
+          [
+            "block",
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Origin"], "origin"],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Headers"], ["quote", "Content-Type, X-Lion-Ops"]],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Methods"], ["quote", "GET, POST, OPTIONS"]]
+          ]
+        ],
+        [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
+        ["return"]
       ]
     }
   ],
