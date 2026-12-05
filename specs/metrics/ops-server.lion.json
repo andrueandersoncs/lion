@@ -96,7 +96,7 @@
       "type": "string",
       "value": [
         "quote",
-        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n"
+        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n"
       ]
     }
   ],
@@ -289,7 +289,7 @@
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
         ["let", "rev", 1, "number"],
-        ["let", "proofChecks", ["runOpsFormalVerification", "repoRoot", false], "readonly OpsProofCheckResult[]"],
+        ["let", "proofChecks", ["as", ["array/make"], "readonly OpsProofCheckResult[]"], "readonly OpsProofCheckResult[]"],
         ["let", "cachedRoadmap", ["undefined"], "readonly RoadmapCandidateItem[] | undefined"],
         ["let", "procSeq", 0, "number"],
         ["define", "procs", ["as", ["array/make"], "ManagedProcRecord[]"]],
@@ -426,23 +426,6 @@
               "rmSyncErr",
               ["return", false]
             ]
-          ]
-        ],
-        [
-          "if",
-          ["=", [".", "options", "includeInitialRoadmap"], true],
-          [
-            "try",
-            [
-              "block",
-              ["define", "rm", ["ts/await", ["loadResearchRoadmapAsync", "repoRoot"]]],
-              ["set!", "cachedRoadmap", [".", "rm", "items"]],
-              ["define", "rmPath", ["join", "repoRoot", ["quote", "research/model.json"]]],
-              ["if", ["existsSync", "rmPath"], ["set!", "cachedRoadmapMtime", [".", ["statSync", "rmPath"], "mtimeMs"]]],
-              ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]
-            ],
-            "initRmErr",
-            ["undefined"]
           ]
         ],
         [
@@ -609,7 +592,8 @@
                 [
                   "block",
                   ["define", "nextTab", ["as", ["ts/call", ["global", "String"], ["??", ["??", ["index", "action", ["quote", "tab"]], "value"], ["quote", "overview"]]], "OpsUiState[\"activeTab\"]"]],
-                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": "nextTab" }]],
+                  ["define", "keepToast", ["if", ["and", ["!=", [".", "uiState", "toast"], ["undefined"]], ["=", [".", [".", "uiState", "toast"], "tone"], ["quote", "error"]]], [".", "uiState", "toast"], ["undefined"]]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": "nextTab", "toast": "keepToast" }]],
                   ["return", ["quote", "Switched view"]]
                 ]
               ],
@@ -932,19 +916,60 @@
               ],
               [
                 "if",
-                ["=", "type", ["quote", "start-worker"]],
+                ["or", ["=", "type", ["quote", "start-worker"]], ["=", "type", ["quote", "run-task"]]],
                 [
                   "block",
                   ["define", "d", [".", "uiState", "drafts"]],
-                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], [".", "d", "workerConcurrency"], ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
+                  ["define", "explicitTask", ["if", ["=", "type", ["quote", "run-task"]], [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]], "trim"], [".call", ["??", [".", "d", "workerTaskFilter"], ["quote", ""]], "trim"]]],
+                  ["define", "conc", ["if", ["=", "type", ["quote", "run-task"]], ["quote", "1"], [".", "d", "workerConcurrency"]]],
+                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], "conc", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--model"], ["??", [".", "d", "workerModel"], ["quote", "gemini-4-neon-high"]], ["quote", "--effort"], ["??", [".", "d", "workerEffort"], ["quote", "high"]], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
                   ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
+                  ["if", ["number/greaterThan", [".", "explicitTask", "length"], 0], [".call", "cmdArgs", "push", ["quote", "--task"], "explicitTask"]],
                   ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-                  ["if", [".", "d", "workerWatch"], [".call", "cmdArgs", "push", ["quote", "--watch"]], ["if", [".", "d", "workerOnce"], [".call", "cmdArgs", "push", ["quote", "--once"]]]],
+                  ["if", ["=", [".", "d", "workerVerifyGate"], false], [".call", "cmdArgs", "push", ["quote", "--no-default-validate"]]],
+                  ["if", ["and", [".", "d", "workerWatch"], ["not", ["=", "type", ["quote", "run-task"]]]], [".call", "cmdArgs", "push", ["quote", "--watch"]], ["if", ["or", [".", "d", "workerOnce"], ["=", "type", ["quote", "run-task"]]], [".call", "cmdArgs", "push", ["quote", "--once"]]]],
                   ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Started "], [".", "proc", "id"], ["quote", " (PID "], ["??", [".", "proc", "pid"], ["quote", "?"]], ["quote", ")"]]]
+                  ["return", ["template", ["quote", "Started "], [".", "proc", "id"], ["if", ["number/greaterThan", [".", "explicitTask", "length"], 0], ["template", ["quote", " targeting "], "explicitTask"], ["quote", ""]], ["quote", " (PID "], ["??", [".", "proc", "pid"], ["quote", "?"]], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "prune-branch"]],
+                [
+                  "block",
+                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
+                  ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be pruned from Mission Control."]]]],
+                  ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], "br"]]],
+                  ["if", ["not", [".", "delRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "Failed to prune branch "], "br", ["quote", ": "], [".", "delRes", "stderr"]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Pruned orphaned branch "], "br"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "queue-branch"]],
+                [
+                  "block",
+                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
+                  ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be queued for merge from Mission Control."]]]],
+                  ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
+                  ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
+                  ["if", ["=", "headSha", "baseSha"], ["throw", ["new", "Error", ["template", ["quote", "Branch "], "br", ["quote", " has 0 commits ahead of main."]]]]],
+                  ["define", "miId", ["template", ["quote", "mq-manual-"], [".call", "br", "slice", 7]]],
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "storePath",
+                      ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "br", "epoch": 1, "headSha": "headSha", "id": "miId", "status": ["quote", "queued"] }]]]
+                    ]
+                  ],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Queued "], "br", ["quote", " into speculative merge queue"]]]
                 ]
               ],
               [
@@ -1101,6 +1126,7 @@
                       ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return"]]],
                       ["set!", [".", "res", "statusCode"], 200],
                       [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
+                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
                       [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
                       ["return"]
                     ]
@@ -1113,6 +1139,7 @@
                       ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
                       ["set!", [".", "res", "statusCode"], 200],
                       [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
+                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
                       [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
                       ["return"]
                     ]
@@ -1337,6 +1364,44 @@
         ],
         ["define", "addr", [".call", "server", "address"]],
         ["define", "actualPort", ["if", ["and", ["!=", "addr", ["null"]], ["=", ["typeof", "addr"], ["quote", "object"]]], [".", "addr", "port"], "requestedPort"]],
+        ["let", "closed", false, "boolean"],
+        [
+          "define",
+          "warmupTimer",
+          [
+            "ts/call",
+            ["global", "setTimeout"],
+            [
+              "lambda",
+              [],
+              [
+                "begin",
+                ["if", "closed", ["return"]],
+                [
+                  "try",
+                  [
+                    "block",
+                    ["set!", "proofChecks", ["runOpsFormalVerification", "repoRoot", false]],
+                    ["ts/call", "broadcastUi"]
+                  ],
+                  "proofWarmErr",
+                  ["undefined"]
+                ],
+                [
+                  "if",
+                  ["and", ["not", "closed"], ["=", [".", "options", "includeInitialRoadmap"], true]],
+                  [
+                    ".call",
+                    [".call", ["ts/call", "syncRoadmapIfChanged"], "then", ["ts/async-lambda", [["changed", "boolean"]], ["if", ["and", ["not", "closed"], "changed"], ["block", ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]], ["ts/call", "broadcastUi"]]]]],
+                    "catch",
+                    ["lambda", [], ["undefined"]]
+                  ]
+                ]
+              ]
+            ],
+            10
+          ]
+        ],
         [
           "return",
           {
@@ -1345,6 +1410,8 @@
               [],
               [
                 "begin",
+                ["set!", "closed", true],
+                ["ts/call", ["global", "clearTimeout"], "warmupTimer"],
                 ["if", ["!=", "initialBgTimer", ["undefined"]], ["ts/call", ["global", "clearTimeout"], "initialBgTimer"]],
                 ["if", ["!=", "pollTimer", ["undefined"]], ["ts/call", ["global", "clearInterval"], "pollTimer"]],
                 [

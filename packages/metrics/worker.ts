@@ -5,13 +5,13 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { clampWorkerConcurrency, DEFAULT_AGENT_MODEL, resolveRunnerKind } from "./src/agent-runner.ts";
+import { clampWorkerConcurrency, DEFAULT_WORKER_MODEL, resolveRunnerKind } from "./src/agent-runner.ts";
 import { clampLeaseTtlMs } from "./src/queue-cli.ts";
 import { readArguments } from "./src/report.ts";
 import { DEFAULT_LEASE_TTL_MS } from "./src/work-queue.ts";
 import { DEFAULT_WORKER_PRINT_TIMEOUT, runWorkerCli, type WorkerCliOptions } from "./src/worker-cli.ts";
 
-export const KNOWN_WORKER_FLAGS: readonly string[] = ["drain-merge-queue", "help", "json", "once", "strict-procedure", "watch"];
+export const KNOWN_WORKER_FLAGS: readonly string[] = ["drain-merge-queue", "help", "json", "no-default-validate", "once", "strict-procedure", "watch"];
 
 const parseWorkerOptInt = (raw: string | undefined): number | undefined => {
   if (raw === undefined) {
@@ -23,8 +23,8 @@ const parseWorkerOptInt = (raw: string | undefined): number | undefined => {
 
 /** Parses CLI flags and options for bun run worker with strict unknown-flag validation. */
 export const parseWorkerArgs = (argv: readonly string[]): WorkerCliOptions => {
-  const args = readArguments(argv, ["cmd", "concurrency", "max-idle", "max-tasks", "max-turns", "model", "poll", "prefix", "print-timeout", "runner", "runner-bin", "scope", "store", "target", "task", "ttl", "validate-cmd"]);
-  return { "concurrency": clampWorkerConcurrency((parseWorkerOptInt(args.option("concurrency")) ?? 2)), "customCmd": args.option("cmd"), "drainMergeQueue": args.flag("drain-merge-queue"), "help": args.flag("help"), "json": args.flag("json"), "maxIdlePolls": parseWorkerOptInt(args.option("max-idle")), "maxTasks": parseWorkerOptInt(args.option("max-tasks")), "maxTurns": parseWorkerOptInt(args.option("max-turns")), "model": (args.option("model") ?? DEFAULT_AGENT_MODEL), "once": args.flag("once"), "pollMs": parseWorkerOptInt(args.option("poll")), "printTimeout": (args.option("print-timeout") ?? DEFAULT_WORKER_PRINT_TIMEOUT), "runner": resolveRunnerKind(args.option("runner")), "runnerBin": args.option("runner-bin"), "scopes": args.optionAll("scope"), "storePath": args.option("store"), "strictProcedure": args.flag("strict-procedure"), "targetBranch": (args.option("target") ?? "main"), "taskId": args.option("task"), "ttlMs": clampLeaseTtlMs((parseWorkerOptInt(args.option("ttl")) ?? DEFAULT_LEASE_TTL_MS)), "unknownFlags": args.unknownFlags(KNOWN_WORKER_FLAGS), "validateCmd": args.option("validate-cmd"), "watch": args.flag("watch"), "workerPrefix": args.option("prefix") };
+  const args = readArguments(argv, ["cmd", "concurrency", "effort", "max-idle", "max-repairs", "max-tasks", "max-turns", "model", "poll", "prefix", "print-timeout", "runner", "runner-bin", "scope", "store", "target", "task", "ttl", "validate-cmd"]);
+  return { "concurrency": clampWorkerConcurrency((parseWorkerOptInt(args.option("concurrency")) ?? 2)), "customCmd": args.option("cmd"), "drainMergeQueue": args.flag("drain-merge-queue"), "effort": args.option("effort"), "help": args.flag("help"), "json": args.flag("json"), "maxIdlePolls": parseWorkerOptInt(args.option("max-idle")), "maxRepairs": parseWorkerOptInt(args.option("max-repairs")), "maxTasks": parseWorkerOptInt(args.option("max-tasks")), "maxTurns": parseWorkerOptInt(args.option("max-turns")), "model": (args.option("model") ?? DEFAULT_WORKER_MODEL), "noDefaultValidate": args.flag("no-default-validate"), "once": args.flag("once"), "pollMs": parseWorkerOptInt(args.option("poll")), "printTimeout": (args.option("print-timeout") ?? DEFAULT_WORKER_PRINT_TIMEOUT), "runner": resolveRunnerKind(args.option("runner")), "runnerBin": args.option("runner-bin"), "scopes": args.optionAll("scope"), "storePath": args.option("store"), "strictProcedure": args.flag("strict-procedure"), "targetBranch": (args.option("target") ?? "main"), "taskFilter": args.option("task"), "taskId": args.option("task"), "ttlMs": clampLeaseTtlMs((parseWorkerOptInt(args.option("ttl")) ?? DEFAULT_LEASE_TTL_MS)), "unknownFlags": args.unknownFlags(KNOWN_WORKER_FLAGS), "validateCmd": args.option("validate-cmd"), "watch": args.flag("watch"), "workerPrefix": args.option("prefix") };
 };
 
 if (import.meta.main) {

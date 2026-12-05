@@ -309,6 +309,65 @@ describe("@lionlang/ui rich elements & public artifact builder", () => {
     }
   );
 
+  it.prop(
+    "computeGraphLayout packs disconnected layered graphs into a compact multi-column grid with hover tooltips and preserves ellipsis labels",
+    {
+      count: int(6, 40),
+      ellipsis: element(["…", "..."] as const),
+    },
+    ({ count, ellipsis }) => {
+      const nodes = Array.from({ length: count }, (_, idx) => ({
+        fullLabel: `Full Task ${idx}: res-df-very-long-task-identifier-${idx}`,
+        group: "",
+        id: `res-df-very-long-task-identifier-${idx}`,
+        label: `res-df-very-long-task-${idx}${ellipsis}`,
+        metric: "M",
+        subtitle: "open",
+        tone: "accent",
+      }));
+      const res = computeGraphLayout(nodes, [], "layered", 960, 260);
+      expect(res.positions.size).toBe(count);
+      expect(res.height).toBeLessThan(count * 72);
+      const boxes = [...res.positions.values()];
+      for (let i = 0; i < boxes.length; i += 1) {
+        const a = boxes[i];
+        if (!a) {
+          continue;
+        }
+        for (let j = i + 1; j < boxes.length; j += 1) {
+          const b = boxes[j];
+          if (!b) {
+            continue;
+          }
+          const overlapX = Math.abs(a.x - b.x) < (a.w + b.w) / 2;
+          const overlapY = Math.abs(a.y - b.y) < (a.h + b.h) / 2;
+          expect(overlapX && overlapY).toBe(false);
+        }
+      }
+      const html = vnodeToHtml(
+        lowerUiToVNode({
+          $ui: "graph",
+          children: [],
+          props: {
+            edges: [],
+            height: 260,
+            layout: "layered",
+            nodes,
+            width: 960,
+          },
+        })
+      );
+      expect(html).toContain(
+        "<title>Full Task 0: res-df-very-long-task-identifier-0</title>"
+      );
+      expect(html).toContain(
+        'aria-label="Full Task 0: res-df-very-long-task-identifier-0"'
+      );
+      expect(html).toContain(`>res-df-very-long-task-0${ellipsis}</text>`);
+    },
+    { arbitrary: { runs: 15 } }
+  );
+
   it.effect.prop(
     "ui/proof renders live SMT counterexample models, optimize witnesses, and expandable DPLL(T) lemmas",
     {

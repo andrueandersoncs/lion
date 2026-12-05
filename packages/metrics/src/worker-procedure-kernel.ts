@@ -8,6 +8,8 @@
  * - [prove] extractBlogSlugsFromPaths extracts only docs-model/blog/<slug>.json paths cleanly (proved: true, proof/valid?: true)
  * - [prove] formatBlogLiveUrl formats canonical lionlang.dev blog URLs (proved: true, proof/valid?: true)
  * - [prove] collectMissingProcedureDeliverables returns empty for XS/S non-research tasks and exact missing deliverables for M/L/research tasks (proved: true, proof/valid?: true)
+ * - [prove] shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations (proved: true, proof/valid?: true)
+ * - [prove] shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3 (proved: true, proof/valid?: true)
  */
 
 /** Returns true when a queued task magnitude (M, L, or P-N) requires full Lion Procedure deliverables (reified history plan, live blog post, and property tests). */
@@ -34,3 +36,11 @@ export const extractBlogSlugsFromPaths = (changedPaths: readonly string[]): read
 /** Returns missing Lion Procedure deliverables for M/L/P-N or research-promoted tasks (history-note, blog-post, property-tests), or empty list for XS/S maintenance tasks. */
 export const collectMissingProcedureDeliverables = (magnitude: string, isResearchTask: boolean, hasHistoryNote: boolean, hasBlogPost: boolean, hasTestFile: boolean): readonly string[] =>
   !(isFeatureMagnitude(magnitude)) && !(isResearchTask) ? [] : [...((hasHistoryNote ? [] : ["history-note"])), ...([...((hasBlogPost ? [] : ["blog-post"])), ...((hasTestFile ? [] : ["property-tests"]))])];
+
+/** Fail-closed completion predicate: an autonomous worker may only mark a task complete when execution/verification succeeded AND at least one commit was produced (empty-diff no-ops never complete). */
+export const shouldAllowWorkerCompletion = (ok: boolean, hasCommits: boolean): boolean =>
+  ok && hasCommits;
+
+/** Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3). */
+export const shouldRunSelfRepair = (ok: boolean, attempt: number, maxRepairs: number): boolean =>
+  !(ok) && (attempt >= 0) && (maxRepairs > 0) && (maxRepairs <= 3) && (attempt < maxRepairs);

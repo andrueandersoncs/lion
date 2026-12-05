@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 569 questions have been decided, 327 records explain them, and of what the records assert, 1728 hold when Lion is run, 0 are broken, 741 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 570 questions have been decided, 328 records explain them, and of what the records assert, 1730 hold when Lion is run, 0 are broken, 742 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -574,6 +574,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
 | 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
+| 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 
 <a id="program-representation"></a>
@@ -14041,6 +14042,36 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.j
 - Stated, not checked by running Lion: decided `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 - Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 - Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+
+<a id="worker-queue-and-ops-qa-hardening-design"></a>
+
+## worker-queue-and-ops-qa-hardening-design
+
+Now: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`.
+
+- 2026-12-05 `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` over `unverified-no-verify-workers-and-plain-merge-queue`: "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality." (`worker-queue-and-ops-qa-hardening.json`)
+
+<a id="worker-queue-and-ops-qa-hardening"></a>
+
+### Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX
+
+Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
+
+**Context.** Live browser QA of Lion Mission Control and worktree inspection of concurrent autonomous workers revealed six structural classes preventing the worker queue system from matching or exceeding manual implementation quality: generated-file conflicts rejecting parallel workers in merge-queue, missing independent verification gates and self-repair in worker-cli, medium-tier model defaults without live tool streaming or shared cross-worktree reports, 30s blocking ops server startup, 4234px disconnected-node DAGs and mid-word wrapped table controls in @lionlang/ui, and missing operator controls in Mission Control.
+
+**Decision.** Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality.
+
+**Consequences.** Every autonomous worker run fails closed on empty diffs or failing verification gates, attempts one automatic self-repair pass on diagnostics, writes shared run reports across worktrees, streams live tool-call progress into Mission Control, and lands concurrently through generated-file-aware merge-queue regeneration. Mission Control binds immediately, displays compact multi-column DAGs and non-wrapping table badges/buttons, exposes task/model/effort/gate controls, filters roadmap candidates with Queued badges, and passes extended formal proofs and TLA+ invariants.
+
+**Alternatives considered.**
+
+- Keep plain git merge in merge-queue, unverified --no-verify worker commits, hardcoded gemini-4-neon-medium without live streaming, blocking ops startup, and single-column 4234px DAG rendering. Guaranteed generated-file merge conflicts reject concurrent workers, silent 0-diff or failing-test branches can be marked done or merged to main, operators cannot target tasks or pick frontier models/effort, and Mission Control buries forms 4,200px below the fold.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 
 <a id="agent-trace-memory-stage3-architecture"></a>
 
