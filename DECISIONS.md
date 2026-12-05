@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 586 questions have been decided, 342 records explain them, and of what the records assert, 1792 hold when Lion is run, 0 are broken, 760 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 587 questions have been decided, 343 records explain them, and of what the records assert, 1797 hold when Lion is run, 0 are broken, 761 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -585,6 +585,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
 | 2026-12-05 | [`autonomous-research-executor-and-ops-qa-design`](#autonomous-research-executor-and-ops-qa-design) | `verified-closed-loop-autonomous-research-executor-and-ops-qa` | [Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes](#autonomous-research-executor-and-ops-qa) |
 | 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
+| 2026-12-05 | [`autonomous-research-executor-design`](#autonomous-research-executor-design) | `host-gated-autonomous-research-executor-and-ops-ux` | [End-to-End Autonomous Research Executor & Mission Control Research UX](#autonomous-research-executor) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 | 2026-12-05 | [`full-autonomous-landing-no-hitl-design`](#full-autonomous-landing-no-hitl-design) | `immediate-worker-landing-and-12-gate-research-auto-land` | [Immediate worker auto-landing, 12-gate research auto-merge, and unified zero-HITL Mission Control](#full-autonomous-landing-no-hitl) |
 | 2026-12-05 | [`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) | `stage14-94pct-pareto-merge-safety-and-sub12-extraction` | [Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) |
@@ -14422,6 +14423,40 @@ Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage4.json`.
 - Holds when Lion is run: `metrics-ops-proposal-curation-and-lion-runner` is `supported`. "specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, and packages/metrics/ops/app.lion.json add CSRF-gated approve-proposal and reject-proposal buttons plus lion runner selection in Mission Control while preserving all formal proofs and verifyUiTree."
 - Holds when Lion is run: `cli-and-repo-mcp-operator-token-plumbing` is `supported`. "specs/cli/runtime-commands.lion.json, specs/metrics/mcp-repo.lion.json, and docs-model/pages/reference/cli.json expose --operator-token and LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo."
 - Holds when Lion is run: `metrics-stage4-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-4 mutation anchors covering shouldAutoPromoteWorkerGuardrail, ops approve-proposal allowlist, and agent write-file confinement."
+
+<a id="autonomous-research-executor-design"></a>
+
+## autonomous-research-executor-design
+
+Now: `host-gated-autonomous-research-executor-and-ops-ux`.
+
+- 2026-12-05 `autonomous-research-executor-design`: `host-gated-autonomous-research-executor-and-ops-ux` over `digest-only-stub-runner`, `unverified-auto-merge-researcher`: "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes." (`autonomous-research-executor.json`)
+
+<a id="autonomous-research-executor"></a>
+
+### End-to-End Autonomous Research Executor & Mission Control Research UX
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-executor.json`.
+
+**Context.** Live QA dogfooding of Lion Mission Control on Kolmogorov complexity and physics research links exposed five structural gaps: Run Research Cycle only wrote a digest stub without running an autonomous researcher; Research Inbox only accepted one URL and dropped notes (note vs notes mismatch); Adoption Roadmap hung on Syncing roadmap in fresh worktrees lacking research/model.json; clicking Run Research Cycle jumped off the Researchers tab with no Research Runs viewer; and desktop table badges/identifiers wrapped awkwardly.
+
+**Decision.** Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes.
+
+**Consequences.** Operators submit single or multi-URL research briefs directly from the top Research Inbox card in Lion Mission Control (bun run ops), launch real branch-isolated autonomous deep dives (bun run research-runner execute) with SSRF-safe pre-fetching, live phase pills (Fetch -> Agent -> Gate/Repair -> Staged), live codebase probes, Lion formal proofs, mandatory comprehensiveness proofs, automatic host-side mechanical anti-slop verification + bounded self-repair loops, atomic ledger accounting, charter-gated auto-promotion of verified to_build items into the CALM Work Queue (autoPromoteToQueue: true, wiring Stage-2 builds_on -> blockedBy while refusing unexamined adoptions), and in-tab report/verdict inspection with 1-click Queue Merge ready for human-gated bun run merge-main (allowAutoMergeToMain: false). Updates the earlier manual-only enqueue constraint in research-to-queue-bridge.json via explicit charter toggle with formal and TLA+ fail-closed proofs (27/27 Mission Control proofs + 6 research-execute-kernel theorems).
+
+**Alternatives considered.**
+
+- Keep research-runner stage as a digest-only stub and execute deep research manually in chat. Leaves the Mission Control Run Research Cycle button non-functional for actual investigation, drops companion URLs and notes, never enforces host-side mechanical anti-slop/comprehensiveness gates or auto-repair, and fails to deliver an end-to-end autonomous research workflow.
+- Run autonomous research directly on main without mechanical anti-slop gating or HITL merge review. Violates research/charter.json allowAutoMergeToMain=false governance, OWASP LLM06 excessive-agency safeguards, and Lion's comprehensiveness-proof policy.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-executor-design`: `host-gated-autonomous-research-executor-and-ops-ux`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: rule `autonomous-research-executor-invariant` holds. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-execute-kernel-and-engine` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-mission-control-autonomous-research-ux` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-autonomous-research-formal-and-tla-proofs` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-executor-blog-published` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
 
 <a id="duodiscover-live-fleet-and-ops-activation-design"></a>
 

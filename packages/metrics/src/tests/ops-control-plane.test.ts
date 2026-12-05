@@ -410,9 +410,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 56+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 58+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(56);
+    expect(checks.length).toBeGreaterThanOrEqual(58);
     expect(
       checks.some((c) => c.name === "fleet_snapshot_slot_conservation")
     ).toBe(true);
@@ -427,6 +427,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "external_worker_visibility_soundness",
       "lease_active_claimed_only",
       "autonomy_budget_and_overlap_guard",
+      "auto_promote_gate_fail_closed",
       "auto_land_merge_queue_guard",
       "followup_enqueue_bounded_no_storm",
       "research_auto_land_requires_12_gates",
@@ -439,6 +440,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "research_stage_without_exec_bug_caught",
       "research_execution_liveness",
       "research_execution_refinement",
+      "auto_promote_unexamined_bypass_caught",
       "auto_background_sync_safety",
       "worker_restart_visibility_safety",
       "worker_restart_blind_spot_bug_caught",

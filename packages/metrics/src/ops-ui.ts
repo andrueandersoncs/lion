@@ -30,6 +30,7 @@ export interface OpsDraftState {
   readonly inboxDomain: string;
   readonly inboxLevel: string;
   readonly inboxNotes: string;
+  readonly inboxRelatedUrls: string;
   readonly inboxTitle: string;
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
@@ -93,7 +94,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -457,4 +458,31 @@ export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: s
     cmdArgs.push("--no-drain-merge-queue");
   }
   return cmdArgs;
+};
+
+/** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
+export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined): readonly string[] => {
+  const mqArgs = ["run", "merge-queue", "--drain-all"];
+  if (storePath !== undefined) {
+    mqArgs.push("--store", storePath);
+  }
+  if (type === "auto-resolve-branch") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
+        throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
+      }
+      mqArgs.push("--branches", br, "--auto-resolve-conflicts");
+    }
+  } else {
+    {
+      if (action["dryRun"] === true) {
+        mqArgs.push("--dry-run");
+      }
+      if (action["autoResolve"] === true) {
+        mqArgs.push("--auto-resolve-conflicts");
+      }
+    }
+  }
+  return mqArgs;
 };

@@ -1847,6 +1847,47 @@
   ],
   [
     "define",
+    "auto_promote_unexamined_bypass_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 1],
+            ["=", ["object/get", "s", "unexamined"], 1],
+            ["=", ["object/get", "s", "promoted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "promoted"], 0],
+            ["=", ["object/get", "s2", "staged"], 1],
+            ["=", ["object/get", "s2", "unexamined"], 1],
+            ["=", ["object/get", "s2", "promoted"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "promoted"], 0], ["=", ["object/get", "s", "unexamined"], 0]]
+        ],
+        "vars": {
+          "promoted": "value/integer?",
+          "staged": "value/integer?",
+          "unexamined": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
     "fleet_ops_telemetry_safety",
     [
       "proof/invariant",
@@ -2146,6 +2187,13 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "conflict_resolve_refinement"],
       "valid": ["proof/valid?", "conflict_resolve_refines"]
+    },
+    {
+      "detail": ["quote", "Negative BMC catches injected bug auto-promoting a research candidate while unexamined_adoption > 0"],
+      "holds": ["and", ["=", ["object/get", "auto_promote_unexamined_bypass_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "auto_promote_unexamined_bypass_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "auto_promote_unexamined_bypass_caught"],
+      "valid": ["=", ["object/get", "auto_promote_unexamined_bypass_bmc", "phase"], ["quote", "property"]]
     },
     {
       "detail": ["quote", "Mission Control read-only live fleet telemetry never exceeds compute slot cap and never fences SQLite WAL writers"],

@@ -692,6 +692,43 @@
   ],
   [
     "define",
+    "auto_promote_gate_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?staged", "?enabled", "?unexamined", "?cands"],
+          [
+            "and",
+            ["schema/fits?", "?staged", "value/integer?"],
+            ["schema/fits?", "?enabled", "value/integer?"],
+            ["schema/fits?", "?unexamined", "value/integer?"],
+            ["schema/fits?", "?cands", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?staged", 1]],
+              ["not", ["=", "?enabled", 1]],
+              ["not", ["=", "?unexamined", 0]],
+              ["number/lessThanOrEqualTo", "?cands", 0]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?staged", 1], ["=", "?enabled", 1], ["=", "?unexamined", 0], ["number/greaterThan", "?cands", 0]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "research_auto_land_requires_12_gates_proof",
     [
       "proof/prove",
@@ -934,6 +971,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "merge_sweeper_overlap_guard"],
       "valid": ["proof/valid?", "merge_sweeper_overlap_guard_proof"]
+    },
+    {
+      "detail": ["quote", "Charter autoPromoteToQueue fails closed unless run is staged, enabled, unexamined == 0, and candidates > 0"],
+      "holds": ["=", ["object/get", "auto_promote_gate_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "auto_promote_gate_fail_closed"],
+      "valid": ["proof/valid?", "auto_promote_gate_fail_closed_proof"]
     },
     {
       "detail": ["quote", "canAutoLandResearchBranch permits auto-landing iff allowAutoMergeToMain=1, gatesPassed=12, and research/auto/* branch isolation holds"],
