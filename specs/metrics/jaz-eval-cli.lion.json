@@ -31,7 +31,7 @@
     },
     {
       "from": "../../agent/src/models.ts",
-      "names": ["createFireworksModelAdapter", "createSubqModelAdapter"]
+      "names": ["AGY_NEON_PRICING_PER_MILLION", "createAgyModelAdapter", "createFireworksModelAdapter", "createSubqModelAdapter"]
     },
     {
       "from": "../../agent/src/runtime.ts",
@@ -61,7 +61,7 @@
   ],
   "interfaces": {
     "ClaudeJsonParsed": "{\n  readonly costUsd: number;\n  readonly durationMs: number;\n  readonly model: string;\n  readonly result: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };\n}",
-    "JazEvalCliOptions": "{\n  readonly budgetUsd: number;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly model: string;\n  readonly outPath?: string;\n  readonly provider: \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\";\n  readonly rounds: number;\n  readonly seed: number;\n  readonly suite: \"all\" | \"far-recall\" | \"meta-optimize\" | \"trace-memory\";\n  readonly tasks: number;\n  readonly unknownFlags: readonly string[];\n}",
+    "JazEvalCliOptions": "{\n  readonly budgetUsd: number;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly model: string;\n  readonly outPath?: string;\n  readonly provider: \"agy\" | \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\";\n  readonly rounds: number;\n  readonly seed: number;\n  readonly suite: \"all\" | \"far-recall\" | \"meta-optimize\" | \"trace-memory\";\n  readonly tasks: number;\n  readonly unknownFlags: readonly string[];\n}",
     "FarRecallCase": "{\n  readonly channel: string;\n  readonly code: string;\n  readonly id: string;\n  readonly question: string;\n  readonly setupForms: readonly unknown[];\n}",
     "TraceMemoryEvalCase": "{\n  readonly expectedCode: string;\n  readonly id: string;\n  readonly policyTag: string;\n  readonly question: string;\n  readonly setupForms: readonly unknown[];\n  readonly taskFamily: string;\n  readonly trapCode: string;\n  readonly workflowGraph: CompiledWorkflowGraph;\n  readonly workflowId: string;\n}",
     "BillingTaskCase": "{\n  readonly base: number;\n  readonly expectedNet: number;\n  readonly id: string;\n  readonly surge: boolean;\n  readonly tier: \"bronze\" | \"gold\" | \"silver\";\n}",
@@ -506,6 +506,65 @@
           ]
         ],
         ["return", [".call", "lines", "join", ["quote", "\n\n"]]]
+      ]
+    },
+    {
+      "name": "createAgyEvalAdapter",
+      "export": true,
+      "doc": "Creates a live Effect-native ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon with call tracking for paired JAZ evaluations.",
+      "params": [
+        ["model", "string"],
+        ["toolGuide", "string"],
+        ["costTracker", "{ totalCostUsd: number; calls: number; lastCanonicalModel: string }"]
+      ],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inner", ["createAgyModelAdapter", { "enableShellExec": false, "modelId": "model" }]],
+        [
+          "return",
+          {
+            "generate": [
+              "lambda",
+              [["req", "AgentModelRequest"]],
+              [
+                "begin",
+                [
+                  "define",
+                  "mergedSys",
+                  [
+                    "cond",
+                    [["and", ["!=", [".", "req", "systemPrompt"], ["undefined"]], ["number/greaterThan", [".", "toolGuide", "length"], 0]], ["template", [".", "req", "systemPrompt"], ["quote", "\n\n"], "toolGuide"]],
+                    [["!=", [".", "req", "systemPrompt"], ["undefined"]], [".", "req", "systemPrompt"]],
+                    ["else", "toolGuide"]
+                  ]
+                ],
+                ["define", "mergedReq", ["object/spread", ["...", "req"], ["prop", "systemPrompt", "mergedSys"]]],
+                [
+                  "return",
+                  [
+                    ".call",
+                    "Effect",
+                    "map",
+                    [".call", "inner", "generate", "mergedReq"],
+                    [
+                      "lambda",
+                      [["res", "AgentModelResponse"]],
+                      [
+                        "begin",
+                        ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
+                        ["array/set!", "costTracker", ["quote", "lastCanonicalModel"], "model"],
+                        ["return", "res"]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "summarize": [".", "inner", "summarize"]
+          }
+        ]
       ]
     },
     {
@@ -959,6 +1018,7 @@
       "export": false,
       "async": true,
       "params": [
+        ["provider", "\"agy\" | \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\""],
         ["model", "string"],
         ["iteration", "number"],
         ["failedExamples", "readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[]"],
@@ -981,10 +1041,25 @@
             ]
           ]
         ],
-        ["define", "res", ["ts/await", ["invokeClaudeOnce", "model", "prompt", 60000]]],
-        ["array/set!", "costTracker", ["quote", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], [".", "res", "costUsd"]]],
-        ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
-        ["define", "trimmed", [".call", [".", "res", "result"], "trim"]],
+        ["let", "rawReply", ["quote", ""], "string"],
+        [
+          "if",
+          ["=", "provider", ["quote", "agy"]],
+          [
+            "block",
+            ["define", "agyAdapter", ["createAgyEvalAdapter", "model", ["quote", "Return ONLY the requested JSON object."], "costTracker"]],
+            ["define", "agyRes", ["ts/await", [".call", "Effect", "runPromise", [".call", "agyAdapter", "generate", { "decisions": ["array/make"], "messages": ["array/make", { "content": "prompt", "role": ["quote", "user"], "seq": 1, "tokens": 200 }], "notes": ["array/make"], "turnSeq": 1 }]]]],
+            ["set!", "rawReply", ["??", [".", "agyRes", "text"], ["quote", ""]]]
+          ],
+          [
+            "block",
+            ["define", "res", ["ts/await", ["invokeClaudeOnce", "model", "prompt", 60000]]],
+            ["array/set!", "costTracker", ["quote", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], [".", "res", "costUsd"]]],
+            ["array/set!", "costTracker", ["quote", "calls"], ["number/add", [".", "costTracker", "calls"], 1]],
+            ["set!", "rawReply", [".", "res", "result"]]
+          ]
+        ],
+        ["define", "trimmed", [".call", "rawReply", "trim"]],
         ["define", "fence", [".call", "FENCE_RE", "exec", "trimmed"]],
         ["define", "candStr", ["cond", [["and", ["!=", "fence", null], ["!=", ["index", "fence", 1], ["undefined"]]], [".call", ["index", "fence", 1], "trim"]], ["else", "trimmed"]]],
         ["define", "fb", [".call", "candStr", "indexOf", ["quote", "{"]]],
@@ -1025,7 +1100,7 @@
       "name": "resolveLiveAdapter",
       "export": false,
       "params": [
-        ["provider", "\"claude\" | \"dry-run\" | \"fireworks\" | \"subq\""],
+        ["provider", "\"agy\" | \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\""],
         ["model", "string"],
         ["toolGuide", "string"],
         ["costTracker", "{ totalCostUsd: number; calls: number; lastCanonicalModel: string }"]
@@ -1045,10 +1120,21 @@
           ["return", { "adapter": ["createFireworksModelAdapter", { "modelId": "model" }], "pricing": "SUBQ_DEFAULT_PRICING" }]
         ],
         [
+          "if",
+          ["=", "provider", ["quote", "claude"]],
+          [
+            "return",
+            {
+              "adapter": ["createClaudeCliModelAdapter", "model", "toolGuide", "costTracker"],
+              "pricing": "CLAUDE_HAIKU_PRICING"
+            }
+          ]
+        ],
+        [
           "return",
           {
-            "adapter": ["createClaudeCliModelAdapter", "model", "toolGuide", "costTracker"],
-            "pricing": "CLAUDE_HAIKU_PRICING"
+            "adapter": ["createAgyEvalAdapter", "model", "toolGuide", "costTracker"],
+            "pricing": "AGY_NEON_PRICING_PER_MILLION"
           }
         ]
       ]
@@ -1073,7 +1159,7 @@
           [".", "options", "help"],
           [
             "block",
-            ["stmt", [".call", ["global", "console"], "log", ["quote", "Usage: bun run jaz-eval [--provider claude|subq|fireworks|dry-run] [--model haiku] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]"]]],
+            ["stmt", [".call", ["global", "console"], "log", ["quote", "Usage: bun run jaz-eval [--provider agy|claude|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]"]]],
             [
               "return",
               {
@@ -1392,7 +1478,7 @@
                         ],
                         [
                           "isLive",
-                          ["ts/await", ["proposeMetaCandidateLive", [".", "options", "model"], [".", "ctx", "iteration"], [".", "ctx", "failedTrainTrajectories"], "costTracker"]]
+                          ["ts/await", ["proposeMetaCandidateLive", [".", "options", "provider"], [".", "options", "model"], [".", "ctx", "iteration"], [".", "ctx", "failedTrainTrajectories"], "costTracker"]]
                         ],
                         [
                           "else",

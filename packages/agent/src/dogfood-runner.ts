@@ -7,12 +7,14 @@
 
 import { Effect } from "effect";
 import { type AgentHook, type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool, type HookContext } from "./governance.ts";
-import { CLAUDE_CLI_DEFAULT_MODEL_ID, CLAUDE_CLI_DEFAULT_PRICING, createClaudeCliModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
+import { AGY_DEFAULT_MODEL_ID, AGY_NEON_PRICING_PER_MILLION, CLAUDE_CLI_DEFAULT_MODEL_ID, CLAUDE_CLI_DEFAULT_PRICING, createAgyModelAdapter, createClaudeCliModelAdapter, createFireworksModelAdapter, createSubqModelAdapter, DEFAULT_AGENT_SYSTEM_PROMPT, SUBQ_SAVANT_PRICING_PER_MILLION } from "./models.ts";
 import { type AgentModelPricing, createAgentHost, createNodeShellAdapter, createNodeWorkspace, type ModelAdapter, type ShellAdapter, type WorkspaceAdapter } from "./runtime.ts";
 
 export interface LionAgentWorktreeTaskOptions {
+  readonly agyBin?: string | undefined;
   readonly claudeBin?: string | undefined;
   readonly cwd: string;
+  readonly effort?: string | undefined;
   readonly enableShellExec?: boolean | undefined;
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
@@ -21,7 +23,7 @@ export interface LionAgentWorktreeTaskOptions {
   readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
   readonly pricingPerMillionTokens?: AgentModelPricing | undefined;
   readonly prompt: string;
-  readonly provider?: "claude" | "fireworks" | "subq" | undefined;
+  readonly provider?: "agy" | "claude" | "fireworks" | "subq" | undefined;
   readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly shell?: ShellAdapter | undefined;
   readonly systemPrompt?: string | undefined;
@@ -42,19 +44,22 @@ export interface LionAgentWorktreeTaskResult {
 
 const resolveDogfoodModelAdapter = (options: LionAgentWorktreeTaskOptions, costTracker: { totalCostUsd: number }): { readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined } => {
   if (options.modelAdapter !== undefined) {
-    return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? CLAUDE_CLI_DEFAULT_PRICING) };
+    return { "model": options.modelAdapter, "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
   }
   const env = process.env;
-  const prov = options.provider ?? (Boolean(env.SUBQ_API_KEY) ? "subq" : (Boolean(env.FIREWORKS_API_KEY) ? "fireworks" : "claude"));
+  const prov = options.provider ?? (Boolean(env.SUBQ_API_KEY) ? "subq" : (Boolean(env.FIREWORKS_API_KEY) ? "fireworks" : "agy"));
   if (prov === "subq") {
     return { "model": createSubqModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...(options.modelId !== undefined ? { "modelId": options.modelId } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": (options.pricingPerMillionTokens ?? SUBQ_SAVANT_PRICING_PER_MILLION) };
   }
   if (prov === "fireworks") {
     return { "model": createFireworksModelAdapter({ "enableShellExec": options.enableShellExec !== false, ...(options.modelId !== undefined ? { "modelId": options.modelId } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": options.pricingPerMillionTokens };
   }
-  return { "model": createClaudeCliModelAdapter({ ...(options.claudeBin !== undefined ? { "claudeBin": options.claudeBin } : {}), "cwd": options.cwd, "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? CLAUDE_CLI_DEFAULT_MODEL_ID, "onCost": (usd: number) => {
+  if (prov === "claude") {
+    return { "model": createClaudeCliModelAdapter({ ...(options.claudeBin !== undefined ? { "claudeBin": options.claudeBin } : {}), "cwd": options.cwd, "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? CLAUDE_CLI_DEFAULT_MODEL_ID, "onCost": (usd: number) => {
   costTracker.totalCostUsd = costTracker.totalCostUsd + usd;
 }, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": (options.pricingPerMillionTokens ?? CLAUDE_CLI_DEFAULT_PRICING) };
+  }
+  return { "model": createAgyModelAdapter({ ...(options.agyBin !== undefined ? { "agyBin": options.agyBin } : {}), "cwd": options.cwd, ...(options.effort !== undefined ? { "effort": options.effort } : {}), "enableShellExec": options.enableShellExec !== false, "modelId": options.modelId ?? AGY_DEFAULT_MODEL_ID, ...(options.onLogChunk !== undefined ? { "onLogChunk": options.onLogChunk } : {}), ...(options.systemPrompt !== undefined ? { "systemPrompt": options.systemPrompt } : {}) }), "pricing": (options.pricingPerMillionTokens ?? AGY_NEON_PRICING_PER_MILLION) };
 };
 
 /** Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory. */
@@ -112,6 +117,16 @@ export const runLionAgentWorktreeTask = async (options: LionAgentWorktreeTaskOpt
     }
   }
   const atif = host.exportAtif();
+  if (ok && ((finalText.trim()).length === 0) && (atif.failedActs.length > 0)) {
+    {
+      const lastFail = atif.failedActs.at(-1);
+      ok = false;
+      errMsg = lastFail?.error ?? "Agent turn failed with no final assistant reply.";
+      if (emitLog !== undefined) {
+        emitLog("stderr", `lion-agent failed act: ${errMsg}\n`);
+      }
+    }
+  }
   const snap = budgetPool.getSnapshot();
   const tokens = snap.promptTokens + snap.completionTokens + snap.cachedTokens;
   const costUsd = costTracker.totalCostUsd > 0 ? costTracker.totalCostUsd : snap.usedCostUsd;

@@ -1957,6 +1957,118 @@
   ],
   [
     "define",
+    "merge_rejection_dedup_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "rowsForBranch"], 0],
+            ["=", ["object/get", "s", "rejectedDiag"], 0],
+            ["=", ["object/get", "s", "status"], 0],
+            ["=", ["object/get", "s", "epoch"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 0],
+            ["or", ["=", ["object/get", "s", "rejectedDiag"], 0], ["=", ["object/get", "s", "rejectedDiag"], 1]],
+            ["or", ["=", ["object/get", "s", "status"], 2], ["=", ["object/get", "s", "rejectedDiag"], 0]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "status"], 1],
+              ["=", ["object/get", "s2", "rejectedDiag"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "status"], 2],
+              ["=", ["object/get", "s2", "rejectedDiag"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "rowsForBranch"], 1],
+              ["=", ["object/get", "s2", "status"], 3],
+              ["=", ["object/get", "s2", "rejectedDiag"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "rowsForBranch"], 0],
+              ["=", ["object/get", "s2", "status"], 0],
+              ["=", ["object/get", "s2", "rejectedDiag"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 1],
+            ["or", ["=", ["object/get", "s", "status"], 2], ["=", ["object/get", "s", "rejectedDiag"], 0]]
+          ]
+        ],
+        "vars": {
+          "epoch": "value/integer?",
+          "rejectedDiag": "value/integer?",
+          "rowsForBranch": "value/integer?",
+          "status": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_duplicate_branch_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "rowsForBranch"], 0]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          ["=", ["object/get", "s2", "rowsForBranch"], ["number/add", ["object/get", "s", "rowsForBranch"], 1]]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["number/lessThanOrEqualTo", ["object/get", "s", "rowsForBranch"], 1]
+        ],
+        "vars": {
+          "rowsForBranch": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
     "verified_queue_safety",
     [
       "proof/invariant",
@@ -2870,6 +2982,20 @@
       "kind": ["quote", "TLA+ proof/invariant"],
       "name": ["quote", "fleet_ops_telemetry_safety"],
       "valid": ["proof/valid?", "fleet_ops_telemetry_safety"]
+    },
+    {
+      "detail": ["quote", "Merge queue deduplicates work/merge_item to <= 1 row per branch and clears stale work/merge_rejection diagnostics on requeue, merge, or dismiss"],
+      "holds": ["=", ["object/get", "merge_rejection_dedup_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "merge_rejection_dedup_safety"],
+      "valid": ["proof/valid?", "merge_rejection_dedup_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches legacy un-deduplicated enqueueMergeItem creating duplicate rowsForBranch = 2 at depth 2"],
+      "holds": ["and", ["=", ["object/get", "merge_duplicate_branch_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "merge_duplicate_branch_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "merge_duplicate_branch_bug_caught"],
+      "valid": ["=", ["object/get", "merge_duplicate_branch_bug_bmc", "phase"], ["quote", "property"]]
     },
     {
       "detail": ["quote", "Epoch-fenced work/verification_gate keeps <= 1 active writer, monotonic epoch >= minFenced, and merged => verifiedEpoch == epoch && cheatingFlags == 0"],

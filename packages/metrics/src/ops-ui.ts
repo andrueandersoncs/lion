@@ -15,10 +15,12 @@ import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
+import { resolveGitSha } from "./merge-queue-cli.ts";
 import { clampAutoWorkerCount } from "./ops-kernel.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
-import { approveWorkBrief, postBoardMessage } from "./work-queue.ts";
+import { approveWorkBrief, dismissMergeItem, postBoardMessage, requeueMergeItem } from "./work-queue.ts";
 
 export interface OpsAutonomyState {
   readonly autoDrainWorkers: boolean;
@@ -43,7 +45,7 @@ export interface OpsDraftState {
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
   readonly researchModel: string;
-  readonly researchRunner: "agy" | "claude";
+  readonly researchRunner: "agy";
   readonly researchScheduleMin: string;
   readonly roadmapRunFilter: string;
   readonly taskBlockedBy: string;
@@ -55,7 +57,7 @@ export interface OpsDraftState {
   readonly workerEffort: string;
   readonly workerModel: string;
   readonly workerOnce: boolean;
-  readonly workerRunner: "agy" | "claude" | "lion";
+  readonly workerRunner: "agy" | "lion";
   readonly workerStrictProcedure: boolean;
   readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
@@ -382,28 +384,34 @@ export const normalizeOpsTabValue = (raw: unknown): OpsUiState["activeTab"] | un
   return undefined;
 };
 
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, epoch: number): boolean => {
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into each directory's archived/ subdirectory. */
+export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean => {
   const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
   const slug = safeId.length > 0 ? safeId : "task";
-  const runsDir = join(repoRoot, ".cache/worker-runs");
-  const archDir = join(runsDir, "archived");
+  const sharedDir = join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-worker-runs");
+  const legacyDir = join(repoRoot, ".cache/worker-runs");
+  const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
   const base = `${slug}-e${epoch}`;
-  const jsonSrc = join(runsDir, `${base}.json`);
-  const logSrc = join(runsDir, `${base}.log`);
   let moved: boolean = false;
-  if (existsSync(jsonSrc)) {
+  for (const runsDir of dirs) {
     {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(jsonSrc, join(archDir, `${base}.json`));
-      moved = true;
-    }
-  }
-  if (existsSync(logSrc)) {
-    {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(logSrc, join(archDir, `${base}.log`));
-      moved = true;
+      const archDir = join(runsDir, "archived");
+      const jsonSrc = join(runsDir, `${base}.json`);
+      const logSrc = join(runsDir, `${base}.log`);
+      if (existsSync(jsonSrc)) {
+        {
+          mkdirSync(archDir, { "recursive": true });
+          renameSync(jsonSrc, join(archDir, `${base}.json`));
+          moved = true;
+        }
+      }
+      if (existsSync(logSrc)) {
+        {
+          mkdirSync(archDir, { "recursive": true });
+          renameSync(logSrc, join(archDir, `${base}.log`));
+          moved = true;
+        }
+      }
     }
   }
   return moved;
@@ -545,6 +553,29 @@ export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storeP
     cmdArgs.push("--no-drain-merge-queue");
   }
   return cmdArgs;
+};
+
+/** Handles Mission Control requeue-merge-item and dismiss-merge-item mutations against the shared SQLite Project DB session. */
+export const handleOpsMergeItemAction = async (session: LionRuntimeSession, repoRoot: string, type: string, action: Record<string, unknown>): Promise<string> => {
+  if (type === "requeue-merge-item") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (br.length === 0) {
+        throw new Error("Missing branch for requeue-merge-item.");
+      }
+      const baseSha = resolveGitSha(repoRoot, "HEAD");
+      const headSha = resolveGitSha(repoRoot, br);
+      const idOpt = (String((action["id"] ?? ""))).trim();
+      const rq = await requeueMergeItem(session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) });
+      return `Requeued ${br} at epoch ${rq.epoch}`;
+    }
+  }
+  const target = (String(((action["branch"] ?? action["id"]) ?? ""))).trim();
+  if (target.length === 0) {
+    throw new Error("Missing branch or id for dismiss-merge-item.");
+  }
+  const dm = await dismissMergeItem(session, target);
+  return `Dismissed merge item ${target} (${dm.dismissed} row(s) retracted)`;
 };
 
 /** Serves an allowlisted static file from docs/ under /docs/<file> with security headers so operators can open Mission Control documentation offline. */
