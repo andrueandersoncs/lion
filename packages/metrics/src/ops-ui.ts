@@ -47,7 +47,7 @@ export interface OpsDraftState {
   readonly workerEffort: string;
   readonly workerModel: string;
   readonly workerOnce: boolean;
-  readonly workerRunner: "agy" | "claude";
+  readonly workerRunner: "agy" | "claude" | "lion";
   readonly workerStrictProcedure: boolean;
   readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
@@ -202,4 +202,84 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
   }
   res.end(JSON.stringify(payload));
   return;
+};
+
+/** Serves Mission Control static HTML, JS shell, and CSS assets, returning true if handled. */
+export const serveOpsStaticAsset = (method: string | undefined, pathOnly: string, res: ServerResponse, shellJsPath: string, uiCssPath: string, origin: string | undefined): boolean => {
+  if ((method === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"))) {
+    {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(OPS_INDEX_HTML);
+      return true;
+    }
+  }
+  if ((method === "GET") && (pathOnly === "/ops-shell.js")) {
+    {
+      if (!(existsSync(shellJsPath))) {
+        {
+          sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, origin);
+          return true;
+        }
+      }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.end(readFileSync(shellJsPath, "utf8"));
+      return true;
+    }
+  }
+  if ((method === "GET") && (pathOnly === "/ui-styles.css")) {
+    {
+      const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/css; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.end(`${baseCss}${OPS_EXTRA_CSS}`);
+      return true;
+    }
+  }
+  return false;
+};
+
+/** Builds CLI arguments for retrying a single failed worker task from Mission Control. */
+export const buildOpsRetryWorkerArgs = (d: OpsDraftState, taskId: string, storePath: string | undefined): readonly string[] => {
+  const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", taskId, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  if (storePath !== undefined) {
+    cmdArgs.push("--store", storePath);
+  }
+  if (d.workerStrictProcedure) {
+    cmdArgs.push("--strict-procedure");
+  }
+  if (d.workerDrainMerge) {
+    cmdArgs.push("--drain-merge-queue");
+  }
+  return cmdArgs;
+};
+
+/** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
+export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined): readonly string[] => {
+  const mqArgs = ["run", "merge-queue", "--drain-all"];
+  if (storePath !== undefined) {
+    mqArgs.push("--store", storePath);
+  }
+  if (type === "auto-resolve-branch") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (!(br.startsWith("worker/"))) {
+        throw new Error("Only worker/* branches may be auto-resolved from Mission Control.");
+      }
+      mqArgs.push("--branches", br, "--auto-resolve-conflicts");
+    }
+  } else {
+    {
+      if (action["dryRun"] === true) {
+        mqArgs.push("--dry-run");
+      }
+      if (action["autoResolve"] === true) {
+        mqArgs.push("--auto-resolve-conflicts");
+      }
+    }
+  }
+  return mqArgs;
 };

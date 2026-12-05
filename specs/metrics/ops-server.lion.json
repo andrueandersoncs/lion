@@ -10,8 +10,12 @@
       "typeNames": ["ChildProcess"]
     },
     {
+      "from": "node:crypto",
+      "names": ["randomBytes"]
+    },
+    {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync"]
+      "names": ["existsSync", "mkdirSync", "renameSync", "statSync"]
     },
     {
       "from": "node:http",
@@ -45,7 +49,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["OPS_EXTRA_CSS", "OPS_INDEX_HTML", "buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "writeInboxItems"],
+      "names": ["buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryWorkerArgs", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "serveOpsStaticAsset", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -73,6 +77,10 @@
     {
       "from": "./work-queue.ts",
       "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": ["curateOpsProposalOnSession"]
     }
   ],
   "interfaces": {
@@ -161,6 +169,7 @@
         ["define", "requestedPort", ["if", ["=", [".", "options", "port"], 0], 0, ["clampOpsPort", ["??", [".", "options", "port"], 3040]]]],
         ["define", "storePath", [".", "options", "storePath"]],
         ["define", "pollMs", ["??", [".", "options", "pollIntervalMs"], 2500]],
+        ["define", "opsOperatorToken", [".call", ["randomBytes", 16], "toString", ["quote", "hex"]]],
         ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
@@ -523,11 +532,7 @@
                   ["define", "rid", ["template", "tid", ["quote", "-e"], "ep"]],
                   ["archiveWorkerRunReport", "repoRoot", "tid", "ep"],
                   ["try", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], [".call", ["global", "Date"], "now"]]]]]], "clkErr", ["undefined"]],
-                  ["define", "d", [".", "uiState", "drafts"]],
-                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "tid", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
-                  ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-                  ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["define", "cmdArgs", ["buildOpsRetryWorkerArgs", [".", "uiState", "drafts"], "tid", "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"], "selectedRunId": ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["undefined"], [".", "uiState", "selectedRunId"]] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -931,23 +936,7 @@
                 ["or", ["=", "type", ["quote", "run-merge-queue"]], ["=", "type", ["quote", "auto-resolve-branch"]]],
                 [
                   "block",
-                  ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-                  [
-                    "if",
-                    ["=", "type", ["quote", "auto-resolve-branch"]],
-                    [
-                      "block",
-                      ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                      ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be auto-resolved from Mission Control."]]]],
-                      [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
-                    ],
-                    [
-                      "block",
-                      ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
-                      ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
-                    ]
-                  ],
+                  ["define", "mqArgs", ["buildOpsMergeQueueArgs", "type", "action", "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -964,6 +953,17 @@
                   ["if", ["and", ["!=", "found", ["undefined"]], ["!=", [".", "found", "child"], ["null"]]], ["block", ["set!", [".", "found", "status"], ["quote", "stopped"]], [".call", [".", "found", "child"], "kill", ["quote", "SIGTERM"]]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Sent SIGTERM to "], "pidTarget"]]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-proposal"]], ["=", "type", ["quote", "reject-proposal"]]],
+                [
+                  "block",
+                  ["define", "dec", ["if", ["=", "type", ["quote", "approve-proposal"]], ["quote", "approved"], ["quote", "rejected"]]],
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["curateOpsProposalOnSession", [".", "h", "session"], "opsOperatorToken", "dec", "action"]]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
                 ]
               ],
               ["return", ["quote", "OK"]]
@@ -998,43 +998,7 @@
                       ["return"]
                     ]
                   ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]],
-                    [
-                      "block",
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
-                      [".call", "res", "end", "OPS_INDEX_HTML"],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
-                    [
-                      "block",
-                      ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return"]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
-                    [
-                      "block",
-                      ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
-                      ["return"]
-                    ]
-                  ],
+                  ["if", ["serveOpsStaticAsset", [".", "req", "method"], "pathOnly", "res", "shellJsPath", "uiCssPath", "origin"], ["return"]],
                   [
                     "if",
                     ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/snapshot"]]],

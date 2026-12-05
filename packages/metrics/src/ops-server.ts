@@ -6,7 +6,8 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, renameSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { UiNode } from "../../ui/src/types.ts";
@@ -14,13 +15,14 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldRunScheduledMergeSweep, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState, OPS_EXTRA_CSS, OPS_INDEX_HTML, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, writeInboxItems } from "./ops-ui.ts";
+import { buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryWorkerArgs, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, serveOpsStaticAsset, writeInboxItems } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
   readonly autoLandBranches?: boolean | undefined;
@@ -101,6 +103,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const requestedPort = options.port === 0 ? 0 : clampOpsPort((options.port ?? 3040));
   const storePath = options.storePath;
   const pollMs = options.pollIntervalMs ?? 2500;
+  const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
@@ -297,17 +300,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       } catch (clkErr) {
         undefined;
       }
-      const d = uiState.drafts;
-      const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-      if (storePath !== undefined) {
-        cmdArgs.push("--store", storePath);
-      }
-      if (d.workerStrictProcedure) {
-        cmdArgs.push("--strict-procedure");
-      }
-      if (d.workerDrainMerge) {
-        cmdArgs.push("--drain-merge-queue");
-      }
+      const cmdArgs = buildOpsRetryWorkerArgs(uiState.drafts, tid, storePath);
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rid ? undefined : uiState.selectedRunId };
       latestSnap = await buildCurrentSnapshot();
@@ -630,28 +623,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if ((type === "run-merge-queue") || (type === "auto-resolve-branch")) {
     {
-      const mqArgs = ["run", "merge-queue", "--drain-all"];
-      if (storePath !== undefined) {
-        mqArgs.push("--store", storePath);
-      }
-      if (type === "auto-resolve-branch") {
-        {
-          const br = (String((action["branch"] ?? ""))).trim();
-          if (!(br.startsWith("worker/"))) {
-            throw new Error("Only worker/* branches may be auto-resolved from Mission Control.");
-          }
-          mqArgs.push("--branches", br, "--auto-resolve-conflicts");
-        }
-      } else {
-        {
-          if (action["dryRun"] === true) {
-            mqArgs.push("--dry-run");
-          }
-          if (action["autoResolve"] === true) {
-            mqArgs.push("--auto-resolve-conflicts");
-          }
-        }
-      }
+      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath);
       const proc = spawnManaged("merge-queue", mqArgs);
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
@@ -672,6 +644,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Sent SIGTERM to ${pidTarget}`;
     }
   }
+  if ((type === "approve-proposal") || (type === "reject-proposal")) {
+    {
+      const dec = type === "approve-proposal" ? "approved" : "rejected";
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
+    }
+  }
   return "OK";
 };
   const localShellJs = join(repoRoot, "packages/ui/dist/live-shell.js");
@@ -690,38 +670,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           return;
         }
       }
-      if ((req.method === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"))) {
-        {
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(OPS_INDEX_HTML);
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ops-shell.js")) {
-        {
-          if (!(existsSync(shellJsPath))) {
-            {
-              sendJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, origin);
-              return;
-            }
-          }
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "application/javascript; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(readFileSync(shellJsPath, "utf8"));
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ui-styles.css")) {
-        {
-          const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/css; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(`${baseCss}${OPS_EXTRA_CSS}`);
-          return;
-        }
+      if (serveOpsStaticAsset(req.method, pathOnly, res, shellJsPath, uiCssPath, origin)) {
+        return;
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/snapshot")) {
         {

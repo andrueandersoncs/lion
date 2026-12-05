@@ -51,7 +51,7 @@
   ],
   "interfaces": {
     "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -478,6 +478,115 @@
         ],
         [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
         ["return"]
+      ]
+    },
+    {
+      "name": "serveOpsStaticAsset",
+      "export": true,
+      "doc": "Serves Mission Control static HTML, JS shell, and CSS assets, returning true if handled.",
+      "params": [
+        ["method", "string | undefined"],
+        ["pathOnly", "string"],
+        ["res", "ServerResponse"],
+        ["shellJsPath", "string"],
+        ["uiCssPath", "string"],
+        ["origin", "string | undefined"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["and", ["=", "method", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]],
+          [
+            "block",
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+            [".call", "res", "end", "OPS_INDEX_HTML"],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "method", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
+          [
+            "block",
+            ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendOpsJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return", true]]],
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
+            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+            [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["=", "method", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
+          [
+            "block",
+            ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
+            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+            [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
+            ["return", true]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "buildOpsRetryWorkerArgs",
+      "export": true,
+      "doc": "Builds CLI arguments for retrying a single failed worker task from Mission Control.",
+      "params": [
+        ["d", "OpsDraftState"],
+        ["taskId", "string"],
+        ["storePath", "string | undefined"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "taskId", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
+        ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
+        ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
+        ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+        ["return", "cmdArgs"]
+      ]
+    },
+    {
+      "name": "buildOpsMergeQueueArgs",
+      "export": true,
+      "doc": "Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control.",
+      "params": [
+        ["type", "string"],
+        ["action", "Record<string, unknown>"],
+        ["storePath", "string | undefined"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"]]],
+        ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
+        [
+          "if",
+          ["=", "type", ["quote", "auto-resolve-branch"]],
+          [
+            "block",
+            ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
+            ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be auto-resolved from Mission Control."]]]],
+            [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
+          ],
+          [
+            "block",
+            ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
+            ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
+          ]
+        ],
+        ["return", "mqArgs"]
       ]
     }
   ],

@@ -1,0 +1,125 @@
+{
+  "module": "metrics-worker-memory-loop-kernel",
+  "target": "packages/metrics/src/worker-memory-loop-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified auto-distillation promotion, proposal-staging, and prompt guardrail-budget kernel closing Lion's live worker trace-to-memory loop.",
+  "functions": [
+    {
+      "name": "shouldAutoPromoteWorkerGuardrail",
+      "doc": "Fail-closed auto-promotion guard: only host-attested runs exhibiting a failure (!ok), bounce friction (afi > 0), or missing deliverables (> 0) may auto-promote a failure_guardrail.",
+      "params": [
+        ["ok", "boolean"],
+        ["afi", "number"],
+        ["missingDeliverablesCount", "number"],
+        ["isHostAttested", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isHostAttested",
+        [
+          "or",
+          ["not", "ok"],
+          ["number/greaterThan", "afi", 0],
+          ["number/greaterThan", "missingDeliverablesCount", 0]
+        ]
+      ]
+    },
+    {
+      "name": "shouldStageWorkerProcedureProposal",
+      "doc": "Only clean, zero-bounce successful runs (ok && afi === 0 && changedFilesCount > 0) may stage a candidate procedural_memory curation_proposal (allowAutoApply = false).",
+      "params": [
+        ["ok", "boolean"],
+        ["changedFilesCount", "number"],
+        ["afi", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "ok",
+        ["number/greaterThan", "changedFilesCount", 0],
+        ["=", "afi", 0]
+      ]
+    },
+    {
+      "name": "clampPromptMemoryLimit",
+      "doc": "Clamps injected preflight/worker trace-memory guardrail count into [1, 8], defaulting non-positive inputs to 4 for prompt-cache stability.",
+      "params": [["requested", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requested", 0], 4],
+        [["number/greaterThan", "requested", 8], 8],
+        ["else", "requested"]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "shouldAutoPromoteWorkerGuardrail never auto-promotes untrusted runs or clean zero-friction runs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ok", "?afi", "?miss", "?host"],
+          [
+            "and",
+            ["schema/fits?", "?ok", "value/boolean?"],
+            ["schema/fits?", "?afi", "value/integer?"],
+            ["schema/fits?", "?miss", "value/integer?"],
+            ["schema/fits?", "?host", "value/boolean?"],
+            ["shouldAutoPromoteWorkerGuardrail", "?ok", "?afi", "?miss", "?host"],
+            [
+              "or",
+              ["not", "?host"],
+              ["and", "?ok", ["number/lessThanOrEqualTo", "?afi", 0], ["number/lessThanOrEqualTo", "?miss", 0]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldStageWorkerProcedureProposal never stages proposals from failed, zero-file, or bounced runs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ok", "?changed", "?afi"],
+          [
+            "and",
+            ["schema/fits?", "?ok", "value/boolean?"],
+            ["schema/fits?", "?changed", "value/integer?"],
+            ["schema/fits?", "?afi", "value/integer?"],
+            ["shouldStageWorkerProcedureProposal", "?ok", "?changed", "?afi"],
+            [
+              "or",
+              ["not", "?ok"],
+              ["number/lessThanOrEqualTo", "?changed", 0],
+              ["not", ["=", "?afi", 0]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampPromptMemoryLimit always stays within [1, 8] and is idempotent",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampPromptMemoryLimit", "?n"], 1],
+              ["number/greaterThan", ["clampPromptMemoryLimit", "?n"], 8],
+              ["not", ["=", ["clampPromptMemoryLimit", ["clampPromptMemoryLimit", "?n"]], ["clampPromptMemoryLimit", "?n"]]]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}
