@@ -36,7 +36,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldRunScheduledMergeSweep", "shouldTriggerScheduledResearch", "validateInboxUrl"]
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldRunScheduledMergeSweep", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -45,7 +45,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["OPS_EXTRA_CSS", "OPS_INDEX_HTML", "buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "runOpsFormalVerification", "writeInboxItems"],
+      "names": ["OPS_EXTRA_CSS", "OPS_INDEX_HTML", "buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -76,80 +76,12 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly autoLandBranches?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
   "constants": [],
   "functions": [
-    {
-      "name": "readRequestBody",
-      "export": false,
-      "params": [["req", "IncomingMessage"]],
-      "returns": "Promise<string>",
-      "runtimeOnly": true,
-      "body": [
-        "new",
-        "Promise",
-        [
-          "lambda",
-          [["resolve", ""], ["reject", ""]],
-          [
-            "begin",
-            ["define", "chunks", ["as", ["array/make"], "Buffer[]"]],
-            ["let", "total", 0, "number"],
-            [
-              ".call",
-              "req",
-              "on",
-              ["quote", "data"],
-              [
-                "lambda",
-                [["chunk", "Buffer"]],
-                [
-                  "begin",
-                  ["set!", "total", ["number/add", "total", [".", "chunk", "length"]]],
-                  ["if", ["number/greaterThan", "total", 262144], ["ts/call", "reject", ["new", "Error", ["quote", "Request body exceeds 256 KB limit"]]]],
-                  [".call", "chunks", "push", "chunk"]
-                ]
-              ]
-            ],
-            [".call", "req", "on", ["quote", "end"], ["lambda", [], ["ts/call", "resolve", [".call", [".call", ["global", "Buffer"], "concat", "chunks"], "toString", ["quote", "utf8"]]]]],
-            [".call", "req", "on", ["quote", "error"], "reject"]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "sendJson",
-      "export": false,
-      "params": [
-        ["res", "ServerResponse"],
-        ["status", "number"],
-        ["payload", "unknown"],
-        ["origin", "string | undefined = undefined"]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["set!", [".", "res", "statusCode"], "status"],
-        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/json; charset=utf-8"]],
-        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-        [
-          "if",
-          ["and", ["!=", "origin", ["undefined"]], ["or", [".call", "origin", "startsWith", ["quote", "http://localhost:"]], [".call", "origin", "startsWith", ["quote", "http://127.0.0.1:"]]]],
-          [
-            "block",
-            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Origin"], "origin"],
-            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Headers"], ["quote", "Content-Type, X-Lion-Ops"]],
-            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Methods"], ["quote", "GET, POST, OPTIONS"]]
-          ]
-        ],
-        [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
-        ["return"]
-      ]
-    },
     {
       "name": "normalizeOpsTab",
       "export": true,
@@ -232,6 +164,11 @@
         ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
+        [
+          "if",
+          ["=", [".", "options", "autoLandBranches"], false],
+          ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoLandBranches": false }] }]]
+        ],
         ["let", "rev", 1, "number"],
         ["let", "proofChecks", ["as", ["array/make"], "readonly OpsProofCheckResult[]"], "readonly OpsProofCheckResult[]"],
         ["let", "cachedRoadmap", ["undefined"], "readonly RoadmapCandidateItem[] | undefined"],
@@ -595,6 +532,16 @@
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"], "selectedRunId": ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["undefined"], [".", "uiState", "selectedRunId"]] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Archived "], "rid", ["quote", " and started retry worker for "], "tid"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "set-auto-land"]],
+                [
+                  "block",
+                  ["define", "nextAutoLand", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", [".", "uiState", "autonomy"], "autoLandBranches"]]]]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoLandBranches": "nextAutoLand" }] }]],
+                  ["return", ["if", "nextAutoLand", ["quote", "Enabled automatic branch landing on main"], ["quote", "Paused automatic branch landing"]]]
                 ]
               ],
               [
@@ -1192,6 +1139,30 @@
         ],
         [
           "define",
+          "maybeAutoLandMergeQueue",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "autoCfg", [".", "uiState", "autonomy"]],
+              ["if", ["not", [".", "autoCfg", "autoLandBranches"]], ["return", false]],
+              ["define", "queuedCount", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", "OpsSnapshot[\"mergeItems\"][number]"]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
+              ["define", "runningMerge", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"]],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              ["define", "cooldownMs", 30000],
+              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoLandAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoLandAtMs"]]]],
+              ["if", ["not", ["shouldAutoLandMergeQueue", [".", "autoCfg", "autoLandBranches"], "queuedCount", "runningMerge", "elapsedMs", "cooldownMs"]], ["return", false]],
+              ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"]]],
+              ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
+              ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
+              ["return", true]
+            ]
+          ]
+        ],
+        [
+          "define",
           "maybeTriggerMergeSweep",
           [
             "lambda",
@@ -1249,6 +1220,7 @@
               ["if", ["!=", "proofChecks", "prevProofs"], ["set!", "uiDirty", true]],
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
+              ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerMergeSweep"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
               ["set!", "latestSnap", "s"],
@@ -1298,7 +1270,7 @@
                 [],
                 [
                   "if",
-                  ["and", ["number/greaterThan", [".", "sseClients", "size"], 0], ["not", "pollInFlight"]],
+                  ["and", ["or", ["number/greaterThan", [".", "sseClients", "size"], 0], [".", [".", "uiState", "autonomy"], "autoLandBranches"], ["number/greaterThan", [".", [".", "uiState", "autonomy"], "researchIntervalMin"], 0]], ["not", "pollInFlight"]],
                   [
                     "block",
                     ["set!", "pollInFlight", true],

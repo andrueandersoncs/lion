@@ -1,0 +1,560 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "verified-specs-in-memory-proofs-and-mutation-testing",
+      "Lion's executable JSON specs with verified extraction (455 specs, 153/163 core files), 8 native in-memory proof primitives, and automated scratch-copy mutation testing"
+    ],
+    [
+      "candidate",
+      "composable-agent-hook-steering-and-subagent-gates",
+      "Composable multi-host agent hook runner (SessionStart, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation, once-per-session deduplication, fail-closed SubagentStop refusal, and Claude/Codex/Antigravity hook installation"
+    ],
+    [
+      "candidate",
+      "fast-write-time-mirrors-and-git-migration-advice",
+      "IDF-surprisal repeated hand-list/constant/regex/parser restatement detector, scoped git-history directional import migration arrow miner, and sub-10ms precomputed write-time advice snapshot (.lion/advice.json)"
+    ],
+    [
+      "candidate",
+      "component-exposes-boundaries-and-cohesion-diagnostics",
+      "Component-level public exposes surface enforcement, intra-package component cycle detection in Lion Datalog, and gravity-well fan-in (>= 3) plus Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) diagnostics"
+    ],
+    [
+      "candidate",
+      "shrink-only-ratchet-baseline-and-invariant-floor",
+      "SHA-256 verified shrink-only baseline intersected oldest-first from append-only decisions plus invariant-floor anti-demotion policy forbidding silent ceiling widening or policy deletion without a cited decision"
+    ],
+    [
+      "candidate",
+      "loopback-http-token-host-and-fetch-metadata-guard",
+      "Loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, no wildcard CORS, and bounded headers/request/connection timeouts across all 4 local Lion HTTP servers (ops-server, lion serve, rex bridge, built REPL)"
+    ],
+    [
+      "candidate",
+      "project-lexicon-and-read-trace-economy-calibration",
+      "Project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration"
+    ],
+    [
+      "candidate",
+      "git-committed-per-edit-run-and-lsp-site-shards",
+      "Commit raw per-edit run transcripts and full LSP reference site arrays as append-only sealed JSONL/JSONSeq shards directly into git history"
+    ],
+    [
+      "candidate",
+      "lsp-only-chokepoints-and-blocking-advisory-hooks",
+      "Rely solely on LSP textDocument/references chokepoints for invariant enforcement and block agent edits on heuristic advisory mirror findings"
+    ],
+    [
+      "candidate",
+      "prose-markdown-spec-dsl-and-external-quint-bmc",
+      "Replace Lion's executable JSON specs and in-memory proofs with prose Markdown .spec.md grammar parsed by regex plus disconnected external Quint/Apalache 10-step BMC subprocesses"
+    ],
+    [
+      "candidate",
+      "persistent-lsp-daemon-in-core",
+      "Embed persistent background language-server child processes and Unix-socket warm daemons directly inside @lionlang/core"
+    ],
+
+    ["weighed_in", "verified-specs-in-memory-proofs-and-mutation-testing", "posthog-coherence"],
+    ["weighed_in", "composable-agent-hook-steering-and-subagent-gates", "posthog-coherence"],
+    ["weighed_in", "fast-write-time-mirrors-and-git-migration-advice", "posthog-coherence"],
+    ["weighed_in", "component-exposes-boundaries-and-cohesion-diagnostics", "posthog-coherence"],
+    ["weighed_in", "shrink-only-ratchet-baseline-and-invariant-floor", "posthog-coherence"],
+    ["weighed_in", "loopback-http-token-host-and-fetch-metadata-guard", "posthog-coherence"],
+    ["weighed_in", "project-lexicon-and-read-trace-economy-calibration", "posthog-coherence"],
+    ["weighed_in", "git-committed-per-edit-run-and-lsp-site-shards", "posthog-coherence"],
+    ["weighed_in", "lsp-only-chokepoints-and-blocking-advisory-hooks", "posthog-coherence"],
+    ["weighed_in", "prose-markdown-spec-dsl-and-external-quint-bmc", "posthog-coherence"],
+    ["weighed_in", "persistent-lsp-daemon-in-core", "posthog-coherence"],
+
+    [
+      "uses",
+      "verified-specs-in-memory-proofs-and-mutation-testing",
+      "executable Lion JSON specs with self-hosted TS extraction, 8 in-memory proof primitives, and automated scratch-copy mutation testing"
+    ],
+    [
+      "uses",
+      "composable-agent-hook-steering-and-subagent-gates",
+      "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation"
+    ],
+    [
+      "uses",
+      "fast-write-time-mirrors-and-git-migration-advice",
+      "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot"
+    ],
+    [
+      "uses",
+      "component-exposes-boundaries-and-cohesion-diagnostics",
+      "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity"
+    ],
+    [
+      "uses",
+      "shrink-only-ratchet-baseline-and-invariant-floor",
+      "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking"
+    ],
+    [
+      "uses",
+      "loopback-http-token-host-and-fetch-metadata-guard",
+      "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts"
+    ],
+    [
+      "uses",
+      "project-lexicon-and-read-trace-economy-calibration",
+      "project-scoped settled lexicon with recency-decayed token-budgeted injection plus unreached mass and automatic read-trace economy calibration"
+    ],
+    [
+      "uses",
+      "git-committed-per-edit-run-and-lsp-site-shards",
+      "git-committed append-only per-edit run and LSP reference site JSONL shards"
+    ],
+    [
+      "uses",
+      "lsp-only-chokepoints-and-blocking-advisory-hooks",
+      "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks"
+    ],
+    [
+      "uses",
+      "prose-markdown-spec-dsl-and-external-quint-bmc",
+      "prose Markdown .spec.md grammar parsed by regex paired with disconnected external Quint/Apalache 10-step BMC"
+    ],
+    [
+      "uses",
+      "persistent-lsp-daemon-in-core",
+      "persistent background language-server daemon processes and Unix sockets built into @lionlang/core"
+    ],
+
+    [
+      "offers",
+      "verified-specs-in-memory-proofs-and-mutation-testing",
+      "executable JSON specs with verified extraction, 8 in-memory proof primitives (prove, bounds, invariant, bmc, liveness, refines, valid?, sensitivity), and automated scratch-copy mutation testing"
+    ],
+    [
+      "offers",
+      "composable-agent-hook-steering-and-subagent-gates",
+      "composable multi-host agent hook runner (SessionStart, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation and once-per-session deduplication"
+    ],
+    [
+      "offers",
+      "composable-agent-hook-steering-and-subagent-gates",
+      "fail-closed SubagentStop refusal gate (exit 2, cleared by stop_hook_active) for enforcing policy and boundary checks while keeping advisory hooks non-blocking"
+    ],
+    [
+      "offers",
+      "composable-agent-hook-steering-and-subagent-gates",
+      "Antigravity, Claude Code, and Codex hook installation and drift check with ownership-safe settings merging"
+    ],
+    [
+      "offers",
+      "fast-write-time-mirrors-and-git-migration-advice",
+      "IDF-surprisal repeated hand-list, constant, regex, and parser restatement detector filtering platform, test, and generated literals"
+    ],
+    [
+      "offers",
+      "fast-write-time-mirrors-and-git-migration-advice",
+      "scoped git-history directional import migration arrow miner (A ==> B) flagging retired imports per folder"
+    ],
+    [
+      "offers",
+      "fast-write-time-mirrors-and-git-migration-advice",
+      "precomputed sub-10ms write-time advice snapshot (.lion/advice.json) queried at PreToolUse without loading TypeScript or tree-sitter"
+    ],
+    [
+      "offers",
+      "component-exposes-boundaries-and-cohesion-diagnostics",
+      "component-level public exposes surface enforcement and intra-package component cycle detection in Lion Datalog"
+    ],
+    [
+      "offers",
+      "component-exposes-boundaries-and-cohesion-diagnostics",
+      "gravity-well fan-in (>= 3 external components) and Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) cohesion diagnostics"
+    ],
+    [
+      "offers",
+      "shrink-only-ratchet-baseline-and-invariant-floor",
+      "SHA-256 verified shrink-only baseline intersected oldest-first from append-only decisions that fails closed on widening or tampering"
+    ],
+    [
+      "offers",
+      "shrink-only-ratchet-baseline-and-invariant-floor",
+      "invariant floor anti-demotion check forbidding silent deletion or weakening of verified policies and ratchet ceilings without a cited decision"
+    ],
+    [
+      "offers",
+      "loopback-http-token-host-and-fetch-metadata-guard",
+      "loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, and no wildcard CORS on bun run ops and lion serve"
+    ],
+    [
+      "offers",
+      "loopback-http-token-host-and-fetch-metadata-guard",
+      "bounded HTTP headersTimeout, requestTimeout, and maxConnections limits on local Lion HTTP servers"
+    ],
+    [
+      "offers",
+      "project-lexicon-and-read-trace-economy-calibration",
+      "project-scoped settled lexicon with rejected-name checking across identifiers and prose plus recency-decayed token-budgeted injection"
+    ],
+    [
+      "offers",
+      "project-lexicon-and-read-trace-economy-calibration",
+      "unreached production-file mass reporting and automatic read-trace context economy calibration labeled from later defects and runs"
+    ],
+    [
+      "offers",
+      "git-committed-per-edit-run-and-lsp-site-shards",
+      "git-tracked per-edit run transcripts and full LSP reference site shards"
+    ],
+    [
+      "offers",
+      "lsp-only-chokepoints-and-blocking-advisory-hooks",
+      "LSP-only chokepoint verification with blocking heuristic write hooks"
+    ],
+    [
+      "offers",
+      "prose-markdown-spec-dsl-and-external-quint-bmc",
+      "human-prose Markdown .spec.md invariant syntax with external Quint/Apalache BMC"
+    ],
+    [
+      "offers",
+      "persistent-lsp-daemon-in-core",
+      "in-core warm language-server daemon for chokepoint queries"
+    ],
+
+    ["concern", "poco-c-hook-latency-context-spill-and-agy-spool"],
+    ["concern", "poco-c-mirrors-false-positives-and-stale-advice"],
+    ["concern", "poco-c-boundary-modularity-resolution-limit"],
+    ["concern", "poco-c-brownfield-component-cycles-and-facade-allowlist"],
+    ["concern", "poco-c-floor-rename-friction-and-legitimate-retirement"],
+    ["concern", "poco-c-baseline-key-swap-and-retraction-bypass"],
+    ["concern", "poco-c-loopback-token-ux-and-browser-compat"],
+    ["concern", "poco-c-lexicon-false-rejections-and-trace-privacy"],
+    ["concern", "poco-c-git-run-shard-bloat-breaks-repo-hygiene"],
+    ["concern", "poco-c-lsp-blind-spot-and-advisory-blocking-break-soundness"],
+
+    ["concern_meta", "poco-c-hook-latency-context-spill-and-agy-spool", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "poco-c-mirrors-false-positives-and-stale-advice", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "poco-c-boundary-modularity-resolution-limit", "inherent_limit", "always_on"],
+    ["concern_meta", "poco-c-brownfield-component-cycles-and-facade-allowlist", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "poco-c-floor-rename-friction-and-legitimate-retirement", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "poco-c-baseline-key-swap-and-retraction-bypass", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "poco-c-loopback-token-ux-and-browser-compat", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "poco-c-lexicon-false-rejections-and-trace-privacy", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "poco-c-git-run-shard-bloat-breaks-repo-hygiene", "composability_break", "always_on"],
+    ["concern_meta", "poco-c-lsp-blind-spot-and-advisory-blocking-break-soundness", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "poco-c-hook-latency-context-spill-and-agy-spool",
+      "Keep all hook code strictly in @lionlang/cli with 0 @lionlang/core changes; enforce a sub-10ms PreToolUse budget reading only precomputed snapshots (never loading TypeScript compiler or spawning git, avoiding Promise.race unpreemptible sync overruns); cap start injections at <= 2,000 tokens / 9,500 chars (setting Codex CODEX_CONTEXT_LIMIT=4000); isolate per-contributor throws; spool Antigravity PreToolUse/PostToolUse context cleanly to PreInvocation; derive Antigravity stop_hook_active from executionNum > 0 rather than continuationActive; and gate ownership-safe hook installation on exact binary/CLI path matching"
+    ],
+    [
+      "mitigation",
+      "poco-c-mirrors-false-positives-and-stale-advice",
+      "Restrict PreToolUse advice strictly to four verified classes (exact 3+ rare non-platform string lists meeting 18-bit Laplace-smoothed IDF with own-occurrence subtraction, exact named regex/=== rules, structured scalars, duplicate JSON parsers; 7/7 real, 0 false positives on 350-commit replay vs 52.63%-68.42% raw heuristic false-positive rate), keep write-time advice strictly advisory (exit 0, speaks once per family per session, silent when cold), store direct importsOf edges rather than quadratic reaches in .lion/advice.json tagged with HEAD commit, and refresh full readings + git migration arrows off-loop"
+    ],
+    [
+      "mitigation",
+      "poco-c-boundary-modularity-resolution-limit",
+      "Treat gravity wells (fan-in >= 3) and Clauset-Newman-Moore split clusters (files >= 12, Q >= 0.30, cluster >= 3) strictly as deterministic advisory cohesion readings rather than blocking CI thresholds, while gating only explicit component cycles, downward layer crossings, and exposes reach-ins via Datalog rules in @lionlang/metrics"
+    ],
+    [
+      "mitigation",
+      "poco-c-brownfield-component-cycles-and-facade-allowlist",
+      "Declare intentional package and component facades (such as packages/core/src/evaluation/evaluate.ts and database.ts) in exposes: before emitting gravity-well warnings (proven via assuming to drop intentional facade hits to 0), and freeze Lion's 2 pre-existing intra-package component SCC cycles (core/{errors,evaluation,logic,modules,schemas} and metrics/{(root),policy}) under a shrink-only set-inclusion baseline while failing closed on any new component cycle"
+    ],
+    [
+      "mitigation",
+      "poco-c-floor-rename-friction-and-legitimate-retirement",
+      "Recognize invariant renames automatically when the replacement retains the same verified enforcement target or test filter, and provide a one-command history decision flow citing the retired invariant or ceiling ID across all 62 mutable policy ceilings so intentional architecture pivots remain explicit and auditable"
+    ],
+    [
+      "mitigation",
+      "poco-c-baseline-key-swap-and-retraction-bypass",
+      "Verify true set inclusion (B_t subseteq B_{t-1}) across immutable append-only key-set snapshots instead of Coherence's cardinality-only count > lastCount check on an overwritten file (refuted by solver counterexample {retained:0, removed:1, added:1}), and forbid retracting baseline or invariant-floor decisions without an explicit human-reviewed override citing every widened key"
+    ],
+    [
+      "mitigation",
+      "poco-c-loopback-token-ux-and-browser-compat",
+      "Apply one unified loopback admission guard across all 4 Lion local HTTP servers (@lionlang/metrics ops-server.ts, @lionlang/cli server.ts and ui-commands.ts serveBuiltRepl, and @lionlang/rex bridge.ts): store per-instance 24-byte random tokens in mode 0600 local state, allow ?token= strictly on initial GET / HTML launch while requiring Authorization: Bearer on all API/SSE/POST routes, pin Host to exact 127.0.0.1/localhost:<port> (HTTP 421), reject foreign Origin and Sec-Fetch-Site: cross-site (HTTP 403), strip wildcard and cross-port localhost CORS headers, send no-store/nosniff/DENY/same-origin headers, enforce headersTimeout=5s / requestTimeout=10s / maxConnections=64 plus a 256 KB body cap on proxyTypesafeRequest, and keep optional --cors-origin strictly opt-in"
+    ],
+    [
+      "mitigation",
+      "poco-c-lexicon-false-rejections-and-trace-privacy",
+      "Let project-declared terms silence tool defaults, require a cited human-acknowledged decision to lift a rejection, cap injected vocabulary at <= 2,000 tokens sorted protected-first then most-recently-named, and keep raw per-session read traces gitignored under .lion/cache/ (never committed to git)"
+    ],
+
+    [
+      "alternative_in_lion",
+      "git-committed-per-edit-run-and-lsp-site-shards",
+      "Store ephemeral per-edit run telemetry and read traces in local gitignored SQLite WAL (.lion/cache/) while committing only compact declarative specs, shrink-only set-inclusion baselines, and history/notes/ decisions"
+    ],
+    [
+      "alternative_in_lion",
+      "lsp-only-chokepoints-and-blocking-advisory-hooks",
+      "Combine Lion's spec-extracted verified kernels, Datalog Reflexion, and automated bun run mutate with strictly non-blocking advisory PreToolUse Mirrors and enforcing SubagentStop boundary/floor gates"
+    ],
+    [
+      "alternative_in_lion",
+      "prose-markdown-spec-dsl-and-external-quint-bmc",
+      "Keep specs/**/*.lion.json as valid JSON with self-hosted verified extraction and native in-memory proof/prove, proof/invariant, proof/bmc, proof/liveness, proof/refines, and proof/valid?"
+    ],
+    [
+      "alternative_in_lion",
+      "persistent-lsp-daemon-in-core",
+      "Keep @lionlang/core 100% pure in-memory and run any optional static AST, git-history, or external LSP tooling strictly inside outer @lionlang/metrics and @lionlang/cli host boundaries"
+    ],
+
+    [
+      "assumption",
+      "poco-a-ops-server-blocks-dns-rebind-and-cross-site",
+      "Lion's bun run ops loopback HTTP server (ops-server.ts) rejects unauthenticated DNS-rebinding and Sec-Fetch-Site: cross-site requests"
+    ],
+    [
+      "assumption",
+      "poco-a-zero-ast-clones-means-no-repeated-hand-lists",
+      "Zero cross-spec and handwritten TS AST clones in bun run quality implies zero repeated cross-file hand-typed string arrays in Lion production TypeScript"
+    ],
+    [
+      "assumption",
+      "poco-a-zero-file-cycles-means-zero-component-cycles",
+      "Zero file-level runtime import cycles (CYCLIC_IMPORT_FILE_CEILING = 0) implies zero intra-package component-level import SCC cycles in Lion"
+    ],
+    [
+      "assumption",
+      "poco-a-coherence-invariants-mostly-chokepoints",
+      "LSP chokepoints enforce the majority of PostHog/coherence's own declared invariants"
+    ],
+    [
+      "assumption",
+      "poco-a-coherence-sealed-shards-stay-compact",
+      "PostHog/coherence's sealed shards with per-file sitesRef hashing keep committed .coherence/ storage compact in git"
+    ],
+    [
+      "assumption",
+      "poco-a-coherence-file-baseline-verifies-set-inclusion",
+      "PostHog/coherence's readBoundaryBaseline enforces read-time set-inclusion monotonicity across consecutive file-backed baseline decisions"
+    ],
+    [
+      "assumption",
+      "poco-a-lion-quality-ratchet-blocks-silent-widening",
+      "Lion's quality-ratchet policy enforces a shrink-only verified baseline or invariant floor preventing silent ceiling widening"
+    ],
+    [
+      "assumption",
+      "poco-a-lion-datalog-expresses-boundaries-and-proofs",
+      "Lion already covers executable verified specs, 8 in-memory proof primitives, automated mutation testing, and Datalog component boundary/cycle/gravity-well rules"
+    ],
+
+    [
+      "expects",
+      "poco-a-ops-server-blocks-dns-rebind-and-cross-site",
+      { "counted": "poco lion ops server live dns rebind post status" },
+      403
+    ],
+    [
+      "expects",
+      "poco-a-zero-ast-clones-means-no-repeated-hand-lists",
+      { "counted": "poco lion repeated non-var string arrays" },
+      0
+    ],
+    [
+      "expects",
+      "poco-a-zero-file-cycles-means-zero-component-cycles",
+      { "counted": "poco lion component scc cycles count" },
+      0
+    ],
+    [
+      "expects",
+      "poco-a-coherence-invariants-mostly-chokepoints",
+      { "covers": "majority LSP chokepoint enforcement across Coherence's own spec invariants", "by": "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks" },
+      true
+    ],
+    [
+      "expects",
+      "poco-a-coherence-sealed-shards-stay-compact",
+      { "covers": "compact git footprint for committed per-edit run and LSP-site shards", "by": "git-committed append-only per-edit run and LSP reference site JSONL shards" },
+      true
+    ],
+    [
+      "expects",
+      "poco-a-coherence-file-baseline-verifies-set-inclusion",
+      { "covers": "read-time set-inclusion verification across consecutive file baselines", "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking" },
+      true
+    ],
+    [
+      "expects",
+      "poco-a-lion-quality-ratchet-blocks-silent-widening",
+      { "lion has": "SHA-256 verified shrink-only baseline intersected oldest-first from append-only decisions that fails closed on widening or tampering" },
+      true
+    ],
+    [
+      "expects",
+      "poco-a-lion-datalog-expresses-boundaries-and-proofs",
+      { "lion has": "executable JSON specs with verified extraction, 8 in-memory proof primitives (prove, bounds, invariant, bmc, liveness, refines, valid?, sensitivity), and automated scratch-copy mutation testing" },
+      true
+    ],
+
+    [
+      "obligation",
+      "poco-ob-store-bloat-and-enforcement-mix",
+      "Prove exact byte-ratio, commit-scaling, via-dependency floor, and raw Mirrors false-positive rate bounds via non-constant proof/bounds (proof/valid? = true) over PostHog/coherence @ 87b77239 and Lion HEAD"
+    ],
+    [
+      "obligation",
+      "poco-ob-shrink-only-ratchet-and-floor-safety",
+      "Refute Coherence's cardinality-only file-baseline check and unprotected retract via solver counterexample + proof/bmc trace, and prove set-inclusion conservation, invariant-floor inductive safety (proof/invariant), hook refinement (proof/refines), and stop_hook_active liveness (proof/liveness wf) with proof/valid? = true"
+    ],
+    [
+      "obligation",
+      "poco-ob-chokepoint-blind-spot-and-boundary-expressiveness",
+      "Prove via executable Lion Datalog, proof/prove, and coupled linear-fractional proof/bounds (proof/valid? = true) that pure Lion Datalog detects split-file component cycles, layer crossings, exposes reach-ins, and gravity wells (clearing facades via assuming), while LSP-only chokepoints never reach 100% recall when D >= 1 (bounded in [0%, 75%] for S in [0,3], D in [1,5])"
+    ],
+    [
+      "obligation",
+      "poco-ob-lion-host-hooks-and-loopback-audit",
+      "Audit Lion HEAD across agent hooks, repeated cross-file hand-lists, live intra-package component SCC cycles & gravity wells, all 62 mutable policy ceilings, and all 4 loopback HTTP servers (including live ops-server DNS-rebind/CORS and lion serve cross-site eval), refuting Lion's current X-Lion-Ops guard and proving the 4-predicate Host + Origin + Sec-Fetch-Site + bearer guard via proof/prove (proof/valid? = true)"
+    ],
+
+    ["lead", "poco-lead-coherence-arch", "Inspect PostHog/coherence source, specs, plugins, adversarial review, and independent hooks/boundaries/LSP/HTTP precedents", 4],
+    ["lead", "poco-lead-lion-audit", "Audit Lion HEAD hooks, hand-lists, component cycles, policy ratchets, and all 4 loopback HTTP servers and verify formal proofs", 4],
+    ["pursues", "poco-lead-coherence-arch", { "covers": "component-level public exposes surface enforcement and intra-package component cycle detection in Lion Datalog", "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity" }],
+    ["pursues", "poco-lead-lion-audit", { "counted": "poco lion ops server live dns rebind post status" }],
+    [
+      "comprehensiveness_proof",
+      "posthog-coherence",
+      34,
+      34,
+      "research/probes/poco-comprehensiveness-proof.json"
+    ]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", "posthog-coherence"],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "poco-ob-store-bloat-and-enforcement-mix", "bounded", "?detail"],
+    ["stated", { "result": "PostHog/coherence .coherence store vs Lion .lion", "measure": "committed store byte ratio min (runs only vs .lion)", "bound": "at least", "unit": "times" }, "?rMin"],
+    ["stated", { "result": "PostHog/coherence .coherence store vs Lion .lion", "measure": "committed store byte ratio max (total .coherence vs .lion)", "bound": "up to", "unit": "times" }, "?rMax"],
+    ["stated", { "result": "PostHog/coherence sealed run shards", "measure": "projected committed run-shard growth over 500-2000 commits min KiB", "bound": "at least", "unit": "count" }, "?bMin"],
+    ["stated", { "result": "PostHog/coherence sealed run shards", "measure": "projected committed run-shard growth over 500-2000 commits max KiB", "bound": "up to", "unit": "count" }, "?bMax"],
+    ["stated", { "result": "PostHog/coherence spec enforcement mix", "measure": "minimum via test-oracle dependency floor given <= 35 chokepoints across 663 bullets", "bound": "at least", "unit": "percent" }, "?vFloor"],
+    ["stated", { "result": "PostHog/coherence raw Mirrors heuristics", "measure": "held-out false-positive rate min across 6-9 real of 19", "bound": "at least", "unit": "percent" }, "?fpMin"],
+    ["stated", { "result": "PostHog/coherence raw Mirrors heuristics", "measure": "held-out false-positive rate max across 6-9 real of 19", "bound": "up to", "unit": "percent" }, "?fpMax"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/valid? = true: .coherence/ (50,402,759 B across 623 files; 94.3% in .coherence/runs/) is ",
+        ["number/toString", "?rMin"],
+        "x to ",
+        ["number/toString", "?rMax"],
+        "x Lion's .lion/ (13,129 B), projects ",
+        ["number/toString", "?bMin"],
+        " to ",
+        ["number/toString", "?bMax"],
+        " KiB over 500-2,000 commits, forces a >=",
+        ["number/toString", "?vFloor"],
+        "% via-test floor (99.4% observed; 5.28% chokepoints), and proves raw Mirrors heuristics suffer a ",
+        ["number/toString", "?fpMin"],
+        "% to ",
+        ["number/toString", "?fpMax"],
+        "% false-positive rate"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "poco-ob-shrink-only-ratchet-and-floor-safety", "proved", "?detail"],
+    ["stated", { "covers": "proven shrink-only baseline monotonicity without widening", "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking" }, true],
+    ["stated", { "covers": "proven invariant-floor anti-demotion requiring cited decision", "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking" }, true],
+    ["stated", { "covers": "proven hook contributor refinement preserving non-blocking advisory writes and fail-closed SubagentStop refusal", "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation" }, true],
+    ["stated", { "covers": "proven SubagentStop refusal liveness under weak fairness on stop_hook_active release", "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation" }, true],
+    ["stated", { "covers": "proven BMC counterexample catching unprotected retract demotion bypass", "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking" }, true],
+    [
+      "=",
+      "?detail",
+      "12/12 proof/valid? = true plus 3 counterexamples: solver counterexample {retained:0, removed:1, added:1} refutes Coherence's cardinality-only file baseline check and 3-state proof/bmc trace catches unprotected retract demotion; unbounded proof/invariant certifies set-inclusion debt conservation and invariant-floor safety, while proof/refines and proof/liveness (wf) prove multi-host hook refinement and SubagentStop termination"
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "poco-ob-chokepoint-blind-spot-and-boundary-expressiveness", "proved", "?detail"],
+    ["stated", { "counted": "poco lion datalog file cycles on split pair" }, "?fc"],
+    ["stated", { "counted": "poco lion datalog comp cycles on split pair" }, "?cc"],
+    ["stated", { "counted": "poco lion datalog layer violations caught" }, "?lv"],
+    ["stated", { "counted": "poco lion datalog surface violations caught" }, "?sv"],
+    ["stated", { "counted": "poco lion datalog gravity wells caught" }, "?gw"],
+    ["stated", { "counted": "poco lion datalog gravity wells after exposes" }, "?gwAfter"],
+    ["stated", { "result": "LSP-only chokepoint bypass recall", "measure": "max static recall pct for S in [0,3] and D in [1,5]", "bound": "up to", "unit": "percent" }, "?rMax"],
+    ["stated", { "covers": "proven zero bypass detection recall for LSP-only chokepoints under dynamic or unindexed indirection", "by": "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks" }, true],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/valid? = true: pure Lion Datalog detects ",
+        ["number/toString", "?cc"],
+        " split-file component cycle despite ",
+        ["number/toString", "?fc"],
+        " file-level cycles, ",
+        ["number/toString", "?lv"],
+        " upward layer violation (why valid, sensitivity minCut=1, drops to 0 under assuming), ",
+        ["number/toString", "?sv"],
+        " exposes reach-in violations, and ",
+        ["number/toString", "?gw"],
+        " gravity well dropping to ",
+        ["number/toString", "?gwAfter"],
+        " once exposed via assuming; universal proof/prove certifies LSP-only never reaches 100% recall for any S >= 0, D >= 1 (linear-fractional proof/bounds caps recall at <=",
+        ["number/toString", "?rMax"],
+        "% for S in [0,3], D in [1,5])"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "poco-ob-lion-host-hooks-and-loopback-audit", "proved", "?detail"],
+    ["stated", { "counted": "poco lion claude configured hook events" }, "?hooks"],
+    ["stated", { "counted": "poco lion repeated non-var string arrays" }, "?arrays"],
+    ["stated", { "counted": "poco lion component scc cycles count" }, "?compCycles"],
+    ["stated", { "counted": "poco lion non-index gravity wells count" }, "?wells"],
+    ["stated", { "counted": "poco lion policy total mutable ceilings" }, "?ceilings"],
+    ["stated", { "counted": "poco lion ops server live dns rebind get status" }, "?getSt"],
+    ["stated", { "counted": "poco lion ops server live dns rebind post status" }, "?postSt"],
+    ["stated", { "counted": "poco lion cli server live cross-site eval status" }, "?cliEvalSt"],
+    ["stated", { "covers": "proven loopback HTTP admission safety under exact Host, bearer token, and Sec-Fetch-Site guards", "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts" }, true],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Live host audit at HEAD across all 4 loopback servers plus proof/valid? = true: Lion configures ",
+        ["number/toString", "?hooks"],
+        " Claude hook (PostToolUse), contains ",
+        ["number/toString", "?arrays"],
+        " repeated non-var string arrays, ",
+        ["number/toString", "?compCycles"],
+        " intra-package component SCC cycles (despite 0 file cycles), ",
+        ["number/toString", "?wells"],
+        " non-index gravity wells, and ",
+        ["number/toString", "?ceilings"],
+        " mutable policy ceilings across 4 policy modules; ops-server.ts (5 bun spawn actions) returned HTTP ",
+        ["number/toString", "?getSt"],
+        " (GET) and ",
+        ["number/toString", "?postSt"],
+        " (POST) under spoofed Host + cross-site headers plus reflected http://localhost:9999 CORS, while lion serve returned HTTP ",
+        ["number/toString", "?cliEvalSt"],
+        " with Access-Control-Allow-Origin: *; solver refutes current X-Lion-Ops guard and proves 4-predicate Host + Origin + Sec-Fetch-Site + token admission blocks all 3 browser attacker classes"
+      ]
+    ]
+  ],
+  "poco-framed"
+]

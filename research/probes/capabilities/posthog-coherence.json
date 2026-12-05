@@ -1,0 +1,211 @@
+[
+  {
+    "feature": "executable JSON specs with verified extraction, 8 in-memory proof primitives (prove, bounds, invariant, bmc, liveness, refines, valid?, sensitivity), and automated scratch-copy mutation testing",
+    "id": "cap-poco-verified-specs-proofs-mutation",
+    "program": [
+      "begin",
+      ["define", "p", ["repo/read", "packages/core/src/modules/proof.ts"]],
+      ["define", "m", ["repo/read", "packages/metrics/src/mutation.ts"]],
+      ["define", "e", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      [
+        "and",
+        ["string/includes", "p", ["quote", "proof/sensitivity"]],
+        ["string/includes", "p", ["quote", "\"refines\""]],
+        ["string/includes", "p", ["quote", "\"liveness\""]],
+        ["string/includes", "p", ["quote", "\"valid?\""]],
+        ["string/includes", "m", ["quote", "findStaleMutations"]],
+        ["string/includes", "e", ["quote", "extract"]]
+      ]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "composable multi-host agent hook runner (SessionStart, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation and once-per-session deduplication",
+    "id": "cap-poco-composable-hook-runner",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["and", ["string/includes", "c", ["quote", "hookCommand"]], ["string/includes", "c", ["quote", "HookContributor"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "fail-closed SubagentStop refusal gate (exit 2, cleared by stop_hook_active) for enforcing policy and boundary checks while keeping advisory hooks non-blocking",
+    "id": "cap-poco-subagent-stop-gate",
+    "program": [
+      "begin",
+      ["define", "s", ["repo/read", ".claude/settings.json"]],
+      ["and", ["string/includes", "s", ["quote", "SubagentStop"]], ["string/includes", "s", ["quote", "PreToolUse"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "Antigravity, Claude Code, and Codex hook installation and drift check with ownership-safe settings merging",
+    "id": "cap-poco-multi-host-hook-install",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/read", "packages/cli/src/ast-tools.ts"]],
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["or", ["string/includes", "a", ["quote", "installHooks"]], ["string/includes", "c", ["quote", "hooksCommand"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "IDF-surprisal repeated hand-list, constant, regex, and parser restatement detector filtering platform, test, and generated literals",
+    "id": "cap-poco-idf-hand-list-detector",
+    "program": [
+      "begin",
+      ["define", "q", ["repo/read", "packages/metrics/src/quality-analysis.ts"]],
+      ["and", ["string/includes", "q", ["quote", "surprisal"]], ["string/includes", "q", ["quote", "handList"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "scoped git-history directional import migration arrow miner (A ==> B) flagging retired imports per folder",
+    "id": "cap-poco-git-migration-arrows",
+    "program": [
+      "begin",
+      ["define", "q", ["repo/read", "packages/metrics/src/quality-analysis.ts"]],
+      ["string/includes", "q", ["quote", "migrationArrow"]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "precomputed sub-10ms write-time advice snapshot (.lion/advice.json) queried at PreToolUse without loading TypeScript or tree-sitter",
+    "id": "cap-poco-fast-advice-snapshot",
+    "program": [
+      "begin",
+      ["define", "fs", ["repo/files", ".lion"]],
+      ["array/includes?", "fs", ["quote", ".lion/advice.json"]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "component-level public exposes surface enforcement and intra-package component cycle detection in Lion Datalog",
+    "id": "cap-poco-component-exposes-cycles",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", ".lion/model.json"]],
+      ["string/includes", "m", ["quote", "file_exposed"]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "gravity-well fan-in (>= 3 external components) and Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) cohesion diagnostics",
+    "id": "cap-poco-gravity-wells-split-clusters",
+    "program": [
+      "begin",
+      ["define", "q", ["repo/read", "packages/metrics/src/quality-analysis.ts"]],
+      ["and", ["string/includes", "q", ["quote", "gravityWell"]], ["string/includes", "q", ["quote", "splitCluster"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "SHA-256 verified shrink-only baseline intersected oldest-first from append-only decisions that fails closed on widening or tampering",
+    "id": "cap-poco-shrink-only-baseline",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/metrics/src/policy/quality-ratchet.ts"]],
+      ["string/includes", "r", ["quote", "shrinkOnlyBaseline"]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "invariant floor anti-demotion check forbidding silent deletion or weakening of verified policies and ratchet ceilings without a cited decision",
+    "id": "cap-poco-invariant-floor-guard",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/metrics/src/policy/quality-ratchet.ts"]],
+      ["string/includes", "r", ["quote", "invariantFloor"]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, and no wildcard CORS on bun run ops and lion serve",
+    "id": "cap-poco-loopback-http-guard",
+    "program": [
+      "begin",
+      ["define", "o", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "s", ["repo/read", "packages/cli/src/server.ts"]],
+      ["define", "b", ["repo/read", "packages/rex/src/bridge.ts"]],
+      [
+        "and",
+        ["string/includes", "o", ["quote", "sec-fetch-site"]],
+        ["string/includes", "o", ["quote", "timingSafeEqual"]],
+        ["boolean/not", ["string/includes", "s", ["quote", "\"access-control-allow-origin\": \"*\""]]],
+        ["boolean/not", ["string/includes", "b", ["quote", "\"access-control-allow-origin\": \"*\""]]]
+      ]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "bounded HTTP headersTimeout, requestTimeout, and maxConnections limits on local Lion HTTP servers",
+    "id": "cap-poco-http-server-timeouts",
+    "program": [
+      "begin",
+      ["define", "o", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["and", ["string/includes", "o", ["quote", "headersTimeout"]], ["string/includes", "o", ["quote", "requestTimeout"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "project-scoped settled lexicon with rejected-name checking across identifiers and prose plus recency-decayed token-budgeted injection",
+    "id": "cap-poco-project-lexicon-budgeted",
+    "program": [
+      "begin",
+      ["define", "v", ["repo/read", "packages/metrics/src/vocabulary.ts"]],
+      ["and", ["string/includes", "v", ["quote", "rejected"]], ["string/includes", "v", ["quote", "renderCompactWithin"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "unreached production-file mass reporting and automatic read-trace context economy calibration labeled from later defects and runs",
+    "id": "cap-poco-unreached-mass-read-trace",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/metrics/src/reach-health.ts"]],
+      ["and", ["string/includes", "r", ["quote", "unreachedMass"]], ["string/includes", "r", ["quote", "readTrace"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "git-tracked per-edit run transcripts and full LSP reference site shards",
+    "id": "cap-poco-git-run-shards",
+    "program": [
+      "begin",
+      ["define", "fs", ["repo/files", ".lion"]],
+      ["array/includes?", "fs", ["quote", ".lion/runs"]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "LSP-only chokepoint verification with blocking heuristic write hooks",
+    "id": "cap-poco-lsp-only-blocking-hooks",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["string/includes", "c", ["quote", "withWarmAdapters"]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "human-prose Markdown .spec.md invariant syntax with external Quint/Apalache BMC",
+    "id": "cap-poco-prose-spec-md-quint",
+    "program": [
+      "begin",
+      ["define", "e", ["repo/read", "packages/metrics/src/extract-ts.ts"]],
+      ["and", ["string/includes", "e", ["quote", ".spec.md"]], ["string/includes", "e", ["quote", "quint"]]]
+    ],
+    "run": "posthog-coherence"
+  },
+  {
+    "feature": "in-core warm language-server daemon for chokepoint queries",
+    "id": "cap-poco-in-core-lsp-daemon",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/core/src/modules/index.ts"]],
+      ["string/includes", "c", ["quote", "typescript-language-server"]]
+    ],
+    "run": "posthog-coherence"
+  }
+]

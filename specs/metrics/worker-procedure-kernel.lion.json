@@ -112,6 +112,45 @@
       ]
     },
     {
+      "name": "clampMaxFollowups",
+      "doc": "Clamps the maximum number of auto-enqueued follow-up tasks per completed worker run into [0, 3] to prevent runaway queue amplification.",
+      "params": [["limit", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "limit", 0], 0],
+        [["number/greaterThan", "limit", 3], 3],
+        ["else", "limit"]
+      ]
+    },
+    {
+      "name": "canEnqueueReconcile",
+      "doc": "Fail-closed guard for automatic merge-queue reconciliation tasks: allows only attempts in [1, min(2, max(0, maxAttempts))] so conflicting branches never cause infinite retry storms.",
+      "params": [
+        ["attempt", "number"],
+        ["maxAttempts", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "cap",
+          [
+            "cond",
+            [["number/lessThanOrEqualTo", "maxAttempts", 0], 0],
+            [["number/greaterThan", "maxAttempts", 2], 2],
+            ["else", "maxAttempts"]
+          ]
+        ],
+        [
+          "and",
+          ["number/greaterThanOrEqualTo", "attempt", 1],
+          ["number/lessThanOrEqualTo", "attempt", "cap"]
+        ]
+      ]
+    },
+    {
       "name": "inferTaskKind",
       "doc": "Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability).",
       "params": [
@@ -294,6 +333,47 @@
         ["=", ["collectMissingProcedureDeliverables", ["quote", "M"], false, true, true, true], ["array/make"]],
         ["=", ["collectMissingProcedureDeliverables", ["quote", "M"], false, false, true, false], ["array/make", ["quote", "history-note"], ["quote", "property-tests"]]],
         ["=", ["collectMissingProcedureDeliverables", ["quote", "S"], true, true, false, true], ["array/make", ["quote", "blog-post"]]]
+      ]
+    },
+    {
+      "name": "clampMaxFollowups always returns an integer inside [0, 3]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampMaxFollowups", "?n"], 0],
+              ["number/greaterThan", ["clampMaxFollowups", "?n"], 3]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canEnqueueReconcile never allows attempt <= 0 or attempt > 2 or attempt > maxAttempts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["=", ["canEnqueueReconcile", "?a", "?m"], true],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?a", 0],
+              ["number/greaterThan", "?a", 2],
+              ["number/greaterThan", "?a", "?m"]
+            ]
+          ]
+        ]
       ]
     },
     {

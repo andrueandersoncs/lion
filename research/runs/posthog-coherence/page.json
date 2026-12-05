@@ -1,0 +1,315 @@
+{
+  "title": "PostHog/coherence (@posthog/coherence v1.18.0) Evaluated for Lion",
+  "summary": [
+    "string/concat",
+    "Evaluating PostHog/coherence (@posthog/coherence v1.18.0 @ 87b77239, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco coherence prod ts loc" }, "?n"]]]],
+    " production TS LOC across ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco coherence total files" }, "?n"]]]],
+    " files) across ",
+    ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
+    " for Lion: Lion's executable JSON specs (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion specs total count" }, "?n"]]]],
+    " specs; ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion core spec generated count" }, "?n"]]]],
+    " of ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion core prod ts count" }, "?n"]]]],
+    " core files generated), native in-memory proofs (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion kernel proofs valid count" }, "?n"]]]],
+    " kernel-verified proofs passing proof/valid?), and automated mutation testing already surpass Coherence's prose Markdown specs (where only ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence spec enforcement mix", "measure": "chokepoint share of declared spec bullets", "bound": "exact", "unit": "percent" }, "?x"]]]],
+    "% use chokepoints vs ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence spec enforcement mix", "measure": "via test-oracle share of declared spec bullets", "bound": "exact", "unit": "percent" }, "?x"]]]],
+    "% test oracles) and committed .coherence/ shards (",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence .coherence store vs Lion .lion", "measure": "committed store byte ratio min (runs only vs .lion)", "bound": "at least", "unit": "times" }, "?x"]]]],
+    "x to ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence .coherence store vs Lion .lion", "measure": "committed store byte ratio max (total .coherence vs .lion)", "bound": "up to", "unit": "times" }, "?x"]]]],
+    "x Lion's .lion/ footprint). Auditing Lion against Coherence across all ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion loopback http servers count" }, "?n"]]]],
+    " loopback HTTP servers uncovered live DNS-rebinding and cross-site gaps in ops-server.ts (HTTP ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion ops server live dns rebind post status" }, "?n"]]]],
+    " on unauthenticated POST with ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion ops server spawn actions count" }, "?n"]]]],
+    " bun spawn actions) and lion serve (HTTP ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion cli server live cross-site eval status" }, "?n"]]]],
+    " with wildcard CORS), ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion component scc cycles count" }, "?n"]]]],
+    " live intra-package component SCC cycles and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion non-index gravity wells count" }, "?n"]]]],
+    " non-index gravity wells despite 0 file-level cycles, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion repeated non-var string arrays" }, "?n"]]]],
+    " repeated cross-file non-variable string arrays slipping past AST clone checks, only ",
+    ["words/count", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion claude configured hook events" }, "?n"]]], "configured Claude hook", "configured Claude hooks"],
+    ", and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion policy total mutable ceilings" }, "?n"]]]],
+    " hardcoded mutable ceilings across 4 policy modules. The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "posthog-coherence"]], ["to_build", "?c"]]]], "Stage-1 outer-package adoption", "Stage-1 outer-package adoptions"],
+    " with zero core changes (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "posthog-coherence"]], ["unexamined_adoption", "?c"]]]]],
+    "), while deferring git-committed run shards and LSP-only blocking hooks and rejecting prose Markdown specs and in-core LSP daemons."
+  ],
+  "names": {
+    "verified-specs-in-memory-proofs-and-mutation-testing": "Executable JSON specs, verified extraction, native in-memory proofs & automated mutation testing (already in Lion)",
+    "composable-agent-hook-steering-and-subagent-gates": "Composable multi-host agent hook runner (Claude/Codex/Antigravity) with once-per-session dedup & fail-closed SubagentStop refusal",
+    "fast-write-time-mirrors-and-git-migration-advice": "IDF-surprisal repeated hand-list/parser detector, git-history migration arrows & sub-10ms PreToolUse advice snapshot",
+    "component-exposes-boundaries-and-cohesion-diagnostics": "Component exposes public-surface & split-file cycle checks in Lion Datalog plus gravity-well & CNM split-cluster diagnostics",
+    "shrink-only-ratchet-baseline-and-invariant-floor": "SHA-256 shrink-only baseline intersected oldest-first from decisions plus invariant-floor anti-demotion policy",
+    "loopback-http-token-host-and-fetch-metadata-guard": "Loopback HTTP Host pinning, 0600 bearer token, Sec-Fetch-Site cross-site rejection, zero wildcard CORS & HTTP timeouts on ops/serve",
+    "project-lexicon-and-read-trace-economy-calibration": "Project-scoped settled lexicon with recency-decayed budgeted injection plus unreached mass & automatic read-trace calibration",
+    "git-committed-per-edit-run-and-lsp-site-shards": "Git-committed append-only per-edit run transcripts & LSP site shards (deferred: breaks composability)",
+    "lsp-only-chokepoints-and-blocking-advisory-hooks": "LSP-only chokepoints & blocking heuristic write hooks (deferred: breaks composability)",
+    "prose-markdown-spec-dsl-and-external-quint-bmc": "Prose Markdown .spec.md DSL & external Quint/Apalache BMC (rejected: conflicts with valid-JSON guarantee)",
+    "persistent-lsp-daemon-in-core": "Persistent background LSP daemon in @lionlang/core (rejected: conflicts with in-memory guarantee)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "posthog-coherence"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Recommended outer-package adoptions",
+              "value": ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "posthog-coherence"]], ["to_build", "?c"]]]]],
+              "note": [
+                "string/concat",
+                "Zero @lionlang/core changes; ",
+                ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "posthog-coherence"]], ["unexamined_adoption", "?c"]]]]],
+                " unexamined adoptions"
+              ]
+            },
+            {
+              "label": "Live ops-server & lion serve cross-site status",
+              "value": [
+                "string/concat",
+                "HTTP ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion ops server live dns rebind post status" }, "?n"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion cli server live cross-site eval status" }, "?n"]]]]
+              ],
+              "note": [
+                "string/concat",
+                "All ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion loopback http servers count" }, "?n"]]]],
+                " local servers audited; ops-server dispatches ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion ops server spawn actions count" }, "?n"]]]],
+                " bun spawn actions and reflects localhost:9999 CORS; lion serve sets ACAO: *"
+              ]
+            },
+            {
+              "label": "Live Lion component cycles & mutable ceilings",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion component scc cycles count" }, "?n"]]]],
+                " cycles / ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion policy total mutable ceilings" }, "?n"]]]],
+                " ceilings"
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion non-index gravity wells count" }, "?n"]]]],
+                " non-index gravity wells and ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion repeated non-var string arrays" }, "?n"]]]],
+                " repeated non-var string arrays despite 0 file cycles and 0 AST clones"
+              ]
+            },
+            {
+              "label": "Committed .coherence/ vs Lion .lion/",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence .coherence store vs Lion .lion", "measure": "committed store byte ratio min (runs only vs .lion)", "bound": "at least", "unit": "times" }, "?x"]]]],
+                "x–",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence .coherence store vs Lion .lion", "measure": "committed store byte ratio max (total .coherence vs .lion)", "bound": "up to", "unit": "times" }, "?x"]]]],
+                "x"
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco coherence dot coherence total bytes" }, "?n"]]]],
+                " B across ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco coherence dot coherence total files" }, "?n"]]]],
+                " files vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco lion dot lion committed bytes" }, "?n"]]]],
+                " B in Lion"
+              ]
+            },
+            {
+              "label": "Coherence chokepoint vs via-test share",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence spec enforcement mix", "measure": "chokepoint share of declared spec bullets", "bound": "exact", "unit": "percent" }, "?x"]]]],
+                "% vs ",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "PostHog/coherence spec enforcement mix", "measure": "via test-oracle share of declared spec bullets", "bound": "exact", "unit": "percent" }, "?x"]]]],
+                "%"
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco coherence spec chokepoints total" }, "?n"]]]],
+                " chokepoints vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco coherence spec vias total" }, "?n"]]]],
+                " via tests across ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "poco coherence spec bullets total" }, "?n"]]]],
+                " bullets"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All PostHog/coherence options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "posthog-coherence"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Recommended Stage-1 adoptions (zero core changes)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "posthog-coherence"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?global_rank"],
+              ["standing", "?candidate", "?gains", "?publishers"]
+            ],
+            { "order": ["stage", "global_rank", "candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "poco-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required gates and mitigations for recommended adoptions",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "posthog-coherence"]],
+              ["to_build", "?candidate"],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All typed caveats across weighed candidates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "posthog-coherence"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["kind", "candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Deferred or rejected patterns and Lion alternatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "posthog-coherence"]],
+              ["passed_over", "?candidate", "?reason", "?detail"],
+              ["alternative_in_lion", "?candidate", "?alternative"]
+            ],
+            { "order": ["candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs tested",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by live probes and static audits",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "poco-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "poco-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independent precedents supporting weighed options",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "posthog-coherence"]],
+              ["precedent", "?candidate", "?_", "?system"]
+            ],
+            { "order": ["candidate", "system"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [
+        { "type": "trust" }
+      ]
+    },
+    {
+      "name": "Sources",
+      "blocks": [
+        { "type": "sources" }
+      ]
+    }
+  ]
+}
