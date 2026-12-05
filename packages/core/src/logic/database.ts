@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { asNamedString, computedAddedTo, inventsIntoAggregate, type LogicError, logicError, producedNonData, type ResourceLimitError, takes } from "@/errors/evaluation";
+import { asNamedString, computedAddedTo, inventsIntoAggregate, type LogicError, logicError, producedNonData, type ResourceLimitError, takes, whyGroundMsg } from "@/errors/evaluation";
 import { madeNow } from "@/evaluation/environment";
 import { aggregateCall, aggregator, LATTICE_AGGREGATES } from "@/logic/aggregates";
 import { aggregatesOf, type CompiledQuery, type CompiledRule, compileQuery, compileRule, compiling, equalityGoals, headsOf, isPlainRule, type Literal, questionPlans, whereTargetGoal, withMerge } from "@/logic/compile";
@@ -16,9 +16,9 @@ import { rewriteQueries } from "@/logic/magic";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { maintain, type Pass, type Rows } from "@/logic/maintain";
 import { addNet, aggregateKind, answer, answerKey, type Change, changedAnswers, each, EMPTY, forgetBehind, found, isHomeQuestion, keyColumns, type LogicEffect, Model, type NetCounts, readable, type Sink, splitNet, term, type Tuple, tupleOf, TupleSet, UNDIRECTED, undo, type Vars } from "@/logic/model";
-import { applyQueryOptions, type Assertion, assertionProblem, changeBreaksInvariantMsg, exampleOf, invariantRejectedMsg, mergeRuleAggregateMismatchMsg, mergeRuleColumnMismatchMsg, parseQueryOptions, validateRelationParts } from "@/logic/query-options";
+import { alreadyDeclaredWithMsg, applyQueryOptions, type Assertion, assertionProblem, backfillUnknownColumnMsg, changeBreaksInvariantMsg, declareBeforeNamingMsg, exampleOf, invariantRejectedMsg, mergeRuleAggregateMismatchMsg, mergeRuleColumnMismatchMsg, nameAlreadyKindMsg, parseQueryOptions, relationEvolutionErrorMsg, relationNotDeclaredMsg, validateRelationParts } from "@/logic/query-options";
 import { tryBuildSpilledPushdownModel } from "@/logic/spine-pushdown";
-import { asked, components, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, mentioned, reachableFrom, stronglyConnected } from "@/logic/strata";
+import { aggregateCycleMsg, aggregateThroughRecursionMsg, asked, components, computedNotRecursiveMsg, dependencyEdges, equalityHome, type Flow, flowsOf, forbiddenQuestions, isOpaque, makingRecursionActionLabel, mentioned, newValueInRecursionMsg, questionThroughRecursionMsg, reachableFrom, stronglyConnected } from "@/logic/strata";
 import { Atom, compareValues, type CustomMerge, type DeferredCall, getOrSet, isData, isForm, isGroundValue, type LionFunction, LogicForm, logicKey, LogicValue, LogicVariable, makeRelationValue, memoWeak, mergeKey, type MergeKind, mergeLabel, pushMap, type RelationInfo, type RelationMetadata, render, replaceVariables, schemaOf, show, termVariables, valueKey } from "@/logic/terms";
 import { holdsUnknown } from "@/logic/weights";
 import { LionAskerService } from "@/services/asker";
@@ -246,7 +246,7 @@ export class LogicDatabase {
 }
 
 const evolutionErrorMsg = (relation: string, detail: string): string =>
-  `Relation evolution error ("${relation}"): ${detail}.`;
+  relationEvolutionErrorMsg(relation, detail);
 
 /** Registers proof/bounds/sensitivity evaluators for Models created by LogicDatabase (avoids circular runtime import with logic/proof). */
 export const registerModelProvers = (provers: ModelProvers): void => {
@@ -279,11 +279,11 @@ const syncSpinesAfterChange = (database: LogicDatabase, net: Net): Effect.Effect
 
 /** A name is a relation or a schema, never both. */
 const namedTwice = (name: string, kind: string, other: string) =>
-  `"${name}" is a ${kind} here, so it cannot also name a ${other}.`;
+  nameAlreadyKindMsg(name, kind, other);
 
 /** A relation or schema is declared again only as it was declared. */
 const declaredAlready = (kind: string, name: string, declared: string) =>
-  `${kind} "${name}" is already declared with ${declared}.`;
+  alreadyDeclaredWithMsg(kind, name, declared);
 
 /** What a relation's merge says, as the option writes it: column to aggregate or merge lambda. */
 export const mergeOption = (relation: RelationInfo, formatCustomMerge?: (kind: CustomMerge) => unknown) =>
@@ -360,7 +360,7 @@ const evolveRelation = (database: LogicDatabase, existing: RelationInfo, relatio
   const addedCols = newCols.slice(oldCols.length);
   const unknownCol = (Object.keys(backfill)).find(((col) => !(addedCols.includes(col))));
   if (unknownCol !== undefined) {
-    return logicError(`Backfill for "${existing.name}" names column "${unknownCol}", which is not among the newly added columns ${JSON.stringify(addedCols)}.`);
+    return logicError(backfillUnknownColumnMsg(existing.name, unknownCol, JSON.stringify(addedCols)));
   }
   const keyIssue = evolutionKeyProblem(existing, relation, backfill);
   if (keyIssue !== undefined) {
@@ -437,8 +437,7 @@ export const relationBindings = (database: LogicDatabase) =>
 const usedAsString = (database: LogicDatabase, name: string, kind: "Relation" | "Schema") => {
   for (const [user, schema] of database.schemas) {
     if (((schemaOf(schema))?.strings)?.has(name)) {
-      const together = kind === "Schema" ? `, or when the two name each other, declare them in one form: ["schema", "${user}", shape, "${name}", shape]` : "";
-      return `${kind} "${name}" cannot be declared: schema "${user}" was declared with "${name}" as a plain string, since nothing had that name then. Declare "${name}" before "${user}"${together}. To keep the string, write ["quote", "${name}"] in the shape.`;
+      return declareBeforeNamingMsg(kind, name, user);
     }
   }
   return undefined;
@@ -522,7 +521,7 @@ const checkMutableRelation = (database: LogicDatabase, atom: Atom, kind: string)
   if (atom.relation.computed !== undefined) {
     return logicError(computedAddedTo(computedCall(atom), kind));
   }
-  return database.relations.has(atom.relation.name) ? Effect.void : logicError(`Relation "${atom.relation.name}" is not declared here.`);
+  return database.relations.has(atom.relation.name) ? Effect.void : logicError(relationNotDeclaredMsg(atom.relation.name));
 };
 
 const groundTuple = (database: LogicDatabase, atom: Atom): Effect.Effect<Tuple, LogicError> =>
@@ -1023,11 +1022,11 @@ const recursiveAggregateProblem = (rules: readonly CompiledRule[], rule: Compile
   const head = rule.head.relation.name;
   const other = (rule.aggregates.map(((position) => aggregateKind(rule, position)))).find(((kind) => (aggregator(kind)).join === undefined));
   if (other !== undefined) {
-    return (typeof other) === "string" ? `Rule ${show(rule.source)} aggregates with aggregate/${other} over "${dependency}", which depends on "${head}". Only ${LATTICE_NAMES} can go through recursion.` : `Rule ${show(rule.source)} aggregates with ${mergeLabel(other)} over "${dependency}", which depends on "${head}". Only ${LATTICE_NAMES}, or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion.`;
+    return (typeof other) === "string" ? aggregateThroughRecursionMsg(show(rule.source), other, dependency, head, LATTICE_NAMES, false) : aggregateThroughRecursionMsg(show(rule.source), mergeLabel(other), dependency, head, LATTICE_NAMES, true);
   }
   const plain = ([...(component)]).find(((name) => !(isAggregated(rules, name))));
   if (plain !== undefined) {
-    return `"${plain}" and "${head}" depend on each other, so "${plain}" must aggregate too. Every relation in a recursive cycle through an aggregate must aggregate with ${LATTICE_NAMES}.`;
+    return aggregateCycleMsg(plain, head, LATTICE_NAMES);
   }
   return undefined;
 };
@@ -1037,7 +1036,7 @@ const computedCycleProblem = (rules: readonly CompiledRule[], ordered: Component
     for (const goal of rule.body) {
       const others = (goal instanceof Atom) && (goal.relation.computed !== undefined) ? ([...((componentOf(ordered, goal.relation.name) ?? []))]).filter(((member) => member !== goal.relation.name)) : [];
       if (others.length > 0) {
-        return `${computedCall((goal as Atom))} reads relations that depend on its own results, through ${(others.map(((other) => `"${other}"`))).join(", ")}. A computed relation cannot be part of a recursive cycle.`;
+        return computedNotRecursiveMsg(computedCall((goal as Atom)), (others.map(((other) => `"${other}"`))).join(", "));
       }
     }
   }
@@ -1062,10 +1061,10 @@ const componentsOf = (flows: readonly Flow[]) => {
 /** How a rule's head makes a new value, for a message. */
 const making = (arg: unknown) => {
   if (isForm(arg, "some")) {
-    return `invents a value for ${show(arg.parts[0])}`;
+    return makingRecursionActionLabel(true, show(arg.parts[0]));
   }
   const what = arg instanceof LogicVariable ? ` for ${show(arg)}` : "";
-  return `computes a new value${what}`;
+  return makingRecursionActionLabel(false, what);
 };
 
 /** Why a program may never finish, if it may. Values flow from the columns a rule's body reads to the columns of its head. A rule that makes a value for a column, by computing it or inventing it, can go on without end only when the value flows back, through the rules, into making another one: a cycle of columns that a made value passes through. Without such a cycle every value is made from finitely many others, so evaluation finishes. (This is weak acyclicity, from data exchange and Datalog±.) */
@@ -1076,12 +1075,12 @@ const newValueProblem = (recursive: readonly (readonly [CompiledRule, ReadonlySe
   if (cycle === undefined) {
     return undefined;
   }
-  const advice = isForm(cycle.arg, "some") ? "Invent the value in a rule that does not recurse." : `Compute the value in a non-recursive rule, or aggregate it with ${latticeNames("or")}.`;
-  return `Rule ${show(cycle.rule.source)} ${making(cycle.arg)} in its head while recursing, which may never finish. ${advice}`;
+  const advice = isForm(cycle.arg, "some") ? "" : "";
+  return newValueInRecursionMsg(show(cycle.rule.source), making(cycle.arg), isForm(cycle.arg, "some"), latticeNames("or"));
 };
 
 const recursiveQuestionMessage = (source: unknown, askedName: string, owner: string) =>
-  `Rule ${show(source)} asks about "${askedName}", which depends on "${owner}". A question, such as a find or a goal used as a value, cannot go through recursion.`;
+  questionThroughRecursionMsg(show(source), askedName, owner);
 
 /** Checks one rule's recursion against the rest of the program. */
 const recursionProblem = (rules: readonly CompiledRule[], rule: CompiledRule, ordered: Components, recursive: [CompiledRule, ReadonlySet<string>][], nonPlainRelations: ReadonlySet<string>) => {
@@ -1601,7 +1600,7 @@ export const addInvariant = (database: LogicDatabase, invariant: Invariant) => {
 const explainIn = (database: LogicDatabase, model: Model) =>
   (atom: Atom): LogicEffect<unknown> => {
   if (atom.relation.computed !== undefined) {
-    return atom.args.every(isGroundValue) ? why(model, atom) : logicError(`why expects a fact without variables: ${show(atom)}.`);
+    return atom.args.every(isGroundValue) ? why(model, atom) : logicError(whyGroundMsg(show(atom)));
   }
   return (groundTuple(database, atom)).pipe(Effect.andThen((() => why(model, atom))));
 };

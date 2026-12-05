@@ -14,7 +14,7 @@ import { each, type LogicEffect, type Tuple, TupleSet, type Vars } from "@/logic
 import { discoverForeignKeys } from "@/logic/ontology";
 import { clampPullLimit, isReverseRefName, shouldRecursePull } from "@/logic/pull-kernel";
 import { applyDatomAdded, txInRange, visibleAsOf, visibleSince } from "@/logic/temporal-view-kernel";
-import { Atom, isGroundValue, isPlainObject, type RelationInfo, show, termVariables, valueKey } from "@/logic/terms";
+import { Atom, cartesianProductWarningMsg, isGroundValue, isPlainObject, type RelationInfo, show, termVariables, valueKey } from "@/logic/terms";
 import type { LionEnvironmentService } from "@/services/evaluation";
 
 export interface ClauseStats {
@@ -535,7 +535,7 @@ export const queryDatabaseWithStats = (database: LogicDatabase, compiled: Compil
           const sharesVar = litVars.some(((v) => bindsIn.includes(v)));
           if (!(sharesVar) && (litVars.length > 0)) {
             {
-              warnings.push({ "clause": clauseText, "kind": "unbound-vars", "message": `Clause ${clauseText} shares no bound variables with prior clauses, causing a Cartesian product.` });
+              warnings.push({ "clause": clauseText, "kind": "unbound-vars", "message": cartesianProductWarningMsg(clauseText) });
             }
           }
         }

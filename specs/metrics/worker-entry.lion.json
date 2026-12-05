@@ -494,6 +494,15 @@
                 "task"
               ]
             ],
+            "taskId": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "task"
+              ]
+            ],
             "ttlMs": [
               "clampLeaseTtlMs",
               [

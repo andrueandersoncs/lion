@@ -8,6 +8,7 @@
 import { LogicError } from "@/errors/evaluation";
 import type { LogicDatabase } from "@/logic/database";
 import { dbApiError } from "@/logic/fts";
+import { relationNotDeclaredMsg } from "@/logic/query-options";
 import { clampFuzziness, clampRrfK, clampSearchLimit, fuzzyEditTierScore, rrfContribution } from "@/logic/search-index-kernel";
 import { getOrSet, valueKey } from "@/logic/terms";
 import { Effect } from "effect";
@@ -203,7 +204,7 @@ const populateRelationIndex = (database: LogicDatabase, relationName: string, co
 export const searchRelation = (database: LogicDatabase, relationName: string, fieldName: string, queryText: string, options: SearchOptions = {  }): Effect.Effect<readonly SearchHit[], LogicError> => {
   const info = database.relations.get(relationName);
   if (info === undefined) {
-    return Effect.fail(new LogicError({ "message": `Relation "${relationName}" is not declared here.` }));
+    return Effect.fail(new LogicError({ "message": relationNotDeclaredMsg(relationName) }));
   }
   const fieldIdx = info.columns.indexOf(fieldName);
   if (fieldIdx < 0) {

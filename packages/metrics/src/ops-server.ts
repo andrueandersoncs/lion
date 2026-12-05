@@ -6,12 +6,13 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
+import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, runOpsFormalVerification } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
@@ -48,7 +49,7 @@ interface ManagedProcRecord {
   status: "exited" | "running" | "stopped";
 }
 
-const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
+const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
 
 const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 50; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n";
 
@@ -89,6 +90,45 @@ const writeInboxItems = (repoRoot: string, items: readonly OpsInboxItem[]): void
   return;
 };
 
+/** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
+export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined => {
+  if ((typeof raw) !== "string") {
+    return undefined;
+  }
+  const s = (raw.trim()).toLowerCase();
+  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
+    return s as OpsUiState["activeTab"];
+  }
+  return undefined;
+};
+
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
+export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean => {
+  const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
+  const slug = safeId.length > 0 ? safeId : "task";
+  const runsDir = join(repoRoot, ".cache/worker-runs");
+  const archDir = join(runsDir, "archived");
+  const base = `${slug}-e${epoch}`;
+  const jsonSrc = join(runsDir, `${base}.json`);
+  const logSrc = join(runsDir, `${base}.log`);
+  let moved: boolean = false;
+  if (existsSync(jsonSrc)) {
+    {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(jsonSrc, join(archDir, `${base}.json`));
+      moved = true;
+    }
+  }
+  if (existsSync(logSrc)) {
+    {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(logSrc, join(archDir, `${base}.log`));
+      moved = true;
+    }
+  }
+  return moved;
+};
+
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
   const repoRoot = options.repoRoot ?? REPOSITORY;
@@ -107,7 +147,21 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let cachedRoadmap: readonly RoadmapCandidateItem[] | undefined = undefined;
   let procSeq: number = 0;
   const procs = [] as ManagedProcRecord[];
-  const sseClients = new Set<ServerResponse>();
+  const sseClients = new Map<ServerResponse, OpsUiState["activeTab"]>();
+  const parseQueryTab = (rawUrl: string) => {
+  try {
+    {
+      const qIdx = rawUrl.indexOf("?");
+      if (qIdx < 0) {
+        return undefined;
+      }
+      const params = new URLSearchParams(rawUrl.slice((qIdx + 1)));
+      return normalizeOpsTab(params.get("tab"));
+    }
+  } catch (qErr) {
+    return undefined;
+  }
+};
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
   try {
@@ -125,21 +179,61 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 };
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
+  const renderForTab = (tab: OpsUiState["activeTab"]) => buildOpsDashboardUi(latestSnap, { ...(uiState), "activeTab": tab }, proofChecks, repoRoot);
+  let cachedRoadmapMtime: number = -1;
+  let toastSetAtMs: number = 0;
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
-  const broadcastUi = () => {
+  const syncRoadmapIfChanged = () => {
+  try {
+    {
+      const rmPath = join(repoRoot, "research/model.json");
+      if (!(existsSync(rmPath))) {
+        return false;
+      }
+      const mtime = (statSync(rmPath)).mtimeMs;
+      if (mtime === cachedRoadmapMtime) {
+        return false;
+      }
+      const rm = loadResearchRoadmap(repoRoot);
+      cachedRoadmap = rm.items;
+      cachedRoadmapMtime = mtime;
+      return true;
+    }
+  } catch (rmSyncErr) {
+    return false;
+  }
+};
+  const broadcastUi = (responseTab: OpsUiState["activeTab"] | undefined = undefined) => {
   rev += 1;
   lastSnapKey = snapFingerprint(latestSnap);
-  const tree = buildOpsDashboardUi(latestSnap, uiState, proofChecks, repoRoot);
-  const frame = `event: ui\ndata: ${JSON.stringify({ rev, tree })}\n\n`;
-  for (const client of sseClients) {
-    try {
-      client.write(frame);
-    } catch (writeErr) {
-      sseClients.delete(client);
+  const targetTab = responseTab ?? uiState.activeTab;
+  const treesByTab = new Map<OpsUiState["activeTab"], UiNode>();
+  const framesByTab = new Map<OpsUiState["activeTab"], string>();
+  const getTreeForTab = (tab: OpsUiState["activeTab"]) => {
+  const existing = treesByTab.get(tab);
+  if (existing !== undefined) {
+    return existing;
+  }
+  const built = renderForTab(tab);
+  treesByTab.set(tab, built);
+  framesByTab.set(tab, `event: ui\ndata: ${JSON.stringify({ "activeTab": tab, rev, "tree": built })}\n\n`);
+  return built;
+};
+  for (const entry of sseClients.entries()) {
+    {
+      const client = entry[0];
+      const clientTab = entry[1];
+      getTreeForTab(clientTab);
+      const frame = framesByTab.get(clientTab) ?? "";
+      try {
+        client.write(frame);
+      } catch (writeErr) {
+        sseClients.delete(client);
+      }
     }
   }
-  return tree;
+  return getTreeForTab(targetTab);
 };
   const spawnManaged = (kind: "digest" | "merge-queue" | "research" | "scout" | "worker", args: readonly string[]) => {
   procSeq += 1;
@@ -208,8 +302,66 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "select-run") {
     {
-      uiState = { ...(uiState), "selectedRunId": String((action["runId"] ?? "")) };
+      uiState = { ...(uiState), "activeTab": "workers", "selectedRunId": String((action["runId"] ?? "")) };
       return "Selected run report";
+    }
+  }
+  if (type === "select-live-worker") {
+    {
+      uiState = { ...(uiState), "activeTab": "workers", "selectedLiveWorkerId": String((action["workerKey"] ?? "")) };
+      return "Opened live worker log";
+    }
+  }
+  if (type === "archive-run") {
+    {
+      const tid = String((action["taskId"] ?? ""));
+      const ep = Number((action["epoch"] ?? 1));
+      const rid = `${tid}-e${ep}`;
+      const archived = archiveWorkerRunReport(repoRoot, tid, ep);
+      if (uiState.selectedRunId === rid) {
+        uiState = { ...(uiState), "selectedRunId": undefined };
+      }
+      latestSnap = await buildCurrentSnapshot();
+      return archived ? `Archived run report ${rid} to .cache/worker-runs/archived/` : `Run report not found: ${rid}`;
+    }
+  }
+  if (type === "retry-run") {
+    {
+      const tid = (String((action["taskId"] ?? ""))).trim();
+      if (tid.length === 0) {
+        throw new Error("Missing taskId for retry-run.");
+      }
+      const ep = Number((action["epoch"] ?? 1));
+      const rid = `${tid}-e${ep}`;
+      archiveWorkerRunReport(repoRoot, tid, ep);
+      try {
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
+      } catch (clkErr) {
+        undefined;
+      }
+      const d = uiState.drafts;
+      const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+      if (storePath !== undefined) {
+        cmdArgs.push("--store", storePath);
+      }
+      if (d.workerStrictProcedure) {
+        cmdArgs.push("--strict-procedure");
+      }
+      if (d.workerDrainMerge) {
+        cmdArgs.push("--drain-merge-queue");
+      }
+      const proc = spawnManaged("worker", cmdArgs);
+      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rid ? undefined : uiState.selectedRunId };
+      latestSnap = await buildCurrentSnapshot();
+      return `Archived ${rid} and started retry worker for ${tid}`;
+    }
+  }
+  if (type === "set-autonomy") {
+    {
+      const rawMin = Number(((action["intervalMin"] ?? value) ?? 0));
+      const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
+      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
+      return ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
     }
   }
   if (type === "select-process") {
@@ -220,6 +372,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "clear-toast") {
     {
+      toastSetAtMs = 0;
       uiState = { ...(uiState), "toast": undefined };
       return "Cleared notice";
     }
@@ -349,7 +502,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       if (d.workerVerifyGate === false) {
         cmdArgs.push("--no-default-validate");
       }
-      if (d.workerOnce || (type === "run-task")) {
+      if (d.workerWatch && (type !== "run-task")) {
+        cmdArgs.push("--watch");
+      } else if (d.workerOnce || (type === "run-task")) {
         cmdArgs.push("--once");
       }
       if (d.workerDrainMerge) {
@@ -505,19 +660,21 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/ui")) {
         {
+          const reqTab = parseQueryTab(rawUrl) ?? uiState.activeTab;
           latestSnap = await buildCurrentSnapshot();
-          sendJson(res, 200, { rev, "tree": buildOpsDashboardUi(latestSnap, uiState, proofChecks, repoRoot) }, origin);
+          sendJson(res, 200, { "activeTab": reqTab, rev, "tree": renderForTab(reqTab) }, origin);
           return;
         }
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/events")) {
         {
+          const clientTab = parseQueryTab(rawUrl) ?? uiState.activeTab;
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
           res.setHeader("Cache-Control", "no-cache");
           res.setHeader("Connection", "keep-alive");
-          sseClients.add(res);
-          res.write(`event: ui\ndata: ${JSON.stringify({ rev, "tree": buildOpsDashboardUi(latestSnap, uiState, proofChecks, repoRoot) })}\n\n`);
+          sseClients.set(res, clientTab);
+          res.write(`event: ui\ndata: ${JSON.stringify({ "activeTab": clientTab, rev, "tree": renderForTab(clientTab) })}\n\n`);
           req.on("close", (() => sseClients.delete(res)));
           return;
         }
@@ -530,6 +687,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
               return;
             }
           }
+          const queryTab = parseQueryTab(rawUrl);
           const rawBody = await readRequestBody(req);
           const parsed = JSON.parse(rawBody) as { readonly action?: Record<string, unknown>; readonly value?: unknown };
           const act = parsed.action ?? {  };
@@ -543,18 +701,25 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
                   return;
                 }
               }
-              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
-                uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
+              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "clear-toast")) {
+                {
+                  toastSetAtMs = Date.now();
+                  uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
+                }
               }
-              const tree = broadcastUi();
-              sendJson(res, 200, { "message": msg, "ok": true, rev, tree }, origin);
+              const jumpsToWorkers = (actType === "select-run") || (actType === "select-process") || (actType === "select-live-worker") || (actType === "start-worker") || (actType === "retry-run") || (actType === "run-research-cycle");
+              const responseTab = actType === "set-tab" ? uiState.activeTab : (jumpsToWorkers ? "workers" : (queryTab ?? uiState.activeTab));
+              const tree = actType === "set-tab" ? renderForTab(responseTab) : broadcastUi(responseTab);
+              sendJson(res, 200, { "activeTab": responseTab, "message": msg, "ok": true, rev, tree }, origin);
             }
           } catch (actErr) {
             {
               const errText = actErr instanceof Error ? actErr.message : String(actErr);
+              toastSetAtMs = Date.now();
               uiState = { ...(uiState), "toast": { "message": errText, "tone": "error" } };
-              const tree = broadcastUi();
-              sendJson(res, 400, { "error": errText, "ok": false, rev, tree }, origin);
+              const errTab = queryTab ?? uiState.activeTab;
+              const tree = broadcastUi(errTab);
+              sendJson(res, 400, { "activeTab": errTab, "error": errText, "ok": false, rev, tree }, origin);
             }
           }
           return;
@@ -566,17 +731,77 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     sendJson(res, 500, { "error": (reqErr instanceof Error ? reqErr.message : String(reqErr)) }, undefined);
   }
 }));
+  const maybeTriggerScheduledResearch = () => {
+  const autoCfg = uiState.autonomy;
+  const ivMin = autoCfg.researchIntervalMin;
+  if (ivMin <= 0) {
+    return false;
+  }
+  const runningResearch = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && ((p.kind === "research") || (p.kind === "scout"))))).length;
+  const bd = latestSnap.budget;
+  const nowMs = Date.now();
+  const elapsedMs = autoCfg.lastTriggeredAtMs === 0 ? (ivMin * 60_000) : (nowMs - autoCfg.lastTriggeredAtMs);
+  if (!(shouldTriggerScheduledResearch(ivMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs))) {
+    return false;
+  }
+  spawnManaged("research", ["run", "research-runner", "stage", "--cadence", "daily", "--slots", "1"]);
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
+  return true;
+};
+  const runBackgroundTick = async () => {
+  let uiDirty: boolean = false;
+  if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((Date.now() - toastSetAtMs) >= 10_000)) {
+    {
+      toastSetAtMs = 0;
+      uiState = { ...(uiState), "toast": undefined };
+      uiDirty = true;
+    }
+  }
+  const hasExpired = latestSnap.tasks.some(((t) => t.hasExpiredLease));
+  if (hasExpired) {
+    try {
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
+    } catch (expErr) {
+      undefined;
+    }
+  }
+  const prevProofs = proofChecks;
+  try {
+    proofChecks = runOpsFormalVerification(repoRoot, false);
+  } catch (pfErr) {
+    undefined;
+  }
+  if (proofChecks !== prevProofs) {
+    uiDirty = true;
+  }
+  if (syncRoadmapIfChanged()) {
+    uiDirty = true;
+  }
+  if (maybeTriggerScheduledResearch()) {
+    uiDirty = true;
+  }
+  const s = await buildCurrentSnapshot();
+  latestSnap = s;
+  const nextKey = snapFingerprint(s);
+  if (uiDirty || (nextKey !== lastSnapKey)) {
+    broadcastUi();
+  }
+};
+  const initialBgTimer = pollMs > 0 ? setTimeout((() => {
+  if (!(pollInFlight)) {
+    {
+      pollInFlight = true;
+      ((runBackgroundTick()).catch((() => undefined))).finally((() => {
+  pollInFlight = false;
+}));
+    }
+  }
+}), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
   if ((sseClients.size > 0) && !(pollInFlight)) {
     {
       pollInFlight = true;
-      ((buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
-  latestSnap = s;
-  const nextKey = snapFingerprint(s);
-  if (nextKey !== lastSnapKey) {
-    broadcastUi();
-  }
-}))).finally((() => {
+      ((runBackgroundTick()).catch((() => undefined))).finally((() => {
   pollInFlight = false;
 }));
     }
@@ -623,6 +848,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   return { "close": (async () => {
   closed = true;
   clearTimeout(warmupTimer);
+  if (initialBgTimer !== undefined) {
+    clearTimeout(initialBgTimer);
+  }
   if (pollTimer !== undefined) {
     clearInterval(pollTimer);
   }
@@ -631,7 +859,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       p.child.kill("SIGTERM");
     }
   }
-  for (const c of sseClients) {
+  for (const c of sseClients.keys()) {
     try {
       c.end();
     } catch (endErr) {

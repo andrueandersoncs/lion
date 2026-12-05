@@ -246,7 +246,8 @@ export const sleepWatchMs = (ms: number): Promise<void> =>
 export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {
   const tasks = await querySimpleRows(session, ["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]);
   const claimable = await queryClaimableWork(session);
-  const liveLeases = await querySimpleRows(session, ["query", ["work/lease_active", "?task_id", "?agent_id", "?epoch"]]);
+  const activeLeaseRel = session.database.relations.has("work/lease_active_claimed") ? "work/lease_active_claimed" : "work/lease_active";
+  const liveLeases = await querySimpleRows(session, ["query", [activeLeaseRel, "?task_id", "?agent_id", "?epoch"]]);
   const expiredLeases = await querySimpleRows(session, ["query", ["work/lease_expired", "?task_id", "?agent_id", "?epoch"]]);
   const scopeLocks = await querySimpleRows(session, ["query", ["work/scope_lock", "?task_id", "?agent_id", "?path_prefix", "?mode"]]);
   const mergeItems = await querySimpleRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);

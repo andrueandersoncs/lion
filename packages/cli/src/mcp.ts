@@ -107,6 +107,7 @@ import {
   type ParsedFactsSinceWrittenArgs,
   parseFactsSinceWrittenArgs,
 } from "./citation-ingest.ts";
+import { dispatchMemoryMcpTool } from "./mcp-memory-tools.ts";
 import {
   buildWriterConsistencyMeta,
   hasConsistencyOptions,
@@ -2028,12 +2029,20 @@ const dispatchTool = (
       return dispatchCompactTool(session, args);
     case "lion_facts_since_written":
       return session.factsSinceWritten(parseFactsSinceWrittenArgs(args));
-    default:
-      return typeof name === "string" && isRexMcpToolName(name)
-        ? Effect.tryPromise(() =>
+    default: {
+      if (typeof name === "string") {
+        const memEffect = dispatchMemoryMcpTool(session, name, args);
+        if (memEffect !== undefined) {
+          return memEffect;
+        }
+        if (isRexMcpToolName(name)) {
+          return Effect.tryPromise(() =>
             executeRexMcpTool(name, args, process.env.REX_BLOCK)
-          )
-        : undefined;
+          );
+        }
+      }
+      return undefined;
+    }
   }
 };
 
@@ -2048,6 +2057,8 @@ const STORED_TEXT_FRAMED_TOOLS: ReadonlySet<string> = new Set([
   "lion_eval",
   "lion_search",
   "lion_describe",
+  "lion_memory_query",
+  "lion_memory_audit",
 ]);
 
 export const DATA_NOT_INSTRUCTIONS_NOTE =

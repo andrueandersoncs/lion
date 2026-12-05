@@ -15,7 +15,11 @@
       "names": [
         "computesWithUnknown",
         "inventsIntoAggregate",
-        "LogicError"
+        "LogicError",
+        "existsVarFreshMsg",
+        "varsDirectArgsMsg",
+        "goalShapeMsg",
+        "arrayIsCallMsg"
       ]
     },
     {
@@ -1391,11 +1395,7 @@
                 [
                   "problem",
                   [
-                    "template",
-                    [
-                      "quote",
-                      "Logic variables must be direct arguments, not nested inside arrays or records: "
-                    ],
+                    "varsDirectArgsMsg",
                     [
                       "show",
                       "owner"
@@ -1473,18 +1473,10 @@
               [
                 "problem",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "Expected a goal but found "
-                  ],
+                  "goalShapeMsg",
                   [
                     "show",
                     "goal"
-                  ],
-                  [
-                    "quote",
-                    ". Goals are relation calls, not/and/or/=/in forms, or function calls on logic variables."
                   ]
                 ]
               ]
@@ -3986,7 +3978,7 @@
     },
     {
       "name": "variableCall",
-      "doc": "A call whose function is a logic variable, somewhere in a term: what an array of variables, such as `[\"?a\", \"?b\"]`, reads as, since an array is always a call.",
+      "doc": "A call whose function is a logic variable, somewhere in a term: what an array of variables, such as `[\"?a\", \"?b\"]`, reads as, because array syntax always invokes a head.",
       "export": false,
       "runtimeOnly": true,
       "params": [
@@ -4131,27 +4123,10 @@
       ],
       "returns": "",
       "body": [
-        "template",
+        "arrayIsCallMsg",
         "written",
-        [
-          "quote",
-          " calls "
-        ],
         "head",
-        [
-          "quote",
-          ", since an array is always a call. To match a list, write [\"array/make\","
-        ],
-        [
-          ".call",
-          "items",
-          "join",
-          ","
-        ],
-        [
-          "quote",
-          "]."
-        ]
+        "items"
       ]
     },
     {
@@ -6774,21 +6749,13 @@
       ],
       "returns": "",
       "body": [
-        "template",
+        "unsafeFormGoal",
         [
           "quote",
-          "Unsafe find "
+          "find"
         ],
         "findText",
-        [
-          "quote",
-          ": its goal does not bind "
-        ],
-        "names",
-        [
-          "quote",
-          "."
-        ]
+        "names"
       ]
     },
     {
@@ -6806,12 +6773,46 @@
       ],
       "returns": "",
       "body": [
+        "unsafeFormGoal",
+        [
+          "quote",
+          "proof/bounds"
+        ],
+        "boundsText",
+        "names"
+      ]
+    },
+    {
+      "name": "unsafeFormGoal",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "form",
+          "string"
+        ],
+        [
+          "formText",
+          "string"
+        ],
+        [
+          "names",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
         "template",
         [
           "quote",
-          "Unsafe proof/bounds "
+          "Unsafe "
         ],
-        "boundsText",
+        "form",
+        [
+          "quote",
+          " "
+        ],
+        "formText",
         [
           "quote",
           ": its goal does not bind "
@@ -8587,24 +8588,12 @@
                   [
                     "problem",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "Rule head "
-                      ],
+                      "existsVarFreshMsg",
                       [
                         "show",
                         "head"
                       ],
-                      [
-                        "quote",
-                        " lists \"?"
-                      ],
-                      "taken",
-                      [
-                        "quote",
-                        "\" in \"exists\", but the body binds it too. Give one of them another name."
-                      ]
+                      "taken"
                     ]
                   ]
                 ]

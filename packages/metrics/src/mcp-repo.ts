@@ -313,7 +313,7 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
 });
 
 const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
-  session.database.relations.has("hist/decision") && session.database.relations.has("work/task");
+  session.database.relations.has("hist/decision") && session.database.relations.has("work/task") && session.database.relations.has("work/worker_heartbeat");
 
 const openReadOnlyRepoBrain = (repoRoot: string, options: RepoBrainOptions): Effect.Effect<LionRuntimeSession, unknown> =>
   Effect.gen(function* () {

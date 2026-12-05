@@ -139,39 +139,6 @@
   ],
   "functions": [
     {
-      "name": "solverLimitMsg",
-      "export": true,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "kind",
-          "string"
-        ],
-        [
-          "limit",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "body": [
-        "template",
-        [
-          "quote",
-          "Solver limit exceeded ("
-        ],
-        "kind",
-        [
-          "quote",
-          "): "
-        ],
-        "limit",
-        [
-          "quote",
-          ". Narrow the question."
-        ]
-      ]
-    },
-    {
       "name": "proofSpecMsg",
       "export": true,
       "runtimeOnly": true,
@@ -14993,7 +14960,228 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "solverLimitMsg",
+      "doc": "Canonical [limits] message when symbolic solving or schema listing exceeds a configured bound.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Solver limit exceeded ("
+        ],
+        "kind",
+        [
+          "quote",
+          "): "
+        ],
+        "detail",
+        [
+          "quote",
+          ". Narrow the question."
+        ]
+      ]
+    },
+    {
+      "name": "numberDigitsLimitMsg",
+      "doc": "Canonical [limits] message when a JSON number exceeds DIGITS.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "place",
+          "string"
+        ],
+        [
+          "digits",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "The number at "
+        ],
+        "place",
+        [
+          "quote",
+          " has more than "
+        ],
+        "digits",
+        [
+          "quote",
+          " digits, more than a number read from text may have."
+        ]
+      ]
+    },
+    {
+      "name": "rangeLimitMsg",
+      "doc": "Canonical [limits] message when array/range exceeds MAX_RANGE.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "maxRange",
+          "number"
+        ],
+        [
+          "asked",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "array/range can make at most "
+        ],
+        "maxRange",
+        [
+          "quote",
+          " numbers, but was asked for "
+        ],
+        "asked",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "graphSimplePathsLimitMsg",
+      "doc": "Canonical [limits] message when graph/simplePaths exceeds path cap.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "maxPaths",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "graph/simplePaths found more than "
+        ],
+        "maxPaths",
+        [
+          "quote",
+          " paths; lower maxHops to bound the search."
+        ]
+      ]
+    },
+    {
+      "name": "graphInfluenceLimitMsg",
+      "doc": "Canonical [limits] message when graph/influence exceeds path cap.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "maxPaths",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "graph/influence exceeded "
+        ],
+        "maxPaths",
+        [
+          "quote",
+          " simple paths in a cyclic graph."
+        ]
+      ]
+    },
+    {
+      "name": "sandboxPermissionMsg",
+      "doc": "Canonical [limits] message for denied sandbox permissions.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "permission",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Permission denied for "
+        ],
+        "permission",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "sandboxLimitMsg",
+      "doc": "Canonical [limits] message when a sandbox resource cap is exceeded.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "used",
+          "unknown"
+        ],
+        [
+          "detail",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Sandbox exceeded limit ("
+        ],
+        "kind",
+        [
+          "quote",
+          "): "
+        ],
+        "used",
+        [
+          "quote",
+          " "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
     }
   ],
-  "theorems": []
+  "theorems": [],
+  "reExports": []
 }

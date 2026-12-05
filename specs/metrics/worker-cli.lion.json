@@ -13,6 +13,7 @@
     {
       "from": "node:fs",
       "names": [
+        "appendFileSync",
         "existsSync",
         "mkdirSync",
         "mkdtempSync",
@@ -109,10 +110,12 @@
       "from": "./work-queue.ts",
       "names": [
         "advanceWorkClock",
+        "claimWorkTask",
         "completeWorkTask",
         "DEFAULT_LEASE_TTL_MS",
         "enqueueMergeItem",
         "queryRows",
+        "recordWorkerHeartbeat",
         "recordWorkFriction",
         "recordWorkTelemetry",
         "releaseWorkLease",
@@ -141,9 +144,9 @@
   "interfaces": {
     "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n}",
     "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly blogUrls?: readonly string[] | undefined;\n  readonly branch: string;\n  readonly costUsd?: number | undefined;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly missingDeliverables?: readonly string[] | undefined;\n  readonly ok: boolean;\n  readonly reportPath?: string | undefined;\n  readonly resumedFromBranch?: string | undefined;\n  readonly selfRepairs?: number | undefined;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n  readonly wipSaved?: boolean | undefined;\n}",
-    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly taskFilter?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
+    "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly effort?: string | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
     "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
-    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly effort?: string | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model: string;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly repoRoot?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly taskFilter?: string | undefined;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
+    "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly effort?: string | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxRepairs?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model: string;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly repoRoot?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly taskFilter?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -185,6 +188,74 @@
     }
   ],
   "functions": [
+    {
+      "name": "appendWorkerLogLine",
+      "doc": "Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers.",
+      "export": true,
+      "params": [
+        ["logPath", "string"],
+        ["line", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "clean", [".call", "line", "trim"]],
+          ["if", ["=", [".", "clean", "length"], 0], ["return"]],
+          ["mkdirSync", ["dirname", "logPath"], { "recursive": true }],
+          ["define", "ts", [".call", [".call", ["new", "Date"], "toISOString"], "slice", 11, 19]],
+          ["appendFileSync", "logPath", ["template", ["quote", "["], "ts", ["quote", "] "], [".call", "clean", "slice", 0, 280], ["quote", "\n"]], ["quote", "utf8"]]
+        ],
+        "logErr",
+        ["undefined"]
+      ]
+    },
+    {
+      "name": "formatAgentStreamLogLines",
+      "doc": "Extracts compact human-readable progress lines from raw agy/claude stream-json or stderr chunks for live external log tailing.",
+      "export": true,
+      "params": [
+        ["stream", "\"stderr\" | \"stdout\""],
+        ["chunk", "string"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "raw",
+          [".call", "chunk", "split", ["quote", "\n"]],
+          [
+            "block",
+            ["define", "line", [".call", "raw", "trim"]],
+            ["if", ["=", [".", "line", "length"], 0], ["continue"]],
+            [
+              "if",
+              [".call", "line", "startsWith", ["quote", "{"]],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "obj", ["as", [".call", ["global", "JSON"], "parse", "line"], "Record<string, unknown>"]],
+                  ["define", "typ", ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "type"]], ["quote", ""]]]],
+                  ["if", ["or", ["=", "typ", ["quote", "tool_use"]], ["=", "typ", ["quote", "tool_call"]]], [".call", "out", "push", ["template", ["quote", "tool: "], ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "name"]], ["index", "obj", ["quote", "tool"]], ["quote", "call"]]]]]],
+                  ["if", ["=", "typ", ["quote", "result"]], [".call", "out", "push", ["template", ["quote", "result: "], ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "subtype"]], ["quote", "done"]]]]]],
+                  ["if", ["=", "typ", ["quote", "error"]], [".call", "out", "push", ["template", ["quote", "error: "], ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "message"]], ["index", "obj", ["quote", "error"]], "line"]]]]]
+                ],
+                "jsonErr",
+                ["if", ["=", "stream", ["quote", "stderr"]], [".call", "out", "push", "line"]]
+              ],
+              ["if", ["=", "stream", ["quote", "stderr"]], [".call", "out", "push", "line"]]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
     {
       "name": "clampWorkerPollMs",
       "doc": "Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper.",
@@ -1117,6 +1188,51 @@
         ],
         [
           "define",
+          "workerPid",
+          [".", ["global", "process"], "pid"]
+        ],
+        [
+          "define",
+          "workerLogPath",
+          ["join", "repoRoot", ["quote", ".cache/worker-runs"], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".log"]]]
+        ],
+        ["appendWorkerLogLine", "workerLogPath", ["template", ["quote", "["], "agentId", ["quote", "] claimed "], [".", "receipt", "taskId"], ["quote", " (epoch "], [".", "receipt", "epoch"], ["quote", ", pid "], "workerPid", ["quote", ", branch "], "branch", ["quote", ")"]]],
+        [
+          "try",
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              "storePath",
+              [
+                "ts/async-lambda",
+                ["s"],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerHeartbeat",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "branch": "branch",
+                      "epoch": [".", "receipt", "epoch"],
+                      "phase": ["quote", "running"],
+                      "pid": "workerPid",
+                      "taskId": [".", "receipt", "taskId"],
+                      "updatedAtMs": [".call", ["global", "Date"], "now"]
+                    }
+                  ]
+                ]
+              ],
+              3
+            ]
+          ],
+          "initHbErr",
+          ["undefined"]
+        ],
+        [
+          "define",
           "hbTimer",
           [
             "ts/call",
@@ -1144,32 +1260,45 @@
                           "s"
                         ],
                         [
-                          "ts/await",
+                          "begin",
+                          ["define", "hbNow", [".call", ["global", "Date"], "now"]],
                           [
-                            "renewWorkLease",
-                            "s",
-                            {
-                              "agentId": "agentId",
-                              "epoch": [
-                                ".",
-                                "receipt",
-                                "epoch"
-                              ],
-                              "nowMs": [
-                                ".call",
-                                [
-                                  "global",
-                                  "Date"
+                            "ts/await",
+                            [
+                              "renewWorkLease",
+                              "s",
+                              {
+                                "agentId": "agentId",
+                                "epoch": [
+                                  ".",
+                                  "receipt",
+                                  "epoch"
                                 ],
-                                "now"
-                              ],
-                              "taskId": [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              "ttlMs": "ttlMs"
-                            }
+                                "nowMs": "hbNow",
+                                "taskId": [
+                                  ".",
+                                  "receipt",
+                                  "taskId"
+                                ],
+                                "ttlMs": "ttlMs"
+                              }
+                            ]
+                          ],
+                          [
+                            "ts/await",
+                            [
+                              "recordWorkerHeartbeat",
+                              "s",
+                              {
+                                "agentId": "agentId",
+                                "branch": "branch",
+                                "epoch": [".", "receipt", "epoch"],
+                                "phase": ["quote", "running"],
+                                "pid": "workerPid",
+                                "taskId": [".", "receipt", "taskId"],
+                                "updatedAtMs": "hbNow"
+                              }
+                            ]
                           ]
                         ]
                       ],
@@ -1179,7 +1308,11 @@
                     [
                       "lambda",
                       [],
-                      [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] heartbeat "], [".", "receipt", "taskId"], ["quote", " (running, lease renewed)\n"]]]
+                      [
+                        "begin",
+                        ["appendWorkerLogLine", "workerLogPath", ["template", ["quote", "["], "agentId", ["quote", "] heartbeat "], [".", "receipt", "taskId"], ["quote", " (running, lease renewed)"]]],
+                        [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] heartbeat "], [".", "receipt", "taskId"], ["quote", " (running, lease renewed)\n"]]]
+                      ]
                     ]
                   ],
                   "catch",
@@ -1548,7 +1681,26 @@
                           ],
                           "DEFAULT_WORKER_MODEL"
                         ],
-                        "onProgress": ["lambda", [["line", "string"]], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] "], "line", ["quote", "\n"]]]],
+                        "onLogChunk": [
+                          "lambda",
+                          [["stream", "\"stderr\" | \"stdout\""], ["chunk", "string"]],
+                          [
+                            "for-of",
+                            "ln",
+                            ["formatAgentStreamLogLines", "stream", "chunk"],
+                            ["appendWorkerLogLine", "workerLogPath", "ln"]
+                          ]
+                        ],
+                        "onProgress": [
+                          "lambda",
+                          [["line", "string"]],
+                          [
+                            "block",
+                            ["define", "formatted", ["template", ["quote", "["], "agentId", ["quote", "] "], "line"]],
+                            [".call", [".", ["global", "process"], "stderr"], "write", ["template", "formatted", ["quote", "\n"]]],
+                            ["appendWorkerLogLine", "workerLogPath", "formatted"]
+                          ]
+                        ],
                         "printTimeout": [
                           "??",
                           [
@@ -1624,6 +1776,7 @@
                 ["set!", "queriedBeforeFirstEdit", [".", [".", "runRes", "parsed"], "queriedBeforeFirstEdit"]],
                 ["set!", "finalText", [".", [".", "runRes", "parsed"], "finalText"]],
                 [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] finished "], [".", "receipt", "taskId"], ["quote", ": ok="], "ok", ["quote", " turns="], "turns", ["quote", " tokens="], "tokens", ["quote", "\n"]]],
+                ["appendWorkerLogLine", "workerLogPath", ["template", ["quote", "["], "agentId", ["quote", "] finished "], [".", "receipt", "taskId"], ["quote", ": ok="], "ok", ["quote", " turns="], "turns", ["quote", " tokens="], "tokens"]],
                 [
                   "if",
                   [
@@ -1827,6 +1980,40 @@
             "ts/await",
             "inFlightHb"
           ]
+        ],
+        [
+          "try",
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              "storePath",
+              [
+                "ts/async-lambda",
+                ["s"],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerHeartbeat",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "branch": "branch",
+                      "epoch": [".", "receipt", "epoch"],
+                      "phase": ["quote", "stopped"],
+                      "pid": "workerPid",
+                      "taskId": [".", "receipt", "taskId"],
+                      "updatedAtMs": [".call", ["global", "Date"], "now"]
+                    }
+                  ]
+                ]
+              ],
+              3
+            ]
+          ],
+          "stopHbErr",
+          ["undefined"]
         ],
         [
           "let",
@@ -2593,20 +2780,73 @@
                                 "begin",
                                 [
                                   "define",
+                                  "rawTarget",
+                                  ["??", [".", "options", "taskFilter"], [".", "options", "taskId"]]
+                                ],
+                                [
+                                  "define",
+                                  "targetTaskId",
+                                  ["if", ["and", ["!=", "rawTarget", ["undefined"]], ["number/greaterThan", [".", [".call", "rawTarget", "trim"], "length"], 0]], [".call", "rawTarget", "trim"], ["undefined"]]
+                                ],
+                                [
+                                  "if",
+                                  ["and", ["!=", "targetTaskId", ["undefined"]], ["or", ["!=", "slot", 1], ["number/greaterThan", "handled", 0]]],
+                                  ["return", ["undefined"]]
+                                ],
+                                [
+                                  "let",
                                   "rec",
+                                  ["undefined"],
+                                  "WorkLeaseReceipt | undefined"
+                                ],
+                                [
+                                  "if",
+                                  ["!=", "targetTaskId", ["undefined"]],
                                   [
-                                    "ts/await",
+                                    "try",
                                     [
-                                      "claimNextClaimableWork",
-                                      "s",
-                                      {
-                                        "agentId": "agentId",
-                                        "maxRetries": 8,
-                                        "nowMs": "nowMs",
-                                        "scopeLocks": "cliScopeLocks",
-                                        "taskFilter": [".", "options", "taskFilter"],
-                                        "ttlMs": "ttlMs"
-                                      }
+                                      "block",
+                                      ["define", "tMeta", ["ts/await", ["lookupWorkTaskMeta", "s", "targetTaskId"]]],
+                                      ["define", "tLocks", ["array/make", ["spread", "cliScopeLocks"], ["spread", ["parseScopeSpecs", ["extractTaskScopeSpecs", ["??", [".", "tMeta", "title"], ["quote", ""]]]]]]],
+                                      ["set!", "rec", ["ts/await", ["claimWorkTask", "s", { "agentId": "agentId", "nowMs": "nowMs", "scopeLocks": "tLocks", "taskId": "targetTaskId", "ttlMs": "ttlMs" }]]]
+                                    ],
+                                    "claimTargetErr",
+                                    [
+                                      "set!",
+                                      "rec",
+                                      [
+                                        "ts/await",
+                                        [
+                                          "claimNextClaimableWork",
+                                          "s",
+                                          {
+                                            "agentId": "agentId",
+                                            "maxRetries": 8,
+                                            "nowMs": "nowMs",
+                                            "scopeLocks": "cliScopeLocks",
+                                            "taskFilter": "targetTaskId",
+                                            "ttlMs": "ttlMs"
+                                          }
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "set!",
+                                    "rec",
+                                    [
+                                      "ts/await",
+                                      [
+                                        "claimNextClaimableWork",
+                                        "s",
+                                        {
+                                          "agentId": "agentId",
+                                          "maxRetries": 8,
+                                          "nowMs": "nowMs",
+                                          "scopeLocks": "cliScopeLocks",
+                                          "ttlMs": "ttlMs"
+                                        }
+                                      ]
                                     ]
                                   ]
                                 ],
@@ -3134,6 +3374,11 @@
                   ".",
                   "args",
                   "taskFilter"
+                ],
+                "taskId": [
+                  ".",
+                  "args",
+                  "taskId"
                 ],
                 "ttlMs": [
                   ".",

@@ -3569,7 +3569,7 @@
           ],
           "find": [
             "quote",
-            "  if (proved && met.length > 0) {"
+            "if (proved && (met.length > 0)) {"
           ],
           "replace": [
             "quote",
@@ -4263,11 +4263,11 @@
           ],
           "find": [
             "quote",
-            "  } catch {\n    return false;\n  }\n};"
+            "  } catch (_err) {\n    {\n      return false;\n    }\n  }\n};"
           ],
           "replace": [
             "quote",
-            "  } catch {\n    return true;\n  }\n};"
+            "  } catch (_err) {\n    {\n      return true;\n    }\n  }\n};"
           ],
           "package": [
             "quote",
@@ -4696,7 +4696,7 @@
           ],
           "find": [
             "quote",
-            "const variable = form.startsWith(\"?\") && form !== X && form !== \"?_\";"
+            "const variable = (form.startsWith(\"?\") && (form !== X)) && (form !== \"?_\");"
           ],
           "replace": [
             "quote",
@@ -4725,7 +4725,7 @@
           ],
           "find": [
             "quote",
-            "return verdict === \"same\" || verdict === \"skipped\";"
+            "return (verdict === \"same\") || (verdict === \"skipped\");"
           ],
           "replace": [
             "quote",
@@ -6456,11 +6456,11 @@
           ],
           "find": [
             "quote",
-            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  expectBoolean(assumed(model, goal, vars), ((value) => `As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]].`));"
+            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  expectBoolean(assumed(model, goal, vars), ((value) => conditionGoalMsg(show(instantiate(goal, vars)), show(value))));"
           ],
           "replace": [
             "quote",
-            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  Effect.flatMap(assumed(model, goal, vars), ((value) => (typeof value) === \"boolean\" ? Effect.succeed(true) : logicError(`As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]].`)));"
+            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  Effect.map(assumed(model, goal, vars), (() => true));"
           ],
           "tests": "ASSUMING_TESTS"
         },
@@ -14309,25 +14309,35 @@
             "scripts/check-quotes.mjs"
           ]
         ],
-        [
-          "research",
-          [
+        {
+          "name": [
             "quote",
             "spacing at the start of a saved text counts when a quote is looked for"
           ],
-          [
+          "file": [
             "quote",
-            "    .trim();"
+            "skills/lion-reasoning/scripts/lib.mjs"
           ],
-          [
+          "find": [
             "quote",
-            "    .trimEnd();"
+            "    .replace(WHITESPACE, \" \")\n    .trim();"
           ],
-          [
+          "replace": [
             "quote",
-            "scripts/check-quotes.mjs"
+            "    .replace(WHITESPACE, \" \")\n    .trimEnd();"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/research-skill.test.ts"
+            ]
           ]
-        ],
+        },
         [
           "research",
           [
@@ -15729,7 +15739,7 @@
           ],
           "find": [
             "quote",
-            "          ran.set(name, res.ran);"
+            "ran.set(name, res.ran);"
           ],
           "replace": [
             "quote",
@@ -15758,7 +15768,7 @@
           ],
           "find": [
             "quote",
-            "        ran: { exit: code, output:"
+            "\"ran\": { \"exit\": code, \"output\":"
           ],
           "replace": [
             "quote",
@@ -15845,7 +15855,7 @@
           ],
           "find": [
             "quote",
-            "    .filter((entry) => !SKIPPED.has(entry.name))"
+            ".filter(((entry) => !(SKIPPED.has(entry.name))))"
           ],
           "replace": [
             "quote",
@@ -22036,6 +22046,325 @@
             [
               "quote",
               "src/tests/vector-ann.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-trace-memory-kernel: poemAllowsSafetySkip drops treeShaMatches check"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/trace-memory-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  hasValidAttestation && treeShaMatches && (maxTtlMs > 0) && (attestationAgeMs >= 0) && (attestationAgeMs <= maxTtlMs);"
+          ],
+          "replace": [
+            "quote",
+            "  hasValidAttestation && (maxTtlMs > 0) && (attestationAgeMs >= 0) && (attestationAgeMs <= maxTtlMs);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/trace-memory.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-trace-memory-kernel: taintAllowsAutoPromote permits untrusted rank 0"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/trace-memory-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  (trustTierRank >= 2) || hasExplicitApproval || hasHeldOutVerification;"
+          ],
+          "replace": [
+            "quote",
+            "  (trustTierRank >= 0) || hasExplicitApproval || hasHeldOutVerification;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/trace-memory.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-trace-memory-kernel: isValidAtTimestamp makes upper bound inclusive"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/trace-memory-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  (queryTs >= validFrom) && (!(hasValidTo) || (queryTs < validTo));"
+          ],
+          "replace": [
+            "quote",
+            "  (queryTs >= validFrom) && (!(hasValidTo) || (queryTs <= validTo));"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/trace-memory.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-trace-memory: createExecutionAttestationLedger resets tailHmac to GENESIS_HMAC on reopen"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/trace-memory.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  let tailHmac = (lastInitialRow) === undefined ? GENESIS_HMAC : lastInitialRow.hmac;"
+          ],
+          "replace": [
+            "quote",
+            "  let tailHmac = GENESIS_HMAC;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-trace-memory: containsHostOnlyRelationWrite allows host-only fact writes"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/trace-memory.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "        if (Array.isArray(atom) && (atom.length > 0) && (typeof (atom[0]) === \"string\") && HOST_ONLY_TRACE_RELATIONS.has((atom[0] as string))) {"
+          ],
+          "replace": [
+            "quote",
+            "        if (false && Array.isArray(atom) && (atom.length > 0) && (typeof (atom[0]) === \"string\") && HOST_ONLY_TRACE_RELATIONS.has((atom[0] as string))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/trace-memory.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler-kernel: isValidWorkflowNodeRouting permits GENERATE control-flow routing"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  (nodeKindRank >= 0) && (nodeKindRank <= 2) && !(((nodeKindRank === 2) && emitsControlFlowRoute));"
+          ],
+          "replace": [
+            "quote",
+            "  (nodeKindRank >= 0) && (nodeKindRank <= 2);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler-kernel: hasEnoughDiverseTraces drops minimum floor of 3"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  (distinctVerifiedTraceCount >= 3) && (distinctVerifiedTraceCount >= minTraces);"
+          ],
+          "replace": [
+            "quote",
+            "  (distinctVerifiedTraceCount >= 1) && (distinctVerifiedTraceCount >= minTraces);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler-kernel: meetsWorkflowRecurrenceBreakeven ignores compileCost amortization"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  (expectedRuns > 0) && (compileCostMicroUsd >= 0) && (workflowRunCostMicroUsd >= 0) && (agentRunCostMicroUsd > workflowRunCostMicroUsd) && ((expectedRuns * (agentRunCostMicroUsd - workflowRunCostMicroUsd)) >= compileCostMicroUsd);"
+          ],
+          "replace": [
+            "quote",
+            "  (expectedRuns > 0) && (compileCostMicroUsd >= 0) && (workflowRunCostMicroUsd >= 0) && (agentRunCostMicroUsd > workflowRunCostMicroUsd);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler: validateWorkflowGraph skips non-routing GENERATE check"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "      if (!(isValidWorkflowNodeRouting(rank, emitsRoute))) {"
+          ],
+          "replace": [
+            "quote",
+            "      if (false && !(isValidWorkflowNodeRouting(rank, emitsRoute))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-trace-ingest: redactTraceText skips secret scrubbing"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/trace-ingest.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  for (const rule of SECRET_PATTERNS) {"
+          ],
+          "replace": [
+            "quote",
+            "  if (true) { return text; } for (const rule of SECRET_PATTERNS) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/trace-ingest.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-mcp-memory-tools: planMemoryDistillForSurface skips HOST_ONLY_MEMORY_RELATIONS block"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/mcp-memory-tools.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "      if (HOST_ONLY_MEMORY_RELATIONS.has(kind)) {"
+          ],
+          "replace": [
+            "quote",
+            "      if (false && HOST_ONLY_MEMORY_RELATIONS.has(kind)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/memory-mcp.test.ts"
             ]
           ]
         }

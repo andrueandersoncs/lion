@@ -27,7 +27,8 @@
     "WorkCompleteRequest": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly taskId: string;\n}",
     "WorkFrictionInput": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: \"agent\" | \"human\";\n  readonly summary: string;\n  readonly turn: number;\n}",
     "WorkTelemetryInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
-    "WorkMergeItemInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status?: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\";\n}"
+    "WorkMergeItemInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status?: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\";\n}",
+    "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}"
   },
   "constants": [
     {
@@ -2701,7 +2702,7 @@
     },
     {
       "name": "completeWorkTask",
-      "doc": "Fenced task completion: marks work/task done and retracts its work/scope_lock facts.",
+      "doc": "Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts.",
       "export": true,
       "async": true,
       "params": [
@@ -2724,7 +2725,7 @@
           "quote",
           "done"
         ],
-        false
+        true
       ]
     },
     {
@@ -3127,6 +3128,67 @@
                 "revision"
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordWorkerHeartbeat",
+      "doc": "Records a live worker process heartbeat (agentId, taskId, epoch, pid, branch, phase, updatedAtMs) in the shared SQLite Project DB.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "hb",
+          "WorkWorkerHeartbeatInput"
+        ]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/worker_heartbeat"],
+                    ["qStr", [".", "hb", "agentId"]],
+                    ["qStr", [".", "hb", "taskId"]],
+                    [".", "hb", "epoch"],
+                    [".", "hb", "pid"],
+                    ["qStr", [".", "hb", "branch"]],
+                    ["qStr", [".", "hb", "phase"]],
+                    ["??", [".", "hb", "updatedAtMs"], [".call", ["global", "Date"], "now"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/call",
+            ["global", "Number"],
+            ["??", [".", "res", "revision"], [".", "session", "revision"]]
           ]
         ]
       ]

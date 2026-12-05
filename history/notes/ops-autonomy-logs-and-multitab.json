@@ -1,0 +1,112 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep activeTab shared server-side, stream logs only for ops-spawned children, and require manual CLI cleanup for failed runs and continuous schedules",
+      "rejected": "Opening two Mission Control browser tabs clobbers both views, external CLI workers remain opaque without live log tailing, failed runs accumulate without 1-click retry/archive, done tasks inflate active lease counts, and continuous autonomy requires leaving separate shell terminals running."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Upgrade Lion Mission Control with live external worker log tailing, 1-click Retry and non-destructive Archive for failed runs, URL-hash multi-tab view isolation, claimed-only work/lease_active alignment, and budget-guarded continuous autonomy controls — all implemented in Lion with formal proofs and TLA+ models.",
+      "says": {
+        "area": "metrics",
+        "because": "Every Mission Control upgrade must compose declaratively in Lion, preserve multi-tab ergonomics, never lose run history, align CLI and UI lease counts, and fail closed on charter budget caps.",
+        "chose": "lion-native-autonomy-logs-and-multitab",
+        "decision": "ops-autonomy-logs-and-multitab-design",
+        "over": [
+          "shared-tab-and-manual-cli-ops"
+        ]
+      }
+    },
+    {
+      "quote": "Upgrade Lion Mission Control with live external worker log tailing, 1-click Retry and non-destructive Archive for failed runs, URL-hash multi-tab view isolation, claimed-only work/lease_active alignment, and budget-guarded continuous autonomy controls — all implemented in Lion with formal proofs and TLA+ models.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-external-worker-live-log-tailing",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-run-retry-and-archive",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-multitab-url-hash-isolation",
+            "is": "supported"
+          },
+          {
+            "behavior": "work-lease-active-claimed-only",
+            "is": "fixed"
+          },
+          {
+            "behavior": "ops-continuous-autonomy-controls",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-autonomy-logs-and-multitab-invariant",
+        "statement": "Mission Control tails live external worker log files, supports non-destructive archive and exact-task retry, isolates browser tabs via URL hash + per-client SSE tabs, counts only claimed tasks as work/lease_active, and guards scheduled research autonomy against overlaps and charter budget exhaustion."
+      }
+    },
+    {
+      "commits": [
+        "184222cd"
+      ],
+      "quote": "Workers stream live progress to .cache/worker-runs/<task>-e<epoch>.log (including live agent stdout/stderr chunks) and Mission Control tails and displays those logs for both local and external workers.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-external-worker-live-log-tailing",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "184222cd"
+      ],
+      "quote": "Failed worker runs support 1-click non-destructive Archive (moving reports into .cache/worker-runs/archived/) and exact-task Retry (--task <id>) directly from Run Detail.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-run-retry-and-archive",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "184222cd"
+      ],
+      "quote": "@lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-multitab-url-hash-isolation",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "184222cd"
+      ],
+      "quote": "policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status.",
+      "says": {
+        "area": "metrics",
+        "behavior": "work-lease-active-claimed-only",
+        "is": "fixed"
+      }
+    },
+    {
+      "commits": [
+        "184222cd"
+      ],
+      "quote": "Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks).",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-continuous-autonomy-controls",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Workers stream live progress to .cache/worker-runs/<task>-e<epoch>.log (including live agent stdout/stderr chunks) and Mission Control tails and displays those logs for both local and external workers. Failed worker runs support 1-click non-destructive Archive (moving reports into .cache/worker-runs/archived/) and exact-task Retry (--task <id>) directly from Run Detail. @lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another. policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status. Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks).",
+  "context": "With external workers visible and Mission Control decluttered, operators still faced five friction points: external workers lacked live log tailing, failed pre-fix run reports lacked 1-click Retry/Archive, multiple browser tabs shared a single server activeTab, completed tasks with historical leases inflated queue status active lease counts, and continuous watch/research autonomy required terminal invocations.",
+  "decision": "Upgrade Lion Mission Control with live external worker log tailing, 1-click Retry and non-destructive Archive for failed runs, URL-hash multi-tab view isolation, claimed-only work/lease_active alignment, and budget-guarded continuous autonomy controls — all implemented in Lion with formal proofs and TLA+ models.",
+  "title": "Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy"
+}

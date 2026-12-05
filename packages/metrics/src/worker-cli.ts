@@ -6,7 +6,7 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Effect } from "effect";
@@ -17,7 +17,7 @@ import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpe
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
 import { collectMissingProcedureDeliverables, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, isFeatureMagnitude, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
 
 export interface WorkerResumeContext {
@@ -74,6 +74,7 @@ export interface WorkerPoolOptions {
   readonly strictProcedure?: boolean | undefined;
   readonly targetBranch?: string | undefined;
   readonly taskFilter?: string | undefined;
+  readonly taskId?: string | undefined;
   readonly ttlMs?: number | undefined;
   readonly validateCmd?: string | undefined;
   readonly watch?: boolean | undefined;
@@ -117,6 +118,7 @@ export interface WorkerCliOptions {
   readonly strictProcedure?: boolean | undefined;
   readonly targetBranch: string;
   readonly taskFilter?: string | undefined;
+  readonly taskId?: string | undefined;
   readonly ttlMs: number;
   readonly unknownFlags: readonly string[];
   readonly validateCmd?: string | undefined;
@@ -133,6 +135,60 @@ export const DEFAULT_WORKER_VALIDATE_CMD: string = "bun run extract --check && b
 const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or title substring\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss history plan, blog post, or property tests\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
 const LOCAL_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
+
+/** Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers. */
+export const appendWorkerLogLine = (logPath: string, line: string): void => {
+  try {
+    {
+      const clean = line.trim();
+      if (clean.length === 0) {
+        return;
+      }
+      mkdirSync(dirname(logPath), { "recursive": true });
+      const ts = ((new Date()).toISOString()).slice(11, 19);
+      appendFileSync(logPath, `[${ts}] ${clean.slice(0, 280)}\n`, "utf8");
+    }
+  } catch (logErr) {
+    undefined;
+  }
+};
+
+/** Extracts compact human-readable progress lines from raw agy/claude stream-json or stderr chunks for live external log tailing. */
+export const formatAgentStreamLogLines = (stream: "stderr" | "stdout", chunk: string): readonly string[] => {
+  const out = [] as string[];
+  for (const raw of chunk.split("\n")) {
+    {
+      const line = raw.trim();
+      if (line.length === 0) {
+        continue;
+      }
+      if (line.startsWith("{")) {
+        try {
+          {
+            const obj = JSON.parse(line) as Record<string, unknown>;
+            const typ = String((obj["type"] ?? ""));
+            if ((typ === "tool_use") || (typ === "tool_call")) {
+              out.push(`tool: ${String((obj["name"] ?? obj["tool"]))}`);
+            }
+            if (typ === "result") {
+              out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
+            }
+            if (typ === "error") {
+              out.push(`error: ${String((obj["message"] ?? obj["error"]))}`);
+            }
+          }
+        } catch (jsonErr) {
+          if (stream === "stderr") {
+            out.push(line);
+          }
+        }
+      } else if (stream === "stderr") {
+        out.push(line);
+      }
+    }
+  }
+  return out;
+};
 
 /** Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper. */
 export const clampWorkerPollMs = (pollMs: number): number =>
@@ -314,8 +370,23 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   }
   const hbMs = clampHeartbeatMs(ttlMs);
   let inFlightHb: Promise<unknown> | undefined = undefined;
+  const workerPid = process.pid;
+  const workerLogPath = join(repoRoot, ".cache/worker-runs", `${sanitizeBranchSegment(receipt.taskId)}-e${receipt.epoch}.log`);
+  appendWorkerLogLine(workerLogPath, `[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, pid ${workerPid}, branch ${branch})`);
+  try {
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
+  } catch (initHbErr) {
+    undefined;
+  }
   const hbTimer = setInterval((() => {
-  inFlightHb = ((withSharedQueueRetry(repoRoot, storePath, (async (s) => await renewWorkLease(s, { agentId, "epoch": receipt.epoch, "nowMs": Date.now(), "taskId": receipt.taskId, ttlMs })), 3)).then((() => process.stderr.write(`[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)\n`)))).catch((() => undefined));
+  inFlightHb = ((withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+  const hbNow = Date.now();
+  await renewWorkLease(s, { agentId, "epoch": receipt.epoch, "nowMs": hbNow, "taskId": receipt.taskId, ttlMs });
+  return await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": hbNow });
+}), 3)).then((() => {
+  appendWorkerLogLine(workerLogPath, `[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)`);
+  return process.stderr.write(`[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)\n`);
+}))).catch((() => undefined));
 }), hbMs);
   process.stderr.write(`[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, branch ${branch})\n`);
   let resumeContext: WorkerResumeContext | undefined = undefined;
@@ -436,7 +507,15 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           }
         }
         process.stderr.write(`[${agentId}] invoking ${options.runner ?? "agy"} model=${options.model ?? DEFAULT_WORKER_MODEL} effort=${options.effort ?? "high"} (timeout ${options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT})...\n`);
-        const runRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onProgress": ((line: string) => process.stderr.write(`[${agentId}] ${line}\n`)), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext), "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin });
+        const runRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "effort": (options.effort ?? "high"), "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_WORKER_MODEL), "onLogChunk": ((stream: "stderr" | "stdout", chunk: string) => {
+  for (const ln of formatAgentStreamLogLines(stream, chunk)) {
+    appendWorkerLogLine(workerLogPath, ln);
+  }
+}), "onProgress": ((line: string) => {
+  const formatted = `[${agentId}] ${line}`;
+  process.stderr.write(`${formatted}\n`);
+  appendWorkerLogLine(workerLogPath, formatted);
+}), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext), "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin });
         ok = runRes.exitCode === 0;
         turns = runRes.parsed.turns;
         tokens = runRes.parsed.totalTokens;
@@ -447,6 +526,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         queriedBeforeFirstEdit = runRes.parsed.queriedBeforeFirstEdit;
         finalText = runRes.parsed.finalText;
         process.stderr.write(`[${agentId}] finished ${receipt.taskId}: ok=${ok} turns=${turns} tokens=${tokens}\n`);
+        appendWorkerLogLine(workerLogPath, `[${agentId}] finished ${receipt.taskId}: ok=${ok} turns=${turns} tokens=${tokens}`);
         if (!(ok)) {
           errMsg = `agent-exit-${runRes.exitCode}:${runRes.rawStderr.slice(0, 180)}`;
         }
@@ -528,6 +608,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   clearInterval(hbTimer);
   if (inFlightHb !== undefined) {
     await inFlightHb;
+  }
+  try {
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "stopped", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
+  } catch (stopHbErr) {
+    undefined;
   }
   let headSha: string = baseSha;
   try {
@@ -619,7 +704,25 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   for (let handled = 0; handled < limitPerWorker; handled += 1) {
     const nowMs = options.clockNowMs ?? Date.now();
     const claimed = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
-  const rec = await claimNextClaimableWork(s, { agentId, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, "taskFilter": options.taskFilter, ttlMs });
+  const rawTarget = options.taskFilter ?? options.taskId;
+  const targetTaskId = (rawTarget !== undefined) && ((rawTarget.trim()).length > 0) ? rawTarget.trim() : undefined;
+  if ((targetTaskId !== undefined) && ((slot !== 1) || (handled > 0))) {
+    return undefined;
+  }
+  let rec: WorkLeaseReceipt | undefined = undefined;
+  if (targetTaskId !== undefined) {
+    try {
+      {
+        const tMeta = await lookupWorkTaskMeta(s, targetTaskId);
+        const tLocks = [...(cliScopeLocks), ...(parseScopeSpecs(extractTaskScopeSpecs((tMeta.title ?? ""))))];
+        rec = await claimWorkTask(s, { agentId, nowMs, "scopeLocks": tLocks, "taskId": targetTaskId, ttlMs });
+      }
+    } catch (claimTargetErr) {
+      rec = await claimNextClaimableWork(s, { agentId, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, "taskFilter": targetTaskId, ttlMs });
+    }
+  } else {
+    rec = await claimNextClaimableWork(s, { agentId, "maxRetries": 8, nowMs, "scopeLocks": cliScopeLocks, ttlMs });
+  }
   if (rec === undefined) {
     return undefined;
   }
@@ -685,7 +788,7 @@ export const runWorkerCli = async (args: WorkerCliOptions): Promise<WorkerPoolRe
       return undefined;
     }
   }
-  const report = await runWorkerPool({ "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "repoRoot": args.repoRoot, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "taskFilter": args.taskFilter, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "watch": args.watch, "workerPrefix": args.workerPrefix });
+  const report = await runWorkerPool({ "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "repoRoot": args.repoRoot, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "taskFilter": args.taskFilter, "taskId": args.taskId, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "watch": args.watch, "workerPrefix": args.workerPrefix });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

@@ -75,7 +75,9 @@
     "ConsolidationHostContext": "{\n  readonly journal: JournaledDatabase;\n  readonly pricingKnown: boolean;\n  readonly queryLimits: ExecutionLimits;\n  readonly tryPromoteWinner: (winnerBranch: Branch | undefined) => Promise<{ readonly promoted: boolean; readonly promotionError?: string }>;\n}",
     "private:UsageLogRow": "{\n  readonly cached_tokens: number;\n  readonly completion_tokens: number;\n  readonly prompt_tokens: number;\n  readonly reasoning_tokens: number;\n}",
     "private:CompactOutcomeResult": "{\n  readonly coveredUpTo: number;\n  readonly summary: string;\n  readonly tokens: number;\n}",
-    "private:RawL0Row": "{\n  readonly content: string;\n  readonly expires_after_seq: number | null;\n  readonly id: string;\n  readonly last_used_seq: number;\n  readonly source_seqs: readonly number[];\n  readonly topic: string;\n  readonly usage_count: number;\n}"
+    "private:RawL0Row": "{\n  readonly content: string;\n  readonly expires_after_seq: number | null;\n  readonly id: string;\n  readonly last_used_seq: number;\n  readonly source_seqs: readonly number[];\n  readonly topic: string;\n  readonly usage_count: number;\n}",
+    "ProceduralAdjustmentRequest": "{\n  readonly approveOnPass?: boolean;\n  readonly avoidanceRule?: string;\n  readonly budgetPool?: BudgetPool;\n  readonly failureReason: string;\n  readonly guardrailId?: string;\n  readonly heldOutCheckpoints?: readonly ConsolidationCheckpoint[];\n  readonly newId: string;\n  readonly nowMs?: number;\n  readonly olderId: string;\n  readonly promote?: boolean;\n  readonly revisedGuidance: string;\n  readonly revisedKind?: \"validated_strategy\" | \"workflow\";\n  readonly sourceRunId: string;\n  readonly sourceSteps: readonly number[];\n  readonly symptom?: string;\n  readonly topic: string;\n  readonly trainCheckpoints?: readonly ConsolidationCheckpoint[];\n  readonly triggerPattern: string;\n  readonly trustTier: \"host_attested\" | \"untrusted\" | \"verified_user\";\n}",
+    "ProceduralAdjustmentResult": "{\n  readonly consolidation?: ConsolidationResult;\n  readonly newId: string;\n  readonly olderId: string;\n  readonly program: readonly unknown[];\n  readonly promoted: boolean;\n  readonly rejectedRegression: boolean;\n  readonly revision: number;\n}"
   },
   "functions": [
     {
@@ -3826,6 +3828,189 @@
               "winnerId"
             ]
           ]
+        ]
+      ]
+    },
+    {
+      "name": "buildProceduralAdjustmentProgram",
+      "export": true,
+      "doc": "Builds an additive Memp/ACE Lion program that writes a revised procedural_memory, optional failure_guardrail, and an explicit supersedes_memory edge retiring olderId without destructive overwrite.",
+      "params": [
+        ["request", "ProceduralAdjustmentRequest"]
+      ],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "now", ["??", [".", "request", "nowMs"], [".call", ["global", "Date"], "now"]]],
+        ["define", "kind", ["??", [".", "request", "revisedKind"], ["quote", "validated_strategy"]]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "array/push!",
+          "forms",
+          [
+            "array/make",
+            ["quote", "fact"],
+            [
+              "array/make",
+              ["quote", "procedural_memory"],
+              ["quoteData", [".", "request", "newId"]],
+              ["quoteData", [".", "request", "topic"]],
+              ["quoteData", "kind"],
+              ["quoteData", [".", "request", "triggerPattern"]],
+              ["quoteData", [".", "request", "revisedGuidance"]],
+              ["quoteData", [".", "request", "trustTier"]],
+              "now",
+              ["null"],
+              0,
+              "now",
+              ["quoteData", [".", "request", "sourceRunId"]],
+              ["quoteData", [".", "request", "sourceSteps"]]
+            ]
+          ]
+        ],
+        [
+          "array/push!",
+          "forms",
+          [
+            "array/make",
+            ["quote", "fact"],
+            [
+              "array/make",
+              ["quote", "supersedes_memory"],
+              ["quoteData", [".", "request", "newId"]],
+              ["quoteData", [".", "request", "olderId"]],
+              ["quoteData", [".", "request", "failureReason"]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["value/undefined?", [".", "request", "guardrailId"]]],
+            ["not", ["value/undefined?", [".", "request", "avoidanceRule"]]]
+          ],
+          [
+            "array/push!",
+            "forms",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "failure_guardrail"],
+                ["quoteData", [".", "request", "guardrailId"]],
+                ["quoteData", [".", "request", "topic"]],
+                ["quoteData", ["??", [".", "request", "symptom"], [".", "request", "failureReason"]]],
+                ["quoteData", [".", "request", "avoidanceRule"]],
+                ["quoteData", [".", "request", "trustTier"]],
+                "now",
+                ["null"],
+                0,
+                "now",
+                ["quoteData", [".", "request", "sourceRunId"]],
+                ["quoteData", [".", "request", "sourceSteps"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", [".", "request", "approveOnPass"], true],
+          [
+            "array/push!",
+            "forms",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "memory_approval"],
+                ["quoteData", [".", "request", "newId"]],
+                ["quote", "approved"],
+                ["quote", "held_out_verifier"],
+                "now",
+                ["quoteData", [".", "request", "failureReason"]]
+              ]
+            ]
+          ]
+        ],
+        ["return", ["array/make", ["quote", "begin"], ["spread", "forms"]]]
+      ]
+    },
+    {
+      "name": "adjustProceduralMemory",
+      "export": true,
+      "async": true,
+      "doc": "Memp failure-triggered procedural adjustment: builds an additive supersedes_memory delta for a failing procedural_memory and gates promotion through held-out CoW fork validation when checkpoints are provided.",
+      "params": [
+        ["ctx", "ConsolidationHostContext"],
+        ["request", "ProceduralAdjustmentRequest"]
+      ],
+      "returns": "Promise<ProceduralAdjustmentResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "program", ["buildProceduralAdjustmentProgram", "request"]],
+        ["define", "train", ["??", [".", "request", "trainCheckpoints"], ["array/make"]]],
+        ["define", "heldOut", ["??", [".", "request", "heldOutCheckpoints"], ["array/make"]]],
+        ["define", "hasCheckpoints", ["or", ["number/greaterThan", [".", "train", "length"], 0], ["number/greaterThan", [".", "heldOut", "length"], 0]]],
+        [
+          "if",
+          "hasCheckpoints",
+          [
+            "begin",
+            ["define", "consolidation", ["ts/await", ["runConsolidateMemory", "ctx", [
+              "object/spread",
+              ["when", ["not", ["value/undefined?", [".", "request", "budgetPool"]]], "budgetPool", [".", "request", "budgetPool"]],
+              ["prop", "heldOutCheckpoints", "heldOut"],
+              ["prop", "promote", ["not", ["value/equals?", [".", "request", "promote"], false]]],
+              ["prop", "trainCheckpoints", "train"],
+              ["prop", "variants", ["array/make", { "id": ["template", ["quote", "adjust:"], [".", "request", "newId"]], "program": "program" }]]
+            ]]]],
+            ["define", "firstScore", ["index", [".", "consolidation", "scores"], 0]],
+            ["define", "rejected", ["cond", [["not", ["value/undefined?", "firstScore"]], [".", "firstScore", "rejectedRegression"]], ["else", true]]],
+            [
+              "return",
+              {
+                "consolidation": "consolidation",
+                "newId": [".", "request", "newId"],
+                "olderId": [".", "request", "olderId"],
+                "program": "program",
+                "promoted": [".", "consolidation", "promoted"],
+                "rejectedRegression": "rejected",
+                "revision": [".", "consolidation", "revision"]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", [".", "request", "promote"], false],
+          [
+            "return",
+            {
+              "newId": [".", "request", "newId"],
+              "olderId": [".", "request", "olderId"],
+              "program": "program",
+              "promoted": false,
+              "rejectedRegression": false,
+              "revision": [".", [".", "ctx", "journal"], "revision"]
+            }
+          ]
+        ],
+        ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "ctx", "journal"], "commit", "program"]]],
+        [
+          "return",
+          {
+            "newId": [".", "request", "newId"],
+            "olderId": [".", "request", "olderId"],
+            "program": "program",
+            "promoted": true,
+            "rejectedRegression": false,
+            "revision": [".", [".", "ctx", "journal"], "revision"]
+          }
         ]
       ]
     }

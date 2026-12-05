@@ -6,7 +6,7 @@
  */
 
 import { Effect, Schema } from "effect";
-import { expects, logicError, MalformedFormError, notList } from "@/errors/evaluation";
+import { expects, logicError, MalformedFormError, notList, ownedVarGoalMsg, ownedVarShapeMsg } from "@/errors/evaluation";
 import { answer, database, isWriting, known, writing } from "@/evaluation/asking";
 import { andThen, compile, compileAll, type Compiled, evaluate, Pending, runAll, toEffect } from "@/evaluation/compiled";
 import { boundNames, declares, type Environment, lookup, madeNow, makeEnvironment, type Scope, scopeWith, setGlobalBinding, UNBOUND } from "@/evaluation/environment";
@@ -17,7 +17,7 @@ import { addInvariant, addRule, assertFacts, checkAssertion, declareRelation, de
 import { makeSchema } from "@/logic/fit";
 import { plainValue } from "@/logic/model";
 import { certifyMergeAci } from "@/logic/proof";
-import { applyQueryOptions, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, validateRelationParts } from "@/logic/query-options";
+import { applyQueryOptions, invalidDeclNameMsg, isMergeLambdaForm, parseInvariantOptions, parseQueryOptions, parseRelationOptions, parseRetractOptions, schemaNotDeclaredForRelationMsg, validateRelationParts } from "@/logic/query-options";
 import { Atom, callsOf, type CustomMerge, DeferredCall, type Goal, invoke, isForm, isGoal, isLogicVariableName, isPlainObject, isQuestion, isWaitingForm, lambdaInfo, type LionFunction, LogicForm, LogicValue, LogicVariable, type RelationInfo, render, replaceVariables, sameValue, schemaOf, show, termVariables } from "@/logic/terms";
 import { tellWatchers } from "@/logic/watch";
 import { type AndFormSchema, type AssumingFormSchema, type ExistsFormSchema, type FactFormSchema, type FindFormSchema, fitsForm, type InFormSchema, type InvariantFormSchema, type NotEqualFormSchema, type NotFormSchema, type OrFormSchema, type QueryFormSchema, type RelationFormSchema, type RetractFormSchema, type RuleFormSchema, type SchemaFormSchema, type SomeFormSchema, type UnifyFormSchema, USAGE, ValidIdentifierSchema, type WasFormSchema, type WhyFormSchema } from "@/schemas/evaluation";
@@ -46,7 +46,7 @@ const notDescribed = (form: string, goal: unknown) =>
 
 /** The variable `some` or `exists` owns is one its goal mentions. */
 const notMentioned = (form: string, name: string, goal: unknown) =>
-  logicError(`${form} owns "${name}", but its goal does not mention it: ${show(goal)}.`);
+  logicError(ownedVarGoalMsg(form, name, show(goal)));
 
 /** What a form that takes relation calls is told of a value that is not one. */
 const notCalls = (form: unknown, value: unknown) =>
@@ -200,7 +200,7 @@ export const evaluateRelation = ([_, name, columns, options]: typeof RelationFor
   const { backfill, key, merge, metadata, schema } = yield* parseRelationOptions(name, options);
   const rowSchema = schema === undefined ? undefined : store.schemas.get(schema);
   if ((schema !== undefined) && (rowSchema === undefined)) {
-    return yield* logicError(`Relation "${name}" names the schema "${schema}" for its rows, but no schema is declared under that name. Declare it first, as in ["schema", "${schema}", {...}].`);
+    return yield* logicError(schemaNotDeclaredForRelationMsg(name, schema));
   }
   const resolvedMerge = yield* resolveMerges(name, columns, key, merge, rowSchema, part, environment);
   const relation = yield* declareRelation(store, name, columns, key, resolvedMerge, metadata, backfill);
@@ -229,7 +229,7 @@ export const evaluateSchema = ([_, ...parts]: typeof SchemaFormSchema.Type, _par
   const shapes = parts.filter(((__, at) => (at % 2) === 1));
   const misnamed = names.find(((name) => !(isIdentifier(name))));
   if ((misnamed !== undefined) || (shapes.length !== names.length)) {
-    return yield* logicError((misnamed === undefined ? `The schema form takes a name and a shape for each schema, but ${show(names.at(-1))} has no shape.` : `A schema's name must be a string that is not the name of a special form, but found ${show(misnamed)}.`));
+    return yield* logicError((misnamed === undefined ? `The schema form takes a name and a shape for each schema, but ${show(names.at(-1))} has no shape.` : invalidDeclNameMsg("schema", show(misnamed))));
   }
   yield* requirePermissions(environment.meter, "declare-schema", (names as string[]));
   const schemas = ((names as string[])).map(((name) => store.schemas.get(name) ?? makeSchema(name)));
@@ -431,7 +431,7 @@ export const evaluateExists = ([_, names, goal]: typeof ExistsFormSchema.Type, p
   const varNames = names.map(existsBinderName);
   const wrong = varNames.find(((name) => !(isLogicVariableName(name)) || name.startsWith("?_")));
   if ((wrong !== undefined) || ((new Set(varNames)).size !== varNames.length)) {
-    return yield* logicError(`exists lists named logic variables, each once, such as ["?m"], but found ${JSON.stringify(names)}.`);
+    return yield* logicError(ownedVarShapeMsg("exists", true, JSON.stringify(names)));
   }
   const guards = yield* evaluateExistsGuards(names, part);
   const value = yield* goalOrBoolean("exists", goal, part);
@@ -455,7 +455,7 @@ export const evaluateExists = ([_, names, goal]: typeof ExistsFormSchema.Type, p
 export const evaluateSome = ([_, name, goal]: typeof SomeFormSchema.Type, part: Part = evaluate) =>
   Effect.gen(function* () {
   if (!(isLogicVariableName(name)) || name.startsWith("?_")) {
-    return yield* logicError(`some stands for a named logic variable, such as "?m", but found ${JSON.stringify(name)}.`);
+    return yield* logicError(ownedVarShapeMsg("some", false, JSON.stringify(name)));
   }
   const value = yield* part(goal);
   const variable = name.slice(1);

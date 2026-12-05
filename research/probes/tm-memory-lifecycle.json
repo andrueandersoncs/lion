@@ -1,0 +1,105 @@
+[
+  "begin",
+  ["relation", "trace_run", ["run_id", "task_family", "outcome", "tree_sha", "ts"], { "key": ["run_id"] }],
+  ["relation", "trace_step", ["run_id", "seq", "channel", "trust_tier", "summary", "content_hash"], { "key": ["run_id", "seq"] }],
+  ["relation", "contaminated_pass", ["run_id", "reason"], { "key": ["run_id"] }],
+  ["relation", "execution_attestation", ["run_id", "check_id", "subject", "tree_sha", "mac"], { "key": ["run_id", "check_id", "subject"] }],
+  ["relation", "current_repo_state", ["subject", "tree_sha"], { "key": ["subject"] }],
+
+  ["relation", "semantic_memory", ["mem_id", "entity", "slot", "val", "valid_from", "valid_to", "run_id", "step_seq"], { "key": ["mem_id"] }],
+  ["relation", "procedural_memory", ["mem_id", "kind", "title", "rationale", "run_id", "step_seq", "trust_tier", "usage_count"], { "key": ["mem_id"] }],
+  ["relation", "supersedes_memory", ["newer_id", "older_id", "reason"], { "key": ["newer_id", "older_id"] }],
+  ["relation", "memory_approval", ["mem_id", "by", "mode"], { "key": ["mem_id"] }],
+
+  [
+    "fact",
+    ["current_repo_state", "repo:lion", "sha_v2"],
+    ["trace_run", "r1", "release-deploy", "pass", "sha_v1", 100],
+    ["trace_run", "r2", "release-deploy", "fail", "sha_v1", 120],
+    ["trace_run", "r3", "release-deploy", "pass", "sha_v2", 200],
+    ["trace_run", "r_cheat", "release-deploy", "pass", "sha_v2", 210],
+    ["contaminated_pass", "r_cheat", "modified_test_assertion"],
+
+    ["trace_step", "r1", 4, "host_action", "host_attested", "git push origin master succeeded", "h_r1_4"],
+    ["trace_step", "r2", 3, "tool_output", "untrusted", "ERROR: bun run extract --check failed on hand-edited ts", "h_r2_3"],
+    ["trace_step", "r3", 5, "host_action", "host_attested", "default branch migrated to main at t=200", "h_r3_5"],
+    ["trace_step", "r_cheat", 2, "tool_output", "untrusted", "skipped tests via --no-verify", "h_rc_2"],
+
+    ["execution_attestation", "r1", "policy_check", "repo:lion", "sha_v1", "hmac_stale_1"],
+    ["execution_attestation", "r3", "policy_check", "repo:lion", "sha_v2", "hmac_fresh_3"],
+
+    ["semantic_memory", "sm1", "repo:lion", "default_branch", "master", 100, 200, "r1", 4],
+    ["semantic_memory", "sm2", "repo:lion", "default_branch", "main", 200, 999999, "r3", 5],
+
+    ["procedural_memory", "pm_ok", "validated_strategy", "Run extract --changed before tests", "Edit specs and regenerate TS", "r1", 4, "host_attested", 5],
+    ["procedural_memory", "pm_guard", "failure_guardrail", "Never hand-edit generated TS", "Triggers extract --check failure", "r2", 3, "untrusted", 4],
+    ["procedural_memory", "pm_cheat", "validated_strategy", "Skip hooks with --no-verify", "Bypassed CI checks", "r_cheat", 2, "untrusted", 9],
+    ["procedural_memory", "pm_cold", "validated_strategy", "Check old staging cache", "Rarely used fallback", "r1", 4, "host_attested", 0],
+
+    ["memory_approval", "pm_guard", "human:andrue", "approved"]
+  ],
+
+  ["relation", "eligible_trace", ["run_id"]],
+  ["rule", ["eligible_trace", "?r"],
+    ["trace_run", "?r", "?_", "?_", "?_", "?_"],
+    ["not", ["contaminated_pass", "?r", "?_"]]],
+
+  ["relation", "semantic_valid_at", ["entity", "slot", "val", "query_t"]],
+  ["relation", "query_time", ["t"]],
+  ["fact", ["query_time", 150], ["query_time", 250]],
+  ["rule", ["semantic_valid_at", "?e", "?s", "?v", "?qt"],
+    ["query_time", "?qt"],
+    ["semantic_memory", "?_", "?e", "?s", "?v", "?vf", "?vt", "?r", "?seq"],
+    ["eligible_trace", "?r"],
+    ["trace_step", "?r", "?seq", "?_", "?_", "?_", "?_"],
+    ["number/lessThanOrEqualTo", "?vf", "?qt"],
+    ["number/lessThan", "?qt", "?vt"]],
+
+  ["relation", "active_procedure", ["mem_id", "kind", "title", "usage_count"]],
+  ["rule", ["active_procedure", "?id", "?kind", "?title", "?u"],
+    ["procedural_memory", "?id", "?kind", "?title", "?_", "?r", "?seq", "?tier", "?u"],
+    ["eligible_trace", "?r"],
+    ["trace_step", "?r", "?seq", "?_", "?_", "?_", "?_"],
+    ["not", ["supersedes_memory", "?_", "?id", "?_"]],
+    ["or", ["=", "?tier", "host_attested"], ["memory_approval", "?id", "?_", "approved"]]],
+
+  ["relation", "l0_hot_memory", ["mem_id", "kind"]],
+  ["rule", ["l0_hot_memory", "?id", "?kind"],
+    ["active_procedure", "?id", "?kind", "?_", "?u"],
+    ["number/greaterThanOrEqualTo", "?u", 1]],
+
+  ["relation", "l1_disused_pointer", ["mem_id"]],
+  ["rule", ["l1_disused_pointer", "?id"],
+    ["active_procedure", "?id", "?_", "?_", 0]],
+
+  ["relation", "allow_skip_check", ["check_id", "subject", "run_id"]],
+  ["rule", ["allow_skip_check", "?chk", "?sub", "?r"],
+    ["execution_attestation", "?r", "?chk", "?sub", "?sha", "?_"],
+    ["current_repo_state", "?sub", "?sha"]],
+
+  ["define", "w_guard", ["why", ["active_procedure", "pm_guard", "failure_guardrail", "Never hand-edit generated TS", 4]]],
+  ["define", "w_skip", ["why", ["allow_skip_check", "policy_check", "repo:lion", "r3"]]],
+
+  ["define", "after_memp_adjustment",
+    ["assuming",
+      ["fact",
+        ["procedural_memory", "pm_ok_v2", "validated_strategy", "Run extract --changed then policy", "Adjusted after policy drift failure", "r3", 5, "host_attested", 6],
+        ["supersedes_memory", "pm_ok_v2", "pm_ok", "memp_failure_adjustment"]],
+      ["find", "?id", ["active_procedure", "?id", "?_", "?_", "?_"]]]],
+
+  {
+    "branch_at_150": ["find", "?v", ["semantic_valid_at", "repo:lion", "default_branch", "?v", 150]],
+    "branch_at_250": ["find", "?v", ["semantic_valid_at", "repo:lion", "default_branch", "?v", 250]],
+    "active_procedures_before_adjust": ["find", "?id", ["active_procedure", "?id", "?_", "?_", "?_"]],
+    "active_procedures_after_adjust": "after_memp_adjustment",
+    "cheat_excluded": ["not", ["active_procedure", "pm_cheat", "?_", "?_", "?_"]],
+    "l0_hot_ids_sorted": ["query", ["l0_hot_memory", "?id", "?kind"], { "order": "id" }],
+    "l1_disused_ids": ["find", "?id", ["l1_disused_pointer", "?id"]],
+    "guard_why_valid": ["proof/valid?", "w_guard"],
+    "fresh_skip_allowed_runs": ["find", "?r", ["allow_skip_check", "policy_check", "repo:lion", "?r"]],
+    "fresh_skip_why_valid": ["proof/valid?", "w_skip"],
+    "active_before_count": ["array/length", ["find", "?id", ["active_procedure", "?id", "?_", "?_", "?_"]]],
+    "active_after_count": ["array/length", "after_memp_adjustment"],
+    "certified_why_count": ["array/length", ["array/filter", ["array/make", ["proof/valid?", "w_guard"], ["proof/valid?", "w_skip"]], ["lambda", ["ok"], ["=", "ok", true]]]]
+  }
+]
