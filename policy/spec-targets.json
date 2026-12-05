@@ -1273,6 +1273,10 @@
       "target": "packages/metrics/src/ops-kernel.ts"
     },
     {
+      "spec": "specs/metrics/ops-server-helpers.lion.json",
+      "target": "packages/metrics/src/ops-server-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/ops-server.lion.json",
       "target": "packages/metrics/src/ops-server.ts"
     },
@@ -1695,6 +1699,10 @@
     {
       "spec": "specs/metrics/work-queue.lion.json",
       "target": "packages/metrics/src/work-queue.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-cli-helpers.lion.json",
+      "target": "packages/metrics/src/worker-cli-helpers.ts"
     },
     {
       "spec": "specs/metrics/worker-cli.lion.json",
@@ -2444,6 +2452,7 @@
     "packages/metrics/src/mutation.ts",
     "packages/metrics/src/mutations.ts",
     "packages/metrics/src/ops-kernel.ts",
+    "packages/metrics/src/ops-server-helpers.ts",
     "packages/metrics/src/ops-server.ts",
     "packages/metrics/src/ops-snapshot.ts",
     "packages/metrics/src/ops-ui.ts",
@@ -2550,6 +2559,7 @@
     "packages/metrics/src/vitest-failures.ts",
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
+    "packages/metrics/src/worker-cli-helpers.ts",
     "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/worker-fleet-live.ts",
     "packages/metrics/src/worker-followups.ts",

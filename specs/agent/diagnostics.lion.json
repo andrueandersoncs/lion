@@ -259,11 +259,52 @@
           [
             "or",
             [".call", "NON_SECRET_LITERALS", "has", "lower"],
-            [".call", "ONLY_DIGITS_RE", "test", "value"]
+            [
+              "and",
+              [".call", "ONLY_DIGITS_RE", "test", "value"],
+              ["number/lessThan", [".", "value", "length"], 12]
+            ]
           ],
           ["return", false]
         ],
         ["return", true]
+      ]
+    },
+    {
+      "name": "redactSessionNonce",
+      "export": true,
+      "doc": "Unconditionally redacts a session steering nonce (including purely numeric hex nonces such as 16-digit decimals) and its JSON-escaped forms from diagnostic text.",
+      "params": [
+        ["text", "string"],
+        ["nonce", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["number/lessThan", [".", "nonce", "length"], "MIN_SECRET_LENGTH"],
+          ["return", "text"]
+        ],
+        ["let", "out", [".call", "text", "replaceAll", "nonce", "DIAGNOSTIC_REDACTED"]],
+        [
+          "define",
+          "jsonEscaped",
+          [
+            ".call",
+            [".call", ["global", "JSON"], "stringify", "nonce"],
+            "slice",
+            1,
+            -1
+          ]
+        ],
+        [
+          "if",
+          ["!=", "jsonEscaped", "nonce"],
+          ["set!", "out", [".call", "out", "replaceAll", "jsonEscaped", "DIAGNOSTIC_REDACTED"]]
+        ],
+        ["return", "out"]
       ]
     },
     {

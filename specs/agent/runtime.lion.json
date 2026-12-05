@@ -165,6 +165,99 @@
       "runtimeOnly": true
     },
     {
+      "name": "walkConfinedFiles",
+      "export": false,
+      "params": [
+        ["baseAbs", "string"],
+        ["rootAbs", "string"],
+        ["maxFiles", "number"]
+      ],
+      "returns": "readonly { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "{ readonly absPath: string; readonly relBase: string; readonly relRoot: string }[]"]],
+        ["if", ["not", [".call", "fs", "existsSync", "baseAbs"]], ["return", "out"]],
+        ["define", "baseStat", [".call", "fs", "lstatSync", "baseAbs"]],
+        [
+          "if",
+          [".call", "baseStat", "isFile"],
+          [
+            "return",
+            [
+              "array/make",
+              {
+                "absPath": "baseAbs",
+                "relBase": [".call", ["relative", ["dirname", "baseAbs"], "baseAbs"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]],
+                "relRoot": [".call", ["relative", "rootAbs", "baseAbs"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]]
+              }
+            ]
+          ]
+        ],
+        ["define", "stack", ["array/make", "baseAbs"]],
+        [
+          "while",
+          ["and", ["number/greaterThan", [".", "stack", "length"], 0], ["number/lessThan", [".", "out", "length"], "maxFiles"]],
+          [
+            "begin",
+            ["define", "dir", [".call", "stack", "pop"]],
+            ["if", ["=", "dir", ["undefined"]], ["break"]],
+            ["let", "entries", ["as", ["array/make"], "fs.Dirent[]"]],
+            [
+              "try",
+              ["set!", "entries", [".call", "fs", "readdirSync", "dir", { "withFileTypes": true }]],
+              "_readErr",
+              ["continue"]
+            ],
+            ["stmt", [".call", "entries", "sort", ["lambda", ["a", "b"], [".call", [".", "a", "name"], "localeCompare", [".", "b", "name"]]]]],
+            ["define", "subdirs", ["as", ["array/make"], "string[]"]],
+            [
+              "for-of",
+              "entry",
+              "entries",
+              [
+                "block",
+                ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "maxFiles"], ["break"]],
+                ["if", [".call", "entry", "isSymbolicLink"], ["continue"]],
+                ["define", "full", ["join", "dir", [".", "entry", "name"]]],
+                [
+                  "if",
+                  [".call", "entry", "isDirectory"],
+                  [
+                    "if",
+                    ["not", [".call", "IGNORED_SEARCH_DIRS", "has", [".", "entry", "name"]]],
+                    [".call", "subdirs", "push", "full"]
+                  ],
+                  [
+                    "if",
+                    [".call", "entry", "isFile"],
+                    [
+                      ".call",
+                      "out",
+                      "push",
+                      {
+                        "absPath": "full",
+                        "relBase": [".call", ["relative", "baseAbs", "full"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]],
+                        "relRoot": [".call", ["relative", "rootAbs", "full"], "replace", ["regex", "\\\\", "g"], ["quote", "/"]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "for-range",
+              "si",
+              0,
+              [".", "subdirs", "length"],
+              [".call", "stack", "push", ["??", ["index", "subdirs", ["number/subtract", ["number/subtract", [".", "subdirs", "length"], 1], "si"]], ["quote", ""]]]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
       "body": {
         "editFile": [
           "lambda",
@@ -572,6 +665,101 @@
                       "path"
                     ]
                   ]
+                ]
+              ]
+            }
+          ]
+        ],
+        "globFiles": [
+          "lambda",
+          [["pattern", "string"], ["path", "string", ["quote", "."]], ["maxResults", "number", 100]],
+          [
+            ".call",
+            "Effect",
+            "try",
+            {
+              "catch": [
+                "lambda",
+                ["err"],
+                ["cond", [["instanceof", "err", "Error"], "err"], ["else", ["new", "Error", ["ts/call", ["global", "String"], "err"]]]]
+              ],
+              "try": [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  ["define", "rootAbs", ["resolve", ["??", "rootDir", ["quote", "."]]]],
+                  ["define", "baseAbs", ["resolveConfinedPath", "rootDir", "path"]],
+                  ["define", "re", ["globPatternToRegExp", "pattern"]],
+                  ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 500, [".call", ["global", "Math"], "floor", "maxResults"]]]],
+                  ["define", "walked", ["walkConfinedFiles", "baseAbs", "rootAbs", 5000]],
+                  ["define", "matched", ["as", ["array/make"], "string[]"]],
+                  [
+                    "for-of",
+                    "item",
+                    "walked",
+                    [
+                      "block",
+                      ["if", ["number/greaterThanOrEqualTo", [".", "matched", "length"], "limit"], ["break"]],
+                      ["if", [".call", "re", "test", [".", "item", "relBase"]], [".call", "matched", "push", [".", "item", "relRoot"]]]
+                    ]
+                  ],
+                  ["return", "matched"]
+                ]
+              ]
+            }
+          ]
+        ],
+        "grepFiles": [
+          "lambda",
+          [["pattern", "string"], ["path", "string", ["quote", "."]], ["maxMatches", "number", 50]],
+          [
+            ".call",
+            "Effect",
+            "try",
+            {
+              "catch": [
+                "lambda",
+                ["err"],
+                ["cond", [["instanceof", "err", "Error"], "err"], ["else", ["new", "Error", ["ts/call", ["global", "String"], "err"]]]]
+              ],
+              "try": [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  ["define", "rootAbs", ["resolve", ["??", "rootDir", ["quote", "."]]]],
+                  ["define", "baseAbs", ["resolveConfinedPath", "rootDir", "path"]],
+                  ["if", ["=", [".", [".call", "pattern", "trim"], "length"], 0], ["return", ["quote", "No matches found."]]],
+                  ["define", "matcher", ["compileSearchRegExp", "pattern"]],
+                  ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 250, [".call", ["global", "Math"], "floor", "maxMatches"]]]],
+                  ["define", "walked", ["walkConfinedFiles", "baseAbs", "rootAbs", 5000]],
+                  ["define", "allHits", ["as", ["array/make"], "string[]"]],
+                  [
+                    "for-of",
+                    "item",
+                    "walked",
+                    [
+                      "block",
+                      ["define", "remaining", ["number/subtract", "limit", [".", "allHits", "length"]]],
+                      ["if", ["number/lessThanOrEqualTo", "remaining", 0], ["break"]],
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["define", "st", [".call", "fs", "statSync", [".", "item", "absPath"]]],
+                          ["if", ["number/greaterThan", [".", "st", "size"], "MAX_GREP_FILE_BYTES"], ["continue"]],
+                          ["define", "text", [".call", "fs", "readFileSync", [".", "item", "absPath"], ["quote", "utf8"]]],
+                          ["if", [".call", "text", "includes", ["quote", "\u0000"]], ["continue"]],
+                          ["define", "hits", ["grepTextLines", [".", "item", "relRoot"], "text", "matcher", "remaining"]],
+                          ["for-of", "h", "hits", [".call", "allHits", "push", "h"]]
+                        ],
+                        "_skipErr",
+                        ["continue"]
+                      ]
+                    ]
+                  ],
+                  ["return", ["cond", [["=", [".", "allHits", "length"], 0], ["quote", "No matches found."]], ["else", [".call", "allHits", "join", ["quote", "\n"]]]]]
                 ]
               ]
             }
@@ -5629,6 +5817,68 @@
                               "written"
                             ]
                           ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [["quote", "glob-files"]],
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        ["=", [".", [".", "options", "workspace"], "globFiles"], ["undefined"]],
+                        [".call", "Effect", "fail", ["new", "Error", ["quote", "glob-files is not supported by the configured WorkspaceAdapter."]]]
+                      ],
+                      [
+                        "else",
+                        [
+                          ".call",
+                          "Effect",
+                          "map",
+                          [
+                            ".call",
+                            [".", "options", "workspace"],
+                            "globFiles",
+                            ["ts/call", ["global", "String"], ["??", [".", "args", "pattern"], ["quote", "*"]]],
+                            ["cond", [["or", ["=", [".", "args", "path"], ["undefined"]], ["=", [".", "args", "path"], null]], ["quote", "."]], ["else", ["ts/call", ["global", "String"], [".", "args", "path"]]]],
+                            ["cond", [["=", ["typeof", [".", "args", "maxResults"]], ["quote", "number"]], [".", "args", "maxResults"]], ["else", 100]]
+                          ],
+                          ["lambda", ["matched"], ["capAndSpillOutput", ["quote", "glob-files"], "matched"]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [["quote", "grep-files"]],
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        ["=", [".", [".", "options", "workspace"], "grepFiles"], ["undefined"]],
+                        [".call", "Effect", "fail", ["new", "Error", ["quote", "grep-files is not supported by the configured WorkspaceAdapter."]]]
+                      ],
+                      [
+                        "else",
+                        [
+                          ".call",
+                          "Effect",
+                          "map",
+                          [
+                            ".call",
+                            [".", "options", "workspace"],
+                            "grepFiles",
+                            ["ts/call", ["global", "String"], ["??", [".", "args", "pattern"], ["quote", ""]]],
+                            ["cond", [["or", ["=", [".", "args", "path"], ["undefined"]], ["=", [".", "args", "path"], null]], ["quote", "."]], ["else", ["ts/call", ["global", "String"], [".", "args", "path"]]]],
+                            ["cond", [["=", ["typeof", [".", "args", "maxMatches"]], ["quote", "number"]], [".", "args", "maxMatches"]], ["else", 50]]
+                          ],
+                          ["lambda", ["hits"], ["capAndSpillOutput", ["quote", "grep-files"], "hits"]]
                         ]
                       ]
                     ]
@@ -12826,6 +13076,7 @@
       "names": [
         "dirname",
         "isAbsolute",
+        "join",
         "relative",
         "resolve"
       ]
@@ -13039,9 +13290,14 @@
     {
       "from": "./runtime-helpers.ts",
       "names": [
+        "compileSearchRegExp",
         "DEFAULT_QUERY_LIMITS",
         "filterShellEnv as filterShellEnvImpl",
+        "globPatternToRegExp",
+        "grepTextLines",
+        "IGNORED_SEARCH_DIRS",
         "isJournalStore",
+        "MAX_GREP_FILE_BYTES",
         "resolveOsSandboxSpawnArgs",
         "truncateMiddleWithSpill as truncateMiddleWithSpillImpl"
       ],
@@ -13143,7 +13399,8 @@
         "collectRedactionSecrets",
         "DIAGNOSTIC_PRIVACY_WARNING",
         "DIAGNOSTIC_REDACTED",
-        "redactDiagnosticText"
+        "redactDiagnosticText",
+        "redactSessionNonce"
       ],
       "typeNames": [
         "DiagnosticBundle",
@@ -13270,7 +13527,7 @@
     }
   ],
   "interfaces": {
-    "WorkspaceAdapter": "{\n  readonly editFile: (\n    path: string,\n    oldString: string,\n    newString: string\n  ) => Effect.Effect<string, Error>;\n  readonly readDirectory: (\n    path: string\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly readFile: (path: string) => Effect.Effect<string, Error>;\n  readonly writeFile?: (\n    path: string,\n    content: string\n  ) => Effect.Effect<string, Error>;\n}",
+    "WorkspaceAdapter": "{\n  readonly editFile: (\n    path: string,\n    oldString: string,\n    newString: string\n  ) => Effect.Effect<string, Error>;\n  readonly globFiles?: (\n    pattern: string,\n    path?: string,\n    maxResults?: number\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly grepFiles?: (\n    pattern: string,\n    path?: string,\n    maxMatches?: number\n  ) => Effect.Effect<string, Error>;\n  readonly readDirectory: (\n    path: string\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly readFile: (path: string) => Effect.Effect<string, Error>;\n  readonly writeFile?: (\n    path: string,\n    content: string\n  ) => Effect.Effect<string, Error>;\n}",
     "CodeletAdapter": "{\n  readonly runReflex: (\n    request: CodeletReflexRequest\n  ) => Effect.Effect<CodeletReflexResponse, Error>;\n}",
     "ShellAdapter": "{\n  readonly defaultTimeoutS: number;\n  readonly exec: (\n    command: string,\n    timeoutS: number\n  ) => Effect.Effect<ShellExecResult, Error>;\n  readonly maxTimeoutS: number;\n  readonly preExec?: (command: string) => string | undefined;\n}",
     "ModelAdapter": "{\n  readonly generate: (\n    request: AgentModelRequest\n  ) => Effect.Effect<AgentModelResponse, Error>;\n  readonly summarize: (\n    messages: readonly AgentContextMessage[]\n  ) => Effect.Effect<string, Error>;\n}",

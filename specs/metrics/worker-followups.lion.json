@@ -5,19 +5,6 @@
   "description": "Bounded automatic FOLLOWUP task extraction and deduplicated SQLite work/task enqueueing for completed autonomous worker runs.",
   "imports": [
     {
-      "from": "node:fs",
-      "names": [
-        "appendFileSync",
-        "mkdirSync"
-      ]
-    },
-    {
-      "from": "node:path",
-      "names": [
-        "dirname"
-      ]
-    },
-    {
       "from": "../../cli/src/mcp.ts",
       "typeNames": [
         "LionRuntimeSession"
@@ -204,30 +191,6 @@
             "targetBranch": [".", "next", "targetBranch"]
           }
         ]
-      ]
-    },
-    {
-      "name": "appendWorkerLogLine",
-      "doc": "Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers.",
-      "export": true,
-      "params": [
-        ["logPath", "string"],
-        ["line", "string"]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "try",
-        [
-          "block",
-          ["define", "clean", [".call", "line", "trim"]],
-          ["if", ["=", [".", "clean", "length"], 0], ["return"]],
-          ["mkdirSync", ["dirname", "logPath"], { "recursive": true }],
-          ["define", "ts", [".call", [".call", ["new", "Date"], "toISOString"], "slice", 11, 19]],
-          ["appendFileSync", "logPath", ["template", ["quote", "["], "ts", ["quote", "] "], [".call", "clean", "slice", 0, 280], ["quote", "\n"]], ["quote", "utf8"]]
-        ],
-        "logErr",
-        ["undefined"]
       ]
     }
   ],

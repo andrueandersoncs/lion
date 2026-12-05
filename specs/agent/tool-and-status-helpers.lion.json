@@ -51,7 +51,7 @@
     },
     {
       "from": "./runtime-helpers.ts",
-      "names": ["listMemoryEntries"]
+      "names": ["globMemoryFiles", "grepMemoryFiles", "listMemoryEntries"]
     },
     {
       "from": "./runtime-kernel.ts",
@@ -179,6 +179,16 @@
               ]
             ],
             "files": "files",
+            "globFiles": [
+              "lambda",
+              [["pattern", "string"], ["prefix", "string", ["quote", "."]], ["maxResults", "number", 100]],
+              [".call", "Effect", "sync", ["lambda", [], ["globMemoryFiles", "files", "pattern", "prefix", "maxResults"]]]
+            ],
+            "grepFiles": [
+              "lambda",
+              [["pattern", "string"], ["prefix", "string", ["quote", "."]], ["maxMatches", "number", 50]],
+              [".call", "Effect", "sync", ["lambda", [], ["grepMemoryFiles", "files", "pattern", "prefix", "maxMatches"]]]
+            ],
             "readDirectory": [
               "lambda",
               [["prefix", "string"]],
