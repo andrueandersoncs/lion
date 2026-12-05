@@ -1,0 +1,65 @@
+{
+  "description": "Lifted from packages/examples/jev.ts",
+  "functions": [],
+  "module": "examples-jev",
+  "target": "packages/examples/jev.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": [
+        "run"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": [
+        "stdlib"
+      ]
+    },
+    {
+      "from": "@lionlang/typesafe-ai",
+      "names": [
+        "makeTypeSafeBindings"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "./jev.json",
+      "defaultName": "program"
+    }
+  ],
+  "statements": [
+    [
+      "ts/await",
+      [
+        ".call",
+        "Effect",
+        "runPromise",
+        [
+          "run",
+          "program",
+          [
+            "object/spread",
+            [
+              "...",
+              "stdlib"
+            ],
+            [
+              "...",
+              [
+                "makeTypeSafeBindings"
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ]
+}

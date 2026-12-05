@@ -833,6 +833,26 @@
       "target": "packages/examples/cloudflare-do-kernel.ts"
     },
     {
+      "spec": "specs/examples/index.lion.json",
+      "target": "packages/examples/index.ts"
+    },
+    {
+      "spec": "specs/examples/jev.lion.json",
+      "target": "packages/examples/jev.ts"
+    },
+    {
+      "spec": "specs/examples/logic.lion.json",
+      "target": "packages/examples/logic.ts"
+    },
+    {
+      "spec": "specs/examples/schemas.lion.json",
+      "target": "packages/examples/schemas.ts"
+    },
+    {
+      "spec": "specs/history/history-cli.lion.json",
+      "target": "packages/history/history.ts"
+    },
+    {
       "spec": "specs/history/cache.lion.json",
       "target": "packages/history/src/cache.ts"
     },
@@ -901,6 +921,18 @@
       "target": "packages/metrics/affected.ts"
     },
     {
+      "spec": "specs/metrics/bench-cli.lion.json",
+      "target": "packages/metrics/bench.ts"
+    },
+    {
+      "spec": "specs/metrics/capability-cli.lion.json",
+      "target": "packages/metrics/capability.ts"
+    },
+    {
+      "spec": "specs/metrics/efficacy-cli.lion.json",
+      "target": "packages/metrics/efficacy.ts"
+    },
+    {
       "spec": "specs/metrics/git-hook-check-entry.lion.json",
       "target": "packages/metrics/git-hook-check.ts"
     },
@@ -909,8 +941,16 @@
       "target": "packages/metrics/jaz-eval.ts"
     },
     {
+      "spec": "specs/metrics/mcp-repo-cli.lion.json",
+      "target": "packages/metrics/mcp-repo.ts"
+    },
+    {
       "spec": "specs/metrics/merge-queue-entry.lion.json",
       "target": "packages/metrics/merge-queue.ts"
+    },
+    {
+      "spec": "specs/metrics/mutate-cli.lion.json",
+      "target": "packages/metrics/mutate.ts"
     },
     {
       "spec": "specs/metrics/ops-entry.lion.json",
@@ -953,12 +993,20 @@
       "target": "packages/metrics/release.ts"
     },
     {
+      "spec": "specs/metrics/research-audit-cli.lion.json",
+      "target": "packages/metrics/research-audit.ts"
+    },
+    {
       "spec": "specs/metrics/research-runner-entry.lion.json",
       "target": "packages/metrics/research-runner.ts"
     },
     {
       "spec": "specs/metrics/research-scout-entry.lion.json",
       "target": "packages/metrics/research-scout.ts"
+    },
+    {
+      "spec": "specs/metrics/scale-cli.lion.json",
+      "target": "packages/metrics/scale.ts"
     },
     {
       "spec": "specs/metrics/affected-check-scope.lion.json",
@@ -1573,6 +1621,10 @@
       "target": "packages/metrics/src/spec-dsl-hints.ts"
     },
     {
+      "spec": "specs/metrics/spec-grammar-helpers.lion.json",
+      "target": "packages/metrics/src/spec-grammar-helpers.ts"
+    },
+    {
       "spec": "specs/metrics/spec-grammar-rules.lion.json",
       "target": "packages/metrics/src/spec-grammar-rules.ts"
     },
@@ -1663,6 +1715,14 @@
     {
       "spec": "specs/metrics/stamp-dist.lion.json",
       "target": "packages/metrics/stamp-dist.ts"
+    },
+    {
+      "spec": "specs/metrics/try-cli.lion.json",
+      "target": "packages/metrics/try.ts"
+    },
+    {
+      "spec": "specs/metrics/variants-cli.lion.json",
+      "target": "packages/metrics/variants.ts"
     },
     {
       "spec": "specs/metrics/worker-entry.lion.json",
@@ -1757,6 +1817,10 @@
       "target": "packages/repl/src/editor/worker-protocol.ts"
     },
     {
+      "spec": "specs/repl/main.lion.json",
+      "target": "packages/repl/src/main.ts"
+    },
+    {
       "spec": "specs/rex/bridge.lion.json",
       "target": "packages/rex/src/bridge.ts"
     },
@@ -1815,6 +1879,10 @@
     {
       "spec": "specs/rex/vt-kernel.lion.json",
       "target": "packages/rex/src/vt-kernel.ts"
+    },
+    {
+      "spec": "specs/site-runtime/build-docs.lion.json",
+      "target": "packages/site-runtime/build-docs.ts"
     },
     {
       "spec": "specs/site-runtime/site.lion.json",
@@ -1891,6 +1959,10 @@
     {
       "spec": "specs/site-runtime/site-catalog.lion.json",
       "target": "packages/site-runtime/src/site-catalog.ts"
+    },
+    {
+      "spec": "specs/site-runtime/stamp-assets.lion.json",
+      "target": "packages/site-runtime/stamp-assets.ts"
     },
     {
       "spec": "specs/typesafe-ai/binding-kernel.lion.json",
@@ -2230,6 +2302,11 @@
     "packages/core/src/numbers/exact-math.ts",
     "packages/core/src/numbers/exact.ts",
     "packages/examples/cloudflare-do-kernel.ts",
+    "packages/examples/index.ts",
+    "packages/examples/jev.ts",
+    "packages/examples/logic.ts",
+    "packages/examples/schemas.ts",
+    "packages/history/history.ts",
     "packages/history/src/cache.ts",
     "packages/history/src/changelog.ts",
     "packages/history/src/dist-freshness.ts",
@@ -2247,9 +2324,14 @@
     "packages/history/src/research.ts",
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
+    "packages/metrics/bench.ts",
+    "packages/metrics/capability.ts",
+    "packages/metrics/efficacy.ts",
     "packages/metrics/git-hook-check.ts",
     "packages/metrics/jaz-eval.ts",
+    "packages/metrics/mcp-repo.ts",
     "packages/metrics/merge-queue.ts",
+    "packages/metrics/mutate.ts",
     "packages/metrics/ops.ts",
     "packages/metrics/oracle.ts",
     "packages/metrics/pairs.ts",
@@ -2260,8 +2342,10 @@
     "packages/metrics/queue.ts",
     "packages/metrics/regen.ts",
     "packages/metrics/release.ts",
+    "packages/metrics/research-audit.ts",
     "packages/metrics/research-runner.ts",
     "packages/metrics/research-scout.ts",
+    "packages/metrics/scale.ts",
     "packages/metrics/src/affected-check-scope.ts",
     "packages/metrics/src/affected-cli.ts",
     "packages/metrics/src/affected-modes.ts",
@@ -2415,6 +2499,7 @@
     "packages/metrics/src/semantic-merge-engines.ts",
     "packages/metrics/src/skill-eval.ts",
     "packages/metrics/src/spec-dsl-hints.ts",
+    "packages/metrics/src/spec-grammar-helpers.ts",
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift-helpers.ts",
     "packages/metrics/src/spec-lift.ts",
@@ -2438,6 +2523,8 @@
     "packages/metrics/src/yardstick-fidelity-kernel.ts",
     "packages/metrics/src/yardstick-fidelity.ts",
     "packages/metrics/stamp-dist.ts",
+    "packages/metrics/try.ts",
+    "packages/metrics/variants.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",
     "packages/repl/src/editor/editor.ts",
@@ -2461,6 +2548,7 @@
     "packages/repl/src/editor/use-live-server.ts",
     "packages/repl/src/editor/worker-client.ts",
     "packages/repl/src/editor/worker-protocol.ts",
+    "packages/repl/src/main.ts",
     "packages/rex/src/bridge.ts",
     "packages/rex/src/canvas-controller.ts",
     "packages/rex/src/canvas-kernel.ts",
@@ -2476,6 +2564,7 @@
     "packages/rex/src/shell-adapter.ts",
     "packages/rex/src/supervision-kernel.ts",
     "packages/rex/src/vt-kernel.ts",
+    "packages/site-runtime/build-docs.ts",
     "packages/site-runtime/site.ts",
     "packages/site-runtime/src/barrel.ts",
     "packages/site-runtime/src/capability-atlas-sync.ts",
@@ -2495,6 +2584,7 @@
     "packages/site-runtime/src/research-viewer-shards-kernel.ts",
     "packages/site-runtime/src/research-viewer.ts",
     "packages/site-runtime/src/site-catalog.ts",
+    "packages/site-runtime/stamp-assets.ts",
     "packages/typesafe-ai/src/binding-kernel.ts",
     "packages/typesafe-ai/src/index.ts",
     "packages/typesafe-ai/src/shadow-kernel.ts",

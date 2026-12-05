@@ -3953,6 +3953,412 @@
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "modifiedFiles",
+          [
+            "new",
+            "Set<string>",
+            [
+              ".",
+              "input",
+              "mergeHeadModifiedFiles"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "modifiedSpecs",
+          [
+            "new",
+            "Set<string>",
+            [
+              "??",
+              [
+                ".",
+                "input",
+                "mergeHeadModifiedSpecs"
+              ],
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "seen",
+          [
+            "new",
+            "Set<string>"
+          ]
+        ],
+        [
+          "define",
+          "clobbers",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "LiftedMergeClobber[]"
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            ".",
+            "input",
+            "branchAddedSpecs"
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "not",
+                  [
+                    ".call",
+                    "modifiedFiles",
+                    "has",
+                    [
+                      ".",
+                      "entry",
+                      "targetPath"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "modifiedSpecs",
+                  "has",
+                  [
+                    ".",
+                    "entry",
+                    "specPath"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "key",
+              [
+                "template",
+                [
+                  ".",
+                  "entry",
+                  "targetPath"
+                ],
+                [
+                  "quote",
+                  "::"
+                ],
+                [
+                  ".",
+                  "entry",
+                  "specPath"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "seen",
+                "has",
+                "key"
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "seen",
+              "add",
+              "key"
+            ],
+            [
+              ".call",
+              "clobbers",
+              "push",
+              {
+                "specPath": [
+                  ".",
+                  "entry",
+                  "specPath"
+                ],
+                "targetPath": [
+                  ".",
+                  "entry",
+                  "targetPath"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "clobbers",
+            "sort",
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        ".",
+                        "a",
+                        "targetPath"
+                      ],
+                      [
+                        ".",
+                        "b",
+                        "targetPath"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "a",
+                      "targetPath"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "b",
+                      "targetPath"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "a",
+                      "specPath"
+                    ],
+                    "localeCompare",
+                    [
+                      ".",
+                      "b",
+                      "specPath"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "doc": "Detects files lifted into new Lion specs on this branch while main concurrently modified the handwritten target TS file, preventing `bun run extract --changed` from silently clobbering main's edits.",
+      "export": true,
+      "name": "detectLiftedMergeClobbers",
+      "params": [
+        [
+          "input",
+          "{\n  readonly branchAddedSpecs: readonly LiftedMergeClobber[];\n  readonly mergeHeadModifiedFiles: readonly string[];\n  readonly mergeHeadModifiedSpecs?: readonly string[] | undefined;\n}"
+        ]
+      ],
+      "returns": "readonly LiftedMergeClobber[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "clobbers",
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lines",
+          [
+            ".call",
+            "clobbers",
+            "map",
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  "  - "
+                ],
+                [
+                  ".",
+                  "item",
+                  "targetPath"
+                ],
+                [
+                  "quote",
+                  " (lifted into "
+                ],
+                [
+                  ".",
+                  "item",
+                  "specPath"
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "first",
+          [
+            "index",
+            "clobbers",
+            0
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              "quote",
+              "merge-main stopped: "
+            ],
+            [
+              ".",
+              "clobbers",
+              "length"
+            ],
+            [
+              "quote",
+              " target file(s) were lifted into new Lion specs on this branch while main concurrently modified the handwritten TypeScript:\n"
+            ],
+            [
+              ".call",
+              "lines",
+              "join",
+              [
+                "quote",
+                "\n"
+              ]
+            ],
+            [
+              "quote",
+              "\nRunning `bun run extract --changed` would silently overwrite main's edits. Reconcile before continuing:\n  1. Inspect main's changes (e.g. `git checkout MERGE_HEAD -- "
+            ],
+            [
+              "??",
+              [
+                "?.",
+                "first",
+                "targetPath"
+              ],
+              [
+                "quote",
+                "<target>"
+              ]
+            ],
+            [
+              "quote",
+              "` and `bun run extract --lift "
+            ],
+            [
+              "??",
+              [
+                "?.",
+                "first",
+                "targetPath"
+              ],
+              [
+                "quote",
+                "<target>"
+              ]
+            ],
+            [
+              "quote",
+              "` or port the diff into "
+            ],
+            [
+              "??",
+              [
+                "?.",
+                "first",
+                "specPath"
+              ],
+              [
+                "quote",
+                "<spec>"
+              ]
+            ],
+            [
+              "quote",
+              ")\n  2. Run `bun run extract --changed` and stage the updated spec + target\n  3. Run `bun run merge-main --continue`"
+            ]
+          ]
+        ]
+      ],
+      "doc": "Formats an actionable halt message when lifted-on-branch vs handwritten-on-main merge clobbers are detected.",
+      "export": true,
+      "name": "formatLiftedMergeClobberError",
+      "params": [
+        [
+          "clobbers",
+          "readonly LiftedMergeClobber[]"
+        ]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true
     }
   ],
   "module": "metrics-merge-main",
@@ -4007,7 +4413,8 @@
     "MergeBlocker": "{\n  readonly code: MergeBlockerCode;\n  readonly detail: string;\n}",
     "MergeReadiness": "{\n  readonly blockers: readonly MergeBlocker[];\n  readonly ready: boolean;\n}",
     "MergeMainCliOptions": "{\n  readonly checkOnly: boolean;\n  readonly continueMerge: boolean;\n  readonly maxRetries: number;\n  readonly traceUnmapped: boolean;\n  readonly waitSeconds: number;\n}",
-    "PreCommitMergeRegenPlan": "{\n  readonly generatedPathsToStage: readonly string[];\n  readonly handwrittenConflicts: readonly string[];\n  readonly needsBuild: boolean;\n  readonly needsDocs: boolean;\n  readonly needsExtract: boolean;\n  readonly needsHistory: boolean;\n  readonly needsInstall: boolean;\n  readonly needsReanchor: boolean;\n}"
+    "PreCommitMergeRegenPlan": "{\n  readonly generatedPathsToStage: readonly string[];\n  readonly handwrittenConflicts: readonly string[];\n  readonly needsBuild: boolean;\n  readonly needsDocs: boolean;\n  readonly needsExtract: boolean;\n  readonly needsHistory: boolean;\n  readonly needsInstall: boolean;\n  readonly needsReanchor: boolean;\n}",
+    "LiftedMergeClobber": "{\n  readonly specPath: string;\n  readonly targetPath: string;\n}"
   },
   "types": {
     "InProgressGitOp": "\"cherry-pick\" | \"merge\" | \"rebase\"",
@@ -4122,6 +4529,10 @@
           ],
           [
             "quote",
+            "packages/metrics/src/spec-grammar-helpers.ts"
+          ],
+          [
+            "quote",
             "packages/metrics/src/spec-grammar-rules.ts"
           ],
           [
@@ -4129,6 +4540,15 @@
             "policy/spec-targets.json"
           ]
         ]
+      ]
+    },
+    {
+      "export": true,
+      "name": "CAPABILITY_ATLAS_PATH",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "packages/examples/capability-atlas.json"
       ]
     },
     {
@@ -4244,6 +4664,10 @@
           [
             "quote",
             "history/releases/"
+          ],
+          [
+            "quote",
+            "packages/examples/"
           ],
           [
             "quote",

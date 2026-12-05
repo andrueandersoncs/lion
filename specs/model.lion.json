@@ -115,10 +115,14 @@
     {
       "from": "@/logic/solver",
       "names": [
+        "SOLVER_BY_UNKNOWN_SUFFIX",
+        "SOLVER_RECURSION_REASON",
         "enumerate",
         "fixAll",
         "solve as solveConstraints",
+        "solverInfiniteAnswersMsg",
         "solverLimitMsg",
+        "solverUndecidedWaitMsg",
         "sortsFor",
         "variable"
       ],
@@ -11032,16 +11036,8 @@
                 "define",
                 "why",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "It needs the value of ?"
-                  ],
-                  "before",
-                  [
-                    "quote",
-                    ", which a goal the solver cannot decide gives."
-                  ]
+                  "solverUndecidedWaitMsg",
+                  "before"
                 ]
               ],
               [
@@ -11308,17 +11304,9 @@
             [
               "return",
               [
-                "template",
+                "solverInfiniteAnswersMsg",
                 "name",
-                [
-                  "quote",
-                  " stands for infinitely many values that meet "
-                ],
-                "shown",
-                [
-                  "quote",
-                  ", so they cannot each be an answer. Bound it on both sides, or ask only whether one exists, with exists or not."
-                ]
+                "shown"
               ]
             ]
           ]
@@ -11326,17 +11314,9 @@
         [
           "return",
           [
-            "template",
+            "solverInfiniteAnswersMsg",
             "name",
-            [
-              "quote",
-              " stands for infinitely many values that meet "
-            ],
             "shown",
-            [
-              "quote",
-              ", and "
-            ],
             [
               "show",
               [
@@ -11346,22 +11326,9 @@
               ]
             ],
             [
-              "quote",
-              " waits for its value. "
-            ],
-            [
               ".",
               "waiter",
               "why"
-            ],
-            [
-              "quote",
-              " Bound "
-            ],
-            "name",
-            [
-              "quote",
-              " on both sides, or bind it with a relation goal."
             ]
           ]
         ]
@@ -12940,7 +12907,7 @@
             ".call",
             "message",
             "includes",
-            "a function that calls itself"
+            "SOLVER_RECURSION_REASON"
           ],
           [
             "begin",
@@ -12970,7 +12937,7 @@
               ".call",
               "message",
               "includes",
-              "by an unknown"
+              "SOLVER_BY_UNKNOWN_SUFFIX"
             ]
           ],
           [
@@ -13401,7 +13368,7 @@
                       "why"
                     ],
                     "includes",
-                    "a function that calls itself"
+                    "SOLVER_RECURSION_REASON"
                   ]
                 ]
               ]

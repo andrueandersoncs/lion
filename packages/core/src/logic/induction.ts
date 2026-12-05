@@ -13,7 +13,7 @@ import { classifyEffectTier } from "@/logic/calm-kernel";
 import { contradictionCertificate, type ProofCertificate } from "@/logic/certificate";
 import type { Literal, Solved } from "@/logic/compile";
 import { type NumberSym, numberSym, polyIntegral, polyScale, polySub, sameLinear } from "@/logic/polynomial";
-import { constant, type Constraint, firstWhole, type Linear, minus, plus, type Sort, times, toNumber, variable } from "@/logic/solver";
+import { constant, type Constraint, firstWhole, type Linear, minus, plus, SOLVER_FOLD_STEP_MSG, solverInductionDecreaseMsg, solverInductionFailedMsg, solverInductionGuardMsg, type Sort, times, toNumber, variable } from "@/logic/solver";
 import { applyCallable, callableOf, checkFormulaUnsat, cloneContext, type Context, fitsOf, formulaOf, inlineLambda, isClosure, isFormulaSat, shapeFor, term as symbolicTerm } from "@/logic/symbolic";
 import { and, applyPolySubs, atom, boundedShapeOf, type Cases, cleanVar, evalNumberSym, type Formula, isInductiveSchema, isRecursiveNamedSchema, isStructurallyUninhabited, not, one, or, product, type Sym, symKey, throughNames, TRUE, truthSym } from "@/logic/symbols";
 import { buildOf, DeferredCall, getOrSet, isArgumentsOnly, isForm, isPlainObject, type LambdaInfo, lambdaInfo, type LogicForm, type LogicVariable, nameOf, optionalField, show } from "@/logic/terms";
@@ -195,10 +195,10 @@ const ctxUnsat = (formula: Formula, ctx: Pick<Context, "definitions" | "sorts">)
   checkFormulaUnsat(formula, ctx.definitions, ctx.sorts);
 
 const inductionGuardMsg = (fnName: string, detail: string): string =>
-  `Induction guard rejected ${fnName}: ${detail}`;
+  solverInductionGuardMsg(fnName, detail);
 
 const inductionFailMsg = (detail: string): string =>
-  `Inductive proof failed: ${detail}`;
+  solverInductionFailedMsg(detail);
 
 const refused = (reason: string): InductionResult =>
   ({ reason, "status": "refused" });
@@ -555,7 +555,7 @@ const checkNumericCalls = (recorded: readonly RecordedNumericCall[], env: Numeri
   const neverBelowBase = recorded.every((({ guard }) => !(isFormulaSat(guard, definitions, localSorts, [pLtBase]))));
   for (const { arg, guard } of recorded) {
     if (isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, ">=", pLinear)])) {
-      return checkLexicographicCalls(recorded, env) ? undefined : inductionGuardMsg(fnName, `does not strictly decrease ${paramName} on every recursive call`);
+      return checkLexicographicCalls(recorded, env) ? undefined : solverInductionDecreaseMsg(fnName, paramName);
     }
     if (!(neverBelowBase) && isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(constant(baseRat), ">", arg)])) {
       return inductionGuardMsg(fnName, `below ${base}`);
@@ -905,7 +905,7 @@ const checkStructuralCtor = (ctor: StructuralCtor, env: StructuralEnv): Effect.E
 const invokeStepFn = (fnSym: Sym, args: readonly Sym[], ctx: Context): Effect.Effect<Cases, Error> => {
   const fn = callableOf(fnSym);
   if (fn === undefined) {
-    return Effect.fail(new Error("fold step is not a callable function"));
+    return Effect.fail(new Error(SOLVER_FOLD_STEP_MSG));
   }
   const info = lambdaInfoOf(fn);
   return info === undefined ? applyCallable(fn, args, ctx, 0) : inlineLambda(info, args, ctx, 0, TRUE, scopeOf(fn));
