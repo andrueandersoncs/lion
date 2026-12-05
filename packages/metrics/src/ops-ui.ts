@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -65,13 +65,15 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "drafts": { "inboxDomain": "pl_compilers", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "1200" }, "selectedProcessId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "drafts": { "inboxDomain": "pl_compilers", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "0" }, "selectedProcessId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
   const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
   const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const cacheKey = `${fPath}|${tPath}`;
+  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
+  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
+  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
   const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
   if (cached !== undefined) {
     return cached;
@@ -94,6 +96,9 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   }
   for (const p of snap.processes) {
     factStmts.push(["fact", ["ops/process", ["quote", p.id], ["quote", p.status], (p.exitCode ?? 0)]]);
+  }
+  for (const w of snap.liveWorkers ?? []) {
+    factStmts.push(["fact", ["ops/live_worker", ["quote", w.agentId], ["quote", w.taskId], w.epoch, (w.pid ?? 0), ["quote", w.branch], ["quote", w.phase], w.alive, ["quote", w.source]]]);
   }
   for (const pr of proofChecks) {
     factStmts.push(["fact", ["ops/proof_check", ["quote", pr.name], ["quote", pr.kind], pr.holds, pr.valid, ["quote", pr.detail]]]);

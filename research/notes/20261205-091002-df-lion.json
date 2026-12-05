@@ -1,0 +1,894 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-df-2026-12-05",
+      "url": "file://research/sources/lion-host-df-2026-12-05.txt",
+      "title": "Lion monorepo dogfooding empirical audit at commit 6fb7f402",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205091002
+    },
+    {
+      "id": "lion-probes-df-2026-12-05",
+      "url": "file://research/sources/lion-probes-df-2026-12-05.txt",
+      "title": "Lion formal dogfooding proofs (bounds, cycles, layer rules, self-judge, Rex timeout, runner refinement) at commit 6fb7f402",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205091003
+    }
+  ],
+  "claims": [
+    {
+      "id": "df-l-01",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "spec_generated_files: 445",
+      "says": { "counted": "df spec generated files", "n": 445 }
+    },
+    {
+      "id": "df-l-02",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "non_test_ts_files_total: 535",
+      "says": { "counted": "df non test ts files total", "n": 535 }
+    },
+    {
+      "id": "df-l-03",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "unextracted_files: 90",
+      "says": { "counted": "df unextracted files", "n": 90 }
+    },
+    {
+      "id": "df-l-04",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "spec_generated_loc: 110141",
+      "says": { "counted": "df spec generated loc", "n": 110141 }
+    },
+    {
+      "id": "df-l-05",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "handwritten_ts_loc: 49205",
+      "says": { "counted": "df handwritten ts loc", "n": 49205 }
+    },
+    {
+      "id": "df-l-06",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "outer_monoliths_ge_500_loc_count: 32",
+      "says": { "counted": "df outer monoliths ge 500 loc count", "n": 32 }
+    },
+    {
+      "id": "df-l-07",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "outer_monoliths_ge_500_loc_sum: 35982",
+      "says": { "counted": "df outer monoliths ge 500 loc sum", "n": 35982 }
+    },
+    {
+      "id": "df-l-08",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "irreducible_core_and_stage0_loc: 4138",
+      "says": { "counted": "df irreducible core and stage0 loc", "n": 4138 }
+    },
+    {
+      "id": "df-l-09",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "skills_handwritten_js_loc: 8158",
+      "says": { "counted": "df skills handwritten js loc", "n": 8158 }
+    },
+    {
+      "id": "df-l-10",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "pure_lion_runtime_files_in_packages: 15",
+      "says": { "counted": "df pure lion runtime files in packages", "n": 15 }
+    },
+    {
+      "id": "df-l-11",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "standalone_tla_model_files: 1 (packages/metrics/ops/tla-model.lion.json)",
+      "says": { "counted": "df standalone tla model files", "n": 1 }
+    },
+    {
+      "id": "df-l-12",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "specs_with_zero_theorems: 289",
+      "says": { "counted": "df specs with zero theorems", "n": 289 }
+    },
+    {
+      "id": "df-l-13",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "specs_with_tla_or_bmc_theorems: 0",
+      "says": { "counted": "df specs with tla or bmc theorems", "n": 0 }
+    },
+    {
+      "id": "df-l-14",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "examples_with_both_proof_and_tla: 5",
+      "says": { "counted": "df examples with both proof and tla", "n": 5 }
+    },
+    {
+      "id": "df-l-15",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "compile_to_html_static_renderers: 15",
+      "says": { "counted": "df compile to html static renderers", "n": 15 }
+    },
+    {
+      "id": "df-l-16",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "docs_model_raw_html_blocks: 411",
+      "says": { "counted": "df docs model raw html blocks", "n": 411 }
+    },
+    {
+      "id": "df-l-17",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "docs_model_ui_blocks: 4",
+      "says": { "counted": "df docs model ui blocks", "n": 4 }
+    },
+    {
+      "id": "df-l-18",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "agent_workspace_package_imports: 0",
+      "says": { "counted": "df agent workspace package imports", "n": 0 }
+    },
+    {
+      "id": "df-l-19",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "typesafe_ai_understudy_prod_callers: 0",
+      "says": { "counted": "df typesafe ai understudy prod callers", "n": 0 }
+    },
+    {
+      "id": "df-l-20",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "rex_imports_in_metrics: 0",
+      "says": { "counted": "df rex imports in metrics", "n": 0 }
+    },
+    {
+      "id": "df-l-21",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "vector_ann_prod_callers: 0",
+      "says": { "counted": "df vector ann prod callers", "n": 0 }
+    },
+    {
+      "id": "df-l-22",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "fulltext_relations_in_repo_models: 0",
+      "says": { "counted": "df fulltext relations in repo models", "n": 0 }
+    },
+    {
+      "id": "df-l-23",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "duplicate_http_servers_outside_cli_server: 3",
+      "says": { "counted": "df duplicate http servers outside cli server", "n": 3 }
+    },
+    {
+      "id": "df-l-24",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "legacy_utc_macro_assets_bytes: 8536",
+      "says": { "counted": "df legacy utc macro assets bytes", "n": 8536 }
+    },
+    {
+      "id": "df-l-25",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "loop_ts_stdout_scraping_regexes: 21",
+      "says": { "counted": "df loop ts stdout scraping regexes", "n": 21 }
+    },
+    {
+      "id": "df-l-26",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"monolith_decompose_bounds_valid_count\": 1,",
+      "says": { "counted": "df monolith decompose bounds valid ge 80", "n": 1 }
+    },
+    {
+      "id": "df-l-27",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"ui_static_unification_multiplier\": 3,",
+      "says": { "counted": "df ui static unification multiplier", "n": 3 }
+    },
+    {
+      "id": "df-l-28",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"dogfood_pkg_cycles_count\": 0,",
+      "says": { "counted": "df dogfood workspace cycles", "n": 0 }
+    },
+    {
+      "id": "df-l-29",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"dogfood_layer_violations_count\": 0,",
+      "says": { "counted": "df dogfood layer violations", "n": 0 }
+    },
+    {
+      "id": "df-l-30",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"stage0_removal_cycles_count\": 1,",
+      "says": { "counted": "df stage0 removal cycles", "n": 1 }
+    },
+    {
+      "id": "df-l-31",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"core_llm_layer_violations_count\": 1,",
+      "says": { "counted": "df core llm layer violations", "n": 1 }
+    },
+    {
+      "id": "df-l-32",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"isolated_judge_valid_count\": 1,",
+      "says": { "counted": "df isolated judge proved valid", "n": 1 }
+    },
+    {
+      "id": "df-l-33",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"rex_fixed_timeout_valid_count\": 1,",
+      "says": { "counted": "df rex fixed timeout proved valid", "n": 1 }
+    },
+    {
+      "id": "df-l-34",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"unified_runner_refines_valid_count\": 1",
+      "says": { "counted": "df unified runner refines valid", "n": 1 }
+    },
+    {
+      "id": "df-l-35",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "specs_verified_kernel_with_theorems: 108 of 108",
+      "says": {
+        "lion": "self-hosted Lion-to-TS compiler extraction over core with 3-stage bootstrap and verified-kernel theorems",
+        "has": true
+      }
+    },
+    {
+      "id": "df-l-36",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "standalone_tla_model_files: 1 (packages/metrics/ops/tla-model.lion.json)",
+      "says": {
+        "lion": "pure-Lion Mission Control interactive dashboard with standalone formal-spec.lion.json and tla-model.lion.json",
+        "has": true
+      }
+    },
+    {
+      "id": "df-l-37",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "lion_arch_live_ok: true (anchors: 33, reflexion_edges: 22, problems: 0)",
+      "says": {
+        "lion": "living lion-arch model with verified verbatim anchors and convergent workspace Reflexion edges",
+        "has": true
+      }
+    },
+    {
+      "id": "df-l-38",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "specs_verified_kernel_with_theorems: 108 of 108",
+      "says": {
+        "covers": "self-hosted Lion-to-TS compiler extraction over core with 3-stage bootstrap and verified-kernel theorems",
+        "by": "Lion self-hosted extraction, pure-Lion Mission Control, and lion-arch Reflexion",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-39",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "standalone_formal_spec_files: 1 (packages/metrics/ops/formal-spec.lion.json)",
+      "says": {
+        "covers": "pure-Lion Mission Control interactive dashboard with standalone formal-spec.lion.json and tla-model.lion.json",
+        "by": "Lion self-hosted extraction, pure-Lion Mission Control, and lion-arch Reflexion",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-40",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "lion_arch_live_ok: true (anchors: 33, reflexion_edges: 22, problems: 0)",
+      "says": {
+        "covers": "living lion-arch model with verified verbatim anchors and convergent workspace Reflexion edges",
+        "by": "Lion self-hosted extraction, pure-Lion Mission Control, and lion-arch Reflexion",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-41",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "ops_ui_uses_relative_ui_import_workaround: true",
+      "says": {
+        "lion": "DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings exports usable from Node-only packages without relative path hacks",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-42",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "compile_to_html_static_renderers: 15",
+      "says": {
+        "lion": "unified compileToHtml static rendering delegating to lowerUiToVNode and vnodeToHtml across all 45 UI_KINDS",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-43",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "docs_model_raw_html_blocks: 411",
+      "says": {
+        "lion": "all Lion docs, index, blog, changelog, and playground pages rendered via @lionlang/ui with ui/prose and ui/playground blocks",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-44",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "skills_research_explorer_html_js_loc: 3522 (html 995 + js 2527; builder 677)",
+      "says": {
+        "lion": "skills/lion-research explorer.html rendered via worker-backed @lionlang/ui instead of bespoke 3,522-line vanilla DOM",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-45",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "repl_handwritten_editor_ts_loc: 1641",
+      "says": {
+        "lion": "single-tree @lionlang/ui REPL outer shell and static-viewer chrome keeping interactive canvases in opaque ui/island boundaries",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-46",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "agent_tui_uses_opentui_directly: true",
+      "says": {
+        "lion": "declarative @lionlang/ui/tui backend replacing direct OpenTUI imperative calls in @lionlang/agent and CLI watchers",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-47",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "agent_pkg_has_exports: false",
+      "says": {
+        "lion": "exported @lionlang/agent workspace package with headless CLI mode, write-file/glob/grep tools, and multi-provider adapters",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-48",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "agent_runner_supports_lion_agent: false",
+      "says": {
+        "lion": "first-class lion-agent backend in unified agent-runner.ts replacing hardcoded claude spawns across workers, proc-eval, corpus-run, skill-eval, and jaz-eval",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-49",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "research_anti_slop_gate_prod_callers: 0",
+      "says": {
+        "lion": "zero-tool quarantined @lionlang/agent execution wired into research-runner with quarantined-reader.mjs and evaluateAntiSlopGate",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-50",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "standalone_formal_spec_files: 1 (packages/metrics/ops/formal-spec.lion.json)",
+      "says": {
+        "lion": "standalone formal-spec.lion.json and tla-model.lion.json suites covering packages/agent, metrics conductors, cli, ui VDOM, and rex",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-51",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "lion_verify_enforced_in_scripts_hooks_or_ci: false",
+      "says": {
+        "lion": "TLA+ behavioral model verification integrated into specs/ theorems and lion verify CI/policy gates",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-52",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "examples_with_neither_proof_nor_tla: 9",
+      "says": {
+        "lion": "all stateful packages/examples apps shipping both formal proofs and TLA+ behavioral models",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-53",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "fulltext_relations_in_repo_models: 0",
+      "says": {
+        "lion": "fulltext BM25 declarations in policy/project-db.json enabling lion_search content search and fuzzy preflight over friction, decisions, and caveats",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-54",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "docs_model_raw_html_blocks: 411",
+      "says": {
+        "lion": "native db/search BM25/fuzzy search replacing naive substring scans in docs/research.html, docs/docs.html, docs/changelog.html, explorer.html, and REPL",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-55",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "vector_ann_prod_callers: 0",
+      "says": {
+        "lion": "persistent @lionlang/cli/vector-ann hybrid search wired into research-scout cross-URL deduplication and agent/repo retrieval",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-56",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "project_db_permissions_prod_callers: 0",
+      "says": {
+        "lion": "Unified Project DB using watchQuery, ReadReplica, db/pull, db/since, compactEvery, spillThreshold, and live projectDbPermissionsForRole ACLs",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-57",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "tooling_uses_watch_query: 0",
+      "says": {
+        "lion": "loose repo .cache JSON ledgers, worker run reports, scout caches, and research inbox consolidated into JournaledDatabase and DiskCachedObjectStore",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-58",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "duplicate_http_servers_outside_cli_server: 3",
+      "says": {
+        "lion": "shared @lionlang/cli HTTP/SSE/admission server primitives reused across ops-server, rex/bridge, and serveBuiltRepl",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-59",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "typesafe_ai_understudy_prod_callers: 0",
+      "says": {
+        "lion": "@lionlang/typesafe-ai with createUnderstudyProxy wired into research-scout Tier-1 lead scoring and live_lion_has novelty triage",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-60",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "typesafe_ai_external_workspace_imports: 2",
+      "says": {
+        "lion": "@lionlang/typesafe-ai System-One adapters wired into verifyUiUx SoftRubricSpec and @lionlang/agent CodeletAdapter and grounding audit",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-61",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "rex_run_command_accepts_timeout_param: false",
+      "says": {
+        "lion": "RexClient.runCommand forwarding per-call timeoutMs and configurable filterRexSafeEnv allowlist eliminating 15s command kills",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-62",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "rex_imports_in_metrics: 0",
+      "says": {
+        "lion": "@lionlang/rex OSC 7501 progress, watchable RexShellAdapter panes, and openInRexBrowser wired across worker-cli, ops-server, proc-eval, and packages/agent",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-63",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "loc_extraction_percent: 69.12%",
+      "says": {
+        "lion": "outer mixed monolith logic decomposed into pure Lion runtime modules and verified specs lifting LOC extraction above 80%",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-64",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "living_arch_policy_evaluates_datalog_layer_violations: false",
+      "says": {
+        "lion": "bun run policy evaluating .lion/model.json Datalog layer_violation and in_cycle rules directly and modeling subsystem boundaries",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-65",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "lion_fmt_enforced_in_scripts_hooks_or_ci: false",
+      "says": {
+        "lion": "repo-wide lion check, canonical lion fmt --check, and lion verify enforcement replacing narrow lint subsets and stdout/source regex scraping",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-66",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "legacy_utc_macro_assets_bytes: 8536",
+      "says": {
+        "lion": "native time/*, quantity/*, proof/sensitivity, and why dogfooded across replay/history, benchmarks, stale-probe fragility, preflight, and plan diagnostics",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-67",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"self_judge_refuted\": true,",
+      "says": {
+        "lion": "HEAD Lion self-judging improvement/ eval runs without pinned external CLI isolation",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-68",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"stage0_removal_cycles_count\": 1,",
+      "says": {
+        "lion": "eliminating Stage-0 compiler seeds and rewriting 60fps interactive canvas/xterm islands in pure JSON VDOM",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-69",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"core_llm_layer_violations_count\": 1,",
+      "says": {
+        "lion": "native LLM HTTP providers and OS shell execution embedded inside @lionlang/core",
+        "has": false
+      }
+    },
+    {
+      "id": "df-l-70",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"ui_static_unification_multiplier\": 3,",
+      "says": {
+        "covers": "DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings exports usable from Node-only packages without relative path hacks",
+        "by": "DOM-free @lionlang/ui/ssr unified static rendering with ui/prose and ui/playground blocks",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-71",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"ui_static_unification_multiplier\": 3,",
+      "says": {
+        "covers": "unified compileToHtml static rendering delegating to lowerUiToVNode and vnodeToHtml across all 45 UI_KINDS",
+        "by": "DOM-free @lionlang/ui/ssr unified static rendering with ui/prose and ui/playground blocks",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-72",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"docs_model_ui_block_pct\": 0.96,",
+      "says": {
+        "covers": "all Lion docs, index, blog, changelog, and playground pages rendered via @lionlang/ui with ui/prose and ui/playground blocks",
+        "by": "DOM-free @lionlang/ui/ssr unified static rendering with ui/prose and ui/playground blocks",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-73",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "skills_research_explorer_html_js_loc: 3522 (html 995 + js 2527; builder 677)",
+      "says": {
+        "covers": "skills/lion-research explorer.html rendered via worker-backed @lionlang/ui instead of bespoke 3,522-line vanilla DOM",
+        "by": "worker-backed @lionlang/ui sessions, opaque ui/island boundaries, and @lionlang/ui/tui backend",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-74",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "repl_handwritten_editor_ts_loc: 1641",
+      "says": {
+        "covers": "single-tree @lionlang/ui REPL outer shell and static-viewer chrome keeping interactive canvases in opaque ui/island boundaries",
+        "by": "worker-backed @lionlang/ui sessions, opaque ui/island boundaries, and @lionlang/ui/tui backend",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-75",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "agent_tui_uses_opentui_directly: true",
+      "says": {
+        "covers": "declarative @lionlang/ui/tui backend replacing direct OpenTUI imperative calls in @lionlang/agent and CLI watchers",
+        "by": "worker-backed @lionlang/ui sessions, opaque ui/island boundaries, and @lionlang/ui/tui backend",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-76",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"unified_runner_refines_valid\": true,",
+      "says": {
+        "covers": "exported @lionlang/agent workspace package with headless CLI mode, write-file/glob/grep tools, and multi-provider adapters",
+        "by": "packaged headless @lionlang/agent runner unified across workers, evals, and quarantined research",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-77",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"unified_runner_refines_valid\": true,",
+      "says": {
+        "covers": "first-class lion-agent backend in unified agent-runner.ts replacing hardcoded claude spawns across workers, proc-eval, corpus-run, skill-eval, and jaz-eval",
+        "by": "packaged headless @lionlang/agent runner unified across workers, evals, and quarantined research",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-78",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "research_anti_slop_gate_prod_callers: 0",
+      "says": {
+        "covers": "zero-tool quarantined @lionlang/agent execution wired into research-runner with quarantined-reader.mjs and evaluateAntiSlopGate",
+        "by": "packaged headless @lionlang/agent runner unified across workers, evals, and quarantined research",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-79",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"self_judge_refuted\": true,",
+      "says": {
+        "covers": "df-c-agent-dogfood-baseline-and-ceiling",
+        "by": "packaged headless @lionlang/agent runner unified across workers, evals, and quarantined research",
+        "is": false
+      }
+    },
+    {
+      "id": "df-l-80",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "standalone_tla_model_files: 1 (packages/metrics/ops/tla-model.lion.json)",
+      "says": {
+        "covers": "standalone formal-spec.lion.json and tla-model.lion.json suites covering packages/agent, metrics conductors, cli, ui VDOM, and rex",
+        "by": "per-subsystem formal-spec.lion.json and tla-model.lion.json suites gated by lion verify",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-81",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "specs_with_tla_or_bmc_theorems: 0",
+      "says": {
+        "covers": "TLA+ behavioral model verification integrated into specs/ theorems and lion verify CI/policy gates",
+        "by": "per-subsystem formal-spec.lion.json and tla-model.lion.json suites gated by lion verify",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-82",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "examples_with_both_proof_and_tla: 5",
+      "says": {
+        "covers": "all stateful packages/examples apps shipping both formal proofs and TLA+ behavioral models",
+        "by": "per-subsystem formal-spec.lion.json and tla-model.lion.json suites gated by lion verify",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-83",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "specs_with_zero_theorems: 289",
+      "says": {
+        "covers": "df-c-tla-state-explosion-and-ci-time",
+        "by": "per-subsystem formal-spec.lion.json and tla-model.lion.json suites gated by lion verify",
+        "is": false
+      }
+    },
+    {
+      "id": "df-l-84",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "fulltext_relations_in_repo_models: 0",
+      "says": {
+        "covers": "fulltext BM25 declarations in policy/project-db.json enabling lion_search content search and fuzzy preflight over friction, decisions, and caveats",
+        "by": "native db/search BM25 fulltext relations and persistent vector-ann hybrid retrieval across repo surfaces",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-85",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "docs_model_raw_html_blocks: 411",
+      "says": {
+        "covers": "native db/search BM25/fuzzy search replacing naive substring scans in docs/research.html, docs/docs.html, docs/changelog.html, explorer.html, and REPL",
+        "by": "native db/search BM25 fulltext relations and persistent vector-ann hybrid retrieval across repo surfaces",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-86",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "vector_ann_prod_callers: 0",
+      "says": {
+        "covers": "persistent @lionlang/cli/vector-ann hybrid search wired into research-scout cross-URL deduplication and agent/repo retrieval",
+        "by": "native db/search BM25 fulltext relations and persistent vector-ann hybrid retrieval across repo surfaces",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-87",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "fulltext_relations_in_repo_models: 0",
+      "says": {
+        "covers": "df-c-fts-index-memory-and-static-bundle",
+        "by": "native db/search BM25 fulltext relations and persistent vector-ann hybrid retrieval across repo surfaces",
+        "is": false
+      }
+    },
+    {
+      "id": "df-l-88",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "project_db_permissions_prod_callers: 0",
+      "says": {
+        "covers": "Unified Project DB using watchQuery, ReadReplica, db/pull, db/since, compactEvery, spillThreshold, and live projectDbPermissionsForRole ACLs",
+        "by": "reactive watchQuery ReadReplica temporal JournaledDatabase consolidation and shared @lionlang/cli HTTP/SSE server",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-89",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "tooling_uses_watch_query: 0",
+      "says": {
+        "covers": "loose repo .cache JSON ledgers, worker run reports, scout caches, and research inbox consolidated into JournaledDatabase and DiskCachedObjectStore",
+        "by": "reactive watchQuery ReadReplica temporal JournaledDatabase consolidation and shared @lionlang/cli HTTP/SSE server",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-90",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "duplicate_http_servers_outside_cli_server: 3",
+      "says": {
+        "covers": "shared @lionlang/cli HTTP/SSE/admission server primitives reused across ops-server, rex/bridge, and serveBuiltRepl",
+        "by": "reactive watchQuery ReadReplica temporal JournaledDatabase consolidation and shared @lionlang/cli HTTP/SSE server",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-91",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "duplicate_http_servers_outside_cli_server: 3",
+      "says": {
+        "covers": "df-c-sqlite-writer-contention-and-migration",
+        "by": "reactive watchQuery ReadReplica temporal JournaledDatabase consolidation and shared @lionlang/cli HTTP/SSE server",
+        "is": false
+      }
+    },
+    {
+      "id": "df-l-92",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "typesafe_ai_understudy_prod_callers: 0",
+      "says": {
+        "covers": "@lionlang/typesafe-ai with createUnderstudyProxy wired into research-scout Tier-1 lead scoring and live_lion_has novelty triage",
+        "by": "@lionlang/typesafe-ai System-One judgments with createUnderstudyProxy shadow distillation",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-93",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "typesafe_ai_external_workspace_imports: 2",
+      "says": {
+        "covers": "@lionlang/typesafe-ai System-One adapters wired into verifyUiUx SoftRubricSpec and @lionlang/agent CodeletAdapter and grounding audit",
+        "by": "@lionlang/typesafe-ai System-One judgments with createUnderstudyProxy shadow distillation",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-94",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"rex_fixed_timeout_proved_valid\": true,",
+      "says": {
+        "covers": "RexClient.runCommand forwarding per-call timeoutMs and configurable filterRexSafeEnv allowlist eliminating 15s command kills",
+        "by": "timeout-safe RexShellAdapter and @lionlang/rex OSC 7501 worker and agent supervision",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-95",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "rex_imports_in_metrics: 0",
+      "says": {
+        "covers": "@lionlang/rex OSC 7501 progress, watchable RexShellAdapter panes, and openInRexBrowser wired across worker-cli, ops-server, proc-eval, and packages/agent",
+        "by": "timeout-safe RexShellAdapter and @lionlang/rex OSC 7501 worker and agent supervision",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-96",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"monolith_decompose_bounds_valid_ge_80\": true,",
+      "says": {
+        "covers": "outer mixed monolith logic decomposed into pure Lion runtime modules and verified specs lifting LOC extraction above 80%",
+        "by": "mixed host-monolith decomposition into pure Lion modules and Datalog .lion/model.json policy enforcement",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-97",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"dogfood_layer_violations_count\": 0,",
+      "says": {
+        "covers": "bun run policy evaluating .lion/model.json Datalog layer_violation and in_cycle rules directly and modeling subsystem boundaries",
+        "by": "mixed host-monolith decomposition into pure Lion modules and Datalog .lion/model.json policy enforcement",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-98",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "lion_fmt_enforced_in_scripts_hooks_or_ci: false",
+      "says": {
+        "covers": "repo-wide lion check, canonical lion fmt --check, and lion verify enforcement replacing narrow lint subsets and stdout/source regex scraping",
+        "by": "repo-wide lion check/fmt/verify gates with native time/*, quantity/*, proof/sensitivity, and why adoption",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-99",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "legacy_utc_macro_assets_bytes: 8536",
+      "says": {
+        "covers": "native time/*, quantity/*, proof/sensitivity, and why dogfooded across replay/history, benchmarks, stale-probe fragility, preflight, and plan diagnostics",
+        "by": "repo-wide lion check/fmt/verify gates with native time/*, quantity/*, proof/sensitivity, and why adoption",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-100",
+      "source": "lion-host-df-2026-12-05",
+      "quote": "loop_ts_stdout_scraping_regexes: 21",
+      "says": {
+        "covers": "df-c-fmt-churn-and-legacy-step-compat",
+        "by": "repo-wide lion check/fmt/verify gates with native time/*, quantity/*, proof/sensitivity, and why adoption",
+        "is": false
+      }
+    },
+    {
+      "id": "df-l-101",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"self_judge_refuted\": true,",
+      "says": {
+        "covers": "HEAD Lion self-judging improvement/ eval runs without pinned external CLI isolation",
+        "by": "unisolated HEAD Lion self-judging improvement/ eval runs",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-102",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"stage0_removal_cycles_count\": 1,",
+      "says": {
+        "covers": "eliminating Stage-0 compiler seeds and rewriting 60fps interactive canvas/xterm islands in pure JSON VDOM",
+        "by": "removing Stage-0 compiler bootstrap seeds and rewriting 60fps canvas islands in pure JSON VDOM",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-103",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"core_llm_layer_violations_count\": 1,",
+      "says": {
+        "covers": "native LLM HTTP providers and OS shell execution embedded inside @lionlang/core",
+        "by": "embedding LLM HTTP providers and OS shell execution directly inside @lionlang/core",
+        "is": true
+      }
+    },
+    {
+      "id": "df-l-104",
+      "source": "lion-probes-df-2026-12-05",
+      "quote": "\"core_llm_layer_violations_count\": 1,",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "embedding LLM HTTP providers and OS shell execution directly inside @lionlang/core",
+        "is": false
+      }
+    }
+  ]
+}

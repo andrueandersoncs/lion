@@ -2099,6 +2099,23 @@
             "quote",
             "work/task"
           ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            [
+              ".",
+              "session",
+              "database"
+            ],
+            "relations"
+          ],
+          "has",
+          [
+            "quote",
+            "work/worker_heartbeat"
+          ]
         ]
       ],
       "export": false,

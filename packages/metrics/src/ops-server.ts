@@ -6,7 +6,7 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
@@ -124,17 +124,34 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 };
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
+  let cachedRoadmapMtime: number = -1;
+  let toastSetAtMs: number = 0;
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
-  if (options.includeInitialRoadmap === true) {
-    try {
-      {
-        const rm = loadResearchRoadmap(repoRoot);
-        cachedRoadmap = rm.items;
-        latestSnap = await buildCurrentSnapshot();
+  const syncRoadmapIfChanged = () => {
+  try {
+    {
+      const rmPath = join(repoRoot, "research/model.json");
+      if (!(existsSync(rmPath))) {
+        return false;
       }
-    } catch (initRmErr) {
-      undefined;
+      const mtime = (statSync(rmPath)).mtimeMs;
+      if (mtime === cachedRoadmapMtime) {
+        return false;
+      }
+      const rm = loadResearchRoadmap(repoRoot);
+      cachedRoadmap = rm.items;
+      cachedRoadmapMtime = mtime;
+      return true;
+    }
+  } catch (rmSyncErr) {
+    return false;
+  }
+};
+  if (options.includeInitialRoadmap === true) {
+    {
+      syncRoadmapIfChanged();
+      latestSnap = await buildCurrentSnapshot();
     }
   }
   const broadcastUi = () => {
@@ -217,7 +234,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "select-run") {
     {
-      uiState = { ...(uiState), "selectedRunId": String((action["runId"] ?? "")) };
+      uiState = { ...(uiState), "activeTab": "workers", "selectedRunId": String((action["runId"] ?? "")) };
       return "Selected run report";
     }
   }
@@ -229,6 +246,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "clear-toast") {
     {
+      toastSetAtMs = 0;
       uiState = { ...(uiState), "toast": undefined };
       return "Cleared notice";
     }
@@ -343,7 +361,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (type === "start-worker") {
     {
       const d = uiState.drafts;
-      const cmdArgs = ["run", "worker", "--concurrency", d.workerConcurrency, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "1200"}s`];
+      const cmdArgs = ["run", "worker", "--concurrency", d.workerConcurrency, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
       if (storePath !== undefined) {
         cmdArgs.push("--store", storePath);
       }
@@ -512,7 +530,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
                 }
               }
               if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
-                uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
+                {
+                  toastSetAtMs = Date.now();
+                  uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
+                }
               }
               const tree = broadcastUi();
               sendJson(res, 200, { "message": msg, "ok": true, rev, tree }, origin);
@@ -520,6 +541,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           } catch (actErr) {
             {
               const errText = actErr instanceof Error ? actErr.message : String(actErr);
+              toastSetAtMs = Date.now();
               uiState = { ...(uiState), "toast": { "message": errText, "tone": "error" } };
               const tree = broadcastUi();
               sendJson(res, 400, { "error": errText, "ok": false, rev, tree }, origin);
@@ -534,17 +556,57 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     sendJson(res, 500, { "error": (reqErr instanceof Error ? reqErr.message : String(reqErr)) }, undefined);
   }
 }));
+  const runBackgroundTick = async () => {
+  let uiDirty: boolean = false;
+  if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((Date.now() - toastSetAtMs) >= 10_000)) {
+    {
+      toastSetAtMs = 0;
+      uiState = { ...(uiState), "toast": undefined };
+      uiDirty = true;
+    }
+  }
+  const hasExpired = latestSnap.tasks.some(((t) => t.hasExpiredLease));
+  if (hasExpired) {
+    try {
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
+    } catch (expErr) {
+      undefined;
+    }
+  }
+  const prevProofs = proofChecks;
+  try {
+    proofChecks = runOpsFormalVerification(repoRoot, false);
+  } catch (pfErr) {
+    undefined;
+  }
+  if (proofChecks !== prevProofs) {
+    uiDirty = true;
+  }
+  if (syncRoadmapIfChanged()) {
+    uiDirty = true;
+  }
+  const s = await buildCurrentSnapshot();
+  latestSnap = s;
+  const nextKey = snapFingerprint(s);
+  if (uiDirty || (nextKey !== lastSnapKey)) {
+    broadcastUi();
+  }
+};
+  const initialBgTimer = pollMs > 0 ? setTimeout((() => {
+  if (!(pollInFlight)) {
+    {
+      pollInFlight = true;
+      ((runBackgroundTick()).catch((() => undefined))).finally((() => {
+  pollInFlight = false;
+}));
+    }
+  }
+}), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
   if ((sseClients.size > 0) && !(pollInFlight)) {
     {
       pollInFlight = true;
-      ((buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
-  latestSnap = s;
-  const nextKey = snapFingerprint(s);
-  if (nextKey !== lastSnapKey) {
-    broadcastUi();
-  }
-}))).finally((() => {
+      ((runBackgroundTick()).catch((() => undefined))).finally((() => {
   pollInFlight = false;
 }));
     }
@@ -557,6 +619,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
   return { "close": (async () => {
+  if (initialBgTimer !== undefined) {
+    clearTimeout(initialBgTimer);
+  }
   if (pollTimer !== undefined) {
     clearInterval(pollTimer);
   }

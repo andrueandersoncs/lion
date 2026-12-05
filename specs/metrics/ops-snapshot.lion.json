@@ -57,7 +57,7 @@
     "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status: string;\n}",
     "OpsTelemetryItem": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "OpsFrictionItem": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: string;\n  readonly summary: string;\n  readonly turn: number;\n}",
-    "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
+    "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsManagedProcess": "{\n  readonly command: string;\n  readonly exitCode: number | null;\n  readonly id: string;\n  readonly kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  readonly logLines: readonly string[];\n  readonly pid: number | undefined;\n  readonly startedAt: string;\n  readonly status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
@@ -65,7 +65,8 @@
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
     "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weeklyCapCents: number;\n}",
     "OpsBranchSummary": "{\n  readonly researchBranches: readonly string[];\n  readonly workerBranches: readonly string[];\n}",
-    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
+    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -109,10 +110,12 @@
                   "magnitude": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "magnitude"]], ["quote", "S"]]],
                   "missingDeliverables": ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "missingDeliverables"]]], [".call", ["as", ["index", "raw", ["quote", "missingDeliverables"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["array/make"]],
                   "ok": ["=", ["index", "raw", ["quote", "ok"]], true],
+                  "resumedFromBranch": ["if", ["=", ["typeof", ["index", "raw", ["quote", "resumedFromBranch"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "resumedFromBranch"]], "string"], ["undefined"]],
                   "taskId": "tid",
                   "taskTitle": ["if", ["=", ["typeof", ["index", "raw", ["quote", "taskTitle"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "taskTitle"]], "string"], ["undefined"]],
                   "tokens": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "tokens"]], 0]],
-                  "turns": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "turns"]], 0]]
+                  "turns": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "turns"]], 0]],
+                  "wipSaved": ["=", ["index", "raw", ["quote", "wipSaved"]], true]
                 }
               ]
             ],
@@ -384,6 +387,36 @@
       ]
     },
     {
+      "name": "isLocalPidAlive",
+      "export": true,
+      "doc": "Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited).",
+      "params": [["pid", "number"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["not", [".call", ["global", "Number"], "isInteger", "pid"]], ["number/lessThanOrEqualTo", "pid", 0]], ["return", false]],
+        [
+          "try",
+          [
+            "block",
+            [".call", ["global", "process"], "kill", "pid", 0],
+            ["return", true]
+          ],
+          "killErr",
+          [
+            "return",
+            [
+              "and",
+              ["!=", "killErr", ["null"]],
+              ["=", ["typeof", "killErr"], ["quote", "object"]],
+              ["=", [".", ["as", "killErr", "{ readonly code?: string }"], "code"], ["quote", "EPERM"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "collectOpsSnapshot",
       "export": true,
       "async": true,
@@ -402,6 +435,7 @@
         ["define", "mergeItems", ["as", ["array/make"], "OpsMergeItem[]"]],
         ["define", "telemetry", ["as", ["array/make"], "OpsTelemetryItem[]"]],
         ["define", "frictionEvents", ["as", ["array/make"], "OpsFrictionItem[]"]],
+        ["define", "hbRows", ["as", ["array/make"], "Record<string, unknown>[]"]],
         ["let", "claimableCount", 0, "number"],
         ["define", "ownedHandle", ["=", [".", "options", "handle"], ["undefined"]]],
         ["define", "handle", ["if", ["!=", [".", "options", "handle"], ["undefined"]], [".", "options", "handle"], ["ts/await", ["openSharedQueueSession", "repoRoot", "resolvedStore", { "readOnly": true }]]]],
@@ -415,6 +449,15 @@
             ["define", "blockedTaskRows", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/blocked"], ["quote", "?id"]]]]]],
             ["define", "telRows", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/telemetry"], ["quote", "?run_id"], ["quote", "?agent"], ["quote", "?mag"], ["quote", "?turns"], ["quote", "?tokens"], ["quote", "?cost"], ["quote", "?afi"], ["quote", "?hfi"], ["quote", "?passed"]]]]]],
             ["define", "fricRows", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/friction_event"], ["quote", "?id"], ["quote", "?agent"], ["quote", "?source"], ["quote", "?category"], ["quote", "?summary"], ["quote", "?turn"]]]]]],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/worker_heartbeat"]],
+              [
+                "block",
+                ["define", "rawHbs", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/worker_heartbeat"], ["quote", "?agent"], ["quote", "?task"], ["quote", "?epoch"], ["quote", "?pid"], ["quote", "?branch"], ["quote", "?phase"], ["quote", "?updated_at"]]]]]],
+                ["for-of", "hbr", "rawHbs", [".call", "hbRows", "push", "hbr"]]
+              ]
+            ],
             ["define", "depsByTask", ["new", "Map<string, string[]>"]],
             [
               "for-of",
@@ -572,15 +615,97 @@
             ["undefined"]
           ]
         ],
+        ["define", "branches", ["readOpsBranches", "repoRoot"]],
+        ["define", "taskStatusById", ["new", "Map<string, string>"]],
+        ["define", "taskExpiredById", ["new", "Map<string, boolean>"]],
+        [
+          "for-of",
+          "ti",
+          "tasks",
+          [
+            "block",
+            [".call", "taskStatusById", "set", [".", "ti", "id"], [".", "ti", "status"]],
+            [".call", "taskExpiredById", "set", [".", "ti", "id"], [".", "ti", "hasExpiredLease"]]
+          ]
+        ],
+        ["define", "liveWorkers", ["as", ["array/make"], "OpsLiveWorkerItem[]"]],
+        ["define", "seenWorkerTasks", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "hbr",
+          "hbRows",
+          [
+            "block",
+            ["define", "ph", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "phase"]], ["quote", "stopped"]]]],
+            ["if", ["=", "ph", ["quote", "stopped"]], ["continue"]],
+            ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "task"]], ["quote", ""]]]],
+            ["define", "tst", [".call", "taskStatusById", "get", "tid"]],
+            ["if", ["or", ["=", "tst", ["quote", "done"]], ["=", [".call", "taskExpiredById", "get", "tid"], true]], ["continue"]],
+            ["define", "rawPid", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "pid"]], 0]]],
+            ["define", "pidOpt", ["if", ["number/greaterThan", "rawPid", 0], "rawPid", ["undefined"]]],
+            ["define", "alive", ["if", ["!=", "pidOpt", ["undefined"]], ["isLocalPidAlive", "pidOpt"], true]],
+            ["if", ["not", "alive"], ["continue"]],
+            [".call", "seenWorkerTasks", "add", "tid"],
+            [
+              ".call",
+              "liveWorkers",
+              "push",
+              {
+                "agentId": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "agent"]], ["quote", "worker"]]],
+                "alive": true,
+                "branch": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "branch"]], ["quote", ""]]],
+                "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "epoch"]], 1]],
+                "phase": "ph",
+                "pid": "pidOpt",
+                "source": ["quote", "heartbeat"],
+                "taskId": "tid",
+                "updatedAtMs": ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "updated_at"]], 0]]
+              }
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "ti",
+          "tasks",
+          [
+            "if",
+            ["and", ["=", [".", "ti", "status"], ["quote", "claimed"]], ["not", [".", "ti", "hasExpiredLease"]], ["!=", [".", "ti", "leaseAgent"], ["undefined"]], ["not", [".call", "seenWorkerTasks", "has", [".", "ti", "id"]]]],
+            [
+              "block",
+              ["define", "ep", ["??", [".", "ti", "leaseEpoch"], 1]],
+              ["define", "matchedBranch", [".call", [".", "branches", "workerBranches"], "find", ["lambda", [["b", "string"]], [".call", "b", "includes", [".", "ti", "id"]]]]],
+              [".call", "seenWorkerTasks", "add", [".", "ti", "id"]],
+              [
+                ".call",
+                "liveWorkers",
+                "push",
+                {
+                  "agentId": [".", "ti", "leaseAgent"],
+                  "alive": true,
+                  "branch": ["??", "matchedBranch", ["template", ["quote", "worker/"], [".", "ti", "id"], ["quote", "-e"], "ep"]],
+                  "epoch": "ep",
+                  "phase": ["quote", "running"],
+                  "pid": ["undefined"],
+                  "source": ["quote", "lease"],
+                  "taskId": [".", "ti", "id"],
+                  "updatedAtMs": [".", "ti", "createdAt"]
+                }
+              ]
+            ]
+          ]
+        ],
+        [".call", "liveWorkers", "sort", ["lambda", [["a", "OpsLiveWorkerItem"], ["b", "OpsLiveWorkerItem"]], [".call", ["template", [".", "a", "agentId"], ["quote", ":"], [".", "a", "taskId"]], "localeCompare", ["template", [".", "b", "agentId"], ["quote", ":"], [".", "b", "taskId"]]]]],
         [
           "return",
           {
-            "branches": ["readOpsBranches", "repoRoot"],
+            "branches": "branches",
             "budget": ["readResearchBudget", "repoRoot"],
             "claimableCount": "claimableCount",
             "frictionEvents": "frictionEvents",
             "frontier": ["readFrontierMatrix", "repoRoot"],
             "inboxItems": ["readResearchInbox", "repoRoot"],
+            "liveWorkers": "liveWorkers",
             "mergeItems": "mergeItems",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
             "roadmap": "roadmap",

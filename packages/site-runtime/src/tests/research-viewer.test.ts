@@ -505,6 +505,7 @@ describe("Lion UI research runs viewer properties", () => {
           },
         });
         expect(html).toContain("lion-artifact-runtime.js");
+        expect(html).toContain("./artifacts/capability-atlas.html");
         expect(html).toContain('data-lion-ui-verified="true"');
         expect(html).toContain(target.id);
       }),

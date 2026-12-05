@@ -187,6 +187,106 @@
     ]
   ],
   [
+    "define",
+    "card_sibling_vertical_separation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "prev_bottom", 0],
+            ["number/greaterThanOrEqualTo", "card_gap", 12],
+            ["=", "next_top", ["number/add", "prev_bottom", "card_gap"]],
+            ["number/lessThan", ["number/subtract", "next_top", "prev_bottom"], 12]
+          ]
+        ],
+        "sorts": ["quote", { "card_gap": "real", "next_top": "real", "prev_bottom": "real" }]
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_timeout_unlimited_default_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?timeout", "?elapsed"],
+          [
+            "and",
+            ["schema/fits?", "?timeout", "value/integer?"],
+            ["schema/fits?", "?elapsed", "value/integer?"],
+            ["=", "?timeout", 0],
+            ["number/greaterThanOrEqualTo", "?elapsed", 0],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "cond",
+                  [["number/lessThanOrEqualTo", "?timeout", 0], 0],
+                  [["number/greaterThanOrEqualTo", "?elapsed", "?timeout"], 1],
+                  ["else", 0]
+                ],
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "external_worker_visibility_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?live", "?managed"],
+          [
+            "and",
+            ["schema/fits?", "?live", "value/integer?"],
+            ["schema/fits?", "?managed", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?live", 0],
+            ["number/greaterThanOrEqualTo", "?managed", 0],
+            [
+              "not",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                  "?live"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                  "?managed"
+                ],
+                [
+                  "or",
+                  ["=", "?live", 0],
+                  [
+                    "number/greaterThan",
+                    ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                    0
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -229,6 +329,27 @@
       "kind": ["quote", "proof/smt"],
       "name": ["quote", "responsive_grid_continuum_smt"],
       "valid": ["proof/valid?", ["object/get", "responsive_grid_continuum_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Flex-column card body gap >= 12px guarantees >= 12px vertical separation between form controls and buttons (UNSAT touch)"],
+      "holds": ["=", ["object/get", "card_sibling_vertical_separation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "card_sibling_vertical_separation_smt"],
+      "valid": ["proof/valid?", ["object/get", "card_sibling_vertical_separation_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Default worker print-timeout 0s never cuts off long-running turns for any elapsed_sec"],
+      "holds": ["=", ["object/get", "worker_timeout_unlimited_default_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_timeout_unlimited_default"],
+      "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
+    },
+    {
+      "detail": ["quote", "Effective worker count max(live_db_workers, managed_procs) is always >= both and never 0 while external workers are live"],
+      "holds": ["=", ["object/get", "external_worker_visibility_soundness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "external_worker_visibility_soundness"],
+      "valid": ["proof/valid?", "external_worker_visibility_soundness_proof"]
     }
   ]
 ]

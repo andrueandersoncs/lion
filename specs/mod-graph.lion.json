@@ -2,7 +2,7 @@
   "module": "mod-graph",
   "target": "packages/core/src/modules/graph.ts",
   "tier": "compiled-module",
-  "description": "Lion standard library `graph/*` algorithms: Dijkstra, A*, BFS/DFS, Tarjan SCC, PageRank, Brandes betweenness, MST, and max-flow.",
+  "description": "Lion standard library `graph/*` computed-relation algorithms: betweenness (Brandes), components, cycles, dominators (Cooper-Harvey-Kennedy), exact-rational influence, LCA, PageRank, shortestPath (Dijkstra), simplePaths, stronglyConnected (Tarjan SCC), topologicalOrder (Kahn), and transitiveReduction.",
   "imports": [
     {
       "from": "@/logic/algorithms",

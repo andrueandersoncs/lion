@@ -13280,6 +13280,179 @@
     },
     {
       "body": [
+        "or",
+        ["=", "part", "cls"],
+        [".call", "part", "endsWith", ["template", ["quote", " "], "cls"]],
+        ["=", "part", ["template", ["quote", "dialog"], "cls"]]
+      ],
+      "export": false,
+      "name": "matchesSelectorClass",
+      "params": [
+        ["part", "string"],
+        ["cls", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "raw",
+          [
+            "??",
+            [
+              "??",
+              [".call", "decls", "get", ["quote", "row-gap"]],
+              [".call", "decls", "get", ["quote", "gap"]]
+            ],
+            ["quote", ""]
+          ]
+        ],
+        [
+          "cond",
+          [
+            ["not", "raw"],
+            false
+          ],
+          [
+            "else",
+            [
+              "begin",
+              [
+                "define",
+                "firstToken",
+                [
+                  "??",
+                  [
+                    "index",
+                    [".call", [".call", "raw", "trim"], "split", "COLLAPSE_WS_RE"],
+                    0
+                  ],
+                  ["quote", ""]
+                ]
+              ],
+              [
+                "and",
+                ["number/greaterThan", [".", "firstToken", "length"], 0],
+                ["not", [".call", "ZERO_LENGTH_RE", "test", "firstToken"]]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "hasPositiveVerticalGap",
+      "params": [
+        ["decls", "ReadonlyMap<string, string>"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "parts",
+          [
+            ".call",
+            [".call", "sel", "split", ["quote", ","]],
+            "map",
+            ["lambda", [["p", ""]], [".call", "p", "trim"]]
+          ]
+        ],
+        [
+          "define",
+          "display",
+          ["??", [".call", "decls", "get", ["quote", "display"]], ["quote", ""]]
+        ],
+        [
+          "define",
+          "dir",
+          ["??", [".call", "decls", "get", ["quote", "flex-direction"]], ["quote", ""]]
+        ],
+        [
+          "define",
+          "isSpacedColumn",
+          [
+            "and",
+            [".call", "FLEX_DISPLAY_RE", "test", "display"],
+            [".call", "COLUMN_DIR_RE", "test", "dir"],
+            ["hasPositiveVerticalGap", "decls"]
+          ]
+        ],
+        [
+          "for-of",
+          "spec",
+          "CONTAINER_BODY_SPECS",
+          [
+            "begin",
+            [
+              "if",
+              [
+                ".call",
+                "parts",
+                "some",
+                ["lambda", [["p", ""]], ["matchesSelectorClass", "p", [".", "spec", "rootClass"]]]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "facts",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "css_container_root"],
+                    [".", "spec", "kind"],
+                    [".", "spec", "bodyClass"]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                "isSpacedColumn",
+                [
+                  ".call",
+                  "parts",
+                  "some",
+                  ["lambda", [["p", ""]], ["matchesSelectorClass", "p", [".", "spec", "bodyClass"]]]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  ".call",
+                  "facts",
+                  "push",
+                  [
+                    "array/make",
+                    ["quote", "css_container_body_spaced"],
+                    [".", "spec", "kind"]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "lowerContainerBodyCssFacts",
+      "params": [
+        ["sel", "string"],
+        ["decls", "ReadonlyMap<string, string>"],
+        ["facts", "unknown[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
         "begin",
         [
           "define",
@@ -13691,6 +13864,16 @@
             "decls"
           ],
           "facts"
+        ],
+        [
+          "lowerContainerBodyCssFacts",
+          "sel",
+          [
+            ".",
+            "rule",
+            "decls"
+          ],
+          "facts"
         ]
       ],
       "export": false,
@@ -13921,6 +14104,18 @@
               "wraps"
             ]
           ]
+        ],
+        [
+          "array/make",
+          ["quote", "relation"],
+          ["quote", "css_container_root"],
+          ["array/make", ["quote", "kind"], ["quote", "body_sel"]]
+        ],
+        [
+          "array/make",
+          ["quote", "relation"],
+          ["quote", "css_container_body_spaced"],
+          ["array/make", ["quote", "kind"]]
         ],
         [
           "array/make",
@@ -14400,6 +14595,19 @@
               ]
             ]
           ]
+        ],
+        [
+          "array/make",
+          ["quote", "rule"],
+          [
+            "array/make",
+            ["quote", "css_violation"],
+            ["quote", "css/missing-container-body-gap"],
+            ["quote", "?body_sel"],
+            ["quote", "Multi-child container body omits display: flex; flex-direction: column; gap (> 0), causing stacked siblings (such as action buttons below form fields) to touch with 0px vertical spacing"]
+          ],
+          ["array/make", ["quote", "css_container_root"], ["quote", "?kind"], ["quote", "?body_sel"]],
+          ["array/make", ["quote", "not"], ["array/make", ["quote", "css_container_body_spaced"], ["quote", "?kind"]]]
         ]
       ],
       "export": false,
@@ -16174,6 +16382,22 @@
         "regex",
         "\\s+",
         "g"
+      ]
+    },
+    {
+      "export": false,
+      "name": "CONTAINER_BODY_SPECS",
+      "runtimeOnly": true,
+      "type": "readonly { readonly bodyClass: string; readonly kind: string; readonly rootClass: string }[]",
+      "value": [
+        "array/make",
+        { "bodyClass": ["quote", ".lion-ui-card-body"], "kind": ["quote", "card"], "rootClass": ["quote", ".lion-ui-card"] },
+        { "bodyClass": ["quote", ".lion-ui-tabs-panel"], "kind": ["quote", "tabs"], "rootClass": ["quote", ".lion-ui-tabs"] },
+        { "bodyClass": ["quote", ".lion-ui-section-body"], "kind": ["quote", "section"], "rootClass": ["quote", ".lion-ui-section"] },
+        { "bodyClass": ["quote", ".lion-ui-accordion-body"], "kind": ["quote", "accordion"], "rootClass": ["quote", ".lion-ui-accordion"] },
+        { "bodyClass": ["quote", ".lion-ui-dialog-body"], "kind": ["quote", "dialog"], "rootClass": ["quote", ".lion-ui-dialog"] },
+        { "bodyClass": ["quote", ".lion-ui-alert-body"], "kind": ["quote", "alert"], "rootClass": ["quote", ".lion-ui-alert"] },
+        { "bodyClass": ["quote", ".lion-ui-popover"], "kind": ["quote", "popover"], "rootClass": ["quote", ".lion-ui-popover"] }
       ]
     }
   ]

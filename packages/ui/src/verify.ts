@@ -436,6 +436,8 @@ const FLEX_WRAP_RE = /\bwrap\b/i;
 
 const COLLAPSE_WS_RE = /\s+/g;
 
+const CONTAINER_BODY_SPECS: readonly { readonly bodyClass: string; readonly kind: string; readonly rootClass: string }[] = [{ "bodyClass": ".lion-ui-card-body", "kind": "card", "rootClass": ".lion-ui-card" }, { "bodyClass": ".lion-ui-tabs-panel", "kind": "tabs", "rootClass": ".lion-ui-tabs" }, { "bodyClass": ".lion-ui-section-body", "kind": "section", "rootClass": ".lion-ui-section" }, { "bodyClass": ".lion-ui-accordion-body", "kind": "accordion", "rootClass": ".lion-ui-accordion" }, { "bodyClass": ".lion-ui-dialog-body", "kind": "dialog", "rootClass": ".lion-ui-dialog" }, { "bodyClass": ".lion-ui-alert-body", "kind": "alert", "rootClass": ".lion-ui-alert" }, { "bodyClass": ".lion-ui-popover", "kind": "popover", "rootClass": ".lion-ui-popover" }];
+
 export const parseHexColor = (hex: string): readonly [number, number, number] | null => {
   const trimmed = hex.trim();
   const shortMatch = HEX_3_RE.exec(trimmed);
@@ -1243,6 +1245,35 @@ const lowerFlexBarCssFact = (sel: string, decls: ReadonlyMap<string, string>, fa
   }
 };
 
+const matchesSelectorClass = (part: string, cls: string): boolean =>
+  (part === cls) || part.endsWith(` ${cls}`) || (part === `dialog${cls}`);
+
+const hasPositiveVerticalGap = (decls: ReadonlyMap<string, string>): boolean => {
+  const raw = (decls.get("row-gap") ?? decls.get("gap")) ?? "";
+  if (!(raw)) {
+    return false;
+  }
+  const firstToken = ((raw.trim()).split(COLLAPSE_WS_RE))[0] ?? "";
+  return (firstToken.length > 0) && !(ZERO_LENGTH_RE.test(firstToken));
+};
+
+const lowerContainerBodyCssFacts = (sel: string, decls: ReadonlyMap<string, string>, facts: unknown[]): void => {
+  const parts = (sel.split(",")).map(((p) => p.trim()));
+  const display = decls.get("display") ?? "";
+  const dir = decls.get("flex-direction") ?? "";
+  const isSpacedColumn = FLEX_DISPLAY_RE.test(display) && COLUMN_DIR_RE.test(dir) && hasPositiveVerticalGap(decls);
+  for (const spec of CONTAINER_BODY_SPECS) {
+    {
+      if (parts.some(((p) => matchesSelectorClass(p, spec.rootClass)))) {
+        facts.push(["css_container_root", spec.kind, spec.bodyClass]);
+      }
+      if (isSpacedColumn && parts.some(((p) => matchesSelectorClass(p, spec.bodyClass)))) {
+        facts.push(["css_container_body_spaced", spec.kind]);
+      }
+    }
+  }
+};
+
 const lowerSingleCssRuleToFacts = (rule: ParsedCssRule, facts: unknown[]): void => {
   const sel = (rule.selector.replace(COLLAPSE_WS_RE, " ")).trim();
   lowerUniversalCssFacts(sel, rule.decls, facts);
@@ -1285,6 +1316,7 @@ const lowerSingleCssRuleToFacts = (rule: ParsedCssRule, facts: unknown[]): void 
     }
   }
   lowerFlexBarCssFact(sel, rule.decls, facts);
+  lowerContainerBodyCssFacts(sel, rule.decls, facts);
 };
 
 const lowerCssRulesToFacts = (rules: readonly ParsedCssRule[]): unknown[] => {
@@ -1298,7 +1330,7 @@ const lowerCssRulesToFacts = (rules: readonly ParsedCssRule[]): unknown[] => {
 };
 
 const buildStylesheetDatalogProgram = (facts: readonly unknown[]): unknown =>
-  ["begin", ["relation", "css_universal_wrap", ["sel"]], ["relation", "css_universal_min_width", ["sel"]], ["relation", "css_hidden_guard", ["sel"]], ["relation", "css_flex_or_grid", ["sel"]], ["relation", "css_theme_tokens", ["theme"]], ["relation", "css_grid_decl", ["sel", "value", "responsive"]], ["relation", "css_nowrap_decl", ["sel", "value", "contained"]], ["relation", "css_flex_bar", ["sel", "wraps"]], ["relation", "css_violation", ["rule", "selector", "message"]], ...(facts.map(((f) => ["fact", f]))), ["rule", ["css_violation", "css/missing-universal-text-containment", ":root", "Stylesheet must declare universal overflow-wrap: anywhere on [class*=\"lion-ui-\"] so no component can paint unbreakable text past its container"], ["not", ["exists", ["?s"], ["css_universal_wrap", "?s"]]]], ["rule", ["css_violation", "css/missing-universal-min-width-zero", ":root", "Stylesheet must declare universal min-width: 0 on [class*=\"lion-ui-\"] so flex and grid items shrink inside narrow panes"], ["not", ["exists", ["?s"], ["css_universal_min_width", "?s"]]]], ["rule", ["css_violation", "css/rigid-multi-column-grid", "?sel", "Grid uses rigid repeat(...) tracks without auto-fit/auto-fill, risking crushed columns and text overflow in narrow containers"], ["css_grid_decl", "?sel", "?_val", 0]], ["rule", ["css_violation", "css/uncontained-nowrap-text", "?sel", "Rule sets white-space: nowrap/pre without horizontal overflow containment (overflow-x: auto|scroll|hidden|clip)"], ["css_nowrap_decl", "?sel", "?_val", 0]], ["rule", ["css_violation", "css/non-wrapping-flex-header", "?sel", "Horizontal flex header/summary/row omits flex-wrap: wrap and can push badges or metadata past its container on narrow screens"], ["css_flex_bar", "?sel", 0]], ["rule", ["css_violation", "css/missing-hidden-attribute-guard", "[hidden]", "Stylesheet declares flex/grid display rules without a [hidden] { display: none !important; } guard, allowing layout rules to override the HTML hidden attribute"], ["exists", ["?s"], ["css_flex_or_grid", "?s"]], ["not", ["exists", ["?h"], ["css_hidden_guard", "?h"]]]], ["rule", ["css_violation", "css/asymmetric-theme-token-scoping", "[data-lion-theme=\"dark\"]", "Stylesheet defines [data-lion-theme=\"light\"] tokens without a matching [data-lion-theme=\"dark\"] token block, breaking dark islands embedded inside light hosts"], ["css_theme_tokens", "light"], ["not", ["css_theme_tokens", "dark"]]], ["rule", ["css_violation", "css/asymmetric-theme-token-scoping", "[data-lion-theme=\"light\"]", "Stylesheet defines [data-lion-theme=\"dark\"] tokens without a matching [data-lion-theme=\"light\"] token block, breaking light islands embedded inside dark hosts"], ["css_theme_tokens", "dark"], ["not", ["css_theme_tokens", "light"]]]];
+  ["begin", ["relation", "css_universal_wrap", ["sel"]], ["relation", "css_universal_min_width", ["sel"]], ["relation", "css_hidden_guard", ["sel"]], ["relation", "css_flex_or_grid", ["sel"]], ["relation", "css_theme_tokens", ["theme"]], ["relation", "css_grid_decl", ["sel", "value", "responsive"]], ["relation", "css_nowrap_decl", ["sel", "value", "contained"]], ["relation", "css_flex_bar", ["sel", "wraps"]], ["relation", "css_container_root", ["kind", "body_sel"]], ["relation", "css_container_body_spaced", ["kind"]], ["relation", "css_violation", ["rule", "selector", "message"]], ...(facts.map(((f) => ["fact", f]))), ["rule", ["css_violation", "css/missing-universal-text-containment", ":root", "Stylesheet must declare universal overflow-wrap: anywhere on [class*=\"lion-ui-\"] so no component can paint unbreakable text past its container"], ["not", ["exists", ["?s"], ["css_universal_wrap", "?s"]]]], ["rule", ["css_violation", "css/missing-universal-min-width-zero", ":root", "Stylesheet must declare universal min-width: 0 on [class*=\"lion-ui-\"] so flex and grid items shrink inside narrow panes"], ["not", ["exists", ["?s"], ["css_universal_min_width", "?s"]]]], ["rule", ["css_violation", "css/rigid-multi-column-grid", "?sel", "Grid uses rigid repeat(...) tracks without auto-fit/auto-fill, risking crushed columns and text overflow in narrow containers"], ["css_grid_decl", "?sel", "?_val", 0]], ["rule", ["css_violation", "css/uncontained-nowrap-text", "?sel", "Rule sets white-space: nowrap/pre without horizontal overflow containment (overflow-x: auto|scroll|hidden|clip)"], ["css_nowrap_decl", "?sel", "?_val", 0]], ["rule", ["css_violation", "css/non-wrapping-flex-header", "?sel", "Horizontal flex header/summary/row omits flex-wrap: wrap and can push badges or metadata past its container on narrow screens"], ["css_flex_bar", "?sel", 0]], ["rule", ["css_violation", "css/missing-hidden-attribute-guard", "[hidden]", "Stylesheet declares flex/grid display rules without a [hidden] { display: none !important; } guard, allowing layout rules to override the HTML hidden attribute"], ["exists", ["?s"], ["css_flex_or_grid", "?s"]], ["not", ["exists", ["?h"], ["css_hidden_guard", "?h"]]]], ["rule", ["css_violation", "css/asymmetric-theme-token-scoping", "[data-lion-theme=\"dark\"]", "Stylesheet defines [data-lion-theme=\"light\"] tokens without a matching [data-lion-theme=\"dark\"] token block, breaking dark islands embedded inside light hosts"], ["css_theme_tokens", "light"], ["not", ["css_theme_tokens", "dark"]]], ["rule", ["css_violation", "css/asymmetric-theme-token-scoping", "[data-lion-theme=\"light\"]", "Stylesheet defines [data-lion-theme=\"dark\"] tokens without a matching [data-lion-theme=\"light\"] token block, breaking light islands embedded inside dark hosts"], ["css_theme_tokens", "dark"], ["not", ["css_theme_tokens", "light"]]], ["rule", ["css_violation", "css/missing-container-body-gap", "?body_sel", "Multi-child container body omits display: flex; flex-direction: column; gap (> 0), causing stacked siblings (such as action buttons below form fields) to touch with 0px vertical spacing"], ["css_container_root", "?kind", "?body_sel"], ["not", ["css_container_body_spaced", "?kind"]]]];
 
 export const verifyUiStylesheet = (css: string): Effect.Effect<StylesheetVerificationResult, unknown> =>
   Effect.gen(function* () {

@@ -1,6 +1,6 @@
 // Generated from specs/mod-graph.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Lion standard library `graph/*` algorithms: Dijkstra, A*, BFS/DFS, Tarjan SCC, PageRank, Brandes betweenness, MST, and max-flow.
+ * Lion standard library `graph/*` computed-relation algorithms: betweenness (Brandes), components, cycles, dominators (Cooper-Harvey-Kennedy), exact-rational influence, LCA, PageRank, shortestPath (Dijkstra), simplePaths, stronglyConnected (Tarjan SCC), topologicalOrder (Kahn), and transitiveReduction.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] binary heap parent/child index arithmetic inverts left and right child indices for all non-negative integers (proved: true, proof/valid?: true)

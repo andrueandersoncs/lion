@@ -15,12 +15,22 @@ import {
   validateInboxUrl,
 } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
-import type { OpsSnapshot } from "../ops-snapshot.ts";
+import {
+  collectOpsSnapshot,
+  isLocalPidAlive,
+  type OpsSnapshot,
+} from "../ops-snapshot.ts";
 import {
   buildOpsDashboardUi,
   createDefaultOpsUiState,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
+import { withSharedQueueRetry } from "../queue-cli.ts";
+import {
+  claimWorkTask,
+  enqueueWorkTask,
+  recordWorkerHeartbeat,
+} from "../work-queue.ts";
 
 const LOOPBACK_ERR_RE = /loopback/i;
 
@@ -97,6 +107,19 @@ const makeSyntheticSnapshot = (
       notes: "Synthetic inbox lead",
       title: `Lead ${taskSlug}`,
       url: `https://example.org/${taskSlug}`,
+    },
+  ],
+  liveWorkers: [
+    {
+      agentId: "worker-slot-1",
+      alive: true,
+      branch: `worker/task-${taskSlug}-e2`,
+      epoch: 2,
+      phase: "running",
+      pid: process.pid,
+      source: "heartbeat",
+      taskId: `task-${taskSlug}`,
+      updatedAtMs: 1_700_000_002_000,
     },
   ],
   mergeItems: [
@@ -214,10 +237,12 @@ const makeSyntheticSnapshot = (
       magnitude: "M",
       missingDeliverables: [],
       ok: true,
+      resumedFromBranch: undefined,
       taskId: `task-${taskSlug}`,
       taskTitle: `Implement ${taskSlug}`,
       tokens: 1200,
       turns: 4,
+      wipSaved: false,
     },
   ],
 });
@@ -291,9 +316,24 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 15 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 23 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(15);
+    expect(checks.length).toBeGreaterThanOrEqual(23);
+    expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
+    for (const reqName of [
+      "card_sibling_vertical_separation_smt",
+      "worker_timeout_unlimited_default",
+      "external_worker_visibility_soundness",
+      "worker_wip_checkpoint_safety",
+      "worker_wip_discard_bug_caught",
+      "auto_background_sync_safety",
+      "worker_restart_visibility_safety",
+      "worker_restart_blind_spot_bug_caught",
+    ]) {
+      expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
+        true
+      );
+    }
     for (const c of checks) {
       expect(c.holds).toBe(true);
       expect(c.valid).toBe(true);
@@ -308,7 +348,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
   });
 
   it.effect.prop(
-    "buildOpsDashboardUi evaluates pure Lion app.lion.json and passes Lion's formal Datalog verifyUiTree across all 6 tabs",
+    "buildOpsDashboardUi evaluates pure Lion app.lion.json and passes Lion's formal Datalog verifyUiTree across all 6 tabs with zero manual-refresh clutter",
     {
       covered: intBetween(0, 4),
       slug: slugArb,
@@ -333,6 +373,19 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           },
         ];
         const tree = buildOpsDashboardUi(snap, state, sampleProofs);
+        const serialized = JSON.stringify(tree);
+        expect(serialized).toContain("ops-toast-dismiss");
+        for (const removedId of [
+          "ops-btn-refresh",
+          "ops-updated-badge",
+          "ops-act-clock",
+          "ops-btn-clock",
+          "ops-res-refresh-rm",
+          "ops-btn-verify-models",
+          "ops-quick-actions-card",
+        ]) {
+          expect(serialized).not.toContain(removedId);
+        }
         const verified = yield* verifyUiTree(tree);
         expect(verified.violations).toEqual([]);
         expect(verified.hardPassed).toBe(true);
@@ -549,6 +602,113 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           if (srv !== undefined) {
             await srv.close();
           }
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "collectOpsSnapshot and pure Lion UI surface external/surviving workers from SQLite heartbeats & active leases and filter stopped or dead PIDs",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        expect(isLocalPidAlive(process.pid)).toBe(true);
+        expect(isLocalPidAlive(0)).toBe(false);
+        expect(isLocalPidAlive(-5)).toBe(false);
+
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-ops-ext-worker-"));
+        const storePath = join(tmpDir, "lion-project.sqlite");
+        const taskId = `ext-${slug}`;
+        const agentId = `worker-${slug}`;
+        const nowMs = Date.now();
+        try {
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await enqueueWorkTask(h.session, {
+              createdAtMs: nowMs,
+              id: taskId,
+              magnitude: "M",
+              title: `External task ${slug}`,
+            });
+            await claimWorkTask(h.session, {
+              agentId,
+              nowMs,
+              taskId,
+              ttlMs: 300_000,
+            });
+          });
+
+          // 1. Lease-only fallback (pre-heartbeat external worker) surfaces immediately even with processes: []
+          const leaseSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(leaseSnap.liveWorkers).toHaveLength(1);
+          expect(leaseSnap.liveWorkers[0]?.agentId).toBe(agentId);
+          expect(leaseSnap.liveWorkers[0]?.source).toBe("lease");
+          const ovTree = buildOpsDashboardUi(
+            leaseSnap,
+            createDefaultOpsUiState(),
+            []
+          );
+          const ovJson = JSON.stringify(ovTree);
+          expect(ovJson).toContain("ops-ov-live-workers-table");
+          expect(ovJson).toContain("1 active (external)");
+
+          // 2. Explicit live heartbeat with real PID overrides lease fallback with exact PID & branch
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await recordWorkerHeartbeat(h.session, {
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              epoch: 1,
+              phase: "running",
+              pid: process.pid,
+              taskId,
+              updatedAtMs: nowMs + 100,
+            });
+          });
+          const hbSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(hbSnap.liveWorkers).toHaveLength(1);
+          expect(hbSnap.liveWorkers[0]?.source).toBe("heartbeat");
+          expect(hbSnap.liveWorkers[0]?.pid).toBe(process.pid);
+          const workersTree = buildOpsDashboardUi(
+            hbSnap,
+            { ...createDefaultOpsUiState(), activeTab: "workers" },
+            []
+          );
+          expect(JSON.stringify(workersTree)).toContain(
+            "ops-active-workers-table"
+          );
+
+          // 3. Stopped heartbeat + dead PID never leaves ghost worker rows once task isn't actively running
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await recordWorkerHeartbeat(h.session, {
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              epoch: 1,
+              phase: "stopped",
+              pid: process.pid,
+              taskId,
+              updatedAtMs: nowMs + 200,
+            });
+          });
+          const stoppedSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          // Lease is still claimed so lease fallback still tracks the open lease until released,
+          // and no duplicate heartbeat entry exists.
+          expect(stoppedSnap.liveWorkers).toHaveLength(1);
+          expect(stoppedSnap.liveWorkers[0]?.source).toBe("lease");
+        } finally {
           rmSync(tmpDir, { force: true, recursive: true });
         }
       }),

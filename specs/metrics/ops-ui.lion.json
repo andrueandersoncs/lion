@@ -6,7 +6,7 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
+      "names": ["existsSync", "readFileSync", "statSync"]
     },
     {
       "from": "node:path",
@@ -119,7 +119,7 @@
           "workerOnce": true,
           "workerRunner": ["quote", "agy"],
           "workerStrictProcedure": true,
-          "workerTimeoutSec": ["quote", "1200"]
+          "workerTimeoutSec": ["quote", "0"]
         },
         "selectedProcessId": ["undefined"],
         "selectedRunId": ["undefined"],
@@ -140,7 +140,9 @@
         "begin",
         ["define", "fPath", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
         ["define", "tPath", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
-        ["define", "cacheKey", ["template", "fPath", ["quote", "|"], "tPath"]],
+        ["define", "fMtime", ["if", ["existsSync", "fPath"], [".", ["statSync", "fPath"], "mtimeMs"], 0]],
+        ["define", "tMtime", ["if", ["existsSync", "tPath"], [".", ["statSync", "tPath"], "mtimeMs"], 0]],
+        ["define", "cacheKey", ["template", "fPath", ["quote", "|"], "fMtime", ["quote", "|"], "tPath", ["quote", "|"], "tMtime"]],
         ["define", "cached", ["if", "force", ["undefined"], [".call", "CACHED_PROOF_RESULTS", "get", "cacheKey"]]],
         ["if", ["!=", "cached", ["undefined"]], ["return", "cached"]],
         ["define", "formalProg", [".call", ["global", "JSON"], "parse", ["readFileSync", "fPath", ["quote", "utf8"]]]],
@@ -208,6 +210,32 @@
                 ["array/make", ["quote", "quote"], [".", "p", "id"]],
                 ["array/make", ["quote", "quote"], [".", "p", "status"]],
                 ["??", [".", "p", "exitCode"], 0]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "w",
+          ["??", [".", "snap", "liveWorkers"], ["array/make"]],
+          [
+            ".call",
+            "factStmts",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "ops/live_worker"],
+                ["array/make", ["quote", "quote"], [".", "w", "agentId"]],
+                ["array/make", ["quote", "quote"], [".", "w", "taskId"]],
+                [".", "w", "epoch"],
+                ["??", [".", "w", "pid"], 0],
+                ["array/make", ["quote", "quote"], [".", "w", "branch"]],
+                ["array/make", ["quote", "quote"], [".", "w", "phase"]],
+                [".", "w", "alive"],
+                ["array/make", ["quote", "quote"], [".", "w", "source"]]
               ]
             ]
           ]
