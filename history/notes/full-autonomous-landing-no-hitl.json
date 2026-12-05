@@ -11,6 +11,9 @@
   ],
   "claims": [
     {
+      "commits": [
+        "40d59aac"
+      ],
       "quote": "Remove HITL merge and promotion stops across Lion's worker pool, autonomous research pipeline, and Mission Control while preserving strict branch isolation, 12-gate mechanical quality auditing, fail-closed unexamined-adoption refusal, and speculative CAS landing on main.",
       "says": {
         "area": "metrics",
