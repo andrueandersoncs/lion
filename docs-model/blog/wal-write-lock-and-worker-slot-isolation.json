@@ -1,0 +1,102 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "wal-write-lock-and-worker-slot-isolation",
+      "2026-12-05",
+      "Cross-Process SQLite WAL Write Locking, Non-Throwing CAS-Race Bisection, and Worker Slot Isolation",
+      "Closing the two second-order concurrency failure classes exposed under high-density multi-daemon worker runs — cross-process SQLite WAL writer-epoch fencing storms inside withSharedQueueRetry and CAS-race exceptions stranding [testing] rows or aborting sibling worker slots — with 10 kernel theorems, 8 TLA+ checks, and 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["concurrency", "sqlite", "merge-queue", "workers", "formal-verification", "tla+"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Running multiple autonomous worker pools alongside concurrent Mission Control daemons against a single shared `<git-common-dir>/lion-project.sqlite` exposed two subtle second-order concurrency failure classes even after adding `<storePath>.merge.lock`:",
+              "1. **Cross-process WAL writer-epoch fencing storms inside `withSharedQueueRetry`**: `SHARED_STORE_CHAINS` only serialized promises inside a single Bun process. Under 4+ concurrent worktrees and multiple `ops` daemons (~1,000 writer epochs/hour), separate OS processes opening writable `openSharedQueueSession` handles could still fence each other mid-replay.",
+              "2. **Uncaught `CAS-race` exceptions stranding `[testing]` rows and aborting sibling workers**: When another host session advanced `main` mid-validation, `onBatchMerged` threw `CAS-race re-validation failed` directly out of `runSpeculativeMergeCycle`, stranding the item in `testing` and tearing down healthy sibling slots via `Promise.all` in `runWorkerPool`.",
+              "We closed both structural classes at the root by extending our verified Lion kernel (`specs/metrics/merge-queue-lock-kernel.lion.json`, now **10/10 theorems proved**) and standalone formal & TLA+ model (`packages/metrics/merge-queue-lock-tla.lion.json`, now **8/8 checks valid**), adding `0` lines to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "All locking, bisection, and slot-isolation logic lives in @lionlang/metrics",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "merge-queue-lock-kernel.lion.json (proof/valid? = true)",
+                "value": "10/10 proved"
+              },
+              {
+                "label": "TLA+ & Formal Checks",
+                "note": "Added WF write-lock wait liveness & zero-stranded-testing invariant",
+                "value": "8/8 valid"
+              },
+              {
+                "label": "Write-Lock TTL / Wait",
+                "note": "Dead-PID immediate reclaim, 60s stale TTL, 30s bounded wait",
+                "value": "60s / 30s"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Short-TTL Cross-Process WAL Write Lock (<storePath>.write.lock)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`withSharedQueueRetry` (`specs/metrics/queue-cli.lion.json`) now coordinates writable sessions across all OS processes via an atomic PID-stamped `<storePath>.write.lock` (`O_CREAT | O_EXCL` / `flag: \"wx\"`) governed by the kernel-proved `decideWriteLockAction` and `computeWriteLockWaitMs` predicates:",
+              "- **Live fresh writer -> bounded jittered wait (`[25, 250] ms`)**: Contending writers wait cleanly in short jittered slices instead of racing `openObjectStoreJournal` and bumping writer epochs.",
+              "- **Dead PID or stale (`>= 60 s`) -> immediate reclaim**: A crashed writer never blocks the swarm.",
+              "- **Bounded 30 s wait ceiling (`timeout_proceed`)**: Proved by `write_lock_bounded_wait_liveness` (`TLA+ proof/liveness` with `wf`), guaranteeing no writer can ever deadlock even under sustained contention.",
+              "- **Read-only sessions stay completely lock-free**: `openSharedQueueSession(..., { readOnly: true })` never touches `.write.lock`."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Non-Throwing CAS-Race Bisection & Promise.allSettled Worker Slot Isolation"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "- **Unified `onBatchMerged` failure handling (`specs/metrics/merge-queue.lion.json`)**: `runSpeculativeMergeCycle` now catches exceptions from `onBatchMerged` and dispatches them through `classifyMergeCommitFailure(subBatch.length)`: single-item CAS-race failures transition cleanly to `rejected` (never stranded in `testing`, triggering `onItemRejected` + bounded reconcile enqueue), while multi-item batches automatically bisect so innocent branches still land on `main` (`merge_commit_failure_no_stranded_testing_invariant`).",
+              "- **Fault-isolated worker slots (`specs/metrics/worker-cli.lion.json`)**: `drainMergeNow` logs non-fatal merge-drain failures to `stderr` instead of rethrowing into worker slots, and `runWorkerPool` awaits slots with `Promise.allSettled` so an unexpected error in one slot never aborts healthy sibling workers."
+            ]
+          },
+          {
+            "code": "# Verify all 8 formal & TLA+ checks (including write-lock liveness & zero-stranded-testing invariant)\nbun packages/cli/dist/bin.mjs packages/metrics/merge-queue-lock-tla.lion.json\n\n# Run the property-based lock, CAS-race bisection, and worker-slot isolation suite\nbunx vitest run packages/metrics/src/tests/merge-queue-lock-isolation.test.ts",
+            "kind": "code",
+            "label": "Verifying the 8-check TLA+ model and live concurrency property tests",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Single-host POSIX lock scope**: `<storePath>.write.lock` uses atomic local filesystem `wx` creation and POSIX `process.kill(pid, 0)` liveness probes, matching Lion's single-host SQLite WAL architecture.",
+              "**30-second wait ceiling falls back to OCC retry**: If a heavy compaction holds `.write.lock` for more than `30_000 ms`, waiting writers proceed via `timeout_proceed` and rely on `withSharedQueueRetry`'s 12-attempt jittered OCC retry rather than hanging indefinitely."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

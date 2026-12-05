@@ -16,7 +16,7 @@ import { consumeMergedGeneratedPaths, findSemanticMergeRule, mergeFrictionJson, 
 import { classifyStrandedTestingItem, decideMergeLockAction, MERGE_QUEUE_LOCK_STALE_MS } from "./merge-queue-lock-kernel.ts";
 import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueueCandidate, runSpeculativeMergeCycle } from "./merge-queue.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
-import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { isProcessAlive, openSharedQueueSession, queryQueueStatus, releasePidLockFile, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
 import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
@@ -459,18 +459,6 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
   return { "ok": true };
 };
 
-const isProcessAlive = (pid: number): boolean => {
-  if (!(Number.isInteger(pid)) || (pid <= 0)) {
-    return false;
-  }
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (err) {
-    return ((err as { readonly code?: string } | undefined))?.code === "EPERM";
-  }
-};
-
 const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_LOCK_STALE_MS): boolean => {
   mkdirSync(dirname(lockPath), { "recursive": true });
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -515,17 +503,6 @@ const acquireMergeQueueLock = (lockPath: string, staleMs: number = MERGE_QUEUE_L
     }
   }
   return false;
-};
-
-const releaseMergeQueueLock = (lockPath: string): void => {
-  try {
-    const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { readonly pid?: unknown };
-    if (parsed.pid === process.pid) {
-      unlinkSync(lockPath);
-    }
-  } catch (err) {
-    undefined;
-  }
 };
 
 const recoverStrandedTestingItems = async (repoRoot: string, targetBranch: string, initialTargetSha: string, storePath: string | undefined, testingRows: readonly Record<string, unknown>[], candidates: MergeQueueCandidate[], seenIds: Set<string>): Promise<readonly string[]> => {
@@ -797,13 +774,13 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
   try {
     const report = await runGitSpeculativeMergeCycleBody(options, repoRoot, targetBranch, dryRun, useDb, initialTargetSha);
     if (lockPath !== undefined) {
-      releaseMergeQueueLock(lockPath);
+      releasePidLockFile(lockPath);
     }
     return report;
   } catch (cycleErr) {
     {
       if (lockPath !== undefined) {
-        releaseMergeQueueLock(lockPath);
+        releasePidLockFile(lockPath);
       }
       throw cycleErr;
     }

@@ -91,8 +91,10 @@
     {
       "from": "./queue-cli.ts",
       "names": [
+        "isProcessAlive",
         "openSharedQueueSession",
         "queryQueueStatus",
+        "releasePidLockFile",
         "withSharedQueueRetry"
       ],
       "typeNames": [
@@ -1612,44 +1614,6 @@
       ]
     },
     {
-      "name": "isProcessAlive",
-      "export": false,
-      "params": [
-        ["pid", "number"]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            ["not", [".call", ["global", "Number"], "isInteger", "pid"]],
-            ["number/lessThanOrEqualTo", "pid", 0]
-          ],
-          ["return", false]
-        ],
-        [
-          "try",
-          [
-            "begin",
-            [".call", ["global", "process"], "kill", "pid", 0],
-            ["return", true]
-          ],
-          "err",
-          [
-            "return",
-            [
-              "=",
-              ["?.", ["as", "err", "{ readonly code?: string } | undefined"], "code"],
-              ["quote", "EPERM"]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "acquireMergeQueueLock",
       "export": false,
       "params": [
@@ -1781,37 +1745,6 @@
           ]
         ],
         ["return", false]
-      ]
-    },
-    {
-      "name": "releaseMergeQueueLock",
-      "export": false,
-      "params": [
-        ["lockPath", "string"]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "try",
-        [
-          "begin",
-          [
-            "define",
-            "parsed",
-            [
-              "as",
-              [".call", ["global", "JSON"], "parse", ["readFileSync", "lockPath", ["quote", "utf8"]]],
-              "{ readonly pid?: unknown }"
-            ]
-          ],
-          [
-            "if",
-            ["=", [".", "parsed", "pid"], [".", ["global", "process"], "pid"]],
-            ["unlinkSync", "lockPath"]
-          ]
-        ],
-        "err",
-        ["undefined"]
       ]
     },
     {
@@ -3265,13 +3198,13 @@
                 ["runGitSpeculativeMergeCycleBody", "options", "repoRoot", "targetBranch", "dryRun", "useDb", "initialTargetSha"]
               ]
             ],
-            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releaseMergeQueueLock", "lockPath"]],
+            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releasePidLockFile", "lockPath"]],
             ["return", "report"]
           ],
           "cycleErr",
           [
             "block",
-            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releaseMergeQueueLock", "lockPath"]],
+            ["if", ["not", ["=", "lockPath", ["undefined"]]], ["releasePidLockFile", "lockPath"]],
             ["throw", "cycleErr"]
           ]
         ]

@@ -1,0 +1,27 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "wal-write-lock-cross-process-serialization",
+      "agent",
+      "record",
+      "promoted",
+      "history/notes/wal-write-lock-and-worker-slot-isolation.json",
+      "probe:queue-cli-cross-process-write-lock"
+    ]
+  ],
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "worker-slot-isolation-and-non-throwing-cas",
+      "agent",
+      "record",
+      "promoted",
+      "history/notes/wal-write-lock-and-worker-slot-isolation.json",
+      "probe:merge-queue-non-throwing-cas-and-worker-slot-isolation"
+    ]
+  ]
+]

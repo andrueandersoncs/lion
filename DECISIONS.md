@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 594 questions have been decided, 350 records explain them, and of what the records assert, 1831 hold when Lion is run, 0 are broken, 768 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 595 questions have been decided, 351 records explain them, and of what the records assert, 1835 hold when Lion is run, 0 are broken, 769 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -600,6 +600,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
 | 2026-12-05 | [`merge-queue-fencing-and-test-isolation-design`](#merge-queue-fencing-and-test-isolation-design) | `verified-merge-queue-lock-and-test-isolation` | [Formally verified merge-queue advisory lock, stranded-testing recovery, bare-worktree self-heal, and cross-repo Project DB isolation](#merge-queue-fencing-and-test-isolation) |
 | 2026-12-05 | [`eventcatalog-research-dogfooding-design`](#eventcatalog-research-dogfooding-design) | `eventcatalog-verified-research-and-dogfood-hardening` | [EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo](#eventcatalog-research-dogfooding) |
+| 2026-12-05 | [`wal-write-lock-and-worker-slot-isolation-design`](#wal-write-lock-and-worker-slot-isolation-design) | `cross-process-write-lock-and-worker-slot-isolation` | [Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation](#wal-write-lock-and-worker-slot-isolation) |
 
 <a id="program-representation"></a>
 
@@ -14893,3 +14894,35 @@ Recorded 2026-12-05 in `history/notes/eventcatalog-research-dogfooding.json`.
 - Holds when Lion is run: `eventcatalog-autonomous-research-verified` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `spec-lambda-return-policy-and-metrics-build-tsc` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
 - Holds when Lion is run: `ui-select-dropup-and-live-shell-scrollto` is `supported`. "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post."
+
+<a id="wal-write-lock-and-worker-slot-isolation-design"></a>
+
+## wal-write-lock-and-worker-slot-isolation-design
+
+Now: `cross-process-write-lock-and-worker-slot-isolation`.
+
+- 2026-12-05 `wal-write-lock-and-worker-slot-isolation-design`: `cross-process-write-lock-and-worker-slot-isolation` over `retry-count-increase-only`: "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled" (`wal-write-lock-and-worker-slot-isolation.json`)
+
+<a id="wal-write-lock-and-worker-slot-isolation"></a>
+
+### Cross-process SQLite WAL write lock, non-throwing CAS-race merge handling, and Promise.allSettled worker slot isolation
+
+Recorded 2026-12-05 in `history/notes/wal-write-lock-and-worker-slot-isolation.json`.
+
+**Context.** Live multi-worker PostHog/coherence runs alongside multiple host ops daemons exposed two second-order concurrency failure classes: (1) SHARED_STORE_CHAINS in withSharedQueueRetry only serialized in-process, allowing concurrent OS processes to fence SQLite WAL writer epochs during openSharedQueueSession; and (2) an uncaught CAS-race re-validation throw from onBatchMerged inside runSpeculativeMergeCycle left items in [testing] and aborted sibling worker slots via Promise.all in runWorkerPool.
+
+**Decision.** We will serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled, backed by formal kernel theorems and TLA+ liveness/invariant proofs with 0 @lionlang/core LOC.
+
+**Consequences.** Eliminates cross-process SQLite WAL writer-epoch fencing storms across queue/worker/ops daemons, ensures CAS-race commit failures never strand [testing] rows or crash merge-queue, and guarantees a single slot failure never kills healthy sibling workers, with 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Only increase retry attempt counts in withSharedQueueRetry without adding a cross-process write lock or isolating worker slots. Retry loops without cross-process serialization still suffer live writer-epoch fencing storms (~1000 epochs/hr) under multi-daemon load, and throwing CAS-race errors out of onBatchMerged still strands [testing] rows and aborts sibling worker slots inside Promise.all.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `wal-write-lock-and-worker-slot-isolation-design`: `cross-process-write-lock-and-worker-slot-isolation`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: rule `wal-write-lock-and-worker-slot-isolation-invariant` holds. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `wal-write-lock-verified-kernel` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `queue-cli-cross-process-write-lock` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
+- Holds when Lion is run: `merge-queue-non-throwing-cas-and-worker-slot-isolation` is `supported`. "serialize cross-process SQLite WAL writers via a short-TTL advisory write lock, convert merge-queue CAS-race commit failures into non-throwing rejection or bisection, and isolate concurrent worker slots with Promise.allSettled"
