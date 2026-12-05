@@ -1074,7 +1074,7 @@
                         ""
                       ]
                     },
-                    "hidden": true,
+                    "initialHidden": true,
                     "key": [
                       "quote",
                       "menu"

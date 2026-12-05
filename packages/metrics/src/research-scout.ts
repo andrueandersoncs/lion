@@ -508,11 +508,23 @@ export const runResearchScoutCli = async (options: ScoutCliOptions): Promise<voi
     }
   }
   const harvest = await harvestDiscoveryChannels({ "channels": options.channels, "dryRun": options.dryRun, "limitPerChannel": options.limit, "repoRoot": REPOSITORY });
+  try {
+    {
+      const latestDir = join(REPOSITORY, ".cache/research-scout");
+      mkdirSync(latestDir, { "recursive": true });
+      writeFileSync(join(latestDir, "latest-harvest.json"), JSON.stringify({ "harvestedAt": (new Date()).toISOString(), "leads": harvest.leads, "skippedDuplicates": harvest.skippedDuplicates }, null, 2), "utf8");
+    }
+  } catch (saveErr) {
+    undefined;
+  }
   if (options.json) {
     {
       console.log(JSON.stringify(harvest, null, 2));
       return;
     }
   }
-  console.log(`Harvested ${harvest.leads.length} unique leads (skipped ${harvest.skippedDuplicates} duplicates)`);
+  console.log(`Harvested ${harvest.leads.length} unique leads (skipped ${harvest.skippedDuplicates} duplicates) — saved to .cache/research-scout/latest-harvest.json`);
+  for (const ld of harvest.leads.slice(0, 5)) {
+    console.log(`  [${ld.channel}] ${ld.title} — ${ld.url}`);
+  }
 };

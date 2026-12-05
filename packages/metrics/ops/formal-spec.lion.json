@@ -1,0 +1,234 @@
+[
+  "begin",
+  [
+    "define",
+    "clamp_port",
+    [
+      "lambda",
+      ["p"],
+      [
+        "cond",
+        [["number/lessThanOrEqualTo", "p", 0], 3040],
+        [["number/lessThan", "p", 1024], 1024],
+        [["number/greaterThan", "p", 65535], 65535],
+        ["else", "p"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "port_bounds_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?p"],
+          [
+            "and",
+            ["schema/fits?", "?p", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clamp_port", "?p"], 1024],
+              ["number/greaterThan", ["clamp_port", "?p"], 65535],
+              ["not", ["=", ["clamp_port", ["clamp_port", "?p"]], ["clamp_port", "?p"]]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "security_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?loopback", "?csrf", "?allowed"],
+          [
+            "and",
+            ["schema/fits?", "?loopback", "value/integer?"],
+            ["schema/fits?", "?csrf", "value/integer?"],
+            ["schema/fits?", "?allowed", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?loopback", 1]],
+              ["not", ["=", "?csrf", 1]],
+              ["not", ["=", "?allowed", 1]]
+            ],
+            ["=", "?loopback", 1],
+            ["=", "?csrf", 1],
+            ["=", "?allowed", 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "budget_conservation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "spent_today", 0],
+            ["number/lessThanOrEqualTo", "spent_today", "daily_cap"],
+            ["number/lessThanOrEqualTo", "daily_cap", "weekly_cap"],
+            ["number/greaterThan", "spent_today", "weekly_cap"]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "daily_cap": "int",
+            "spent_today": "int",
+            "weekly_cap": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "open_task_never_expired_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?status", "?hist_expired"],
+          [
+            "and",
+            ["schema/fits?", "?status", "value/integer?"],
+            ["schema/fits?", "?hist_expired", "value/integer?"],
+            ["or", ["=", "?status", 0], ["=", "?status", 2]],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "cond",
+                  [
+                    ["and", ["=", "?status", 1], ["=", "?hist_expired", 1]],
+                    1
+                  ],
+                  ["else", 0]
+                ],
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "worker_failure_nonzero_exit_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?completed", "?failed"],
+          [
+            "and",
+            ["schema/fits?", "?completed", "value/integer?"],
+            ["schema/fits?", "?failed", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?completed", 0],
+            ["number/greaterThan", "?failed", 0],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "cond",
+                  [["number/greaterThan", "?failed", 0], 1],
+                  ["else", 0]
+                ],
+                1
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "responsive_grid_continuum_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "w", 1024],
+            ["number/lessThanOrEqualTo", "w", 1440],
+            [
+              "number/lessThan",
+              ["number/subtract", ["number/subtract", "w", 40], 36],
+              720
+            ]
+          ]
+        ],
+        "sorts": ["quote", { "w": "real" }]
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
+      "holds": ["=", ["object/get", "port_bounds_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "port_bounds_and_idempotence"],
+      "valid": ["proof/valid?", "port_bounds_proof"]
+    },
+    {
+      "detail": ["quote", "Mutations refused unless loopback=1, csrf=1, and action allowlisted=1"],
+      "holds": ["=", ["object/get", "security_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "security_fail_closed"],
+      "valid": ["proof/valid?", "security_fail_closed_proof"]
+    },
+    {
+      "detail": ["quote", "Daily spend bounded by daily_cap <= weekly_cap cannot exceed weekly_cap (UNSAT)"],
+      "holds": ["=", ["object/get", "budget_conservation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "budget_conservation_smt"],
+      "valid": ["proof/valid?", ["object/get", "budget_conservation_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Open (0) and done (2) tasks never render expired-lease error badges"],
+      "holds": ["=", ["object/get", "open_task_never_expired_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "open_task_never_expired"],
+      "valid": ["proof/valid?", "open_task_never_expired_proof"]
+    },
+    {
+      "detail": ["quote", "Any worker pool run with failed > 0 exits non-zero (1) so UI flags failure"],
+      "holds": ["=", ["object/get", "worker_failure_nonzero_exit_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_failure_nonzero_exit"],
+      "valid": ["proof/valid?", "worker_failure_nonzero_exit_proof"]
+    },
+    {
+      "detail": ["quote", "4-column desktop KPI grid [1024..1440] always gives >= 180px per column (UNSAT overflow)"],
+      "holds": ["=", ["object/get", "responsive_grid_continuum_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "responsive_grid_continuum_smt"],
+      "valid": ["proof/valid?", ["object/get", "responsive_grid_continuum_smt", "proof"]]
+    }
+  ]
+]

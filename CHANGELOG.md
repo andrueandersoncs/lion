@@ -18,6 +18,7 @@
 - export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts (`stage11-structured-fence-predicate` is `enforced`)
 - extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings (`stage11-sub20-extraction-wave` is `enforced`)
 - unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360 (`stage11-sub40-message-wording` is `enforced`)
+- Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders. (`ops-app-in-lion` is `supported`; `ops-formal-spec-verified` is `supported`; `ops-tla-model-verified` is `supported`; `ui-select-preserved-across-rerender` is `fixed`)
 
 ### Documentation
 

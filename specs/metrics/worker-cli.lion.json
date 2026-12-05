@@ -146,7 +146,7 @@
       "type": "string",
       "value": [
         "quote",
-        "600s"
+        "1200s"
       ]
     },
     {
@@ -155,7 +155,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 600s)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss history note, blog post, or property tests\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
+        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 1200s)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss history note, blog post, or property tests\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     },
     {
@@ -615,11 +615,11 @@
               "template",
               ["quote", "\nFull Lion Procedure (required for magnitude "],
               "magnitude",
-              ["quote", " / feature tasks per AGENTS.md):\n1. Reify your plan in Lion via `bun run history new-note <topic>`, confirm `bun run history plan <topic>` starts `[TODO]`, reach `plan_complete`, and run `bun run history write && bun run history check`.\n2. Edit declarative specs (`specs/`), never generated TS; write property-based tests (`it.prop`/`it.effect.prop`).\n3. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), then run `bun run docs` (generating `docs/blog.html` and `docs/blog/<slug>.html`).\n4. When you hit structural friction, record root-cause class lessons in `policy/friction/<topic>.json`.\n"],
+              ["quote", " / feature tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative `specs/` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) comprehensive formal specifications using Lion's proof features (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid?`) and (b) a comprehensive TLA+ behavioral model using Lion's TLA+ features (`proof/invariant`, `proof/bmc` with injected-bug counterexample checks, `proof/liveness` with fairness `wf`/`sf`, `proof/refines`).\n2. Reify your plan in Lion via `bun run history new-note <topic>`, confirm `bun run history plan <topic>` starts `[TODO]`, reach `plan_complete`, and run `bun run history write && bun run history check`.\n3. Write property-based tests (`it.prop`/`it.effect.prop`) verifying your Lion program, proofs, TLA+ models, and host boundary.\n4. Update `docs-model/` and publish a live website blog post at `docs-model/blog/<slug>.json` (with runnable examples, measured facts, and Twitter/X summary), then run `bun run docs` (generating `docs/blog.html` and `docs/blog/<slug>.html`).\n5. When you hit structural friction, record root-cause class lessons in `policy/friction/<topic>.json`.\n"],
               [
                 "if",
                 "isResearch",
-                ["quote", "5. Because this is a research-promoted task (`res-*`), run `(cd research && node ../skills/lion-research/scripts/replay.mjs)` and confirm the candidate's live capability probe flips in `bun run research-runner roadmap`.\n"],
+                ["quote", "6. Because this is a research-promoted task (`res-*`), run `(cd research && node ../skills/lion-research/scripts/replay.mjs)` and confirm the candidate's live capability probe flips in `bun run research-runner roadmap`.\n"],
                 ["quote", ""]
               ]
             ],
@@ -947,45 +947,54 @@
                 [
                   ".call",
                   [
-                    "withSharedQueueRetry",
-                    "repoRoot",
-                    "storePath",
+                    ".call",
                     [
-                      "ts/async-lambda",
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "storePath",
                       [
-                        "s"
-                      ],
-                      [
-                        "ts/await",
+                        "ts/async-lambda",
                         [
-                          "renewWorkLease",
-                          "s",
-                          {
-                            "agentId": "agentId",
-                            "epoch": [
-                              ".",
-                              "receipt",
-                              "epoch"
-                            ],
-                            "nowMs": [
-                              ".call",
-                              [
-                                "global",
-                                "Date"
+                          "s"
+                        ],
+                        [
+                          "ts/await",
+                          [
+                            "renewWorkLease",
+                            "s",
+                            {
+                              "agentId": "agentId",
+                              "epoch": [
+                                ".",
+                                "receipt",
+                                "epoch"
                               ],
-                              "now"
-                            ],
-                            "taskId": [
-                              ".",
-                              "receipt",
-                              "taskId"
-                            ],
-                            "ttlMs": "ttlMs"
-                          }
+                              "nowMs": [
+                                ".call",
+                                [
+                                  "global",
+                                  "Date"
+                                ],
+                                "now"
+                              ],
+                              "taskId": [
+                                ".",
+                                "receipt",
+                                "taskId"
+                              ],
+                              "ttlMs": "ttlMs"
+                            }
+                          ]
                         ]
-                      ]
+                      ],
+                      3
                     ],
-                    3
+                    "then",
+                    [
+                      "lambda",
+                      [],
+                      [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] heartbeat "], [".", "receipt", "taskId"], ["quote", " (running, lease renewed)\n"]]]
+                    ]
                   ],
                   "catch",
                   [
@@ -1001,6 +1010,7 @@
             "hbMs"
           ]
         ],
+        [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] claimed "], [".", "receipt", "taskId"], ["quote", " (epoch "], [".", "receipt", "epoch"], ["quote", ", branch "], "branch", ["quote", ")\n"]]],
         ["let", "ok", false, "boolean"],
         ["let", "turns", 1, "number"],
         ["let", "tokens", 0, "number"],
@@ -1195,6 +1205,12 @@
                   ]
                 ],
                 [
+                  ".call",
+                  [".", ["global", "process"], "stderr"],
+                  "write",
+                  ["template", ["quote", "["], "agentId", ["quote", "] invoking "], ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", " (timeout "], ["??", [".", "options", "printTimeout"], "DEFAULT_WORKER_PRINT_TIMEOUT"], ["quote", ")...\n"]]
+                ],
+                [
                   "define",
                   "runRes",
                   [
@@ -1326,6 +1342,7 @@
                 ["set!", "lintBounces", [".", [".", "runRes", "parsed"], "lintBounces"]],
                 ["set!", "queriedBeforeFirstEdit", [".", [".", "runRes", "parsed"], "queriedBeforeFirstEdit"]],
                 ["set!", "finalText", [".", [".", "runRes", "parsed"], "finalText"]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] finished "], [".", "receipt", "taskId"], ["quote", ": ok="], "ok", ["quote", " turns="], "turns", ["quote", " tokens="], "tokens", ["quote", "\n"]]],
                 [
                   "if",
                   [
@@ -3066,6 +3083,7 @@
             ]
           ]
         ],
+        ["if", ["number/greaterThan", [".", "report", "failed"], 0], ["set-prop!", ["global", "process"], "exitCode", 1]],
         [
           "return",
           "report"

@@ -40,6 +40,7 @@ Invariants: Lion MUST stay a JSON-based Lisp, evaluate entirely in memory, and k
 8. **State caveats and tradeoffs upfront.** Automatically report `@lionlang/core` spec/complexity cost, memory/latency/storage overhead, exactness/determinism limits, composability (`assuming`, `db/*`, `why`, `proof/*`, `excise`, `LsmSpine`, `Prolly`, `CALM`), sandboxing risks, and package placement.
 9. **Persist all Lion-relevant research.** Any Lion-relevant research MUST run via `skills/lion-research/SKILL.md` and be stored in `research/`, never left as an ephemeral chat-only answer. See [Researching](guidelines/researching.md#researching).
 10. **Fix entire problem classes at the root, never point symptoms.** Trace every bug or friction to its structural class (compiler/DSL boundary, duplicated source of truth, missing universal verifier, host architecture) and eliminate the entire class permanently.
+11. **Implement in Lion with formal proofs and TLA+ models.** Every app or feature MUST: (1) be implemented directly in Lion (generate TypeScript from `specs/` only at an unavoidable host boundary), (2) ship comprehensive formal specifications using Lion's proof features (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid?`, `verifyUiUx`), and (3) ship a comprehensive TLA+ behavioral model (`proof/invariant`, `proof/bmc` with injected-bug counterexamples, `proof/liveness` with `wf`/`sf`, `proof/refines`).
 
 ## Guidelines
 

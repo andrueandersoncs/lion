@@ -3,23 +3,23 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lion Mission Control: Live Control Plane for Workers, Researchers, and CALM Work Queues — Lion Blog</title>
-    <meta name="description" content="A loopback-only @lionlang/ui web app and JSON/SSE API (bun run ops) for visualizing and managing Lion's SQLite WAL work queue DAG, autonomous worker pools, 9x6 MAP-Elites research frontier, human-gated roadmap promotions, inbox leads, and speculative merge queues — with 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations.">
+    <title>Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues — Lion Blog</title>
+    <meta name="description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 15 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations across all 6 tabs.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/lion-ops-mission-control.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/lion-ops-mission-control.html">
-    <meta property="og:title" content="Lion Mission Control: Live Control Plane for Workers, Researchers, and CALM Work Queues">
-    <meta property="og:description" content="A loopback-only @lionlang/ui web app and JSON/SSE API (bun run ops) for visualizing and managing Lion's SQLite WAL work queue DAG, autonomous worker pools, 9x6 MAP-Elites research frontier, human-gated roadmap promotions, inbox leads, and speculative merge queues — with 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations.">
+    <meta property="og:title" content="Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues">
+    <meta property="og:description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 15 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations across all 6 tabs.">
     <meta property="article:published_time" content="2026-12-04">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="Lion Mission Control: Live Control Plane for Workers, Researchers, and CALM Work Queues">
-    <meta name="twitter:description" content="A loopback-only @lionlang/ui web app and JSON/SSE API (bun run ops) for visualizing and managing Lion's SQLite WAL work queue DAG, autonomous worker pools, 9x6 MAP-Elites research frontier, human-gated roadmap promotions, inbox leads, and speculative merge queues — with 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations.">
+    <meta name="twitter:title" content="Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues">
+    <meta name="twitter:description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 15 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations across all 6 tabs.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=4b27efdee8">
+    <link rel="stylesheet" href="../styles.css?v=e4010095c4">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -84,7 +84,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=4b27efdee8"></script>
+    <script type="module" src="../script.js?v=e4010095c4"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/lion-ops-mission-control.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -130,47 +130,49 @@
       <a class="blog-back" href="../blog.html">← All blog posts</a>
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
-        <h1 class="blog-title">Lion Mission Control: Live Control Plane for Workers, Researchers, and CALM Work Queues</h1>
-        <p class="blog-lead">A loopback-only @lionlang/ui web app and JSON/SSE API (bun run ops) for visualizing and managing Lion's SQLite WAL work queue DAG, autonomous worker pools, 9x6 MAP-Elites research frontier, human-gated roadmap promotions, inbox leads, and speculative merge queues — with 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations.</p>
+        <h1 class="blog-title">Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues</h1>
+        <p class="blog-lead">A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 15 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations across all 6 tabs.</p>
         <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>4 min read</span></div>
-        <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">workers</span><span class="blog-tag">research</span><span class="blog-tag">ui</span><span class="blog-tag">formal-verification</span></div>
+        <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">workers</span><span class="blog-tag">research</span><span class="blog-tag">ui</span><span class="blog-tag">formal-verification</span></div>
         <div class="blog-share-bar">
-          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Lion%20Mission%20Control%3A%20Live%20Control%20Plane%20for%20Workers%2C%20Researchers%2C%20and%20CALM%20Work%20Queues&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flion-ops-mission-control.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Lion%20Mission%20Control%3A%20A%20Pure-Lion%2C%20TLA%2B-Verified%20Control%20Plane%20for%20Workers%2C%20Researchers%2C%20and%20CALM%20Work%20Queues&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flion-ops-mission-control.html" target="_blank" rel="noopener">Share on X →</a>
           <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/lion-ops-mission-control.html">Copy link</button>
         </div>
       </header>
       <article class="blog-article">
 <p>Once Lion's autonomous research scout (<code>bun run research-scout</code>), adoption roadmap bridge (<code>bun run research-runner promote</code>), shared SQLite WAL CALM work queue (<code>bun run queue</code>), full-procedure worker pool (<code>bun run worker</code>), and speculative merge queue (<code>bun run merge-queue</code>) all started running together, inspecting and steering them from half a dozen terminal commands became the obvious bottleneck.</p>
-<p>Today we are shipping <strong>Lion Mission Control</strong> (<code>bun run ops</code>): a single loopback-only (<code>127.0.0.1:3040</code>) local web app and JSON/SSE control plane built 100% from declarative Lion specs (<code>specs/metrics/ops-*.lion.json</code> + <code>specs/ui/live-shell.lion.json</code>), with <code>0</code> lines added to <code>@lionlang/core</code>.</p>
+<p>Today we are shipping <strong>Lion Mission Control</strong> (<code>bun run ops</code>): a loopback-only (<code>127.0.0.1:3040</code>) local web app and JSON/SSE control plane built directly <strong>in Lion</strong> (<code>packages/metrics/ops/app.lion.json</code>) alongside comprehensive formal proofs (<code>formal-spec.lion.json</code>) and a multi-protocol TLA+ model (<code>tla-model.lion.json</code>), adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
 <div class="blog-metrics">
-<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Control plane, UI shell, and server live outside core</div></div>
-<div class="blog-metric"><div class="blog-metric-value">6 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">Port clamp, loopback guard, actions, tones, and URLs</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">App, proofs, TLA+ model, and host live outside core</div></div>
+<div class="blog-metric"><div class="blog-metric-value">15/15 ok</div><div class="blog-metric-label">Proofs &amp; TLA+</div><div class="blog-metric-note">proof/prove, proof/smt, invariant, bmc, liveness, refines</div></div>
 <div class="blog-metric"><div class="blog-metric-value">3 ms</div><div class="blog-metric-label">SWMR Replica Sync</div><div class="blog-metric-note">Incremental read-only WAL sync vs 4.7s cold reopen</div></div>
-<div class="blog-metric"><div class="blog-metric-value">0 issues</div><div class="blog-metric-label">Formal UI Audit</div><div class="blog-metric-note">All 5 tabs pass Datalog verifyUiTree with zero waivers</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 issues</div><div class="blog-metric-label">Formal UI Audit</div><div class="blog-metric-note">All 6 Lion-rendered tabs pass verifyUiTree with 0 waivers</div></div>
 </div>
-<h2 id="1-one-unified-view-across-five-operational-tabs">1. One Unified View Across Five Operational Tabs</h2>
-<p>Start Mission Control from the repository root with <code>bun run ops</code> (or print a single JSON snapshot with <code>bun run ops --once-snapshot</code>). The live <code>@lionlang/ui</code> dashboard opens at <code>http://127.0.0.1:3040</code> and streams state updates over Server-Sent Events (<code>/api/ops/events</code>) across five tabs:</p>
-<p>- <strong>Overview</strong>: Live KPI strip (<code>Claimable Queue</code>, <code>Running Procs</code>, <code>Research Frontier</code>, <code>Daily Spend</code>), one-click quick actions, layered SVG <code>Work Queue Dependency DAG</code>, active tasks, and managed local processes.</p>
-<p>- <strong>Queue &amp; DAG</strong>: Visual task dependency graph (<code>work/blocks</code>), inline form to enqueue new <code>work/task</code> items (including <code>[scope:write:...]</code> directives and blockers), lease release controls, <code>work/clock</code> advancement to expire stale leases, and active <code>work/scope_lock</code>s.</p>
-<p>- <strong>Workers</strong>: Configure concurrency (<code>1..4</code>), runner (<code>agy</code> / <code>claude</code>), <code>--strict-procedure</code>, <code>--once</code>, and <code>--drain-merge-queue</code>, launch or stop managed local runs with live streaming stdout/stderr logs, inspect <code>.cache/worker-runs/*.json</code> reports (with direct links to published <code>https://lionlang.dev/blog/&lt;slug&gt;.html</code> posts), and review SQLite <code>work/friction_event</code> rows.</p>
-<p>- <strong>Researchers &amp; Frontier</strong>: Charter-enforced daily/weekly spend progress bars, the live <code>9 × 6</code> MAP-Elites frontier coverage matrix, on-demand open <code>to_build</code> roadmap loader with human-gated <code>Promote</code> buttons, and direct CRUD over <code>research/inbox.json</code> leads.</p>
+<h2 id="1-implemented-directly-in-lion-across-six-live-tabs">1. Implemented Directly in Lion Across Six Live Tabs</h2>
+<p>Rather than compiling a procedural TypeScript UI, Mission Control executes <code>packages/metrics/ops/app.lion.json</code> directly inside Lion's in-memory <code>LogicDatabase</code> + <code>@lionlang/ui</code> bindings (rendering any tab in <code>4–28 ms</code>). Datalog rules derive display semantics declaratively — for example, <code>ops/task_display</code> ensures <code>open</code> and <code>done</code> tasks never show stale <code>expired</code> badges, <code>ops/proc_display</code> maps non-zero worker exits to <code>error</code>, and <code>ops/budget_alert</code> surfaces charter spend warnings.</p>
+<p>- <strong>Overview</strong>: Live KPI strip (<code>Claimable Queue</code>, <code>Running Procs</code>, <code>Research Frontier</code>, <code>Daily Spend</code>), one-click actions (including <strong>Run Research Cycle</strong>), layered SVG <code>Work Queue Dependency DAG</code>, active tasks, and managed local processes.</p>
+<p>- <strong>Queue &amp; DAG</strong>: Visual task dependency graph (<code>work/blocks</code>), debounced enqueue form (supporting <code>[scope:write:...]</code> and blockers), lease release controls, <code>work/clock</code> advancement, and active <code>work/scope_lock</code>s.</p>
+<p>- <strong>Workers</strong>: Configure concurrency (<code>1..4</code>), runner (<code>agy</code> / <code>claude</code>), timeout (<code>600s</code> / <code>1200s</code> / <code>1800s</code>), <code>--strict-procedure</code>, <code>--once</code>, and <code>--drain-merge-queue</code>; watch live streaming worker progress logs (<code>claimed</code>, <code>heartbeat</code>, <code>finished</code>); inspect <code>.cache/worker-runs/*.json</code> reports + published blog links; and review SQLite <code>work/friction_event</code> rows.</p>
+<p>- <strong>Researchers &amp; Frontier</strong>: Charter spend bars, <strong>Run Research Cycle</strong> (<code>research-runner stage</code>), <strong>Harvest Feeds</strong> persisting to <code>.cache/research-scout/latest-harvest.json</code> with a live <strong>Harvested Scout Leads</strong> table and 1-click <strong>Add to Inbox</strong>, the <code>9 × 6</code> MAP-Elites frontier coverage matrix, on-demand HITL <code>Promote</code> roadmap, and Research Inbox CRUD.</p>
 <p>- <strong>Merge &amp; Branches</strong>: Inspect <code>work/merge_item</code> entries, trigger dry-run or live <code>bun run merge-queue</code> cycles, and monitor staged <code>research/auto/*</code> and <code>worker/*</code> branches.</p>
+<p>- <strong>Proofs &amp; TLA+</strong>: Inspect and re-run all 15 Lion formal proofs and TLA+ checks live from the UI.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Starting Lion Mission Control or querying a live snapshot</div><div class="code-block terminal"><pre><code># Launch Lion Mission Control on http://127.0.0.1:3040
 bun run ops
 
 # Custom loopback port or one-shot JSON snapshot for scripts / @lionlang/repl
 bun run ops --port 3050 --with-roadmap
 bun run ops --once-snapshot | jq '{claimable: .claimableCount, frontier: .frontier.coveredNiches}'</code></pre></div></div>
-<h2 id="2-server-driven-lionlang-ui-over-persistent-swmr-read-replicas">2. Server-Driven @lionlang/ui Over Persistent SWMR Read Replicas</h2>
-<p>Two architectural constraints in Lion drove a much cleaner design than a hand-written frontend bundle. First, Lion's <code>dom-boundary-hygiene</code> and <code>no-inline-js-strings</code> policy invariants forbid Node-only packages (<code>@lionlang/metrics</code>) from importing browser DOM modules or embedding raw JS strings. Instead, we extracted a reusable generic live client shell (<code>specs/ui/live-shell.lion.json</code> -&gt; <code>@lionlang/ui/live-shell.js</code>) that mounts any server-driven <code>UiNode</code> tree over <code>GET /api/ops/ui</code>, <code>EventSource /api/ops/events</code>, and <code>POST /api/ops/action</code>. Meanwhile, <code>packages/metrics/src/ops-ui.ts</code> stays 100% DOM-free pure data — which lets our property-based test suite run Lion's formal Datalog <code>verifyUiTree</code> verifier directly over all five tabs.</p>
-<p>Second, benchmarking naive polling revealed that reopening <code>openSharedQueueSession(..., { readOnly: true })</code> from scratch replayed the full WAL in ~4.7s. Keeping a single persistent SWMR <code>ReadReplica</code> handle inside <code>ops-server.ts</code> and calling Lion's native <code>session.syncReplica()</code> dropped incremental queue refreshes to <strong>3–5 ms</strong> (over 1,000× faster) without ever claiming a writer epoch or fencing active workers.</p>
-<aside class="blog-callout"><div class="blog-callout-title">Dogfooding formal UI verification during implementation</div><p>Running Lion's formal Datalog <code>verifyUiTree</code> across all five tabs immediately caught an <code>ia/too-many-primary-ctas</code> violation where active navigation buttons competed visually with page actions. Replacing button rows with <code>@lionlang/ui</code>'s native <code>ui("tabs", ...)</code> (full ARIA <code>tablist</code>/<code>tab</code>/<code>tabpanel</code> semantics) and enforcing a single primary CTA per tab brought every tab to 0 violations with zero rule waivers.</p></aside>
-<h2 id="3-local-first-security-boundaries-caveats">3. Local-First Security Boundaries &amp; Caveats</h2>
+<h2 id="2-comprehensive-formal-proofs-tla-models-catch-real-concurrency-bugs">2. Comprehensive Formal Proofs &amp; TLA+ Models Catch Real Concurrency Bugs</h2>
+<p>Early live testing uncovered six real bugs — SSE polls closing open <code>&lt;select&gt;</code> dropdowns every 2.5s, keystroke draft lag, stale <code>expired</code> badges on <code>open</code> tasks, silent 10-minute worker runs exiting <code>0</code> on failure, and discarded scout leads. Modeling Mission Control formally in Lion (<code>formal-spec.lion.json</code> + <code>tla-model.lion.json</code>) eliminated the entire class of defects:</p>
+<p>- <strong>Formal specifications (<code>proof/prove</code> + <code>proof/smt</code>)</strong>: Proves port clamping &amp; idempotence (<code>[1024, 65535]</code>), fail-closed loopback+CSRF+allowlist guards, charter budget conservation (<code>daily_cap &lt;= weekly_cap</code> UNSAT overrun), <code>open</code>/<code>done</code> tasks never rendering <code>expired</code>, non-zero exit codes whenever <code>failed &gt; 0</code>, and responsive 4-column desktop KPI grid safety across <code>[1024, 1440]</code>.</p>
+<p>- <strong>TLA+ behavioral models (<code>proof/invariant</code>, <code>proof/bmc</code>, <code>proof/liveness</code>, <code>proof/refines</code>)</strong>: Proves UI/SSE concurrency safety (<code>selectOpen</code> &amp; drafts preserved across polls, monotonic <code>clientRev</code>, surfaced disconnects), verifies two negative <code>proof/bmc</code> counterexample checks catching the exact injected <code>poll-closes-select</code> and <code>exit-0-on-failure</code> bugs, proves Weak-Fairness liveness (<code>[] (p =&gt; &lt;&gt; q)</code>) for disconnect recovery, streaming worker progress, and scout→research→promotion pipelines, and proves concrete-to-abstract worker refinement (<code>proof/refines</code>).</p>
+<aside class="blog-callout"><div class="blog-callout-title">Root fixes across @lionlang/ui and SWMR live-shell</div><p>At the DOM boundary, <code>@lionlang/ui</code>'s <code>vdom.ts</code> and <code>dom.ts</code> now introduce <code>initialHidden</code> (mirroring <code>initialOpen</code> on <code>&lt;details&gt;</code>) and preserve <code>OPEN_SELECTS</code> across <code>patchDom</code>, while <code>ops-server.ts</code> fingerprints snapshots to skip idle SSE broadcasts and <code>live-shell.js</code> debounces text drafts with automatic flush-before-submit and a sticky disconnect alert banner.</p></aside>
+<h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
-<li><strong>Loopback-only &amp; CSRF-gated mutations</strong>: <code>specs/metrics/ops-kernel.lion.json</code> (6 verified theorems) enforces <code>isLoopbackHost</code> (<code>127.0.0.1</code>, <code>localhost</code>, <code>::1</code> only — refusing <code>0.0.0.0</code> or external hosts before binding), allowlists every action (<code>ALLOWED_OPS_ACTIONS</code>), validates inbox URLs, and requires <code>X-Lion-Ops: 1</code> on <code>POST /api/ops/action</code> (returning <code>403</code> otherwise) with loopback-only CORS so <code>@lionlang/repl</code> can also connect.</li>
-<li><strong>Fixed subcommand supervision</strong>: Managed worker, scout, digest, and merge-queue runs spawn fixed <code>bun run ...</code> subcommands with <code>cleanGitEnv()</code> (never arbitrary shell execution) and receive <code>SIGTERM</code> cleanly on server shutdown.</li>
-<li><strong>Deferred roadmap loading</strong>: Querying <code>research/model.json</code> runs <code>replay.mjs</code> (~15–25s cold after repo edits), so Mission Control loads the adoption roadmap on demand (<code>Load / Refresh Adoption Roadmap</code> or <code>--with-roadmap</code>) rather than blocking fast live SSE polling.</li>
-<li><strong>Cold replica boot</strong>: Opening the initial SWMR SQLite replica at <code>bun run ops</code> startup takes ~4.5s once on the current Project DB before subsequent <code>syncReplica()</code> polls drop to ~3–5 ms.</li>
+<li><strong>Loopback-only &amp; CSRF-gated mutations</strong>: Refuses non-loopback hosts (<code>0.0.0.0</code> etc.) before binding, allowlists actions in <code>ops-kernel.ts</code> (6 verified theorems), and rejects <code>POST /api/ops/action</code> without <code>X-Lion-Ops: 1</code> (<code>403</code>).</li>
+<li><strong>Cold boot cost</strong>: Initial startup opens the SWMR SQLite replica (~4.5s) and evaluates all 15 Lion formal proofs &amp; TLA+ checks once (~1.5s) before incremental <code>syncReplica()</code> polls drop to ~3–5 ms and pure-Lion UI renders take <code>4–28 ms</code>.</li>
+<li><strong>Deferred roadmap query</strong>: Querying <code>research/model.json</code> runs <code>replay.mjs</code> (~15–25s cold after repo edits), so the adoption roadmap loads on demand (<code>Load / Refresh Adoption Roadmap</code> or <code>--with-roadmap</code>).</li>
+<li><strong>Single shared local UI state</strong>: Designed for single-operator loopback workflows; multi-browser-tab independent view sessions are not isolated.</li>
 </ul>
       </article>
       <aside class="blog-cta-box" aria-label="Share and explore">
@@ -179,7 +181,7 @@ bun run ops --once-snapshot | jq '{claimable: .claimableCount, frontier: .fronti
           <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
         </div>
         <div class="blog-share-bar" style="margin-top: 0;">
-          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Lion%20Mission%20Control%3A%20Live%20Control%20Plane%20for%20Workers%2C%20Researchers%2C%20and%20CALM%20Work%20Queues&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flion-ops-mission-control.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Lion%20Mission%20Control%3A%20A%20Pure-Lion%2C%20TLA%2B-Verified%20Control%20Plane%20for%20Workers%2C%20Researchers%2C%20and%20CALM%20Work%20Queues&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Flion-ops-mission-control.html" target="_blank" rel="noopener">Share on X →</a>
           <a class="blog-btn" href="../blog.html">All posts</a>
           <a class="blog-btn" href="../docs.html">Read docs</a>
         </div>

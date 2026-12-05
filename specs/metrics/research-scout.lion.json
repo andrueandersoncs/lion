@@ -1029,6 +1029,17 @@
           ]
         ],
         [
+          "try",
+          [
+            "block",
+            ["define", "latestDir", ["join", "REPOSITORY", ["quote", ".cache/research-scout"]]],
+            ["mkdirSync", "latestDir", { "recursive": true }],
+            ["writeFileSync", ["join", "latestDir", ["quote", "latest-harvest.json"]], [".call", ["global", "JSON"], "stringify", { "harvestedAt": [".call", ["new", "Date"], "toISOString"], "leads": [".", "harvest", "leads"], "skippedDuplicates": [".", "harvest", "skippedDuplicates"] }, null, 2], ["quote", "utf8"]]
+          ],
+          "saveErr",
+          ["undefined"]
+        ],
+        [
           "if",
           [".", "options", "json"],
           [
@@ -1037,7 +1048,13 @@
             ["return"]
           ]
         ],
-        ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Harvested "], [".", [".", "harvest", "leads"], "length"], ["quote", " unique leads (skipped "], [".", "harvest", "skippedDuplicates"], ["quote", " duplicates)"]]]]
+        ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Harvested "], [".", [".", "harvest", "leads"], "length"], ["quote", " unique leads (skipped "], [".", "harvest", "skippedDuplicates"], ["quote", " duplicates) — saved to .cache/research-scout/latest-harvest.json"]]]],
+        [
+          "for-of",
+          "ld",
+          [".call", [".", "harvest", "leads"], "slice", 0, 5],
+          ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "  ["], [".", "ld", "channel"], ["quote", "] "], [".", "ld", "title"], ["quote", " — "], [".", "ld", "url"]]]]
+        ]
       ]
     }
   ],
