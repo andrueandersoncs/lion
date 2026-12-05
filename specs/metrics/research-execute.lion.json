@@ -1,0 +1,1021 @@
+{
+  "module": "metrics-research-execute",
+  "target": "packages/metrics/src/research-execute.ts",
+  "tier": "compiled-module",
+  "description": "End-to-end autonomous branch-isolated deep research executor with arXiv/URL metadata hydration, SSRF-safe primary source prefetch, headless agy/claude execution, 12-gate mechanical quality auditing, automatic self-repair, and structured run reporting.",
+  "imports": [
+    {
+      "from": "node:child_process",
+      "names": ["spawnSync"]
+    },
+    {
+      "from": "node:crypto",
+      "names": ["createHash"]
+    },
+    {
+      "from": "node:fs",
+      "names": ["cpSync", "existsSync", "mkdirSync", "readdirSync", "readFileSync", "rmSync", "statSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join"]
+    },
+    {
+      "from": "./agent-runner.ts",
+      "names": ["runAgentPromptAsync"],
+      "typeNames": ["AgentRunnerKind"]
+    },
+    {
+      "from": "./git-env.ts",
+      "names": ["cleanGitEnv", "gitEnvForCwd"]
+    },
+    {
+      "from": "./merge-queue-cli.ts",
+      "names": ["gitExec", "resolveGitSha"]
+    },
+    {
+      "from": "./research-ledger.ts",
+      "names": ["defaultResearchLedgerPath", "isoWeekKeyFromDateCompact", "readResearchLedgerSnapshot", "recordResearchLedgerEntry"]
+    },
+    {
+      "from": "./research-quality-kernel.ts",
+      "names": ["deriveResearchSlug", "deriveShortPrefixFromSlug", "estimateResearchRunCostCents", "evaluateResearchQualityGates", "extractArxivIdFromUrl", "extractVerdictExcerpt", "inferDomainFromText", "inferLevelFromText", "selectResearchRunDecision"],
+      "typeNames": ["ResearchQualityChecks", "ResearchQualityScorecard"]
+    },
+    {
+      "from": "./research-runner-kernel.ts",
+      "names": ["assertBranchIsolatedSafety", "evaluateRunnerCycleAllowance", "formatAutoBranchName"]
+    },
+    {
+      "from": "./sources.ts",
+      "names": ["REPOSITORY"]
+    }
+  ],
+  "interfaces": {
+    "HydratedLeadMetadata": "{\n  readonly abstract: string;\n  readonly arxivId: string;\n  readonly authors: string;\n  readonly categories: string;\n  readonly domain: string;\n  readonly htmlUrl: string;\n  readonly level: string;\n  readonly publishedCompact: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
+    "ResearchExecutionCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly budget: {\n    readonly circuitBreakerMinPromotions: number;\n    readonly circuitBreakerWindow: number;\n    readonly dailyMaxCents: number;\n    readonly perRunMaxCents: number;\n    readonly tier2DeepDiveCostCents: number;\n    readonly weeklyMaxCents: number;\n  };\n  readonly schedule: {\n    readonly branchPrefix: string;\n    readonly digestDir: string;\n    readonly mergeCommand: string;\n  };\n}",
+    "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
+    "AutonomousResearchRunOptions": "{\n  readonly charter: ResearchExecutionCharter;\n  readonly dateCompact: string;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly model?: string | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
+    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly ok: boolean;\n  readonly prefix: string;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_RESEARCH_MODEL",
+      "export": true,
+      "type": "string",
+      "value": ["quote", "gemini-4-neon-high"]
+    },
+    {
+      "name": "ENTRY_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["new", "RegExp", ["quote", "<entry>([\\s\\S]*?)<\\/entry>"], ["quote", "i"]]
+    },
+    {
+      "name": "TITLE_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["new", "RegExp", ["quote", "<title[^>]*>([\\s\\S]*?)<\\/title>"], ["quote", "i"]]
+    },
+    {
+      "name": "SUMMARY_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["new", "RegExp", ["quote", "<summary[^>]*>([\\s\\S]*?)<\\/summary>"], ["quote", "i"]]
+    },
+    {
+      "name": "PUBLISHED_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["new", "RegExp", ["quote", "<published[^>]*>([\\s\\S]*?)<\\/published>"], ["quote", "i"]]
+    },
+    {
+      "name": "CATEGORY_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["new", "RegExp", ["quote", "<category[^>]*term=\"([^\"]+)\""], ["quote", "gi"]]
+    },
+    {
+      "name": "AUTHOR_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["new", "RegExp", ["quote", "<author>[\\s\\S]*?<name>([\\s\\S]*?)<\\/name>[\\s\\S]*?<\\/author>"], ["quote", "gi"]]
+    },
+    {
+      "name": "WS_RE",
+      "export": false,
+      "type": "RegExp",
+      "value": ["new", "RegExp", ["quote", "\\s+"], ["quote", "g"]]
+    },
+    {
+      "name": "DIST_PACKAGES",
+      "export": false,
+      "type": "readonly string[]",
+      "value": ["array/make", ["quote", "core"], ["quote", "cli"], ["quote", "ui"], ["quote", "rex"], ["quote", "typesafe-ai"], ["quote", "agent"], ["quote", "examples"], ["quote", "history"], ["quote", "site-runtime"]]
+    }
+  ],
+  "functions": [
+    {
+      "name": "collapseSpaces",
+      "export": false,
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [".call", [".call", "raw", "replace", "WS_RE", ["quote", " "]], "trim"]
+    },
+    {
+      "name": "hydrateResearchLeadMetadata",
+      "export": true,
+      "async": true,
+      "doc": "Fetches official arXiv Atom metadata or HTML title for a submitted URL, auto-classifies MAP-Elites domain & abstraction level, and derives a clean research slug.",
+      "params": [
+        ["rawUrl", "string"],
+        ["existingTitle", "string = \"\""],
+        ["existingDomain", "string = \"\""],
+        ["existingLevel", "string = \"\""],
+        ["fetchFn", "typeof fetch | undefined = undefined"]
+      ],
+      "returns": "Promise<HydratedLeadMetadata>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cleanUrl", [".call", "rawUrl", "trim"]],
+        ["define", "arxivId", ["extractArxivIdFromUrl", "cleanUrl"]],
+        ["define", "fn", ["??", "fetchFn", ["global", "fetch"]]],
+        ["let", "title", [".call", "existingTitle", "trim"], "string"],
+        ["let", "abstract", ["quote", ""], "string"],
+        ["let", "authors", ["quote", ""], "string"],
+        ["let", "categories", ["quote", ""], "string"],
+        ["let", "publishedCompact", ["quote", ""], "string"],
+        ["let", "htmlUrl", ["quote", ""], "string"],
+        ["let", "canonicalUrl", "cleanUrl", "string"],
+        [
+          "if",
+          ["number/greaterThan", [".", "arxivId", "length"], 0],
+          [
+            "block",
+            ["set!", "canonicalUrl", ["template", ["quote", "https://arxiv.org/abs/"], "arxivId"]],
+            ["set!", "htmlUrl", ["template", ["quote", "https://arxiv.org/html/"], "arxivId"]],
+            [
+              "try",
+              [
+                "block",
+                ["define", "apiUrl", ["template", ["quote", "https://export.arxiv.org/api/query?id_list="], "arxivId"]],
+                ["define", "resp", ["ts/await", ["fn", "apiUrl", { "headers": { "user-agent": ["quote", "lion-research-scout/1.0"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 10000] }]]],
+                [
+                  "if",
+                  [".", "resp", "ok"],
+                  [
+                    "block",
+                    ["define", "xml", ["ts/await", [".call", "resp", "text"]]],
+                    ["define", "entryMatch", [".call", "ENTRY_RE", "exec", "xml"]],
+                    ["define", "blockText", ["??", ["ts/opt-index", "entryMatch", 1], "xml"]],
+                    ["define", "tMatch", [".call", "TITLE_RE", "exec", "blockText"]],
+                    ["define", "sMatch", [".call", "SUMMARY_RE", "exec", "blockText"]],
+                    ["define", "pMatch", [".call", "PUBLISHED_RE", "exec", "blockText"]],
+                    ["define", "parsedTitle", ["collapseSpaces", ["??", ["ts/opt-index", "tMatch", 1], ["quote", ""]]]],
+                    ["if", ["and", ["number/greaterThan", [".", "parsedTitle", "length"], 0], ["or", ["=", [".", "title", "length"], 0], ["=", "title", "cleanUrl"], [".call", "title", "startsWith", ["quote", "http"]]]], ["set!", "title", "parsedTitle"]],
+                    ["set!", "abstract", ["collapseSpaces", ["??", ["ts/opt-index", "sMatch", 1], ["quote", ""]]]],
+                    ["define", "rawPub", [".call", ["??", ["ts/opt-index", "pMatch", 1], ["quote", ""]], "trim"]],
+                    ["if", ["number/greaterThanOrEqualTo", [".", "rawPub", "length"], 10], ["set!", "publishedCompact", [".call", [".call", "rawPub", "slice", 0, 10], "replaceAll", ["quote", "-"], ["quote", ""]]]],
+                    ["define", "catMatches", [".call", ["global", "Array"], "from", [".call", "blockText", "matchAll", "CATEGORY_RE"]]],
+                    ["define", "cats", [".call", "catMatches", "map", ["lambda", [["m", "RegExpMatchArray"]], ["??", ["index", "m", 1], ["quote", ""]]]]],
+                    ["set!", "categories", [".call", [".call", "cats", "filter", ["lambda", [["c", "string"]], ["number/greaterThan", [".", "c", "length"], 0]]], "join", ["quote", ", "]]],
+                    ["define", "authMatches", [".call", ["global", "Array"], "from", [".call", "blockText", "matchAll", "AUTHOR_RE"]]],
+                    ["define", "auths", [".call", [".call", "authMatches", "slice", 0, 8], "map", ["lambda", [["m", "RegExpMatchArray"]], ["collapseSpaces", ["??", ["index", "m", 1], ["quote", ""]]]]]],
+                    ["set!", "authors", [".call", [".call", "auths", "filter", ["lambda", [["a", "string"]], ["number/greaterThan", [".", "a", "length"], 0]]], "join", ["quote", ", "]]]
+                  ]
+                ]
+              ],
+              "arxivErr",
+              ["undefined"]
+            ]
+          ],
+          [
+            "if",
+            ["and", ["or", ["=", [".", "title", "length"], 0], ["=", "title", "cleanUrl"]], ["or", [".call", "cleanUrl", "startsWith", ["quote", "https://"]], [".call", "cleanUrl", "startsWith", ["quote", "http://"]]]],
+            [
+              "try",
+              [
+                "block",
+                ["define", "resp", ["ts/await", ["fn", "cleanUrl", { "headers": { "user-agent": ["quote", "Mozilla/5.0 (compatible; lion-research-reader)"] }, "signal": [".call", ["global", "AbortSignal"], "timeout", 8000] }]]],
+                [
+                  "if",
+                  [".", "resp", "ok"],
+                  [
+                    "block",
+                    ["define", "html", [".call", ["ts/await", [".call", "resp", "text"]], "slice", 0, 65536]],
+                    ["define", "tMatch", [".call", "TITLE_RE", "exec", "html"]],
+                    ["define", "parsedTitle", ["collapseSpaces", ["??", ["ts/opt-index", "tMatch", 1], ["quote", ""]]]],
+                    ["if", ["number/greaterThan", [".", "parsedTitle", "length"], 0], ["set!", "title", "parsedTitle"]]
+                  ]
+                ]
+              ],
+              "htmlErr",
+              ["undefined"]
+            ]
+          ]
+        ],
+        ["if", ["=", [".", "title", "length"], 0], ["set!", "title", "canonicalUrl"]],
+        ["define", "classifyText", ["template", "title", ["quote", " "], "categories", ["quote", " "], "abstract"]],
+        ["define", "domain", ["inferDomainFromText", "classifyText", ["if", ["number/greaterThan", [".", [".call", "existingDomain", "trim"], "length"], 0], "existingDomain", ["quote", "pl_compilers"]]]],
+        ["define", "level", ["inferLevelFromText", "classifyText", ["if", ["number/greaterThan", [".", [".call", "existingLevel", "trim"], "length"], 0], "existingLevel", ["quote", "system"]]]],
+        ["define", "slug", ["deriveResearchSlug", "title", "canonicalUrl", ["if", ["number/greaterThan", [".", "arxivId", "length"], 0], ["template", ["quote", "arxiv-"], "arxivId"], ["quote", "research-lead"]]]],
+        [
+          "return",
+          {
+            "abstract": "abstract",
+            "arxivId": "arxivId",
+            "authors": "authors",
+            "categories": "categories",
+            "domain": "domain",
+            "htmlUrl": "htmlUrl",
+            "level": "level",
+            "publishedCompact": "publishedCompact",
+            "slug": "slug",
+            "title": "title",
+            "url": "canonicalUrl"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "prefetchPrimarySources",
+      "export": false,
+      "params": [
+        ["worktreeDir", "string"],
+        ["prefix", "string"],
+        ["meta", "HydratedLeadMetadata"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "saved", ["as", ["array/make"], "string[]"]],
+        ["define", "pageTextScript", ["join", "worktreeDir", ["quote", "skills/lion-research/scripts/page-text.mjs"]]],
+        ["define", "sourcesDir", ["join", "worktreeDir", ["quote", "research/sources"]]],
+        ["mkdirSync", "sourcesDir", { "recursive": true }],
+        [
+          "define",
+          "fetchAndSave",
+          [
+            "lambda",
+            [["targetUrl", "string"], ["sourceId", "string"]],
+            [
+              "begin",
+              ["define", "res", ["spawnSync", ["quote", "node"], ["array/make", "pageTextScript", "targetUrl", ["quote", "--max-bytes"], ["quote", "4194304"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
+              ["define", "txt", [".call", ["??", [".", "res", "stdout"], ["quote", ""]], "trim"]],
+              [
+                "if",
+                ["and", ["=", [".", "res", "status"], 0], ["number/greaterThan", [".", "txt", "length"], 200]],
+                [
+                  "block",
+                  ["define", "relPath", ["template", ["quote", "research/sources/"], "sourceId", ["quote", ".txt"]]],
+                  ["writeFileSync", ["join", "worktreeDir", "relPath"], ["template", "txt", ["quote", "\n"]], ["quote", "utf8"]],
+                  ["define", "sha", [".call", [".call", [".call", ["createHash", ["quote", "sha256"]], "update", "txt"], "digest", ["quote", "hex"]], "slice", 0, 12]],
+                  [".call", "saved", "push", ["template", "relPath", ["quote", " ("], [".", "txt", "length"], ["quote", " chars, sha256="], "sha", ["quote", ")"]]],
+                  [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] prefetched "], "relPath", ["quote", " ("], [".", "txt", "length"], ["quote", " chars)\n"]]]
+                ]
+              ],
+              ["return"]
+            ]
+          ]
+        ],
+        ["ts/call", "fetchAndSave", [".", "meta", "url"], ["template", "prefix", ["quote", "-paper-abs"]]],
+        ["if", ["number/greaterThan", [".", [".", "meta", "htmlUrl"], "length"], 0], ["ts/call", "fetchAndSave", [".", "meta", "htmlUrl"], ["template", "prefix", ["quote", "-paper-full"]]]],
+        ["return", "saved"]
+      ]
+    },
+    {
+      "name": "buildExistingOntologySummary",
+      "export": false,
+      "params": [["repoRoot", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "runsDir", ["join", "repoRoot", ["quote", "research/runs"]]],
+        ["define", "runs", ["if", ["existsSync", "runsDir"], [".call", ["readdirSync", "runsDir"], "sort"], ["array/make"]]],
+        ["return", ["template", ["quote", "Existing research runs ("], [".", "runs", "length"], ["quote", "): "], [".call", "runs", "join", ["quote", ", "]]]]
+      ]
+    },
+    {
+      "name": "buildAutonomousResearchPrompt",
+      "export": true,
+      "doc": "Builds the full Lion proof-building autonomous research prompt (or targeted self-repair prompt) enforcing verbatim quotes, multi-publisher corroboration, live codebase probes, formal Lion proofs, live capability probes, caveats, and all 12 mechanical quality gates.",
+      "params": [
+        ["meta", "HydratedLeadMetadata"],
+        ["prefix", "string"],
+        ["dateCompact", "string"],
+        ["ontologySummary", "string"],
+        ["prefetchedFiles", "readonly string[]"],
+        ["userNotes", "string = \"\""],
+        ["repairDiagnostics", "string = \"\""]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "slug", [".", "meta", "slug"]],
+        ["define", "prefetchedBlock", ["if", ["number/greaterThan", [".", "prefetchedFiles", "length"], 0], [".call", "prefetchedFiles", "join", ["quote", "\n- "]], ["quote", "(none pre-fetched; fetch primary text via page-text.mjs)"]]],
+        ["define", "repairBlock", ["if", ["number/greaterThan", [".", [".call", "repairDiagnostics", "trim"], "length"], 0], ["template", ["quote", "\n\nCRITICAL SELF-REPAIR PASS — Fix ALL failing mechanical quality gates below without regressing passing gates:\n"], "repairDiagnostics", ["quote", "\nRe-run replay, check-quotes, build-explorer, bun run policy, and bun run --cwd packages/site-runtime artifacts before finishing.\n"]], ["quote", ""]]],
+        ["define", "notesBlock", ["if", ["number/greaterThan", [".", [".call", "userNotes", "trim"], "length"], 0], ["template", ["quote", "\nUser focus notes: "], [".call", "userNotes", "trim"]], ["quote", ""]]],
+        ["define", "pubDateHint", ["if", ["number/greaterThan", [".", [".", "meta", "publishedCompact"], "length"], 0], [".", "meta", "publishedCompact"], "dateCompact"]],
+        [
+          "return",
+          [
+            "template",
+            ["quote", "You are Lion's Autonomous Proof-Building Research Agent executing a complete, publication-grade deep research run inside an isolated git worktree.\n"],
+            ["quote", "Your output is graded mechanically against 12 strict Lion quality gates and MUST match or exceed the rigor of Lion's best manual research runs (e.g. research/runs/nonstop-research/report.md and research/runs/code-redundancy/report.md).\n"],
+            "repairBlock",
+            ["quote", "\nTarget Research Subject:\n- Title: "],
+            [".", "meta", "title"],
+            ["quote", "\n- URL: "],
+            [".", "meta", "url"],
+            ["quote", "\n- Full-Text HTML URL: "],
+            ["if", ["number/greaterThan", [".", [".", "meta", "htmlUrl"], "length"], 0], [".", "meta", "htmlUrl"], ["quote", "(same as URL)"]],
+            ["quote", "\n- Authors: "],
+            ["if", ["number/greaterThan", [".", [".", "meta", "authors"], "length"], 0], [".", "meta", "authors"], ["quote", "(inspect source)"]],
+            ["quote", "\n- Published: "],
+            "pubDateHint",
+            ["quote", "\n- MAP-Elites Niche: domain=`"],
+            [".", "meta", "domain"],
+            ["quote", "`, level=`"],
+            [".", "meta", "level"],
+            ["quote", "`\n- Run Slug: `"],
+            "slug",
+            ["quote", "` | Run ID Prefix: `"],
+            "prefix",
+            ["quote", "-` | Today UTC: `"],
+            "dateCompact",
+            ["quote", "`"],
+            "notesBlock",
+            ["quote", "\n- Pre-fetched primary source files already saved in this worktree:\n- "],
+            "prefetchedBlock",
+            ["quote", "\n- "],
+            "ontologySummary",
+            ["quote", "\n\nMandatory Proof-Building Research Procedure (follow guidelines/researching.md & skills/lion-research/SKILL.md strictly):\n"],
+            ["quote", "1. READ FULL PRIMARY EVIDENCE & CORROBORATE INDEPENDENTLY:\n"],
+            ["quote", "   - Read the pre-fetched primary source text(s) thoroughly (every mechanism, algorithm, benchmark, ablation, and limitation).\n"],
+            ["quote", "   - Fetch and save AT LEAST 2 additional independent external primary sources (from distinct publishers — e.g. key baselines, benchmarks, or foundational papers cited by this work, or official primary docs) using `node skills/lion-research/scripts/page-text.mjs \"<url>\" > research/sources/"],
+            "prefix",
+            ["quote", "-<name>.txt` so findings achieve >= 3 distinct external publishers and multi-publisher `corroborated` status.\n"],
+            ["quote", "   - Check existing runs in `research/runs/` (especially `self-improvement`, `nonstop-research`, `unified-project-db`, `jaz-harness`, `autofit`, `code-redundancy`) to reuse vocabulary and build directly on prior Lion findings.\n"],
+            ["quote", "2. AUDIT LION LIVE AT HEAD (HOST PROBE) + PROVE BOUNDS & SAFETY IN LION (FORMAL PROBE):\n"],
+            ["quote", "   - Inspect Lion's actual packages relevant to this paper (`packages/metrics`, `packages/agent`, `packages/core`, `improvement/`, `policy/`, `skills/`).\n"],
+            ["quote", "   - Write an executable host audit probe `research/probes/"],
+            "slug",
+            ["quote", "/run.mjs` that measures concrete, real Lion codebase metrics/gaps relevant to the paper and saves verbatim output via `emitOrSnapshot` (from `research/probes/safe-runner.mjs`) into `research/sources/lion-host-"],
+            "prefix",
+            ["quote", "-"],
+            "dateCompact",
+            ["quote", ".txt`. Run it with `--snapshot`.\n"],
+            ["quote", "   - Write an executable Lion formal proof suite `research/probes/"],
+            "prefix",
+            ["quote", "-formal-proofs.json` using real `proof/bounds`, `proof/prove`, `proof/smt`, `proof/invariant`, `proof/bmc`, and `proof/valid?` proving quantitative speedup/cost/fidelity bounds and safety/refinement guarantees relevant to adopting the paper's mechanisms in Lion! Run `node research/probes/run.mjs lion-probes-"],
+            "prefix",
+            ["quote", "-"],
+            "dateCompact",
+            ["quote", " "],
+            "prefix",
+            ["quote", "-formal-proofs` so its verbatim `proof/valid? = true` output is saved in `research/sources/lion-probes-"],
+            "prefix",
+            ["quote", "-"],
+            "dateCompact",
+            ["quote", ".txt`. Also write a kernel-verified Lion proof of comprehensiveness `research/probes/"],
+            "prefix",
+            ["quote", "-comprehensiveness-proof.json` (`proof/prove` + `proof/valid?` + counterfactual `assuming` omission checks over the grounded scope universe, verified with `bun packages/cli/dist/bin.mjs`) and register `[\"comprehensiveness_proof\", \""],
+            "slug",
+            ["quote", "\", <universe_n>, <covered_n>, \"research/probes/"],
+            "prefix",
+            ["quote", "-comprehensiveness-proof.json\"]` in the frame step (enforced by `bun run policy`).\n"],
+            ["quote", "   - IMPORTANT timestamp rule: for any `Lion probes` source published today, ALWAYS use 14-digit timestamp integer `"],
+            "dateCompact",
+            ["quote", "HHMMSS` (e.g. `"],
+            "dateCompact",
+            ["quote", "153000`) instead of 8-digit `"],
+            "dateCompact",
+            ["quote", "` to avoid same-day `probe_contradiction` ties!\n"],
+            ["quote", "3. EXTEND LION'S SHARED RESEARCH ONTOLOGY (`research/steps/` & `research/notes/`):\n"],
+            ["quote", "   - Read `research/steps/01-frame.src.json` and a recent frame step like `research/steps/20261204-142000-mux-frame.json` (plus `research/runs/nonstop-research/page.json`) so every relation & `Says` schema matches 100%.\n"],
+            ["quote", "   - Create conflict-free timestamped steps:\n     * `research/steps/"],
+            "dateCompact",
+            ["quote", "-150000-"],
+            "prefix",
+            ["quote", "-frame.json`: weigh >= 5 concrete candidates (`candidate`, `weighed_in` with `\""],
+            "slug",
+            ["quote", "\"`, `uses`, `offers`, `builds_on` where staged, plus at least 1 deferred/rejected option so tradeoffs are sharp!), explicit `concern`, `concern_meta` (`inherent_limit`|`gateable_tradeoff`|`complexity_cost`|`composability_break`), `mitigation`, >= 3 formal `obligation`s (`"],
+            "prefix",
+            ["quote", "-ob-...`) with data-driven `closed_obligation` rules, >= 3 `assumption`s (`"],
+            "prefix",
+            ["quote", "-a-...`) with `violated` rules (testing real hypotheses where evidence confirms or overturns them!), and the mandatory `[\"invariant\", [\"and\", [\"weighed_in\", \"?c\", [\"quote\", \""],
+            "slug",
+            ["quote", "\"]], [\"unexamined_adoption\", \"?c\"]], {\"assert\": \"none\"}]`.\n     * `research/notes/"],
+            "dateCompact",
+            ["quote", "-150001-"],
+            "prefix",
+            ["quote", "-sources.json` -> `node skills/lion-research/scripts/record.mjs ...` -> `research/steps/"],
+            "dateCompact",
+            ["quote", "-150001-"],
+            "prefix",
+            ["quote", "-sources.json` (verbatim quotes from all external sources, including `covers` with `\"is\": false` for every `concern_meta` caveat — NEVER `is: true`!).\n     * `research/notes/"],
+            "dateCompact",
+            ["quote", "-150002-"],
+            "prefix",
+            ["quote", "-lion.json` -> `record.mjs` -> `research/steps/"],
+            "dateCompact",
+            ["quote", "-150002-"],
+            "prefix",
+            ["quote", "-lion.json` (verbatim quotes from host probe & formal proof probe outputs!).\n"],
+            ["quote", "   - Every number in `says` MUST appear verbatim as digits in its `quote` (keep `unquoted = []`!). Every claim MUST be read by an `answer` rule.\n"],
+            ["quote", "4. LIVE OFFLINE CAPABILITY PROBES (`research/probes/capabilities/"],
+            "slug",
+            ["quote", ".json`):\n"],
+            ["quote", "   - Create `research/probes/capabilities/"],
+            "slug",
+            ["quote", ".json` with >= 4 deterministic offline boolean probes (`{\"id\": \"cap-"],
+            "prefix",
+            ["quote", "-...\", \"run\": \""],
+            "slug",
+            ["quote", "\", \"feature\": \"<exact feature string matching offers/lion claim>\", \"program\": <pure Lion expr using repo/files, repo/read, repo/json, string/includes, array/length, and/or/cond — NO repo/run, NO network>}`) covering EVERY present-tense `{\"lion\": feature, \"has\": true/false}` claim in this run.\n"],
+            ["quote", "5. REPORT, INTERACTIVE PAGE, README & FRONTIER TAXONOMY:\n"],
+            ["quote", "   - Write `research/runs/"],
+            "slug",
+            ["quote", "/report.md` (thorough, deeply specific, >= 5,000 bytes) with sections: `## Verdict`, deep technical analysis of the paper's mechanisms & empirical benchmarks, `## Staged Adoption Roadmap, Package Placement & Concrete Lion Caveats` (explicit table with `@lionlang/core` LOC impact, Goal #1 composability, Goal #2 complexity, package placement, and concrete gates for every adopted option), `## Already Covered, Deferred & Rejected Options`, `## Formal Proof Obligations`, `## Assumptions Tested`, `## Epistemic Integrity, Corroboration & Limits`, and `## Sources`.\n"],
+            ["quote", "   - Write `research/runs/"],
+            "slug",
+            ["quote", "/page.json` matching the exact schema of `research/runs/nonstop-research/page.json`.\n"],
+            ["quote", "   - Append a row for `"],
+            "slug",
+            ["quote", "` to the runs table in `research/README.md`.\n"],
+            ["quote", "   - Add `[\"explored_run\", \""],
+            "slug",
+            ["quote", "\", \""],
+            [".", "meta", "domain"],
+            ["quote", "\", \""],
+            [".", "meta", "level"],
+            ["quote", "\"]` to the fact block in `research/frontier/taxonomy.json`.\n"],
+            ["quote", "6. VERIFY ALL 12 MECHANICAL GATES BEFORE FINISHING (DO NOT run git commit; leave verified files in working tree):\n"],
+            ["quote", "   - `(cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/replay.mjs --no-cache)`\n"],
+            ["quote", "   - `(cd research && node ../skills/lion-research/scripts/check-quotes.mjs)`\n"],
+            ["quote", "   - `(cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/lion.mjs checks.json --database model.json)` -> confirm 0 unquoted, 0 misquoted, 0 probe_contradiction, 0 inverted_concern_claim, 0 unexamined_adoption, 0 unjudged, 0 unread claims, 0 open_obligation for `"],
+            "prefix",
+            ["quote", "-`.\n"],
+            ["quote", "   - `(cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/build-explorer.mjs model.json --page runs/"],
+            "slug",
+            ["quote", "/page.json --out runs/"],
+            "slug",
+            ["quote", "/explorer.html)` -> confirm clean build, then remove untracked `research/model.json`, `research/runs/"],
+            "slug",
+            ["quote", "/explorer.html`, and `research/runs/"],
+            "slug",
+            ["quote", "/page-check.json`.\n"],
+            ["quote", "   - `bun run policy` -> confirm 0 violations!\n"],
+            ["quote", "   - `bun run --cwd packages/site-runtime artifacts` -> confirm `docs/research.html` builds cleanly!\n"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "auditAutonomousResearchWorktree",
+      "export": true,
+      "doc": "Independently audits an autonomous research worktree against all 12 mechanical quality gates (replay, quotes, Datalog hygiene, closed obligations, substantive report, explorer build, multi-publisher corroboration, host/formal/live capability probes, policy, and site artifacts).",
+      "params": [
+        ["worktreeDir", "string"],
+        ["slug", "string"],
+        ["prefix", "string"]
+      ],
+      "returns": "ResearchAuditMetrics",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "detailLog", ["as", ["array/make"], "string[]"]],
+        ["define", "researchDir", ["join", "worktreeDir", ["quote", "research"]]],
+        ["define", "cliBin", ["join", "worktreeDir", ["quote", "packages/cli/dist/bin.mjs"]]],
+        ["define", "lionEnv", ["object/spread", ["gitEnvForCwd", "worktreeDir"], { "LION_CLI": ["template", ["quote", "bun "], "cliBin"] }]],
+        ["define", "replayRes", ["spawnSync", ["quote", "node"], ["array/make", ["join", "worktreeDir", ["quote", "skills/lion-research/scripts/replay.mjs"]], ["quote", "--no-cache"]], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": "lionEnv", "maxBuffer": 33554432 }]],
+        ["define", "replayOk", ["=", [".", "replayRes", "status"], 0]],
+        ["if", ["not", "replayOk"], [".call", "detailLog", "push", ["template", ["quote", "replay.mjs failed: "], [".call", ["??", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
+        ["define", "quotesRes", ["spawnSync", ["quote", "node"], ["array/make", ["join", "worktreeDir", ["quote", "skills/lion-research/scripts/check-quotes.mjs"]]], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": "lionEnv", "maxBuffer": 16777216 }]],
+        ["define", "quotesOk", ["=", [".", "quotesRes", "status"], 0]],
+        ["if", ["not", "quotesOk"], [".call", "detailLog", "push", ["template", ["quote", "check-quotes.mjs failed: "], [".call", ["??", [".", "quotesRes", "stderr"], [".", "quotesRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
+        ["let", "zeroUnquoted", false, "boolean"],
+        ["let", "zeroMisquoted", false, "boolean"],
+        ["let", "zeroUnexamined", false, "boolean"],
+        ["let", "obligationsClosed", false, "boolean"],
+        ["let", "corroboratedPublishersOk", false, "boolean"],
+        ["let", "candidatesCount", 0, "number"],
+        ["let", "closedObligationsCount", 0, "number"],
+        ["let", "externalPublishersCount", 0, "number"],
+        ["define", "modelPath", ["join", "researchDir", ["quote", "model.json"]]],
+        [
+          "if",
+          ["and", "replayOk", ["existsSync", "modelPath"]],
+          [
+            "block",
+            ["define", "prefDash", ["template", "prefix", ["quote", "-"]]],
+            [
+              "define",
+              "auditProg",
+              [
+                ".call",
+                ["global", "JSON"],
+                "stringify",
+                {
+                  "candidates": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "weighed_in"], ["quote", "?c"], ["array/make", ["quote", "quote"], "slug"]]],
+                  "closedObs": ["array/make", ["quote", "find"], ["quote", "?o"], ["array/make", ["quote", "and"], ["array/make", ["quote", "closed_obligation"], ["quote", "?o"], ["quote", "?_s"], ["quote", "?_d"]], ["array/make", ["quote", "string/startsWith"], ["quote", "?o"], ["array/make", ["quote", "quote"], "prefDash"]]]],
+                  "extPubs": ["array/make", ["quote", "aggregate/unique"], ["array/make", ["quote", "find"], ["quote", "?p"], ["array/make", ["quote", "and"], ["array/make", ["quote", "source"], ["quote", "?s"], ["quote", "?_u"], ["quote", "?_t"], ["quote", "?p"], ["quote", "?_k"], ["quote", "?_d"]], ["array/make", ["quote", "string/startsWith"], ["quote", "?s"], ["array/make", ["quote", "quote"], "prefDash"]], ["array/make", ["quote", "!="], ["quote", "?p"], ["array/make", ["quote", "quote"], ["quote", "Lion probes"]]]]]],
+                  "inverted": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "inverted_concern_claim"], ["quote", "?c"], ["quote", "?_f"], ["quote", "?_t"]]],
+                  "misquoted": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "misquoted"], ["quote", "?c"], ["quote", "?_to"], ["quote", "?_q"], ["quote", "?_r"], ["quote", "?_s"]]],
+                  "openObs": ["array/make", ["quote", "find"], ["quote", "?o"], ["array/make", ["quote", "and"], ["array/make", ["quote", "open_obligation"], ["quote", "?o"]], ["array/make", ["quote", "string/startsWith"], ["quote", "?o"], ["array/make", ["quote", "quote"], "prefDash"]]]],
+                  "probeContra": ["array/make", ["quote", "find"], ["quote", "?f"], ["array/make", ["quote", "probe_contradiction"], ["quote", "?f"]]],
+                  "unexamined": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "and"], ["array/make", ["quote", "weighed_in"], ["quote", "?c"], ["array/make", ["quote", "quote"], "slug"]], ["array/make", ["quote", "unexamined_adoption"], ["quote", "?c"]]]],
+                  "unjudged": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "and"], ["array/make", ["quote", "weighed_in"], ["quote", "?c"], ["array/make", ["quote", "quote"], "slug"]], ["array/make", ["quote", "unjudged"], ["quote", "?c"]]]],
+                  "unquoted": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "and"], ["array/make", ["quote", "unquoted"], ["quote", "?c"], ["quote", "?_f"], ["quote", "?_v"]], ["array/make", ["quote", "string/startsWith"], ["quote", "?c"], ["array/make", ["quote", "quote"], "prefDash"]]]],
+                  "unreadClaims": ["array/make", ["quote", "find"], ["quote", "?c"], ["array/make", ["quote", "and"], ["array/make", ["quote", "claim"], ["quote", "?c"], ["quote", "?_s"], ["quote", "?_q"], ["quote", "?_y"]], ["array/make", ["quote", "string/startsWith"], ["quote", "?c"], ["array/make", ["quote", "quote"], "prefDash"]], ["array/make", ["quote", "not"], ["array/make", ["quote", "answer"], ["quote", "?_a"], ["quote", "?_v"], ["quote", "?c"]]]]]
+                }
+              ]
+            ],
+            ["define", "qRes", ["spawnSync", ["quote", "bun"], ["array/make", "cliBin", ["quote", "-e"], "auditProg", ["quote", "--database"], "modelPath"], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": "lionEnv", "maxBuffer": 33554432 }]],
+            [
+              "if",
+              ["=", [".", "qRes", "status"], 0],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "data", ["as", [".call", ["global", "JSON"], "parse", [".", "qRes", "stdout"]], "Record<string, readonly unknown[]>"]],
+                  ["define", "uq", [".", ["??", ["index", "data", ["quote", "unquoted"]], ["array/make"]], "length"]],
+                  ["define", "mq", [".", ["??", ["index", "data", ["quote", "misquoted"]], ["array/make"]], "length"]],
+                  ["define", "unex", [".", ["??", ["index", "data", ["quote", "unexamined"]], ["array/make"]], "length"]],
+                  ["define", "unj", [".", ["??", ["index", "data", ["quote", "unjudged"]], ["array/make"]], "length"]],
+                  ["define", "inv", [".", ["??", ["index", "data", ["quote", "inverted"]], ["array/make"]], "length"]],
+                  ["define", "pc", [".", ["??", ["index", "data", ["quote", "probeContra"]], ["array/make"]], "length"]],
+                  ["define", "uc", [".", ["??", ["index", "data", ["quote", "unreadClaims"]], ["array/make"]], "length"]],
+                  ["define", "oo", [".", ["??", ["index", "data", ["quote", "openObs"]], ["array/make"]], "length"]],
+                  ["set!", "closedObligationsCount", [".", ["??", ["index", "data", ["quote", "closedObs"]], ["array/make"]], "length"]],
+                  ["set!", "candidatesCount", [".", ["??", ["index", "data", ["quote", "candidates"]], ["array/make"]], "length"]],
+                  ["set!", "externalPublishersCount", [".", ["??", ["index", "data", ["quote", "extPubs"]], ["array/make"]], "length"]],
+                  ["set!", "zeroUnquoted", ["and", ["=", "uq", 0], ["=", "uc", 0]]],
+                  ["set!", "zeroMisquoted", ["=", "mq", 0]],
+                  ["set!", "zeroUnexamined", ["and", ["=", "unex", 0], ["=", "unj", 0], ["=", "inv", 0], ["=", "pc", 0], ["number/greaterThanOrEqualTo", "candidatesCount", 3]]],
+                  ["set!", "obligationsClosed", ["and", ["=", "oo", 0], ["number/greaterThanOrEqualTo", "closedObligationsCount", 2]]],
+                  ["set!", "corroboratedPublishersOk", ["number/greaterThanOrEqualTo", "externalPublishersCount", 3]],
+                  ["if", ["not", "zeroUnquoted"], [".call", "detailLog", "push", ["template", ["quote", "Datalog unquoted="], "uq", ["quote", ", unreadClaims="], "uc"]]],
+                  ["if", ["not", "zeroMisquoted"], [".call", "detailLog", "push", ["template", ["quote", "Datalog misquoted="], "mq"]]],
+                  ["if", ["not", "zeroUnexamined"], [".call", "detailLog", "push", ["template", ["quote", "Datalog unexamined="], "unex", ["quote", ", unjudged="], "unj", ["quote", ", inverted="], "inv", ["quote", ", probeContra="], "pc", ["quote", ", candidates="], "candidatesCount"]]],
+                  ["if", ["not", "obligationsClosed"], [".call", "detailLog", "push", ["template", ["quote", "Obligations open="], "oo", ["quote", ", closed="], "closedObligationsCount", ["quote", " (need >= 2 closed, 0 open)"]]]],
+                  ["if", ["not", "corroboratedPublishersOk"], [".call", "detailLog", "push", ["template", ["quote", "External publishers="], "externalPublishersCount", ["quote", " (need >= 3 distinct external publishers with prefix "], "prefDash", ["quote", ")"]]]]
+                ],
+                "qParseErr",
+                [".call", "detailLog", "push", ["template", ["quote", "Audit query JSON parse failed: "], ["ts/call", ["global", "String"], "qParseErr"]]]
+              ],
+              [".call", "detailLog", "push", ["template", ["quote", "Audit query failed: "], [".call", ["??", [".", "qRes", "stderr"], ["quote", "error"]], "slice", 0, 300]]]
+            ]
+          ]
+        ],
+        ["define", "reportFile", ["join", "researchDir", ["quote", "runs"], "slug", ["quote", "report.md"]]],
+        ["let", "reportBytes", 0, "number"],
+        ["let", "reportSubstantive", false, "boolean"],
+        [
+          "if",
+          ["existsSync", "reportFile"],
+          [
+            "block",
+            ["define", "repTxt", ["readFileSync", "reportFile", ["quote", "utf8"]]],
+            ["set!", "reportBytes", [".", ["statSync", "reportFile"], "size"]],
+            ["define", "repLower", [".call", "repTxt", "toLowerCase"]],
+            ["set!", "reportSubstantive", ["and", ["number/greaterThanOrEqualTo", "reportBytes", 3500], [".call", "repLower", "includes", ["quote", "verdict"]], [".call", "repLower", "includes", ["quote", "caveat"]], [".call", "repLower", "includes", ["quote", "obligation"]], [".call", "repLower", "includes", ["quote", "assumption"]], [".call", "repLower", "includes", ["quote", "sources"]]]],
+            ["if", ["not", "reportSubstantive"], [".call", "detailLog", "push", ["template", ["quote", "report.md too thin or missing required sections ("], "reportBytes", ["quote", " bytes)"]]]]
+          ],
+          [".call", "detailLog", "push", ["template", ["quote", "Missing research/runs/"], "slug", ["quote", "/report.md"]]]
+        ],
+        ["define", "pageFile", ["join", "researchDir", ["quote", "runs"], "slug", ["quote", "page.json"]]],
+        ["define", "expOut", ["join", "researchDir", ["quote", "runs"], "slug", ["quote", "explorer.html"]]],
+        ["let", "pageBuiltOk", false, "boolean"],
+        [
+          "if",
+          ["and", "replayOk", ["existsSync", "pageFile"], ["existsSync", "modelPath"]],
+          [
+            "block",
+            ["define", "expRes", ["spawnSync", ["quote", "node"], ["array/make", ["join", "worktreeDir", ["quote", "skills/lion-research/scripts/build-explorer.mjs"]], ["quote", "model.json"], ["quote", "--page"], ["template", ["quote", "runs/"], "slug", ["quote", "/page.json"]], ["quote", "--out"], ["template", ["quote", "runs/"], "slug", ["quote", "/explorer.html"]]], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": "lionEnv", "maxBuffer": 33554432 }]],
+            ["set!", "pageBuiltOk", ["and", ["=", [".", "expRes", "status"], 0], ["existsSync", "expOut"]]],
+            ["if", ["not", "pageBuiltOk"], [".call", "detailLog", "push", ["template", ["quote", "build-explorer.mjs failed: "], [".call", ["??", [".", "expRes", "stderr"], [".", "expRes", "stdout"], ["quote", "error"]], "slice", 0, 350]]]]
+          ],
+          [".call", "detailLog", "push", ["template", ["quote", "Missing page.json or model.json for explorer build: "], "pageFile"]]
+        ],
+        ["define", "hostProbeDir", ["join", "researchDir", ["quote", "probes"], "slug"]],
+        ["define", "hostProbePresent", ["and", ["existsSync", "hostProbeDir"], ["number/greaterThan", [".", ["readdirSync", "hostProbeDir"], "length"], 0]]],
+        ["if", ["not", "hostProbePresent"], [".call", "detailLog", "push", ["template", ["quote", "Missing host audit probe directory research/probes/"], "slug", ["quote", "/"]]]],
+        ["define", "probesDir", ["join", "researchDir", ["quote", "probes"]]],
+        ["define", "probeFiles", ["if", ["existsSync", "probesDir"], ["readdirSync", "probesDir"], ["array/make"]]],
+        ["define", "formalProbeName", [".call", "probeFiles", "find", ["lambda", [["f", "string"]], ["and", [".call", "f", "startsWith", ["template", "prefix", ["quote", "-"]]], [".call", "f", "endsWith", ["quote", ".json"]]]]]],
+        ["define", "formalProofPresent", ["and", ["!=", "formalProbeName", ["undefined"]], [".call", ["readFileSync", ["join", "probesDir", "formalProbeName"], ["quote", "utf8"]], "includes", ["quote", "proof/"]]]],
+        ["if", ["not", "formalProofPresent"], [".call", "detailLog", "push", ["template", ["quote", "Missing formal Lion proof probe research/probes/"], "prefix", ["quote", "-*.json using proof/*"]]]],
+        ["define", "capPath", ["join", "researchDir", ["quote", "probes/capabilities"], ["template", "slug", ["quote", ".json"]]]],
+        ["let", "liveCapProbesCount", 0, "number"],
+        [
+          "if",
+          ["existsSync", "capPath"],
+          [
+            "try",
+            [
+              "block",
+              ["define", "parsedCaps", [".call", ["global", "JSON"], "parse", ["readFileSync", "capPath", ["quote", "utf8"]]]],
+              ["if", [".call", ["global", "Array"], "isArray", "parsedCaps"], ["set!", "liveCapProbesCount", [".", "parsedCaps", "length"]]]
+            ],
+            "capErr",
+            ["undefined"]
+          ]
+        ],
+        ["define", "liveCapProbesPresent", ["number/greaterThanOrEqualTo", "liveCapProbesCount", 3]],
+        ["if", ["not", "liveCapProbesPresent"], [".call", "detailLog", "push", ["template", ["quote", "Need >= 3 live capability probes in research/probes/capabilities/"], "slug", ["quote", ".json (found "], "liveCapProbesCount", ["quote", ")"]]]],
+        ["define", "polRes", ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "run"], ["quote", "policy"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 33554432 }]],
+        ["let", "probeLintOk", true, "boolean"],
+        [
+          "if",
+          "hostProbePresent",
+          [
+            "block",
+            ["define", "lintRes", ["spawnSync", ["quote", "bunx"], ["array/make", ["quote", "ultracite"], ["quote", "check"], ["template", ["quote", "research/probes/"], "slug"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
+            ["set!", "probeLintOk", ["=", [".", "lintRes", "status"], 0]],
+            ["if", ["not", "probeLintOk"], [".call", "detailLog", "push", ["template", ["quote", "ultracite check on research/probes/"], "slug", ["quote", " failed (hoist top-level regexes and format cleanly): "], [".call", ["??", [".", "lintRes", "stderr"], [".", "lintRes", "stdout"], ["quote", "lint error"]], "slice", 0, 350]]]]
+          ]
+        ],
+        ["define", "policyOk", ["and", ["=", [".", "polRes", "status"], 0], "probeLintOk"]],
+        ["if", ["!=", [".", "polRes", "status"], 0], [".call", "detailLog", "push", ["template", ["quote", "bun run policy failed: "], [".call", ["??", [".", "polRes", "stderr"], [".", "polRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
+        ["define", "artRes", ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "run"], ["quote", "--cwd"], ["quote", "packages/site-runtime"], ["quote", "artifacts"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 33554432 }]],
+        ["define", "artifactsOk", ["=", [".", "artRes", "status"], 0]],
+        ["if", ["not", "artifactsOk"], [".call", "detailLog", "push", ["template", ["quote", "site-runtime artifacts failed: "], [".call", ["??", [".", "artRes", "stderr"], [".", "artRes", "stdout"], ["quote", "error"]], "slice", 0, 350]]]],
+        ["define", "checks", { "artifactsOk": "artifactsOk", "corroboratedPublishersOk": "corroboratedPublishersOk", "formalProofPresent": "formalProofPresent", "hostProbePresent": "hostProbePresent", "liveCapProbesPresent": "liveCapProbesPresent", "obligationsClosed": "obligationsClosed", "pageBuiltOk": "pageBuiltOk", "policyOk": "policyOk", "quotesOk": "quotesOk", "replayOk": "replayOk", "reportSubstantive": "reportSubstantive", "zeroMisquoted": "zeroMisquoted", "zeroUnexamined": "zeroUnexamined", "zeroUnquoted": "zeroUnquoted" }],
+        ["define", "scorecard", ["evaluateResearchQualityGates", "checks"]],
+        [
+          "return",
+          {
+            "candidatesCount": "candidatesCount",
+            "checks": "checks",
+            "closedObligationsCount": "closedObligationsCount",
+            "detailLog": "detailLog",
+            "externalPublishersCount": "externalPublishersCount",
+            "liveCapProbesCount": "liveCapProbesCount",
+            "reportBytes": "reportBytes",
+            "scorecard": "scorecard"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "updateInboxLeadStatus",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["leadId", "string"],
+        ["url", "string"],
+        ["meta", "HydratedLeadMetadata"],
+        ["status", "string"],
+        ["branchName", "string"],
+        ["qualityScore", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inboxPath", ["join", "repoRoot", ["quote", "research/inbox.json"]]],
+        ["if", ["not", ["existsSync", "inboxPath"]], ["return"]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly description?: string; readonly items?: readonly Record<string, unknown>[]; readonly version?: number }"]],
+            ["define", "items", ["??", [".", "parsed", "items"], ["array/make"]]],
+            ["let", "matched", false, "boolean"],
+            [
+              "define",
+              "nextItems",
+              [
+                ".call",
+                "items",
+                "map",
+                [
+                  "lambda",
+                  [["it", "Record<string, unknown>"]],
+                  [
+                    "begin",
+                    ["define", "same", ["or", ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "leadId"], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "url"]], ["quote", ""]]], "url"]]],
+                    ["if", ["not", "same"], ["return", "it"]],
+                    ["set!", "matched", true],
+                    [
+                      "return",
+                      [
+                        "object/spread",
+                        "it",
+                        {
+                          "branchName": "branchName",
+                          "domain": [".", "meta", "domain"],
+                          "level": [".", "meta", "level"],
+                          "qualityScore": "qualityScore",
+                          "runId": [".", "meta", "slug"],
+                          "status": "status",
+                          "title": [".", "meta", "title"]
+                        }
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["if", "matched", ["writeFileSync", "inboxPath", ["template", [".call", ["global", "JSON"], "stringify", { "description": ["??", [".", "parsed", "description"], ["quote", "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."]], "items": "nextItems", "version": ["??", [".", "parsed", "version"], 1] }, null, 2], ["quote", "\n"]], ["quote", "utf8"]]]
+          ],
+          "inboxErr",
+          ["undefined"]
+        ],
+        ["return"]
+      ]
+    },
+    {
+      "name": "executeAutonomousResearchLead",
+      "export": true,
+      "async": true,
+      "doc": "Executes a complete branch-isolated autonomous deep research run for a target lead/URL: hydrates metadata, enforces charter safety & budget gates, prefetches primary sources, runs headless agent + 12-gate audit + optional self-repair, commits on research/auto/<date>-<slug>, records ledger & structured run report, and updates inbox status.",
+      "params": [["options", "AutonomousResearchRunOptions"]],
+      "returns": "Promise<AutonomousResearchRunReport>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "repoRoot", ["??", [".", "options", "repoRoot"], "REPOSITORY"]],
+        ["define", "charter", [".", "options", "charter"]],
+        ["define", "dateCompact", [".", "options", "dateCompact"]],
+        ["define", "ledgerPath", ["??", [".", "options", "ledgerPath"], ["defaultResearchLedgerPath", "repoRoot"]]],
+        ["define", "ledgerSnap", ["readResearchLedgerSnapshot", "ledgerPath", "dateCompact", [".", [".", "charter", "budget"], "circuitBreakerWindow"]]],
+        ["define", "allowance", ["evaluateRunnerCycleAllowance", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"], [".", [".", "charter", "budget"], "perRunMaxCents"], [".", "ledgerSnap", "spentTodayCents"], [".", [".", "charter", "budget"], "dailyMaxCents"], [".", "ledgerSnap", "spentWeekCents"], [".", [".", "charter", "budget"], "weeklyMaxCents"], [".", "ledgerSnap", "recentPromotions"], [".", [".", "charter", "budget"], "circuitBreakerWindow"], [".", [".", "charter", "budget"], "circuitBreakerMinPromotions"]]],
+        ["if", ["!=", "allowance", ["quote", "allow"]], ["throw", ["new", "Error", ["template", ["quote", "Research cycle blocked by charter budget/circuit-breaker gate: "], "allowance"]]]],
+        [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] hydrating metadata for "], [".", "options", "url"], ["quote", "...\n"]]],
+        ["define", "meta", ["ts/await", ["hydrateResearchLeadMetadata", [".", "options", "url"], ["??", [".", "options", "title"], ["quote", ""]], ["??", [".", "options", "domain"], ["quote", ""]], ["??", [".", "options", "level"], ["quote", ""]], [".", "options", "fetchFn"]]]],
+        ["define", "slug", [".", "meta", "slug"]],
+        ["define", "prefix", ["deriveShortPrefixFromSlug", "slug"]],
+        ["define", "branchName", ["formatAutoBranchName", "dateCompact", "slug"]],
+        ["if", ["not", ["assertBranchIsolatedSafety", "branchName", [".", "charter", "allowAutoMergeToMain"]]], ["throw", ["new", "Error", ["template", ["quote", "Refused unsafe research branch: "], "branchName"]]]],
+        ["define", "runId", ["template", "dateCompact", ["quote", "-"], "slug"]],
+        ["define", "digestRel", ["join", [".", [".", "charter", "schedule"], "digestDir"], ["template", "runId", ["quote", ".md"]]]],
+        ["define", "reportDir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
+        ["define", "reportPath", ["join", "reportDir", ["template", "runId", ["quote", ".json"]]]],
+        ["define", "emptyChecks", { "artifactsOk": false, "corroboratedPublishersOk": false, "formalProofPresent": false, "hostProbePresent": false, "liveCapProbesPresent": false, "obligationsClosed": false, "pageBuiltOk": false, "policyOk": false, "quotesOk": false, "replayOk": false, "reportSubstantive": false, "zeroMisquoted": false, "zeroUnexamined": false, "zeroUnquoted": false }],
+        [
+          "if",
+          ["=", [".", "options", "dryRun"], true],
+          [
+            "return",
+            {
+              "audit": { "candidatesCount": 0, "checks": "emptyChecks", "closedObligationsCount": 0, "detailLog": ["array/make", ["quote", "dry-run"]], "externalPublishersCount": 0, "liveCapProbesCount": 0, "reportBytes": 0, "scorecard": ["evaluateResearchQualityGates", "emptyChecks"] },
+              "branchName": "branchName",
+              "changedFiles": ["array/make"],
+              "commitSha": ["quote", ""],
+              "completedAt": [".call", ["new", "Date"], "toISOString"],
+              "costCents": 0,
+              "costUsd": 0,
+              "digestPath": ["join", "repoRoot", "digestRel"],
+              "domain": [".", "meta", "domain"],
+              "dryRun": true,
+              "error": ["undefined"],
+              "id": "runId",
+              "leadId": [".", "options", "leadId"],
+              "level": [".", "meta", "level"],
+              "mergeCommand": [".", [".", "charter", "schedule"], "mergeCommand"],
+              "ok": true,
+              "prefix": "prefix",
+              "repairAttempted": false,
+              "reportMarkdown": ["quote", ""],
+              "reportPath": "reportPath",
+              "slug": "slug",
+              "title": [".", "meta", "title"],
+              "tokens": 0,
+              "turns": 0,
+              "url": [".", "meta", "url"],
+              "verdictSummary": ["template", ["quote", "Dry-run planned for "], [".", "meta", "title"], ["quote", " on "], "branchName"],
+              "wipSaved": false
+            }
+          ]
+        ],
+        ["define", "wtDir", ["join", "repoRoot", ["quote", ".cache/research-worktrees"], "runId"]],
+        ["if", ["existsSync", "wtDir"], ["block", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtDir"]], ["rmSync", "wtDir", { "force": true, "recursive": true }]]],
+        ["mkdirSync", ["dirname", "wtDir"], { "recursive": true }],
+        ["define", "addRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "add"], ["quote", "-B"], "branchName", "wtDir", ["quote", "HEAD"]]]],
+        ["if", ["not", [".", "addRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "git worktree add failed: "], [".", "addRes", "stderr"]]]]],
+        [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] created isolated worktree on "], "branchName", ["quote", " ("], [".", "meta", "domain"], ["quote", " / "], [".", "meta", "level"], ["quote", ")\n"]]],
+        ["let", "totalTurns", 0, "number"],
+        ["let", "totalTokens", 0, "number"],
+        ["let", "totalInputTokens", 0, "number"],
+        ["let", "totalOutputTokens", 0, "number"],
+        ["let", "totalCacheReadTokens", 0, "number"],
+        ["let", "totalCostUsd", 0, "number"],
+        ["let", "repairAttempted", false, "boolean"],
+        ["let", "errMsg", ["undefined"], "string | undefined"],
+        ["let", "audit", { "candidatesCount": 0, "checks": "emptyChecks", "closedObligationsCount": 0, "detailLog": ["array/make"], "externalPublishersCount": 0, "liveCapProbesCount": 0, "reportBytes": 0, "scorecard": ["evaluateResearchQualityGates", "emptyChecks"] }, "ResearchAuditMetrics"],
+        ["let", "ok", false, "boolean"],
+        ["let", "wipSaved", false, "boolean"],
+        ["let", "commitSha", ["quote", ""], "string"],
+        ["let", "changedFiles", ["as", ["array/make"], "readonly string[]"], "readonly string[]"],
+        ["let", "reportMarkdown", ["quote", ""], "string"],
+        [
+          "try",
+          [
+            "block",
+            [
+              "if",
+              ["and", ["existsSync", ["join", "wtDir", ["quote", "bun.lock"]]], ["not", ["existsSync", ["join", "wtDir", ["quote", "node_modules"]]]]],
+              [
+                "block",
+                [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] installing workspace dependencies in isolated worktree...\n"]],
+                ["define", "inst", ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "install"], ["quote", "--frozen-lockfile"], ["quote", "--offline"]], { "cwd": "wtDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }]],
+                ["if", ["!=", [".", "inst", "status"], 0], ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "install"], ["quote", "--frozen-lockfile"]], { "cwd": "wtDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"] }]]
+              ]
+            ],
+            [
+              "for-of",
+              "pkg",
+              "DIST_PACKAGES",
+              [
+                "block",
+                ["define", "srcDist", ["join", "repoRoot", ["quote", "packages"], "pkg", ["quote", "dist"]]],
+                ["define", "dstDist", ["join", "wtDir", ["quote", "packages"], "pkg", ["quote", "dist"]]],
+                ["if", ["and", ["existsSync", "srcDist"], ["not", ["existsSync", "dstDist"]]], ["try", ["cpSync", "srcDist", "dstDist", { "recursive": true }], "cpErr", ["undefined"]]]
+              ]
+            ],
+            ["define", "prefetched", ["prefetchPrimarySources", "wtDir", "prefix", "meta"]],
+            ["define", "ontSummary", ["buildExistingOntologySummary", "repoRoot"]],
+            ["define", "initialPrompt", ["buildAutonomousResearchPrompt", "meta", "prefix", "dateCompact", "ontSummary", "prefetched", ["??", [".", "options", "notes"], ["quote", ""]], ["quote", ""]]],
+            [
+              "define",
+              "invokeResearcher",
+              [
+                "ts/async-lambda",
+                [["prompt", "string"], ["isRepair", "boolean"]],
+                [
+                  "begin",
+                  [
+                    "if",
+                    ["!=", [".", "options", "executeAgent"], ["undefined"]],
+                    ["return", ["ts/await", [".call", "options", "executeAgent", { "branchName": "branchName", "isRepair": "isRepair", "prefix": "prefix", "prompt": "prompt", "slug": "slug", "worktreeDir": "wtDir" }]]]
+                  ],
+                  ["define", "runnerKind", ["??", [".", "options", "runner"], ["quote", "agy"]]],
+                  ["define", "modelId", ["??", [".", "options", "model"], "DEFAULT_RESEARCH_MODEL"]],
+                  [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] launching "], "runnerKind", ["quote", " ("], "modelId", ["quote", ") "], ["if", "isRepair", ["quote", "self-repair pass"], ["quote", "deep research pass"]], ["quote", "...\n"]]],
+                  ["define", "res", ["ts/await", ["runAgentPromptAsync", { "cwd": "wtDir", "extraEnv": { "LION_RESEARCH_BRANCH": "branchName", "LION_RESEARCH_RUN": "slug", "LION_RESEARCH_URL": [".", "meta", "url"] }, "model": "modelId", "onProgress": ["lambda", [["pLine", "string"]], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] "], "pLine", ["quote", "\n"]]]], "printTimeout": ["??", [".", "options", "printTimeout"], ["quote", "0s"]], "prompt": "prompt", "rolloutId": ["template", ["quote", "research-"], "runId", ["if", "isRepair", ["quote", "-repair"], ["quote", ""]]], "runner": "runnerKind", "runnerBin": [".", "options", "runnerBin"] }]]],
+                  ["return", { "cacheReadTokens": [".", [".", "res", "parsed"], "cacheReadTokens"], "costUsd": [".", [".", "res", "parsed"], "costUsd"], "error": ["if", ["=", [".", "res", "exitCode"], 0], ["undefined"], ["template", ["quote", "agent-exit-"], [".", "res", "exitCode"], ["quote", ":"], [".call", [".", "res", "rawStderr"], "slice", 0, 200]]], "finalText": [".", [".", "res", "parsed"], "finalText"], "inputTokens": [".", [".", "res", "parsed"], "inputTokens"], "ok": ["=", [".", "res", "exitCode"], 0], "outputTokens": [".", [".", "res", "parsed"], "outputTokens"], "tokens": [".", [".", "res", "parsed"], "totalTokens"], "turns": [".", [".", "res", "parsed"], "turns"] }]
+                ]
+              ]
+            ],
+            ["define", "pass1", ["ts/await", ["ts/call", "invokeResearcher", "initialPrompt", false]]],
+            ["set!", "totalTurns", ["number/add", "totalTurns", [".", "pass1", "turns"]]],
+            ["set!", "totalTokens", ["number/add", "totalTokens", [".", "pass1", "tokens"]]],
+            ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "pass1", "inputTokens"], 0]]],
+            ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "pass1", "outputTokens"], 0]]],
+            ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "pass1", "cacheReadTokens"], 0]]],
+            ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "pass1", "costUsd"]]],
+            ["if", ["and", ["not", [".", "pass1", "ok"]], ["!=", [".", "pass1", "error"], ["undefined"]]], ["set!", "errMsg", [".", "pass1", "error"]]],
+            [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] running independent 12-gate quality audit...\n"]],
+            ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
+            [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] pass 1 quality scorecard: "], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates passed\n"]]],
+            ["define", "dec1", ["selectResearchRunDecision", [".", [".", "audit", "scorecard"], "passedAll"], false]],
+            [
+              "if",
+              ["=", "dec1", ["quote", "run_repair"]],
+              [
+                "block",
+                ["set!", "repairAttempted", true],
+                ["define", "diagText", ["template", ["quote", "Failing gates: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]], ["quote", "\nDetails:\n- "], [".call", [".", "audit", "detailLog"], "join", ["quote", "\n- "]]]],
+                ["define", "repairPrompt", ["buildAutonomousResearchPrompt", "meta", "prefix", "dateCompact", "ontSummary", "prefetched", ["??", [".", "options", "notes"], ["quote", ""]], "diagText"]],
+                ["define", "pass2", ["ts/await", ["ts/call", "invokeResearcher", "repairPrompt", true]]],
+                ["set!", "totalTurns", ["number/add", "totalTurns", [".", "pass2", "turns"]]],
+                ["set!", "totalTokens", ["number/add", "totalTokens", [".", "pass2", "tokens"]]],
+                ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "pass2", "inputTokens"], 0]]],
+                ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "pass2", "outputTokens"], 0]]],
+                ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "pass2", "cacheReadTokens"], 0]]],
+                ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "pass2", "costUsd"]]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] re-running 12-gate quality audit after self-repair...\n"]],
+                ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] pass 2 quality scorecard: "], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates passed\n"]]]
+              ]
+            ],
+            ["define", "finalDec", ["selectResearchRunDecision", [".", [".", "audit", "scorecard"], "passedAll"], true]],
+            ["set!", "ok", ["=", "finalDec", ["quote", "commit_staged"]]],
+            ["if", ["not", "ok"], ["set!", "errMsg", ["template", ["quote", "quality-gates-failed ("], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", "): "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]]]]],
+            ["rmSync", ["join", "wtDir", ["quote", "research/model.json"]], { "force": true }],
+            ["rmSync", ["join", "wtDir", ["quote", "research/.cache"]], { "force": true, "recursive": true }],
+            ["rmSync", ["join", "wtDir", ["quote", "research/runs"], "slug", ["quote", "explorer.html"]], { "force": true }],
+            ["rmSync", ["join", "wtDir", ["quote", "research/runs"], "slug", ["quote", "page-check.json"]], { "force": true }],
+            ["define", "repFile", ["join", "wtDir", ["quote", "research/runs"], "slug", ["quote", "report.md"]]],
+            ["if", ["existsSync", "repFile"], ["set!", "reportMarkdown", ["readFileSync", "repFile", ["quote", "utf8"]]]],
+            ["define", "digestFull", ["join", "wtDir", "digestRel"]],
+            ["mkdirSync", ["dirname", "digestFull"], { "recursive": true }],
+            [
+              "writeFileSync",
+              "digestFull",
+              [
+                "template",
+                ["quote", "# Autonomous Research Run: "],
+                [".", "meta", "title"],
+                ["quote", "\n\n- **Run Slug:** `"],
+                "slug",
+                ["quote", "` | **Branch:** `"],
+                "branchName",
+                ["quote", "`\n- **Source:** "],
+                [".", "meta", "url"],
+                ["quote", "\n- **MAP-Elites Niche:** `"],
+                [".", "meta", "domain"],
+                ["quote", "` / `"],
+                [".", "meta", "level"],
+                ["quote", "`\n- **12-Gate Quality Scorecard:** **"],
+                [".", [".", "audit", "scorecard"], "passedCount"],
+                ["quote", " / "],
+                [".", [".", "audit", "scorecard"], "totalCount"],
+                ["quote", "** ("],
+                ["if", "ok", ["quote", "PASSED — ready for HITL review"], ["template", ["quote", "FAILED: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]]]],
+                ["quote", ")\n- **Evidence Depth:** "],
+                [".", "audit", "externalPublishersCount"],
+                ["quote", " external publishers · "],
+                [".", "audit", "candidatesCount"],
+                ["quote", " candidates · "],
+                [".", "audit", "closedObligationsCount"],
+                ["quote", " closed obligations · "],
+                [".", "audit", "liveCapProbesCount"],
+                ["quote", " live capability probes\n- **Human Merge Approval:** inspect `research/runs/"],
+                "slug",
+                ["quote", "/report.md` and run `"],
+                [".", [".", "charter", "schedule"], "mergeCommand"],
+                ["quote", "` (never auto-merged to main).\n"]
+              ],
+              ["quote", "utf8"]
+            ],
+            ["define", "stRes", ["gitExec", "wtDir", ["array/make", ["quote", "status"], ["quote", "--porcelain"], ["quote", "-uall"]]]],
+            [
+              "if",
+              ["and", [".", "stRes", "ok"], ["number/greaterThan", [".", [".call", [".", "stRes", "stdout"], "trim"], "length"], 0]],
+              [
+                "block",
+                ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]],
+                ["define", "commitMsg", ["if", "ok", ["template", ["quote", "docs(research): autonomous deep dive on "], "slug", ["quote", " ("], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates)"]], ["template", ["quote", "wip(research): partial autonomous run on "], "slug"]]],
+                ["define", "cRes", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], "commitMsg"]]],
+                ["if", ["and", ["not", "ok"], [".", "cRes", "ok"]], ["set!", "wipSaved", true]],
+                ["if", ["and", "ok", ["not", [".", "cRes", "ok"]]], ["block", ["set!", "ok", false], ["set!", "errMsg", ["template", ["quote", "git-commit-failed:"], [".call", [".", "cRes", "stderr"], "slice", 0, 180]]]]]
+              ]
+            ],
+            ["try", ["set!", "commitSha", ["resolveGitSha", "wtDir", ["quote", "HEAD"]]], "shaErr", ["undefined"]],
+            ["define", "diffRes", ["gitExec", "wtDir", ["array/make", ["quote", "diff-tree"], ["quote", "--no-commit-id"], ["quote", "--name-only"], ["quote", "-r"], ["quote", "HEAD"]]]],
+            ["if", [".", "diffRes", "ok"], ["set!", "changedFiles", [".call", [".call", [".call", [".", "diffRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]]]]
+          ],
+          "runErr",
+          [
+            "block",
+            ["set!", "ok", false],
+            ["set!", "errMsg", ["ts/call", ["global", "String"], "runErr"]]
+          ]
+        ],
+        ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtDir"]],
+        ["rmSync", "wtDir", { "force": true, "recursive": true }],
+        ["define", "costCents", ["estimateResearchRunCostCents", "totalCostUsd", "totalInputTokens", "totalOutputTokens", "totalCacheReadTokens", "totalTokens", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"]]],
+        ["define", "verdictSummary", ["if", ["number/greaterThan", [".", "reportMarkdown", "length"], 0], ["extractVerdictExcerpt", "reportMarkdown"], ["??", "errMsg", ["quote", "(no report produced)"]]]],
+        [
+          "define",
+          "finalReport",
+          {
+            "audit": "audit",
+            "branchName": "branchName",
+            "changedFiles": "changedFiles",
+            "commitSha": "commitSha",
+            "completedAt": [".call", ["new", "Date"], "toISOString"],
+            "costCents": "costCents",
+            "costUsd": "totalCostUsd",
+            "digestPath": "digestRel",
+            "domain": [".", "meta", "domain"],
+            "dryRun": false,
+            "error": "errMsg",
+            "id": "runId",
+            "leadId": [".", "options", "leadId"],
+            "level": [".", "meta", "level"],
+            "mergeCommand": [".", [".", "charter", "schedule"], "mergeCommand"],
+            "ok": "ok",
+            "prefix": "prefix",
+            "repairAttempted": "repairAttempted",
+            "reportMarkdown": "reportMarkdown",
+            "reportPath": "reportPath",
+            "slug": "slug",
+            "title": [".", "meta", "title"],
+            "tokens": "totalTokens",
+            "turns": "totalTurns",
+            "url": [".", "meta", "url"],
+            "verdictSummary": "verdictSummary",
+            "wipSaved": "wipSaved"
+          }
+        ],
+        ["try", ["block", ["mkdirSync", "reportDir", { "recursive": true }], ["writeFileSync", "reportPath", ["template", [".call", ["global", "JSON"], "stringify", "finalReport", null, 2], ["quote", "\n"]], ["quote", "utf8"]]], "repWriteErr", ["undefined"]],
+        ["try", ["recordResearchLedgerEntry", "ledgerPath", { "branchName": "branchName", "channel": ["quote", "autonomous-execute"], "costCents": "costCents", "dateCompact": "dateCompact", "domain": [".", "meta", "domain"], "id": "runId", "level": [".", "meta", "level"], "outcome": ["if", "ok", ["quote", "promote_to_deep_dive"], ["quote", "discard_branch"]], "promoted": "ok", "weekKey": ["isoWeekKeyFromDateCompact", "dateCompact"] }], "ledErr", ["undefined"]],
+        ["updateInboxLeadStatus", "repoRoot", [".", "options", "leadId"], [".", "options", "url"], "meta", ["if", "ok", ["quote", "staged"], ["quote", "failed"]], "branchName", ["template", [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"]]],
+        [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] finished "], "slug", ["quote", ": ok="], "ok", ["quote", " score="], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " branch="], "branchName", ["quote", "\n"]]],
+        ["return", "finalReport"]
+      ]
+    }
+  ],
+  "theorems": []
+}

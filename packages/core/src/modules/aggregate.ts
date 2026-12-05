@@ -7,14 +7,14 @@
 
 import { Effect } from "effect";
 import { type ArithmeticError, type LogicError, logicError, takes } from "@/errors/evaluation";
-import { aggregator, AGGREGATORS, registerAggregate } from "@/logic/aggregates";
+import { aggregatePlainListMsg, aggregator, AGGREGATORS, registerAggregate } from "@/logic/aggregates";
 import { DeferredCall, isForm, logicFunction, nameFunctions, readsOnlyArguments, show } from "@/logic/terms";
 
 /** Combines a list right away, as an aggregate combines a rule's matches. */
 const combine = (kind: string) =>
   (list: unknown): Effect.Effect<unknown, LogicError | ArithmeticError> => {
   if (!(Array.isArray(list))) {
-    return logicError(`aggregate/${kind} expects a list, but found ${show(list)}. An aggregate combines a rule's matches only as a whole argument of the rule's head.`);
+    return logicError(aggregatePlainListMsg(kind, show(list)));
   }
   const { check, fold } = aggregator(kind);
   const problem = check(list);

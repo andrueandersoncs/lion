@@ -60,6 +60,12 @@
     {
       "from": "@/logic/query-options",
       "names": [
+        "invalidDeclNameMsg"
+      ]
+    },
+    {
+      "from": "@/logic/query-options",
+      "names": [
         "parseDefineOptions"
       ]
     },
@@ -232,18 +238,14 @@
                         [
                           "logicError",
                           [
-                            "template",
+                            "invalidDeclNameMsg",
                             [
                               "quote",
-                              "A persisted definition's name must be a string that is not the name of a special form, but found "
+                              "persisted definition"
                             ],
                             [
                               "show",
                               "id"
-                            ],
-                            [
-                              "quote",
-                              "."
                             ]
                           ]
                         ]

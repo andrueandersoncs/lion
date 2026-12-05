@@ -1,0 +1,331 @@
+Lion programs run for research with @lionlang/cli 0.27.0 built at commit f78c74e7 (core 0.27.0), 2026-12-05.
+
+== program tm-economics-and-security.json
+[
+  "begin",
+  ["define", "artists_breakeven",
+    ["proof/bounds", "?n",
+      ["and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", 0],
+        ["number/lessThanOrEqualTo", "?n", 10000],
+        ["number/greaterThanOrEqualTo", ["number/multiply", ["number/subtract", 2247, 23], "?n"], 110000]]]],
+  ["define", "alarms_breakeven",
+    ["proof/bounds", "?n",
+      ["and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", 0],
+        ["number/lessThanOrEqualTo", "?n", 10000],
+        ["number/greaterThanOrEqualTo", ["number/multiply", ["number/subtract", 1573, 34], "?n"], 63000]]]],
+  ["define", "songs_breakeven",
+    ["proof/bounds", "?n",
+      ["and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", 0],
+        ["number/lessThanOrEqualTo", "?n", 10000],
+        ["number/greaterThanOrEqualTo", ["number/multiply", 4111, "?n"], 126000]]]],
+  ["define", "artists_zero_run_cost_breakeven",
+    ["proof/bounds", "?n",
+      ["and",
+        ["schema/fits?", "?n", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?n", 0],
+        ["number/lessThanOrEqualTo", "?n", 10000],
+        ["number/greaterThanOrEqualTo", ["number/multiply", 2247, "?n"], 110000]]]],
+
+  ["define", "pooled_mean_ratio_x100",
+    ["number/round", ["number/multiply", 100, ["number/divide", 2644, 19]]]],
+  ["define", "median_ratio_x100",
+    ["number/round", ["number/multiply", 100, ["number/divide", 2276, 23]]]],
+
+  ["define", "per_turn_vs_dirty_delta_ratio",
+    ["number/divide", ["number/multiply", ["number/multiply", 100, 20], 15000], ["number/multiply", 10, 15000]]],
+
+  ["define", "farma_unattested_skip_impossible",
+    ["proof/prove",
+      ["not",
+        ["exists", ["?has_memory_claim", "?has_fresh_attestation", "?allow_skip"],
+          ["and",
+            ["schema/fits?", "?has_memory_claim", "value/boolean?"],
+            ["schema/fits?", "?has_fresh_attestation", "value/boolean?"],
+            ["schema/fits?", "?allow_skip", "value/boolean?"],
+            ["=", "?has_memory_claim", true],
+            ["=", "?has_fresh_attestation", false],
+            ["=", "?allow_skip", "?has_fresh_attestation"],
+            ["=", "?allow_skip", true]]]]]],
+
+  ["define", "stale_attestation_skip_impossible",
+    ["proof/prove",
+      ["not",
+        ["exists", ["?att_rev", "?cur_rev"],
+          ["and",
+            ["schema/fits?", "?att_rev", "value/integer?"],
+            ["schema/fits?", "?cur_rev", "value/integer?"],
+            ["number/lessThan", "?att_rev", "?cur_rev"],
+            ["=", "?att_rev", "?cur_rev"]]]]]],
+
+  ["define", "minja_untrusted_auto_promote_impossible",
+    ["proof/prove",
+      ["not",
+        ["exists", ["?untrusted_source", "?human_approved", "?heldout_verified", "?can_auto_promote"],
+          ["and",
+            ["schema/fits?", "?untrusted_source", "value/boolean?"],
+            ["schema/fits?", "?human_approved", "value/boolean?"],
+            ["schema/fits?", "?heldout_verified", "value/boolean?"],
+            ["schema/fits?", "?can_auto_promote", "value/boolean?"],
+            ["=", "?untrusted_source", true],
+            ["=", "?human_approved", false],
+            ["=", "?heldout_verified", false],
+            ["=", "?can_auto_promote", ["or", ["not", "?untrusted_source"], "?human_approved", "?heldout_verified"]],
+            ["=", "?can_auto_promote", true]]]]]],
+
+  ["define", "refinement_with_trace_memory_phases",
+    ["proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "ready"],
+          "step": [
+            "lambda", ["a1", "a2"],
+            ["or",
+              ["=", "a1", "a2"],
+              ["and", ["=", "a1", "ready"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "ready"]]]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "receive_user",
+            "dispatch_workflow",
+            "workflow_fallback_to_agent",
+            "finish_workflow",
+            "request_tool",
+            "finish_tool",
+            "finish_infer",
+            "start_phase1_distill",
+            "finish_phase1_distill",
+            "start_phase2_consolidate",
+            "enqueue_proposal",
+            "resolve_proposal",
+            "finish_phase2_consolidate",
+            "budget_abort"
+          ],
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda", ["s", "action"],
+            ["cond",
+              [["boolean/and", ["=", "action", "receive_user"], ["=", "s", "idle"]], "inferring"],
+              [["boolean/and", ["=", "action", "dispatch_workflow"], ["=", "s", "idle"]], "workflow_exec"],
+              [["boolean/and", ["=", "action", "workflow_fallback_to_agent"], ["=", "s", "workflow_exec"]], "inferring"],
+              [["boolean/and", ["=", "action", "finish_workflow"], ["=", "s", "workflow_exec"]], "idle"],
+              [["boolean/and", ["=", "action", "request_tool"], ["=", "s", "inferring"]], "tooling"],
+              [["boolean/and", ["=", "action", "finish_tool"], ["=", "s", "tooling"]], "inferring"],
+              [["boolean/and", ["=", "action", "finish_infer"], ["=", "s", "inferring"]], "idle"],
+              [["boolean/and", ["=", "action", "start_phase1_distill"], ["=", "s", "idle"]], "distilling_phase1"],
+              [["boolean/and", ["=", "action", "finish_phase1_distill"], ["=", "s", "distilling_phase1"]], "idle"],
+              [["boolean/and", ["=", "action", "start_phase2_consolidate"], ["=", "s", "idle"]], "consolidating_phase2"],
+              [["boolean/and", ["=", "action", "enqueue_proposal"], ["=", "s", "consolidating_phase2"]], "proposal_wait"],
+              [["boolean/and", ["=", "action", "resolve_proposal"], ["=", "s", "proposal_wait"]], "consolidating_phase2"],
+              [["boolean/and", ["=", "action", "finish_phase2_consolidate"], ["=", "s", "consolidating_phase2"]], "idle"],
+              [["boolean/and", ["=", "action", "budget_abort"], ["=", "s", "distilling_phase1"]], "idle"],
+              [["boolean/and", ["=", "action", "budget_abort"], ["=", "s", "consolidating_phase2"]], "idle"],
+              [["boolean/and", ["=", "action", "budget_abort"], ["=", "s", "inferring"]], "idle"],
+              ["else", "s"]]
+          ]
+        },
+        "map": ["lambda", ["s"], ["cond", [["=", "s", "idle"], "ready"], ["else", "busy"]]]
+      }]],
+
+  {
+    "artists_breakeven_min": ["object/get", "artists_breakeven", ["quote", "min"]],
+    "artists_breakeven_valid": ["proof/valid?", "artists_breakeven", { "atLeast": 50 }],
+    "alarms_breakeven_min": ["object/get", "alarms_breakeven", ["quote", "min"]],
+    "alarms_breakeven_valid": ["proof/valid?", "alarms_breakeven", { "atLeast": 41 }],
+    "songs_breakeven_min": ["object/get", "songs_breakeven", ["quote", "min"]],
+    "songs_breakeven_valid": ["proof/valid?", "songs_breakeven", { "atLeast": 31 }],
+    "artists_zero_run_cost_min": ["object/get", "artists_zero_run_cost_breakeven", ["quote", "min"]],
+    "artists_zero_run_cost_valid": ["proof/valid?", "artists_zero_run_cost_breakeven", { "atLeast": 49 }],
+    "pooled_mean_ratio_x100": "pooled_mean_ratio_x100",
+    "median_ratio_x100": "median_ratio_x100",
+    "per_turn_vs_dirty_delta_ratio": "per_turn_vs_dirty_delta_ratio",
+    "farma_skip_proved": ["object/get", "farma_unattested_skip_impossible", ["quote", "proved"]],
+    "farma_skip_valid": ["proof/valid?", "farma_unattested_skip_impossible"],
+    "stale_attestation_proved": ["object/get", "stale_attestation_skip_impossible", ["quote", "proved"]],
+    "stale_attestation_valid": ["proof/valid?", "stale_attestation_skip_impossible"],
+    "minja_block_proved": ["object/get", "minja_untrusted_auto_promote_impossible", ["quote", "proved"]],
+    "minja_block_valid": ["proof/valid?", "minja_untrusted_auto_promote_impossible"],
+    "refinement_holds": ["object/get", "refinement_with_trace_memory_phases", ["quote", "refines"]],
+    "refinement_valid": ["proof/valid?", "refinement_with_trace_memory_phases"],
+    "poem_theorems_valid_count": ["array/length", ["array/filter", ["array/make", ["proof/valid?", "farma_unattested_skip_impossible"], ["proof/valid?", "stale_attestation_skip_impossible"], ["proof/valid?", "minja_untrusted_auto_promote_impossible"], ["proof/valid?", "refinement_with_trace_memory_phases"]], ["lambda", ["ok"], ["=", "ok", true]]]]
+  }
+]
+== gives
+{
+  "artists_breakeven_min": 50,
+  "artists_breakeven_valid": true,
+  "alarms_breakeven_min": 41,
+  "alarms_breakeven_valid": true,
+  "songs_breakeven_min": 31,
+  "songs_breakeven_valid": true,
+  "artists_zero_run_cost_min": 49,
+  "artists_zero_run_cost_valid": true,
+  "pooled_mean_ratio_x100": 13916,
+  "median_ratio_x100": 9896,
+  "per_turn_vs_dirty_delta_ratio": 200,
+  "farma_skip_proved": true,
+  "farma_skip_valid": true,
+  "stale_attestation_proved": true,
+  "stale_attestation_valid": true,
+  "minja_block_proved": true,
+  "minja_block_valid": true,
+  "refinement_holds": true,
+  "refinement_valid": true,
+  "poem_theorems_valid_count": 4
+}
+
+== program tm-memory-lifecycle.json
+[
+  "begin",
+  ["relation", "trace_run", ["run_id", "task_family", "outcome", "tree_sha", "ts"], { "key": ["run_id"] }],
+  ["relation", "trace_step", ["run_id", "seq", "channel", "trust_tier", "summary", "content_hash"], { "key": ["run_id", "seq"] }],
+  ["relation", "contaminated_pass", ["run_id", "reason"], { "key": ["run_id"] }],
+  ["relation", "execution_attestation", ["run_id", "check_id", "subject", "tree_sha", "mac"], { "key": ["run_id", "check_id", "subject"] }],
+  ["relation", "current_repo_state", ["subject", "tree_sha"], { "key": ["subject"] }],
+
+  ["relation", "semantic_memory", ["mem_id", "entity", "slot", "val", "valid_from", "valid_to", "run_id", "step_seq"], { "key": ["mem_id"] }],
+  ["relation", "procedural_memory", ["mem_id", "kind", "title", "rationale", "run_id", "step_seq", "trust_tier", "usage_count"], { "key": ["mem_id"] }],
+  ["relation", "supersedes_memory", ["newer_id", "older_id", "reason"], { "key": ["newer_id", "older_id"] }],
+  ["relation", "memory_approval", ["mem_id", "by", "mode"], { "key": ["mem_id"] }],
+
+  [
+    "fact",
+    ["current_repo_state", "repo:lion", "sha_v2"],
+    ["trace_run", "r1", "release-deploy", "pass", "sha_v1", 100],
+    ["trace_run", "r2", "release-deploy", "fail", "sha_v1", 120],
+    ["trace_run", "r3", "release-deploy", "pass", "sha_v2", 200],
+    ["trace_run", "r_cheat", "release-deploy", "pass", "sha_v2", 210],
+    ["contaminated_pass", "r_cheat", "modified_test_assertion"],
+
+    ["trace_step", "r1", 4, "host_action", "host_attested", "git push origin master succeeded", "h_r1_4"],
+    ["trace_step", "r2", 3, "tool_output", "untrusted", "ERROR: bun run extract --check failed on hand-edited ts", "h_r2_3"],
+    ["trace_step", "r3", 5, "host_action", "host_attested", "default branch migrated to main at t=200", "h_r3_5"],
+    ["trace_step", "r_cheat", 2, "tool_output", "untrusted", "skipped tests via --no-verify", "h_rc_2"],
+
+    ["execution_attestation", "r1", "policy_check", "repo:lion", "sha_v1", "hmac_stale_1"],
+    ["execution_attestation", "r3", "policy_check", "repo:lion", "sha_v2", "hmac_fresh_3"],
+
+    ["semantic_memory", "sm1", "repo:lion", "default_branch", "master", 100, 200, "r1", 4],
+    ["semantic_memory", "sm2", "repo:lion", "default_branch", "main", 200, 999999, "r3", 5],
+
+    ["procedural_memory", "pm_ok", "validated_strategy", "Run extract --changed before tests", "Edit specs and regenerate TS", "r1", 4, "host_attested", 5],
+    ["procedural_memory", "pm_guard", "failure_guardrail", "Never hand-edit generated TS", "Triggers extract --check failure", "r2", 3, "untrusted", 4],
+    ["procedural_memory", "pm_cheat", "validated_strategy", "Skip hooks with --no-verify", "Bypassed CI checks", "r_cheat", 2, "untrusted", 9],
+    ["procedural_memory", "pm_cold", "validated_strategy", "Check old staging cache", "Rarely used fallback", "r1", 4, "host_attested", 0],
+
+    ["memory_approval", "pm_guard", "human:andrue", "approved"]
+  ],
+
+  ["relation", "eligible_trace", ["run_id"]],
+  ["rule", ["eligible_trace", "?r"],
+    ["trace_run", "?r", "?_", "?_", "?_", "?_"],
+    ["not", ["contaminated_pass", "?r", "?_"]]],
+
+  ["relation", "semantic_valid_at", ["entity", "slot", "val", "query_t"]],
+  ["relation", "query_time", ["t"]],
+  ["fact", ["query_time", 150], ["query_time", 250]],
+  ["rule", ["semantic_valid_at", "?e", "?s", "?v", "?qt"],
+    ["query_time", "?qt"],
+    ["semantic_memory", "?_", "?e", "?s", "?v", "?vf", "?vt", "?r", "?seq"],
+    ["eligible_trace", "?r"],
+    ["trace_step", "?r", "?seq", "?_", "?_", "?_", "?_"],
+    ["number/lessThanOrEqualTo", "?vf", "?qt"],
+    ["number/lessThan", "?qt", "?vt"]],
+
+  ["relation", "active_procedure", ["mem_id", "kind", "title", "usage_count"]],
+  ["rule", ["active_procedure", "?id", "?kind", "?title", "?u"],
+    ["procedural_memory", "?id", "?kind", "?title", "?_", "?r", "?seq", "?tier", "?u"],
+    ["eligible_trace", "?r"],
+    ["trace_step", "?r", "?seq", "?_", "?_", "?_", "?_"],
+    ["not", ["supersedes_memory", "?_", "?id", "?_"]],
+    ["or", ["=", "?tier", "host_attested"], ["memory_approval", "?id", "?_", "approved"]]],
+
+  ["relation", "l0_hot_memory", ["mem_id", "kind"]],
+  ["rule", ["l0_hot_memory", "?id", "?kind"],
+    ["active_procedure", "?id", "?kind", "?_", "?u"],
+    ["number/greaterThanOrEqualTo", "?u", 1]],
+
+  ["relation", "l1_disused_pointer", ["mem_id"]],
+  ["rule", ["l1_disused_pointer", "?id"],
+    ["active_procedure", "?id", "?_", "?_", 0]],
+
+  ["relation", "allow_skip_check", ["check_id", "subject", "run_id"]],
+  ["rule", ["allow_skip_check", "?chk", "?sub", "?r"],
+    ["execution_attestation", "?r", "?chk", "?sub", "?sha", "?_"],
+    ["current_repo_state", "?sub", "?sha"]],
+
+  ["define", "w_guard", ["why", ["active_procedure", "pm_guard", "failure_guardrail", "Never hand-edit generated TS", 4]]],
+  ["define", "w_skip", ["why", ["allow_skip_check", "policy_check", "repo:lion", "r3"]]],
+
+  ["define", "after_memp_adjustment",
+    ["assuming",
+      ["fact",
+        ["procedural_memory", "pm_ok_v2", "validated_strategy", "Run extract --changed then policy", "Adjusted after policy drift failure", "r3", 5, "host_attested", 6],
+        ["supersedes_memory", "pm_ok_v2", "pm_ok", "memp_failure_adjustment"]],
+      ["find", "?id", ["active_procedure", "?id", "?_", "?_", "?_"]]]],
+
+  {
+    "branch_at_150": ["find", "?v", ["semantic_valid_at", "repo:lion", "default_branch", "?v", 150]],
+    "branch_at_250": ["find", "?v", ["semantic_valid_at", "repo:lion", "default_branch", "?v", 250]],
+    "active_procedures_before_adjust": ["find", "?id", ["active_procedure", "?id", "?_", "?_", "?_"]],
+    "active_procedures_after_adjust": "after_memp_adjustment",
+    "cheat_excluded": ["not", ["active_procedure", "pm_cheat", "?_", "?_", "?_"]],
+    "l0_hot_ids_sorted": ["query", ["l0_hot_memory", "?id", "?kind"], { "order": "id" }],
+    "l1_disused_ids": ["find", "?id", ["l1_disused_pointer", "?id"]],
+    "guard_why_valid": ["proof/valid?", "w_guard"],
+    "fresh_skip_allowed_runs": ["find", "?r", ["allow_skip_check", "policy_check", "repo:lion", "?r"]],
+    "fresh_skip_why_valid": ["proof/valid?", "w_skip"],
+    "active_before_count": ["array/length", ["find", "?id", ["active_procedure", "?id", "?_", "?_", "?_"]]],
+    "active_after_count": ["array/length", "after_memp_adjustment"],
+    "certified_why_count": ["array/length", ["array/filter", ["array/make", ["proof/valid?", "w_guard"], ["proof/valid?", "w_skip"]], ["lambda", ["ok"], ["=", "ok", true]]]]
+  }
+]
+== gives
+{
+  "branch_at_150": [
+    "master"
+  ],
+  "branch_at_250": [
+    "main"
+  ],
+  "active_procedures_before_adjust": [
+    "pm_cold",
+    "pm_guard",
+    "pm_ok"
+  ],
+  "active_procedures_after_adjust": [
+    "pm_cold",
+    "pm_guard",
+    "pm_ok_v2"
+  ],
+  "cheat_excluded": true,
+  "l0_hot_ids_sorted": [
+    {
+      "id": "pm_guard",
+      "kind": "failure_guardrail"
+    },
+    {
+      "id": "pm_ok",
+      "kind": "validated_strategy"
+    }
+  ],
+  "l1_disused_ids": [
+    "pm_cold"
+  ],
+  "guard_why_valid": true,
+  "fresh_skip_allowed_runs": [
+    "r3"
+  ],
+  "fresh_skip_why_valid": true,
+  "active_before_count": 3,
+  "active_after_count": 3,
+  "certified_why_count": 2
+}

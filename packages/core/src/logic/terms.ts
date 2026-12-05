@@ -62,7 +62,7 @@ export interface RelationInfo extends RelationMetadata {
   /** Positions of the key columns; a keyed relation has one row per key. */
   readonly key?: readonly number[];
   /**
-   * How the rows of a key combine, column by column: a position and the
+   * How the rows of a key combine across columns: a position and the
    * lattice aggregate that joins the values it gets there, such as `min`.
    * Every row a key gets, from a fact or a rule, is a candidate, and the key
    * holds their join; a column that does not merge must agree.
@@ -864,6 +864,30 @@ export const mentioned = (term: unknown): readonly RelationInfo[] => {
   mention(term, found);
   return found;
 };
+
+/** Canonical [logic] message for CALM coordination requirements. */
+export const calmCoordinationMsg = (subject: string, detail: string): string =>
+  `CALM coordination required (${subject}): ${detail}.`;
+
+/** Canonical [logic] message for quorum consensus failures. */
+export const quorumConsensusMsg = (subject: string, detail: string): string =>
+  `Quorum consensus error (${subject}): ${detail}.`;
+
+/** Canonical [logic] warning when a query clause introduces a Cartesian product. */
+export const cartesianProductWarningMsg = (clauseText: string): string =>
+  `Clause ${clauseText} shares no bound variables with prior clauses, causing a Cartesian product.`;
+
+/** Canonical [logic] conflict message for mismatched idempotency keys. */
+export const journalIdempotencyMsg = (idempotencyKey: string, revision: number): string =>
+  `Idempotency key "${idempotencyKey}" was already committed with a different program at revision ${revision}.`;
+
+/** Canonical [logic] error when no reconcile act handler is registered. */
+export const reconcileActHandlerMsg = (kind: string, id: string): string =>
+  `No act handler registered for kind "${kind}" (act "${id}").`;
+
+/** Canonical [logic] failure when a trajectory invariant returns false. */
+export const trajectoryRuleFalseMsg = (name: string): string =>
+  `Trajectory rule "${name}" returned false.`;
 
 /** Every logic value shows as the Lion expression that evaluates to it. */
 export abstract class LogicValue {

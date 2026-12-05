@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { computesWithUnknown, inventsIntoAggregate, LogicError } from "@/errors/evaluation";
+import { arrayIsCallMsg, computesWithUnknown, existsVarFreshMsg, goalShapeMsg, inventsIntoAggregate, LogicError, varsDirectArgsMsg } from "@/errors/evaluation";
 import { aggregateCall } from "@/logic/aggregates";
 import { unlisted } from "@/logic/listing";
 import { isInductiveSchema, symbolic } from "@/logic/symbols";
@@ -263,7 +263,7 @@ const checkNested = (owner: unknown, terms: readonly unknown[]): void => {
     if (term instanceof DeferredCall) {
       checkNested(owner, term.parts);
     } else if (containsNestedLogic(term)) {
-      problem(`Logic variables must be direct arguments, not nested inside arrays or records: ${show(owner)}`);
+      problem(varsDirectArgsMsg(show(owner)));
     }
   }
 };
@@ -274,7 +274,7 @@ const alternatives = (goal: unknown): Literal[][] => {
     return goal ? [[]] : [];
   }
   if (!(isGoal(goal))) {
-    return problem(`Expected a goal but found ${show(goal)}. Goals are relation calls, not/and/or/=/in forms, or function calls on logic variables.`);
+    return problem(goalShapeMsg(show(goal)));
   }
   if (isForm(goal, "or") && isRelational(goal)) {
     return goal.parts.flatMap(alternatives);
@@ -501,7 +501,7 @@ const unlistedNote = (literal: Literal) => {
   return why === undefined ? "" : ` ${why}`;
 };
 
-/** A call whose function is a logic variable, somewhere in a term: what an array of variables, such as `["?a", "?b"]`, reads as, since an array is always a call. */
+/** A call whose function is a logic variable, somewhere in a term: what an array of variables, such as `["?a", "?b"]`, reads as, because array syntax always invokes a head. */
 const variableCall = (term: unknown): DeferredCall | undefined => {
   if ((term instanceof DeferredCall) && (term.fn instanceof LogicVariable)) {
     return term;
@@ -523,7 +523,7 @@ const variableCall = (term: unknown): DeferredCall | undefined => {
 
 /** That an array written as a list, such as `["?a", "?b"]`, is a call of its first item, and how to write the list: the words the message of a goal that cannot run ends with, and the lint of a program read as data says. Each part is given as Lion writes it. */
 export const listWrittenAsCall = (written: string, head: string, items: readonly string[]) =>
-  `${written} calls ${head}, since an array is always a call. To match a list, write ["array/make",${items.join(",")}].`;
+  arrayIsCallMsg(written, head, items);
 
 /** What a goal that cannot run says besides: when it holds a call of a logic variable, that the call is no list, and how to write the list. */
 const callNote = (literal: Literal) => {
@@ -718,10 +718,13 @@ const planQuestion = (question: LogicValue, outer: readonly string[]) => {
 };
 
 export const unsafeFind = (findText: string, names: string) =>
-  `Unsafe find ${findText}: its goal does not bind ${names}.`;
+  unsafeFormGoal("find", findText, names);
 
 export const unsafeBounds = (boundsText: string, names: string) =>
-  `Unsafe proof/bounds ${boundsText}: its goal does not bind ${names}.`;
+  unsafeFormGoal("proof/bounds", boundsText, names);
+
+const unsafeFormGoal = (form: string, formText: string, names: string): string =>
+  `Unsafe ${form} ${formText}: its goal does not bind ${names}.`;
 
 export const anonymousRuleHead = (headText: string) =>
   `A rule head cannot use the anonymous variable "?_": ${headText}.`;
@@ -848,7 +851,7 @@ export const compileRule = (head: unknown, body: readonly unknown[]) =>
   for (const { bound } of planned) {
     const taken = invented.find(((name) => bound.has(name)));
     if (taken !== undefined) {
-      problem(`Rule head ${show(head)} lists "?${taken}" in "exists", but the body binds it too. Give one of them another name.`);
+      problem(existsVarFreshMsg(show(head), taken));
     }
     checkValues(head, ([...(heads), ...(sides)]).flatMap(((call) => call.args)), bound, ((names) => unsafeRuleHead(show(head), names)));
   }

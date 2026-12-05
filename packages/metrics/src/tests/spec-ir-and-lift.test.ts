@@ -217,8 +217,8 @@ export const ${fnName} = (items: readonly number[], limit: number = ${step}): nu
       expect(emitted).toContain("export interface Point");
       expect(emitted).toContain(`export const BASE_OFFSET: number = ${base};`);
       expect(emitted).toContain(`export const ${fnName} =`);
-      expect(emitted).toContain("const kept = [] as number[];");
-      expect(emitted).toContain("(x: unknown) =>");
+      expect(emitted).toContain("const kept: number[] = [] as number[];");
+      expect(emitted).toContain("(x: unknown): boolean =>");
       expect(emitted).toContain("const x = __p0.x;");
       expect(emitted).toContain("const y = __p0.y;");
       expect(emitted).toContain("const a = __p0[0];");
@@ -801,6 +801,68 @@ export const makeApi = () => ({
       expect(emitted).toContain(`${paramName} = "${defVal}"`);
       expect(emitted).toContain("opt?: string");
       expect(emitted).toContain("...items: readonly string[]");
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "liftTypeScriptToSpec lowers for-await and default imports natively and warns fail-closed on unsupported object accessors",
+    {
+      defSym: identArb,
+      itemVar: identArb,
+      modSlug: identArb,
+    },
+    ({ defSym, itemVar, modSlug }) => {
+      const cleanSource = `/** Validates for-await and default import lowering. */
+import ${defSym} from "./dep.ts";
+export const drain = async (stream: AsyncIterable<string>): Promise<string[]> => {
+  const out: string[] = [];
+  for await (const ${itemVar} of stream) {
+    out.push(${itemVar});
+  }
+  return out.length >= 0 ? out : [String(${defSym})];
+};
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(cleanSource, {
+        moduleName: `for-await-${modSlug}`,
+        targetPath: `packages/metrics/src/for-await-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/for-await-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      const emitted = verified.emitted ?? "";
+      expect(emitted).toContain(`import ${defSym} from "./dep.ts";`);
+      expect(emitted).toContain(`for await (const ${itemVar} of stream)`);
+
+      const getterSource =
+        "export const withGetter = () => ({ get val() { return 1; } });\n";
+      const getterRes = liftTypeScriptToSpec(getterSource, {
+        moduleName: `getter-ok-${modSlug}`,
+        targetPath: `packages/metrics/src/getter-ok-${modSlug}.ts`,
+      });
+      expect(getterRes.warnings).toEqual([]);
+      const getterVerified = verifyLiftedSpec(
+        getterRes.spec,
+        `specs/metrics/getter-ok-${modSlug}.lion.json`
+      );
+      expect(getterVerified.ok).toBe(true);
+      expect(getterVerified.emitted ?? "").toContain("get val()");
+
+      const setterSource =
+        "export const withSetter = () => ({ set val(_v: number) {} });\n";
+      const setterRes = liftTypeScriptToSpec(setterSource, {
+        moduleName: `setter-warn-${modSlug}`,
+        targetPath: `packages/metrics/src/setter-warn-${modSlug}.ts`,
+      });
+      expect(
+        setterRes.warnings.some((w) =>
+          w.includes("Unsupported object literal accessor/method skipped")
+        )
+      ).toBe(true);
     },
     OPTIONS
   );

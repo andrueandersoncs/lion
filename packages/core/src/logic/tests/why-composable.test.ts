@@ -254,7 +254,7 @@ describe("composable why", () => {
           Effect.flip,
           Effect.map((e) => String((e as { message?: unknown }).message))
         );
-        expect(cycleMsg).toContain("depends on");
+        expect(cycleMsg).toContain("depending on");
 
         const plainVarMsg = yield* run(
           ["begin", ["relation", "p", ["x"]], ["why", ["p", "?x"]]],

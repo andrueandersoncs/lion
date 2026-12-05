@@ -13,11 +13,15 @@
     {
       "from": "@/logic/reasons",
       "names": [
+        "allOfNoSchemasMsg",
         "isPredicate",
         "listWithoutMost",
         "namesItself",
         "notAShape",
-        "openWithoutRest"
+        "openWithoutRest",
+        "relationBindGoalMsg",
+        "schemaStandsSentenceMsg",
+        "unlistedReason"
       ]
     },
     {
@@ -1071,14 +1075,14 @@
               "new",
               "Unlisted",
               [
-                "template",
+                "unlistedReason",
                 [
                   "show",
                   "schema"
                 ],
                 [
                   "quote",
-                  " allows functions, which cannot be listed"
+                  "allows functions"
                 ]
               ]
             ]
@@ -1100,14 +1104,14 @@
               "new",
               "Unlisted",
               [
-                "template",
+                "unlistedReason",
                 [
                   "show",
                   "schema"
                 ],
                 [
                   "quote",
-                  " has a dependent schema that cannot be listed directly"
+                  "dependent schema"
                 ]
               ]
             ]
@@ -1164,15 +1168,11 @@
                   "new",
                   "Unlisted",
                   [
-                    "template",
-                    [
-                      "quote",
-                      "\""
-                    ],
+                    "unlistedReason",
                     "indName",
                     [
                       "quote",
-                      "\" is a recursive inductive schema"
+                      "recursive inductive schema"
                     ]
                   ]
                 ]
@@ -1446,7 +1446,9 @@
                   [
                     "new",
                     "Unlisted",
-                    "schema/allOf of no schemas allows every value"
+                    [
+                      "allOfNoSchemasMsg"
+                    ]
                   ]
                 ]
               ]
@@ -1505,14 +1507,14 @@
                 "new",
                 "Unlisted",
                 [
-                  "template",
+                  "unlistedReason",
                   [
                     "show",
                     "schema"
                   ],
                   [
                     "quote",
-                    " allows records with any keys"
+                    "open record keys"
                   ]
                 ]
               ]
@@ -1758,11 +1760,7 @@
                     "new",
                     "Unlisted",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "\""
-                      ],
+                      "unlistedReason",
                       [
                         ".",
                         "named",
@@ -1770,7 +1768,7 @@
                       ],
                       [
                         "quote",
-                        "\" is still being declared"
+                        "still being declared"
                       ]
                     ]
                   ]
@@ -2018,28 +2016,11 @@
                 "new",
                 "Unlisted",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "\""
-                  ],
+                  "relationBindGoalMsg",
                   [
                     ".",
                     "relation",
                     "name"
-                  ],
-                  [
-                    "quote",
-                    "\" is a relation; bind the value with the relation goal [\""
-                  ],
-                  [
-                    ".",
-                    "relation",
-                    "name"
-                  ],
-                  [
-                    "quote",
-                    "\", value] instead"
                   ]
                 ]
               ]
@@ -2093,14 +2074,14 @@
                 "new",
                 "Unlisted",
                 [
-                  "template",
+                  "unlistedReason",
                   [
                     "show",
                     "schema"
                   ],
                   [
                     "quote",
-                    " is not known yet"
+                    "not known yet"
                   ]
                 ]
               ]
@@ -2269,16 +2250,8 @@
       ],
       "returns": "",
       "body": [
-        "template",
-        [
-          "quote",
-          "A schema binds the value it checks only when it can stand for each value it allows, and here "
-        ],
-        "why",
-        [
-          "quote",
-          "."
-        ]
+        "schemaStandsSentenceMsg",
+        "why"
       ]
     },
     {

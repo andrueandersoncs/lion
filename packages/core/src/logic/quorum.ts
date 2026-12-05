@@ -14,6 +14,7 @@ import { type ObjectStore, readJsonObject, writeJsonObject } from "@/logic/objec
 import { collectProllyBlockHashes, type ProllyNode, type ProllyRoot } from "@/logic/prolly";
 import { canGrantVote, quorumSizeOf } from "@/logic/quorum-core";
 import type { EvaluationError } from "@/types/evaluation";
+import { quorumConsensusMsg } from "@/logic/terms";
 
 export interface QuorumLogEntry {
   readonly index: number;
@@ -143,7 +144,7 @@ export interface QuorumNodeOptions {
 export type QuorumRole = "candidate" | "follower" | "leader";
 
 function quorumMsg(subject: string, detail: string): string {
-  return `Quorum consensus error (${subject}): ${detail}.`;
+  return quorumConsensusMsg(subject, detail);
 }
 
 const cloneState = (state: PersistedQuorumState): PersistedQuorumState =>

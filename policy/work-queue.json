@@ -161,6 +161,24 @@
   [
     "rule",
     ["work/lease_active", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
+    ["work/lease", "?t", "?a", "?e", "?exp"],
+    ["work/clock", ["quote", "now"], "?now"],
+    ["number/greaterThan", "?exp", "?now"]
+  ],
+  [
+    "relation",
+    "work/lease_active_claimed",
+    ["task_id", "agent_id", "epoch"],
+    {
+      "certified": true,
+      "description": "Derived currently live lease strictly for tasks in claimed status (safe migration alias for persisted SQLite journals)"
+    }
+  ],
+  [
+    "rule",
+    ["work/lease_active_claimed", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
     ["work/lease", "?t", "?a", "?e", "?exp"],
     ["work/clock", ["quote", "now"], "?now"],
     ["number/greaterThan", "?exp", "?now"]
@@ -177,6 +195,24 @@
   [
     "rule",
     ["work/lease_expired", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
+    ["work/lease", "?t", "?a", "?e", "?exp"],
+    ["work/clock", ["quote", "now"], "?now"],
+    ["number/lessThanOrEqualTo", "?exp", "?now"]
+  ],
+  [
+    "relation",
+    "work/lease_expired_claimed",
+    ["task_id", "agent_id", "epoch"],
+    {
+      "certified": true,
+      "description": "Derived expired lease strictly for tasks in claimed status (safe migration alias for persisted SQLite journals)"
+    }
+  ],
+  [
+    "rule",
+    ["work/lease_expired_claimed", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
     ["work/lease", "?t", "?a", "?e", "?exp"],
     ["work/clock", ["quote", "now"], "?now"],
     ["number/lessThanOrEqualTo", "?exp", "?now"]

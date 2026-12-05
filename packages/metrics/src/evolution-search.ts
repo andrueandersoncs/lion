@@ -9,10 +9,18 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import type { ExecutionLimits, ExecutionMetrics } from "@lionlang/core/evaluation/sandbox";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import { screenCandidateWithSandboxedYardstick, type YardstickTargetSpec } from "./yardstick-codiscovery.ts";
 
 export interface EvolutionExample {
   readonly bindings: Readonly<Record<string, unknown>>;
   readonly expected: unknown;
+}
+
+export interface EvolutionYardstickConfig {
+  readonly budgetTrueEvalEquivalents?: number;
+  readonly examples: readonly EvolutionExample[];
+  readonly maxLoss: number;
+  readonly spec: YardstickTargetSpec;
 }
 
 export interface EvolutionScoreWeights {
@@ -45,6 +53,7 @@ export interface IslandEvolutionOptions {
   readonly seed?: number;
   readonly seeds: readonly unknown[];
   readonly weights?: EvolutionScoreWeights;
+  readonly yardstick?: EvolutionYardstickConfig;
 }
 
 export interface IslandEvolutionResult {
@@ -185,6 +194,7 @@ const evaluateCandidateAst = (params: {
   readonly limits: ExecutionLimits;
   readonly lossFn: (predicted: unknown, expected: unknown) => number;
   readonly weights: EvolutionScoreWeights | undefined;
+  readonly yardstick?: EvolutionYardstickConfig | undefined;
 }): Effect.Effect<
   | { readonly ok: true; readonly candidate: EvaluatedCandidate }
   | { readonly ok: false },
@@ -196,6 +206,16 @@ const evaluateCandidateAst = (params: {
   const errorPerExample = [] as number[];
   let totalError = 0;
   let totalSteps = 0;
+  if (params.yardstick !== undefined) {
+    {
+      const yDecision = yield* screenCandidateWithSandboxedYardstick({ "ast": params.ast, "budgetTrueEvalEquivalents": params.yardstick.budgetTrueEvalEquivalents, "fullExamples": [], "limits": params.limits, "lossFn": params.lossFn, "maxYardstickLoss": params.yardstick.maxLoss, "spec": params.yardstick.spec, "yardstickExamples": params.yardstick.examples });
+      if ((yDecision.reason === "sandbox_policy_violation") || (yDecision.reason === "yardstick_execution_failed") || (yDecision.reason === "pruned_by_validated_yardstick")) {
+        {
+          return { "ok": (false as const) };
+        }
+      }
+    }
+  }
   for (const ex of params.examples) {
     {
       let capturedMetrics: ExecutionMetrics | undefined;
@@ -242,6 +262,7 @@ const evaluateAstBatch = (asts: readonly unknown[], state: EvolutionState, evalO
     readonly limits: ExecutionLimits;
     readonly lossFn: (predicted: unknown, expected: unknown) => number;
     readonly weights: EvolutionScoreWeights | undefined;
+    readonly yardstick?: EvolutionYardstickConfig | undefined;
   }): Effect.Effect<void, never> =>
   Effect.gen(function* () {
   for (const ast of asts) {
@@ -273,7 +294,7 @@ export const runIslandEvolution = (options: IslandEvolutionOptions): Effect.Effe
   const rng = createPrng((options.seed ?? 42));
   const maxRounds = options.maxRounds ?? 8;
   const earlyStopRounds = options.earlyStopRounds ?? 2;
-  const evalOpts = { "examples": options.examples, "limits": (options.limits ?? { "maxDurationMs": 50, "maxSteps": 500 }), "lossFn": (options.loss ?? defaultLoss), "weights": options.weights };
+  const evalOpts = { "examples": options.examples, "limits": (options.limits ?? { "maxDurationMs": 50, "maxSteps": 500 }), "lossFn": (options.loss ?? defaultLoss), "weights": options.weights, "yardstick": options.yardstick };
   const state: EvolutionState = { "population": [], "seen": new Set<string>(), "timedOutOrFailedCount": 0 };
   yield* evaluateAstBatch(options.seeds, state, evalOpts);
   let bestScoreSoFar = bestPopulationScore(state.population);

@@ -62,6 +62,13 @@
         "LionNumber",
         "Rational"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "graphSimplePathsLimitMsg",
+        "graphInfluenceLimitMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -5623,16 +5630,8 @@
             [
               "return",
               [
-                "template",
-                [
-                  "quote",
-                  "graph/simplePaths found more than "
-                ],
-                "MAX_SIMPLE_PATHS",
-                [
-                  "quote",
-                  " paths; lower maxHops to bound the search."
-                ]
+                "graphSimplePathsLimitMsg",
+                "MAX_SIMPLE_PATHS"
               ]
             ]
           ]
@@ -7156,16 +7155,8 @@
                     [
                       "return",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "graph/influence exceeded "
-                        ],
-                        "MAX_INFLUENCE_PATHS",
-                        [
-                          "quote",
-                          " simple paths in a cyclic graph."
-                        ]
+                        "graphInfluenceLimitMsg",
+                        "MAX_INFLUENCE_PATHS"
                       ]
                     ]
                   ]

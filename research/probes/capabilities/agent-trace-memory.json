@@ -1,0 +1,182 @@
+[
+  {
+    "feature": "multi-format lossless execution trace normalization into canonical typed Lion Datalog relations with secret redaction and completeness findings",
+    "id": "cap-tm-canonical-trace-ingest",
+    "program": [
+      "begin",
+      ["define", "cli", ["repo/read", "packages/cli/src/runtime-commands.ts"]],
+      ["define", "gov", ["repo/read", "packages/agent/src/governance.ts"]],
+      ["and", ["string/includes", "cli", "Command.make(\"trace\""], ["string/includes", "gov", "reasoningTraces"]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "deterministic pre-distillation trace screening filtering contaminated passes and attributing earliest unrecovered failure steps before memory extraction",
+    "id": "cap-tm-trace-prescreen-distill",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", "packages/agent/src"]],
+      ["array/includes?", "files", "packages/agent/src/trace-memory.ts"]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "code-attached trace-step citation distillation transforming successful and failed execution traces into typed semantic, episodic, and procedural Datalog memories",
+    "id": "cap-tm-contrastive-trace-distiller",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["and", ["string/includes", "h", "procedural_memory"], ["string/includes", "h", "trace_step"]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "contrastive failure-trace guardrail extraction separating verified strategies from failure anti-patterns without degrading recall",
+    "id": "cap-tm-failure-guardrail-extraction",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["string/includes", "h", "failure_guardrail"]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "bi-temporal memory validity tracking combining real-world valid intervals with Lion transaction ingestion time for non-destructive contradiction resolution",
+    "id": "cap-tm-bitemporal-memory-validity",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["and", ["string/includes", "h", "valid_from"], ["string/includes", "h", "valid_to"]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "asynchronous two-phase trace-to-memory pipeline with idle-age gating, was-fenced extraction leases, retry backoff, and dirty-delta skip",
+    "id": "cap-tm-two-phase-fenced-pipeline",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["string/includes", "h", "stage1_trace_memory"]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "additive delta memory consolidation with failure-triggered procedural adjustment, deprecation, and use-disuse reinforcement over lossless L2 traces",
+    "id": "cap-tm-delta-adjustment-lifecycle",
+    "program": [
+      "begin",
+      ["define", "pc", ["repo/read", "packages/agent/src/protocol-and-consolidation.ts"]],
+      ["and", ["string/includes", "pc", "adjustProceduralMemory"], ["string/includes", "pc", "supersedes_memory"]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "prompt-cache-stable L0 working-memory projection from consolidated trace memories with accurate per-UTC-day workload spend caps",
+    "id": "cap-tm-utc-day-cap-and-l0-projection",
+    "program": [
+      "begin",
+      ["define", "gov", ["repo/read", "packages/agent/src/governance.ts"]],
+      ["not", ["string/includes", "gov", "dayKey = \"currentDayKey()\""]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "tamper-evident host-only Proof-of-Execution action ledger gating safety-step skip verification independently of prose memory",
+    "id": "cap-tm-poem-execution-attestation",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["string/includes", "h", "execution_attestation"]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "information-flow taint provenance and quarantined trace extraction blocking MINJA and AgentPoison untrusted-observation memory writes",
+    "id": "cap-tm-taint-provenance-quarantine",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["and", ["string/includes", "h", "trust_tier"], ["string/includes", "h", "memory_approval"]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "trace-to-typed-workflow IR compiler lowering recurring verified traces into EXECUTE, DECIDE (Jev/Understudy), and schema-checked GENERATE Lion JSON graphs",
+    "id": "cap-tm-typed-workflow-compiler",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["string/includes", "h", "compiled_workflow"]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "engine-owned workflow routing with recurrence break-even gating and automatic fallback dispatch to the full agent loop",
+    "id": "cap-tm-workflow-dispatcher-fallback",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["string/includes", "rt", "dispatchCompiledWorkflow"]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "unified CLI and strict-schema MCP trace-to-memory tool surface (ingest, distill, consolidate, audit, compile) usable by both Lion and external agents",
+    "id": "cap-tm-cli-mcp-memory-surface",
+    "program": [
+      "begin",
+      ["define", "mcp", ["repo/read", "packages/cli/src/mcp-tools.json"]],
+      ["and", ["string/includes", "mcp", "lion_trace_ingest"], ["string/includes", "mcp", "lion_memory_distill"]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "lossless append-only agent journal with BM25 db/search, temporal db/as-of views, CoW fork consolidation, and zero-solver proof/valid? provenance",
+    "id": "cap-tm-baseline-lossless-journal",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "pc", ["repo/read", "packages/agent/src/protocol-and-consolidation.ts"]],
+      ["and", ["string/includes", "h", "l0_entry"], ["string/includes", "h", "tool_output_spill"], ["string/includes", "pc", "runConsolidateMemory"]]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "deterministic failure attribution, cheating screening, AST helper condensation, and shadow-distillation building blocks outside @lionlang/core",
+    "id": "cap-tm-baseline-outer-building-blocks",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/files", "packages/metrics/src"]],
+      ["define", "ts", ["repo/files", "packages/typesafe-ai/src"]],
+      ["define", "c", ["repo/files", "packages/cli/src"]],
+      [
+        "and",
+        ["array/includes?", "m", "packages/metrics/src/failure-analysis.ts"],
+        ["array/includes?", "m", "packages/metrics/src/ast-condense.ts"],
+        ["array/includes?", "m", "packages/metrics/src/bongard-induce.ts"],
+        ["array/includes?", "ts", "packages/typesafe-ai/src/shadow-proxy.ts"],
+        ["array/includes?", "c", "packages/cli/src/citation-ingest.ts"],
+        ["array/includes?", "c", "packages/cli/src/vector-ann.ts"]
+      ]
+    ],
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "in-place LLM rewriting of a monolithic flat MEMORY.md or system prompt after every trace without provenance or held-out gating",
+    "id": "cap-tm-monolithic-rewrite-absent",
+    "program": false,
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "ingest-time lossy LLM trace summarization discarding raw tool arguments, exit statuses, and L2 step spans",
+    "id": "cap-tm-lossy-trace-summary-absent",
+    "program": false,
+    "run": "agent-trace-memory"
+  },
+  {
+    "feature": "built-in LLM trace distiller and external vector store embedded inside @lionlang/core",
+    "id": "cap-tm-core-llm-distiller-absent",
+    "program": false,
+    "run": "agent-trace-memory"
+  }
+]

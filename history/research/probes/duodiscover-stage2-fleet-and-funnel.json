@@ -1,0 +1,39 @@
+[
+  {
+    "area": "metrics",
+    "case": "duodiscover-stage2-fleet-and-funnel-ready",
+    "program": [
+      "begin",
+      ["define", "fk", ["repo/files", "specs/metrics/fleet-orchestrator-kernel.lion.json"]],
+      ["define", "fo", ["repo/files", "specs/metrics/fleet-orchestrator.lion.json"]],
+      ["define", "fSpec", ["repo/files", "packages/metrics/fleet/formal-spec.lion.json"]],
+      ["define", "fTla", ["repo/files", "packages/metrics/fleet/tla-model.lion.json"]],
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "cs", ["repo/read", "packages/metrics/src/compute-slots.ts"]],
+      ["define", "gp", ["repo/read", "packages/metrics/src/gepa-procedure.ts"]],
+      ["define", "mo", ["repo/read", "packages/agent/src/meta-optimize.ts"]],
+      ["define", "coreY", ["repo/files", "packages/core/src/*yardstick*.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "fk"], 0],
+            ["number/greaterThan", ["array/length", "fo"], 0],
+            ["number/greaterThan", ["array/length", "fSpec"], 0],
+            ["number/greaterThan", ["array/length", "fTla"], 0],
+            ["string/includes", "wc", "briefWorker"],
+            ["string/includes", "wc", "combineConfirmed"],
+            ["string/includes", "cs", "allocateByProgress"],
+            ["string/includes", "gp", "yardstickScreen"],
+            ["string/includes", "mo", "yardstickScreen"],
+            ["boolean/not", ["string/includes", "gp", "promoteWithoutTrueEval"]],
+            ["=", ["array/length", "coreY"], 0]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

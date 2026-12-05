@@ -274,16 +274,20 @@
             [
               "fail",
               [
-                "template",
-                "subject",
-                " options must be a record such as ",
+                "optionsRecordMsg",
+                [
+                  "string/concat",
+                  "subject",
+                  [
+                    "quote",
+                    " options"
+                  ]
+                ],
                 "example",
-                ", but found ",
                 [
                   "show",
                   "options"
-                ],
-                "."
+                ]
               ]
             ]
           ]
@@ -342,45 +346,15 @@
                     1
                   ],
                   [
-                    "template",
-                    "The only ",
-                    "form",
-                    " option is \"",
-                    [
-                      "index",
-                      "names",
-                      0
-                    ],
-                    "\"."
+                    "quote",
+                    ""
                   ]
                 ],
                 [
                   "else",
                   [
-                    "template",
-                    "subject",
-                    " options are ",
-                    [
-                      "string/join",
-                      [
-                        "array/map",
-                        "names",
-                        [
-                          "lambda",
-                          [
-                            "name"
-                          ],
-                          [
-                            "template",
-                            "\"",
-                            "name",
-                            "\""
-                          ]
-                        ]
-                      ],
-                      ", "
-                    ],
-                    "."
+                    "quote",
+                    ""
                   ]
                 ]
               ]
@@ -391,12 +365,55 @@
                 "fail",
                 [
                   "template",
-                  "Unknown ",
+                  [
+                    "quote",
+                    "Unknown "
+                  ],
                   "form",
-                  " option \"",
+                  [
+                    "quote",
+                    " option \""
+                  ],
                   "unknownKey",
-                  "\". ",
-                  "known"
+                  [
+                    "quote",
+                    "\"; allowed: "
+                  ],
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "names",
+                      "map",
+                      [
+                        "lambda",
+                        [
+                          "name"
+                        ],
+                        [
+                          "template",
+                          [
+                            "quote",
+                            "\""
+                          ],
+                          "name",
+                          [
+                            "quote",
+                            "\""
+                          ]
+                        ]
+                      ]
+                    ],
+                    "join",
+                    [
+                      "quote",
+                      ", "
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "."
+                  ]
                 ]
               ]
             ]
@@ -572,15 +589,12 @@
                   [
                     "fail",
                     [
-                      "template",
-                      "The ",
+                      "assertOptionMsg",
                       "form",
-                      " option \"assert\" must be \"some\" or \"none\", but found ",
                       [
                         "show",
                         "assertVal"
-                      ],
-                      "."
+                      ]
                     ]
                   ]
                 ]
@@ -1386,17 +1400,13 @@
                 [
                   "return",
                   [
-                    "template",
-                    "Relation \"",
+                    "mergeSpecErrorMsg",
                     "name",
-                    "\" merges \"",
                     "column",
-                    "\" with ",
                     [
                       "show",
                       "kind"
-                    ],
-                    ", but a merge lambda must take 2 parameters."
+                    ]
                   ]
                 ]
               ],
@@ -1435,17 +1445,13 @@
             [
               "return",
               [
-                "template",
-                "Relation \"",
+                "mergeSpecErrorMsg",
                 "name",
-                "\" merges \"",
                 "column",
-                "\" with ",
                 [
                   "object/json-stringify",
                   "kind"
-                ],
-                ", but a merge combines values with an aggregate, such as \"aggregate/sum\" or \"aggregate/min\"."
+                ]
               ]
             ]
           ]
@@ -2748,15 +2754,23 @@
               [
                 "fail",
                 [
-                  "template",
-                  "The merge of \"",
-                  "name",
-                  "\" must be a record from a column to the aggregate that joins its values, as in {\"price\": \"aggregate/min\"}, but found ",
+                  "optionsRecordMsg",
+                  [
+                    "string/concat",
+                    "name",
+                    [
+                      "quote",
+                      " merge"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "{\"price\": \"aggregate/min\"}"
+                  ],
                   [
                     "show",
                     "merge"
-                  ],
-                  "."
+                  ]
                 ]
               ]
             ]
@@ -2800,15 +2814,23 @@
               [
                 "fail",
                 [
-                  "template",
-                  "The backfill of \"",
-                  "name",
-                  "\" must be a record from new column name to default value, as in {\"reward\": 0}, but found ",
+                  "optionsRecordMsg",
+                  [
+                    "string/concat",
+                    "name",
+                    [
+                      "quote",
+                      " backfill"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "{\"reward\": 0}"
+                  ],
                   [
                     "show",
                     "backfill"
-                  ],
-                  "."
+                  ]
                 ]
               ]
             ]
@@ -3100,7 +3122,17 @@
               ],
               [
                 "fail",
-                "An invariant needs the option \"assert\", set to \"some\" or \"none\", such as {\"assert\": \"none\"}."
+                [
+                  "assertOptionMsg",
+                  [
+                    "quote",
+                    "invariant"
+                  ],
+                  [
+                    "quote",
+                    "none"
+                  ]
+                ]
               ]
             ],
             [
@@ -4529,30 +4561,17 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "\""
-        ],
+        "keyConflictMsg",
         "shown",
-        [
-          "quote",
-          "\" is keyed by "
-        ],
         "columns",
         [
-          "quote",
-          ", but it would hold "
-        ],
-        "rowB",
-        [
-          "quote",
-          " and "
-        ],
-        "rowA",
-        [
-          "quote",
-          ", which differ in a column that does not merge."
+          "string/concat",
+          "rowB",
+          [
+            "quote",
+            " vs "
+          ],
+          "rowA"
         ]
       ]
     },
@@ -4584,35 +4603,26 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "\""
-        ],
+        "keyConflictMsg",
         "shown",
-        [
-          "quote",
-          "\" is keyed by "
-        ],
         "columns",
         [
-          "quote",
-          ", but "
-        ],
-        "ruleSrc",
-        [
-          "quote",
-          " derived "
-        ],
-        "derived",
-        [
-          "quote",
-          " while "
-        ],
-        "held",
-        [
-          "quote",
-          " holds."
+          "string/concat",
+          "ruleSrc",
+          [
+            "quote",
+            " derived "
+          ],
+          "derived",
+          [
+            "quote",
+            " while "
+          ],
+          "held",
+          [
+            "quote",
+            " holds"
+          ]
         ]
       ]
     },
@@ -4632,20 +4642,12 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "Every rule that aggregates into \""
-        ],
+        "mergeRuleMismatchMsg",
         "relationName",
-        [
-          "quote",
-          "\" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but "
-        ],
         "ruleSrc",
         [
           "quote",
-          " differs from an earlier rule."
+          "earlier rule"
         ]
       ]
     },
@@ -4669,25 +4671,577 @@
       ],
       "returns": "string",
       "body": [
+        "mergeRuleMismatchMsg",
+        "relationName",
+        "ruleSrc",
+        "mergeCols"
+      ]
+    },
+    {
+      "name": "mergeRuleMismatchMsg",
+      "doc": "Canonical [merges] error when a rule disagrees with a relation's declared or earlier merge columns.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relationName",
+          "string"
+        ],
+        [
+          "ruleSrc",
+          "string"
+        ],
+        [
+          "expected",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Rule "
+        ],
+        "ruleSrc",
+        [
+          "quote",
+          " for \""
+        ],
+        "relationName",
+        [
+          "quote",
+          "\" disagrees with its merge declaration ("
+        ],
+        "expected",
+        [
+          "quote",
+          ")."
+        ]
+      ]
+    },
+    {
+      "name": "mergeSpecErrorMsg",
+      "doc": "Canonical [merges] error when a merge spec is neither a supported aggregate nor a 2-parameter lambda.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "column",
+          "string"
+        ],
+        [
+          "shown",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Relation \""
+        ],
+        "name",
+        [
+          "quote",
+          "\" merges \""
+        ],
+        "column",
+        [
+          "quote",
+          "\" with "
+        ],
+        "shown",
+        [
+          "quote",
+          ", but a merge must be an aggregate (such as \"aggregate/sum\") or a 2-parameter lambda."
+        ]
+      ]
+    },
+    {
+      "name": "assertOptionMsg",
+      "doc": "Canonical [invariants] error when an assert option is missing or not \"some\"/\"none\".",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "form",
+          "string"
+        ],
+        [
+          "found",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "The "
+        ],
+        "form",
+        [
+          "quote",
+          " option \"assert\" must be \"some\" or \"none\", but found "
+        ],
+        "found",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "invalidDeclNameMsg",
+      "doc": "Canonical [declarations] error when a schema or persisted definition name is not a valid identifier.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "shown",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "A "
+        ],
+        "kind",
+        [
+          "quote",
+          "'s name must be a string that is not the name of a special form, but found "
+        ],
+        "shown",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "optionsRecordMsg",
+      "doc": "Canonical [options] error when an options/merge/backfill field is not a plain record.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "example",
+          "string"
+        ],
+        [
+          "shown",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "subject",
+        [
+          "quote",
+          " must be a record such as "
+        ],
+        "example",
+        [
+          "quote",
+          ", but found "
+        ],
+        "shown",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "keyConflictMsg",
+      "doc": "Canonical [merges] error when a keyed relation would hold two disagreeing rows.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "shown",
+          "string"
+        ],
+        [
+          "columns",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
         "template",
         [
           "quote",
           "\""
         ],
+        "shown",
+        [
+          "quote",
+          "\" is keyed by "
+        ],
+        "columns",
+        [
+          "quote",
+          ", conflict: "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "relationNotDeclaredMsg",
+      "doc": "Canonical [declarations] error when a referenced relation has not been declared.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Relation \""
+        ],
+        "name",
+        [
+          "quote",
+          "\" is not declared here."
+        ]
+      ]
+    },
+    {
+      "name": "schemaNotDeclaredForRelationMsg",
+      "doc": "Canonical [declarations] error when a relation references an undeclared schema.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relationName",
+          "string"
+        ],
+        [
+          "schemaName",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Relation \""
+        ],
         "relationName",
         [
           "quote",
-          "\" merges "
+          "\" names the schema \""
         ],
-        "mergeCols",
+        "schemaName",
         [
           "quote",
-          ", so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but "
+          "\" for its rows, but no schema is declared under that name. Declare it first, as in [\"schema\", \""
         ],
-        "ruleSrc",
+        "schemaName",
         [
           "quote",
-          " differs."
+          "\", {...}]."
+        ]
+      ]
+    },
+    {
+      "name": "relationEvolutionErrorMsg",
+      "doc": "Canonical [declarations] wrapper for relation schema evolution violations.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relation",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Relation evolution error (\""
+        ],
+        "relation",
+        [
+          "quote",
+          "\"): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "backfillUnknownColumnMsg",
+      "doc": "Canonical [declarations] error when a backfill references a column not among newly added columns.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relation",
+          "string"
+        ],
+        [
+          "unknownCol",
+          "string"
+        ],
+        [
+          "addedColsJson",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Backfill for \""
+        ],
+        "relation",
+        [
+          "quote",
+          "\" names column \""
+        ],
+        "unknownCol",
+        [
+          "quote",
+          "\", which is not among the newly added columns "
+        ],
+        "addedColsJson",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "nameAlreadyKindMsg",
+      "doc": "Canonical [declarations] error when a name is already declared as another kind.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "other",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "\""
+        ],
+        "name",
+        [
+          "quote",
+          "\" is a "
+        ],
+        "kind",
+        [
+          "quote",
+          " here, so it cannot also name a "
+        ],
+        "other",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "alreadyDeclaredWithMsg",
+      "doc": "Canonical [declarations] error when a relation or schema is re-declared differently.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "declared",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "kind",
+        [
+          "quote",
+          " \""
+        ],
+        "name",
+        [
+          "quote",
+          "\" is already declared with "
+        ],
+        "declared",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "declareBeforeNamingMsg",
+      "doc": "Canonical [declarations] error when a relation or schema is declared after another schema already used its name as a plain string.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "user",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "together",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "kind",
+                "Schema"
+              ],
+              [
+                "template",
+                [
+                  "quote",
+                  ", or when the two name each other, declare them in one form: [\"schema\", \""
+                ],
+                "user",
+                [
+                  "quote",
+                  "\", shape, \""
+                ],
+                "name",
+                [
+                  "quote",
+                  "\", shape]"
+                ]
+              ]
+            ],
+            [
+              "else",
+              ""
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "kind",
+            [
+              "quote",
+              " \""
+            ],
+            "name",
+            [
+              "quote",
+              "\" cannot be declared: schema \""
+            ],
+            "user",
+            [
+              "quote",
+              "\" was declared with \""
+            ],
+            "name",
+            [
+              "quote",
+              "\" as a plain string, since nothing had that name then. Declare \""
+            ],
+            "name",
+            [
+              "quote",
+              "\" before \""
+            ],
+            "user",
+            [
+              "quote",
+              "\""
+            ],
+            "together",
+            [
+              "quote",
+              ". To keep the string, write [\"quote\", \""
+            ],
+            "name",
+            [
+              "quote",
+              "\"] in the shape."
+            ]
+          ]
         ]
       ]
     }

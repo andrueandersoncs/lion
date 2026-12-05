@@ -110,6 +110,11 @@ describe("@lionlang/metrics gated @lionlang/rex supervision across worker, ops, 
             runner: (_bin, args, opts) => {
               observedArgs.push(args);
               observedTimeouts.push(opts?.timeoutMs);
+              const cwdIdx = args.indexOf("-c");
+              const runCwd = cwdIdx >= 0 ? args[cwdIdx + 1] : undefined;
+              if (args.includes("run") && runCwd !== undefined) {
+                writeFileSync(join(runCwd, "rex-smoke.txt"), "rex-ok\n");
+              }
               return Promise.resolve({
                 exitCode: 0,
                 stderr: "",
@@ -124,7 +129,7 @@ describe("@lionlang/metrics gated @lionlang/rex supervision across worker, ops, 
 
           const report = await runWorkerPool({
             concurrency: 1,
-            customCmd: "echo rex-ok",
+            customCmd: "echo rex-ok > rex-smoke.txt",
             json: jsonMode,
             once: true,
             repoRoot: repoDir,

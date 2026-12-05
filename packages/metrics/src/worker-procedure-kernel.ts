@@ -8,6 +8,12 @@
  * - [prove] extractBlogSlugsFromPaths extracts only docs-model/blog/<slug>.json paths cleanly (proved: true, proof/valid?: true)
  * - [prove] formatBlogLiveUrl formats canonical lionlang.dev blog URLs (proved: true, proof/valid?: true)
  * - [prove] collectMissingProcedureDeliverables returns empty for XS/S non-research tasks and exact missing deliverables for M/L/research tasks (proved: true, proof/valid?: true)
+ * - [prove] inferTaskKind classifies code-redundancy and policy-gates tasks as refactor and feature tasks as feature (proved: true, proof/valid?: true)
+ * - [prove] shouldQuarantineTask triggers iff epoch reaches max(1, maxAttempts) (proved: true, proof/valid?: true)
+ * - [prove] collectMissingProcedureDeliverablesForKind makes blog-post optional for refactor tasks while enforcing history-note and property-tests (proved: true, proof/valid?: true)
+ * - [prove] shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations (proved: true, proof/valid?: true)
+ * - [prove] shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3 (proved: true, proof/valid?: true)
+ * - [prove] shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2 (proved: true, proof/valid?: true)
  */
 
 /** Returns true when a queued task magnitude (M, L, or P-N) requires full Lion Procedure deliverables (reified history plan, live blog post, and property tests). */
@@ -34,3 +40,29 @@ export const extractBlogSlugsFromPaths = (changedPaths: readonly string[]): read
 /** Returns missing Lion Procedure deliverables for M/L/P-N or research-promoted tasks (history-note, blog-post, property-tests), or empty list for XS/S maintenance tasks. */
 export const collectMissingProcedureDeliverables = (magnitude: string, isResearchTask: boolean, hasHistoryNote: boolean, hasBlogPost: boolean, hasTestFile: boolean): readonly string[] =>
   !(isFeatureMagnitude(magnitude)) && !(isResearchTask) ? [] : [...((hasHistoryNote ? [] : ["history-note"])), ...([...((hasBlogPost ? [] : ["blog-post"])), ...((hasTestFile ? [] : ["property-tests"]))])];
+
+/** Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability). */
+export const inferTaskKind = (taskId: string, taskTitle: string): string =>
+  (taskTitle).includes("[code-redundancy]") || (taskId).includes("dedup") || (taskId).includes("policy-gates") || (taskId).includes("hygiene") || (taskId).includes("refactor") ? "refactor" : "feature";
+
+/** Returns true iff a task's current attempt epoch has reached or exceeded the bounded maxAttempts threshold (>= 1). */
+export const shouldQuarantineTask = (epoch: number, maxAttempts: number): boolean => {
+  const cap = maxAttempts > 0 ? maxAttempts : 1;
+  return epoch >= cap;
+};
+
+/** Returns missing Lion Procedure deliverables tailored by taskKind: refactor tasks require history-note and property-tests (blog-post optional), whereas feature tasks require history-note, blog-post, and property-tests. */
+export const collectMissingProcedureDeliverablesForKind = (magnitude: string, isResearchTask: boolean, taskKind: string, hasHistoryNote: boolean, hasBlogPost: boolean, hasTestFile: boolean): readonly string[] =>
+  !(isFeatureMagnitude(magnitude)) && !(isResearchTask) ? [] : [...((hasHistoryNote ? [] : ["history-note"])), ...([...((hasBlogPost || (taskKind === "refactor") ? [] : ["blog-post"])), ...((hasTestFile ? [] : ["property-tests"]))])];
+
+/** Fail-closed completion predicate: an autonomous worker may only mark a task complete when execution/verification succeeded AND at least one commit was produced (empty-diff no-ops never complete). */
+export const shouldAllowWorkerCompletion = (ok: boolean, hasCommits: boolean): boolean =>
+  ok && hasCommits;
+
+/** Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3). */
+export const shouldRunSelfRepair = (ok: boolean, attempt: number, maxRepairs: number): boolean =>
+  !(ok) && (attempt >= 0) && (maxRepairs > 0) && (maxRepairs <= 3) && (attempt < maxRepairs);
+
+/** Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2). */
+export const shouldRunConflictResolve = (hasHandwrittenConflict: boolean, attempt: number, maxResolves: number): boolean =>
+  hasHandwrittenConflict && (attempt >= 0) && (maxResolves > 0) && (maxResolves <= 2) && (attempt < maxResolves);

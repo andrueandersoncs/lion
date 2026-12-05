@@ -9,11 +9,13 @@
  * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
  * - [prove] frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok (proved: true, proof/valid?: true)
  * - [prove] validateInboxUrl accepts clean http/https URLs and rejects file/javascript/whitespace inputs (proved: true, proof/valid?: true)
+ * - [prove] shouldTriggerScheduledResearch never triggers when disabled, overlapping, or at/over budget caps (proved: true, proof/valid?: true)
+ * - [prove] shouldRunScheduledMergeSweep never triggers when disabled, overlapping, idle, or before interval elapses (proved: true, proof/valid?: true)
  */
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "clear-toast", "enqueue-task", "promote-candidate", "promote-run", "queue-scout-lead", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-process", "select-run", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "archive-run", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -72,3 +74,11 @@ export const validateInboxUrl = (rawUrl: string): boolean => {
   const s = (rawUrl).trim();
   return ((s).startsWith("https://") || (s).startsWith("http://")) && ((s).length > 10) && (s).includes(".") && !((s).includes(" "));
 };
+
+/** Fail-closed guard for autonomous scheduled research cycles: returns true iff intervalMin > 0, no overlapping research/scout process is running, both daily and weekly charter budgets have remaining headroom, and elapsedMs >= intervalMin * 60000. */
+export const shouldTriggerScheduledResearch = (intervalMin: number, runningCount: number, spentTodayCents: number, dailyCapCents: number, spentWeekCents: number, weeklyCapCents: number, elapsedMs: number): boolean =>
+  (intervalMin > 0) && (runningCount <= 0) && (dailyCapCents > 0) && (weeklyCapCents > 0) && (spentTodayCents < dailyCapCents) && (spentWeekCents < weeklyCapCents) && (elapsedMs >= (intervalMin * 60_000));
+
+/** Fail-closed guard for autonomous background merge-queue sweeps: returns true iff intervalMin > 0, no overlapping merge-queue subprocess is running, pendingCount > 0, and elapsedMs >= intervalMin * 60000. */
+export const shouldRunScheduledMergeSweep = (intervalMin: number, runningMerges: number, pendingCount: number, elapsedMs: number): boolean =>
+  (intervalMin > 0) && (runningMerges <= 0) && (pendingCount > 0) && (elapsedMs >= (intervalMin * 60_000));

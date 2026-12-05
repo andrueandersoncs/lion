@@ -8,7 +8,7 @@
       "from": "./src/agent-runner.ts",
       "names": [
         "clampWorkerConcurrency",
-        "DEFAULT_AGENT_MODEL",
+        "DEFAULT_WORKER_MODEL",
         "resolveRunnerKind"
       ]
     },
@@ -58,6 +58,10 @@
         [
           "quote",
           "json"
+        ],
+        [
+          "quote",
+          "no-default-validate"
         ],
         [
           "quote",
@@ -181,7 +185,23 @@
               ],
               [
                 "quote",
+                "effort"
+              ],
+              [
+                "quote",
+                "match"
+              ],
+              [
+                "quote",
+                "max-attempts"
+              ],
+              [
+                "quote",
                 "max-idle"
+              ],
+              [
+                "quote",
+                "max-repairs"
               ],
               [
                 "quote",
@@ -209,6 +229,14 @@
               ],
               [
                 "quote",
+                "regen-cmd"
+              ],
+              [
+                "quote",
+                "run"
+              ],
+              [
+                "quote",
                 "runner"
               ],
               [
@@ -226,6 +254,10 @@
               [
                 "quote",
                 "target"
+              ],
+              [
+                "quote",
+                "task"
               ],
               [
                 "quote",
@@ -278,6 +310,15 @@
                 "drain-merge-queue"
               ]
             ],
+            "effort": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "effort"
+              ]
+            ],
             "help": [
               ".call",
               "args",
@@ -296,6 +337,16 @@
                 "json"
               ]
             ],
+            "matchPattern": [
+              ".call",
+              "args",
+              "option",
+              ["quote", "match"]
+            ],
+            "maxAttempts": [
+              "parseWorkerOptInt",
+              [".call", "args", "option", ["quote", "max-attempts"]]
+            ],
             "maxIdlePolls": [
               "parseWorkerOptInt",
               [
@@ -305,6 +356,18 @@
                 [
                   "quote",
                   "max-idle"
+                ]
+              ]
+            ],
+            "maxRepairs": [
+              "parseWorkerOptInt",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-repairs"
                 ]
               ]
             ],
@@ -343,7 +406,16 @@
                   "model"
                 ]
               ],
-              "DEFAULT_AGENT_MODEL"
+              "DEFAULT_WORKER_MODEL"
+            ],
+            "noDefaultValidate": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "no-default-validate"
+              ]
             ],
             "once": [
               ".call",
@@ -379,6 +451,12 @@
               ],
               "DEFAULT_WORKER_PRINT_TIMEOUT"
             ],
+            "regenCmd": [
+              ".call",
+              "args",
+              "option",
+              ["quote", "regen-cmd"]
+            ],
             "rex": [
               ".call",
               "args",
@@ -387,6 +465,12 @@
                 "quote",
                 "rex"
               ]
+            ],
+            "runFilter": [
+              ".call",
+              "args",
+              "option",
+              ["quote", "run"]
             ],
             "runner": [
               "resolveRunnerKind",
@@ -451,6 +535,93 @@
                 "quote",
                 "main"
               ]
+            ],
+            "taskFilter": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "task"
+              ]
+            ],
+            "taskId": [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        "args",
+                        "optionAll",
+                        [
+                          "quote",
+                          "task"
+                        ]
+                      ],
+                      "length"
+                    ],
+                    1
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "args",
+                          "option",
+                          [
+                            "quote",
+                            "task"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ],
+                      "includes",
+                      [
+                        "quote",
+                        ","
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "task"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            "taskIds": [
+              ".call",
+              [
+                ".call",
+                [".call", [".call", "args", "optionAll", ["quote", "task"]], "flatMap", ["lambda", ["s"], [".call", "s", "split", ["quote", ","]]]],
+                "map",
+                ["lambda", ["s"], [".call", "s", "trim"]]
+              ],
+              "filter",
+              ["lambda", ["s"], ["number/greaterThan", [".", "s", "length"], 0]]
             ],
             "ttlMs": [
               "clampLeaseTtlMs",

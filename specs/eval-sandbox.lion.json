@@ -31,6 +31,13 @@
       "typeNames": [
         "LogicDatabase"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "sandboxPermissionMsg",
+        "sandboxLimitMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -682,16 +689,8 @@
                       "kv",
                       "message",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "Permission denied for "
-                        ],
-                        "detail",
-                        [
-                          "quote",
-                          "."
-                        ]
+                        "sandboxPermissionMsg",
+                        "detail"
                       ]
                     ],
                     [
@@ -857,48 +856,6 @@
     }
   ],
   "functions": [
-    {
-      "name": "sandboxLimitMsg",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "kind",
-          "string"
-        ],
-        [
-          "limit",
-          "number"
-        ],
-        [
-          "detail",
-          "string"
-        ]
-      ],
-      "returns": "string",
-      "body": [
-        "template",
-        [
-          "quote",
-          "Sandbox exceeded limit ("
-        ],
-        "kind",
-        [
-          "quote",
-          "): "
-        ],
-        "limit",
-        [
-          "quote",
-          " "
-        ],
-        "detail",
-        [
-          "quote",
-          "."
-        ]
-      ]
-    },
     {
       "name": "countBaseFacts",
       "doc": "Counts all base facts currently stored in `database`.",

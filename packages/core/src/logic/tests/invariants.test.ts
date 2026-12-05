@@ -234,10 +234,10 @@ describe("invariants", () => {
     const record = value as Record<string, unknown>;
     const unknown = Object.keys(record).find((key) => key !== "assert");
     if (unknown !== undefined) {
-      return `Unknown invariant option "${unknown}". The only invariant option is "assert".`;
+      return `Unknown invariant option "${unknown}"; allowed: "assert".`;
     }
     if (!("assert" in record)) {
-      return `An invariant needs the option "assert", set to "some" or "none", such as {"assert": "none"}.`;
+      return `The invariant option "assert" must be "some" or "none", but found none.`;
     }
     return record.assert === "some" || record.assert === "none"
       ? undefined

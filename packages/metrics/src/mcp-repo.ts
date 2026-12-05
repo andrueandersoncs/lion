@@ -280,6 +280,49 @@ export const hasMissingSchemaRelations = (existingRelations: ReadonlyMap<string,
   return false;
 };
 
+/** Recursively removes already-declared (relation <name> ...) forms while preserving new relations, rules, and facts so metadata-only description updates never fail schema refresh on persistent WAL DBs. */
+export const stripDeclaredRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, form: unknown): unknown | undefined => {
+  if (!(Array.isArray(form)) || (form.length === 0)) {
+    return form;
+  }
+  const head = form[0];
+  if ((head === "relation") && ((typeof form[1]) === "string") && existingRelations.has(form[1])) {
+    return undefined;
+  }
+  if (head === "begin") {
+    {
+      const kept = [] as unknown[];
+      for (const item of form.slice(1)) {
+        {
+          const sub = stripDeclaredRelations(existingRelations, item);
+          if (sub !== undefined) {
+            kept.push(sub);
+          }
+        }
+      }
+      if (kept.length === 0) {
+        return undefined;
+      }
+      return ["begin", ...(kept)];
+    }
+  }
+  return form;
+};
+
+/** Filters schemaForms against existingRelations so refreshRepoBrain commits only new relation declarations plus updated rules/facts without re-declaring existing relations. */
+export const filterNewSchemaForms = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, schemaForms: readonly unknown[]): unknown[] => {
+  const out = [] as unknown[];
+  for (const form of schemaForms) {
+    {
+      const filtered = stripDeclaredRelations(existingRelations, form);
+      if (filtered !== undefined) {
+        out.push(filtered);
+      }
+    }
+  }
+  return out;
+};
+
 export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string = REPOSITORY, options: RepoBrainOptions = {  }): Effect.Effect<
   { readonly refreshed: boolean; readonly treeKey: string },
   unknown
@@ -297,10 +340,21 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
     }
   }
   const atoms = [...((yield* collectDerivedFactAtoms(repoRoot, options, treeKey))), ["code/snapshot", q("schema_digest"), q(schemaDigest), PROJECT_DB_SCHEMA_VERSION, Date.now()]] as unknown[];
+  const existingClockMs = yield* Effect.gen(function* () {
+  if (!(session.database.relations.has("work/clock"))) {
+    return 0;
+  }
+  const cRes = yield* (session.evalReadOnly(["query", ["work/clock", q("now"), "?now"]])).pipe(Effect.orElseSucceed((() => undefined)));
+  const cRows = (cRes?.value ?? []) as readonly Record<string, unknown>[];
+  return Number((cRows[0]?.now ?? 0));
+});
+  if (existingClockMs > 0) {
+    atoms.push(["work/clock", q("now"), existingClockMs]);
+  }
   const declaredRelations = new Set<string>(session.database.relations.keys());
   const missingRelations = collectMissingAtomRelations(atoms, declaredRelations);
   const needsSchema = (((missingSchema || !(session.database.relations.has("hist/decision"))) || (stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION)) || (stored?.schemaDigest !== schemaDigest)) || (missingRelations.length > 0);
-  const forms = needsSchema ? schemaForms : [];
+  const forms = needsSchema ? filterNewSchemaForms(session.database.relations, schemaForms) : [];
   if (atoms.length > 0) {
     {
       forms.push(["fact", ...(atoms)]);
@@ -469,12 +523,13 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
   let sqliteStore: SqliteObjectStore | undefined;
   try {
     {
-      const storePath = args.ephemeral === true ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
+      const isWorkerEnv = ((process.env.LION_WORKER_ID ?? "")).length > 0;
+      const storePath = (args.ephemeral === true) || (isWorkerEnv && (args.storePath === undefined)) ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
       const mcpOptions = storePath === undefined ? {  } : (yield* Effect.gen(function* () {
   mkdirSync(dirname(storePath), { "recursive": true });
   sqliteStore = yield* SqliteObjectStore.open(storePath);
   const journal = yield* openObjectStoreJournal(sqliteStore, "project-db/");
-  return { "objectStoreJournal": journal, "store": journal };
+  return { "compactEvery": 20, "objectStoreJournal": journal, "store": journal };
 }));
       const targetFiles = args.files.length > 0 ? args.files : detectDirtyRepoFiles(REPOSITORY);
       const session = yield* openRepoBrain({ "fast": args.fast, "hashPaths": targetFiles, mcpOptions, "repoRoot": REPOSITORY });

@@ -100,6 +100,12 @@ export interface WorkWorkerHeartbeatInput {
   readonly updatedAtMs?: number;
 }
 
+export interface WorkTaskFilter {
+  readonly matchPattern?: string | undefined;
+  readonly runFilter?: string | undefined;
+  readonly taskIds?: readonly string[] | undefined;
+}
+
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
@@ -273,9 +279,97 @@ const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkComplet
   return Number((res.revision ?? session.revision));
 };
 
-/** Fenced task completion: marks work/task done and retracts its work/scope_lock facts. */
+/** Returns true iff a claimable task matches optional runFilter ([run] title prefix), explicit taskIds allowlist, and substring matchPattern. */
+export const matchesWorkTaskFilter = (task: WorkClaimableTask, filter: WorkTaskFilter | undefined = undefined): boolean => {
+  if (filter === undefined) {
+    return true;
+  }
+  const tids = filter.taskIds;
+  if ((tids !== undefined) && (tids.length > 0) && !(tids.includes(task.taskId))) {
+    return false;
+  }
+  const rf = filter.runFilter;
+  if ((rf !== undefined) && (rf.length > 0) && !((task.title.startsWith(`[${rf}]`) || task.title.includes(`research/runs/${rf}/`)))) {
+    return false;
+  }
+  const mp = filter.matchPattern;
+  if ((mp !== undefined) && (mp.length > 0) && !((task.taskId.includes(mp) || task.title.includes(mp)))) {
+    return false;
+  }
+  return true;
+};
+
+/** Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`). */
+export const extractTaskIdFromMergeItem = (itemId: string, branch: string): string | undefined => {
+  let raw: string = "";
+  if (itemId.startsWith("mq-")) {
+    raw = itemId.slice(3);
+  }
+  if ((raw.length === 0) && branch.startsWith("worker/")) {
+    raw = branch.slice(7);
+  }
+  if (raw.length === 0) {
+    return undefined;
+  }
+  const epIdx = raw.lastIndexOf("-e");
+  if (epIdx > 0) {
+    const suffix = raw.slice((epIdx + 2));
+    const parsed = Number.parseInt(suffix, 10);
+    if (Number.isFinite(parsed) && (`${parsed}` === suffix)) {
+      return raw.slice(0, epIdx);
+    }
+  }
+  return raw;
+};
+
+/** Fenced pre-merge transition: marks work/task as merging (not done until merge-queue CAS succeeds) and retracts its work/scope_lock facts. */
+export const markWorkTaskMerging = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>
+  transitionOwnedTask(session, req, "merging", false);
+
+/** Transitions a work/task from merging (or claimed) to done after its branch is atomically merged onto the target branch. */
+export const completeMergedWorkTask = async (session: LionRuntimeSession, taskId: string): Promise<number> => {
+  const baseRev = session.revision;
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
+  const taskRow = taskRows[0];
+  if (taskRow === undefined) {
+    return baseRev;
+  }
+  const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
+  const forms: unknown[] = [];
+  for (const lock of locks) {
+    forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
+  }
+  forms.push(["fact", ["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Reopens a failed or merge-rejected work/task to open (preserving monotonic lease epoch) unless its epoch reached maxAttempts, in which case it transitions to quarantined. */
+export const reopenOrQuarantineWorkTask = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly epoch: number; readonly maxAttempts?: number; readonly reason: string; readonly taskId: string }): Promise<{ readonly quarantined: boolean; readonly revision: number }> => {
+  const baseRev = session.revision;
+  const taskId = req.taskId;
+  const maxAtt = (req.maxAttempts ?? 3) > 0 ? (req.maxAttempts ?? 3) : 3;
+  const quarantined = req.epoch >= maxAtt;
+  const nextStatus = quarantined ? "quarantined" : "open";
+  const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
+  const taskRow = taskRows[0];
+  if (taskRow === undefined) {
+    return { quarantined, "revision": baseRev };
+  }
+  const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
+  const forms: unknown[] = [];
+  for (const lock of locks) {
+    forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
+  }
+  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextStatus), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(req.agentId), req.epoch, 0], ["work/friction_event", qStr(`fr-${quarantined ? "quarantine-" : "reopen-"}${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr((quarantined ? "task-quarantined" : "task-reopened")), qStr(req.reason), req.epoch]];
+  forms.push(["fact", ...(facts)]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return { quarantined, "revision": Number((res.revision ?? session.revision)) };
+};
+
+/** Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts. */
 export const completeWorkTask = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>
-  transitionOwnedTask(session, req, "done", false);
+  transitionOwnedTask(session, req, "done", true);
 
 /** Fenced lease release: reopens work/task, expires lease while preserving monotonic epoch, and retracts work/scope_lock facts. */
 export const releaseWorkLease = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>

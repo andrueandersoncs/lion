@@ -134,12 +134,22 @@
       "names": [
         "toUserError"
       ]
+    },
+    {
+      "from": "./trace-ingest.ts",
+      "names": [
+        "ingestTraceText"
+      ],
+      "typeNames": [
+        "CliTraceSourceFormat",
+        "CliTraceTrustTier"
+      ]
     }
   ],
   "functions": [
     {
       "name": "readDatabaseOrEmpty",
-      "export": false,
+      "export": true,
       "params": [
         [
           "path",
@@ -4048,6 +4058,165 @@
             "Ingest JSON/JSONL sources declaratively with non-aborting completeness and diagnostic findings"
           ]
         ]
+      ]
+    },
+    {
+      "name": "traceIngestCommand",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "ingest"],
+          {
+            "database": "dbOptFlag",
+            "format": [
+              ".call",
+              [".call", "Flag", "String", ["quote", "format"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Trace source format: auto, atif, otel, lion, or jsonl (default: auto)"]],
+              [".call", "Flag", "withDefault", ["quote", "auto"]]
+            ],
+            "keepText": [
+              ".call",
+              [".call", "Flag", "Boolean", ["quote", "keep-text"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Store step text inline (pass --no-keep-text for hash-verified content-addressed spills)"]],
+              [".call", "Flag", "withDefault", true]
+            ],
+            "printProgram": [
+              ".call",
+              [".call", "Flag", "Boolean", ["quote", "program"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Print the generated Lion trace ingestion program instead of the JSON summary"]],
+              [".call", "Flag", "withDefault", false]
+            ],
+            "redact": [
+              ".call",
+              [".call", "Flag", "Boolean", ["quote", "redact"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Scrub secrets, API keys, bearer tokens, and private keys before persistence (default: true)"]],
+              [".call", "Flag", "withDefault", true]
+            ],
+            "runId": [
+              ".call",
+              [".call", "Flag", "String", ["quote", "run-id"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Optional explicit trace run_id override"]],
+              [".", "Flag", "optional"]
+            ],
+            "source": [
+              ".call",
+              [".call", "Argument", "String", ["quote", "source"]],
+              "pipe",
+              [".call", "Argument", "withDescription", ["quote", "Path to an execution trace file (ATIF-v1.6 JSON, OTel GenAI JSON, Lion snapshot JSON, or CLI JSONL transcript)"]]
+            ],
+            "trustTier": [
+              ".call",
+              [".call", "Flag", "String", ["quote", "trust-tier"]],
+              "pipe",
+              [".call", "Flag", "withDescription", ["quote", "Provenance trust_tier: untrusted, verified_user, or host_attested (default: untrusted)"]],
+              [".call", "Flag", "withDefault", ["quote", "untrusted"]]
+            ]
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "rawText", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "source"], ["quote", "utf8"]]] }]]],
+                ["define", "fmt", ["as", ["cond", [["or", ["value/equals?", [".", "args", "format"], ["quote", "atif"]], ["value/equals?", [".", "args", "format"], ["quote", "otel"]], ["value/equals?", [".", "args", "format"], ["quote", "lion"]], ["value/equals?", [".", "args", "format"], ["quote", "jsonl"]]], [".", "args", "format"]], ["else", ["quote", "auto"]]], "CliTraceSourceFormat"]],
+                ["define", "tier", ["as", ["cond", [["or", ["value/equals?", [".", "args", "trustTier"], ["quote", "host_attested"]], ["value/equals?", [".", "args", "trustTier"], ["quote", "verified_user"]]], [".", "args", "trustTier"]], ["else", ["quote", "untrusted"]]], "CliTraceTrustTier"]],
+                ["define", "dbPath", [".call", "Option", "getOrUndefined", [".", "args", "database"]]],
+                ["define", "runIdOpt", [".call", "Option", "getOrUndefined", [".", "args", "runId"]]],
+                [
+                  "if",
+                  ["not", ["value/undefined?", "dbPath"]],
+                  [
+                    "block",
+                    ["define", "loaded", ["yield*", ["readDatabaseOrEmpty", "dbPath"]]],
+                    ["define", "includeSchema", ["not", [".call", [".", [".", "loaded", "store"], "relations"], "has", ["quote", "trace_run"]]]],
+                    [
+                      "define",
+                      "report",
+                      [
+                        "ingestTraceText",
+                        "rawText",
+                        [
+                          "object/spread",
+                          ["prop", "format", "fmt"],
+                          ["prop", "includeSchema", "includeSchema"],
+                          ["prop", "keepText", [".", "args", "keepText"]],
+                          ["prop", "redact", [".", "args", "redact"]],
+                          ["when", ["not", ["value/undefined?", "runIdOpt"]], "runId", "runIdOpt"],
+                          ["prop", "sourceUri", [".", "args", "source"]],
+                          ["prop", "trustTier", "tier"]
+                        ]
+                      ]
+                    ],
+                    ["yield*", ["run", [".", "report", "lionProgram"], "stdlib", { "database": [".", "loaded", "store"] }]],
+                    ["define", "saved", ["yield*", ["saveDatabase", [".", "loaded", "store"]]]],
+                    ["define", "jsonText", ["yield*", ["writeJson", "saved"]]],
+                    ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["writeFile", "dbPath", ["template", "jsonText", ["quote", "\n"]], ["quote", "utf8"]]] }]],
+                    ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "contentHash": [".", "report", "contentHash"], "database": "dbPath", "findings": [".", "report", "findings"], "format": [".", "report", "format"], "ok": [".", "report", "ok"], "runId": [".", "report", "runId"], "screening": [".", "report", "screening"], "spillCount": [".", "report", "spillCount"], "stepCount": [".", "report", "stepCount"], "trustTier": [".", "report", "trustTier"] }, ["null"], 2]]],
+                    ["return"]
+                  ]
+                ],
+                [
+                  "define",
+                  "report",
+                  [
+                    "ingestTraceText",
+                    "rawText",
+                    [
+                      "object/spread",
+                      ["prop", "format", "fmt"],
+                      ["prop", "includeSchema", true],
+                      ["prop", "keepText", [".", "args", "keepText"]],
+                      ["prop", "redact", [".", "args", "redact"]],
+                      ["when", ["not", ["value/undefined?", "runIdOpt"]], "runId", "runIdOpt"],
+                      ["prop", "sourceUri", [".", "args", "source"]],
+                      ["prop", "trustTier", "tier"]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [".", "args", "printProgram"],
+                  [
+                    "block",
+                    ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "report", "lionProgram"], ["null"], 2]]],
+                    ["return"]
+                  ]
+                ],
+                ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "contentHash": [".", "report", "contentHash"], "findings": [".", "report", "findings"], "format": [".", "report", "format"], "ok": [".", "report", "ok"], "runId": [".", "report", "runId"], "screening": [".", "report", "screening"], "spillCount": [".", "report", "spillCount"], "stepCount": [".", "report", "stepCount"], "trustTier": [".", "report", "trustTier"] }, ["null"], 2]]]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
+        "pipe",
+        [".call", "Command", "withDescription", ["quote", "Ingest an execution trace (ATIF-v1.6, OpenTelemetry GenAI, Lion snapshot, or CLI JSONL) with secret redaction, SHA-256 hashes, spill handles, and pre-distillation screening"]]
+      ]
+    },
+    {
+      "name": "traceCommand",
+      "export": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Command", "make", ["quote", "trace"]],
+        "pipe",
+        [".call", "Command", "withSubcommands", ["array/make", "traceIngestCommand"]],
+        [".call", "Command", "withDescription", ["quote", "Ingest, redact, and screen multi-format agent execution traces into canonical Lion memory facts"]]
       ]
     }
   ],

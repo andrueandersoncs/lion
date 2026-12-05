@@ -34,6 +34,12 @@
       ]
     },
     {
+      "from": "@/logic/query-options",
+      "names": [
+        "relationNotDeclaredMsg"
+      ]
+    },
+    {
       "from": "@/logic/model",
       "names": [
         "TupleSet"
@@ -3761,16 +3767,8 @@
                       "kv",
                       "message",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "Relation \""
-                        ],
-                        "relationName",
-                        [
-                          "quote",
-                          "\" is not declared here."
-                        ]
+                        "relationNotDeclaredMsg",
+                        "relationName"
                       ]
                     ]
                   ]

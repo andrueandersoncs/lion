@@ -114,9 +114,7 @@ const expectModel = (outcome: Outcome, expected: ReturnType<typeof model>) => {
   if ("clash" in expected) {
     expect(outcome).toMatchObject({
       ok: false,
-      message: expect.stringContaining(
-        "which differ in a column that does not merge"
-      ),
+      message: expect.stringContaining('is keyed by ["key"], conflict:'),
     });
   } else {
     expect(outcome).toEqual({ ok: true, value: expected.held });

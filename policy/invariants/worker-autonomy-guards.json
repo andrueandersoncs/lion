@@ -1,0 +1,31 @@
+[
+  "begin",
+  [
+    "relation",
+    "worker_autonomy_guard_violation",
+    ["subject", "detail"],
+    {
+      "certified": true,
+      "description": "Regression in autonomous worker/WAL/merge-queue resilience invariants (WAL snapshot rollback, fence error propagation, worker ephemeral prime isolation, merging handoff, or generated artifact coverage)",
+      "key": ["subject", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "worker-autonomy-guard-violation",
+      "restore autonomous worker-queue resilience guard in {subject} ({detail}); see policy/friction/autonomous-worker-queue-resilience.json"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "worker-autonomy-guard-violation",
+      "?subject",
+      "?detail"
+    ],
+    ["worker_autonomy_guard_violation", "?subject", "?detail"]
+  ]
+]

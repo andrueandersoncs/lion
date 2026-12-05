@@ -7,12 +7,23 @@
 
 import { Effect } from "effect";
 import { evaluate, type Lion } from "./lion.ts";
+import { computeStudentTLcb, selectBestByStudentTLcb, type StudentTCandidateInput, type StudentTSelectionResult } from "./yardstick-fidelity.ts";
 
 export interface Benchmark {
   /** False to time full evaluation instead of a goal-directed query. */
   readonly goalDirected?: false;
   readonly name: string;
   readonly program: unknown;
+}
+
+export interface BenchmarkTimingStats {
+  readonly lowerConfidenceMs: number;
+  readonly meanMs: number;
+  readonly medianMs: number;
+  readonly n: number;
+  readonly samples: readonly number[];
+  readonly standardErrorMs: number;
+  readonly upperConfidenceMs: number;
 }
 
 const FACTS = 20_000;
@@ -56,9 +67,10 @@ const once = (lion: Lion, __p1: Benchmark): Effect.Effect<number | undefined> =>
 });
 };
 
-export const timeOf = (lion: Lion, benchmark: Benchmark): Effect.Effect<number | undefined> =>
+/** Times a benchmark over RUNS repetitions and returns median plus one-sided 95% Student-t lower/upper confidence bounds instead of raw Math.min outliers. */
+export const timeOfWithStats = (lion: Lion, benchmark: Benchmark): Effect.Effect<BenchmarkTimingStats | undefined> =>
   Effect.gen(function* () {
-  let best: number | undefined;
+  const samples = [] as number[];
   for (let run = 0; run < RUNS; run += 1) {
     {
       const time = yield* once(lion, benchmark);
@@ -67,11 +79,23 @@ export const timeOf = (lion: Lion, benchmark: Benchmark): Effect.Effect<number |
           return undefined;
         }
       }
-      best = Math.min((best ?? time), time);
+      samples.push(time);
     }
   }
-  return best;
+  const stats = computeStudentTLcb(samples, false);
+  return { "lowerConfidenceMs": stats.lowerConfidenceBound, "meanMs": stats.mean, "medianMs": stats.median, "n": stats.n, samples, "standardErrorMs": stats.standardError, "upperConfidenceMs": stats.upperConfidenceBound };
 });
+
+/** Returns the robust median timing across RUNS repetitions (replacing lucky Math.min outliers). */
+export const timeOf = (lion: Lion, benchmark: Benchmark): Effect.Effect<number | undefined> =>
+  Effect.gen(function* () {
+  const stats = yield* timeOfWithStats(lion, benchmark);
+  return stats === undefined ? undefined : stats.medianMs;
+});
+
+/** Selects the best benchmark candidate by conservative 95% Student-t confidence bound (minimizing latency upper confidence bound rather than lucky minimum samples). */
+export const selectBestBenchmarkCandidate = (candidates: readonly StudentTCandidateInput[]): StudentTSelectionResult =>
+  selectBestByStudentTLcb(candidates, false);
 
 const orders = (range(FACTS)).map(((id) => ["order", id, `c${id % CUSTOMERS}`, ((id * 7) % 100)]));
 

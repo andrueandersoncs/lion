@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { InvalidFunctionCallError, logicError, WaitingError } from "@/errors/evaluation";
+import { InvalidFunctionCallError, logicError, notAFunction, WaitingError } from "@/errors/evaluation";
 import { answer, isWriting } from "@/evaluation/asking";
 import { compileHead } from "@/evaluation/base-forms/primitive";
 import { andThen, compile, compileAll, type Compiled, Pending, registerApplyIn, returned, runAll, toEffect } from "@/evaluation/compiled";
@@ -49,7 +49,7 @@ const ran = (fn: unknown, args: readonly unknown[], environment: Environment | u
 /** Calls a function with arguments that are already evaluated. Relations, aggregates, algorithms, and lambdas take every argument as it is, so a lambda's body runs right away and can build goals. One kind of argument is the exception for a lambda: an argument that asks a question has to be answered first, as it is in plain code, so that call waits. Any other function needs values, so the call waits, and becomes a term that runs later, when - an argument waits for a logic variable, - a rule, query, or find is being written, since what it holds runs when it does, or - the function calls back into Lion and gets a value that is not known yet. Otherwise the questions among the arguments are asked, and the function runs on their answers. Compiled code calls with the scope it runs in and how deep it is, and a Lion function's body then runs in direct style. Host code calls without them, and gets a Lion function's body as an Effect that runs it. */
 export const applyIn = (fn: unknown, args: readonly unknown[], callee: unknown, environment: Environment | undefined, depth: number | undefined): unknown => {
   if ((typeof fn) !== "function") {
-    return new Pending((isWaiting(fn) ? waiting(fn, args, callee) : logicError(`${show(fn)} is not a function, so it cannot be called.`)));
+    return new Pending((isWaiting(fn) ? waiting(fn, args, callee) : logicError(notAFunction(fn))));
   }
   if (isLogicFunction(fn)) {
     if (args.some(asks) && (lambdaInfo(fn) !== undefined)) {

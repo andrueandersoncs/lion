@@ -1,0 +1,49 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave autonomous probe linting, flat $4.00 agy cost fallback, charter formal_methods_verification mismatch, and raw pipe/link markdown in Report Inspector unfixed",
+      "rejected": "Allows lint-failing probes to pass autonomous audits, masks real token spend, splits domain IDs between charter and taxonomy, and leaves raw markdown links and tables in Mission Control."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control",
+      "says": {
+        "area": "metrics",
+        "because": "live dogfooding on arXiv:2610.17184 caught an unlinted autonomous probe, flat costUsd=0 ledger fallback, formal_methods_verification charter drift, and raw markdown pipes/links in Report Inspector",
+        "chose": "root-hardened-autonomous-research-and-ops-inspector",
+        "decision": "research-ops-hardening-design",
+        "over": [
+          "leave-post-dogfood-gaps-unfixed"
+        ]
+      }
+    },
+    {
+      "quote": "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "research-ops-hardening-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "research-ops-hardening-invariant",
+        "statement": "Autonomous research audits verify ultracite cleanliness on generated probes, compute verified token-based spend estimates when agy reports costUsd=0, align formal_methods across charter/taxonomy/pull-kernel, and render report tables and links cleanly in pure Lion Mission Control."
+      }
+    },
+    {
+      "quote": "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control",
+      "says": {
+        "area": "metrics",
+        "behavior": "research-ops-hardening-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates post-dogfooding autonomous research lint leaks, improves spend ledger accuracy, unifies domain taxonomy IDs, and upgrades Mission Control Report Inspector tables and links.",
+  "context": "Follow-up hardening tasks enqueued in Lion's CALM work queue after live browser QA dogfooding on DuoDiscover (arXiv:2610.17184).",
+  "decision": "We will enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control.",
+  "title": "Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links"
+}

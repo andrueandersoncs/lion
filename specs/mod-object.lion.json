@@ -21,6 +21,7 @@
         "atLeast",
         "KeyNotFoundError",
         "logicError",
+        "missingKeyMsg",
         "takes"
       ],
       "typeNames": [
@@ -1438,28 +1439,27 @@
           ]
         ],
         [
-          "template",
-          [
-            "quote",
-            "Cannot follow \""
-          ],
-          "path",
-          [
-            "quote",
-            "\" at \""
-          ],
+          "missingKeyMsg",
           "key",
           [
-            "quote",
-            "\": "
-          ],
-          [
-            "show",
-            "current"
-          ],
-          [
-            "quote",
-            " has no such key."
+            "string/concat",
+            [
+              "quote",
+              " in "
+            ],
+            [
+              "show",
+              "current"
+            ],
+            [
+              "quote",
+              " (path \""
+            ],
+            "path",
+            [
+              "quote",
+              "\")"
+            ]
           ]
         ]
       ]

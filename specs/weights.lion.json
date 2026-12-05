@@ -100,6 +100,9 @@
       "from": "@/logic/strata",
       "typeNames": [
         "Stratum"
+      ],
+      "names": [
+        "aggregateConvergesMsg"
       ]
     },
     {
@@ -13001,22 +13004,17 @@
         [
           "return",
           [
-            "template",
+            "aggregateConvergesMsg",
             [
               ".call",
               "names",
               "join",
-              " and "
+              [
+                "quote",
+                " and "
+              ]
             ],
-            [
-              "quote",
-              " kept improving after "
-            ],
-            "MAX_LATTICE_ROUNDS",
-            [
-              "quote",
-              " rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min."
-            ]
+            "MAX_LATTICE_ROUNDS"
           ]
         ]
       ]

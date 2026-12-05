@@ -10,7 +10,7 @@ import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { sha256Hex } from "@lionlang/core/logic/envelope";
 import { type ObjectStore, readObjectRange } from "@lionlang/core/logic/object-store";
 import { DEFAULT_RRF_K, fuseRrfLists, type SearchHit } from "@lionlang/core/logic/search-index";
-import { type AnnClusterDescriptor, type AnnDistanceMetric, type AnnPagedDirectoryRef, type AnnSuperCell, buildBm25Segment, buildBuiltClusters, buildPagedSlabDirectory, type BuiltClusterInput, bytesToHex, clusterVectorsKMeans, collectDatabaseLiveIds, decodeJsonObject, distanceToScore, encodeJsonBytes, exactDistance, hexToBytes, isDocExcluded, nextPowerOfTwo, packClusterSlab, type PersistedBm25Segment, prepareVector, type RabitqEncodedVector, rabitqEncodeResidual, type RabitqEstimate, rabitqEstimateDistance, rabitqRotate, readFloat32SliceVector, scoreBm25Segments, sqL2Distance, vectorDot, vectorNorm, type VectorRecordInput } from "./vector-ann-codec.ts";
+import { type AnnClusterDescriptor, type AnnDistanceMetric, type AnnPagedDirectoryRef, type AnnSuperCell, buildBm25Segment, buildBuiltClusters, buildPagedSlabDirectory, bytesToHex, collectDatabaseLiveIds, decodeJsonObject, distanceToScore, encodeJsonBytes, exactDistance, hexToBytes, nextPowerOfTwo, packClusterSlab, type PersistedBm25Segment, prepareVector, rabitqEstimateDistance, rabitqRotate, readFloat32SliceVector, scoreBm25Segments, sqL2Distance, vectorNorm, type VectorRecordInput } from "./vector-ann-codec.ts";
 import { annRerankBudget, clampAnnNprobe, clampAnnTopK, rabitqCandidateSurvivesPruning, shouldUsePagedDirectory, waveBudgetWithinLimit } from "./vector-ann-kernel.ts";
 import { Effect } from "effect";
 

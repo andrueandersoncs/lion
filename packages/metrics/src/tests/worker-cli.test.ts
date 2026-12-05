@@ -371,7 +371,7 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             );
           }
 
-          // Shared DB shows zero remaining claimable tasks, all done, and every per-task scope lock acquired while active & cleanly released on completion
+          // Shared DB shows zero remaining claimable tasks, all done, every per-task scope lock released, AND redacted worker execution traces ingested into trace_run
           expect(observedLocks.size).toBe(workerCount);
           const verify = await openSharedQueueSession(repoRoot, storePath);
           try {
@@ -379,6 +379,8 @@ describe("agent-runner (agy stream-json) and bun run worker parallel pool", () =
             expect(snap.claimable.length).toBe(0);
             expect(snap.tasks.every((t) => t.status === "done")).toBe(true);
             expect(snap.scopeLocks.length).toBe(0);
+            const traceRunRel = verify.session.database.facts.get("trace_run");
+            expect(traceRunRel?.size ?? 0).toBeGreaterThanOrEqual(workerCount);
           } finally {
             verify.close();
           }

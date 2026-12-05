@@ -1,0 +1,1267 @@
+{
+  "module": "cli-mcp-memory-tools",
+  "target": "packages/cli/src/mcp-memory-tools.ts",
+  "tier": "compiled-module",
+  "description": "Unified tenant-partitioned trace-to-memory engine powering both `lion memory <distill|consolidate|query|audit|compile>` CLI subcommands and the 6 strict-schema MCP tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query`, `lion_memory_approve`, `lion_memory_audit`, `lion_workflow_compile`) with secret redaction, host-only relation guards, constant-time operator approval gating, proposal-only untrusted staging, bi-temporal + hybrid BM25/RaBitQ ANN queries, and recurrence break-even workflow compilation.",
+  "imports": [
+    {
+      "from": "node:crypto",
+      "names": ["timingSafeEqual"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "typeNames": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/logic/reconcile",
+      "names": ["quoteData"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./memory-vector-index.ts",
+      "names": ["hybridSearchMemoryRows"]
+    },
+    {
+      "from": "./trace-ingest.ts",
+      "names": ["ingestTraceText", "TRACE_SCHEMA_FORMS"],
+      "typeNames": ["CliTraceSourceFormat", "CliTraceTrustTier"]
+    }
+  ],
+  "interfaces": {
+    "MemoryTenantScope": "{\n  readonly agent: string;\n  readonly explicit: boolean;\n  readonly key: string;\n  readonly org: string;\n  readonly repo: string;\n}",
+    "MemoryMcpSessionAdapter": "{\n  readonly commit: (program: unknown, options?: { readonly branch?: string }) => Effect.Effect<Record<string, unknown>, unknown>;\n  readonly evalReadOnly: (program: unknown, branchName?: string) => Effect.Effect<Record<string, unknown>, unknown>;\n  readonly operatorToken?: string | undefined;\n  readonly resolveReadable: (branchName?: string) => { readonly database: LogicDatabase; readonly revision: number } | undefined;\n}"
+  },
+  "constants": [
+    {
+      "name": "MEMORY_MCP_TOOL_NAMES",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "lion_trace_ingest"],
+          ["quote", "lion_memory_distill"],
+          ["quote", "lion_memory_query"],
+          ["quote", "lion_memory_approve"],
+          ["quote", "lion_memory_audit"],
+          ["quote", "lion_workflow_compile"]
+        ]
+      ]
+    },
+    {
+      "name": "HOST_ONLY_MEMORY_RELATIONS",
+      "export": true,
+      "type": "ReadonlySet<string>",
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set<string>",
+        [
+          "array/make",
+          ["quote", "execution_attestation"],
+          ["quote", "current_repo_state"],
+          ["quote", "memory_approval"]
+        ]
+      ]
+    },
+    {
+      "name": "MEMORY_SURFACE_SCHEMA_FORMS",
+      "export": true,
+      "type": "readonly unknown[]",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        [
+          ["relation", "memory_tenant", ["record_id", "tenant_key", "org", "repo", "agent"], { "certified": true, "key": ["record_id"] }],
+          ["relation", "semantic_memory", ["id", "entity", "attribute", "value", "trust_tier", "valid_from", "valid_to", "source_run_id", "source_steps"], { "certified": true, "key": ["id"] }],
+          ["relation", "episodic_intent", ["id", "run_id", "intent", "outcome", "trust_tier", "observed_at_ms", "source_steps"], { "certified": true, "key": ["id"] }],
+          ["relation", "procedural_memory", ["id", "topic", "kind", "trigger_pattern", "guidance", "trust_tier", "valid_from", "valid_to", "usage_count", "last_used_ms", "source_run_id", "source_steps"], { "certified": true, "key": ["id"] }],
+          ["relation", "failure_guardrail", ["id", "topic", "symptom", "avoidance_rule", "trust_tier", "valid_from", "valid_to", "usage_count", "last_used_ms", "source_run_id", "source_steps"], { "certified": true, "key": ["id"] }],
+          ["relation", "supersedes_memory", ["newer_id", "older_id", "reason"], { "certified": true, "key": ["newer_id", "older_id"] }],
+          ["relation", "memory_approval", ["memory_id", "status", "reviewer", "decided_at_ms", "note"], { "certified": true, "key": ["memory_id"] }],
+          ["relation", "execution_attestation", ["run_id", "check_id", "subject", "tree_sha", "attested_at_ms", "ttl_ms", "prev_hmac", "hmac"], { "certified": true, "key": ["run_id", "check_id"] }],
+          ["relation", "current_repo_state", ["subject", "tree_sha", "observed_at_ms"], { "certified": true, "key": ["subject"] }],
+          ["relation", "curation_proposal", ["id", "proposal_key", "kind", "payload", "evidence_tx", "status", "allow_auto_apply"], { "certified": true, "key": ["id"] }],
+          ["relation", "proposal_rejection", ["proposal_key", "rejected_at_ms", "reason"], { "certified": true, "key": ["proposal_key"] }],
+          ["relation", "compiled_workflow", ["wf_id", "task_family", "graph_json", "source_runs", "compile_cost_micro_usd", "min_breakeven_runs", "status"], { "certified": true, "key": ["wf_id"] }],
+          ["relation", "l0_entry", ["id", "topic", "content", "source_seqs", "usage_count", "last_used_seq", "expires_after_seq"], { "certified": true, "key": ["id"] }]
+        ]
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "name": "isMemoryMcpToolName",
+      "export": true,
+      "doc": "Returns true iff the MCP tool name belongs to the trace-to-memory surface.",
+      "params": [["name", "string"]],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [".call", "MEMORY_MCP_TOOL_NAMES", "has", "name"]
+      ]
+    },
+    {
+      "name": "normalizeMemoryTenant",
+      "export": true,
+      "doc": "Normalizes an optional (org, repo, agent) tenant object into a canonical tenant key, rejecting unknown nested keys.",
+      "params": [["rawTenant", "unknown"]],
+      "returns": "MemoryTenantScope",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["value/undefined?", "rawTenant"], ["value/null?", "rawTenant"]],
+          ["return", { "agent": ["quote", "default"], "explicit": false, "key": ["quote", "default/default/default"], "org": ["quote", "default"], "repo": ["quote", "default"] }]
+        ],
+        [
+          "if",
+          ["or", ["not", ["value/equals?", ["typeof", "rawTenant"], ["quote", "object"]]], [".call", ["global", "Array"], "isArray", "rawTenant"]],
+          ["throw", ["new", "Error", ["quote", "tenant must be an object with optional org, repo, and agent string fields."]]]
+        ],
+        ["define", "rec", ["as", "rawTenant", "Record<string, unknown>"]],
+        ["define", "allowedTenantKeys", ["new", "Set<string>", ["array/make", ["quote", "agent"], ["quote", "org"], ["quote", "repo"]]]],
+        [
+          "for-of",
+          "k",
+          [".call", ["global", "Object"], "keys", "rec"],
+          [
+            "if",
+            ["not", [".call", "allowedTenantKeys", "has", "k"]],
+            ["throw", ["new", "Error", ["template", ["quote", "Unknown tenant field: "], "k", ["quote", ". Allowed fields: agent, org, repo."]]]]
+          ]
+        ],
+        ["define", "org", ["cond", [["and", ["value/equals?", ["typeof", [".", "rec", "org"]], ["quote", "string"]], ["number/greaterThan", [".", [".call", ["as", [".", "rec", "org"], "string"], "trim"], "length"], 0]], [".call", ["as", [".", "rec", "org"], "string"], "trim"]], ["else", ["quote", "default"]]]],
+        ["define", "repo", ["cond", [["and", ["value/equals?", ["typeof", [".", "rec", "repo"]], ["quote", "string"]], ["number/greaterThan", [".", [".call", ["as", [".", "rec", "repo"], "string"], "trim"], "length"], 0]], [".call", ["as", [".", "rec", "repo"], "string"], "trim"]], ["else", ["quote", "default"]]]],
+        ["define", "agent", ["cond", [["and", ["value/equals?", ["typeof", [".", "rec", "agent"]], ["quote", "string"]], ["number/greaterThan", [".", [".call", ["as", [".", "rec", "agent"], "string"], "trim"], "length"], 0]], [".call", ["as", [".", "rec", "agent"], "string"], "trim"]], ["else", ["quote", "default"]]]],
+        [
+          "return",
+          {
+            "agent": "agent",
+            "explicit": true,
+            "key": ["template", "org", ["quote", "/"], "repo", ["quote", "/"], "agent"],
+            "org": "org",
+            "repo": "repo"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "missingMemorySchemaForms",
+      "export": true,
+      "doc": "Returns the trace and memory relation declarations not yet present in db.",
+      "params": [["db", "LogicDatabase"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "unknown[]"]],
+        ["define", "allDecls", ["array/concat", "TRACE_SCHEMA_FORMS", "MEMORY_SURFACE_SCHEMA_FORMS"]],
+        [
+          "for-of",
+          "decl",
+          "allDecls",
+          [
+            "if",
+            [".call", ["global", "Array"], "isArray", "decl"],
+            [
+              "begin",
+              ["define", "relName", ["index", "decl", 1]],
+              [
+                "if",
+                ["and", ["value/equals?", ["typeof", "relName"], ["quote", "string"]], ["not", [".call", [".", "db", "relations"], "has", "relName"]]],
+                ["array/push!", "out", "decl"]
+              ]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "tenantMapFromDb",
+      "export": false,
+      "params": [["db", "LogicDatabase"]],
+      "returns": "Map<string, string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "map", ["new", "Map<string, string>"]],
+        ["define", "rel", [".call", [".", "db", "facts"], "get", ["quote", "memory_tenant"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "rel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "rel", "values"],
+            [".call", "map", "set", ["ts/call", ["global", "String"], ["index", "row", 0]], ["ts/call", ["global", "String"], ["index", "row", 1]]]
+          ]
+        ],
+        ["return", "map"]
+      ]
+    },
+    {
+      "name": "planTraceIngestForSurface",
+      "export": true,
+      "doc": "Prepares a redacted canonical trace ingestion Lion program with optional (org, repo, agent) tenant tagging.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["args", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "{ readonly contentHash: string; readonly findings: readonly unknown[]; readonly format: string; readonly ok: boolean; readonly program: readonly unknown[]; readonly runId: string; readonly screening: unknown; readonly spillCount: number; readonly stepCount: number; readonly tenant: MemoryTenantScope; readonly trustTier: CliTraceTrustTier }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+        ["define", "rawTrace", [".", "args", "trace"]],
+        [
+          "if",
+          ["or", ["value/undefined?", "rawTrace"], ["value/null?", "rawTrace"]],
+          ["throw", ["new", "Error", ["quote", "lion_trace_ingest requires a non-empty trace payload."]]]
+        ],
+        ["define", "traceText", ["cond", [["value/equals?", ["typeof", "rawTrace"], ["quote", "string"]], ["as", "rawTrace", "string"]], ["else", [".call", ["global", "JSON"], "stringify", "rawTrace"]]]],
+        ["define", "rawFmt", [".", "args", "format"]],
+        ["define", "format", ["as", ["cond", [["or", ["value/equals?", "rawFmt", ["quote", "atif"]], ["value/equals?", "rawFmt", ["quote", "otel"]], ["value/equals?", "rawFmt", ["quote", "lion"]], ["value/equals?", "rawFmt", ["quote", "jsonl"]]], "rawFmt"], ["else", ["quote", "auto"]]], "CliTraceSourceFormat"]],
+        ["define", "rawTier", [".", "args", "trustTier"]],
+        ["define", "trustTier", ["as", ["cond", [["or", ["value/equals?", "rawTier", ["quote", "host_attested"]], ["value/equals?", "rawTier", ["quote", "verified_user"]]], "rawTier"], ["else", ["quote", "untrusted"]]], "CliTraceTrustTier"]],
+        ["define", "report", ["ingestTraceText", "traceText", ["object/spread", ["prop", "format", "format"], ["prop", "includeSchema", false], ["prop", "keepText", ["not", ["value/equals?", [".", "args", "keepText"], false]]], ["prop", "redact", ["not", ["value/equals?", [".", "args", "redact"], false]]], ["when", ["value/equals?", ["typeof", [".", "args", "runId"]], ["quote", "string"]], "runId", ["as", [".", "args", "runId"], "string"]], ["when", ["value/equals?", ["typeof", [".", "args", "sourceUri"]], ["quote", "string"]], "sourceUri", ["as", [".", "args", "sourceUri"], "string"]], ["prop", "trustTier", "trustTier"]]]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          ["missingMemorySchemaForms", "db"],
+          ["array/push!", "forms", "decl"]
+        ],
+        ["array/push!", "forms", [".", "report", "lionProgram"]],
+        [
+          "array/push!",
+          "forms",
+          [
+            "array/make",
+            ["quote", "fact"],
+            [
+              "array/make",
+              ["quote", "memory_tenant"],
+              ["quoteData", [".", "report", "runId"]],
+              ["quoteData", [".", "tenant", "key"]],
+              ["quoteData", [".", "tenant", "org"]],
+              ["quoteData", [".", "tenant", "repo"]],
+              ["quoteData", [".", "tenant", "agent"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "contentHash": [".", "report", "contentHash"],
+            "findings": [".", "report", "findings"],
+            "format": [".", "report", "format"],
+            "ok": [".", "report", "ok"],
+            "program": ["array/concat", ["array/make", ["quote", "begin"]], "forms"],
+            "runId": [".", "report", "runId"],
+            "screening": [".", "report", "screening"],
+            "spillCount": [".", "report", "spillCount"],
+            "stepCount": [".", "report", "stepCount"],
+            "tenant": "tenant",
+            "trustTier": [".", "report", "trustTier"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "planMemoryDistillForSurface",
+      "export": true,
+      "doc": "Screens, gates (DecisionFloors + step citations + host-only guard), and compiles candidate distilled trace memories into Lion facts plus proposal-only curation_proposal rows (allowAutoApply=false) for untrusted procedural/guardrail candidates.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["args", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "{ readonly acceptedCount: number; readonly acceptedIds: readonly string[]; readonly contaminatedSkipped: boolean; readonly program: readonly unknown[]; readonly proposalCount: number; readonly rejected: readonly { readonly index: number; readonly reason: string }[]; readonly rejectedCount: number; readonly runId: string; readonly tenant: MemoryTenantScope }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+        ["define", "runId", ["cond", [["value/equals?", ["typeof", [".", "args", "runId"]], ["quote", "string"]], ["as", [".", "args", "runId"], "string"]], ["else", ["quote", ""]]]],
+        [
+          "if",
+          ["value/equals?", [".", "runId", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "lion_memory_distill requires a non-empty runId."]]]
+        ],
+        ["define", "tenantByRecord", ["tenantMapFromDb", "db"]],
+        ["define", "runTenant", [".call", "tenantByRecord", "get", "runId"]],
+        [
+          "if",
+          ["and", [".", "tenant", "explicit"], ["not", ["value/undefined?", "runTenant"]], ["not", ["value/equals?", "runTenant", [".", "tenant", "key"]]]],
+          ["throw", ["new", "Error", ["template", ["quote", "TenantIsolationError: trace run "], "runId", ["quote", " belongs to tenant "], "runTenant", ["quote", ", not "], [".", "tenant", "key"]]]]
+        ],
+        ["define", "traceRunRel", [".call", [".", "db", "facts"], "get", ["quote", "trace_run"]]],
+        ["let", "trustTier", ["quote", "untrusted"]],
+        ["let", "endedAtMs", [".call", ["global", "Date"], "now"]],
+        ["let", "foundRun", false],
+        [
+          "if",
+          ["not", ["value/undefined?", "traceRunRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "traceRunRel", "values"],
+            [
+              "if",
+              ["value/equals?", ["index", "row", 0], "runId"],
+              [
+                "begin",
+                ["set!", "foundRun", true],
+                ["set!", "endedAtMs", ["cond", [["value/equals?", ["typeof", ["index", "row", 6]], ["quote", "number"]], ["as", ["index", "row", 6], "number"]], ["else", "endedAtMs"]]],
+                ["set!", "trustTier", ["ts/call", ["global", "String"], ["??", ["index", "row", 9], ["quote", "untrusted"]]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["not", "foundRun"],
+          ["throw", ["new", "Error", ["template", ["quote", "Trace run not found in database: "], "runId"]]]
+        ],
+        ["define", "validSteps", ["new", "Set<number>"]],
+        ["define", "stepRel", [".call", [".", "db", "facts"], "get", ["quote", "trace_step"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "stepRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "stepRel", "values"],
+            [
+              "if",
+              ["and", ["value/equals?", ["index", "row", 0], "runId"], ["value/equals?", ["typeof", ["index", "row", 1]], ["quote", "number"]]],
+              [".call", "validSteps", "add", ["as", ["index", "row", 1], "number"]]
+            ]
+          ]
+        ],
+        ["let", "contaminated", false],
+        ["define", "screenRel", [".call", [".", "db", "facts"], "get", ["quote", "trace_screening"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "screenRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "screenRel", "values"],
+            [
+              "if",
+              ["and", ["value/equals?", ["index", "row", 0], "runId"], ["value/equals?", ["index", "row", 2], true]],
+              ["set!", "contaminated", true]
+            ]
+          ]
+        ],
+        ["define", "rawCandidates", ["cond", [[".call", ["global", "Array"], "isArray", [".", "args", "candidates"]], ["as", [".", "args", "candidates"], "readonly unknown[]"]], ["else", ["array/make"]]]],
+        ["define", "rejected", ["as", ["array/make"], "{ readonly index: number; readonly reason: string }[]"]],
+        ["define", "acceptedIds", ["as", ["array/make"], "string[]"]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          ["missingMemorySchemaForms", "db"],
+          ["array/push!", "forms", "decl"]
+        ],
+        ["let", "proposalCount", 0],
+        [
+          "if",
+          "contaminated",
+          [
+            "begin",
+            [
+              "for-range",
+              "ci",
+              0,
+              [".", "rawCandidates", "length"],
+              ["array/push!", "rejected", { "index": "ci", "reason": ["quote", "contaminated_trace"] }]
+            ],
+            [
+              "return",
+              {
+                "acceptedCount": 0,
+                "acceptedIds": ["array/make"],
+                "contaminatedSkipped": true,
+                "program": ["array/make", ["quote", "begin"]],
+                "proposalCount": 0,
+                "rejected": "rejected",
+                "rejectedCount": [".", "rejected", "length"],
+                "runId": "runId",
+                "tenant": "tenant"
+              }
+            ]
+          ]
+        ],
+        ["define", "rawFloors", ["cond", [["and", ["value/equals?", ["typeof", [".", "args", "floors"]], ["quote", "object"]], ["not", ["value/null?", [".", "args", "floors"]]]], ["as", [".", "args", "floors"], "Record<string, unknown>"]], ["else", {}]]],
+        ["define", "fGrounded", ["cond", [["value/equals?", ["typeof", [".", "rawFloors", "grounded"]], ["quote", "number"]], ["as", [".", "rawFloors", "grounded"], "number"]], ["else", 0.8]]],
+        ["define", "fAttribution", ["cond", [["value/equals?", ["typeof", [".", "rawFloors", "attribution"]], ["quote", "number"]], ["as", [".", "rawFloors", "attribution"], "number"]], ["else", 0.8]]],
+        ["define", "fSelf", ["cond", [["value/equals?", ["typeof", [".", "rawFloors", "selfContained"]], ["quote", "number"]], ["as", [".", "rawFloors", "selfContained"], "number"]], ["else", 0.7]]],
+        ["define", "fAtomic", ["cond", [["value/equals?", ["typeof", [".", "rawFloors", "atomic"]], ["quote", "number"]], ["as", [".", "rawFloors", "atomic"], "number"]], ["else", 0.7]]],
+        ["define", "fUseful", ["cond", [["value/equals?", ["typeof", [".", "rawFloors", "useful"]], ["quote", "number"]], ["as", [".", "rawFloors", "useful"], "number"]], ["else", 0.6]]],
+        ["define", "fDistinct", ["cond", [["value/equals?", ["typeof", [".", "rawFloors", "distinct"]], ["quote", "number"]], ["as", [".", "rawFloors", "distinct"], "number"]], ["else", 0.5]]],
+        [
+          "for-range",
+          "i",
+          0,
+          [".", "rawCandidates", "length"],
+          [
+            "begin",
+            ["define", "rawC", ["index", "rawCandidates", "i"]],
+            [
+              "if",
+              ["or", ["not", ["value/equals?", ["typeof", "rawC"], ["quote", "object"]]], ["value/null?", "rawC"], [".call", ["global", "Array"], "isArray", "rawC"]],
+              ["begin", ["array/push!", "rejected", { "index": "i", "reason": ["quote", "invalid_candidate_object"] }], ["continue"]]
+            ],
+            ["define", "c", ["as", "rawC", "Record<string, unknown>"]],
+            ["define", "kind", ["ts/call", ["global", "String"], ["??", [".", "c", "kind"], ["quote", ""]]]],
+            [
+              "if",
+              [".call", "HOST_ONLY_MEMORY_RELATIONS", "has", "kind"],
+              ["begin", ["array/push!", "rejected", { "index": "i", "reason": ["template", ["quote", "host_only_relation_blocked: "], "kind"] }], ["continue"]]
+            ],
+            [
+              "if",
+              ["not", ["or", ["value/equals?", "kind", ["quote", "semantic_memory"]], ["value/equals?", "kind", ["quote", "episodic_intent"]], ["value/equals?", "kind", ["quote", "procedural_memory"]], ["value/equals?", "kind", ["quote", "failure_guardrail"]]]],
+              ["begin", ["array/push!", "rejected", { "index": "i", "reason": ["quote", "unsupported_memory_kind"] }], ["continue"]]
+            ],
+            ["define", "rawSteps", [".", "c", "stepIndices"]],
+            ["let", "stepsOk", ["and", [".call", ["global", "Array"], "isArray", "rawSteps"], ["number/greaterThan", [".", ["as", "rawSteps", "unknown[]"], "length"], 0]]],
+            ["define", "stepNums", ["as", ["array/make"], "number[]"]],
+            [
+              "if",
+              "stepsOk",
+              [
+                "for-of",
+                "si",
+                ["as", "rawSteps", "unknown[]"],
+                [
+                  "if",
+                  ["and", ["value/equals?", ["typeof", "si"], ["quote", "number"]], [".call", "validSteps", "has", ["as", "si", "number"]]],
+                  ["array/push!", "stepNums", ["as", "si", "number"]],
+                  ["set!", "stepsOk", false]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["not", "stepsOk"],
+              ["begin", ["array/push!", "rejected", { "index": "i", "reason": ["quote", "invalid_step_citation"] }], ["continue"]]
+            ],
+            ["define", "rawSc", [".", "c", "scores"]],
+            [
+              "if",
+              ["or", ["not", ["value/equals?", ["typeof", "rawSc"], ["quote", "object"]]], ["value/null?", "rawSc"]],
+              ["begin", ["array/push!", "rejected", { "index": "i", "reason": ["quote", "missing_decision_scores"] }], ["continue"]]
+            ],
+            ["define", "sc", ["as", "rawSc", "Record<string, unknown>"]],
+            [
+              "define",
+              "floorsOk",
+              [
+                "and",
+                ["number/greaterThanOrEqualTo", ["ts/call", ["global", "Number"], ["??", [".", "sc", "grounded"], 0]], "fGrounded"],
+                ["number/greaterThanOrEqualTo", ["ts/call", ["global", "Number"], ["??", [".", "sc", "attribution"], 0]], "fAttribution"],
+                ["number/greaterThanOrEqualTo", ["ts/call", ["global", "Number"], ["??", [".", "sc", "selfContained"], 0]], "fSelf"],
+                ["number/greaterThanOrEqualTo", ["ts/call", ["global", "Number"], ["??", [".", "sc", "atomic"], 0]], "fAtomic"],
+                ["number/greaterThanOrEqualTo", ["ts/call", ["global", "Number"], ["??", [".", "sc", "useful"], 0]], "fUseful"],
+                ["number/greaterThanOrEqualTo", ["ts/call", ["global", "Number"], ["??", [".", "sc", "distinct"], 0]], "fDistinct"]
+              ]
+            ],
+            [
+              "if",
+              ["not", "floorsOk"],
+              ["begin", ["array/push!", "rejected", { "index": "i", "reason": ["quote", "decision_floors"] }], ["continue"]]
+            ],
+            ["define", "memId", ["cond", [["and", ["value/equals?", ["typeof", [".", "c", "id"]], ["quote", "string"]], ["number/greaterThan", [".", ["as", [".", "c", "id"], "string"], "length"], 0]], ["as", [".", "c", "id"], "string"]], ["else", ["template", "kind", ["quote", ":"], "runId", ["quote", ":"], "i"]]]],
+            ["define", "vFrom", ["cond", [["value/equals?", ["typeof", [".", "c", "validFrom"]], ["quote", "number"]], ["as", [".", "c", "validFrom"], "number"]], ["else", "endedAtMs"]]],
+            ["define", "vTo", ["cond", [["value/equals?", ["typeof", [".", "c", "validTo"]], ["quote", "number"]], ["as", [".", "c", "validTo"], "number"]], ["else", null]]],
+            ["array/push!", "acceptedIds", "memId"],
+            [
+              "if",
+              ["value/equals?", "kind", ["quote", "semantic_memory"]],
+              ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "semantic_memory"], ["quoteData", "memId"], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "entity"], ["quote", "unknown"]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "attribute"], ["quote", "fact"]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "value"], ["quote", ""]]]], ["quoteData", "trustTier"], "vFrom", "vTo", ["quoteData", "runId"], ["quoteData", "stepNums"]]]]
+            ],
+            [
+              "if",
+              ["value/equals?", "kind", ["quote", "episodic_intent"]],
+              ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "episodic_intent"], ["quoteData", "memId"], ["quoteData", "runId"], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "intent"], ["quote", ""]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "outcome"], ["quote", "unknown"]]]], ["quoteData", "trustTier"], "vFrom", ["quoteData", "stepNums"]]]]
+            ],
+            [
+              "if",
+              ["value/equals?", "kind", ["quote", "procedural_memory"]],
+              ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "procedural_memory"], ["quoteData", "memId"], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "topic"], ["quote", "general"]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "proceduralKind"], ["quote", "validated_strategy"]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "triggerPattern"], ["quote", "*"]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "guidance"], ["quote", ""]]]], ["quoteData", "trustTier"], "vFrom", "vTo", 0, "vFrom", ["quoteData", "runId"], ["quoteData", "stepNums"]]]]
+            ],
+            [
+              "if",
+              ["value/equals?", "kind", ["quote", "failure_guardrail"]],
+              ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "failure_guardrail"], ["quoteData", "memId"], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "topic"], ["quote", "general"]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "symptom"], ["quote", "failure"]]]], ["quoteData", ["ts/call", ["global", "String"], ["??", [".", "c", "avoidanceRule"], ["quote", ""]]]], ["quoteData", "trustTier"], "vFrom", "vTo", 0, "vFrom", ["quoteData", "runId"], ["quoteData", "stepNums"]]]]
+            ],
+            [
+              "array/push!",
+              "forms",
+              ["array/make", ["quote", "fact"], ["array/make", ["quote", "memory_tenant"], ["quoteData", "memId"], ["quoteData", [".", "tenant", "key"]], ["quoteData", [".", "tenant", "org"]], ["quoteData", [".", "tenant", "repo"]], ["quoteData", [".", "tenant", "agent"]]]]
+            ],
+            [
+              "if",
+              ["and", ["not", ["value/equals?", "trustTier", ["quote", "host_attested"]]], ["or", ["value/equals?", "kind", ["quote", "procedural_memory"]], ["value/equals?", "kind", ["quote", "failure_guardrail"]]]],
+              [
+                "begin",
+                ["define", "propId", ["template", ["quote", "prop:"], "memId"]],
+                ["set!", "proposalCount", ["number/add", "proposalCount", 1]],
+                ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "curation_proposal"], ["quoteData", "propId"], ["quoteData", ["template", ["quote", "trace-memory:"], "memId"]], ["quoteData", "kind"], ["quoteData", { "memoryId": "memId", "sourceRunId": "runId", "sourceSteps": "stepNums", "trustTier": "trustTier" }], 0, ["quote", "pending"], false]]],
+                ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "memory_tenant"], ["quoteData", "propId"], ["quoteData", [".", "tenant", "key"]], ["quoteData", [".", "tenant", "org"]], ["quoteData", [".", "tenant", "repo"]], ["quoteData", [".", "tenant", "agent"]]]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "acceptedCount": [".", "acceptedIds", "length"],
+            "acceptedIds": "acceptedIds",
+            "contaminatedSkipped": false,
+            "program": ["cond", [["number/greaterThan", [".", "forms", "length"], 0], ["array/concat", ["array/make", ["quote", "begin"]], "forms"]], ["else", ["array/make", ["quote", "begin"]]]],
+            "proposalCount": "proposalCount",
+            "rejected": "rejected",
+            "rejectedCount": [".", "rejected", "length"],
+            "runId": "runId",
+            "tenant": "tenant"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "queryMemorySurface",
+      "export": true,
+      "doc": "Executes a read-only bi-temporal, tenant-partitioned memory query over semantic_memory, procedural_memory, failure_guardrail, compiled_workflow, trace_run, or curation_proposal.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["evalReadOnly", "(program: unknown) => Effect.Effect<Record<string, unknown>, unknown>"],
+        ["args", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "Effect.Effect<Record<string, unknown>, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "effect/gen",
+          ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+          ["define", "relation", ["ts/call", ["global", "String"], ["??", [".", "args", "relation"], ["quote", ""]]]],
+          ["define", "queryByRel", ["as", {
+            "compiled_workflow": ["array/make", ["quote", "query"], ["array/make", ["quote", "compiled_workflow"], ["quote", "?id"], ["quote", "?task_family"], ["quote", "?graph_json"], ["quote", "?source_runs"], ["quote", "?compile_cost_micro_usd"], ["quote", "?min_breakeven_runs"], ["quote", "?status"]], { "order": ["quote", "id"] }],
+            "curation_proposal": ["array/make", ["quote", "query"], ["array/make", ["quote", "curation_proposal"], ["quote", "?id"], ["quote", "?proposal_key"], ["quote", "?kind"], ["quote", "?payload"], ["quote", "?evidence_tx"], ["quote", "?status"], ["quote", "?allow_auto_apply"]], { "order": ["quote", "id"] }],
+            "failure_guardrail": ["array/make", ["quote", "query"], ["array/make", ["quote", "failure_guardrail"], ["quote", "?id"], ["quote", "?topic"], ["quote", "?symptom"], ["quote", "?avoidance_rule"], ["quote", "?trust_tier"], ["quote", "?valid_from"], ["quote", "?valid_to"], ["quote", "?usage_count"], ["quote", "?last_used_ms"], ["quote", "?source_run_id"], ["quote", "?source_steps"]], { "order": ["quote", "id"] }],
+            "procedural_memory": ["array/make", ["quote", "query"], ["array/make", ["quote", "procedural_memory"], ["quote", "?id"], ["quote", "?topic"], ["quote", "?kind"], ["quote", "?trigger_pattern"], ["quote", "?guidance"], ["quote", "?trust_tier"], ["quote", "?valid_from"], ["quote", "?valid_to"], ["quote", "?usage_count"], ["quote", "?last_used_ms"], ["quote", "?source_run_id"], ["quote", "?source_steps"]], { "order": ["quote", "id"] }],
+            "semantic_memory": ["array/make", ["quote", "query"], ["array/make", ["quote", "semantic_memory"], ["quote", "?id"], ["quote", "?entity"], ["quote", "?attribute"], ["quote", "?value"], ["quote", "?trust_tier"], ["quote", "?valid_from"], ["quote", "?valid_to"], ["quote", "?source_run_id"], ["quote", "?source_steps"]], { "order": ["quote", "id"] }],
+            "trace_run": ["array/make", ["quote", "query"], ["array/make", ["quote", "trace_run"], ["quote", "?id"], ["quote", "?source_format"], ["quote", "?source_uri"], ["quote", "?content_hash"], ["quote", "?agent_id"], ["quote", "?started_at_ms"], ["quote", "?ended_at_ms"], ["quote", "?status"], ["quote", "?step_count"], ["quote", "?trust_tier"]], { "order": ["quote", "id"] }]
+          }, "Record<string, readonly unknown[]>"]],
+          ["define", "baseQuery", ["index", "queryByRel", "relation"]],
+          [
+            "if",
+            ["value/undefined?", "baseQuery"],
+            ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unsupported lion_memory_query relation: "], "relation"]]]]]
+          ],
+          [
+            "if",
+            ["not", [".call", [".", "db", "relations"], "has", "relation"]],
+            ["return", { "count": 0, "relation": "relation", "rows": ["array/make"], "tenant": "tenant" }]
+          ],
+          ["define", "asOfTx", [".", "args", "asOfTx"]],
+          ["define", "program", ["cond", [["and", ["value/equals?", ["typeof", "asOfTx"], ["quote", "number"]], [".call", ["global", "Number"], "isInteger", "asOfTx"]], ["array/make", ["quote", "db/as-of"], "asOfTx", ["array/make", ["quote", "lambda"], ["array/make"], "baseQuery"]]], ["else", "baseQuery"]]],
+          ["define", "evalRes", ["yield*", ["ts/call", "evalReadOnly", "program"]]],
+          ["define", "rawRows", ["cond", [[".call", ["global", "Array"], "isArray", [".", "evalRes", "value"]], ["as", [".", "evalRes", "value"], "readonly Record<string, unknown>[]"]], ["else", ["array/make"]]]],
+          ["define", "tenantByRecord", ["tenantMapFromDb", "db"]],
+          ["define", "validAtMs", [".", "args", "validAtMs"]],
+          ["define", "topicFilter", ["cond", [["value/equals?", ["typeof", [".", "args", "topic"]], ["quote", "string"]], ["as", [".", "args", "topic"], "string"]], ["else", ["undefined"]]]],
+          [
+            "define",
+            "filtered",
+            [
+              ".call",
+              "rawRows",
+              "filter",
+              [
+                "lambda",
+                ["row"],
+                [
+                  "begin",
+                  ["define", "rid", ["ts/call", ["global", "String"], ["??", [".", "row", "id"], ["quote", ""]]]],
+                  [
+                    "if",
+                    [".", "tenant", "explicit"],
+                    [
+                      "begin",
+                      ["define", "ownerTenant", ["??", [".call", "tenantByRecord", "get", "rid"], ["quote", "default/default/default"]]],
+                      ["if", ["not", ["value/equals?", "ownerTenant", [".", "tenant", "key"]]], ["return", false]]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["not", ["value/undefined?", "topicFilter"]], ["not", ["value/equals?", [".", "row", "topic"], "topicFilter"]]],
+                    ["return", false]
+                  ],
+                  [
+                    "if",
+                    ["and", ["value/equals?", ["typeof", "validAtMs"], ["quote", "number"]], ["value/equals?", ["typeof", [".", "row", "valid_from"]], ["quote", "number"]]],
+                    [
+                      "begin",
+                      ["define", "vf", ["as", [".", "row", "valid_from"], "number"]],
+                      ["define", "vt", [".", "row", "valid_to"]],
+                      ["if", ["number/lessThan", ["as", "validAtMs", "number"], "vf"], ["return", false]],
+                      ["if", ["and", ["value/equals?", ["typeof", "vt"], ["quote", "number"]], ["number/greaterThanOrEqualTo", ["as", "validAtMs", "number"], ["as", "vt", "number"]]], ["return", false]]
+                    ]
+                  ],
+                  ["return", true]
+                ]
+              ]
+            ]
+          ],
+          ["define", "rawLimit", [".", "args", "limit"]],
+          ["define", "limit", ["cond", [["and", ["value/equals?", ["typeof", "rawLimit"], ["quote", "number"]], ["number/greaterThan", "rawLimit", 0]], [".call", ["global", "Math"], "floor", "rawLimit"]], ["else", ["undefined"]]]],
+          ["define", "rawSemQuery", [".", "args", "semanticQuery"]],
+          [
+            "if",
+            ["and", ["value/equals?", ["typeof", "rawSemQuery"], ["quote", "string"]], ["number/greaterThan", [".", [".call", ["as", "rawSemQuery", "string"], "trim"], "length"], 0]],
+            [
+              "begin",
+              ["define", "semQuery", [".call", ["as", "rawSemQuery", "string"], "trim"]],
+              ["define", "hybrid", ["yield*", ["hybridSearchMemoryRows", "db", "filtered", ["object/spread", ["when", ["not", ["value/undefined?", "limit"]], "limit", "limit"], ["prop", "queryText", "semQuery"], ["prop", "relation", "relation"]]]]],
+              [
+                "return",
+                {
+                  "bm25HitCount": [".", "hybrid", "bm25HitCount"],
+                  "count": [".", [".", "hybrid", "hits"], "length"],
+                  "hybridStats": [".", "hybrid", "stats"],
+                  "relation": "relation",
+                  "revision": [".", "evalRes", "revision"],
+                  "rows": [".call", [".", "hybrid", "hits"], "map", ["lambda", ["h"], ["object/spread", ["...", [".", "h", "row"]], ["prop", "_hybridScore", [".", "h", "score"]]]]],
+                  "semanticQuery": "semQuery",
+                  "tenant": "tenant",
+                  "vectorHitCount": [".", "hybrid", "vectorHitCount"]
+                }
+              ]
+            ]
+          ],
+          ["define", "sliced", ["cond", [["not", ["value/undefined?", "limit"]], [".call", "filtered", "slice", 0, "limit"]], ["else", "filtered"]]],
+          [
+            "return",
+            {
+              "count": [".", "sliced", "length"],
+              "relation": "relation",
+              "revision": [".", "evalRes", "revision"],
+              "rows": "sliced",
+              "tenant": "tenant"
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "planMemoryApproveForSurface",
+      "export": true,
+      "doc": "Operator-gated approval/rejection of a staged curation_proposal row: checks operatorToken via constant-time timingSafeEqual, enforces tenant isolation, and emits an atomic host-only memory_approval or proposal_rejection Lion commit program.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["sessionOperatorToken", "string | undefined"],
+        ["args", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "{ readonly decision: \"approved\" | \"rejected\"; readonly memoryId: string; readonly program: readonly unknown[]; readonly proposalId: string; readonly reviewer: string; readonly tenant: MemoryTenantScope }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+        [
+          "if",
+          ["or", ["value/undefined?", "sessionOperatorToken"], ["value/equals?", [".", "sessionOperatorToken", "length"], 0]],
+          ["throw", ["new", "Error", ["quote", "PermissionError: lion_memory_approve is disabled because no server operatorToken is configured."]]]
+        ],
+        ["define", "providedToken", ["cond", [["value/equals?", ["typeof", [".", "args", "operatorToken"]], ["quote", "string"]], ["as", [".", "args", "operatorToken"], "string"]], ["else", ["quote", ""]]]],
+        ["define", "expectedBuf", [".call", ["global", "Buffer"], "from", "sessionOperatorToken", ["quote", "utf8"]]],
+        ["define", "providedBuf", [".call", ["global", "Buffer"], "from", "providedToken", ["quote", "utf8"]]],
+        [
+          "if",
+          ["or", ["not", ["value/equals?", [".", "expectedBuf", "length"], [".", "providedBuf", "length"]]], ["not", ["timingSafeEqual", "expectedBuf", "providedBuf"]]],
+          ["throw", ["new", "Error", ["quote", "PermissionError: invalid operatorToken for lion_memory_approve."]]]
+        ],
+        ["define", "proposalId", ["cond", [["value/equals?", ["typeof", [".", "args", "proposalId"]], ["quote", "string"]], [".call", ["as", [".", "args", "proposalId"], "string"], "trim"]], ["else", ["quote", ""]]]],
+        [
+          "if",
+          ["value/equals?", [".", "proposalId", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "lion_memory_approve requires a non-empty proposalId."]]]
+        ],
+        ["define", "reviewer", ["cond", [["value/equals?", ["typeof", [".", "args", "reviewer"]], ["quote", "string"]], [".call", ["as", [".", "args", "reviewer"], "string"], "trim"]], ["else", ["quote", ""]]]],
+        [
+          "if",
+          ["value/equals?", [".", "reviewer", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "lion_memory_approve requires a non-empty reviewer."]]]
+        ],
+        ["define", "rawDecision", [".", "args", "decision"]],
+        [
+          "if",
+          ["and", ["not", ["value/equals?", "rawDecision", ["quote", "approved"]]], ["not", ["value/equals?", "rawDecision", ["quote", "rejected"]]]],
+          ["throw", ["new", "Error", ["quote", "lion_memory_approve decision must be 'approved' or 'rejected'."]]]
+        ],
+        ["define", "decision", ["as", "rawDecision", "\"approved\" | \"rejected\""]],
+        ["define", "note", ["cond", [["value/equals?", ["typeof", [".", "args", "note"]], ["quote", "string"]], ["as", [".", "args", "note"], "string"]], ["else", ["quote", ""]]]],
+        ["define", "tenantByRecord", ["tenantMapFromDb", "db"]],
+        ["define", "ownerTenant", [".call", "tenantByRecord", "get", "proposalId"]],
+        [
+          "if",
+          ["and", [".", "tenant", "explicit"], ["not", ["value/undefined?", "ownerTenant"]], ["not", ["value/equals?", "ownerTenant", [".", "tenant", "key"]]]],
+          ["throw", ["new", "Error", ["template", ["quote", "TenantIsolationError: proposal "], "proposalId", ["quote", " belongs to tenant "], "ownerTenant", ["quote", ", not "], [".", "tenant", "key"]]]]
+        ],
+        ["define", "propRel", [".call", [".", "db", "facts"], "get", ["quote", "curation_proposal"]]],
+        ["let", "matchedRow", ["as", ["undefined"], "readonly unknown[] | undefined"]],
+        [
+          "if",
+          ["not", ["value/undefined?", "propRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "propRel", "values"],
+            ["if", ["value/equals?", ["ts/call", ["global", "String"], ["index", "row", 0]], "proposalId"], ["set!", "matchedRow", "row"]]
+          ]
+        ],
+        [
+          "if",
+          ["value/undefined?", "matchedRow"],
+          ["throw", ["new", "Error", ["template", ["quote", "Proposal not found: "], "proposalId"]]]
+        ],
+        ["define", "propKey", ["ts/call", ["global", "String"], ["index", "matchedRow", 1]]],
+        ["define", "propKind", ["ts/call", ["global", "String"], ["index", "matchedRow", 2]]],
+        ["define", "propPayload", ["index", "matchedRow", 3]],
+        ["define", "evidenceTx", ["ts/call", ["global", "Number"], ["??", ["index", "matchedRow", 4], 0]]],
+        ["define", "allowAutoApply", ["value/equals?", ["index", "matchedRow", 6], true]],
+        ["define", "memoryId", ["cond", [["and", ["value/equals?", ["typeof", "propPayload"], ["quote", "object"]], ["not", ["value/null?", "propPayload"]], ["value/equals?", ["typeof", [".", ["as", "propPayload", "Record<string, unknown>"], "memoryId"]], ["quote", "string"]]], ["as", [".", ["as", "propPayload", "Record<string, unknown>"], "memoryId"], "string"]], ["else", "proposalId"]]],
+        ["define", "decidedAtMs", [".call", ["global", "Date"], "now"]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          ["missingMemorySchemaForms", "db"],
+          ["array/push!", "forms", "decl"]
+        ],
+        [
+          "array/push!",
+          "forms",
+          ["array/make", ["quote", "fact"], ["array/make", ["quote", "curation_proposal"], ["quoteData", "proposalId"], ["quoteData", "propKey"], ["quoteData", "propKind"], ["quoteData", "propPayload"], "evidenceTx", ["quoteData", "decision"], "allowAutoApply"]]
+        ],
+        [
+          "if",
+          ["value/equals?", "decision", ["quote", "approved"]],
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "memory_approval"], ["quoteData", "memoryId"], ["quote", "approved"], ["quoteData", "reviewer"], "decidedAtMs", ["quoteData", "note"]]]],
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "proposal_rejection"], ["quoteData", "propKey"], "decidedAtMs", ["quoteData", "note"]]]]
+        ],
+        [
+          "return",
+          {
+            "decision": "decision",
+            "memoryId": "memoryId",
+            "program": ["array/concat", ["array/make", ["quote", "begin"]], "forms"],
+            "proposalId": "proposalId",
+            "reviewer": "reviewer",
+            "tenant": "tenant"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "auditMemorySurface",
+      "export": true,
+      "doc": "Produces a read-only audit of traces, contaminated passes, active/superseded memories, pending human proposals, PoEM execution attestations, compiled workflows, and tenant scope.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["args", "Readonly<Record<string, unknown>>", {}]
+      ],
+      "returns": "Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+        ["define", "tenantByRecord", ["tenantMapFromDb", "db"]],
+        [
+          "define",
+          "matchesTenant",
+          [
+            "lambda",
+            [["recordId", "string"]],
+            ["or", ["not", [".", "tenant", "explicit"]], ["value/equals?", ["??", [".call", "tenantByRecord", "get", "recordId"], ["quote", "default/default/default"]], [".", "tenant", "key"]]]
+          ]
+        ],
+        [
+          "define",
+          "countScoped",
+          [
+            "lambda",
+            [["relName", "string"]],
+            [
+              "begin",
+              ["define", "rel", [".call", [".", "db", "facts"], "get", "relName"]],
+              ["if", ["value/undefined?", "rel"], ["return", 0]],
+              ["let", "n", 0],
+              [
+                "for-of",
+                "row",
+                [".call", "rel", "values"],
+                ["if", ["matchesTenant", ["ts/call", ["global", "String"], ["index", "row", 0]]], ["set!", "n", ["number/add", "n", 1]]]
+              ],
+              ["return", "n"]
+            ]
+          ]
+        ],
+        ["let", "cleanPassCount", 0],
+        ["let", "contaminatedPassCount", 0],
+        ["define", "screenRel", [".call", [".", "db", "facts"], "get", ["quote", "trace_screening"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "screenRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "screenRel", "values"],
+            [
+              "if",
+              ["matchesTenant", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+              [
+                "if",
+                ["value/equals?", ["index", "row", 2], true],
+                ["set!", "contaminatedPassCount", ["number/add", "contaminatedPassCount", 1]],
+                ["if", ["value/equals?", ["index", "row", 1], ["quote", "clean_pass"]], ["set!", "cleanPassCount", ["number/add", "cleanPassCount", 1]]]
+              ]
+            ]
+          ]
+        ],
+        ["let", "pendingProposalCount", 0],
+        ["define", "propRel", [".call", [".", "db", "facts"], "get", ["quote", "curation_proposal"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "propRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "propRel", "values"],
+            ["if", ["and", ["matchesTenant", ["ts/call", ["global", "String"], ["index", "row", 0]]], ["value/equals?", ["index", "row", 5], ["quote", "pending"]]], ["set!", "pendingProposalCount", ["number/add", "pendingProposalCount", 1]]]
+          ]
+        ],
+        ["define", "approvedSet", ["new", "Set<string>"]],
+        ["define", "appRel", [".call", [".", "db", "facts"], "get", ["quote", "memory_approval"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "appRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "appRel", "values"],
+            ["if", ["value/equals?", ["index", "row", 1], ["quote", "approved"]], [".call", "approvedSet", "add", ["ts/call", ["global", "String"], ["index", "row", 0]]]]
+          ]
+        ],
+        ["define", "unapprovedUntrustedProcedures", ["as", ["array/make"], "string[]"]],
+        ["define", "procRel", [".call", [".", "db", "facts"], "get", ["quote", "procedural_memory"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "procRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "procRel", "values"],
+            [
+              "begin",
+              ["define", "pid", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+              ["define", "ptier", ["ts/call", ["global", "String"], ["index", "row", 5]]],
+              ["if", ["and", ["matchesTenant", "pid"], ["not", ["value/equals?", "ptier", ["quote", "host_attested"]]], ["not", [".call", "approvedSet", "has", "pid"]]], ["array/push!", "unapprovedUntrustedProcedures", "pid"]]
+            ]
+          ]
+        ],
+        ["define", "attestRel", [".call", [".", "db", "facts"], "get", ["quote", "execution_attestation"]]],
+        ["define", "attestationCount", ["cond", [["value/undefined?", "attestRel"], 0], ["else", [".", "attestRel", "size"]]]],
+        ["define", "supRel", [".call", [".", "db", "facts"], "get", ["quote", "supersedes_memory"]]],
+        ["define", "supersededCount", ["cond", [["value/undefined?", "supRel"], 0], ["else", [".", "supRel", "size"]]]],
+        [
+          "return",
+          {
+            "attestationCount": "attestationCount",
+            "cleanPassCount": "cleanPassCount",
+            "compiledWorkflowCount": ["countScoped", ["quote", "compiled_workflow"]],
+            "contaminatedPassCount": "contaminatedPassCount",
+            "guardrailCount": ["countScoped", ["quote", "failure_guardrail"]],
+            "ok": true,
+            "pendingProposalCount": "pendingProposalCount",
+            "proceduralCount": ["countScoped", ["quote", "procedural_memory"]],
+            "semanticCount": ["countScoped", ["quote", "semantic_memory"]],
+            "supersededCount": "supersededCount",
+            "tenant": "tenant",
+            "traceCount": ["countScoped", ["quote", "trace_run"]],
+            "unapprovedUntrustedProcedures": "unapprovedUntrustedProcedures"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "planMemoryConsolidateForSurface",
+      "export": true,
+      "doc": "Deterministic CLI/surface memory consolidation: projects top active procedures and failure guardrails into prompt-cache-stable ascending-ID l0_entry rows scoped to tenant.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["args", "Readonly<Record<string, unknown>>", {}]
+      ],
+      "returns": "{ readonly program: readonly unknown[]; readonly projectedIds: readonly string[]; readonly tenant: MemoryTenantScope }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+        ["define", "maxEntries", ["cond", [["value/equals?", ["typeof", [".", "args", "l0MaxEntries"]], ["quote", "number"]], ["number/max", 1, [".call", ["global", "Math"], "floor", ["as", [".", "args", "l0MaxEntries"], "number"]]]], ["else", 16]]],
+        ["define", "tenantByRecord", ["tenantMapFromDb", "db"]],
+        ["define", "approvedSet", ["new", "Set<string>"]],
+        ["define", "appRel", [".call", [".", "db", "facts"], "get", ["quote", "memory_approval"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "appRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "appRel", "values"],
+            ["if", ["value/equals?", ["index", "row", 1], ["quote", "approved"]], [".call", "approvedSet", "add", ["ts/call", ["global", "String"], ["index", "row", 0]]]]
+          ]
+        ],
+        ["define", "pool", ["as", ["array/make"], "{ readonly content: string; readonly id: string; readonly steps: readonly number[]; readonly topic: string; readonly usage: number }[]"]],
+        ["define", "procRel", [".call", [".", "db", "facts"], "get", ["quote", "procedural_memory"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "procRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "procRel", "values"],
+            [
+              "begin",
+              ["define", "id", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+              ["define", "tier", ["ts/call", ["global", "String"], ["index", "row", 5]]],
+              ["define", "ownerTenant", ["??", [".call", "tenantByRecord", "get", "id"], ["quote", "default/default/default"]]],
+              [
+                "if",
+                ["and", ["or", ["not", [".", "tenant", "explicit"]], ["value/equals?", "ownerTenant", [".", "tenant", "key"]]], ["or", ["value/equals?", "tier", ["quote", "host_attested"]], [".call", "approvedSet", "has", "id"]]],
+                ["array/push!", "pool", { "content": ["template", ["quote", "[strategy] "], ["ts/call", ["global", "String"], ["index", "row", 4]]], "id": ["template", ["quote", "tm:"], "id"], "steps": ["cond", [[".call", ["global", "Array"], "isArray", ["index", "row", 11]], ["as", ["index", "row", 11], "readonly number[]"]], ["else", ["array/make"]]], "topic": ["ts/call", ["global", "String"], ["index", "row", 1]], "usage": ["ts/call", ["global", "Number"], ["??", ["index", "row", 8], 0]] }]
+              ]
+            ]
+          ]
+        ],
+        ["define", "guardRel", [".call", [".", "db", "facts"], "get", ["quote", "failure_guardrail"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "guardRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "guardRel", "values"],
+            [
+              "begin",
+              ["define", "id", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+              ["define", "tier", ["ts/call", ["global", "String"], ["index", "row", 4]]],
+              ["define", "ownerTenant", ["??", [".call", "tenantByRecord", "get", "id"], ["quote", "default/default/default"]]],
+              [
+                "if",
+                ["and", ["or", ["not", [".", "tenant", "explicit"]], ["value/equals?", "ownerTenant", [".", "tenant", "key"]]], ["or", ["value/equals?", "tier", ["quote", "host_attested"]], [".call", "approvedSet", "has", "id"]]],
+                ["array/push!", "pool", { "content": ["template", ["quote", "[guardrail] "], ["ts/call", ["global", "String"], ["index", "row", 3]]], "id": ["template", ["quote", "tm:"], "id"], "steps": ["cond", [[".call", ["global", "Array"], "isArray", ["index", "row", 10]], ["as", ["index", "row", 10], "readonly number[]"]], ["else", ["array/make"]]], "topic": ["ts/call", ["global", "String"], ["index", "row", 1]], "usage": ["ts/call", ["global", "Number"], ["??", ["index", "row", 7], 0]] }]
+              ]
+            ]
+          ]
+        ],
+        [".call", "pool", "sort", ["lambda", ["a", "b"], ["cond", [["not", ["value/equals?", [".", "b", "usage"], [".", "a", "usage"]]], ["number/subtract", [".", "b", "usage"], [".", "a", "usage"]]], ["else", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]]]],
+        ["define", "selected", [".call", "pool", "slice", 0, "maxEntries"]],
+        [".call", "selected", "sort", ["lambda", ["a", "b"], [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          ["missingMemorySchemaForms", "db"],
+          ["array/push!", "forms", "decl"]
+        ],
+        [
+          "for-of",
+          "it",
+          "selected",
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "l0_entry"], ["quoteData", [".", "it", "id"]], ["quoteData", [".", "it", "topic"]], ["quoteData", [".", "it", "content"]], ["quoteData", [".", "it", "steps"]], [".", "it", "usage"], 0, null]]]
+        ],
+        [
+          "return",
+          {
+            "program": ["cond", [["number/greaterThan", [".", "forms", "length"], 0], ["array/concat", ["array/make", ["quote", "begin"]], "forms"]], ["else", ["array/make", ["quote", "begin"]]]],
+            "projectedIds": [".call", "selected", "map", ["lambda", ["it"], [".", "it", "id"]]],
+            "tenant": "tenant"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "planWorkflowCompileForSurface",
+      "export": true,
+      "doc": "Compiles k >= 3 diverse clean-pass traces into a deterministic typed Lion JSON workflow gated by recurrence break-even R >= C / (a - r), binding checks, and strict prohibition of GENERATE control-flow routing.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["args", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "{ readonly compiled: boolean; readonly errors: readonly string[]; readonly graph?: Record<string, unknown>; readonly minBreakevenRuns: number; readonly program: readonly unknown[]; readonly reason: string; readonly tenant: MemoryTenantScope; readonly verifiedTraceCount: number; readonly workflowId?: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+        ["define", "taskFamily", ["ts/call", ["global", "String"], ["??", [".", "args", "taskFamily"], ["quote", ""]]]],
+        [
+          "if",
+          ["value/equals?", [".", "taskFamily", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "lion_workflow_compile requires a non-empty taskFamily."]]]
+        ],
+        ["define", "expectedRuns", ["ts/call", ["global", "Number"], ["??", [".", "args", "expectedRuns"], 0]]],
+        ["define", "compileCost", ["ts/call", ["global", "Number"], ["??", [".", "args", "compileCostMicroUsd"], 0]]],
+        ["define", "agentCost", ["ts/call", ["global", "Number"], ["??", [".", "args", "agentRunCostMicroUsd"], 0]]],
+        ["define", "workflowCost", ["ts/call", ["global", "Number"], ["??", [".", "args", "workflowRunCostMicroUsd"], 0]]],
+        ["define", "minTraces", ["number/max", 3, ["cond", [["value/equals?", ["typeof", [".", "args", "minTraces"]], ["quote", "number"]], [".call", ["global", "Math"], "floor", ["as", [".", "args", "minTraces"], "number"]]], ["else", 3]]]],
+        ["define", "savings", ["number/subtract", "agentCost", "workflowCost"]],
+        ["define", "minBreakevenRuns", ["cond", [["and", ["number/greaterThan", "savings", 0], ["number/greaterThanOrEqualTo", "compileCost", 0]], [".call", ["global", "Math"], "ceil", ["number/divide", "compileCost", "savings"]]], ["else", -1]]],
+        ["define", "tenantByRecord", ["tenantMapFromDb", "db"]],
+        ["define", "cleanSet", ["new", "Set<string>"]],
+        ["define", "screenRel", [".call", [".", "db", "facts"], "get", ["quote", "trace_screening"]]],
+        [
+          "if",
+          ["not", ["value/undefined?", "screenRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "screenRel", "values"],
+            [
+              "begin",
+              ["define", "rid", ["ts/call", ["global", "String"], ["index", "row", 0]]],
+              ["define", "ownerTenant", ["??", [".call", "tenantByRecord", "get", "rid"], ["quote", "default/default/default"]]],
+              [
+                "if",
+                ["and", ["value/equals?", ["index", "row", 1], ["quote", "clean_pass"]], ["value/equals?", ["index", "row", 2], false], ["or", ["not", [".", "tenant", "explicit"]], ["value/equals?", "ownerTenant", [".", "tenant", "key"]]]],
+                [".call", "cleanSet", "add", "rid"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "requestedIds", ["cond", [[".call", ["global", "Array"], "isArray", [".", "args", "traceRunIds"]], [".call", ["as", [".", "args", "traceRunIds"], "unknown[]"], "map", ["lambda", ["v"], ["ts/call", ["global", "String"], "v"]]]], ["else", [".call", ["global", "Array"], "from", "cleanSet"]]]],
+        ["define", "verifiedUnique", ["as", ["array/make"], "string[]"]],
+        ["define", "seenIds", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "rid",
+          "requestedIds",
+          [
+            "if",
+            ["and", ["not", [".call", "seenIds", "has", "rid"]], [".call", "cleanSet", "has", "rid"]],
+            ["begin", [".call", "seenIds", "add", "rid"], ["array/push!", "verifiedUnique", "rid"]]
+          ]
+        ],
+        [
+          "if",
+          ["number/lessThan", [".", "verifiedUnique", "length"], "minTraces"],
+          ["return", { "compiled": false, "errors": ["array/make", ["template", ["quote", "Need at least "], "minTraces", ["quote", " diverse clean_pass traces; found "], [".", "verifiedUnique", "length"], ["quote", "."]]], "minBreakevenRuns": "minBreakevenRuns", "program": ["array/make", ["quote", "begin"]], "reason": ["quote", "insufficient_diverse_traces"], "tenant": "tenant", "verifiedTraceCount": [".", "verifiedUnique", "length"] }]
+        ],
+        [
+          "if",
+          ["not", ["and", ["number/greaterThan", "expectedRuns", 0], ["number/greaterThanOrEqualTo", "compileCost", 0], ["number/greaterThanOrEqualTo", "workflowCost", 0], ["number/greaterThan", "savings", 0], ["number/greaterThanOrEqualTo", ["number/multiply", "expectedRuns", "savings"], "compileCost"]]],
+          ["return", { "compiled": false, "errors": ["array/make", ["template", ["quote", "Recurrence break-even not met: expectedRuns="], "expectedRuns", ["quote", " < minBreakevenRuns="], "minBreakevenRuns"]], "minBreakevenRuns": "minBreakevenRuns", "program": ["array/make", ["quote", "begin"]], "reason": ["quote", "below_recurrence_breakeven"], "tenant": "tenant", "verifiedTraceCount": [".", "verifiedUnique", "length"] }]
+        ],
+        ["define", "wfId", ["cond", [["and", ["value/equals?", ["typeof", [".", "args", "workflowId"]], ["quote", "string"]], ["number/greaterThan", [".", ["as", [".", "args", "workflowId"], "string"], "length"], 0]], ["as", [".", "args", "workflowId"], "string"]], ["else", ["template", ["quote", "wf:"], "taskFamily", ["quote", ":"], [".", "verifiedUnique", "length"]]]]],
+        ["let", "graphObj", ["as", ["undefined"], "Record<string, unknown> | undefined"]],
+        [
+          "if",
+          ["and", ["value/equals?", ["typeof", [".", "args", "graphOverride"]], ["quote", "object"]], ["not", ["value/null?", [".", "args", "graphOverride"]]], ["not", [".call", ["global", "Array"], "isArray", [".", "args", "graphOverride"]]]],
+          ["set!", "graphObj", ["as", [".", "args", "graphOverride"], "Record<string, unknown>"]]
+        ],
+        [
+          "if",
+          ["value/undefined?", "graphObj"],
+          [
+            "begin",
+            ["define", "firstRun", ["??", ["index", "verifiedUnique", 0], ["quote", ""]]],
+            ["define", "tools", ["as", ["array/make"], "string[]"]],
+            ["define", "stepRel", [".call", [".", "db", "facts"], "get", ["quote", "trace_step"]]],
+            [
+              "if",
+              ["not", ["value/undefined?", "stepRel"]],
+              [
+                "for-of",
+                "row",
+                [".call", "stepRel", "values"],
+                [
+                  "if",
+                  ["and", ["value/equals?", ["index", "row", 0], "firstRun"], ["value/equals?", ["index", "row", 4], ["quote", "ok"]], ["number/greaterThan", [".", ["ts/call", ["global", "String"], ["??", ["index", "row", 3], ["quote", ""]]], "length"], 0]],
+                  ["array/push!", "tools", ["ts/call", ["global", "String"], ["index", "row", 3]]]
+                ]
+              ]
+            ],
+            ["define", "nodes", ["as", ["array/make"], "Record<string, unknown>[]"]],
+            ["define", "reqBindings", ["new", "Set<string>"]],
+            [
+              "if",
+              ["value/equals?", [".", "tools", "length"], 0],
+              ["array/push!", "nodes", { "id": ["quote", "step_0"], "kind": ["quote", "EXECUTE"], "lionExpr": ["quote", ["+", 0, 0]], "next": null }],
+              [
+                "for-range",
+                "ti",
+                0,
+                [".", "tools", "length"],
+                [
+                  "begin",
+                  ["define", "tn", ["??", ["index", "tools", "ti"], ["quote", ""]]],
+                  [".call", "reqBindings", "add", "tn"],
+                  ["array/push!", "nodes", { "id": ["template", ["quote", "step_"], "ti"], "kind": ["quote", "EXECUTE"], "next": ["cond", [["number/lessThan", ["number/add", "ti", 1], [".", "tools", "length"]], ["template", ["quote", "step_"], ["number/add", "ti", 1]]], ["else", null]], "tool": "tn" }]
+                ]
+              ]
+            ],
+            ["set!", "graphObj", { "agentRunCostMicroUsd": "agentCost", "compileCostMicroUsd": "compileCost", "entryNodeId": ["quote", "step_0"], "id": "wfId", "minBreakevenRuns": "minBreakevenRuns", "nodes": "nodes", "requiredBindings": [".call", ["global", "Array"], "from", "reqBindings"], "sourceRunIds": "verifiedUnique", "taskFamily": "taskFamily", "version": 1, "workflowRunCostMicroUsd": "workflowCost" }]
+          ]
+        ],
+        ["define", "rawNodes", ["cond", [[".call", ["global", "Array"], "isArray", [".", "graphObj", "nodes"]], ["as", [".", "graphObj", "nodes"], "readonly Record<string, unknown>[]"]], ["else", ["array/make"]]]],
+        ["define", "errors", ["as", ["array/make"], "string[]"]],
+        ["if", ["value/equals?", [".", "rawNodes", "length"], 0], ["array/push!", "errors", ["quote", "Workflow graph has zero nodes."]]],
+        [
+          "for-of",
+          "nd",
+          "rawNodes",
+          [
+            "begin",
+            ["define", "nk", ["ts/call", ["global", "String"], ["??", [".", "nd", "kind"], ["quote", ""]]]],
+            ["define", "emitsRoute", ["or", ["not", ["value/undefined?", [".", "nd", "onTrue"]]], ["not", ["value/undefined?", [".", "nd", "onFalse"]]], ["not", ["value/undefined?", [".", "nd", "branches"]]]]],
+            ["if", ["and", ["value/equals?", "nk", ["quote", "GENERATE"]], "emitsRoute"], ["array/push!", "errors", ["template", ["quote", "GENERATE node "], ["ts/call", ["global", "String"], [".", "nd", "id"]], ["quote", " cannot emit control-flow routes."]]]]
+          ]
+        ],
+        [
+          "if",
+          [".call", ["global", "Array"], "isArray", [".", "args", "availableBindings"]],
+          [
+            "begin",
+            ["define", "avail", ["new", "Set<string>", [".call", ["as", [".", "args", "availableBindings"], "unknown[]"], "map", ["lambda", ["v"], ["ts/call", ["global", "String"], "v"]]]]],
+            ["define", "reqs", ["cond", [[".call", ["global", "Array"], "isArray", [".", "graphObj", "requiredBindings"]], ["as", [".", "graphObj", "requiredBindings"], "unknown[]"]], ["else", ["array/make"]]]],
+            [
+              "for-of",
+              "rb",
+              "reqs",
+              ["if", ["not", [".call", "avail", "has", ["ts/call", ["global", "String"], "rb"]]], ["array/push!", "errors", ["template", ["quote", "Missing required binding: "], ["ts/call", ["global", "String"], "rb"]]]]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "errors", "length"], 0],
+          ["return", { "compiled": false, "errors": "errors", "minBreakevenRuns": "minBreakevenRuns", "program": ["array/make", ["quote", "begin"]], "reason": ["quote", "invalid_workflow_graph"], "tenant": "tenant", "verifiedTraceCount": [".", "verifiedUnique", "length"] }]
+        ],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          ["missingMemorySchemaForms", "db"],
+          ["array/push!", "forms", "decl"]
+        ],
+        ["define", "resolvedWfId", ["ts/call", ["global", "String"], ["??", [".", "graphObj", "id"], "wfId"]]],
+        ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "compiled_workflow"], ["quoteData", "resolvedWfId"], ["quoteData", "taskFamily"], ["quoteData", [".call", ["global", "JSON"], "stringify", "graphObj"]], ["quoteData", "verifiedUnique"], "compileCost", "minBreakevenRuns", ["quote", "active"]]]],
+        ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "memory_tenant"], ["quoteData", "resolvedWfId"], ["quoteData", [".", "tenant", "key"]], ["quoteData", [".", "tenant", "org"]], ["quoteData", [".", "tenant", "repo"]], ["quoteData", [".", "tenant", "agent"]]]]],
+        [
+          "return",
+          {
+            "compiled": true,
+            "errors": ["array/make"],
+            "graph": "graphObj",
+            "minBreakevenRuns": "minBreakevenRuns",
+            "program": ["array/concat", ["array/make", ["quote", "begin"]], "forms"],
+            "reason": ["quote", "compiled_and_committed"],
+            "tenant": "tenant",
+            "verifiedTraceCount": [".", "verifiedUnique", "length"],
+            "workflowId": "resolvedWfId"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "dispatchMemoryMcpTool",
+      "export": true,
+      "doc": "Dispatches the 6 strict-schema MCP trace-to-memory tools against a LionRuntimeSession adapter (enforcing read-only permissions on mutating tools, constant-time operatorToken gating on lion_memory_approve, and tenant isolation across all tools).",
+      "params": [
+        ["session", "MemoryMcpSessionAdapter"],
+        ["name", "string"],
+        ["args", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "Effect.Effect<unknown, unknown> | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["not", ["isMemoryMcpToolName", "name"]], ["return", ["undefined"]]],
+        ["define", "branch", ["cond", [["value/equals?", ["typeof", [".", "args", "branch"]], ["quote", "string"]], ["as", [".", "args", "branch"], "string"]], ["else", ["undefined"]]]],
+        [
+          "return",
+          [
+            "effect/gen",
+            ["define", "readable", [".call", "session", "resolveReadable", "branch"]],
+            [
+              "if",
+              ["value/undefined?", "readable"],
+              ["return", ["yield*", [".call", "Effect", "fail", ["new", "Error", ["template", ["quote", "Unknown branch: "], ["??", "branch", ["quote", "main"]]]]]]]
+            ],
+            ["define", "db", [".", "readable", "database"]],
+            [
+              "if",
+              ["value/equals?", "name", ["quote", "lion_trace_ingest"]],
+              [
+                "begin",
+                ["define", "planned", ["yield*", [".call", "Effect", "try", { "catch": ["lambda", ["e"], "e"], "try": ["lambda", [], ["planTraceIngestForSurface", "db", "args"]] }]]],
+                ["define", "committed", ["yield*", [".call", "session", "commit", [".", "planned", "program"], ["object/spread", ["when", ["not", ["value/undefined?", "branch"]], "branch", "branch"]]]]],
+                ["return", { "contentHash": [".", "planned", "contentHash"], "findings": [".", "planned", "findings"], "format": [".", "planned", "format"], "ok": [".", "planned", "ok"], "revision": [".", "committed", "revision"], "runId": [".", "planned", "runId"], "screening": [".", "planned", "screening"], "spillCount": [".", "planned", "spillCount"], "stepCount": [".", "planned", "stepCount"], "tenant": [".", "planned", "tenant"], "trustTier": [".", "planned", "trustTier"] }]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "name", ["quote", "lion_memory_distill"]],
+              [
+                "begin",
+                ["define", "planned", ["yield*", [".call", "Effect", "try", { "catch": ["lambda", ["e"], "e"], "try": ["lambda", [], ["planMemoryDistillForSurface", "db", "args"]] }]]],
+                ["define", "committed", ["yield*", [".call", "session", "commit", [".", "planned", "program"], ["object/spread", ["when", ["not", ["value/undefined?", "branch"]], "branch", "branch"]]]]],
+                ["return", { "acceptedCount": [".", "planned", "acceptedCount"], "acceptedIds": [".", "planned", "acceptedIds"], "contaminatedSkipped": [".", "planned", "contaminatedSkipped"], "proposalCount": [".", "planned", "proposalCount"], "rejected": [".", "planned", "rejected"], "rejectedCount": [".", "planned", "rejectedCount"], "revision": [".", "committed", "revision"], "runId": [".", "planned", "runId"], "tenant": [".", "planned", "tenant"] }]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "name", ["quote", "lion_memory_query"]],
+              ["return", ["yield*", ["queryMemorySurface", "db", ["lambda", ["prog"], [".call", "session", "evalReadOnly", "prog", "branch"]], "args"]]]
+            ],
+            [
+              "if",
+              ["value/equals?", "name", ["quote", "lion_memory_approve"]],
+              [
+                "begin",
+                ["define", "plannedApprove", ["yield*", [".call", "Effect", "try", { "catch": ["lambda", ["e"], "e"], "try": ["lambda", [], ["planMemoryApproveForSurface", "db", [".", "session", "operatorToken"], "args"]] }]]],
+                ["define", "approveCommit", ["yield*", [".call", "session", "commit", [".", "plannedApprove", "program"], ["object/spread", ["when", ["not", ["value/undefined?", "branch"]], "branch", "branch"]]]]],
+                ["return", { "decision": [".", "plannedApprove", "decision"], "memoryId": [".", "plannedApprove", "memoryId"], "ok": true, "proposalId": [".", "plannedApprove", "proposalId"], "reviewer": [".", "plannedApprove", "reviewer"], "revision": [".", "approveCommit", "revision"], "tenant": [".", "plannedApprove", "tenant"] }]
+              ]
+            ],
+            [
+              "if",
+              ["value/equals?", "name", ["quote", "lion_memory_audit"]],
+              ["return", ["yield*", [".call", "Effect", "try", { "catch": ["lambda", ["e"], "e"], "try": ["lambda", [], ["auditMemorySurface", "db", "args"]] }]]]
+            ],
+            ["define", "plannedWf", ["yield*", [".call", "Effect", "try", { "catch": ["lambda", ["e"], "e"], "try": ["lambda", [], ["planWorkflowCompileForSurface", "db", "args"]] }]]],
+            [
+              "if",
+              ["not", [".", "plannedWf", "compiled"]],
+              ["return", { "compiled": false, "errors": [".", "plannedWf", "errors"], "minBreakevenRuns": [".", "plannedWf", "minBreakevenRuns"], "reason": [".", "plannedWf", "reason"], "revision": [".", "readable", "revision"], "tenant": [".", "plannedWf", "tenant"], "verifiedTraceCount": [".", "plannedWf", "verifiedTraceCount"] }]
+            ],
+            ["define", "wfCommit", ["yield*", [".call", "session", "commit", [".", "plannedWf", "program"], ["object/spread", ["when", ["not", ["value/undefined?", "branch"]], "branch", "branch"]]]]],
+            ["return", { "compiled": true, "errors": ["array/make"], "graph": [".", "plannedWf", "graph"], "minBreakevenRuns": [".", "plannedWf", "minBreakevenRuns"], "reason": [".", "plannedWf", "reason"], "revision": [".", "wfCommit", "revision"], "tenant": [".", "plannedWf", "tenant"], "verifiedTraceCount": [".", "plannedWf", "verifiedTraceCount"], "workflowId": [".", "plannedWf", "workflowId"] }]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}
