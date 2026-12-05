@@ -21,8 +21,7 @@
     {
       "from": "@lionlang/core/logic/object-store",
       "names": [
-        "ObjectStoreJournalStore",
-        "openObjectStoreJournal"
+        "ObjectStoreJournalStore"
       ]
     },
     {
@@ -587,37 +586,12 @@
               "define",
               "journal",
               [
-                "cond",
+                "new",
+                "ObjectStoreJournalStore",
+                "sqlite",
                 [
-                  "readOnly",
-                  [
-                    "new",
-                    "ObjectStoreJournalStore",
-                    "sqlite",
-                    [
-                      "quote",
-                      "project-db/"
-                    ]
-                  ]
-                ],
-                [
-                  "else",
-                  [
-                    "ts/await",
-                    [
-                      ".call",
-                      "Effect",
-                      "runPromise",
-                      [
-                        "openObjectStoreJournal",
-                        "sqlite",
-                        [
-                          "quote",
-                          "project-db/"
-                        ]
-                      ]
-                    ]
-                  ]
+                  "quote",
+                  "project-db/"
                 ]
               ]
             ],
@@ -658,6 +632,46 @@
                         "readOnly"
                       ]
                     }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["not", "readOnly"],
+              [
+                "block",
+                [
+                  "try",
+                  [
+                    "block",
+                    [
+                      "define",
+                      "curManifest",
+                      ["ts/await", [".call", "Effect", "runPromise", [".call", "journal", "readLatestManifest"]]]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        ["!=", [".", "session", "journal"], ["undefined"]],
+                        ["number/greaterThanOrEqualTo", ["number/subtract", [".", "curManifest", "latestRevision"], [".", "curManifest", "lastCompactedRevision"]], 100]
+                      ],
+                      [
+                        "block",
+                        ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "session", "journal"], "compact"]]]
+                      ]
+                    ]
+                  ],
+                  "_cmpErr",
+                  ["undefined"]
+                ],
+                [
+                  "if",
+                  ["=", [".", "journal", "writerEpoch"], 0],
+                  [
+                    "block",
+                    ["ts/await", [".call", "Effect", "runPromise", [".call", "journal", "claimWriter"]]]
                   ]
                 ]
               ]
