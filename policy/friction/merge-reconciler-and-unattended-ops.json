@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "split-brain-merge-settlement-and-stuck-testing-items",
+      "agent",
+      "merge-queue",
+      "promoted",
+      "specs/metrics/work-queue.lion.json",
+      "policy:worker-autonomy-guard-violation"
+    ],
+    [
+      "friction_lesson",
+      "missing-single-command-24x7-ops-autonomy",
+      "human",
+      "ops",
+      "promoted",
+      "specs/metrics/ops-server.lion.json",
+      "policy:worker-autonomy-guard-violation"
+    ]
+  ]
+]

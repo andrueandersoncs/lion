@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 588 questions have been decided, 344 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 762 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1807 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -594,6 +594,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`merge-reconciler-and-unattended-ops-design`](#merge-reconciler-and-unattended-ops-design) | `atomic-merge-reconciler-and-unified-ops-autonomy` | [Atomic merge settlement, crash-safe stuck-state reconciler, and single-command 24/7 Mission Control autonomy](#merge-reconciler-and-unattended-ops) |
 
 <a id="program-representation"></a>
 
@@ -14684,3 +14685,36 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="merge-reconciler-and-unattended-ops-design"></a>
+
+## merge-reconciler-and-unattended-ops-design
+
+Now: `atomic-merge-reconciler-and-unified-ops-autonomy`.
+
+- 2026-12-05 `merge-reconciler-and-unattended-ops-design`: `atomic-merge-reconciler-and-unified-ops-autonomy` over `two-commit-settlement-and-manual-recovery`: "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control." (`merge-reconciler-and-unattended-ops.json`)
+
+<a id="merge-reconciler-and-unattended-ops"></a>
+
+### Atomic merge settlement, crash-safe stuck-state reconciler, and single-command 24/7 Mission Control autonomy
+
+Recorded 2026-12-05 in `history/notes/merge-reconciler-and-unattended-ops.json`.
+
+**Context.** Live Wave-2 dogfooding of the autonomous worker and merge queue landed res-single-source-core-grammar-tables-and-ast-walk onto main, but exposed two remaining gaps blocking 24/7 hands-off autonomy: (1) non-atomic merge rejection left res-dom-free-ui-html-graph-viewport-and-site-chrome stranded in merging and 3 merge items stuck in testing with no reconciler, and (2) bun run ops had no auto-worker supervision or CLI autonomy flags.
+
+**Decision.** Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control. settleMergeItemAndTaskAtomic commits work/merge_item status and work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding. reconcileStuckMergeStates recovers stale testing/bisected merge items (using compute-slot liveness and git ancestry/branch existence) and orphaned merging tasks automatically in both merge-queue and Mission Control. bun run ops supports --autonomy, --auto-workers, --worker-run, and --research-interval with formally verified supervision guards in ops-kernel so one Mission Control daemon sustains 24/7 research, worker execution, and merge-queue landing. Formal Lion proofs, TLA+ crash-recovery invariant/negative-BMC/liveness/refinement checks, and worker-autonomy-guards policy checks enforce atomic merge settlement, stuck-state recovery, and auto-worker supervision permanently.
+
+**Consequences.** Eliminates permanently stranded merging tasks and stale testing merge items after crashes or mixed-version runs, and enables single-command 24/7 autonomous operation via bun run ops --autonomy.
+
+**Alternatives considered.**
+
+- Leave merge-item settlement in two non-atomic DB commits, require manual queue resets for stuck testing/merging states, and require separate manual worker --watch processes alongside bun run ops. Split-brain rejections and mid-validation crashes permanently strand work/task in merging and work/merge_item in testing, and 24/7 research + worker execution stalls whenever no separate watch daemon is started.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-reconciler-and-unattended-ops-design`: `atomic-merge-reconciler-and-unified-ops-autonomy`. "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control."
+- Holds when Lion is run: `atomic-merge-item-and-task-settlement` is `supported`. "settleMergeItemAndTaskAtomic commits work/merge_item status and work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding."
+- Holds when Lion is run: `stuck-merge-and-testing-reconciler` is `supported`. "reconcileStuckMergeStates recovers stale testing/bisected merge items (using compute-slot liveness and git ancestry/branch existence) and orphaned merging tasks automatically in both merge-queue and Mission Control."
+- Holds when Lion is run: `single-command-24x7-ops-autonomy` is `supported`. "bun run ops supports --autonomy, --auto-workers, --worker-run, and --research-interval with formally verified supervision guards in ops-kernel so one Mission Control daemon sustains 24/7 research, worker execution, and merge-queue landing."
+- Holds when Lion is run: `merge-crash-recovery-formal-and-policy-gates` is `supported`. "Formal Lion proofs, TLA+ crash-recovery invariant/negative-BMC/liveness/refinement checks, and worker-autonomy-guards policy checks enforce atomic merge settlement, stuck-state recovery, and auto-worker supervision permanently."
+- Holds when Lion is run: rule `merge-reconciler-and-unattended-ops-invariant` holds. "Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control."

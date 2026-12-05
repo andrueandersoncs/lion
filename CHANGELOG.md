@@ -93,6 +93,10 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (`shared-ast-walk-and-core-micro-primitives` is `supported`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-all-four-servers-hardened` is `supported`; `loopback-http-live-shell-bearer-auth` is `supported`; `loopback-http-verified-kernel` is `supported`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`hook-composable-runner-and-cli-commands` is `supported`; `hook-multi-host-configs-installed` is `supported`; `hook-verified-kernel-and-tla` is `supported`)
+- settleMergeItemAndTaskAtomic commits work/merge_item status and work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding. (`atomic-merge-item-and-task-settlement` is `supported`)
+- Formal Lion proofs, TLA+ crash-recovery invariant/negative-BMC/liveness/refinement checks, and worker-autonomy-guards policy checks enforce atomic merge settlement, stuck-state recovery, and auto-worker supervision permanently. (`merge-crash-recovery-formal-and-policy-gates` is `supported`)
+- bun run ops supports --autonomy, --auto-workers, --worker-run, and --research-interval with formally verified supervision guards in ops-kernel so one Mission Control daemon sustains 24/7 research, worker execution, and merge-queue landing. (`single-command-24x7-ops-autonomy` is `supported`)
+- reconcileStuckMergeStates recovers stale testing/bisected merge items (using compute-slot liveness and git ancestry/branch existence) and orphaned merging tasks automatically in both merge-queue and Mission Control. (`stuck-merge-and-testing-reconciler` is `supported`)
 
 ### Documentation
 
@@ -145,6 +149,7 @@
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard` over `x-lion-ops-header-only`, `duplicated-ad-hoc-server-checks`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`composable-agent-hook-steering-and-subagent-gates-design`: `verified-composable-multi-host-hook-runner` over `ad-hoc-shell-hook-scripts`, `blocking-pretooluse-with-git-or-tsc`)
+- Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control. (`merge-reconciler-and-unattended-ops-design`: `atomic-merge-reconciler-and-unified-ops-autonomy` over `two-commit-settlement-and-manual-recovery`)
 
 ### Rules
 
@@ -195,6 +200,7 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (rule `shared-scope-aware-ast-walker-and-primitives`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (rule `loopback-http-guard-hardening-invariant`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (rule `composable-agent-hook-steering-and-subagent-gates-invariant`)
+- Make merge-item settlement atomic with work/task completion or reopen/quarantine, add a compute-slot-guarded stuck-state reconciler for stale testing merge items and orphaned merging tasks, and add single-command 24/7 autonomy (--autonomy, --auto-workers, --worker-run, --research-interval) to Mission Control. (rule `merge-reconciler-and-unattended-ops-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

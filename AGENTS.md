@@ -65,8 +65,8 @@ bun install --frozen-lockfile && bun run prepare       # fresh worktree install 
 bun run project:prime [--files p1,p2] [--fast|--ephemeral] # prime shared SQLite WAL Project DB + work/preflight
 bun run queue <enqueue|claim|complete|status|watch|compact> # live CALM work queue, WAL compact & swarm watch
 bun run worker [--concurrency N --run <slug> --watch --drain-merge-queue --rex] # parallel worktree pool + Rex OSC 7501
-bun run ops [--port 3040 --with-roadmap --once-snapshot --rex] # Mission Control loopback HTTP+SSE UI & API
-bun run merge-queue [--branches b1,b2] [--drain-all] [--dry-run] # speculative git-worktree batch merge conductor
+bun run ops [--port 3040 --autonomy --auto-workers N --worker-run <slug> --research-interval <m> --rex] # Mission Control 24/7 UI & API
+bun run merge-queue [--branches b1,b2] [--drain-all --auto-resolve-conflicts] [--dry-run] # speculative atomic batch merge conductor
 bun run mcp:repo [--ephemeral|--serve]                 # live MCP server over shared SQLite Project DB (.mcp.json)
 bun run test && bun run build && bun run check         # workspace tests, build, ultracite lint
 bun run fix && bun run docs && bun run regen           # format, rebuild docs-model/, full regen

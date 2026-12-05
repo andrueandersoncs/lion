@@ -106,6 +106,18 @@ export interface WorkTaskFilter {
   readonly taskIds?: readonly string[] | undefined;
 }
 
+export interface WorkMergeSettleRequest {
+  readonly agentId?: string | undefined;
+  readonly baseSha: string;
+  readonly branch: string;
+  readonly epoch: number;
+  readonly headSha: string;
+  readonly id: string;
+  readonly maxAttempts?: number | undefined;
+  readonly outcome: "merged" | "rejected";
+  readonly reason?: string | undefined;
+}
+
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
@@ -379,6 +391,67 @@ export const reopenOrQuarantineWorkTask = async (session: LionRuntimeSession, re
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
   return { quarantined, "revision": Number((res.revision ?? session.revision)) };
+};
+
+/** Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding. */
+export const settleMergeItemAndTaskAtomic = async (session: LionRuntimeSession, req: WorkMergeSettleRequest): Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }> => {
+  const baseRev = session.revision;
+  const taskId = extractTaskIdFromMergeItem(req.id, req.branch);
+  const forms: unknown[] = [];
+  const facts: unknown[] = [["work/merge_item", qStr(req.id), qStr(req.branch), qStr(req.baseSha), qStr(req.headSha), req.epoch, qStr(req.outcome)]];
+  let quarantined: boolean = false;
+  let nextTaskStatus: string | undefined = undefined;
+  if (taskId !== undefined) {
+    {
+      const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
+      const taskRow = taskRows[0];
+      if (taskRow !== undefined) {
+        {
+          const curStatus = String((taskRow.status ?? ""));
+          if (req.outcome === "merged") {
+            {
+              nextTaskStatus = "done";
+              const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
+              for (const lock of locks) {
+                forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
+              }
+              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr("done"), Number((taskRow.created ?? 0))]);
+            }
+          } else if (curStatus !== "done") {
+            {
+              const maxAtt = (req.maxAttempts ?? 3) > 0 ? (req.maxAttempts ?? 3) : 3;
+              const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
+              let leaseAgent: string = req.agentId ?? "merge-queue";
+              let leaseEpoch: number = req.epoch;
+              for (const lr of existingLeases) {
+                {
+                  const lep = Number((lr.ep ?? 0));
+                  if (lep >= leaseEpoch) {
+                    {
+                      leaseEpoch = lep;
+                      leaseAgent = String((lr.agent ?? leaseAgent));
+                    }
+                  }
+                }
+              }
+              quarantined = leaseEpoch >= maxAtt;
+              nextTaskStatus = quarantined ? "quarantined" : "open";
+              const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
+              for (const lock of locks) {
+                forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
+              }
+              facts.push(["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextTaskStatus), Number((taskRow.created ?? 0))]);
+              facts.push(["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0]);
+              facts.push(["work/friction_event", qStr(`fr-${quarantined ? "quarantine-" : "reopen-"}${taskId}-e${leaseEpoch}`), qStr((req.agentId ?? "merge-queue")), qStr("agent"), qStr((quarantined ? "task-quarantined" : "task-reopened")), qStr((req.reason ?? "merge-rejected")), leaseEpoch]);
+            }
+          }
+        }
+      }
+    }
+  }
+  forms.push(["fact", ...(facts)]);
+  const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
+  return { quarantined, "revision": Number((res.revision ?? session.revision)), taskId, "taskStatus": nextTaskStatus };
 };
 
 /** Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts. */

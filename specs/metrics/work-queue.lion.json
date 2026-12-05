@@ -29,7 +29,8 @@
     "WorkTelemetryInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "WorkMergeItemInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status?: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\";\n}",
     "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}",
-    "WorkTaskFilter": "{\n  readonly matchPattern?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n}"
+    "WorkTaskFilter": "{\n  readonly matchPattern?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n}",
+    "WorkMergeSettleRequest": "{\n  readonly agentId?: string | undefined;\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly maxAttempts?: number | undefined;\n  readonly outcome: \"merged\" | \"rejected\";\n  readonly reason?: string | undefined;\n}"
   },
   "constants": [
     {
@@ -3063,6 +3064,113 @@
           ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]], { "expectedRevision": "baseRev" }]]]
         ],
         ["return", { "quarantined": "quarantined", "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]] }]
+      ]
+    },
+    {
+      "name": "settleMergeItemAndTaskAtomic",
+      "doc": "Atomically commits both work/merge_item terminal status (merged or rejected) and the owning work/task transition (done, open, or quarantined) in one single transaction, eliminating split-brain rejection stranding.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["req", "WorkMergeSettleRequest"]
+      ],
+      "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number; readonly taskId: string | undefined; readonly taskStatus: string | undefined }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseRev", [".", "session", "revision"]],
+        ["define", "taskId", ["extractTaskIdFromMergeItem", [".", "req", "id"], [".", "req", "branch"]]],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "define",
+          "facts",
+          [
+            "array/make",
+            [
+              "array/make",
+              ["quote", "work/merge_item"],
+              ["qStr", [".", "req", "id"]],
+              ["qStr", [".", "req", "branch"]],
+              ["qStr", [".", "req", "baseSha"]],
+              ["qStr", [".", "req", "headSha"]],
+              [".", "req", "epoch"],
+              ["qStr", [".", "req", "outcome"]]
+            ]
+          ],
+          "unknown[]"
+        ],
+        ["let", "quarantined", false, "boolean"],
+        ["let", "nextTaskStatus", ["undefined"], "string | undefined"],
+        [
+          "if",
+          ["!=", "taskId", ["undefined"]],
+          [
+            "block",
+            ["define", "taskRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?mag"], ["quote", "?status"], ["quote", "?created"]]]]]],
+            ["define", "taskRow", ["index", "taskRows", 0]],
+            [
+              "if",
+              ["!=", "taskRow", ["undefined"]],
+              [
+                "block",
+                ["define", "curStatus", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]]],
+                [
+                  "if",
+                  ["=", [".", "req", "outcome"], ["quote", "merged"]],
+                  [
+                    "block",
+                    ["set!", "nextTaskStatus", ["quote", "done"]],
+                    ["define", "locks", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?prefix"], ["quote", "?mode"]]]]]],
+                    [
+                      "for-of",
+                      "lock",
+                      "locks",
+                      [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "agent"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "prefix"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "mode"], ["quote", ""]]]]]]]
+                    ],
+                    [".call", "facts", "push", ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", ["quote", "done"]], ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]]]
+                  ],
+                  [
+                    "if",
+                    ["!=", "curStatus", ["quote", "done"]],
+                    [
+                      "block",
+                      ["define", "maxAtt", ["if", ["number/greaterThan", ["??", [".", "req", "maxAttempts"], 3], 0], ["??", [".", "req", "maxAttempts"], 3], 3]],
+                      ["define", "existingLeases", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?ep"], ["quote", "?_exp"]]]]]],
+                      ["let", "leaseAgent", ["??", [".", "req", "agentId"], ["quote", "merge-queue"]], "string"],
+                      ["let", "leaseEpoch", [".", "req", "epoch"], "number"],
+                      [
+                        "for-of",
+                        "lr",
+                        "existingLeases",
+                        [
+                          "block",
+                          ["define", "lep", ["ts/call", ["global", "Number"], ["??", [".", "lr", "ep"], 0]]],
+                          ["if", ["number/greaterThanOrEqualTo", "lep", "leaseEpoch"], ["block", ["set!", "leaseEpoch", "lep"], ["set!", "leaseAgent", ["ts/call", ["global", "String"], ["??", [".", "lr", "agent"], "leaseAgent"]]]]]
+                        ]
+                      ],
+                      ["set!", "quarantined", ["number/greaterThanOrEqualTo", "leaseEpoch", "maxAtt"]],
+                      ["set!", "nextTaskStatus", ["if", "quarantined", ["quote", "quarantined"], ["quote", "open"]]],
+                      ["define", "locks", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?prefix"], ["quote", "?mode"]]]]]],
+                      [
+                        "for-of",
+                        "lock",
+                        "locks",
+                        [".call", "forms", "push", ["array/make", ["quote", "retract"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "agent"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "prefix"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "mode"], ["quote", ""]]]]]]]
+                      ],
+                      [".call", "facts", "push", ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]], ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]], ["qStr", "nextTaskStatus"], ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]]],
+                      [".call", "facts", "push", ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["qStr", "leaseAgent"], "leaseEpoch", 0]],
+                      [".call", "facts", "push", ["array/make", ["quote", "work/friction_event"], ["qStr", ["template", ["quote", "fr-"], ["if", "quarantined", ["quote", "quarantine-"], ["quote", "reopen-"]], "taskId", ["quote", "-e"], "leaseEpoch"]], ["qStr", ["??", [".", "req", "agentId"], ["quote", "merge-queue"]]], ["qStr", ["quote", "agent"]], ["qStr", ["if", "quarantined", ["quote", "task-quarantined"], ["quote", "task-reopened"]]], ["qStr", ["??", [".", "req", "reason"], ["quote", "merge-rejected"]]], "leaseEpoch"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [".call", "forms", "push", ["array/make", ["quote", "fact"], ["spread", "facts"]]],
+        ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]], { "expectedRevision": "baseRev" }]]]],
+        ["return", { "quarantined": "quarantined", "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]], "taskId": "taskId", "taskStatus": "nextTaskStatus" }]
       ]
     },
     {

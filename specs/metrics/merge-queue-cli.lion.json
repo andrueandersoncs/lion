@@ -39,6 +39,7 @@
     {
       "from": "./compute-slots.ts",
       "names": [
+        "countActiveLabeledComputeSlots",
         "resolveComputeSlotDir"
       ]
     },
@@ -60,12 +61,14 @@
     {
       "from": "./merge-queue.ts",
       "names": [
+        "reconcileStuckMergeStates",
         "runSpeculativeMergeCycle"
       ],
       "typeNames": [
         "MergeBatchValidationResult",
         "MergeCycleResult",
-        "MergeQueueCandidate"
+        "MergeQueueCandidate",
+        "ReconcileStuckMergeResult"
       ]
     },
     {
@@ -109,12 +112,10 @@
     {
       "from": "./work-queue.ts",
       "names": [
-        "completeMergedWorkTask",
         "enqueueMergeItem",
         "enqueueWorkTask",
-        "extractTaskIdFromMergeItem",
         "queryRows",
-        "reopenOrQuarantineWorkTask"
+        "settleMergeItemAndTaskAtomic"
       ]
     },
     {
@@ -1699,6 +1700,20 @@
         ],
         [
           "define",
+          "slotDir",
+          [
+            "??",
+            [".", "options", "slotDir"],
+            ["resolveComputeSlotDir", ["?.", [".", ["reachMapStatus", "repoRoot"], "shared"], "path"], "repoRoot"]
+          ]
+        ],
+        [
+          "if",
+          ["and", "useDb", ["not", "dryRun"]],
+          ["ts/await", ["reconcileMergeQueueInRepo", "repoRoot", [".", "options", "storePath"], "targetBranch", "slotDir", "maxAttempts"]]
+        ],
+        [
+          "define",
           "candidates",
           [
             "array/make"
@@ -2029,34 +2044,6 @@
         ["define", "resolveStats", { "attemptsByBranch": ["new", "Map<string, number>"], "count": 0 }],
         [
           "define",
-          "slotDir",
-          [
-            "??",
-            [
-              ".",
-              "options",
-              "slotDir"
-            ],
-            [
-              "resolveComputeSlotDir",
-              [
-                "?.",
-                [
-                  ".",
-                  [
-                    "reachMapStatus",
-                    "repoRoot"
-                  ],
-                  "shared"
-                ],
-                "path"
-              ],
-              "repoRoot"
-            ]
-          ]
-        ],
-        [
-          "define",
           "cycle",
           [
             "ts/await",
@@ -2153,6 +2140,7 @@
                 ]
               ],
               {
+                "atomicSettlement": true,
                 "currentWindow": [
                   "clampMergeWindow",
                   [
@@ -2305,66 +2293,29 @@
                         [
                           "withSharedQueueRetry",
                           "repoRoot",
-                          [
-                            ".",
-                            "options",
-                            "storePath"
-                          ],
+                          [".", "options", "storePath"],
                           [
                             "ts/async-lambda",
-                            [
-                              [
-                                "h",
-                                "SharedQueueSessionHandle"
-                              ]
-                            ],
+                            [["h", "SharedQueueSessionHandle"]],
                             [
                               "for-of",
                               "mergedItem",
                               "batch",
                               [
-                                "block",
+                                "ts/await",
                                 [
-                                  "define",
-                                  "taskId",
-                                  [
-                                    "extractTaskIdFromMergeItem",
-                                    [
-                                      ".",
-                                      "mergedItem",
-                                      "id"
-                                    ],
-                                    [
-                                      ".",
-                                      "mergedItem",
-                                      "branch"
-                                    ]
-                                  ]
-                                ],
-                                [
-                                  "if",
-                                  [
-                                    "not",
-                                    [
-                                      "=",
-                                      "taskId",
-                                      [
-                                        "undefined"
-                                      ]
-                                    ]
-                                  ],
-                                  [
-                                    "ts/await",
-                                    [
-                                      "completeMergedWorkTask",
-                                      [
-                                        ".",
-                                        "h",
-                                        "session"
-                                      ],
-                                      "taskId"
-                                    ]
-                                  ]
+                                  "settleMergeItemAndTaskAtomic",
+                                  [".", "h", "session"],
+                                  {
+                                    "agentId": ["quote", "merge-queue"],
+                                    "baseSha": [".", "mergedItem", "baseSha"],
+                                    "branch": [".", "mergedItem", "branch"],
+                                    "epoch": [".", "mergedItem", "epoch"],
+                                    "headSha": [".", "mergedItem", "headSha"],
+                                    "id": [".", "mergedItem", "id"],
+                                    "maxAttempts": "maxAttempts",
+                                    "outcome": ["quote", "merged"]
+                                  }
                                 ]
                               ]
                             ]
@@ -2377,99 +2328,37 @@
                 "onItemRejected": [
                   "ts/async-lambda",
                   [
-                    [
-                      "item",
-                      "MergeQueueCandidate"
-                    ],
-                    [
-                      "reason",
-                      "string"
-                    ]
+                    ["item", "MergeQueueCandidate"],
+                    ["reason", "string"]
                   ],
                   [
                     "if",
+                    ["and", "useDb", ["not", "dryRun"]],
                     [
-                      "and",
-                      "useDb",
+                      "ts/await",
                       [
-                        "not",
-                        "dryRun"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "define",
-                        "taskId",
+                        "withSharedQueueRetry",
+                        "repoRoot",
+                        [".", "options", "storePath"],
                         [
-                          "extractTaskIdFromMergeItem",
+                          "ts/async-lambda",
+                          [["h", "SharedQueueSessionHandle"]],
                           [
-                            ".",
-                            "item",
-                            "id"
-                          ],
-                          [
-                            ".",
-                            "item",
-                            "branch"
-                          ]
-                        ]
-                      ],
-                      [
-                        "if",
-                        [
-                          "not",
-                          [
-                            "=",
-                            "taskId",
+                            "ts/await",
                             [
-                              "undefined"
-                            ]
-                          ]
-                        ],
-                        [
-                          "ts/await",
-                          [
-                            "withSharedQueueRetry",
-                            "repoRoot",
-                            [
-                              ".",
-                              "options",
-                              "storePath"
-                            ],
-                            [
-                              "ts/async-lambda",
-                              [
-                                [
-                                  "h",
-                                  "SharedQueueSessionHandle"
-                                ]
-                              ],
-                              [
-                                "ts/await",
-                                [
-                                  "reopenOrQuarantineWorkTask",
-                                  [
-                                    ".",
-                                    "h",
-                                    "session"
-                                  ],
-                                  {
-                                    "agentId": [
-                                      "quote",
-                                      "merge-queue"
-                                    ],
-                                    "epoch": [
-                                      ".",
-                                      "item",
-                                      "epoch"
-                                    ],
-                                    "maxAttempts": "maxAttempts",
-                                    "reason": "reason",
-                                    "taskId": "taskId"
-                                  }
-                                ]
-                              ]
+                              "settleMergeItemAndTaskAtomic",
+                              [".", "h", "session"],
+                              {
+                                "agentId": ["quote", "merge-queue"],
+                                "baseSha": [".", "item", "baseSha"],
+                                "branch": [".", "item", "branch"],
+                                "epoch": [".", "item", "epoch"],
+                                "headSha": [".", "item", "headSha"],
+                                "id": [".", "item", "id"],
+                                "maxAttempts": "maxAttempts",
+                                "outcome": ["quote", "rejected"],
+                                "reason": "reason"
+                              }
                             ]
                           ]
                         ]
@@ -2691,6 +2580,72 @@
             "promotedTasks": "promotedTasks",
             "targetBranch": "targetBranch"
           }
+        ]
+      ]
+    },
+    {
+      "name": "reconcileMergeQueueInRepo",
+      "doc": "Single blessed reconciler for crashed testing/bisected merge items and orphaned merging tasks in a repository: skips writer acquisition on idle queues via a fast read-only probe, checks live merge-queue compute slots before touching testing rows, and prunes stale worktrees safely.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["repoRoot", "string", "REPOSITORY"],
+        ["storePath", "string | undefined", ["undefined"]],
+        ["targetBranch", "string", ["quote", "main"]],
+        ["slotDir", "string | undefined", ["undefined"]],
+        ["maxAttempts", "number", 3]
+      ],
+      "returns": "Promise<ReconcileStuckMergeResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "empty", { "completedTasks": ["as", ["array/make"], "string[]"], "quarantinedTasks": ["as", ["array/make"], "string[]"], "reopenedTasks": ["as", ["array/make"], "string[]"], "requeuedItems": ["as", ["array/make"], "string[]"], "settledMergedItems": ["as", ["array/make"], "string[]"], "settledRejectedItems": ["as", ["array/make"], "string[]"] }],
+        ["define", "effSlotDir", ["??", "slotDir", ["resolveComputeSlotDir", ["?.", [".", ["reachMapStatus", "repoRoot"], "shared"], "path"], "repoRoot"]]],
+        ["define", "activeRunner", ["number/greaterThan", ["countActiveLabeledComputeSlots", "effSlotDir", ["quote", "merge-queue"]], 0]],
+        ["let", "needsWork", false, "boolean"],
+        ["define", "ro", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "mRows", ["as", ["??", [".", ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "ro", "session"], "evalReadOnly", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/merge_item"], ["quote", "?id"], ["quote", "?_b"], ["quote", "?_base"], ["quote", "?_head"], ["quote", "?_ep"], ["quote", "?status"]]]]]], "value"], ["array/make"]], "readonly Record<string, unknown>[]"]],
+            ["define", "tRows", ["as", ["??", [".", ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "ro", "session"], "evalReadOnly", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["array/make", ["quote", "quote"], ["quote", "merging"]], ["quote", "?_ts"]]]]]], "value"], ["array/make"]], "readonly Record<string, unknown>[]"]],
+            [".call", "ro", "close"],
+            ["define", "hasStuckTesting", ["and", ["not", "activeRunner"], [".call", "mRows", "some", ["lambda", ["r"], ["or", ["=", ["ts/call", ["global", "String"], ["??", [".", "r", "status"], ["quote", ""]]], ["quote", "testing"]], ["=", ["ts/call", ["global", "String"], ["??", [".", "r", "status"], ["quote", ""]]], ["quote", "bisected"]]]]]]],
+            ["set!", "needsWork", ["or", "hasStuckTesting", ["number/greaterThan", [".", "tRows", "length"], 0]]]
+          ],
+          "roErr",
+          ["block", [".call", "ro", "close"], ["return", "empty"]]
+        ],
+        ["if", ["not", "needsWork"], ["return", "empty"]],
+        ["if", ["not", "activeRunner"], ["stmt", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "prune"]]]]],
+        [
+          "return",
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              "storePath",
+              [
+                "ts/async-lambda",
+                [["h", "SharedQueueSessionHandle"]],
+                [
+                  "ts/await",
+                  [
+                    "reconcileStuckMergeStates",
+                    [".", "h", "session"],
+                    {
+                      "activeMergeRunner": "activeRunner",
+                      "branchExists": ["lambda", [["br", "string"]], [".", ["gitExec", "repoRoot", ["array/make", ["quote", "rev-parse"], ["quote", "--verify"], ["quote", "--quiet"], ["template", ["quote", "refs/heads/"], "br"]]], "ok"]],
+                      "isAncestorOfTarget": ["lambda", [["sha", "string"]], [".", ["gitExec", "repoRoot", ["array/make", ["quote", "merge-base"], ["quote", "--is-ancestor"], "sha", "targetBranch"]], "ok"]],
+                      "maxAttempts": "maxAttempts"
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
         ]
       ]
     },

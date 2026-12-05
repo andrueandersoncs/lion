@@ -12,6 +12,8 @@
  * - [prove] shouldTriggerScheduledResearch never triggers when disabled, overlapping, or at/over budget caps (proved: true, proof/valid?: true)
  * - [prove] shouldAutoLandMergeQueue never triggers when disabled, empty, overlapping, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] shouldRunScheduledMergeSweep never triggers when disabled, overlapping, idle, or before interval elapses (proved: true, proof/valid?: true)
+ * - [prove] clampAutoWorkerCount always stays within [0, 16] (proved: true, proof/valid?: true)
+ * - [prove] shouldSpawnAutoWorkers never spawns when disabled, idle, overlapping, or inside cooldown (proved: true, proof/valid?: true)
  */
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
@@ -87,3 +89,18 @@ export const shouldAutoLandMergeQueue = (enabled: boolean, queuedCount: number, 
 /** Fail-closed guard for autonomous background merge-queue sweeps: returns true iff intervalMin > 0, no overlapping merge-queue subprocess is running, pendingCount > 0, and elapsedMs >= intervalMin * 60000. */
 export const shouldRunScheduledMergeSweep = (intervalMin: number, runningMerges: number, pendingCount: number, elapsedMs: number): boolean =>
   (intervalMin > 0) && (runningMerges <= 0) && (pendingCount > 0) && (elapsedMs >= (intervalMin * 60_000));
+
+/** Clamps supervised auto-worker concurrency into [0, 16] (0 disables background worker supervision). */
+export const clampAutoWorkerCount = (count: number): number => {
+  if (count <= 0) {
+    return 0;
+  }
+  if (count > 16) {
+    return 16;
+  }
+  return count;
+};
+
+/** Fail-closed guard for single-command 24/7 worker supervision in Mission Control: returns true iff autoWorkers > 0, claimableCount > 0, no worker pool process is currently running, cooldownMs >= 0, and elapsedMs >= cooldownMs. */
+export const shouldSpawnAutoWorkers = (autoWorkers: number, claimableCount: number, runningWorkers: number, elapsedMs: number, cooldownMs: number): boolean =>
+  (autoWorkers > 0) && (claimableCount > 0) && (runningWorkers <= 0) && (cooldownMs >= 0) && (elapsedMs >= cooldownMs);

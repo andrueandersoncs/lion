@@ -203,6 +203,38 @@
         ["number/greaterThan", "pendingCount", 0],
         ["number/greaterThanOrEqualTo", "elapsedMs", ["number/multiply", "intervalMin", 60000]]
       ]
+    },
+    {
+      "name": "clampAutoWorkerCount",
+      "doc": "Clamps supervised auto-worker concurrency into [0, 16] (0 disables background worker supervision).",
+      "params": [["count", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "count", 0], 0],
+        [["number/greaterThan", "count", 16], 16],
+        ["else", "count"]
+      ]
+    },
+    {
+      "name": "shouldSpawnAutoWorkers",
+      "doc": "Fail-closed guard for single-command 24/7 worker supervision in Mission Control: returns true iff autoWorkers > 0, claimableCount > 0, no worker pool process is currently running, cooldownMs >= 0, and elapsedMs >= cooldownMs.",
+      "params": [
+        ["autoWorkers", "number"],
+        ["claimableCount", "number"],
+        ["runningWorkers", "number"],
+        ["elapsedMs", "number"],
+        ["cooldownMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "autoWorkers", 0],
+        ["number/greaterThan", "claimableCount", 0],
+        ["number/lessThanOrEqualTo", "runningWorkers", 0],
+        ["number/greaterThanOrEqualTo", "cooldownMs", 0],
+        ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
+      ]
     }
   ],
   "theorems": [
@@ -364,6 +396,52 @@
               ["number/greaterThan", "?run", 0],
               ["number/lessThanOrEqualTo", "?pend", 0],
               ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampAutoWorkerCount always stays within [0, 16]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampAutoWorkerCount", "?n"], 0],
+              ["number/greaterThan", ["clampAutoWorkerCount", "?n"], 16]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldSpawnAutoWorkers never spawns when disabled, idle, overlapping, or inside cooldown",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?aw", "?cl", "?rw", "?el", "?cd"],
+          [
+            "and",
+            ["schema/fits?", "?aw", "value/integer?"],
+            ["schema/fits?", "?cl", "value/integer?"],
+            ["schema/fits?", "?rw", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?cd", "value/integer?"],
+            ["=", ["shouldSpawnAutoWorkers", "?aw", "?cl", "?rw", "?el", "?cd"], true],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?aw", 0],
+              ["number/lessThanOrEqualTo", "?cl", 0],
+              ["number/greaterThan", "?rw", 0],
+              ["number/lessThan", "?cd", 0],
+              ["number/lessThan", "?el", "?cd"]
             ]
           ]
         ]

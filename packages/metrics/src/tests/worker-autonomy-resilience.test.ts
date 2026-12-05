@@ -11,14 +11,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { parseOpsArgs } from "../../ops.ts";
 import { estimateTokenCostUsd, parseAgyStreamJson } from "../agent-runner.ts";
+import { countActiveLabeledComputeSlots } from "../compute-slots.ts";
 import { cleanGitEnv } from "../git-env.ts";
 import { refreshRepoBrain } from "../mcp-repo.ts";
 import { mergePackageJsonExports } from "../merge-driver.ts";
 import {
+  classifyOrphanMergingTask,
+  classifyStuckMergeItem,
+} from "../merge-queue.ts";
+import {
   findCheckedOutBranchWorktree,
+  reconcileMergeQueueInRepo,
   runGitSpeculativeMergeCycle,
 } from "../merge-queue-cli.ts";
+import { clampAutoWorkerCount, shouldSpawnAutoWorkers } from "../ops-kernel.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { runOpsFormalVerification } from "../ops-ui.ts";
 import {
@@ -37,6 +45,7 @@ import {
   enqueueWorkTask,
   markWorkTaskMerging,
   reopenOrQuarantineWorkTask,
+  settleMergeItemAndTaskAtomic,
 } from "../work-queue.ts";
 import { runWorkerPool } from "../worker-cli.ts";
 import {
@@ -568,7 +577,286 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
       expect(names.has("pre_merge_done_silent_drop_bug_caught")).toBe(true);
       expect(names.has("merge_lifecycle_liveness")).toBe(true);
       expect(names.has("merge_lifecycle_refinement")).toBe(true);
+      expect(names.has("merge_crash_recovery_safety")).toBe(true);
+      expect(names.has("split_brain_reject_strand_bug_caught")).toBe(true);
+      expect(names.has("merge_crash_recovery_liveness")).toBe(true);
+      expect(names.has("merge_crash_recovery_refinement")).toBe(true);
     },
     { arbitrary: { runs: 1 } }
+  );
+
+  it.prop(
+    "classifyStuckMergeItem, classifyOrphanMergingTask, clampAutoWorkerCount, shouldSpawnAutoWorkers, and parseOpsArgs satisfy autonomy laws",
+    {
+      activeRunner: Schema.Boolean,
+      alreadyOnTarget: Schema.Boolean,
+      branchExists: Schema.Boolean,
+      epoch: Schema.Int.check(Schema.isBetween({ maximum: 8, minimum: 1 })),
+      maxAttempts: Schema.Int.check(
+        Schema.isBetween({ maximum: 5, minimum: 1 })
+      ),
+      rawWorkers: Schema.Int.check(
+        Schema.isBetween({ maximum: 24, minimum: -4 })
+      ),
+      slug: slugArb,
+    },
+    ({
+      activeRunner,
+      alreadyOnTarget,
+      branchExists,
+      epoch,
+      maxAttempts,
+      rawWorkers,
+      slug,
+    }) => {
+      const stuckAct = classifyStuckMergeItem(
+        "testing",
+        activeRunner,
+        branchExists,
+        alreadyOnTarget
+      );
+      if (activeRunner) {
+        expect(stuckAct).toBe("keep");
+      } else if (alreadyOnTarget) {
+        expect(stuckAct).toBe("settle-merged");
+      } else if (branchExists) {
+        expect(stuckAct).toBe("requeue");
+      } else {
+        expect(stuckAct).toBe("settle-rejected");
+      }
+      expect(
+        classifyStuckMergeItem(
+          "queued",
+          activeRunner,
+          branchExists,
+          alreadyOnTarget
+        )
+      ).toBe("keep");
+
+      expect(
+        classifyOrphanMergingTask("merging", false, true, epoch, maxAttempts)
+      ).toBe("complete");
+      expect(
+        classifyOrphanMergingTask("merging", true, false, epoch, maxAttempts)
+      ).toBe("keep");
+      expect(
+        classifyOrphanMergingTask("merging", false, false, epoch, maxAttempts)
+      ).toBe(epoch >= maxAttempts ? "quarantine" : "reopen");
+
+      const clamped = clampAutoWorkerCount(rawWorkers);
+      expect(clamped).toBeGreaterThanOrEqual(0);
+      expect(clamped).toBeLessThanOrEqual(16);
+      expect(shouldSpawnAutoWorkers(0, 5, 0, 60_000, 15_000)).toBe(false);
+      expect(shouldSpawnAutoWorkers(2, 5, 1, 60_000, 15_000)).toBe(false);
+      expect(shouldSpawnAutoWorkers(2, 0, 0, 60_000, 15_000)).toBe(false);
+      expect(shouldSpawnAutoWorkers(2, 5, 0, 60_000, 15_000)).toBe(true);
+
+      const autoOpts = parseOpsArgs([
+        "--autonomy",
+        "--worker-run",
+        slug,
+        "--auto-workers",
+        String(Math.max(1, clamped)),
+        "--research-interval",
+        "45",
+      ]);
+      expect(autoOpts.autonomy).toBe(true);
+      expect(autoOpts.autoWorkers).toBe(Math.max(1, clamped));
+      expect(autoOpts.workerRunFilter).toBe(slug);
+      expect(autoOpts.researchIntervalMin).toBe(45);
+      expect(autoOpts.includeRoadmap).toBe(true);
+      expect(autoOpts.unknownFlags).toEqual([]);
+    },
+    { arbitrary: { runs: 25 } }
+  );
+
+  it.effect.prop(
+    "settleMergeItemAndTaskAtomic and reconcileMergeQueueInRepo recover crashed testing items (landed/live/missing) and orphaned merging tasks while respecting live merge-queue slots",
+    {
+      seed: slugArb,
+    },
+    ({ seed }) =>
+      Effect.promise(async () => {
+        const tmp = mkdtempSync(join(tmpdir(), `lion-rec-${seed}-`));
+        const repoDir = join(tmp, "repo");
+        const storePath = join(tmp, "shared.sqlite");
+        const slotDir = join(tmp, "slots");
+        try {
+          mkdirSync(repoDir, { recursive: true });
+          git(repoDir, ["init", "-b", "main"]);
+          git(repoDir, ["config", "user.email", "test@lionlang.dev"]);
+          git(repoDir, ["config", "user.name", "Test"]);
+          writeFileSync(join(repoDir, "README.md"), "# Base\n", "utf8");
+          git(repoDir, ["add", "-A"]);
+          git(repoDir, ["commit", "-m", "init"]);
+          const baseSha = git(repoDir, ["rev-parse", "main"]);
+
+          // Branch 1: already landed onto main (simulates crash AFTER git CAS BEFORE DB settle)
+          const bLanded = `worker/t-landed-${seed}-e1`;
+          git(repoDir, ["checkout", "-b", bLanded, baseSha]);
+          writeFileSync(join(repoDir, "landed.txt"), "ok\n", "utf8");
+          git(repoDir, ["add", "-A"]);
+          git(repoDir, ["commit", "-m", "landed"]);
+          const landedSha = git(repoDir, ["rev-parse", "HEAD"]);
+          git(repoDir, ["checkout", "main"]);
+          git(repoDir, ["merge", "--ff-only", bLanded]);
+
+          // Branch 2: exists unmerged (simulates crash DURING testing)
+          const bLive = `worker/t-live-${seed}-e1`;
+          git(repoDir, ["checkout", "-b", bLive, baseSha]);
+          writeFileSync(join(repoDir, "live.txt"), "live\n", "utf8");
+          git(repoDir, ["add", "-A"]);
+          git(repoDir, ["commit", "-m", "live"]);
+          const liveSha = git(repoDir, ["rev-parse", "HEAD"]);
+          git(repoDir, ["checkout", "main"]);
+
+          const h = await openSharedQueueSession(repoDir, storePath);
+          try {
+            // Seed 4 tasks: landed-stuck, live-stuck, missing-branch-stuck, orphan-merging
+            for (const tid of [
+              `t-landed-${seed}`,
+              `t-live-${seed}`,
+              `t-missing-${seed}`,
+              `t-orphan-${seed}`,
+              `t-atomic-${seed}`,
+            ]) {
+              await enqueueWorkTask(h.session, {
+                createdAtMs: 1000,
+                id: tid,
+                magnitude: "S",
+                title: `Task ${tid}`,
+              });
+              const r = await claimWorkTask(h.session, {
+                agentId: `w-${seed}`,
+                nowMs: 1000,
+                taskId: tid,
+                ttlMs: 60_000,
+              });
+              await markWorkTaskMerging(h.session, {
+                agentId: r.agentId,
+                epoch: r.epoch,
+                taskId: tid,
+              });
+            }
+
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: bLanded,
+              epoch: 1,
+              headSha: landedSha,
+              id: `mq-t-landed-${seed}-e1`,
+              status: "testing",
+            });
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: bLive,
+              epoch: 1,
+              headSha: liveSha,
+              id: `mq-t-live-${seed}-e1`,
+              status: "testing",
+            });
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: `worker/t-missing-${seed}-e1`,
+              epoch: 1,
+              headSha: "deadbeef",
+              id: `mq-t-missing-${seed}-e1`,
+              status: "testing",
+            });
+            // Simulate old non-atomic split-brain bug: merge_item=rejected while task=merging
+            await enqueueMergeItem(h.session, {
+              baseSha,
+              branch: `worker/t-orphan-${seed}-e1`,
+              epoch: 1,
+              headSha: liveSha,
+              id: `mq-t-orphan-${seed}-e1`,
+              status: "rejected",
+            });
+            // Exercise settleMergeItemAndTaskAtomic directly (rejected at maxAttempts=1 -> quarantined atomically)
+            const atomicRes = await settleMergeItemAndTaskAtomic(h.session, {
+              agentId: "merge-queue",
+              baseSha,
+              branch: `worker/t-atomic-${seed}-e1`,
+              epoch: 1,
+              headSha: liveSha,
+              id: `mq-t-atomic-${seed}-e1`,
+              maxAttempts: 1,
+              outcome: "rejected",
+              reason: "conflict",
+            });
+            expect(atomicRes.quarantined).toBe(true);
+            expect(atomicRes.taskStatus).toBe("quarantined");
+          } finally {
+            h.close();
+          }
+
+          // While a LIVE merge-queue compute slot is held by our own PID, testing items must NOT be interrupted
+          mkdirSync(join(slotDir, "slot-0"), { recursive: true });
+          writeFileSync(
+            join(slotDir, "slot-0", "owner.json"),
+            JSON.stringify({
+              label: "merge-queue",
+              pid: process.pid,
+              startedAtMs: Date.now(),
+            }),
+            "utf8"
+          );
+          expect(countActiveLabeledComputeSlots(slotDir, "merge-queue")).toBe(
+            1
+          );
+          const whileActive = await reconcileMergeQueueInRepo(
+            repoDir,
+            storePath,
+            "main",
+            slotDir,
+            3
+          );
+          expect(whileActive.requeuedItems).toEqual([]);
+          expect(whileActive.settledMergedItems).toEqual([]);
+          expect(whileActive.settledRejectedItems).toEqual([]);
+          // Orphan merging task with rejected merge item still heals cleanly!
+          expect(whileActive.reopenedTasks).toEqual([`t-orphan-${seed}`]);
+
+          // Release the live slot -> reconciler recovers all 3 crashed testing items accurately
+          rmSync(join(slotDir, "slot-0"), { force: true, recursive: true });
+          const afterCrash = await reconcileMergeQueueInRepo(
+            repoDir,
+            storePath,
+            "main",
+            slotDir,
+            3
+          );
+          expect(afterCrash.settledMergedItems).toEqual([
+            `mq-t-landed-${seed}-e1`,
+          ]);
+          expect(afterCrash.requeuedItems).toEqual([`mq-t-live-${seed}-e1`]);
+          expect(afterCrash.settledRejectedItems).toEqual([
+            `mq-t-missing-${seed}-e1`,
+          ]);
+
+          const verifyH = await openSharedQueueSession(repoDir, storePath, {
+            readOnly: true,
+          });
+          try {
+            const snap = await queryQueueStatus(verifyH.session, storePath);
+            const byId = new Map(snap.tasks.map((t) => [t.id, t.status]));
+            expect(byId.get(`t-landed-${seed}`)).toBe("done");
+            expect(byId.get(`t-live-${seed}`)).toBe("merging");
+            expect(byId.get(`t-missing-${seed}`)).toBe("open");
+            expect(byId.get(`t-orphan-${seed}`)).toBe("open");
+            expect(byId.get(`t-atomic-${seed}`)).toBe("quarantined");
+            const mById = new Map(snap.mergeItems.map((m) => [m.id, m.status]));
+            expect(mById.get(`mq-t-landed-${seed}-e1`)).toBe("merged");
+            expect(mById.get(`mq-t-live-${seed}-e1`)).toBe("queued");
+            expect(mById.get(`mq-t-missing-${seed}-e1`)).toBe("rejected");
+            expect(mById.get(`mq-t-atomic-${seed}-e1`)).toBe("rejected");
+          } finally {
+            verifyH.close();
+          }
+        } finally {
+          rmSync(tmp, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });
