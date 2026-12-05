@@ -9,7 +9,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import http from "node:http";
 import { basename, extname, join as joinPath, resolve as resolveFsPath, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildRexCallbackProgram, createOsc7501Reporter, createOsc7577Reporter, openInRexBrowser, runRexCliAction, startRexBridge } from "@lionlang/rex";
+import { buildRexCallbackProgram, classifyLoopbackHttpAdmission, createOsc7501Reporter, createOsc7577Reporter, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_BODY_BYTES, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode, openInRexBrowser, runRexCliAction, startRexBridge } from "@lionlang/rex";
+import { isLoopbackHost } from "./admission.ts";
 import { compileToHtml, compileToReact } from "@lionlang/ui/compile";
 import { applySkillsToSpec, BUILTIN_SKILLS, calibrateSkills, type CalibrationExamples, type UiUxSkill } from "@lionlang/ui/skills";
 import { uiTreeToSpec, type UiUxSpec, type UiUxVerificationResult, verifyUiProgram, verifyUiUx } from "@lionlang/ui/verify";
@@ -113,9 +114,19 @@ const proxyTypesafeRequest = async (req: http.IncomingMessage, res: http.ServerR
   try {
     {
       const chunks = [] as Buffer[];
+      let totalBytes: number = 0;
       for await (const c of req) {
         {
-          chunks.push((Buffer.isBuffer(c) ? c : Buffer.from(c)));
+          const buf = Buffer.isBuffer(c) ? c : Buffer.from(c);
+          totalBytes += buf.byteLength;
+          if (totalBytes > LOOPBACK_HTTP_MAX_BODY_BYTES) {
+            {
+              res.writeHead(413, { "Cache-Control": "no-store", "Content-Type": "application/json", "X-Content-Type-Options": "nosniff" });
+              res.end("{\"error\":\"Request body exceeds 256 KB limit.\"}");
+              return;
+            }
+          }
+          chunks.push(buf);
         }
       }
       const headers = new Headers({ "Accept": "application/json", "Authorization": auth });
@@ -138,7 +149,32 @@ const proxyTypesafeRequest = async (req: http.IncomingMessage, res: http.ServerR
 
 export const serveBuiltRepl = async (replDirUrl: URL, hostName: string, portNum: number): Promise<http.Server> => {
   const rootDir = resolveFsPath(fileURLToPath(replDirUrl));
+  const isLoopbackBind = isLoopbackHost(hostName);
+  let boundPort: number = portNum;
   const server = http.createServer((async (req, res) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Cross-Origin-Resource-Policy", "same-origin");
+  if (isLoopbackBind) {
+    {
+      const hostHdr = (typeof req.headers.host) === "string" ? req.headers.host : "";
+      const originHdr = (typeof req.headers.origin) === "string" ? req.headers.origin : "";
+      const secFetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
+      const hostOk = isExactLoopbackHostHeader(hostHdr, boundPort);
+      const crossSite = isCrossSiteFetchMetadata(secFetchSite);
+      const hasOrigin = (originHdr.trim()).length > 0;
+      const originSame = hasOrigin && isSameLoopbackOrigin(originHdr, boundPort);
+      const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, false, false, true);
+      if (verdict !== "admit") {
+        {
+          res.writeHead(loopbackAdmissionStatusCode(verdict), { "Cache-Control": "no-store", "Content-Type": "application/json" });
+          res.end(JSON.stringify({ "error": verdict }));
+          return;
+        }
+      }
+    }
+  }
   const rawUrl = (((req.url ?? "/")).split("?"))[0] ?? "/";
   if (rawUrl.startsWith("/api/typesafe/")) {
     {
@@ -181,10 +217,18 @@ export const serveBuiltRepl = async (replDirUrl: URL, hostName: string, portNum:
     }
   }
 }));
+  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
+  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
+  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
+  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
   await new Promise<void>(((ok, err) => {
   server.once("error", err);
   return server.listen(portNum, hostName, (() => ok()));
 }));
+  const addr = server.address();
+  if ((addr !== null) && ((typeof addr) === "object")) {
+    boundPort = addr.port;
+  }
   return server;
 };
 

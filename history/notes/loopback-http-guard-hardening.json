@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Patch only ops-server.ts X-Lion-Ops header without Host pinning, bearer token, Fetch Metadata, or fixing the other 3 servers",
+      "rejected": "The PostHog/coherence host audit and formal proof refuted X-Lion-Ops-only protection ({has_x_header: 1, admitted: 1}) and exposed live DNS-rebinding, cross-site eval (ACAO: *), query-param token leakage, and unbounded proxy body accumulation across all 4 local Lion servers."
+    },
+    {
+      "option": "Duplicate ad-hoc Host/CORS/token checks independently inside each of the 4 server modules",
+      "rejected": "Duplicating security predicates across 4 servers creates drift and violates Lion's single-source verified-kernel rule; one kernel-proved spec in @lionlang/rex shared by @lionlang/rex, @lionlang/cli, and @lionlang/metrics eliminates the entire problem class."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers",
+      "says": {
+        "area": "record",
+        "because": "live PostHog/coherence host audit proved ops-server.ts, cli/server.ts, rex/bridge.ts, and cli/ui-commands.ts were exposed to DNS rebinding, cross-site requests, wildcard/cross-port CORS, and unbounded timeouts/bodies",
+        "chose": "unified-verified-loopback-http-guard",
+        "decision": "loopback-http-guard-hardening-design",
+        "over": [
+          "x-lion-ops-header-only",
+          "duplicated-ad-hoc-server-checks"
+        ]
+      }
+    },
+    {
+      "quote": "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "loopback-http-verified-kernel",
+            "is": "supported"
+          },
+          {
+            "behavior": "loopback-http-all-four-servers-hardened",
+            "is": "supported"
+          },
+          {
+            "behavior": "loopback-http-live-shell-bearer-auth",
+            "is": "supported"
+          }
+        ],
+        "rule": "loopback-http-guard-hardening-invariant",
+        "statement": "All 4 local Lion HTTP servers (ops-server, lion serve, rex bridge, built REPL) share one kernel-verified loopback admission guard blocking DNS rebinding (421), cross-site/foreign-origin requests (403), missing bearer tokens (401), wildcard CORS, and unbounded timeouts/bodies"
+      }
+    },
+    {
+      "quote": "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers",
+      "says": {
+        "area": "record",
+        "behavior": "loopback-http-verified-kernel",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers",
+      "says": {
+        "area": "record",
+        "behavior": "loopback-http-all-four-servers-hardened",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers",
+      "says": {
+        "area": "record",
+        "behavior": "loopback-http-live-shell-bearer-auth",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates DNS-rebinding, cross-site web, cross-port local CORS, query-param token leakage, and Slowloris/unbounded-body exposure across ops-server.ts, cli/server.ts, rex/bridge.ts, and cli/ui-commands.ts with 0 @lionlang/core LOC, flipping both PostHog/coherence loopback capability probes to true.",
+  "context": "Live auditing Lion HEAD during the PostHog/coherence study uncovered DNS-rebinding HTTP 200 responses, cross-port localhost CORS reflection, wildcard ACAO: * cross-site POST /v1/eval execution, query-param API token auth, and missing HTTP server timeouts/body caps across all 4 local Lion HTTP servers.",
+  "decision": "We will enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers, adding 0 LOC to @lionlang/core.",
+  "title": "Unified verified loopback HTTP admission guard across all 4 local Lion servers"
+}

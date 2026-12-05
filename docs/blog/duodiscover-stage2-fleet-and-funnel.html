@@ -163,6 +163,8 @@
 import { briefWorker, combineConfirmed, orchestrateFleetRound } from "@lionlang/metrics/worker-cli";
 import { runGepaProcedureStep } from "@lionlang/metrics/gepa-procedure";
 
+const fleetSummaries: Parameters&lt;typeof orchestrateFleetRound&gt;[0] = [];
+
 // 1. Orchestrate one bottom-up fleet round (terminates stalled/over-budget, deduplicates, allocates slots)
 const plan = orchestrateFleetRound(fleetSummaries, {
   maxSpendUsdPerWorker: 50,

@@ -1,3 +1,4 @@
+import http from "node:http";
 import { describe, expect, it } from "@effect/vitest";
 import { sameValue } from "@lionlang/core/logic/terms";
 import { Arbitrary, Effect, Schema } from "effect";
@@ -213,7 +214,7 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
   );
 
   it.effect.prop(
-    "serves CORS headers on OPTIONS preflight, JSON endpoints, and SSE watch streams even when authToken is configured",
+    "blocks DNS rebinding (421), cross-site/foreign browser origins (403) without wildcard CORS, and supports explicit opt-in corsOrigins",
     {
       path: Arbitrary.schema(
         Schema.Literals(["/health", "/v1/inspect", "/v1/commit", "/v1/watch"])
@@ -222,29 +223,100 @@ describe("LionClient SDK, auto-spill threshold, and 3-node partition-heal gossip
     ({ path }) =>
       Effect.promise(async () => {
         const token = "cors-secret";
-        const server = await startLionServer({ authToken: token, port: 0 });
+        const allowedOrigin = "http://localhost:3000";
+
+        // 1. Default fail-closed server (no corsOrigins): rejects cross-origin & DNS rebind with zero "*" CORS
+        const defaultServer = await startLionServer({
+          authToken: token,
+          port: 0,
+        });
+        try {
+          const deniedPreflight = await fetch(`${defaultServer.url}${path}`, {
+            headers: {
+              "access-control-request-headers": "authorization, content-type",
+              "access-control-request-method": "POST",
+              origin: allowedOrigin,
+            },
+            method: "OPTIONS",
+          });
+          expect(deniedPreflight.status).toBe(403);
+          expect(
+            deniedPreflight.headers.get("access-control-allow-origin")
+          ).toBeNull();
+
+          const deniedCrossSite = await fetch(`${defaultServer.url}/health`, {
+            headers: {
+              authorization: `Bearer ${token}`,
+              "sec-fetch-site": "cross-site",
+            },
+          });
+          expect(deniedCrossSite.status).toBe(403);
+
+          // Raw HTTP request with spoofed Host header simulates DNS rebinding -> 421
+          const rebindStatus = await new Promise<number>((resolve, reject) => {
+            const req = http.request(
+              {
+                headers: {
+                  authorization: `Bearer ${token}`,
+                  host: `attacker.example:${defaultServer.port}`,
+                },
+                host: "127.0.0.1",
+                method: "GET",
+                path: "/health",
+                port: defaultServer.port,
+              },
+              (res) => {
+                res.resume();
+                resolve(res.statusCode ?? 0);
+              }
+            );
+            req.on("error", reject);
+            req.end();
+          });
+          expect(rebindStatus).toBe(421);
+        } finally {
+          await defaultServer.close();
+        }
+
+        // 2. Explicit opt-in corsOrigins reflects ONLY the exact allowlisted origin + Vary: Origin (never "*")
+        const server = await startLionServer({
+          authToken: token,
+          corsOrigins: [allowedOrigin],
+          port: 0,
+        });
         try {
           const preflight = await fetch(`${server.url}${path}`, {
             headers: {
               "access-control-request-headers": "authorization, content-type",
               "access-control-request-method": "POST",
-              origin: "http://localhost:3000",
+              origin: allowedOrigin,
             },
             method: "OPTIONS",
           });
           expect(preflight.status).toBe(204);
           expect(preflight.headers.get("access-control-allow-origin")).toBe(
-            "*"
+            allowedOrigin
           );
+          expect(preflight.headers.get("vary")).toBe("Origin");
           expect(
             preflight.headers.get("access-control-allow-headers")
           ).toContain("authorization");
 
           const health = await fetch(`${server.url}/health`, {
-            headers: { origin: "http://localhost:3000" },
+            headers: { origin: allowedOrigin },
           });
           expect(health.status).toBe(200);
-          expect(health.headers.get("access-control-allow-origin")).toBe("*");
+          expect(health.headers.get("access-control-allow-origin")).toBe(
+            allowedOrigin
+          );
+
+          const evilOrigin = await fetch(`${server.url}/health`, {
+            headers: { origin: "https://evil.example" },
+          });
+          expect(evilOrigin.status).toBe(403);
+          expect(
+            evilOrigin.headers.get("access-control-allow-origin")
+          ).toBeNull();
 
           // Browser `window.fetch` throws `Illegal invocation` if called as a method on LionClient.
           function strictFetch(

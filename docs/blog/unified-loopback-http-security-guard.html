@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formally Verified 4-Predicate Loopback HTTP Hardening Across All Four Lion Servers — Lion Blog</title>
+    <meta name="description" content="Closing the P0 DNS-rebinding, cross-site Fetch Metadata, wildcard CORS, and Slowloris gaps uncovered by our PostHog/coherence autonomous research audit with one kernel-verified Lion admission guard and TLA+ model shared across Rex bridge, lion serve, lion repl, and Mission Control — with 0 @lionlang/core LOC.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/unified-loopback-http-security-guard.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/unified-loopback-http-security-guard.html">
+    <meta property="og:title" content="Formally Verified 4-Predicate Loopback HTTP Hardening Across All Four Lion Servers">
+    <meta property="og:description" content="Closing the P0 DNS-rebinding, cross-site Fetch Metadata, wildcard CORS, and Slowloris gaps uncovered by our PostHog/coherence autonomous research audit with one kernel-verified Lion admission guard and TLA+ model shared across Rex bridge, lion serve, lion repl, and Mission Control — with 0 @lionlang/core LOC.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Formally Verified 4-Predicate Loopback HTTP Hardening Across All Four Lion Servers">
+    <meta name="twitter:description" content="Closing the P0 DNS-rebinding, cross-site Fetch Metadata, wildcard CORS, and Slowloris gaps uncovered by our PostHog/coherence autonomous research audit with one kernel-verified Lion admission guard and TLA+ model shared across Rex bridge, lion serve, lion repl, and Mission Control — with 0 @lionlang/core LOC.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=014ca26247">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=014ca26247"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/unified-loopback-http-security-guard.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Formally Verified 4-Predicate Loopback HTTP Hardening Across All Four Lion Servers</h1>
+        <p class="blog-lead">Closing the P0 DNS-rebinding, cross-site Fetch Metadata, wildcard CORS, and Slowloris gaps uncovered by our PostHog/coherence autonomous research audit with one kernel-verified Lion admission guard and TLA+ model shared across Rex bridge, lion serve, lion repl, and Mission Control — with 0 @lionlang/core LOC.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">security</span><span class="blog-tag">http</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">ops</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Formally%20Verified%204-Predicate%20Loopback%20HTTP%20Hardening%20Across%20All%20Four%20Lion%20Servers&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Funified-loopback-http-security-guard.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/unified-loopback-http-security-guard.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>Our autonomous <code>PostHog/coherence</code> research run did not stop at analyzing another tool — its live Lion HEAD security audit probed all four local HTTP servers in this repository (<code>packages/metrics/src/ops-server.ts</code>, <code>packages/cli/src/server.ts</code>, <code>packages/rex/src/bridge.ts</code>, and <code>packages/cli/src/ui-commands.ts</code>) and caught real browser-reachable gaps: unauthenticated DNS-rebinding <code>GET</code>/<code>POST</code> admission on Mission Control (<code>ops-server.ts</code>) plus reflected arbitrary <code>http://localhost:*</code> CORS, wildcard <code>Access-Control-Allow-Origin: *</code> on <code>lion serve</code> and <code>rex/bridge.ts</code>, <code>?token=</code> query-parameter bearer leakage, unbounded Slowloris timeouts, and an uncapped TypeSafe proxy body in <code>lion repl</code>.</p>
+<p>Instead of patching each server independently, we implemented <strong>one formally verified Lion kernel</strong> (<code>specs/rex/loopback-http-kernel.lion.json</code> -&gt; <code>packages/rex/src/loopback-http-kernel.ts</code>) paired with a 6-check Lion formal &amp; TLA+ model (<code>packages/rex/loopback-http-tla.lion.json</code>), wired it across all four loopback HTTP servers and <code>@lionlang/ui</code>'s <code>live-shell.ts</code>, and flipped both live <code>posthog-coherence</code> capability probes (<code>cap-poco-loopback-http-guard</code> and <code>cap-poco-http-server-timeouts</code>) to <code>true</code> — adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Verified kernel, TLA+ model, and server guards live outside core</div></div>
+<div class="blog-metric"><div class="blog-metric-value">12/12 proved</div><div class="blog-metric-label">Kernel Theorems</div><div class="blog-metric-note">specs/rex/loopback-http-kernel.lion.json + admission-kernel</div></div>
+<div class="blog-metric"><div class="blog-metric-value">6/6 valid</div><div class="blog-metric-label">TLA+ &amp; Formal Checks</div><div class="blog-metric-note">proof/prove, proof/smt, invariant, neg-BMC, WF liveness, refinement</div></div>
+<div class="blog-metric"><div class="blog-metric-value">4 of 4</div><div class="blog-metric-label">Hardened Servers</div><div class="blog-metric-note">ops-server, cli/server, rex/bridge, cli/ui-commands</div></div>
+</div>
+<h2 id="1-one-formally-verified-4-predicate-admission-kernel-tla-model">1. One Formally Verified 4-Predicate Admission Kernel &amp; TLA+ Model</h2>
+<p>Every browser attack against a localhost daemon exploits one of four missing boundaries: DNS rebinding (spoofed <code>Host</code>), cross-site background fetches (<code>Sec-Fetch-Site: cross-site</code>), cross-origin or cross-port localhost scripts (<code>Origin</code>), or missing per-instance credentials. <code>specs/rex/loopback-http-kernel.lion.json</code> models all four predicates in a single total function (<code>classifyLoopbackHttpAdmission</code>) whose <code>7</code> kernel-checked theorems (<code>proof/valid? = true</code>) prove:</p>
+<p>- <strong>Exact <code>Host</code> pinning (<code>421 Misdirected Request</code>)</strong>: Only exact <code>127.0.0.1:&lt;port&gt;</code>, <code>localhost:&lt;port&gt;</code>, or <code>[::1]:&lt;port&gt;</code> match; DNS-rebinding hostnames (<code>attacker.test:&lt;port&gt;</code>, <code>127.0.0.1.evil.test:&lt;port&gt;</code>) and wrong-port headers always fail closed with <code>421</code>, regardless of bearer token or CORS.</p>
+<p>- <strong>W3C Fetch Metadata (<code>403 Forbidden</code>)</strong>: <code>Sec-Fetch-Site: cross-site</code> always fails closed unless an explicit non-wildcard <code>corsOrigins</code> allowlist entry matched the request <code>Origin</code>.</p>
+<p>- <strong>Exact same-origin / non-wildcard opt-in CORS (<code>403 Forbidden</code>)</strong>: Wildcard <code>"*"</code> is unconditionally rejected inside <code>isAllowedCorsOrigin</code> even if an operator passes <code>["*"]</code>, and arbitrary <code>http://localhost:&lt;other-port&gt;</code> reflection is eliminated across every server.</p>
+<p>- <strong>Per-instance mode-<code>0600</code> bearer token (<code>401 Unauthorized</code>)</strong>: Constant-time <code>node:crypto</code> <code>timingSafeEqual</code> verification with zero <code>?token=</code> query-parameter authentication on JSON or SSE API routes.</p>
+<p>Alongside the kernel, <code>packages/rex/loopback-http-tla.lion.json</code> verifies <code>6/6</code> formal and TLA+ properties: exhaustive admission safety (<code>proof/prove</code>), SMT linear-arithmetic bounded-timeout soundness (<code>proof/smt</code>), inductive safety invariant (<code>proof/invariant</code>), a <strong>negative <code>proof/bmc</code> counterexample</strong> proving that Lion's legacy <code>X-Lion-Ops</code>-only guard allowed unauthenticated cross-site <code>GET</code> exfiltration and DNS rebinding, weak-fairness token-bootstrap liveness (<code>proof/liveness</code> with <code>wf</code>), and concrete-to-abstract refinement (<code>proof/refines</code>).</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Running the hardened loopback servers and verifying the TLA+ model</div><div class="code-block terminal"><pre><code># Start Lion Mission Control (auto-generates mode-0600 bearer token &amp; prints authenticated launchUrl)
+bun run ops --port 3040
+
+# Start lion serve with automatic mode-0600 bearer token &amp; optional exact CORS origin (never "*")
+bun run packages/cli/dist/bin.mjs serve --port 4100 --cors-origin http://localhost:3000
+
+# Run the standalone Lion formal &amp; TLA+ verification suite for the loopback HTTP guard
+bun packages/cli/dist/bin.mjs packages/rex/loopback-http-tla.lion.json</code></pre></div></div>
+<h2 id="2-seamless-browser-auth-bounded-timeouts-across-all-four-servers">2. Seamless Browser Auth + Bounded Timeouts Across All Four Servers</h2>
+<p>Native browser <code>EventSource</code> cannot send custom <code>Authorization</code> headers. Mission Control (<code>ops-server.ts</code>) solves this without leaking bearer tokens into <code>/api/*</code> query strings: opening the authenticated <code>launchUrl</code> (<code>http://127.0.0.1:&lt;port&gt;/?token=&lt;secret&gt;</code>) validates via <code>timingSafeEqual</code>, sets <code>Set-Cookie: lion_ops_session=&lt;secret&gt;; HttpOnly; SameSite=Strict; Path=/</code>, and embeds <code>data-auth-token</code> in <code>#lion-live-root</code>. <code>@lionlang/ui</code>'s <code>live-shell.ts</code> immediately scrubs <code>?token=</code> from <code>window.location</code> via <code>history.replaceState</code> and attaches <code>Authorization: Bearer &lt;secret&gt;</code> on all <code>fetch()</code> calls (alongside <code>X-Lion-Ops: 1</code> on <code>POST /api/ops/action</code>), while <code>/api/ops/events</code> authenticates via the <code>SameSite=Strict</code> cookie.</p>
+<p>- <strong><code>packages/metrics/src/ops-server.ts</code> &amp; <code>ops-ui.ts</code></strong>: Per-instance 24-byte <code>randomBytes</code> token persisted at <code>.cache/ops-server/token-&lt;port&gt;</code> (mode <code>0600</code>, cleaned up on shutdown), <code>timingSafeEqual</code>, <code>sec-fetch-site</code>, <code>421</code>/<code>403</code>/<code>401</code> enforcement, <code>headersTimeout = 5000</code>, <code>requestTimeout = 10000</code>, <code>keepAliveTimeout = 5000</code>, <code>maxConnections = 64</code>, and <code>413</code> on bodies exceeding <code>256 KB</code>.</p>
+<p>- <strong><code>packages/cli/src/server.ts</code> &amp; <code>runtime-commands.ts</code></strong>: Zero wildcard CORS (<code>SECURITY_HEADERS</code> + explicit opt-in <code>corsOrigins</code>), <code>421</code>/<code>403</code> loopback admission guard, <code>misdirected_request</code> (<code>421</code>) added to <code>admission-kernel.ts</code> (<code>5/5</code> theorems), bounded timeouts, and automatic mode-<code>0600</code> bearer token generation in <code>lion serve</code> (unless <code>--auth-token</code>, <code>LION_AUTH_TOKEN</code>, or <code>--allow-insecure-no-auth</code> is supplied).</p>
+<p>- <strong><code>packages/rex/src/bridge.ts</code></strong>: Removed wildcard CORS and <code>?token=</code> query-param auth; wired <code>classifyLoopbackHttpAdmission</code>, opt-in <code>corsOrigins</code>, security headers, and bounded timeouts.</p>
+<p>- <strong><code>packages/cli/src/ui-commands.ts</code></strong>: Wired <code>421</code>/<code>403</code> loopback guard, security headers, bounded timeouts, and a <code>256 KB</code> (<code>413</code>) request-body cap on the <code>/api/typesafe/</code> proxy in <code>serveBuiltRepl</code>.</p>
+<h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
+<ul class="blog-list">
+<li><strong>Browser bookmarks to Mission Control require the new launch URL or session cookie</strong>: Because each <code>bun run ops</code> startup generates a fresh per-instance 192-bit token (mode <code>0600</code>), stale unauthenticated tabs return <code>401</code> with a pointer to the exact <code>token-&lt;port&gt;</code> file until opened with the new <code>launchUrl</code>.</li>
+<li><strong>Programmatic <code>startLionServer({ port: 0 })</code> remains backward-compatible for non-browser callers</strong>: Loopback <code>Host</code> pinning (<code>421</code>), <code>Sec-Fetch-Site</code>/<code>Origin</code> checks (<code>403</code>), zero wildcard CORS, and bounded timeouts are always active inside <code>startLionServer</code>, while automatic mode-<code>0600</code> token generation applies at the <code>lion serve</code> CLI layer unless <code>--auth-token</code> or <code>--allow-insecure-no-auth</code> is provided.</li>
+<li><strong>Cross-origin browser clients must opt in explicitly</strong>: Wildcard <code>"*"</code> is permanently forbidden by kernel theorem; cross-origin dev UIs must pass exact origins via <code>corsOrigins</code> (or <code>--cors-origin &lt;origin&gt;</code>).</li>
+<li><strong>Live roadmap impact</strong>: Both offline <code>posthog-coherence</code> security capability probes (<code>cap-poco-loopback-http-guard</code> and <code>cap-poco-http-server-timeouts</code>) now pass, reducing open Stage-1 <code>posthog-coherence</code> adoption candidates from <code>6</code> to <code>5</code>.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Formally%20Verified%204-Predicate%20Loopback%20HTTP%20Hardening%20Across%20All%20Four%20Lion%20Servers&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Funified-loopback-http-security-guard.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

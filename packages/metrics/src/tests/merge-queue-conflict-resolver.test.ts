@@ -531,6 +531,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               value: "15",
             }),
             headers: {
+              Authorization: `Bearer ${handle.authToken}`,
               "Content-Type": "application/json",
               "X-Lion-Ops": "1",
             },
@@ -552,6 +553,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               },
             }),
             headers: {
+              Authorization: `Bearer ${handle.authToken}`,
               "Content-Type": "application/json",
               "X-Lion-Ops": "1",
             },
