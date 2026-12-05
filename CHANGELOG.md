@@ -66,6 +66,10 @@
 - Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks. (`ops-auto-land-queued-branches` is `supported`)
 - Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task. (`worker-auto-followup-enqueue` is `supported`)
 - implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model (`duodiscover-stage2-fleet-and-funnel-ready` is `supported`)
+- merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh. (`merge-queue-bounded-conflict-resolver` is `supported`)
+- Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants. (`ops-conflict-resolve-formal-and-oracle-gates` is `supported`)
+- Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls. (`ops-merge-sweeper-and-auto-resolve-ui` is `supported`)
+- refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime. (`schema-evolution-relation-preservation` is `supported`)
 
 ### Documentation
 
@@ -103,6 +107,7 @@
 - enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control (`research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector` over `leave-post-dogfood-gaps-unfixed`)
 - Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models. (`auto-followup-and-branch-landing-design`: `automatic-followup-enqueue-and-branch-landing` over `manual-followup-and-manual-branch-landing`)
 - implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model (`duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel` over `uncoordinated-fleet-and-single-fidelity-gepa`, `repo-wide-proxy-and-unverified-combine`)
+- Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates. (`merge-queue-auto-conflict-resolver-design`: `bounded-conflict-resolver-and-sweeper` over `manual-conflict-rebase-only`)
 
 ### Rules
 
@@ -135,6 +140,7 @@
 - enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control (rule `research-ops-hardening-invariant`)
 - Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models. (rule `auto-followup-and-branch-landing-invariant`)
 - implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model (rule `duodiscover-stage2-fleet-and-funnel-invariant`)
+- Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates. (rule `merge-queue-auto-conflict-resolver-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

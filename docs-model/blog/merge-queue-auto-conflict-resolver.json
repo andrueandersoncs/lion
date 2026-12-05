@@ -1,0 +1,116 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "merge-queue-auto-conflict-resolver",
+      "2026-12-05",
+      "Closing the Autonomous Merge Loop: Bounded Conflict Auto-Resolution, Schema-Evolution WAL Preservation, and Always-On Merge Sweeping",
+      "Automated handwritten conflict resolution in bun run merge-queue (--auto-resolve-conflicts), schema-evolution relation preservation in the shared SQLite WAL Project DB, post-merge research probe replay, Mission Control's scheduled Merge Sweeper + one-click Auto-Resolve & Merge, 6 new formal/TLA+ proofs, and an automated @lionlang/ui stylesheet/DOM oracle gate — with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["merge-queue", "workers", "ops", "formal-verification", "tla+", "dogfooding"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Earlier autonomous dogfooding runs proved that headless Lion workers can match manual implementation quality, yet landing parallel branches still hit two systemic bottlenecks whenever `main` moved mid-run: handwritten spec conflicts rejected the merge item for manual rebase, and relation metadata edits in `policy/work-queue.json` triggered `LogicError: Relation ... is already declared` when re-priming an existing SQLite WAL Project DB.",
+              "This release closes both failure classes at their declarative Lion spec roots — adding formally bounded handwritten conflict auto-resolution to `bun run merge-queue`, live schema-evolution filtering to `refreshRepoBrain`, automatic post-merge capability probe refresh, an always-on Mission Control Merge Sweeper with one-click `Auto-Resolve & Merge`, and an automated `@lionlang/ui` tree/DOM/stylesheet verification gate — with **0 lines added to `@lionlang/core`**."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "All changes live in @lionlang/metrics specs & ops models",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "11 worker-procedure + 8 ops-kernel verified theorems",
+                "value": "19 proved"
+              },
+              {
+                "label": "Formal & TLA+ Checks",
+                "note": "proof/prove, proof/smt, invariant, neg-BMC, WF liveness, refinement",
+                "value": "+6 new"
+              },
+              {
+                "label": "CSS Defects Caught",
+                "note": "Fixed 3 real OPS_EXTRA_CSS issues via verifyUiStylesheet",
+                "value": "0 violations"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Bounded Handwritten Conflict Auto-Resolution & Post-Merge Probe Replay"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "When `main` advances while a worker runs, overlapping edits to a shared spec (`specs/metrics/ops-server.lion.json`, `worker-cli.lion.json`) previously aborted merge-queue immediately. `specs/metrics/merge-queue-cli.lion.json` now introduces `--auto-resolve-conflicts` (bounded by kernel-proved `shouldRunConflictResolve(hasHandwrittenConflict, attempt, maxResolves)` enforcing `0 <= attempt < maxResolves <= 2`):",
+              "- **Isolated detached-worktree resolution (`resolveHandwrittenMergeConflicts`)**: Checks out the conflicting `worker/*` branch in a temporary worktree (`lion-mq-resolve-*`), merges `main`, auto-resolves semantic (`package.json`) and generated-file conflicts first, delegates only remaining handwritten conflicts to a focused headless agent (or injectable resolver), verifies `git diff --check` and zero unmerged paths, commits the merge, and CAS-updates the branch ref before full single-batch regeneration + validation + atomic `git update-ref` landing.",
+              "- **Fail-closed safety**: Any unresolved conflict marker, non-zero resolver exit, or validation failure leaves `main` untouched and caps attempts at `--max-conflict-resolves` (default `1`, hard kernel ceiling `2`).",
+              "- **Automatic capability probe refresh (`refreshResearchProbesAfterMerge`)**: Whenever any `res-*` worker branch lands, merge-queue replays `skills/lion-research/scripts/replay.mjs` (opt-out with `--no-refresh-probes`) so `research/model.json` capability probes stay continuously grounded."
+            ]
+          },
+          {
+            "code": "# Resolve handwritten conflicts automatically (max 1 attempt), validate, land via CAS, and refresh probes\nbun run merge-queue --branches worker/res-df-rex-supervision-and-shell-adapter-fix-e1 \\\n  --auto-resolve-conflicts --drain-all\n\n# Run a continuous hands-free worker pool with automatic conflict-resolving merge drains\nbun run worker --concurrency 2 --watch --strict-procedure --drain-merge-queue",
+            "kind": "code",
+            "label": "Running bounded handwritten conflict auto-resolution and continuous hands-free pools",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Schema-Evolution Relation Preservation for Persistent SQLite WAL DBs"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Changing a relation's `description` metadata in `policy/work-queue.json` altered the Project DB `schemaDigest`, causing `refreshRepoBrain` to re-submit all `[\"relation\", ...]` declarations against an already-initialized SQLite WAL store and crash with `LogicError: Relation \"work/task\" is already declared`.",
+              "`specs/metrics/mcp-repo.lion.json` adds `stripDeclaredRelations` and `filterNewSchemaForms`, recursively filtering already-declared relations out of `schemaForms` while preserving newly introduced relations, rules, and facts. Persistent WAL databases now upgrade across schema metadata changes losslessly with zero manual DB resets."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Mission Control Merge Sweeper, Formal/TLA+ Models, and Automated UI Oracle Gate"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Lion Mission Control (`bun run ops`) now closes the visual loop on the **Merge** tab (`packages/metrics/ops/app.lion.json`, `specs/metrics/ops-kernel.lion.json`, `specs/metrics/ops-server.lion.json`):",
+              "- **One-click `Auto-Resolve & Merge` & `Auto-Resolve & Drain`**: Rejected `worker/*` merge items and `+N` orphaned worker branches expose direct `auto-resolve-branch` controls, streaming live conflict-resolution logs on the Workers tab.",
+              "- **Scheduled background Merge Sweeper**: Guarded by kernel-proved `shouldRunScheduledMergeSweep(intervalMin, runningMerges, pendingCount, elapsedMs)` (`Off` / `5m` / `15m` / `30m`), automatically sweeping queued items with `--auto-resolve-conflicts` and safely pruning already-merged `+0` orphan `worker/*` branches via `git branch -d`.",
+              "- **6 new Lion formal & TLA+ checks**: `conflict_resolve_bounded`, `merge_sweeper_overlap_guard`, `conflict_resolve_safety`, negative BMC `unbounded_conflict_resolve_bug_bmc` (counterexample at depth 3), `conflict_resolve_liveness` under weak fairness, and `conflict_resolve_refines` stuttering refinement.",
+              "- **Automated `@lionlang/ui` oracle gate (`merge-queue-conflict-resolver.test.ts`)**: Runs `verifyUiTree`, `generateOracleCases`, and `verifyUiStylesheet` across all 6 Mission Control tabs plus the combined `styles.css + OPS_EXTRA_CSS` stylesheet — immediately catching and fixing 3 previously hidden CSS issues (a rigid 2-column `.ops-kpi-grid` media query and 2 uncontained `white-space: nowrap` selectors)."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Single-branch conflict resolution scope**: Handwritten conflict auto-resolution runs only on singleton batches (`batch.length === 1`) after speculative bisection isolates the conflicting branch, preventing multi-branch merge ambiguity.",
+              "**Agent cost & latency**: Invoking headless `agy` (`gemini-4-neon-high`) for handwritten conflicts adds 1 agent call plus a full worktree validation cycle (~1–2m) only when a handwritten conflict actually occurs; clean or generated-only merges remain zero-LLM.",
+              "**Strict kernel upper bound**: `shouldRunConflictResolve` enforces `maxResolves <= 2` so persistently conflicting branches always terminate into `rejected`/`quarantined` rather than looping indefinitely.",
+              "**Zero `@lionlang/core` footprint**: All logic, proofs, and tests stay strictly inside `@lionlang/metrics` (`0` LOC delta in `@lionlang/core`)."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

@@ -247,6 +247,24 @@
         ["number/lessThanOrEqualTo", "maxRepairs", 3],
         ["number/lessThan", "attempt", "maxRepairs"]
       ]
+    },
+    {
+      "name": "shouldRunConflictResolve",
+      "doc": "Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2).",
+      "params": [
+        ["hasHandwrittenConflict", "boolean"],
+        ["attempt", "number"],
+        ["maxResolves", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "hasHandwrittenConflict",
+        ["number/greaterThanOrEqualTo", "attempt", 0],
+        ["number/greaterThan", "maxResolves", 0],
+        ["number/lessThanOrEqualTo", "maxResolves", 2],
+        ["number/lessThan", "attempt", "maxResolves"]
+      ]
     }
   ],
   "theorems": [
@@ -419,6 +437,28 @@
               ["=", ["shouldRunSelfRepair", true, "?a", "?m"], true],
               ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]],
               ["and", ["number/greaterThan", "?m", 3], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldRunConflictResolve", false, "?a", "?m"], true],
+              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
+              ["and", ["number/greaterThan", "?m", 2], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
+              ["and", ["number/lessThan", "?a", 0], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]]
             ]
           ]
         ]

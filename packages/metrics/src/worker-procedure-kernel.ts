@@ -15,6 +15,7 @@
  * - [prove] collectMissingProcedureDeliverablesForKind makes blog-post optional for refactor tasks while enforcing history-note and property-tests (proved: true, proof/valid?: true)
  * - [prove] shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations (proved: true, proof/valid?: true)
  * - [prove] shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3 (proved: true, proof/valid?: true)
+ * - [prove] shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2 (proved: true, proof/valid?: true)
  */
 
 /** Returns true when a queued task magnitude (M, L, or P-N) requires full Lion Procedure deliverables (reified history plan, live blog post, and property tests). */
@@ -80,3 +81,7 @@ export const shouldAllowWorkerCompletion = (ok: boolean, hasCommits: boolean): b
 /** Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3). */
 export const shouldRunSelfRepair = (ok: boolean, attempt: number, maxRepairs: number): boolean =>
   !(ok) && (attempt >= 0) && (maxRepairs > 0) && (maxRepairs <= 3) && (attempt < maxRepairs);
+
+/** Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2). */
+export const shouldRunConflictResolve = (hasHandwrittenConflict: boolean, attempt: number, maxResolves: number): boolean =>
+  hasHandwrittenConflict && (attempt >= 0) && (maxResolves > 0) && (maxResolves <= 2) && (attempt < maxResolves);
