@@ -572,6 +572,62 @@
           ["else", "cleaned"]
         ]
       ]
+    },
+    {
+      "name": "estimateResearchRunCostCents",
+      "doc": "Computes exact integer cents for a research run: uses reportedCostUsd when > 0, else estimates from token counts (input $1.25/M, output $10.00/M, cache-read $0.31/M, or blended $2.50/M totalTokens) clamped to [1, fallbackCents * 4], else fallbackCents.",
+      "params": [
+        ["reportedCostUsd", "number"],
+        ["inputTokens", "number"],
+        ["outputTokens", "number"],
+        ["cacheReadTokens", "number"],
+        ["totalTokens", "number"],
+        ["fallbackCents", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "fb", ["cond", [["number/greaterThan", "fallbackCents", 0], ["number/round", "fallbackCents"]], ["else", 400]]],
+        ["define", "maxCents", ["number/multiply", "fb", 4]],
+        ["define", "splitToks", ["number/add", "inputTokens", ["number/add", "outputTokens", "cacheReadTokens"]]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", "reportedCostUsd", 0],
+            [
+              "begin",
+              ["define", "rawRep", ["number/round", ["number/multiply", "reportedCostUsd", 100]]],
+              ["cond", [["number/lessThan", "rawRep", 1], 1], ["else", "rawRep"]]
+            ]
+          ],
+          [
+            ["number/greaterThan", "splitToks", 0],
+            [
+              "begin",
+              [
+                "define",
+                "weighted",
+                [
+                  "number/add",
+                  ["number/multiply", "inputTokens", 125],
+                  ["number/add", ["number/multiply", "outputTokens", 1000], ["number/multiply", "cacheReadTokens", 31]]
+                ]
+              ],
+              ["define", "est", ["number/round", ["number/divide", "weighted", 1000000]]],
+              ["cond", [["number/lessThan", "est", 1], 1], [["number/greaterThan", "est", "maxCents"], "maxCents"], ["else", "est"]]
+            ]
+          ],
+          [
+            ["number/greaterThan", "totalTokens", 0],
+            [
+              "begin",
+              ["define", "est", ["number/round", ["number/divide", ["number/multiply", "totalTokens", 250], 1000000]]],
+              ["cond", [["number/lessThan", "est", 1], 1], [["number/greaterThan", "est", "maxCents"], "maxCents"], ["else", "est"]]
+            ]
+          ],
+          ["else", "fb"]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -694,6 +750,16 @@
           ["not", ["string/includes", "out", ["quote", "**"]]],
           ["not", ["string/includes", "out", ["quote", "`"]]]
         ]
+      ]
+    },
+    {
+      "name": "estimateResearchRunCostCents uses exact reportedCostUsd when positive, token estimates when agy reports 0, and fallback when tokens are 0",
+      "goal": [
+        "and",
+        ["=", ["estimateResearchRunCostCents", 2.75, 0, 0, 0, 0, 400], 275],
+        ["=", ["estimateResearchRunCostCents", 0, 200000, 50000, 100000, 350000, 400], 78],
+        ["=", ["estimateResearchRunCostCents", 0, 0, 0, 0, 447455, 400], 112],
+        ["=", ["estimateResearchRunCostCents", 0, 0, 0, 0, 0, 400], 400]
       ]
     }
   ]

@@ -13,7 +13,7 @@ import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
-import { deriveResearchSlug, deriveShortPrefixFromSlug, evaluateResearchQualityGates, extractArxivIdFromUrl, extractVerdictExcerpt, inferDomainFromText, inferLevelFromText, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision } from "./research-quality-kernel.ts";
+import { deriveResearchSlug, deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, extractArxivIdFromUrl, extractVerdictExcerpt, inferDomainFromText, inferLevelFromText, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision } from "./research-quality-kernel.ts";
 import { assertBranchIsolatedSafety, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -60,10 +60,13 @@ export interface ResearchExecutionCharter {
 }
 
 export interface AutonomousResearchAgentOutcome {
+  readonly cacheReadTokens?: number | undefined;
   readonly costUsd: number;
   readonly error?: string | undefined;
   readonly finalText: string;
+  readonly inputTokens?: number | undefined;
   readonly ok: boolean;
+  readonly outputTokens?: number | undefined;
   readonly tokens: number;
   readonly turns: number;
 }
@@ -395,8 +398,18 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
     detailLog.push(`Need >= 3 live capability probes in research/probes/capabilities/${slug}.json (found ${liveCapProbesCount})`);
   }
   const polRes = spawnSync("bun", ["run", "policy"], { "cwd": worktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 33_554_432 });
-  const policyOk = polRes.status === 0;
-  if (!(policyOk)) {
+  let probeLintOk: boolean = true;
+  if (hostProbePresent) {
+    {
+      const lintRes = spawnSync("bunx", ["ultracite", "check", `research/probes/${slug}`], { "cwd": worktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
+      probeLintOk = lintRes.status === 0;
+      if (!(probeLintOk)) {
+        detailLog.push(`ultracite check on research/probes/${slug} failed (hoist top-level regexes and format cleanly): ${((lintRes.stderr ?? lintRes.stdout)).slice(0, 350)}`);
+      }
+    }
+  }
+  const policyOk = (polRes.status === 0) && probeLintOk;
+  if (polRes.status !== 0) {
     detailLog.push(`bun run policy failed: ${((polRes.stderr ?? polRes.stdout)).slice(0, 400)}`);
   }
   const artRes = spawnSync("bun", ["run", "--cwd", "packages/site-runtime", "artifacts"], { "cwd": worktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 33_554_432 });
@@ -479,6 +492,9 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   process.stderr.write(`[research] created isolated worktree on ${branchName} (${meta.domain} / ${meta.level})\n`);
   let totalTurns: number = 0;
   let totalTokens: number = 0;
+  let totalInputTokens: number = 0;
+  let totalOutputTokens: number = 0;
+  let totalCacheReadTokens: number = 0;
   let totalCostUsd: number = 0;
   let repairAttempted: boolean = false;
   let errMsg: string | undefined = undefined;
@@ -523,11 +539,14 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   const modelId = options.model ?? DEFAULT_RESEARCH_MODEL;
   process.stderr.write(`[research] launching ${runnerKind} (${modelId}) ${isRepair ? "self-repair pass" : "deep research pass"}...\n`);
   const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
-  return { "costUsd": res.parsed.costUsd, "error": (res.exitCode === 0 ? undefined : `agent-exit-${res.exitCode}:${res.rawStderr.slice(0, 200)}`), "finalText": res.parsed.finalText, "ok": (res.exitCode === 0), "tokens": res.parsed.totalTokens, "turns": res.parsed.turns };
+  return { "cacheReadTokens": res.parsed.cacheReadTokens, "costUsd": res.parsed.costUsd, "error": (res.exitCode === 0 ? undefined : `agent-exit-${res.exitCode}:${res.rawStderr.slice(0, 200)}`), "finalText": res.parsed.finalText, "inputTokens": res.parsed.inputTokens, "ok": (res.exitCode === 0), "outputTokens": res.parsed.outputTokens, "tokens": res.parsed.totalTokens, "turns": res.parsed.turns };
 };
       const pass1 = await invokeResearcher(initialPrompt, false);
       totalTurns += pass1.turns;
       totalTokens += pass1.tokens;
+      totalInputTokens += (pass1.inputTokens ?? 0);
+      totalOutputTokens += (pass1.outputTokens ?? 0);
+      totalCacheReadTokens += (pass1.cacheReadTokens ?? 0);
       totalCostUsd += pass1.costUsd;
       if (!(pass1.ok) && (pass1.error !== undefined)) {
         errMsg = pass1.error;
@@ -544,6 +563,9 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           const pass2 = await invokeResearcher(repairPrompt, true);
           totalTurns += pass2.turns;
           totalTokens += pass2.tokens;
+          totalInputTokens += (pass2.inputTokens ?? 0);
+          totalOutputTokens += (pass2.outputTokens ?? 0);
+          totalCacheReadTokens += (pass2.cacheReadTokens ?? 0);
           totalCostUsd += pass2.costUsd;
           process.stderr.write("[research] re-running 12-gate quality audit after self-repair...\n");
           audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
@@ -601,7 +623,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   }
   gitExec(repoRoot, ["worktree", "remove", "--force", wtDir]);
   rmSync(wtDir, { "force": true, "recursive": true });
-  const costCents = totalCostUsd > 0 ? Math.round((totalCostUsd * 100)) : charter.budget.tier2DeepDiveCostCents;
+  const costCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, charter.budget.tier2DeepDiveCostCents);
   const verdictSummary = reportMarkdown.length > 0 ? extractVerdictExcerpt(reportMarkdown) : (errMsg ?? "(no report produced)");
   const finalReport = { audit, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, prefix, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
   try {

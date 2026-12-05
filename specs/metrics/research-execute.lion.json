@@ -39,7 +39,7 @@
     },
     {
       "from": "./research-quality-kernel.ts",
-      "names": ["deriveResearchSlug", "deriveShortPrefixFromSlug", "evaluateResearchQualityGates", "extractArxivIdFromUrl", "extractVerdictExcerpt", "inferDomainFromText", "inferLevelFromText", "selectResearchRunDecision"],
+      "names": ["deriveResearchSlug", "deriveShortPrefixFromSlug", "estimateResearchRunCostCents", "evaluateResearchQualityGates", "extractArxivIdFromUrl", "extractVerdictExcerpt", "inferDomainFromText", "inferLevelFromText", "selectResearchRunDecision"],
       "typeNames": ["ResearchQualityChecks", "ResearchQualityScorecard"]
     },
     {
@@ -55,7 +55,7 @@
     "HydratedLeadMetadata": "{\n  readonly abstract: string;\n  readonly arxivId: string;\n  readonly authors: string;\n  readonly categories: string;\n  readonly domain: string;\n  readonly htmlUrl: string;\n  readonly level: string;\n  readonly publishedCompact: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "ResearchExecutionCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly budget: {\n    readonly circuitBreakerMinPromotions: number;\n    readonly circuitBreakerWindow: number;\n    readonly dailyMaxCents: number;\n    readonly perRunMaxCents: number;\n    readonly tier2DeepDiveCostCents: number;\n    readonly weeklyMaxCents: number;\n  };\n  readonly schedule: {\n    readonly branchPrefix: string;\n    readonly digestDir: string;\n    readonly mergeCommand: string;\n  };\n}",
-    "AutonomousResearchAgentOutcome": "{\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly turns: number;\n}",
+    "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "AutonomousResearchRunOptions": "{\n  readonly charter: ResearchExecutionCharter;\n  readonly dateCompact: string;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly model?: string | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
     "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly ok: boolean;\n  readonly prefix: string;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
@@ -632,8 +632,19 @@
         ["define", "liveCapProbesPresent", ["number/greaterThanOrEqualTo", "liveCapProbesCount", 3]],
         ["if", ["not", "liveCapProbesPresent"], [".call", "detailLog", "push", ["template", ["quote", "Need >= 3 live capability probes in research/probes/capabilities/"], "slug", ["quote", ".json (found "], "liveCapProbesCount", ["quote", ")"]]]],
         ["define", "polRes", ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "run"], ["quote", "policy"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 33554432 }]],
-        ["define", "policyOk", ["=", [".", "polRes", "status"], 0]],
-        ["if", ["not", "policyOk"], [".call", "detailLog", "push", ["template", ["quote", "bun run policy failed: "], [".call", ["??", [".", "polRes", "stderr"], [".", "polRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
+        ["let", "probeLintOk", true, "boolean"],
+        [
+          "if",
+          "hostProbePresent",
+          [
+            "block",
+            ["define", "lintRes", ["spawnSync", ["quote", "bunx"], ["array/make", ["quote", "ultracite"], ["quote", "check"], ["template", ["quote", "research/probes/"], "slug"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 16777216 }]],
+            ["set!", "probeLintOk", ["=", [".", "lintRes", "status"], 0]],
+            ["if", ["not", "probeLintOk"], [".call", "detailLog", "push", ["template", ["quote", "ultracite check on research/probes/"], "slug", ["quote", " failed (hoist top-level regexes and format cleanly): "], [".call", ["??", [".", "lintRes", "stderr"], [".", "lintRes", "stdout"], ["quote", "lint error"]], "slice", 0, 350]]]]
+          ]
+        ],
+        ["define", "policyOk", ["and", ["=", [".", "polRes", "status"], 0], "probeLintOk"]],
+        ["if", ["!=", [".", "polRes", "status"], 0], [".call", "detailLog", "push", ["template", ["quote", "bun run policy failed: "], [".call", ["??", [".", "polRes", "stderr"], [".", "polRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
         ["define", "artRes", ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "run"], ["quote", "--cwd"], ["quote", "packages/site-runtime"], ["quote", "artifacts"]], { "cwd": "worktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 33554432 }]],
         ["define", "artifactsOk", ["=", [".", "artRes", "status"], 0]],
         ["if", ["not", "artifactsOk"], [".call", "detailLog", "push", ["template", ["quote", "site-runtime artifacts failed: "], [".call", ["??", [".", "artRes", "stderr"], [".", "artRes", "stdout"], ["quote", "error"]], "slice", 0, 350]]]],
@@ -794,6 +805,9 @@
         [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] created isolated worktree on "], "branchName", ["quote", " ("], [".", "meta", "domain"], ["quote", " / "], [".", "meta", "level"], ["quote", ")\n"]]],
         ["let", "totalTurns", 0, "number"],
         ["let", "totalTokens", 0, "number"],
+        ["let", "totalInputTokens", 0, "number"],
+        ["let", "totalOutputTokens", 0, "number"],
+        ["let", "totalCacheReadTokens", 0, "number"],
         ["let", "totalCostUsd", 0, "number"],
         ["let", "repairAttempted", false, "boolean"],
         ["let", "errMsg", ["undefined"], "string | undefined"],
@@ -848,13 +862,16 @@
                   ["define", "modelId", ["??", [".", "options", "model"], "DEFAULT_RESEARCH_MODEL"]],
                   [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] launching "], "runnerKind", ["quote", " ("], "modelId", ["quote", ") "], ["if", "isRepair", ["quote", "self-repair pass"], ["quote", "deep research pass"]], ["quote", "...\n"]]],
                   ["define", "res", ["ts/await", ["runAgentPromptAsync", { "cwd": "wtDir", "extraEnv": { "LION_RESEARCH_BRANCH": "branchName", "LION_RESEARCH_RUN": "slug", "LION_RESEARCH_URL": [".", "meta", "url"] }, "model": "modelId", "onProgress": ["lambda", [["pLine", "string"]], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] "], "pLine", ["quote", "\n"]]]], "printTimeout": ["??", [".", "options", "printTimeout"], ["quote", "0s"]], "prompt": "prompt", "rolloutId": ["template", ["quote", "research-"], "runId", ["if", "isRepair", ["quote", "-repair"], ["quote", ""]]], "runner": "runnerKind", "runnerBin": [".", "options", "runnerBin"] }]]],
-                  ["return", { "costUsd": [".", [".", "res", "parsed"], "costUsd"], "error": ["if", ["=", [".", "res", "exitCode"], 0], ["undefined"], ["template", ["quote", "agent-exit-"], [".", "res", "exitCode"], ["quote", ":"], [".call", [".", "res", "rawStderr"], "slice", 0, 200]]], "finalText": [".", [".", "res", "parsed"], "finalText"], "ok": ["=", [".", "res", "exitCode"], 0], "tokens": [".", [".", "res", "parsed"], "totalTokens"], "turns": [".", [".", "res", "parsed"], "turns"] }]
+                  ["return", { "cacheReadTokens": [".", [".", "res", "parsed"], "cacheReadTokens"], "costUsd": [".", [".", "res", "parsed"], "costUsd"], "error": ["if", ["=", [".", "res", "exitCode"], 0], ["undefined"], ["template", ["quote", "agent-exit-"], [".", "res", "exitCode"], ["quote", ":"], [".call", [".", "res", "rawStderr"], "slice", 0, 200]]], "finalText": [".", [".", "res", "parsed"], "finalText"], "inputTokens": [".", [".", "res", "parsed"], "inputTokens"], "ok": ["=", [".", "res", "exitCode"], 0], "outputTokens": [".", [".", "res", "parsed"], "outputTokens"], "tokens": [".", [".", "res", "parsed"], "totalTokens"], "turns": [".", [".", "res", "parsed"], "turns"] }]
                 ]
               ]
             ],
             ["define", "pass1", ["ts/await", ["ts/call", "invokeResearcher", "initialPrompt", false]]],
             ["set!", "totalTurns", ["number/add", "totalTurns", [".", "pass1", "turns"]]],
             ["set!", "totalTokens", ["number/add", "totalTokens", [".", "pass1", "tokens"]]],
+            ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "pass1", "inputTokens"], 0]]],
+            ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "pass1", "outputTokens"], 0]]],
+            ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "pass1", "cacheReadTokens"], 0]]],
             ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "pass1", "costUsd"]]],
             ["if", ["and", ["not", [".", "pass1", "ok"]], ["!=", [".", "pass1", "error"], ["undefined"]]], ["set!", "errMsg", [".", "pass1", "error"]]],
             [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] running independent 12-gate quality audit...\n"]],
@@ -872,6 +889,9 @@
                 ["define", "pass2", ["ts/await", ["ts/call", "invokeResearcher", "repairPrompt", true]]],
                 ["set!", "totalTurns", ["number/add", "totalTurns", [".", "pass2", "turns"]]],
                 ["set!", "totalTokens", ["number/add", "totalTokens", [".", "pass2", "tokens"]]],
+                ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "pass2", "inputTokens"], 0]]],
+                ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "pass2", "outputTokens"], 0]]],
+                ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "pass2", "cacheReadTokens"], 0]]],
                 ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "pass2", "costUsd"]]],
                 [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] re-running 12-gate quality audit after self-repair...\n"]],
                 ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
@@ -954,7 +974,7 @@
         ],
         ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtDir"]],
         ["rmSync", "wtDir", { "force": true, "recursive": true }],
-        ["define", "costCents", ["if", ["number/greaterThan", "totalCostUsd", 0], [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 100]], [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"]]],
+        ["define", "costCents", ["estimateResearchRunCostCents", "totalCostUsd", "totalInputTokens", "totalOutputTokens", "totalCacheReadTokens", "totalTokens", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"]]],
         ["define", "verdictSummary", ["if", ["number/greaterThan", [".", "reportMarkdown", "length"], 0], ["extractVerdictExcerpt", "reportMarkdown"], ["??", "errMsg", ["quote", "(no report produced)"]]]],
         [
           "define",

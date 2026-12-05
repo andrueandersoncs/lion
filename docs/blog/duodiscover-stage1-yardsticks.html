@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery — Lion Blog</title>
+    <meta name="description" content="Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/duodiscover-stage1-yardsticks.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/duodiscover-stage1-yardsticks.html">
+    <meta property="og:title" content="DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery">
+    <meta property="og:description" content="Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery">
+    <meta name="twitter:description" content="Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=014ca26247">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=014ca26247"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/duodiscover-stage1-yardsticks.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery</h1>
+        <p class="blog-lead">Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">duodiscover</span><span class="blog-tag">metrics</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">benchmarks</span><span class="blog-tag">evolution</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=DuoDiscover%20Stage%201%20in%20Lion%3A%20Formally%20Verified%20Yardstick%20Fidelity%20Gates%2C%20Student-t%20LCB%20Benchmarks%2C%20and%20Sandboxed%20Co-Discovery&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fduodiscover-stage1-yardsticks.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/duodiscover-stage1-yardsticks.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>Earlier today Lion's 12-gate autonomous research engine ran a full proof-backed deep dive on <em>DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck</em> (<code>arXiv:2610.17184</code>), audited Lion's own <code>1,006</code> s deterministic verification loop, and proposed a staged two-phase adoption roadmap.</p>
+<p>Now <strong>Stage 1A and Stage 1B</strong> are implemented directly in verified Lion specs (<code>specs/metrics/yardstick-fidelity-kernel.lion.json</code>, <code>specs/metrics/yardstick-fidelity.lion.json</code>, <code>specs/metrics/yardstick-codiscovery.lion.json</code>), wired into <code>harness-stats.ts</code>, <code>eval-gates.ts</code>, <code>benchmarks.ts</code>, and <code>evolution-search.ts</code>, verified by <strong>19/19</strong> kernel theorems, formal proofs, and TLA+ model checks, and delivered with <strong><code>0</code> <code>@lionlang/core</code> LOC</strong>.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">19/19</div><div class="blog-metric-label">Formal &amp; TLA+ Checks</div><div class="blog-metric-note">6 kernel theorems + 8 formal-spec proofs + 5 TLA+ model checks</div></div>
+<div class="blog-metric"><div class="blog-metric-value">4/4</div><div class="blog-metric-label">Live Stage-1 Probes</div><div class="blog-metric-note">All 4 DuoDiscover Stage-1 capability probes flipped automatically</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Strictly outer-package (@lionlang/metrics), zero core coupling</div></div>
+<div class="blog-metric"><div class="blog-metric-value">2 tasks</div><div class="blog-metric-label">Stage-2 Unblocked</div><div class="blog-metric-note">Bottom-up fleet orchestrator &amp; multi-fidelity GEPA now claimable</div></div>
+</div>
+<h2 id="1-stage-1a-noise-resolved-kendall-tau-fidelity-student-t-lcb-benchmarks">1. Stage 1A: Noise-Resolved Kendall-tau Fidelity &amp; Student-t LCB Benchmarks</h2>
+<p>Fast proxies accelerate candidate search only while they faithfully preserve the ranking of the true evaluator — otherwise proxy Goodhart reward hacking silently degrades outcomes. Stage 1A adds four formally verified statistical primitives in <code>@lionlang/metrics</code>:</p>
+<p>- <strong>Pooled log-residual relative noise (<code>estimatePooledLogResidualNoise</code>)</strong>: Pools repeated evaluations of identical content-hashed source snapshots into a 95% chi-squared upper confidence bound <code>sigmaHat</code> with a hard <code>&gt;= 1%</code> floor (<code>MIN_RELATIVE_NOISE_FLOOR = 0.01</code>).</p>
+<p>- <strong>Noise-resolved Kendall-<code>τ</code> (<code>computeNoiseResolvedKendallTau</code> + <code>evaluateYardstickFidelity</code>)</strong>: Excludes pairs within <code>2 <em> sigmaHat </em> ((|f_i| + |f_j|) / 2)</code> and yardstick ties, then runs a deterministic seeded permutation test requiring <code>resolvedStates &gt;= 6</code>, <code>tau &gt;= 0.50</code>, and one-sided <code>p &lt;= 0.05</code>.</p>
+<p>- <strong>Continuous drift invalidation (<code>invalidateYardstickOnDrift</code> / <code>eval-gates.ts</code> <code>invalidateYardstick</code>)</strong>: Re-runs rank fidelity after every true evaluation at zero extra true-eval cost, immediately invalidating drifted yardsticks and setting <code>forceKindSwitch = true</code> on significantly negative <code>tau</code>.</p>
+<p>- <strong>Student-<code>t</code> LCB selection (<code>computeStudentTLcb</code> / <code>benchmarks.ts</code> <code>timeOfWithStats</code> &amp; <code>selectBestBenchmarkCandidate</code>)</strong>: Replaces <code>Math.min</code> over <code>RUNS = 3</code> benchmark runs (which rewarded noisy lucky outliers) with robust median reporting and one-sided 95% Student-<code>t</code> confidence bounds.</p>
+<h2 id="2-stage-1b-sandboxed-per-target-yardstick-co-discovery-evolution-screening">2. Stage 1B: Sandboxed Per-Target Yardstick Co-Discovery &amp; Evolution Screening</h2>
+<p>Stage 1B (<code>specs/metrics/yardstick-codiscovery.lion.json</code> + <code>specs/metrics/evolution-search.lion.json</code>) adds an immutable per-target yardstick registry and metered screening engine:</p>
+<p>- <strong>Amdahl target-share &amp; speedup tracking</strong>: Every registered target yardstick tracks its Amdahl ceiling <code>1 / (1 - w_T)</code>, measured speedup ratio <code>r = c_f / c_g</code>, and proxy kind (<code>reduced_input</code>, <code>profiling_harness</code>, <code>filtered_test</code>, <code>static_cost</code>).</p>
+<p>- <strong>Fail-closed sandbox isolation (<code>assertSandboxedYardstickPolicy</code>)</strong>: Allows only <code>safeStdlib_metered</code> (<code>safeStdlib</code> + <code>ExecutionLimits</code>) or <code>env_scrubbed_readonly</code>, rejecting writes to <code>improvement/</code>, <code>policy/</code>, <code>.git/</code>, or <code>packages/core/</code> and blocking ambient API keys/tokens.</p>
+<p>- <strong>Mandatory true-eval confirmation &amp; warmup bypass</strong>: Automatically bypasses yardstick warmup when budget <code>&lt; 8</code> true-eval equivalents, and requires full true evaluation + correctness checks (<code>canPromoteYardstickCandidate</code>) before any candidate can promote — including inside <code>runIslandEvolution</code>.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Using Stage-1 yardstick co-discovery and Student-t benchmark selection in @lionlang/metrics</div><div class="code-block"><pre><code>import { Effect } from "effect";
+import { selectBestBenchmarkCandidate } from "@lionlang/metrics/benchmarks";
+import { runIslandEvolution } from "@lionlang/metrics/evolution-search";
+import {
+  createYardstickRegistry,
+  recordTrueEvalAndRecheckDrift,
+  registerTargetYardstick,
+} from "@lionlang/metrics/yardstick-codiscovery";
+
+// 1. Register a per-target yardstick (starts untested until pooled noise + Kendall-tau validate it)
+let reg = registerTargetYardstick(createYardstickRegistry(), {
+  amdahlShare: 0.5,
+  id: "y-eval-loop",
+  kind: "reduced_input",
+  sandboxMode: "safeStdlib_metered",
+  targetPath: "packages/metrics/src/evolution-search.ts",
+  trueCostMs: 1000,
+  yardstickCostMs: 40,
+});
+
+// 2. Replace lucky Math.min outliers with Student-t confidence-bound benchmark selection
+const winner = selectBestBenchmarkCandidate([
+  { id: "steady", samples: [100, 101, 99] },
+  { id: "noisy-outlier", samples: [85, 190, 210] },
+]);
+// winner.winnerId === "steady", winner.winnerMedian === 100</code></pre></div></div>
+<aside class="blog-callout"><div class="blog-callout-title">19/19 Machine-Verified Guarantees</div><p>Every invariant is machine-checked in Lion: 6 extracted kernel theorems (<code>yardstick-fidelity-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/yardstick/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexample tests catching unconfirmed promotion &amp; drifted-proxy dispatch, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/yardstick/tla-model.lion.json</code>).</p></aside>
+<h2 id="3-caveats-what-unlocks-next">3. Caveats &amp; What Unlocks Next</h2>
+<ul class="blog-list">
+<li><strong>Warmup overhead on short runs</strong>: Measuring pooled noise <code>sigmaHat</code> and &gt;= 6 noise-resolved states consumes ~8 true-eval equivalents, which is why budgets <code>&lt; 8</code> automatically bypass yardstick warmup.</li>
+<li><strong>Outer-package boundary preserved</strong>: <code>@lionlang/core</code> stays untouched (<code>0</code> LOC delta); yardstick orchestration, sandboxing, and statistics live strictly in <code>@lionlang/metrics</code>.</li>
+<li><strong>Empirical Lion speedup still to be measured in Stage 2</strong>: Landing Stage 1 automatically flipped all 4 Stage-1 live probes in <code>research/probes/capabilities/duodiscover.json</code> and unblocked the two Stage-2 CALM queue tasks (<code>res-bottom-up-progress-fleet-orchestrator</code> and <code>res-multi-fidelity-gepa-and-meta-optimize-funnel</code>), where end-to-end throughput gains will be measured via paired <code>harness-stats.ts</code> runs.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=DuoDiscover%20Stage%201%20in%20Lion%3A%20Formally%20Verified%20Yardstick%20Fidelity%20Gates%2C%20Student-t%20LCB%20Benchmarks%2C%20and%20Sandboxed%20Co-Discovery&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fduodiscover-stage1-yardsticks.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

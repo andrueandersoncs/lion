@@ -925,6 +925,144 @@
           0
         ],
         [
+          "if",
+          [
+            "!=",
+            [
+              ".",
+              "params",
+              "yardstick"
+            ],
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "yDecision",
+              [
+                "yield*",
+                [
+                  "screenCandidateWithSandboxedYardstick",
+                  {
+                    "ast": [
+                      ".",
+                      "params",
+                      "ast"
+                    ],
+                    "budgetTrueEvalEquivalents": [
+                      ".",
+                      [
+                        ".",
+                        "params",
+                        "yardstick"
+                      ],
+                      "budgetTrueEvalEquivalents"
+                    ],
+                    "fullExamples": [
+                      "array/make"
+                    ],
+                    "limits": [
+                      ".",
+                      "params",
+                      "limits"
+                    ],
+                    "lossFn": [
+                      ".",
+                      "params",
+                      "lossFn"
+                    ],
+                    "maxYardstickLoss": [
+                      ".",
+                      [
+                        ".",
+                        "params",
+                        "yardstick"
+                      ],
+                      "maxLoss"
+                    ],
+                    "spec": [
+                      ".",
+                      [
+                        ".",
+                        "params",
+                        "yardstick"
+                      ],
+                      "spec"
+                    ],
+                    "yardstickExamples": [
+                      ".",
+                      [
+                        ".",
+                        "params",
+                        "yardstick"
+                      ],
+                      "examples"
+                    ]
+                  }
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "or",
+                [
+                  "=",
+                  [
+                    ".",
+                    "yDecision",
+                    "reason"
+                  ],
+                  [
+                    "quote",
+                    "sandbox_policy_violation"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "yDecision",
+                    "reason"
+                  ],
+                  [
+                    "quote",
+                    "yardstick_execution_failed"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "yDecision",
+                    "reason"
+                  ],
+                  [
+                    "quote",
+                    "pruned_by_validated_yardstick"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  {
+                    "ok": [
+                      "as",
+                      false,
+                      "const"
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "for-of",
           "ex",
           [
@@ -1176,7 +1314,7 @@
       "params": [
         [
           "params",
-          "{\n  readonly ast: unknown;\n  readonly examples: readonly EvolutionExample[];\n  readonly limits: ExecutionLimits;\n  readonly lossFn: (predicted: unknown, expected: unknown) => number;\n  readonly weights: EvolutionScoreWeights | undefined;\n}"
+          "{\n  readonly ast: unknown;\n  readonly examples: readonly EvolutionExample[];\n  readonly limits: ExecutionLimits;\n  readonly lossFn: (predicted: unknown, expected: unknown) => number;\n  readonly weights: EvolutionScoreWeights | undefined;\n  readonly yardstick?: EvolutionYardstickConfig | undefined;\n}"
         ]
       ],
       "returns": "Effect.Effect<\n  | { readonly ok: true; readonly candidate: EvaluatedCandidate }\n  | { readonly ok: false },\n  never\n>",
@@ -1395,7 +1533,7 @@
         ],
         [
           "evalOpts",
-          "{\n    readonly examples: readonly EvolutionExample[];\n    readonly limits: ExecutionLimits;\n    readonly lossFn: (predicted: unknown, expected: unknown) => number;\n    readonly weights: EvolutionScoreWeights | undefined;\n  }"
+          "{\n    readonly examples: readonly EvolutionExample[];\n    readonly limits: ExecutionLimits;\n    readonly lossFn: (predicted: unknown, expected: unknown) => number;\n    readonly weights: EvolutionScoreWeights | undefined;\n    readonly yardstick?: EvolutionYardstickConfig | undefined;\n  }"
         ]
       ],
       "returns": "Effect.Effect<void, never>",
@@ -1544,6 +1682,11 @@
               ".",
               "options",
               "weights"
+            ],
+            "yardstick": [
+              ".",
+              "options",
+              "yardstick"
             ]
           }
         ],
@@ -1929,13 +2072,23 @@
       "names": [
         "Effect"
       ]
+    },
+    {
+      "from": "./yardstick-codiscovery.ts",
+      "names": [
+        "screenCandidateWithSandboxedYardstick"
+      ],
+      "typeNames": [
+        "YardstickTargetSpec"
+      ]
     }
   ],
   "interfaces": {
     "EvolutionExample": "{\n  readonly bindings: Readonly<Record<string, unknown>>;\n  readonly expected: unknown;\n}",
+    "EvolutionYardstickConfig": "{\n  readonly budgetTrueEvalEquivalents?: number;\n  readonly examples: readonly EvolutionExample[];\n  readonly maxLoss: number;\n  readonly spec: YardstickTargetSpec;\n}",
     "EvolutionScoreWeights": "{\n  readonly errorWeight?: number;\n  readonly nodeWeight?: number;\n  readonly stepWeight?: number;\n  readonly uniqueOpWeight?: number;\n}",
     "EvaluatedCandidate": "{\n  readonly ast: unknown;\n  readonly astKey: string;\n  readonly astNodes: number;\n  readonly errorPerExample: readonly number[];\n  readonly predictions: readonly unknown[];\n  readonly score: number;\n  readonly solvedAll: boolean;\n  readonly totalError: number;\n  readonly totalSteps: number;\n  readonly uniqueOps: number;\n}",
-    "IslandEvolutionOptions": "{\n  readonly earlyStopRounds?: number;\n  readonly examples: readonly EvolutionExample[];\n  readonly limits?: ExecutionLimits;\n  readonly loss?: (predicted: unknown, expected: unknown) => number;\n  readonly maxRounds?: number;\n  readonly mutators: readonly AstMutator[];\n  readonly seed?: number;\n  readonly seeds: readonly unknown[];\n  readonly weights?: EvolutionScoreWeights;\n}",
+    "IslandEvolutionOptions": "{\n  readonly earlyStopRounds?: number;\n  readonly examples: readonly EvolutionExample[];\n  readonly limits?: ExecutionLimits;\n  readonly loss?: (predicted: unknown, expected: unknown) => number;\n  readonly maxRounds?: number;\n  readonly mutators: readonly AstMutator[];\n  readonly seed?: number;\n  readonly seeds: readonly unknown[];\n  readonly weights?: EvolutionScoreWeights;\n  readonly yardstick?: EvolutionYardstickConfig;\n}",
     "IslandEvolutionResult": "{\n  readonly best: EvaluatedCandidate | null;\n  readonly evaluatedCount: number;\n  readonly population: readonly EvaluatedCandidate[];\n  readonly roundsRun: number;\n  readonly timedOutOrFailedCount: number;\n}",
     "private:EvolutionState": "{\n  readonly population: EvaluatedCandidate[];\n  readonly seen: Set<string>;\n  timedOutOrFailedCount: number;\n}"
   },

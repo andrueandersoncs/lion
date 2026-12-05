@@ -44,7 +44,7 @@
               ["string/includes", "blob", "tla"],
               ["string/includes", "blob", "solver"]
             ],
-            "formal_methods_verification"
+            "formal_methods"
           ],
           [
             [
@@ -231,7 +231,7 @@
       "name": "classifyHealthSignalDomain routes solver, UX, build, and security signals into canonical MAP-Elites domains",
       "goal": [
         "and",
-        ["=", ["classifyHealthSignalDomain", ["quote", "proofs"], ["quote", "SMT solver gap"]], ["quote", "formal_methods_verification"]],
+        ["=", ["classifyHealthSignalDomain", ["quote", "proofs"], ["quote", "SMT solver gap"]], ["quote", "formal_methods"]],
         ["=", ["classifyHealthSignalDomain", ["quote", "repl"], ["quote", "editor UX diagnostics"]], ["quote", "hci_ux_end_user"]],
         ["=", ["classifyHealthSignalDomain", ["quote", "tests"], ["quote", "vitest build cache"]], ["quote", "incremental_build_systems"]],
         ["=", ["classifyHealthSignalDomain", ["quote", "security"], ["quote", "SSRF sandbox isolation"]], ["quote", "security_capabilities"]]
@@ -265,7 +265,7 @@
           "and",
           ["=", ["object/get", "lead", "channel"], ["quote", "demand-pull"]],
           ["=", ["object/get", "lead", "url"], ["quote", "lion://demand-pull/gap-1"]],
-          ["=", ["object/get", "lead", "domain"], ["quote", "formal_methods_verification"]],
+          ["=", ["object/get", "lead", "domain"], ["quote", "formal_methods"]],
           ["=", ["object/get", "lead", "level"], ["quote", "feature"]]
         ]
       ]
