@@ -53,7 +53,9 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   bannerEl.textContent = `Disconnected from local server (${reason}) — start \`bun run ops\` to reconnect (auto-reconnecting…).`;
 };
   let applyTree: (tree: UiNode | undefined, rev?: number) => void = (_t: UiNode | undefined, _r: number | undefined) => undefined;
-  const dispatchAction = async (action: unknown, value: unknown) => {
+  const pendingDrafts = new Map<string, { readonly action: unknown; readonly value: unknown }>();
+  let draftTimer: ReturnType<typeof setTimeout> | null = null;
+  const postActionNow = async (action: unknown, value: unknown, applyResponse: boolean) => {
   if (closed) {
     return;
   }
@@ -62,7 +64,9 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
       const res = await fetch(`${apiBase}/action`, { "body": JSON.stringify({ action, value }), "headers": { "Content-Type": "application/json", "X-Lion-Ops": "1" }, "method": "POST" });
       const payload = (await res.json()) as LiveUiPayload;
       setDisconnected(undefined);
-      applyTree(payload.tree, payload.rev);
+      if (applyResponse) {
+        applyTree(payload.tree, payload.rev);
+      }
     }
   } catch (err) {
     {
@@ -70,6 +74,37 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
       console.error("Lion live-shell action failed:", err);
     }
   }
+};
+  const flushPendingDrafts = async () => {
+  if (draftTimer !== null) {
+    {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+    }
+  }
+  const entries = Array.from(pendingDrafts.values());
+  pendingDrafts.clear();
+  for (const entry of entries) {
+    await postActionNow(entry.action, entry.value, false);
+  }
+};
+  const dispatchAction = async (action: unknown, value: unknown) => {
+  if (closed) {
+    return;
+  }
+  const actRec = ((typeof action) === "object") && (action !== null) ? (action as Record<string, unknown>) : {  };
+  if ((actRec["debounce"] === true) && ((typeof actRec["field"]) === "string")) {
+    {
+      pendingDrafts.set((actRec["field"] as string), { action, value });
+      if (draftTimer !== null) {
+        clearTimeout(draftTimer);
+      }
+      draftTimer = setTimeout((() => flushPendingDrafts()), 180);
+      return;
+    }
+  }
+  await flushPendingDrafts();
+  return await postActionNow(action, value, true);
 };
   applyTree = (tree: UiNode | undefined, rev: number | undefined = undefined) => {
   if (closed || (tree === undefined)) {
@@ -129,6 +164,13 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   }
   return () => {
   closed = true;
+  if (draftTimer !== null) {
+    {
+      clearTimeout(draftTimer);
+      draftTimer = null;
+    }
+  }
+  pendingDrafts.clear();
   if (bannerEl !== null) {
     bannerEl.remove();
   }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { renderUi } from "../dom.ts";
 import { mountLiveUiShell } from "../live-shell.ts";
 import type { UiNode } from "../types.ts";
+
+const DASH_CHAR_RE = /-([a-z])/g;
 
 interface FakeNode {
   addEventListener: (ev: string, fn: (e: unknown) => void) => void;
@@ -10,13 +13,25 @@ interface FakeNode {
   attrs: Record<string, string>;
   childNodes: FakeNode[];
   children: FakeNode[];
+  classList: {
+    add: (c: string) => void;
+    contains: (c: string) => boolean;
+    remove: (c: string) => void;
+    toggle: (c: string, force?: boolean) => boolean;
+  };
   className: string;
+  contains: (other: unknown) => boolean;
   dataset: Record<string, string>;
+  getAttribute: (k: string) => string | null;
+  hidden: boolean;
   insertBefore: (node: FakeNode, ref: FakeNode | null) => FakeNode;
+  isConnected: boolean;
   listeners: Record<string, ((ev: unknown) => void)[]>;
   nodeType: number;
   ownerDocument: unknown;
+  parentElement: FakeNode | null;
   parentNode: FakeNode | null;
+  querySelector: (selector: string) => FakeNode | null;
   remove: () => void;
   removeAttribute: (k: string) => void;
   removeChild: (child: FakeNode) => FakeNode;
@@ -51,8 +66,44 @@ const makeFakeNode = (tag: string, ownerDocument: unknown): FakeNode => {
     attrs: {},
     childNodes: [],
     children: [],
+    classList: {
+      add(c) {
+        const parts = new Set(el.className.split(" ").filter(Boolean));
+        parts.add(c);
+        el.className = [...parts].join(" ");
+      },
+      contains(c) {
+        return el.className.split(" ").includes(c);
+      },
+      remove(c) {
+        el.className = el.className
+          .split(" ")
+          .filter((x) => x && x !== c)
+          .join(" ");
+      },
+      toggle(c, force) {
+        const has = el.classList.contains(c);
+        const want = force === undefined ? !has : force;
+        if (want) {
+          el.classList.add(c);
+        } else {
+          el.classList.remove(c);
+        }
+        return want;
+      },
+    },
     className: "",
+    contains(other) {
+      if (other === el) {
+        return true;
+      }
+      return el.children.some((c) => c.contains(other));
+    },
     dataset: {},
+    getAttribute(k) {
+      return el.attrs[k] ?? null;
+    },
+    hidden: false,
     insertBefore(node, ref) {
       node.remove();
       node.parentNode = el;
@@ -72,10 +123,40 @@ const makeFakeNode = (tag: string, ownerDocument: unknown): FakeNode => {
       }
       return node;
     },
+    isConnected: true,
     listeners: {},
     nodeType: tag === "#text" ? 3 : 1,
     ownerDocument,
+    get parentElement() {
+      return el.parentNode;
+    },
     parentNode: null,
+    querySelector(sel) {
+      const wantAttr =
+        sel.startsWith("[") && sel.endsWith("]") ? sel.slice(1, -1) : undefined;
+      const camelKey = wantAttr?.startsWith("data-")
+        ? wantAttr
+            .slice(5)
+            .replace(DASH_CHAR_RE, (_, ch: string) => ch.toUpperCase())
+        : undefined;
+      const walk = (n: FakeNode): FakeNode | null => {
+        for (const c of n.children) {
+          if (
+            wantAttr !== undefined &&
+            (wantAttr in c.attrs ||
+              (camelKey !== undefined && camelKey in c.dataset))
+          ) {
+            return c;
+          }
+          const sub = walk(c);
+          if (sub) {
+            return sub;
+          }
+        }
+        return null;
+      };
+      return walk(el);
+    },
     remove() {
       if (!el.parentNode) {
         return;
@@ -257,6 +338,86 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
           globalThis.EventSource = origEventSource;
         }
       }),
+    { arbitrary: { runs: 15 } }
+  );
+
+  it.prop(
+    "renderUi preserves open ui/select menus across background re-renders (initialHidden + OPEN_SELECTS sync)",
+    {
+      label: slugArb,
+      pollCount: intBetween(1, 5),
+    },
+    ({ label, pollCount }) => {
+      const fakeDoc: Record<string, unknown> = {
+        addEventListener() {
+          // noop
+        },
+        createElement(tag: string) {
+          return makeFakeNode(tag, fakeDoc);
+        },
+        createElementNS(_ns: string, tag: string) {
+          return makeFakeNode(tag, fakeDoc);
+        },
+        createTextNode(text: string) {
+          const n = makeFakeNode("#text", fakeDoc);
+          n.textContent = text;
+          return n;
+        },
+      };
+      const container = makeFakeNode("div", fakeDoc);
+      const makeSelectTree = (tick: number): UiNode => ({
+        $ui: "stack",
+        children: [
+          {
+            $ui: "text",
+            children: [`tick-${label}-${tick}`],
+            props: { id: "tick-text" },
+          },
+          {
+            $ui: "select",
+            children: [],
+            props: {
+              id: "sel-test",
+              label: "Runner",
+              options: ["agy", "claude"],
+              value: "agy",
+            },
+          },
+        ],
+        props: { id: "root-stack" },
+      });
+
+      renderUi(makeSelectTree(0), container as unknown as HTMLElement);
+      const selectRoot = container.querySelector("[data-select-root]");
+      const trigger = container.querySelector("[data-select-trigger]");
+      const menu = container.querySelector("[data-select-menu]");
+      expect(selectRoot).not.toBeNull();
+      expect(trigger).not.toBeNull();
+      expect(menu).not.toBeNull();
+      expect(menu?.hidden).toBe(true);
+
+      // User clicks trigger to open dropdown
+      for (const fn of trigger?.listeners.click ?? []) {
+        fn({});
+      }
+      expect(menu?.hidden).toBe(false);
+      expect(selectRoot?.classList.contains("is-open")).toBe(true);
+
+      // Repeated background SSE re-renders MUST NOT close the open select menu
+      for (let i = 1; i <= pollCount; i += 1) {
+        renderUi(makeSelectTree(i), container as unknown as HTMLElement);
+        expect(menu?.hidden).toBe(false);
+        expect(selectRoot?.classList.contains("is-open")).toBe(true);
+        expect(trigger?.attrs["aria-expanded"]).toBe("true");
+      }
+
+      // Clicking trigger again closes it cleanly
+      for (const fn of trigger?.listeners.click ?? []) {
+        fn({});
+      }
+      expect(menu?.hidden).toBe(true);
+      expect(selectRoot?.classList.contains("is-open")).toBe(false);
+    },
     { arbitrary: { runs: 15 } }
   );
 });

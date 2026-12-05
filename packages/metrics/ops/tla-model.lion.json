@@ -1,0 +1,601 @@
+[
+  "begin",
+  [
+    "define",
+    "ui_sse_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "selectOpen"], 0],
+            ["=", ["object/get", "s", "pollClosedSelect"], 0],
+            ["=", ["object/get", "s", "draftDirty"], 0],
+            ["=", ["object/get", "s", "pollClobberedDraft"], 0],
+            ["=", ["object/get", "s", "disconnected"], 0],
+            ["=", ["object/get", "s", "alertVisible"], 0],
+            ["=", ["object/get", "s", "serverRev"], 1],
+            ["=", ["object/get", "s", "clientRev"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "selectOpen"], 0], ["=", ["object/get", "s", "selectOpen"], 1]],
+            ["=", ["object/get", "s", "pollClosedSelect"], 0],
+            ["or", ["=", ["object/get", "s", "draftDirty"], 0], ["=", ["object/get", "s", "draftDirty"], 1]],
+            ["=", ["object/get", "s", "pollClobberedDraft"], 0],
+            ["or", ["=", ["object/get", "s", "disconnected"], 0], ["=", ["object/get", "s", "disconnected"], 1]],
+            ["=", ["object/get", "s", "alertVisible"], ["object/get", "s", "disconnected"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "clientRev"], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "clientRev"], ["object/get", "s", "serverRev"]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "selectOpen"], 1],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]],
+              ["=", ["object/get", "s2", "draftDirty"], ["object/get", "s", "draftDirty"]],
+              ["=", ["object/get", "s2", "pollClobberedDraft"], ["object/get", "s", "pollClobberedDraft"]],
+              ["=", ["object/get", "s2", "disconnected"], ["object/get", "s", "disconnected"]],
+              ["=", ["object/get", "s2", "alertVisible"], ["object/get", "s", "alertVisible"]],
+              ["=", ["object/get", "s2", "serverRev"], ["object/get", "s", "serverRev"]],
+              ["=", ["object/get", "s2", "clientRev"], ["object/get", "s", "clientRev"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "selectOpen"], 1],
+              ["=", ["object/get", "s2", "selectOpen"], 0],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]],
+              ["=", ["object/get", "s2", "draftDirty"], ["object/get", "s", "draftDirty"]],
+              ["=", ["object/get", "s2", "pollClobberedDraft"], ["object/get", "s", "pollClobberedDraft"]],
+              ["=", ["object/get", "s2", "disconnected"], 0],
+              ["=", ["object/get", "s2", "alertVisible"], 0],
+              ["=", ["object/get", "s2", "serverRev"], ["number/add", ["object/get", "s", "serverRev"], 1]],
+              ["=", ["object/get", "s2", "clientRev"], ["number/add", ["object/get", "s", "serverRev"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "selectOpen"], ["object/get", "s", "selectOpen"]],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]],
+              ["=", ["object/get", "s2", "draftDirty"], 1],
+              ["=", ["object/get", "s2", "pollClobberedDraft"], ["object/get", "s", "pollClobberedDraft"]],
+              ["=", ["object/get", "s2", "disconnected"], ["object/get", "s", "disconnected"]],
+              ["=", ["object/get", "s2", "alertVisible"], ["object/get", "s", "alertVisible"]],
+              ["=", ["object/get", "s2", "serverRev"], ["object/get", "s", "serverRev"]],
+              ["=", ["object/get", "s2", "clientRev"], ["object/get", "s", "clientRev"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "selectOpen"], ["object/get", "s", "selectOpen"]],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]],
+              ["=", ["object/get", "s2", "draftDirty"], 0],
+              ["=", ["object/get", "s2", "pollClobberedDraft"], ["object/get", "s", "pollClobberedDraft"]],
+              ["=", ["object/get", "s2", "disconnected"], 0],
+              ["=", ["object/get", "s2", "alertVisible"], 0],
+              ["=", ["object/get", "s2", "serverRev"], ["number/add", ["object/get", "s", "serverRev"], 1]],
+              ["=", ["object/get", "s2", "clientRev"], ["number/add", ["object/get", "s", "serverRev"], 1]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "selectOpen"], ["object/get", "s", "selectOpen"]],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]],
+              ["=", ["object/get", "s2", "draftDirty"], ["object/get", "s", "draftDirty"]],
+              ["=", ["object/get", "s2", "pollClobberedDraft"], ["object/get", "s", "pollClobberedDraft"]],
+              ["=", ["object/get", "s2", "disconnected"], ["object/get", "s", "disconnected"]],
+              ["=", ["object/get", "s2", "alertVisible"], ["object/get", "s", "alertVisible"]],
+              ["=", ["object/get", "s2", "serverRev"], ["number/add", ["object/get", "s", "serverRev"], 1]],
+              ["=", ["object/get", "s2", "clientRev"], ["object/get", "s", "clientRev"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "selectOpen"], ["object/get", "s", "selectOpen"]],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]],
+              ["=", ["object/get", "s2", "draftDirty"], ["object/get", "s", "draftDirty"]],
+              ["=", ["object/get", "s2", "pollClobberedDraft"], ["object/get", "s", "pollClobberedDraft"]],
+              ["=", ["object/get", "s2", "disconnected"], 1],
+              ["=", ["object/get", "s2", "alertVisible"], 1],
+              ["=", ["object/get", "s2", "serverRev"], ["object/get", "s", "serverRev"]],
+              ["=", ["object/get", "s2", "clientRev"], ["object/get", "s", "clientRev"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "selectOpen"], ["object/get", "s", "selectOpen"]],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]],
+              ["=", ["object/get", "s2", "draftDirty"], ["object/get", "s", "draftDirty"]],
+              ["=", ["object/get", "s2", "pollClobberedDraft"], ["object/get", "s", "pollClobberedDraft"]],
+              ["=", ["object/get", "s2", "disconnected"], 0],
+              ["=", ["object/get", "s2", "alertVisible"], 0],
+              ["=", ["object/get", "s2", "serverRev"], ["object/get", "s", "serverRev"]],
+              ["=", ["object/get", "s2", "clientRev"], ["object/get", "s", "serverRev"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "pollClosedSelect"], 0],
+            ["=", ["object/get", "s", "pollClobberedDraft"], 0],
+            ["=", ["object/get", "s", "alertVisible"], ["object/get", "s", "disconnected"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "clientRev"], ["object/get", "s", "serverRev"]]
+          ]
+        ],
+        "vars": {
+          "alertVisible": "value/integer?",
+          "clientRev": "value/integer?",
+          "disconnected": "value/integer?",
+          "draftDirty": "value/integer?",
+          "pollClobberedDraft": "value/integer?",
+          "pollClosedSelect": "value/integer?",
+          "selectOpen": "value/integer?",
+          "serverRev": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "ui_sse_buggy_select_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 4,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "selectOpen"], 0],
+            ["=", ["object/get", "s", "pollClosedSelect"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "selectOpen"], 1],
+              ["=", ["object/get", "s2", "pollClosedSelect"], ["object/get", "s", "pollClosedSelect"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "selectOpen"], 1],
+              ["=", ["object/get", "s2", "selectOpen"], 0],
+              ["=", ["object/get", "s2", "pollClosedSelect"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "pollClosedSelect"], 0]
+        ],
+        "vars": {
+          "pollClosedSelect": "value/integer?",
+          "selectOpen": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "ui_reconnect_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "disconnect"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "reconnect"], ["=", "s", 1]], 0],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "ui_reconnect_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "disconnect", "reconnect"],
+        "init": ["array/make", 0],
+        "p": 1,
+        "q": 0,
+        "step": "ui_reconnect_step",
+        "wf": ["array/make", "reconnect"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_lease_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "taskStatus"], 0],
+            ["=", ["object/get", "s", "leaseActive"], 0],
+            ["=", ["object/get", "s", "shownExpired"], 0],
+            ["=", ["object/get", "s", "workerFailed"], 0],
+            ["=", ["object/get", "s", "exitCode"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "taskStatus"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "taskStatus"], 2],
+            ["or", ["=", ["object/get", "s", "leaseActive"], 0], ["=", ["object/get", "s", "leaseActive"], 1]],
+            ["or", ["=", ["object/get", "s", "shownExpired"], 0], ["=", ["object/get", "s", "shownExpired"], 1]],
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 0]], ["and", ["=", ["object/get", "s", "leaseActive"], 0], ["=", ["object/get", "s", "shownExpired"], 0]]],
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 2]], ["and", ["=", ["object/get", "s", "leaseActive"], 0], ["=", ["object/get", "s", "shownExpired"], 0]]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "workerFailed"], 0],
+            ["or", ["not", ["number/greaterThan", ["object/get", "s", "workerFailed"], 0]], ["=", ["object/get", "s", "exitCode"], 1]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 0],
+              ["=", ["object/get", "s2", "taskStatus"], 1],
+              ["=", ["object/get", "s2", "leaseActive"], 1],
+              ["=", ["object/get", "s2", "shownExpired"], 0],
+              ["=", ["object/get", "s2", "workerFailed"], ["object/get", "s", "workerFailed"]],
+              ["=", ["object/get", "s2", "exitCode"], ["object/get", "s", "exitCode"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 1],
+              ["=", ["object/get", "s2", "taskStatus"], 1],
+              ["=", ["object/get", "s2", "leaseActive"], 1],
+              ["=", ["object/get", "s2", "shownExpired"], 1],
+              ["=", ["object/get", "s2", "workerFailed"], ["object/get", "s", "workerFailed"]],
+              ["=", ["object/get", "s2", "exitCode"], ["object/get", "s", "exitCode"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 1],
+              ["=", ["object/get", "s2", "taskStatus"], 0],
+              ["=", ["object/get", "s2", "leaseActive"], 0],
+              ["=", ["object/get", "s2", "shownExpired"], 0],
+              ["=", ["object/get", "s2", "workerFailed"], ["number/add", ["object/get", "s", "workerFailed"], 1]],
+              ["=", ["object/get", "s2", "exitCode"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 1],
+              ["=", ["object/get", "s2", "taskStatus"], 2],
+              ["=", ["object/get", "s2", "leaseActive"], 0],
+              ["=", ["object/get", "s2", "shownExpired"], 0],
+              ["=", ["object/get", "s2", "workerFailed"], ["object/get", "s", "workerFailed"]],
+              ["=", ["object/get", "s2", "exitCode"], ["object/get", "s", "exitCode"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 0]], ["=", ["object/get", "s", "shownExpired"], 0]],
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 2]], ["and", ["=", ["object/get", "s", "leaseActive"], 0], ["=", ["object/get", "s", "shownExpired"], 0]]],
+            ["or", ["not", ["number/greaterThan", ["object/get", "s", "workerFailed"], 0]], ["=", ["object/get", "s", "exitCode"], 1]]
+          ]
+        ],
+        "vars": {
+          "exitCode": "value/integer?",
+          "leaseActive": "value/integer?",
+          "shownExpired": "value/integer?",
+          "taskStatus": "value/integer?",
+          "workerFailed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [
+          ["and", ["=", "act", "claim"], ["=", ["object/get", "s", "phase"], 0]],
+          { "logs": 0, "phase": 1 }
+        ],
+        [
+          ["and", ["=", "act", "emit_log"], ["=", ["object/get", "s", "phase"], 1], ["number/lessThan", ["object/get", "s", "logs"], 2]],
+          { "logs": ["number/add", ["object/get", "s", "logs"], 1], "phase": 1 }
+        ],
+        [
+          ["and", ["=", "act", "complete"], ["=", ["object/get", "s", "phase"], 1], ["number/greaterThan", ["object/get", "s", "logs"], 0]],
+          { "logs": ["object/get", "s", "logs"], "phase": 2 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "worker_progress_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "claim", "emit_log", "complete"],
+        "init": ["array/make", { "logs": 0, "phase": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 1]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "phase"], 2]],
+        "step": "worker_step",
+        "wf": ["array/make", "emit_log", "complete"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_refines_abstract",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["=", "a2", ["number/add", "a1", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "claim", "emit_log", "complete"],
+          "init": ["array/make", { "logs": 0, "phase": 0 }],
+          "step": "worker_step"
+        },
+        "map": ["lambda", ["s"], ["object/get", "s", "phase"]],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_pipeline_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "harvested"], 0],
+            ["=", ["object/get", "s", "persisted"], 0],
+            ["=", ["object/get", "s", "roadmap"], 0],
+            ["=", ["object/get", "s", "promoted"], 0],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "harvested"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "persisted"], ["object/get", "s", "harvested"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "roadmap"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "promoted"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "promoted"], ["object/get", "s", "roadmap"]],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "harvested"], ["number/add", ["object/get", "s", "harvested"], 1]],
+              ["=", ["object/get", "s2", "persisted"], ["number/add", ["object/get", "s", "persisted"], 1]],
+              ["=", ["object/get", "s2", "roadmap"], ["object/get", "s", "roadmap"]],
+              ["=", ["object/get", "s2", "promoted"], ["object/get", "s", "promoted"]],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "harvested"], ["object/get", "s", "harvested"]],
+              ["=", ["object/get", "s2", "persisted"], ["object/get", "s", "persisted"]],
+              ["=", ["object/get", "s2", "roadmap"], ["number/add", ["object/get", "s", "roadmap"], 1]],
+              ["=", ["object/get", "s2", "promoted"], ["object/get", "s", "promoted"]],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "promoted"], ["object/get", "s", "roadmap"]],
+              ["=", ["object/get", "s2", "harvested"], ["object/get", "s", "harvested"]],
+              ["=", ["object/get", "s2", "persisted"], ["object/get", "s", "persisted"]],
+              ["=", ["object/get", "s2", "roadmap"], ["object/get", "s", "roadmap"]],
+              ["=", ["object/get", "s2", "promoted"], ["number/add", ["object/get", "s", "promoted"], 1]],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "persisted"], ["object/get", "s", "harvested"]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "promoted"], ["object/get", "s", "roadmap"]],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "vars": {
+          "autoMerged": "value/integer?",
+          "harvested": "value/integer?",
+          "persisted": "value/integer?",
+          "promoted": "value/integer?",
+          "roadmap": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "harvest_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "harvest_and_persist"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "run_researcher"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "human_promote"], ["=", "s", 2]], 3],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "research_pipeline_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "harvest_and_persist", "run_researcher", "human_promote"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 3,
+        "step": "harvest_step",
+        "wf": ["array/make", "harvest_and_persist", "run_researcher", "human_promote"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_exit_zero_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "workerFailed"], 0],
+            ["=", ["object/get", "s", "exitCode"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "workerFailed"], ["number/add", ["object/get", "s", "workerFailed"], 1]],
+            ["=", ["object/get", "s2", "exitCode"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "workerFailed"], 0], ["=", ["object/get", "s", "exitCode"], 1]]
+        ],
+        "vars": {
+          "exitCode": "value/integer?",
+          "workerFailed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
+      "holds": ["=", ["object/get", "ui_sse_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "ui_sse_concurrency_safety"],
+      "valid": ["proof/valid?", "ui_sse_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches injected poll-closes-select bug at depth 2 with counterexample trace"],
+      "holds": ["and", ["=", ["object/get", "ui_sse_buggy_select_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "ui_sse_buggy_select_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "ui_sse_buggy_select_caught"],
+      "valid": ["=", ["object/get", "ui_sse_buggy_select_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches injected worker-exit-0-on-failure bug with counterexample trace"],
+      "holds": ["and", ["=", ["object/get", "worker_exit_zero_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "worker_exit_zero_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "worker_exit_zero_bug_caught"],
+      "valid": ["=", ["object/get", "worker_exit_zero_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(reconnect), disconnected UI always recovers to connected state ([] (p => <> q))"],
+      "holds": ["=", ["object/get", "ui_reconnect_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "ui_reconnect_liveness"],
+      "valid": ["proof/valid?", "ui_reconnect_liveness"]
+    },
+    {
+      "detail": ["quote", "Open/done tasks never show expired leases; failed workers always exit non-zero"],
+      "holds": ["=", ["object/get", "worker_lease_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "worker_lease_and_exit_safety"],
+      "valid": ["proof/valid?", "worker_lease_safety"]
+    },
+    {
+      "detail": ["quote", "Under WF(emit_log, complete), claimed worker emits streaming progress logs and resolves"],
+      "holds": ["=", ["object/get", "worker_progress_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "worker_streaming_liveness"],
+      "valid": ["proof/valid?", "worker_progress_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete streaming worker state machine refines abstract task progress spec (0 -> 1 -> 2)"],
+      "holds": ["=", ["object/get", "worker_refines_abstract", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "worker_progress_refinement"],
+      "valid": ["proof/valid?", "worker_refines_abstract"]
+    },
+    {
+      "detail": ["quote", "Scout persists all harvested leads, promotions stay <= roadmap, autoMerged == 0"],
+      "holds": ["=", ["object/get", "research_pipeline_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "research_pipeline_safety"],
+      "valid": ["proof/valid?", "research_pipeline_safety"]
+    },
+    {
+      "detail": ["quote", "Under WF(harvest, research, promote), scout leads progress to human-promoted queue tasks"],
+      "holds": ["=", ["object/get", "research_pipeline_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "research_pipeline_liveness"],
+      "valid": ["proof/valid?", "research_pipeline_liveness"]
+    }
+  ]
+]

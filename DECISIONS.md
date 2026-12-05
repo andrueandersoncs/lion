@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 560 questions have been decided, 318 records explain them, and of what the records assert, 1682 hold when Lion is run, 0 are broken, 732 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 560 questions have been decided, 318 records explain them, and of what the records assert, 1686 hold when Lion is run, 0 are broken, 732 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -13648,7 +13648,7 @@ Recorded 2026-12-04 in `history/notes/ops-mission-control-dashboard.json`.
 
 **Decision.** Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.
 
-**Consequences.** Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses.
+**Consequences.** Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses. Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.
 
 **Alternatives considered.**
 
@@ -13658,12 +13658,16 @@ Recorded 2026-12-04 in `history/notes/ops-mission-control-dashboard.json`.
 **What it asserts, checked.**
 
 - Stated, not checked by running Lion: decided `ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-tla-model-verified` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
+- Holds when Lion is run: `ui-select-preserved-across-rerender` is `fixed`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
 - Holds when Lion is run: rule `ops-mission-control-dashboard-invariant` holds. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ops-kernel-verified` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ui-live-shell-bundled` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ops-control-plane-server-and-ui` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `ops-mission-control-blog-published` is `supported`. "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes."
 - Holds when Lion is run: `live-shell-disconnect-banner-and-rev-guard` is `fixed`. "The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses."
+- Holds when Lion is run: `ops-app-in-lion` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
+- Holds when Lion is run: `ops-formal-spec-verified` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
 
 <a id="quality-stage10-sub25-extraction-and-sub50-messages"></a>
 

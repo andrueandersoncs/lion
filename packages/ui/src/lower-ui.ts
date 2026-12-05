@@ -177,7 +177,7 @@ const lowerSelect: NodeLowerer = (node, ctx) => {
   if (root) {
     (ctx.onSelectToggle)?.(root);
   }
-}) } : undefined), "key": "trigger", "type": "button" }, h("span", { "className": "lion-ui-select-value", "dataset": { "selectValue": "" } }, (currentOption?.label ?? currentValue)), svgEl("svg", { "aria-hidden": "true", "class": "lion-ui-select-chevron", "fill": "none", "height": 14, "stroke": "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 2, "viewBox": "0 0 24 24", "width": 14 }, svgEl("polyline", { "points": "6 9 12 15 18 9" }))), h("div", { "attrs": { "role": "listbox" }, "className": cx(ctx, "selectMenu", "lion-ui-select-menu"), "dataset": { "selectMenu": "" }, "hidden": true, "key": "menu" }, options.map(((opt) => {
+}) } : undefined), "key": "trigger", "type": "button" }, h("span", { "className": "lion-ui-select-value", "dataset": { "selectValue": "" } }, (currentOption?.label ?? currentValue)), svgEl("svg", { "aria-hidden": "true", "class": "lion-ui-select-chevron", "fill": "none", "height": 14, "stroke": "currentColor", "stroke-linecap": "round", "stroke-linejoin": "round", "stroke-width": 2, "viewBox": "0 0 24 24", "width": 14 }, svgEl("polyline", { "points": "6 9 12 15 18 9" }))), h("div", { "attrs": { "role": "listbox" }, "className": cx(ctx, "selectMenu", "lion-ui-select-menu"), "dataset": { "selectMenu": "" }, "initialHidden": true, "key": "menu" }, options.map(((opt) => {
   const selected = opt.value === currentValue;
   return h("button", { "attrs": { "aria-selected": String(selected), "role": "option" }, "className": cx(ctx, "selectOption", "lion-ui-select-option", (selected ? "is-selected" : "")), "events": { "click": ((_ev, el) => {
   const root = el.parentElement?.parentElement;

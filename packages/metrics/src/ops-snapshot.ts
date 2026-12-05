@@ -92,7 +92,7 @@ export interface OpsManagedProcess {
   readonly command: string;
   readonly exitCode: number | null;
   readonly id: string;
-  readonly kind: "digest" | "merge-queue" | "scout" | "worker";
+  readonly kind: "digest" | "merge-queue" | "research" | "scout" | "worker";
   readonly logLines: readonly string[];
   readonly pid: number | undefined;
   readonly startedAt: string;
@@ -105,6 +105,15 @@ export interface OpsInboxItem {
   readonly id: string;
   readonly level: string;
   readonly notes: string;
+  readonly title: string;
+  readonly url: string;
+}
+
+export interface OpsScoutLeadItem {
+  readonly domain: string;
+  readonly id: string;
+  readonly level: string;
+  readonly source: string;
   readonly title: string;
   readonly url: string;
 }
@@ -149,6 +158,7 @@ export interface OpsSnapshot {
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
+  readonly scoutLeads: readonly OpsScoutLeadItem[];
   readonly storePath: string;
   readonly tasks: readonly OpsTaskItem[];
   readonly telemetry: readonly OpsTelemetryItem[];
@@ -174,6 +184,26 @@ const readWorkerRunReports = (repoRoot: string): readonly OpsWorkerRunReport[] =
     } catch (parseErr) {
       undefined;
     }
+  }
+  return out;
+};
+
+/** Reads persisted harvested leads from .cache/research-scout/latest-harvest.json written by bun run research-scout harvest. */
+export const readLatestScoutLeads = (repoRoot: string): readonly OpsScoutLeadItem[] => {
+  const harvestPath = join(repoRoot, ".cache/research-scout/latest-harvest.json");
+  if (!(existsSync(harvestPath))) {
+    return [];
+  }
+  const out = [] as OpsScoutLeadItem[];
+  try {
+    {
+      const parsed = JSON.parse(readFileSync(harvestPath, "utf8")) as { readonly leads?: readonly Record<string, unknown>[] };
+      for (const raw of parsed.leads ?? []) {
+        out.push({ "domain": String((raw["domain"] ?? "pl_compilers")), "id": String((raw["id"] ?? "lead")), "level": String((raw["level"] ?? "system")), "source": String((raw["channel"] ?? "scout")), "title": String((raw["title"] ?? "")), "url": String((raw["url"] ?? "")) });
+      }
+    }
+  } catch (scoutErr) {
+    undefined;
   }
   return out;
 };
@@ -379,8 +409,9 @@ export const collectOpsSnapshot = async (options: {
       for (const t of qSnap.tasks) {
         {
           const tid = String((t["id"] ?? ""));
+          const st = String((t["status"] ?? "open"));
           const lease = leaseByTask.get(tid);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": expiredSet.has(tid), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": String((t["status"] ?? "open")), "title": String((t["title"] ?? tid)) });
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && (lease !== undefined) && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
         }
       }
       tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
@@ -421,5 +452,5 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
 };

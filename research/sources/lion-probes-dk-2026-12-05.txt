@@ -1,0 +1,335 @@
+Lion programs run for research with @lionlang/cli 0.27.0 built at commit f78c74e7 (core 0.27.0), 2026-12-05.
+
+== program dk-lion-capabilities.json
+[
+  "begin",
+  [
+    "define",
+    "exact_01_02",
+    ["=", ["number/add", 0.1, 0.2], 0.3]
+  ],
+  [
+    "define",
+    "exact_big_cancel",
+    [
+      "=",
+      [
+        "number/subtract",
+        ["number/add", ["number/add", 10000000000000000, 1], 1],
+        10000000000000000
+      ],
+      2
+    ]
+  ],
+  [
+    "define",
+    "tri_area_2x",
+    [
+      "lambda",
+      ["x1", "y1", "x2", "y2", "x3", "y3"],
+      [
+        "begin",
+        [
+          "define",
+          "signed",
+          [
+            "number/add",
+            ["number/multiply", "x1", ["number/subtract", "y2", "y3"]],
+            [
+              "number/add",
+              ["number/multiply", "x2", ["number/subtract", "y3", "y1"]],
+              ["number/multiply", "x3", ["number/subtract", "y1", "y2"]]
+            ]
+          ]
+        ],
+        ["cond", [["number/lessThan", "signed", 0], ["number/subtract", 0, "signed"]], ["else", "signed"]]
+      ]
+    ]
+  ],
+  ["relation", "edge", ["u", "v", "w"]],
+  ["fact", ["edge", "a", "b", 4], ["edge", "b", "c", 3], ["edge", "a", "c", 10], ["edge", "c", "a", 2]],
+  ["relation", "dist", ["node", "cost"], { "key": "node", "merge": { "cost": "aggregate/min" } }],
+  ["fact", ["dist", "a", 0]],
+  [
+    "rule",
+    ["dist", "?v", ["number/add", "?d", "?w"]],
+    ["dist", "?u", "?d"],
+    ["edge", "?u", "?v", "?w"]
+  ],
+  [
+    "define",
+    "triangles",
+    [
+      "find",
+      ["array/make", "?x", "?y", "?z"],
+      [
+        "and",
+        ["edge", "?x", "?y", "?_"],
+        ["edge", "?y", "?z", "?_"],
+        ["edge", "?z", "?x", "?_"]
+      ]
+    ]
+  ],
+  {
+    "exact_01_plus_02_eq_03": "exact_01_02",
+    "exact_1e16_cancel_eq_2": "exact_big_cancel",
+    "keyed_recursive_dist": ["query", ["dist", "?node", "?cost"], { "order": "node" }],
+    "wcoj_triangle_count": ["array/length", "triangles"],
+    "exact_rational_lttb_area_2x": ["tri_area_2x", 0, 0, ["number/divide", 1, 3], ["number/divide", 1, 2], 1, 0]
+  }
+]
+== gives
+{
+  "exact_01_plus_02_eq_03": true,
+  "exact_1e16_cancel_eq_2": true,
+  "keyed_recursive_dist": [
+    {
+      "node": "a",
+      "cost": 0
+    },
+    {
+      "node": "b",
+      "cost": 4
+    },
+    {
+      "node": "c",
+      "cost": 7
+    }
+  ],
+  "wcoj_triangle_count": 3,
+  "exact_rational_lttb_area_2x": 0.5
+}
+
+== program dk-formal-proofs.json
+[
+  "begin",
+  [
+    "define",
+    "hll_max",
+    [
+      "lambda",
+      ["a", "b"],
+      ["cond", [["number/greaterThanOrEqualTo", "a", "b"], "a"], ["else", "b"]]
+    ]
+  ],
+  [
+    "define",
+    "hll_comm",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 64],
+            ["number/greaterThanOrEqualTo", "?b", 0],
+            ["number/lessThanOrEqualTo", "?b", 64],
+            ["not", ["=", ["hll_max", "?a", "?b"], ["hll_max", "?b", "?a"]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hll_assoc",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 64],
+            ["number/greaterThanOrEqualTo", "?b", 0],
+            ["number/lessThanOrEqualTo", "?b", 64],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThanOrEqualTo", "?c", 64],
+            [
+              "not",
+              [
+                "=",
+                ["hll_max", ["hll_max", "?a", "?b"], "?c"],
+                ["hll_max", "?a", ["hll_max", "?b", "?c"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hll_idem",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 64],
+            ["not", ["=", ["hll_max", "?a", "?a"], "?a"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "monotone_preimage_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?x"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThan", ["number/multiply", "?x", 2], 19980],
+                ["number/lessThanOrEqualTo", "?x", 9990]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", ["number/multiply", "?x", 2], 19980],
+                ["number/greaterThan", "?x", 9990]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "self_join_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?lo", "?hi", "?v1", "?v2"],
+          [
+            "and",
+            ["schema/fits?", "?lo", "value/number?"],
+            ["schema/fits?", "?hi", "value/number?"],
+            ["schema/fits?", "?v1", "value/number?"],
+            ["schema/fits?", "?v2", "value/number?"],
+            ["=", "?lo", "?hi"],
+            ["number/lessThanOrEqualTo", "?lo", "?v1"],
+            ["number/lessThanOrEqualTo", "?v1", "?hi"],
+            ["number/lessThanOrEqualTo", "?lo", "?v2"],
+            ["number/lessThanOrEqualTo", "?v2", "?hi"],
+            ["number/lessThan", "?v1", "?v2"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "bench_confirm_ratio_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?confirm", 3],
+      [
+        "and",
+        ["schema/fits?", "?confirm", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?confirm", 30],
+        ["number/lessThanOrEqualTo", "?confirm", 100]
+      ]
+    ]
+  ],
+  ["relation", "pkg_dep", ["from", "to"]],
+  [
+    "fact",
+    ["pkg_dep", "cli", "core"],
+    ["pkg_dep", "cli", "ui"],
+    ["pkg_dep", "metrics", "core"],
+    ["pkg_dep", "metrics", "cli"],
+    ["pkg_dep", "ui", "core"],
+    ["pkg_dep", "repl", "ui"],
+    ["pkg_dep", "repl", "core"]
+  ],
+  {
+    "hll_comm_valid": ["proof/valid?", "hll_comm"],
+    "hll_assoc_valid": ["proof/valid?", "hll_assoc"],
+    "hll_idem_valid": ["proof/valid?", "hll_idem"],
+    "hll_aci_proofs_valid_count": [
+      "number/add",
+      ["cond", [["proof/valid?", "hll_comm"], 1], ["else", 0]],
+      [
+        "number/add",
+        ["cond", [["proof/valid?", "hll_assoc"], 1], ["else", 0]],
+        ["cond", [["proof/valid?", "hll_idem"], 1], ["else", 0]]
+      ]
+    ],
+    "monotone_preimage_valid": ["proof/valid?", "monotone_preimage_proof"],
+    "monotone_preimage_proofs_valid_count": [
+      "cond",
+      [["proof/valid?", "monotone_preimage_proof"], 1],
+      ["else", 0]
+    ],
+    "self_join_soundness_valid": ["proof/valid?", "self_join_soundness_proof"],
+    "self_join_soundness_proofs_valid_count": [
+      "cond",
+      [["proof/valid?", "self_join_soundness_proof"], 1],
+      ["else", 0]
+    ],
+    "bench_ratio_min": ["object/get", "bench_confirm_ratio_bounds", "min"],
+    "bench_ratio_max_rounded": [
+      "number/round",
+      ["object/get", "bench_confirm_ratio_bounds", "max"],
+      2
+    ],
+    "bench_ratio_valid_ge_10": [
+      "proof/valid?",
+      "bench_confirm_ratio_bounds",
+      { "atLeast": 10 }
+    ],
+    "outer_pkg_cycles": ["find", "?c", ["graph/cycles", "pkg_dep", "?_", "?c"]],
+    "outer_pkg_cycles_count": [
+      "array/length",
+      ["find", "?c", ["graph/cycles", "pkg_dep", "?_", "?c"]]
+    ]
+  }
+]
+== gives
+{
+  "hll_comm_valid": true,
+  "hll_assoc_valid": true,
+  "hll_idem_valid": true,
+  "hll_aci_proofs_valid_count": 3,
+  "monotone_preimage_valid": true,
+  "monotone_preimage_proofs_valid_count": 1,
+  "self_join_soundness_valid": true,
+  "self_join_soundness_proofs_valid_count": 1,
+  "bench_ratio_min": 10,
+  "bench_ratio_max_rounded": 33.33,
+  "bench_ratio_valid_ge_10": true,
+  "outer_pkg_cycles": [],
+  "outer_pkg_cycles_count": 0
+}
