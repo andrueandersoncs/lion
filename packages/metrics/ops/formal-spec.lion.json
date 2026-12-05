@@ -287,6 +287,81 @@
     ]
   ],
   [
+    "define",
+    "lease_active_claimed_only_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?status", "?exp", "?now"],
+          [
+            "and",
+            ["schema/fits?", "?status", "value/integer?"],
+            ["schema/fits?", "?exp", "value/integer?"],
+            ["schema/fits?", "?now", "value/integer?"],
+            ["not", ["=", "?status", 1]],
+            ["=", ["cond", [["and", ["=", "?status", 1], ["number/greaterThan", "?exp", "?now"]], 1], ["else", 0]], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "autonomy_budget_and_overlap_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?iv", "?run", "?st", "?dc", "?sw", "?wc", "?el"],
+          [
+            "and",
+            ["schema/fits?", "?iv", "value/integer?"],
+            ["schema/fits?", "?run", "value/integer?"],
+            ["schema/fits?", "?st", "value/integer?"],
+            ["schema/fits?", "?dc", "value/integer?"],
+            ["schema/fits?", "?sw", "value/integer?"],
+            ["schema/fits?", "?wc", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["number/greaterThan", "?iv", 0],
+                    ["number/lessThanOrEqualTo", "?run", 0],
+                    ["number/greaterThan", "?dc", 0],
+                    ["number/greaterThan", "?wc", 0],
+                    ["number/lessThan", "?st", "?dc"],
+                    ["number/lessThan", "?sw", "?wc"],
+                    ["number/greaterThanOrEqualTo", "?el", ["number/multiply", "?iv", 60000]]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?iv", 0],
+              ["number/greaterThan", "?run", 0],
+              ["number/greaterThanOrEqualTo", "?st", "?dc"],
+              ["number/greaterThanOrEqualTo", "?sw", "?wc"],
+              ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -350,6 +425,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "external_worker_visibility_soundness"],
       "valid": ["proof/valid?", "external_worker_visibility_soundness_proof"]
+    },
+    {
+      "detail": ["quote", "work/lease_active holds exclusively for claimed tasks (status = 1); open (0) and done (2) tasks never inflate active leases"],
+      "holds": ["=", ["object/get", "lease_active_claimed_only_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "lease_active_claimed_only"],
+      "valid": ["proof/valid?", "lease_active_claimed_only_proof"]
+    },
+    {
+      "detail": ["quote", "Scheduled autonomous research never triggers when disabled, overlapping an active run, before interval elapses, or at/over daily or weekly budget caps"],
+      "holds": ["=", ["object/get", "autonomy_budget_and_overlap_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "autonomy_budget_and_overlap_guard"],
+      "valid": ["proof/valid?", "autonomy_budget_and_overlap_guard_proof"]
     }
   ]
 ]

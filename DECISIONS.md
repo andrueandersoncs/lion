@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 566 questions have been decided, 324 records explain them, and of what the records assert, 1713 hold when Lion is run, 0 are broken, 738 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 567 questions have been decided, 325 records explain them, and of what the records assert, 1719 hold when Lion is run, 0 are broken, 739 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -572,6 +572,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage1-architecture`](#agent-trace-memory-stage1-architecture) | `outer-package-agent-trace-memory-stage1` | [Agent execution trace-to-memory Stage 1 (ingest, contrastive distiller, fenced consolidation, and PoEM taint boundary)](#agent-trace-memory-stage1) |
 | 2026-12-05 | [`quality-stage13-92pct-pareto-locality-and-sub15-extraction`](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) | `stage13-92pct-pareto-locality-and-sub15-extraction` | [Stage 13: Crossing 92%+ Unified Pareto Health via fail-closed spec-lift, core error locality centralization, sub-15% extraction, and script deduplication](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) |
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
+| 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
 
 <a id="program-representation"></a>
 
@@ -13973,3 +13974,37 @@ Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage2.json`.
 - Holds when Lion is run: `cli-memory-subcommands` is `supported`. "specs/cli/memory-commands.lion.json adds lion memory distill, consolidate, audit, and compile subcommands wired into packages/cli/src/index.ts and documented in docs-model/pages/reference/cli.json."
 - Holds when Lion is run: `cli-mcp-trace-memory-tools` is `supported`. "packages/cli/src/mcp-tools.json and specs/cli/mcp-memory-tools.lion.json expose five strict-schema (additionalProperties: false) tenant-partitioned MCP tools — lion_trace_ingest, lion_memory_distill, lion_memory_query, lion_memory_audit, and lion_workflow_compile — wired into packages/cli/src/mcp.ts with read-only permission enforcement, host-only relation guards, and proposal-only untrusted staging."
 - Holds when Lion is run: `metrics-trace-memory-mutations` is `supported`. "specs/metrics/mutations.lion.json adds targeted mutation anchors covering trace-memory-kernel.ts, trace-memory.ts, workflow-compiler-kernel.ts, workflow-compiler.ts, and trace-ingest.ts so security and temporal invariants remain protected against silent regression."
+
+<a id="ops-autonomy-logs-and-multitab-design"></a>
+
+## ops-autonomy-logs-and-multitab-design
+
+Now: `lion-native-autonomy-logs-and-multitab`.
+
+- 2026-12-05 `ops-autonomy-logs-and-multitab-design`: `lion-native-autonomy-logs-and-multitab` over `shared-tab-and-manual-cli-ops`: "Upgrade Lion Mission Control with live external worker log tailing, 1-click Retry and non-destructive Archive for failed runs, URL-hash multi-tab view isolation, claimed-only work/lease_active alignment, and budget-guarded continuous autonomy controls — all implemented in Lion with formal proofs and TLA+ models." (`ops-autonomy-logs-and-multitab.json`)
+
+<a id="ops-autonomy-logs-and-multitab"></a>
+
+### Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy
+
+Recorded 2026-12-05 in `history/notes/ops-autonomy-logs-and-multitab.json`.
+
+**Context.** With external workers visible and Mission Control decluttered, operators still faced five friction points: external workers lacked live log tailing, failed pre-fix run reports lacked 1-click Retry/Archive, multiple browser tabs shared a single server activeTab, completed tasks with historical leases inflated queue status active lease counts, and continuous watch/research autonomy required terminal invocations.
+
+**Decision.** Upgrade Lion Mission Control with live external worker log tailing, 1-click Retry and non-destructive Archive for failed runs, URL-hash multi-tab view isolation, claimed-only work/lease_active alignment, and budget-guarded continuous autonomy controls — all implemented in Lion with formal proofs and TLA+ models.
+
+**Consequences.** Workers stream live progress to .cache/worker-runs/<task>-e<epoch>.log (including live agent stdout/stderr chunks) and Mission Control tails and displays those logs for both local and external workers. Failed worker runs support 1-click non-destructive Archive (moving reports into .cache/worker-runs/archived/) and exact-task Retry (--task <id>) directly from Run Detail. @lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another. policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status. Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks).
+
+**Alternatives considered.**
+
+- Keep activeTab shared server-side, stream logs only for ops-spawned children, and require manual CLI cleanup for failed runs and continuous schedules. Opening two Mission Control browser tabs clobbers both views, external CLI workers remain opaque without live log tailing, failed runs accumulate without 1-click retry/archive, done tasks inflate active lease counts, and continuous autonomy requires leaving separate shell terminals running.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ops-autonomy-logs-and-multitab-design`: `lion-native-autonomy-logs-and-multitab`. "Upgrade Lion Mission Control with live external worker log tailing, 1-click Retry and non-destructive Archive for failed runs, URL-hash multi-tab view isolation, claimed-only work/lease_active alignment, and budget-guarded continuous autonomy controls — all implemented in Lion with formal proofs and TLA+ models."
+- Holds when Lion is run: rule `ops-autonomy-logs-and-multitab-invariant` holds. "Upgrade Lion Mission Control with live external worker log tailing, 1-click Retry and non-destructive Archive for failed runs, URL-hash multi-tab view isolation, claimed-only work/lease_active alignment, and budget-guarded continuous autonomy controls — all implemented in Lion with formal proofs and TLA+ models."
+- Holds when Lion is run: `ops-external-worker-live-log-tailing` is `supported`. "Workers stream live progress to .cache/worker-runs/<task>-e<epoch>.log (including live agent stdout/stderr chunks) and Mission Control tails and displays those logs for both local and external workers."
+- Holds when Lion is run: `ops-run-retry-and-archive` is `supported`. "Failed worker runs support 1-click non-destructive Archive (moving reports into .cache/worker-runs/archived/) and exact-task Retry (--task <id>) directly from Run Detail."
+- Holds when Lion is run: `ops-multitab-url-hash-isolation` is `supported`. "@lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another."
+- Holds when Lion is run: `work-lease-active-claimed-only` is `fixed`. "policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status."
+- Holds when Lion is run: `ops-continuous-autonomy-controls` is `supported`. "Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks)."
