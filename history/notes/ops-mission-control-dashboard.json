@@ -94,6 +94,9 @@
       }
     },
     {
+      "commits": [
+        "fcc84729"
+      ],
       "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
       "says": {
         "area": "metrics",
@@ -102,6 +105,9 @@
       }
     },
     {
+      "commits": [
+        "fcc84729"
+      ],
       "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
       "says": {
         "area": "metrics",
@@ -110,6 +116,9 @@
       }
     },
     {
+      "commits": [
+        "fcc84729"
+      ],
       "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
       "says": {
         "area": "metrics",
@@ -118,6 +127,9 @@
       }
     },
     {
+      "commits": [
+        "fcc84729"
+      ],
       "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
       "says": {
         "area": "metrics",
