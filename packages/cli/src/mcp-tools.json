@@ -352,12 +352,16 @@
     "name": "lion_memory_distill"
   },
   {
-    "description": "Read-only bi-temporal, tenant-partitioned query over distilled agent memories, traces, pending curation proposals, and compiled workflows (supports validAtMs event-time and asOfTx transaction-time).",
+    "description": "Read-only bi-temporal, tenant-partitioned query over distilled agent memories, traces, pending curation proposals, and compiled workflows (supports validAtMs event-time, asOfTx transaction-time, and optional hybrid BM25 + RaBitQ ANN semanticQuery ranking).",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
         "asOfTx": { "type": "integer" },
         "branch": { "type": "string" },
+        "limit": {
+          "description": "Optional maximum number of rows/hits to return.",
+          "type": "integer"
+        },
         "relation": {
           "enum": [
             "semantic_memory",
@@ -367,6 +371,10 @@
             "trace_run",
             "curation_proposal"
           ],
+          "type": "string"
+        },
+        "semanticQuery": {
+          "description": "Optional natural-language semantic query ranked via hybrid BM25 + SPANN/IVF+RaBitQ ANN (ObjectStoreVectorIndex) honoring live excise() tombstones.",
           "type": "string"
         },
         "tenant": {
@@ -385,6 +393,39 @@
       "type": "object"
     },
     "name": "lion_memory_query"
+  },
+  {
+    "description": "Operator-gated human review tool for staged untrusted trace-memory proposals (`curation_proposal`): validates a server-configured operatorToken in constant time (`timingSafeEqual`) before atomically committing host-only `memory_approval` or `proposal_rejection`.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "branch": { "type": "string" },
+        "decision": {
+          "description": "Review decision: 'approved' commits host-only memory_approval; 'rejected' records proposal_rejection.",
+          "enum": ["approved", "rejected"],
+          "type": "string"
+        },
+        "note": { "type": "string" },
+        "operatorToken": {
+          "description": "Host operator secret matching LionMcpOptions.operatorToken (checked with timingSafeEqual).",
+          "type": "string"
+        },
+        "proposalId": { "type": "string" },
+        "reviewer": { "type": "string" },
+        "tenant": {
+          "additionalProperties": false,
+          "properties": {
+            "agent": { "type": "string" },
+            "org": { "type": "string" },
+            "repo": { "type": "string" }
+          },
+          "type": "object"
+        }
+      },
+      "required": ["proposalId", "reviewer", "decision", "operatorToken"],
+      "type": "object"
+    },
+    "name": "lion_memory_approve"
   },
   {
     "description": "Read-only audit of trace-to-memory health, provenance, contaminated traces, pending human-approval proposals, PoEM execution attestations, compiled workflows, and tenant isolation.",

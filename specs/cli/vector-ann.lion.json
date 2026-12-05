@@ -48,36 +48,29 @@
         "buildBuiltClusters",
         "buildPagedSlabDirectory",
         "bytesToHex",
-        "clusterVectorsKMeans",
         "collectDatabaseLiveIds",
         "decodeJsonObject",
         "distanceToScore",
         "encodeJsonBytes",
         "exactDistance",
         "hexToBytes",
-        "isDocExcluded",
         "nextPowerOfTwo",
         "packClusterSlab",
         "prepareVector",
-        "rabitqEncodeResidual",
         "rabitqEstimateDistance",
         "rabitqRotate",
         "readFloat32SliceVector",
         "scoreBm25Segments",
         "sqL2Distance",
-        "vectorDot",
         "vectorNorm"
       ],
       "typeNames": [
         "AnnDistanceMetric",
         "VectorRecordInput",
-        "RabitqEncodedVector",
-        "RabitqEstimate",
         "AnnClusterDescriptor",
         "AnnSuperCell",
         "AnnPagedDirectoryRef",
-        "PersistedBm25Segment",
-        "BuiltClusterInput"
+        "PersistedBm25Segment"
       ]
     },
     {

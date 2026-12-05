@@ -15,6 +15,7 @@ import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "@effect/vitest";
 import { MemoryJournalStore } from "@lionlang/core/logic/journal";
 import { Arbitrary, Effect, Schema } from "effect";
+import { createShadowSystemOneProxy } from "../../../typesafe-ai/src/shadow-proxy.ts";
 import { createAgentHost } from "../runtime.ts";
 import {
   createExecutionAttestationLedger,
@@ -22,13 +23,16 @@ import {
 } from "../trace-memory.ts";
 import {
   type CompiledWorkflowGraph,
+  createShadowDecideAdapter,
   validateWorkflowGraph,
 } from "../workflow-compiler.ts";
 import {
   hasEnoughDiverseTraces,
   isValidWorkflowNodeRouting,
   meetsWorkflowRecurrenceBreakeven,
+  shadowDecisionRouteIsLocal,
   shouldDispatchCompiledWorkflow,
+  workflowHeldOutGateAllows,
   workflowOutputPassesFallbackGuard,
 } from "../workflow-compiler-kernel.ts";
 import { createFakeLlmDouble } from "./fake-llm-double.ts";
@@ -825,5 +829,222 @@ describe("@lionlang/agent Stage-2 workflow compiler & Stage-1 followups", () => 
         expect(poemMs).toBeLessThan(5000);
       }),
     { arbitrary: { runs: 3 } }
+  );
+
+  it.effect.prop(
+    "Stage-3 Followups 2 & 3: held-out CoW journal.fork() gate isolates failures with zero live mutation, and ShadowSystemOneProxy DECIDE graduates to zero teacher calls and demotes on drift",
+    {
+      family: ident(),
+      minPermille: int(500, 1000),
+      passedCases: int(-2, 10),
+      threshold: int(10, 40),
+      totalCases: int(-1, 10),
+    },
+    ({ family, minPermille, passedCases, threshold, totalCases }) =>
+      Effect.gen(function* () {
+        // 1. Kernel theorems: workflowHeldOutGateAllows & shadowDecisionRouteIsLocal
+        const expectedGate =
+          totalCases > 0 &&
+          passedCases >= 0 &&
+          passedCases <= totalCases &&
+          passedCases * 1000 >= totalCases * minPermille;
+        expect(
+          workflowHeldOutGateAllows(true, passedCases, totalCases, minPermille)
+        ).toBe(expectedGate);
+        expect(
+          workflowHeldOutGateAllows(false, passedCases, totalCases, minPermille)
+        ).toBe(true);
+        expect(shadowDecisionRouteIsLocal(true, false, false)).toBe(true);
+        expect(shadowDecisionRouteIsLocal(false, false, false)).toBe(false);
+        expect(shadowDecisionRouteIsLocal(true, true, false)).toBe(false);
+        expect(shadowDecisionRouteIsLocal(true, false, true)).toBe(false);
+
+        const fakeLlm = createFakeLlmDouble({
+          defaultReply: () => ({ text: "fallback-agent" }),
+        });
+        const host = yield* createAgentHost({ model: fakeLlm });
+
+        // Seed 3 diverse clean-pass traces
+        for (let i = 1; i <= 3; i += 1) {
+          yield* Effect.promise(() =>
+            host.traceMemory.ingest(
+              makeCleanAtifTrace(`${family}-s3-${i}`, "lion-eval"),
+              {
+                runId: `${family}-s3-r${i}`,
+                trustTier: "host_attested",
+              }
+            )
+          );
+        }
+
+        const wfGraph: CompiledWorkflowGraph = {
+          agentRunCostMicroUsd: 50_000,
+          compileCostMicroUsd: 100_000,
+          entryNodeId: "decide_route",
+          id: `wf-shadow-${family}`,
+          minBreakevenRuns: 3,
+          nodes: [
+            {
+              id: "decide_route",
+              kind: "DECIDE",
+              onFalse: "low_branch",
+              onTrue: "high_branch",
+              shadowJevLabel: "route_gate",
+            },
+            {
+              id: "high_branch",
+              kind: "EXECUTE",
+              lionExpr: ["quote", "HIGH"],
+              next: null,
+            },
+            {
+              id: "low_branch",
+              kind: "EXECUTE",
+              lionExpr: ["quote", "LOW"],
+              next: null,
+            },
+          ],
+          requiredBindings: [],
+          sourceRunIds: [
+            `${family}-s3-r1`,
+            `${family}-s3-r2`,
+            `${family}-s3-r3`,
+          ],
+          taskFamily: family,
+          version: 1,
+          workflowRunCostMicroUsd: 500,
+        };
+
+        // 2. Failing held-out CoW validation rejects WITHOUT mutating live journal!
+        const revBeforeFail = host.journal.revision;
+        const failCompile = yield* Effect.promise(() =>
+          host.compileTraceWorkflow({
+            agentRunCostMicroUsd: 50_000,
+            compileCostMicroUsd: 100_000,
+            expectedRuns: 10,
+            graphOverride: wfGraph,
+            heldOutCases: [
+              {
+                expectedOutput: "WRONG_EXPECTATION",
+                id: "ho-fail-1",
+                input: { score: threshold + 10 },
+              },
+            ],
+            heldOutDeps: {
+              shadowDecide: async (_l, st) =>
+                Number(st.score ?? 0) >= threshold,
+            },
+            taskFamily: family,
+            workflowRunCostMicroUsd: 500,
+          })
+        );
+        expect(failCompile.compiled).toBe(false);
+        expect(failCompile.reason).toBe("held_out_validation_failed");
+        expect(failCompile.heldOut?.passed).toBe(0);
+        expect(failCompile.heldOut?.failedCaseIds).toEqual(["ho-fail-1"]);
+        expect(host.journal.revision).toBe(revBeforeFail);
+
+        // 3. Passing held-out CoW validation compiles and commits cleanly
+        const passCompile = yield* Effect.promise(() =>
+          host.compileTraceWorkflow({
+            agentRunCostMicroUsd: 50_000,
+            compileCostMicroUsd: 100_000,
+            expectedRuns: 10,
+            graphOverride: wfGraph,
+            heldOutCases: [
+              {
+                expectedOutput: "HIGH",
+                id: "ho-hi",
+                input: { score: threshold + 5 },
+              },
+              {
+                expectedOutput: "LOW",
+                id: "ho-lo",
+                input: { score: threshold - 5 },
+              },
+            ],
+            heldOutDeps: {
+              shadowDecide: async (_l, st) =>
+                Number(st.score ?? 0) >= threshold,
+            },
+            taskFamily: family,
+            workflowRunCostMicroUsd: 500,
+          })
+        );
+        expect(passCompile.compiled).toBe(true);
+        expect(passCompile.heldOut?.passRate).toBe(1);
+        expect(passCompile.heldOut?.total).toBe(2);
+
+        // 4. Wire real @lionlang/typesafe-ai ShadowSystemOneProxy into DECIDE
+        let teacherCalls = 0;
+        const proxy = createShadowSystemOneProxy({
+          auditRate: 0,
+          minSamples: 25,
+          teacher: (inp: string) => {
+            teacherCalls += 1;
+            return inp.includes("bucket=high") ? "true" : "false";
+          },
+          wilsonFloor: 0.8,
+        });
+        const adapter = createShadowDecideAdapter(
+          { route_gate: proxy },
+          {
+            formatInput: (_lbl, st) =>
+              Number(st.score ?? 0) >= threshold ? "bucket=high" : "bucket=low",
+          }
+        );
+
+        // Train 40 shadow calls across both buckets via real workflow dispatch
+        for (let i = 0; i < 40; i += 1) {
+          const isHigh = i % 2 === 0;
+          const res = yield* Effect.promise(() =>
+            host.dispatchCompiledWorkflow({
+              input: { score: isHigh ? threshold + 5 : threshold - 5 },
+              shadowDecide: adapter.shadowDecide,
+              taskFamily: family,
+            })
+          );
+          expect(res.dispatched).toBe(true);
+          expect(res.output).toBe(isHigh ? "HIGH" : "LOW");
+        }
+        // Proxy auto-graduates once Wilson 95% lower bound crosses wilsonFloor (0.80)
+        expect(proxy.getStatus().mode).toBe("graduated");
+        expect(teacherCalls).toBeLessThan(40);
+        const localBefore = adapter.getStats().graduatedLocalCalls;
+        expect(localBefore).toBeGreaterThan(0);
+
+        // 10 more dispatches run graduated locally with at most the kernel-proved 10% drift-audit floor (1/10 teacher calls)
+        const teacherBeforeLocal = teacherCalls;
+        for (let i = 0; i < 10; i += 1) {
+          const isHigh = i % 2 === 0;
+          const res = yield* Effect.promise(() =>
+            host.dispatchCompiledWorkflow({
+              input: { score: isHigh ? threshold + 1 : threshold - 1 },
+              shadowDecide: adapter.shadowDecide,
+              taskFamily: family,
+            })
+          );
+          expect(res.dispatched).toBe(true);
+          expect(res.output).toBe(isHigh ? "HIGH" : "LOW");
+        }
+        const teacherDelta = teacherCalls - teacherBeforeLocal;
+        const localDelta = adapter.getStats().graduatedLocalCalls - localBefore;
+        expect(teacherDelta).toBeLessThanOrEqual(2);
+        expect(localDelta).toBeGreaterThanOrEqual(8);
+        expect(localDelta + teacherDelta).toBe(10);
+
+        // Inject drift audits -> demotes back to shadow mode
+        let demoted = false;
+        for (let d = 0; d < 25; d += 1) {
+          const aud = proxy.driftAudit("bucket=high", "false");
+          if (aud.demoted) {
+            demoted = true;
+            break;
+          }
+        }
+        expect(demoted).toBe(true);
+        expect(proxy.getStatus().mode).toBe("shadow");
+      }),
+    { arbitrary: { runs: 4 } }
   );
 });

@@ -2,7 +2,7 @@
   "module": "cli-memory-commands",
   "target": "packages/cli/src/memory-commands.ts",
   "tier": "compiled-module",
-  "description": "Unified `lion memory <distill|consolidate|audit|compile>` CLI subcommands backed by the shared tenant-partitioned trace-to-memory engine.",
+  "description": "Unified `lion memory <distill|consolidate|query|audit|compile>` CLI subcommands backed by the shared tenant-partitioned trace-to-memory engine.",
   "imports": [
     {
       "from": "node:fs/promises",
@@ -42,7 +42,8 @@
         "auditMemorySurface",
         "planMemoryConsolidateForSurface",
         "planMemoryDistillForSurface",
-        "planWorkflowCompileForSurface"
+        "planWorkflowCompileForSurface",
+        "queryMemorySurface"
       ]
     },
     {
@@ -329,6 +330,67 @@
       ]
     },
     {
+      "name": "memoryQueryCommand",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "query"],
+          {
+            "agent": "tenantAgentFlag",
+            "database": "memoryDbFlag",
+            "limit": [".call", [".call", "Flag", "Int", ["quote", "limit"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Maximum rows or hybrid search hits to return"]], [".", "Flag", "optional"]],
+            "org": "tenantOrgFlag",
+            "relation": [".call", [".call", "Flag", "String", ["quote", "relation"]], "pipe", [".call", "Flag", "withDefault", ["quote", "procedural_memory"]]],
+            "repo": "tenantRepoFlag",
+            "semanticQuery": [".call", [".call", "Flag", "String", ["quote", "semantic-query"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Optional natural-language hybrid BM25 + RaBitQ ANN query"]], [".", "Flag", "optional"]],
+            "topic": [".call", [".call", "Flag", "String", ["quote", "topic"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Optional topic filter"]], [".", "Flag", "optional"]],
+            "validAt": [".call", [".call", "Flag", "Int", ["quote", "valid-at"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Optional event-time validAtMs timestamp"]], [".", "Flag", "optional"]]
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "loaded", ["yield*", ["readDatabaseOrEmpty", [".", "args", "database"]]]],
+                ["define", "tenant", ["buildTenantArgFromFlags", [".", "args", "org"], [".", "args", "repo"], [".", "args", "agent"]]],
+                ["define", "lim", [".call", "Option", "getOrUndefined", [".", "args", "limit"]]],
+                ["define", "sem", [".call", "Option", "getOrUndefined", [".", "args", "semanticQuery"]]],
+                ["define", "top", [".call", "Option", "getOrUndefined", [".", "args", "topic"]]],
+                ["define", "valAt", [".call", "Option", "getOrUndefined", [".", "args", "validAt"]]],
+                [
+                  "define",
+                  "evalReadOnly",
+                  [
+                    "lambda",
+                    [["prog", "unknown"]],
+                    [
+                      "effect/gen",
+                      ["define", "res", ["yield*", ["run", "prog", "stdlib", { "database": [".", "loaded", "store"], "permissions": { "readOnly": true } }]]],
+                      ["return", { "revision": 0, "value": "res" }]
+                    ]
+                  ]
+                ],
+                ["define", "report", ["yield*", ["queryMemorySurface", [".", "loaded", "store"], "evalReadOnly", ["object/spread", ["when", ["not", ["value/undefined?", "lim"]], "limit", "lim"], ["prop", "relation", [".", "args", "relation"]], ["when", ["not", ["value/undefined?", "sem"]], "semanticQuery", "sem"], ["when", ["not", ["value/undefined?", "tenant"]], "tenant", "tenant"], ["when", ["not", ["value/undefined?", "top"]], "topic", "top"], ["when", ["not", ["value/undefined?", "valAt"]], "validAtMs", "valAt"]]]]],
+                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "report", null, 2]]]]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
+        "pipe",
+        [".call", "Command", "withDescription", ["quote", "Query distilled trace memories with bi-temporal filtering, tenant partitioning, and optional hybrid BM25 + RaBitQ ANN semantic search"]]
+      ]
+    },
+    {
       "name": "memoryCommand",
       "export": true,
       "afterFunctions": true,
@@ -337,8 +399,8 @@
         ".call",
         [".call", "Command", "make", ["quote", "memory"]],
         "pipe",
-        [".call", "Command", "withSubcommands", ["array/make", "memoryDistillCommand", "memoryConsolidateCommand", "memoryAuditCommand", "memoryCompileCommand"]],
-        [".call", "Command", "withDescription", ["quote", "Distill, consolidate, audit, and compile agent execution trace memories"]]
+        [".call", "Command", "withSubcommands", ["array/make", "memoryDistillCommand", "memoryConsolidateCommand", "memoryQueryCommand", "memoryAuditCommand", "memoryCompileCommand"]],
+        [".call", "Command", "withDescription", ["quote", "Distill, consolidate, query, audit, and compile agent execution trace memories"]]
       ]
     }
   ],

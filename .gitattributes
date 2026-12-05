@@ -83,6 +83,7 @@ packages/cli/src/db-diff-ops.ts merge=lion-generated
 packages/cli/src/mcp-memory-tools.ts merge=lion-generated
 packages/cli/src/mcp-protocol.ts merge=lion-generated
 packages/cli/src/memory-commands.ts merge=lion-generated
+packages/cli/src/memory-vector-index.ts merge=lion-generated
 packages/cli/src/ossie-kernel.ts merge=lion-generated
 packages/cli/src/ossie.ts merge=lion-generated
 packages/cli/src/repl-server-kernel.ts merge=lion-generated

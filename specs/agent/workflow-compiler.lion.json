@@ -30,7 +30,9 @@
         "hasEnoughDiverseTraces",
         "isValidWorkflowNodeRouting",
         "meetsWorkflowRecurrenceBreakeven",
+        "shadowDecisionRouteIsLocal",
         "shouldDispatchCompiledWorkflow",
+        "workflowHeldOutGateAllows",
         "workflowOutputPassesFallbackGuard"
       ]
     }
@@ -42,8 +44,12 @@
     "WorkflowNode": "{\n  readonly argsTemplate?: Readonly<Record<string, unknown>>;\n  readonly branches?: Readonly<Record<string, string>>;\n  readonly id: string;\n  readonly kind: WorkflowNodeKind;\n  readonly lionExpr?: unknown;\n  readonly next?: string | null;\n  readonly onFalse?: string | null;\n  readonly onTrue?: string | null;\n  readonly outputSchema?: unknown;\n  readonly predicateExpr?: unknown;\n  readonly promptTemplate?: string;\n  readonly shadowJevLabel?: string;\n  readonly tool?: string;\n}",
     "CompiledWorkflowGraph": "{\n  readonly agentRunCostMicroUsd: number;\n  readonly compileCostMicroUsd: number;\n  readonly entryNodeId: string;\n  readonly id: string;\n  readonly inputMatcherKeys?: readonly string[];\n  readonly minBreakevenRuns: number;\n  readonly nodes: readonly WorkflowNode[];\n  readonly requiredBindings: readonly string[];\n  readonly sourceRunIds: readonly string[];\n  readonly taskFamily: string;\n  readonly version: number;\n  readonly workflowRunCostMicroUsd: number;\n}",
     "WorkflowValidationResult": "{\n  readonly errors: readonly string[];\n  readonly missingBindings: readonly string[];\n  readonly ok: boolean;\n}",
-    "CompileWorkflowRequest": "{\n  readonly agentRunCostMicroUsd: number;\n  readonly availableBindings?: readonly string[];\n  readonly compileCostMicroUsd: number;\n  readonly expectedRuns: number;\n  readonly graphOverride?: CompiledWorkflowGraph;\n  readonly inputMatcherKeys?: readonly string[];\n  readonly minTraces?: number;\n  readonly requiredBindings?: readonly string[];\n  readonly taskFamily: string;\n  readonly traceRunIds?: readonly string[];\n  readonly workflowId?: string;\n  readonly workflowRunCostMicroUsd: number;\n}",
-    "CompileWorkflowResult": "{\n  readonly compiled: boolean;\n  readonly errors: readonly string[];\n  readonly graph?: CompiledWorkflowGraph;\n  readonly minBreakevenRuns: number;\n  readonly reason: string;\n  readonly revision: number;\n  readonly verifiedTraceCount: number;\n  readonly workflowId?: string;\n}",
+    "WorkflowHeldOutCase": "{\n  readonly expectedOutput?: unknown;\n  readonly id: string;\n  readonly input: Readonly<Record<string, unknown>>;\n  readonly predicate?: (output: unknown) => boolean;\n}",
+    "WorkflowHeldOutSummary": "{\n  readonly failedCaseIds: readonly string[];\n  readonly passRate: number;\n  readonly passed: number;\n  readonly total: number;\n}",
+    "ShadowProxyLike": "{\n  readonly decide: (input: string) => Effect.Effect<{ readonly abstained?: boolean; readonly audited?: boolean; readonly demoted?: boolean; readonly graduated?: boolean; readonly label: string; readonly route?: string }, unknown>;\n  readonly getStatus?: () => { readonly mode: string; readonly samples: number; readonly wilson: number };\n}",
+    "ShadowDecideAdapterStats": "{\n  readonly auditCalls: number;\n  readonly demotions: number;\n  readonly graduatedLocalCalls: number;\n  readonly teacherCalls: number;\n  readonly totalCalls: number;\n}",
+    "CompileWorkflowRequest": "{\n  readonly agentRunCostMicroUsd: number;\n  readonly availableBindings?: readonly string[];\n  readonly compileCostMicroUsd: number;\n  readonly expectedRuns: number;\n  readonly graphOverride?: CompiledWorkflowGraph;\n  readonly heldOutCases?: readonly WorkflowHeldOutCase[];\n  readonly heldOutDeps?: {\n    readonly executeTool?: (tool: string, args: Readonly<Record<string, unknown>>) => Promise<unknown>;\n    readonly generateText?: (prompt: string, state: Readonly<Record<string, unknown>>) => Promise<unknown>;\n    readonly shadowDecide?: (label: string, state: Readonly<Record<string, unknown>>) => Promise<boolean>;\n  };\n  readonly heldOutMinPassRate?: number;\n  readonly inputMatcherKeys?: readonly string[];\n  readonly minTraces?: number;\n  readonly requiredBindings?: readonly string[];\n  readonly taskFamily: string;\n  readonly traceRunIds?: readonly string[];\n  readonly workflowId?: string;\n  readonly workflowRunCostMicroUsd: number;\n}",
+    "CompileWorkflowResult": "{\n  readonly compiled: boolean;\n  readonly errors: readonly string[];\n  readonly graph?: CompiledWorkflowGraph;\n  readonly heldOut?: WorkflowHeldOutSummary;\n  readonly minBreakevenRuns: number;\n  readonly reason: string;\n  readonly revision: number;\n  readonly verifiedTraceCount: number;\n  readonly workflowId?: string;\n}",
     "WorkflowStepTrace": "{\n  readonly kind: WorkflowNodeKind;\n  readonly nodeId: string;\n  readonly output: unknown;\n}",
     "DispatchWorkflowRequest": "{\n  readonly input: Readonly<Record<string, unknown>>;\n  readonly invokeFallbackOnMiss?: boolean;\n  readonly taskFamily: string;\n  readonly workflowId?: string;\n}",
     "HostDispatchWorkflowRequest": "{\n  readonly availableBindings?: readonly string[];\n  readonly generateText?: (prompt: string, state: Readonly<Record<string, unknown>>) => Promise<unknown>;\n  readonly input: Readonly<Record<string, unknown>>;\n  readonly invokeFallbackOnMiss?: boolean;\n  readonly shadowDecide?: (label: string, state: Readonly<Record<string, unknown>>) => Promise<boolean>;\n  readonly taskFamily: string;\n  readonly workflowId?: string;\n}",
@@ -518,45 +524,125 @@
           ]
         ],
         [
-          "ts/await",
+          "define",
+          "commitWfFact",
           [
-            ".call",
-            "Effect",
-            "runPromise",
+            "array/make",
+            ["quote", "fact"],
             [
-              ".call",
-              "journal",
-              "commit",
+              "array/make",
+              ["quote", "compiled_workflow"],
+              ["quoteData", [".", "graph", "id"]],
+              ["quoteData", [".", "graph", "taskFamily"]],
+              ["quoteData", [".call", ["global", "JSON"], "stringify", "graph"]],
+              ["quoteData", "verifiedUnique"],
+              [".", "request", "compileCostMicroUsd"],
+              "minBreakevenRuns",
+              ["quote", "active"]
+            ]
+          ]
+        ],
+        ["let", "heldOutSummary", ["as", ["undefined"], "WorkflowHeldOutSummary | undefined"]],
+        [
+          "if",
+          ["and", ["not", ["value/undefined?", [".", "request", "heldOutCases"]]], ["number/greaterThan", [".", [".", "request", "heldOutCases"], "length"], 0]],
+          [
+            "begin",
+            ["define", "cowBranch", ["ts/await", [".call", "Effect", "runPromise", [".call", "journal", "fork", ["template", ["quote", "wf-heldout-"], [".", "graph", "id"]]]]]],
+            ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "cowBranch", "journal"], "commit", "commitWfFact"]]],
+            ["define", "hoCases", [".", "request", "heldOutCases"]],
+            ["define", "hoDeps", ["??", [".", "request", "heldOutDeps"], {}]],
+            ["define", "failedCaseIds", ["as", ["array/make"], "string[]"]],
+            ["let", "passedCount", 0],
+            [
+              "for-of",
+              "hc",
+              "hoCases",
               [
-                "array/make",
-                ["quote", "fact"],
+                "begin",
                 [
-                  "array/make",
-                  ["quote", "compiled_workflow"],
-                  ["quoteData", [".", "graph", "id"]],
-                  ["quoteData", [".", "graph", "taskFamily"]],
-                  ["quoteData", [".call", ["global", "JSON"], "stringify", "graph"]],
-                  ["quoteData", "verifiedUnique"],
-                  [".", "request", "compileCostMicroUsd"],
-                  "minBreakevenRuns",
-                  ["quote", "active"]
+                  "define",
+                  "simRes",
+                  [
+                    "ts/await",
+                    [
+                      "dispatchCompiledWorkflow",
+                      [
+                        "object/spread",
+                        ["when", ["not", ["value/undefined?", [".", "hoDeps", "generateText"]]], "generateText", [".", "hoDeps", "generateText"]],
+                        ["when", ["not", ["value/undefined?", [".", "hoDeps", "shadowDecide"]]], "shadowDecide", [".", "hoDeps", "shadowDecide"]],
+                        ["prop", "availableBindings", ["??", [".", "request", "availableBindings"], "DEFAULT_HOST_WORKFLOW_BINDINGS"]],
+                        ["prop", "executeTool", ["??", [".", "hoDeps", "executeTool"], ["ts/async-lambda", [["_tool", "string"], ["_args", "Readonly<Record<string, unknown>>"]], ["throw", ["new", "Error", ["quote", "No heldOutDeps.executeTool configured for held-out validation."]]]]]],
+                        ["prop", "journal", [".", "cowBranch", "journal"]]
+                      ],
+                      { "input": [".", "hc", "input"], "taskFamily": [".", "graph", "taskFamily"], "workflowId": [".", "graph", "id"] }
+                    ]
+                  ]
+                ],
+                ["let", "caseOk", ["and", [".", "simRes", "dispatched"], ["not", [".", "simRes", "fallbackToAgent"]]]],
+                [
+                  "if",
+                  ["and", "caseOk", ["not", ["value/undefined?", [".", "hc", "predicate"]]]],
+                  ["set!", "caseOk", ["value/equals?", ["ts/call", [".", "hc", "predicate"], [".", "simRes", "output"]], true]]
+                ],
+                [
+                  "if",
+                  ["and", "caseOk", ["not", ["value/undefined?", [".", "hc", "expectedOutput"]]]],
+                  ["set!", "caseOk", ["value/equals?", [".call", ["global", "JSON"], "stringify", [".", "simRes", "output"]], [".call", ["global", "JSON"], "stringify", [".", "hc", "expectedOutput"]]]]
+                ],
+                [
+                  "if",
+                  "caseOk",
+                  ["set!", "passedCount", ["number/add", "passedCount", 1]],
+                  ["array/push!", "failedCaseIds", [".", "hc", "id"]]
                 ]
+              ]
+            ],
+            ["define", "totalCases", [".", "hoCases", "length"]],
+            ["define", "minRate", ["??", [".", "request", "heldOutMinPassRate"], 1]],
+            ["define", "minPermille", [".call", ["global", "Math"], "round", ["number/multiply", "minRate", 1000]]],
+            ["set!", "heldOutSummary", { "failedCaseIds": "failedCaseIds", "passRate": ["number/divide", "passedCount", "totalCases"], "passed": "passedCount", "total": "totalCases" }],
+            [
+              "if",
+              ["not", ["workflowHeldOutGateAllows", true, "passedCount", "totalCases", "minPermille"]],
+              [
+                "return",
+                {
+                  "compiled": false,
+                  "errors": ["array/make", ["template", ["quote", "Held-out CoW validation failed: passed "], "passedCount", ["quote", "/"], "totalCases", ["quote", " (failed: "], [".call", "failedCaseIds", "join", ["quote", ", "]], ["quote", ")"]]],
+                  "heldOut": "heldOutSummary",
+                  "minBreakevenRuns": "minBreakevenRuns",
+                  "reason": ["quote", "held_out_validation_failed"],
+                  "revision": [".", "journal", "revision"],
+                  "verifiedTraceCount": [".", "verifiedUnique", "length"]
+                }
               ]
             ]
           ]
         ],
         [
+          "ts/await",
+          [
+            ".call",
+            "Effect",
+            "runPromise",
+            [".call", "journal", "commit", "commitWfFact"]
+          ]
+        ],
+        [
           "return",
-          {
-            "compiled": true,
-            "errors": ["array/make"],
-            "graph": "graph",
-            "minBreakevenRuns": "minBreakevenRuns",
-            "reason": ["quote", "compiled_and_committed"],
-            "revision": [".", "journal", "revision"],
-            "verifiedTraceCount": [".", "verifiedUnique", "length"],
-            "workflowId": [".", "graph", "id"]
-          }
+          [
+            "object/spread",
+            ["prop", "compiled", true],
+            ["prop", "errors", ["array/make"]],
+            ["prop", "graph", "graph"],
+            ["when", ["not", ["value/undefined?", "heldOutSummary"]], "heldOut", "heldOutSummary"],
+            ["prop", "minBreakevenRuns", "minBreakevenRuns"],
+            ["prop", "reason", ["quote", "compiled_and_committed"]],
+            ["prop", "revision", [".", "journal", "revision"]],
+            ["prop", "verifiedTraceCount", [".", "verifiedUnique", "length"]],
+            ["prop", "workflowId", [".", "graph", "id"]]
+          ]
         ]
       ]
     },
@@ -864,6 +950,64 @@
       ]
     },
     {
+      "name": "createShadowDecideAdapter",
+      "export": true,
+      "doc": "Adapts @lionlang/typesafe-ai ShadowSystemOneProxy instances (createUnderstudyProxy) to dispatchCompiledWorkflow's shadowDecide hook, tracking Wilson-graduated local hits, teacher calls, drift audits, and demotions.",
+      "params": [
+        ["proxiesByLabel", "Readonly<Record<string, ShadowProxyLike>>"],
+        ["options", "{ readonly formatInput?: (label: string, state: Readonly<Record<string, unknown>>) => string; readonly positiveLabels?: readonly string[] } | undefined", ["undefined"]]
+      ],
+      "returns": "{ readonly getStats: () => ShadowDecideAdapterStats; readonly shadowDecide: (label: string, state: Readonly<Record<string, unknown>>) => Promise<boolean> }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "posSet", ["new", "Set<string>", ["??", ["?.", "options", "positiveLabels"], ["array/make", ["quote", "true"], ["quote", "yes"], ["quote", "1"], ["quote", "allow"], ["quote", "pass"]]]]],
+        ["let", "totalCalls", 0],
+        ["let", "graduatedLocalCalls", 0],
+        ["let", "teacherCalls", 0],
+        ["let", "auditCalls", 0],
+        ["let", "demotions", 0],
+        [
+          "define",
+          "shadowDecide",
+          [
+            "ts/async-lambda",
+            [["label", "string"], ["state", "Readonly<Record<string, unknown>>"]],
+            [
+              "begin",
+              ["define", "proxy", ["index", "proxiesByLabel", "label"]],
+              [
+                "if",
+                ["value/undefined?", "proxy"],
+                ["throw", ["new", "Error", ["template", ["quote", "No ShadowSystemOneProxy registered for DECIDE label: "], "label"]]]
+              ],
+              ["define", "serialized", ["cond", [["not", ["value/undefined?", ["?.", "options", "formatInput"]]], ["ts/call", [".", ["as", "options", "{ readonly formatInput: (l: string, s: Readonly<Record<string, unknown>>) => string }"], "formatInput"], "label", "state"]], ["else", [".call", ["global", "JSON"], "stringify", "state"]]]],
+              ["define", "res", ["ts/await", [".call", "Effect", "runPromise", [".call", "proxy", "decide", "serialized"]]]],
+              ["set!", "totalCalls", ["number/add", "totalCalls", 1]],
+              ["define", "isLocal", ["shadowDecisionRouteIsLocal", ["value/equals?", [".", "res", "graduated"], true], ["value/equals?", [".", "res", "abstained"], true], ["value/equals?", [".", "res", "demoted"], true]]],
+              ["if", ["value/equals?", [".", "res", "audited"], true], ["set!", "auditCalls", ["number/add", "auditCalls", 1]]],
+              ["if", ["value/equals?", [".", "res", "demoted"], true], ["set!", "demotions", ["number/add", "demotions", 1]]],
+              [
+                "if",
+                ["and", "isLocal", ["not", ["value/equals?", [".", "res", "audited"], true]]],
+                ["set!", "graduatedLocalCalls", ["number/add", "graduatedLocalCalls", 1]],
+                ["set!", "teacherCalls", ["number/add", "teacherCalls", 1]]
+              ],
+              ["define", "norm", [".call", [".call", [".", "res", "label"], "trim"], "toLowerCase"]],
+              ["return", [".call", "posSet", "has", "norm"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "getStats": ["lambda", [], { "auditCalls": "auditCalls", "demotions": "demotions", "graduatedLocalCalls": "graduatedLocalCalls", "teacherCalls": "teacherCalls", "totalCalls": "totalCalls" }],
+            "shadowDecide": "shadowDecide"
+          }
+        ]
+      ]
+    },
+    {
       "name": "createHostWorkflowBridge",
       "export": true,
       "doc": "Creates AgentHost-bound compileTraceWorkflow and dispatchCompiledWorkflow helpers wired to the host journal, guarded tool executor, and submitUserMessage fallback.",
@@ -878,7 +1022,27 @@
       "body": [
         "return",
         {
-          "compileTraceWorkflow": ["lambda", [["req", "CompileWorkflowRequest"]], ["compileTracesToWorkflow", [".", "deps", "journal"], "req"]],
+          "compileTraceWorkflow": [
+            "lambda",
+            [["req", "CompileWorkflowRequest"]],
+            [
+              "compileTracesToWorkflow",
+              [".", "deps", "journal"],
+              [
+                "object/spread",
+                ["...", "req"],
+                [
+                  "prop",
+                  "heldOutDeps",
+                  [
+                    "object/spread",
+                    ["prop", "executeTool", [".", "deps", "executeTool"]],
+                    ["...", ["??", [".", "req", "heldOutDeps"], {}]]
+                  ]
+                ]
+              ]
+            ]
+          ],
           "dispatchCompiledWorkflow": [
             "lambda",
             [["req", "HostDispatchWorkflowRequest"]],

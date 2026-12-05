@@ -10,7 +10,7 @@ import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { safeStdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import { hasEnoughDiverseTraces, isValidWorkflowNodeRouting, meetsWorkflowRecurrenceBreakeven, shouldDispatchCompiledWorkflow, workflowOutputPassesFallbackGuard } from "./workflow-compiler-kernel.ts";
+import { hasEnoughDiverseTraces, isValidWorkflowNodeRouting, meetsWorkflowRecurrenceBreakeven, shadowDecisionRouteIsLocal, shouldDispatchCompiledWorkflow, workflowHeldOutGateAllows, workflowOutputPassesFallbackGuard } from "./workflow-compiler-kernel.ts";
 
 export interface WorkflowNode {
   readonly argsTemplate?: Readonly<Record<string, unknown>>;
@@ -49,12 +49,46 @@ export interface WorkflowValidationResult {
   readonly ok: boolean;
 }
 
+export interface WorkflowHeldOutCase {
+  readonly expectedOutput?: unknown;
+  readonly id: string;
+  readonly input: Readonly<Record<string, unknown>>;
+  readonly predicate?: (output: unknown) => boolean;
+}
+
+export interface WorkflowHeldOutSummary {
+  readonly failedCaseIds: readonly string[];
+  readonly passRate: number;
+  readonly passed: number;
+  readonly total: number;
+}
+
+export interface ShadowProxyLike {
+  readonly decide: (input: string) => Effect.Effect<{ readonly abstained?: boolean; readonly audited?: boolean; readonly demoted?: boolean; readonly graduated?: boolean; readonly label: string; readonly route?: string }, unknown>;
+  readonly getStatus?: () => { readonly mode: string; readonly samples: number; readonly wilson: number };
+}
+
+export interface ShadowDecideAdapterStats {
+  readonly auditCalls: number;
+  readonly demotions: number;
+  readonly graduatedLocalCalls: number;
+  readonly teacherCalls: number;
+  readonly totalCalls: number;
+}
+
 export interface CompileWorkflowRequest {
   readonly agentRunCostMicroUsd: number;
   readonly availableBindings?: readonly string[];
   readonly compileCostMicroUsd: number;
   readonly expectedRuns: number;
   readonly graphOverride?: CompiledWorkflowGraph;
+  readonly heldOutCases?: readonly WorkflowHeldOutCase[];
+  readonly heldOutDeps?: {
+    readonly executeTool?: (tool: string, args: Readonly<Record<string, unknown>>) => Promise<unknown>;
+    readonly generateText?: (prompt: string, state: Readonly<Record<string, unknown>>) => Promise<unknown>;
+    readonly shadowDecide?: (label: string, state: Readonly<Record<string, unknown>>) => Promise<boolean>;
+  };
+  readonly heldOutMinPassRate?: number;
   readonly inputMatcherKeys?: readonly string[];
   readonly minTraces?: number;
   readonly requiredBindings?: readonly string[];
@@ -68,6 +102,7 @@ export interface CompileWorkflowResult {
   readonly compiled: boolean;
   readonly errors: readonly string[];
   readonly graph?: CompiledWorkflowGraph;
+  readonly heldOut?: WorkflowHeldOutSummary;
   readonly minBreakevenRuns: number;
   readonly reason: string;
   readonly revision: number;
@@ -278,8 +313,44 @@ export const compileTracesToWorkflow = async (journal: JournaledDatabase, reques
   if (!(validation.ok)) {
     return { "compiled": false, "errors": validation.errors, minBreakevenRuns, "reason": "invalid_workflow_graph", "revision": journal.revision, "verifiedTraceCount": verifiedUnique.length };
   }
-  await Effect.runPromise(journal.commit(["fact", ["compiled_workflow", quoteData(graph.id), quoteData(graph.taskFamily), quoteData(JSON.stringify(graph)), quoteData(verifiedUnique), request.compileCostMicroUsd, minBreakevenRuns, "active"]]));
-  return { "compiled": true, "errors": [], graph, minBreakevenRuns, "reason": "compiled_and_committed", "revision": journal.revision, "verifiedTraceCount": verifiedUnique.length, "workflowId": graph.id };
+  const commitWfFact = ["fact", ["compiled_workflow", quoteData(graph.id), quoteData(graph.taskFamily), quoteData(JSON.stringify(graph)), quoteData(verifiedUnique), request.compileCostMicroUsd, minBreakevenRuns, "active"]];
+  let heldOutSummary = undefined as WorkflowHeldOutSummary | undefined;
+  if (!(((request.heldOutCases) === undefined)) && (request.heldOutCases.length > 0)) {
+    const cowBranch = await Effect.runPromise(journal.fork(`wf-heldout-${graph.id}`));
+    await Effect.runPromise(cowBranch.journal.commit(commitWfFact));
+    const hoCases = request.heldOutCases;
+    const hoDeps = request.heldOutDeps ?? {  };
+    const failedCaseIds = [] as string[];
+    let passedCount = 0;
+    for (const hc of hoCases) {
+      {
+        const simRes = await dispatchCompiledWorkflow({ ...(!(((hoDeps.generateText) === undefined)) ? { "generateText": hoDeps.generateText } : {}), ...(!(((hoDeps.shadowDecide) === undefined)) ? { "shadowDecide": hoDeps.shadowDecide } : {}), "availableBindings": request.availableBindings ?? DEFAULT_HOST_WORKFLOW_BINDINGS, "executeTool": hoDeps.executeTool ?? (async (_tool: string, _args: Readonly<Record<string, unknown>>) => {
+  throw new Error("No heldOutDeps.executeTool configured for held-out validation.");
+}), "journal": cowBranch.journal }, { "input": hc.input, "taskFamily": graph.taskFamily, "workflowId": graph.id });
+        let caseOk = simRes.dispatched && !(simRes.fallbackToAgent);
+        if (caseOk && !(((hc.predicate) === undefined))) {
+          caseOk = hc.predicate(simRes.output) === true;
+        }
+        if (caseOk && !(((hc.expectedOutput) === undefined))) {
+          caseOk = JSON.stringify(simRes.output) === JSON.stringify(hc.expectedOutput);
+        }
+        if (caseOk) {
+          passedCount += 1;
+        } else {
+          (failedCaseIds).push(hc.id);
+        }
+      }
+    }
+    const totalCases = hoCases.length;
+    const minRate = request.heldOutMinPassRate ?? 1;
+    const minPermille = Math.round((minRate * 1000));
+    heldOutSummary = { failedCaseIds, "passRate": (passedCount / totalCases), "passed": passedCount, "total": totalCases };
+    if (!(workflowHeldOutGateAllows(true, passedCount, totalCases, minPermille))) {
+      return { "compiled": false, "errors": [`Held-out CoW validation failed: passed ${passedCount}/${totalCases} (failed: ${failedCaseIds.join(", ")})`], "heldOut": heldOutSummary, minBreakevenRuns, "reason": "held_out_validation_failed", "revision": journal.revision, "verifiedTraceCount": verifiedUnique.length };
+    }
+  }
+  await Effect.runPromise(journal.commit(commitWfFact));
+  return { "compiled": true, "errors": [], graph, ...(!(((heldOutSummary) === undefined)) ? { "heldOut": heldOutSummary } : {}), minBreakevenRuns, "reason": "compiled_and_committed", "revision": journal.revision, "verifiedTraceCount": verifiedUnique.length, "workflowId": graph.id };
 };
 
 const finalizeWorkflowFallback = async (deps: DispatchWorkflowDeps, request: DispatchWorkflowRequest, reason: string, llmCalls: number, trace: readonly WorkflowStepTrace[], wfId: string | undefined): Promise<DispatchWorkflowResult> => {
@@ -400,7 +471,41 @@ export const dispatchCompiledWorkflow = async (deps: DispatchWorkflowDeps, reque
   return { "dispatched": true, "fallbackToAgent": false, llmCalls, "output": lastOutput, "stepsExecuted": trace.length, trace, "workflowId": graph.id };
 };
 
+/** Adapts @lionlang/typesafe-ai ShadowSystemOneProxy instances (createUnderstudyProxy) to dispatchCompiledWorkflow's shadowDecide hook, tracking Wilson-graduated local hits, teacher calls, drift audits, and demotions. */
+export const createShadowDecideAdapter = (proxiesByLabel: Readonly<Record<string, ShadowProxyLike>>, options: { readonly formatInput?: (label: string, state: Readonly<Record<string, unknown>>) => string; readonly positiveLabels?: readonly string[] } | undefined = undefined): { readonly getStats: () => ShadowDecideAdapterStats; readonly shadowDecide: (label: string, state: Readonly<Record<string, unknown>>) => Promise<boolean> } => {
+  const posSet = new Set<string>((options?.positiveLabels ?? ["true", "yes", "1", "allow", "pass"]));
+  let totalCalls = 0;
+  let graduatedLocalCalls = 0;
+  let teacherCalls = 0;
+  let auditCalls = 0;
+  let demotions = 0;
+  const shadowDecide = async (label: string, state: Readonly<Record<string, unknown>>) => {
+  const proxy = proxiesByLabel[label];
+  if ((proxy) === undefined) {
+    throw new Error(`No ShadowSystemOneProxy registered for DECIDE label: ${label}`);
+  }
+  const serialized = !(((options?.formatInput) === undefined)) ? (((options as { readonly formatInput: (l: string, s: Readonly<Record<string, unknown>>) => string })).formatInput)(label, state) : JSON.stringify(state);
+  const res = await Effect.runPromise(proxy.decide(serialized));
+  totalCalls += 1;
+  const isLocal = shadowDecisionRouteIsLocal((res.graduated === true), (res.abstained === true), (res.demoted === true));
+  if (res.audited === true) {
+    auditCalls += 1;
+  }
+  if (res.demoted === true) {
+    demotions += 1;
+  }
+  if (isLocal && (res.audited !== true)) {
+    graduatedLocalCalls += 1;
+  } else {
+    teacherCalls += 1;
+  }
+  const norm = (res.label.trim()).toLowerCase();
+  return posSet.has(norm);
+};
+  return { "getStats": (() => ({ auditCalls, demotions, graduatedLocalCalls, teacherCalls, totalCalls })), shadowDecide };
+};
+
 /** Creates AgentHost-bound compileTraceWorkflow and dispatchCompiledWorkflow helpers wired to the host journal, guarded tool executor, and submitUserMessage fallback. */
 export const createHostWorkflowBridge = (deps: { readonly executeTool: (tool: string, args: Readonly<Record<string, unknown>>) => Promise<unknown>; readonly journal: JournaledDatabase; readonly submitFallback: (prompt: string) => Promise<unknown> }): { readonly compileTraceWorkflow: (req: CompileWorkflowRequest) => Promise<CompileWorkflowResult>; readonly dispatchCompiledWorkflow: (req: HostDispatchWorkflowRequest) => Promise<DispatchWorkflowResult> } => {
-  return { "compileTraceWorkflow": ((req: CompileWorkflowRequest) => compileTracesToWorkflow(deps.journal, req)), "dispatchCompiledWorkflow": ((req: HostDispatchWorkflowRequest) => dispatchCompiledWorkflow({ ...(!(((req.generateText) === undefined)) ? { "generateText": req.generateText } : {}), ...(!(((req.shadowDecide) === undefined)) ? { "shadowDecide": req.shadowDecide } : {}), "availableBindings": req.availableBindings ?? DEFAULT_HOST_WORKFLOW_BINDINGS, "executeTool": deps.executeTool, "fallbackAgent": (input: Readonly<Record<string, unknown>>) => deps.submitFallback(((typeof input.prompt) === "string" ? (input.prompt as string) : JSON.stringify(input))), "journal": deps.journal }, req)) };
+  return { "compileTraceWorkflow": ((req: CompileWorkflowRequest) => compileTracesToWorkflow(deps.journal, { ...(req), "heldOutDeps": { "executeTool": deps.executeTool, ...((req.heldOutDeps ?? {  })) } })), "dispatchCompiledWorkflow": ((req: HostDispatchWorkflowRequest) => dispatchCompiledWorkflow({ ...(!(((req.generateText) === undefined)) ? { "generateText": req.generateText } : {}), ...(!(((req.shadowDecide) === undefined)) ? { "shadowDecide": req.shadowDecide } : {}), "availableBindings": req.availableBindings ?? DEFAULT_HOST_WORKFLOW_BINDINGS, "executeTool": deps.executeTool, "fallbackAgent": (input: Readonly<Record<string, unknown>>) => deps.submitFallback(((typeof input.prompt) === "string" ? (input.prompt as string) : JSON.stringify(input))), "journal": deps.journal }, req)) };
 };

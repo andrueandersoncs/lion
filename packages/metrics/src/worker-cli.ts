@@ -10,6 +10,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { ingestTraceText, TRACE_SCHEMA_FORMS } from "../../cli/src/trace-ingest.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_AGENT_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
@@ -19,6 +21,23 @@ import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractT
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
 import { collectMissingProcedureDeliverables, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
+
+export interface WorkerTraceRunInput {
+  readonly afi: number;
+  readonly agentId: string;
+  readonly branch: string;
+  readonly changedFiles: readonly string[];
+  readonly epoch: number;
+  readonly error?: string | undefined;
+  readonly finalText: string;
+  readonly missingDeliverables: readonly string[];
+  readonly ok: boolean;
+  readonly runId: string;
+  readonly taskId: string;
+  readonly taskTitle?: string | undefined;
+  readonly tokens: number;
+  readonly turns: number;
+}
 
 export interface WorkerResumeContext {
   readonly branch: string;
@@ -122,6 +141,44 @@ export const DEFAULT_WORKER_PRINT_TIMEOUT: string = "0s";
 const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss history note, blog post, or property tests\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
 const LOCAL_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
+
+/** Converts a completed or failed worker run into a redacted canonical ATIF-v1.6 Lion trace ingestion program (trace_run, trace_step, trace_screening, stage1_trace_memory) with any missing trace schema declarations prepended. */
+export const buildWorkerRunTraceIngestProgram = (input: WorkerTraceRunInput, existingRelations: ReadonlySet<string> | undefined = undefined): { readonly contentHash: string; readonly program: readonly unknown[]; readonly runId: string; readonly screening: unknown; readonly stepCount: number } => {
+  const steps = [] as Record<string, unknown>[];
+  steps.push({ "content": ((input.taskTitle !== undefined) && (input.taskTitle.length > 0) ? `Task ${input.taskId}: ${input.taskTitle}` : `Task ${input.taskId}`), "role": "user", "status": "ok" });
+  steps.push({ "content": `branch=${input.branch} turns=${input.turns} tokens=${input.tokens} afi=${input.afi} changedFiles=${input.changedFiles.join(",")}`, "role": "tool", "status": "ok", "tool_name": "worker_git_diff" });
+  if (((input.error !== undefined) && (input.error.length > 0)) || (input.missingDeliverables.length > 0)) {
+    steps.push({ "content": `error=${input.error ?? "none"} missingDeliverables=${input.missingDeliverables.join(",")}`, "role": "tool", "status": "error", "tool_name": "worker_verifier" });
+  }
+  steps.push({ "content": input.finalText.slice(0, 2000), "role": "assistant", "status": (input.ok ? "ok" : "error") });
+  const atif = { "agent": { "name": input.agentId, "version": "worker-cli" }, "schema_version": "ATIF-v1.6", "session_id": input.runId, "status": (input.ok ? "ok" : "error"), steps };
+  const ingested = ingestTraceText(JSON.stringify(atif), { "format": "atif", "includeSchema": false, "keepText": true, "redact": true, "runId": input.runId, "sourceUri": `worker://${input.branch}`, "trustTier": "host_attested" });
+  const forms = [] as unknown[];
+  for (const decl of TRACE_SCHEMA_FORMS) {
+    if (Array.isArray(decl)) {
+      const relName = decl[1];
+      if (((typeof relName) === "string") && ((existingRelations === undefined) || !(existingRelations.has(relName)))) {
+        forms.push(decl);
+      }
+    }
+  }
+  forms.push(ingested.lionProgram);
+  return { "contentHash": ingested.contentHash, "program": ["begin", ...(forms)], "runId": ingested.runId, "screening": ingested.screening, "stepCount": ingested.stepCount };
+};
+
+/** Non-fatally ingests a worker run execution trace into the shared SQLite Unified Project Database so Mission Control and memory distillation can inspect it. */
+export const recordWorkerRunTrace = async (session: LionRuntimeSession, input: WorkerTraceRunInput): Promise<boolean> => {
+  try {
+    {
+      const existing = new Set<string>(session.database.relations.keys());
+      const built = buildWorkerRunTraceIngestProgram(input, existing);
+      await Effect.runPromise(session.commit(built.program));
+      return true;
+    }
+  } catch (traceErr) {
+    return false;
+  }
+};
 
 /** Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper. */
 export const clampWorkerPollMs = (pollMs: number): number =>
@@ -484,6 +541,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     await enqueueMergeItem(s, { baseSha, branch, "epoch": receipt.epoch, headSha, "id": `mq-${receipt.taskId}-e${receipt.epoch}`, "status": "queued" });
   }
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 0, magnitude, "passed": true, runId, tokens, turns });
+  await recordWorkerRunTrace(s, { afi, agentId, branch, changedFiles, "epoch": receipt.epoch, finalText, missingDeliverables, "ok": true, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
   if (afi > 0) {
     await recordWorkFriction(s, { agentId, "category": "worker-bounce", "id": `fr-bounce-${runId}`, "source": "agent", "summary": `extract=${extractBounces} policy=${policyBounces} lint=${lintBounces} qba=${queriedBeforeFirstEdit}`, "turn": turns });
   }
@@ -499,6 +557,7 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   await releaseWorkLease(s, { agentId, "epoch": receipt.epoch, "taskId": receipt.taskId });
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 1, magnitude, "passed": false, runId, tokens, turns });
+  await recordWorkerRunTrace(s, { afi, agentId, branch, changedFiles, "epoch": receipt.epoch, "error": errMsg, finalText, missingDeliverables, "ok": false, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
   return await recordWorkFriction(s, { agentId, "category": ((errMsg !== undefined) && errMsg.startsWith("procedure-missing:") ? "procedure-missing" : "worker-failure"), "id": `fr-${receipt.taskId}-e${receipt.epoch}`, "source": "agent", "summary": (errMsg ?? "worker task failed"), "turn": turns });
 }));
   return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, "error": errMsg, headSha, "mergedQueued": false, missingDeliverables, "ok": false, reportPath, resumedFromBranch, "taskId": receipt.taskId, tokens, turns, wipSaved };

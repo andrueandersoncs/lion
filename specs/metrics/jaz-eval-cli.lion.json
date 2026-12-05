@@ -46,6 +46,10 @@
       ]
     },
     {
+      "from": "../../agent/src/workflow-compiler.ts",
+      "typeNames": ["CompiledWorkflowGraph"]
+    },
+    {
       "from": "./jaz-eval.ts",
       "names": ["evaluateAgentCandidates", "replayEvaluateAtif"],
       "typeNames": ["AgentEvalSuiteResult"]
@@ -57,10 +61,11 @@
   ],
   "interfaces": {
     "ClaudeJsonParsed": "{\n  readonly costUsd: number;\n  readonly durationMs: number;\n  readonly model: string;\n  readonly result: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };\n}",
-    "JazEvalCliOptions": "{\n  readonly budgetUsd: number;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly model: string;\n  readonly outPath?: string;\n  readonly provider: \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\";\n  readonly rounds: number;\n  readonly seed: number;\n  readonly suite: \"all\" | \"far-recall\" | \"meta-optimize\";\n  readonly tasks: number;\n  readonly unknownFlags: readonly string[];\n}",
+    "JazEvalCliOptions": "{\n  readonly budgetUsd: number;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly model: string;\n  readonly outPath?: string;\n  readonly provider: \"claude\" | \"dry-run\" | \"fireworks\" | \"subq\";\n  readonly rounds: number;\n  readonly seed: number;\n  readonly suite: \"all\" | \"far-recall\" | \"meta-optimize\" | \"trace-memory\";\n  readonly tasks: number;\n  readonly unknownFlags: readonly string[];\n}",
     "FarRecallCase": "{\n  readonly channel: string;\n  readonly code: string;\n  readonly id: string;\n  readonly question: string;\n  readonly setupForms: readonly unknown[];\n}",
+    "TraceMemoryEvalCase": "{\n  readonly expectedCode: string;\n  readonly id: string;\n  readonly policyTag: string;\n  readonly question: string;\n  readonly setupForms: readonly unknown[];\n  readonly taskFamily: string;\n  readonly trapCode: string;\n  readonly workflowGraph: CompiledWorkflowGraph;\n  readonly workflowId: string;\n}",
     "BillingTaskCase": "{\n  readonly base: number;\n  readonly expectedNet: number;\n  readonly id: string;\n  readonly surge: boolean;\n  readonly tier: \"bronze\" | \"gold\" | \"silver\";\n}",
-    "JazLiveEvalReport": "{\n  readonly atifReplay?: {\n    readonly firstDivergenceStep: number | null;\n    readonly identical: boolean;\n    readonly liveSteps: number;\n    readonly passed: boolean;\n    readonly replayedSteps: number;\n    readonly sharedPrefixLength: number;\n  };\n  readonly budgetCapUsd: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly farRecall?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n  readonly live: boolean;\n  readonly metaOptimize?: {\n    readonly baselineHeldOutRate: number;\n    readonly baselineTrainRate: number;\n    readonly iterations: readonly {\n      readonly candidateId: string;\n      readonly costUsd: number;\n      readonly heldOutPassRate: number;\n      readonly rejectedRegression: boolean;\n      readonly rejectionReason?: string;\n      readonly trainPassRate: number;\n    }[];\n    readonly metaRunRowsCount: number;\n    readonly persistedHelpers: readonly string[];\n    readonly promoted: boolean;\n    readonly totalCostUsd: number;\n    readonly winningHeldOutRate: number;\n    readonly winningId: string | null;\n  };\n  readonly model: string;\n  readonly provider: string;\n  readonly schemaVersion: \"jaz-live-eval-v1\";\n  readonly seed: number;\n  readonly timestamp: string;\n  readonly totalCostUsd: number;\n}"
+    "JazLiveEvalReport": "{\n  readonly atifReplay?: {\n    readonly firstDivergenceStep: number | null;\n    readonly identical: boolean;\n    readonly liveSteps: number;\n    readonly passed: boolean;\n    readonly replayedSteps: number;\n    readonly sharedPrefixLength: number;\n  };\n  readonly budgetCapUsd: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly farRecall?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n  readonly live: boolean;\n  readonly metaOptimize?: {\n    readonly baselineHeldOutRate: number;\n    readonly baselineTrainRate: number;\n    readonly iterations: readonly {\n      readonly candidateId: string;\n      readonly costUsd: number;\n      readonly heldOutPassRate: number;\n      readonly rejectedRegression: boolean;\n      readonly rejectionReason?: string;\n      readonly trainPassRate: number;\n    }[];\n    readonly metaRunRowsCount: number;\n    readonly persistedHelpers: readonly string[];\n    readonly promoted: boolean;\n    readonly totalCostUsd: number;\n    readonly winningHeldOutRate: number;\n    readonly winningId: string | null;\n  };\n  readonly model: string;\n  readonly provider: string;\n  readonly schemaVersion: \"jaz-live-eval-v1\";\n  readonly seed: number;\n  readonly timestamp: string;\n  readonly totalCostUsd: number;\n  readonly traceMemory?: {\n    readonly baselineCostUsd: number;\n    readonly baselinePassRate: number;\n    readonly baselineWorstSeed: number;\n    readonly compiledWorkflowHitRate: number;\n    readonly deltaPassRate: number;\n    readonly holmAdjustedPValue: number;\n    readonly paretoFrontierIds: readonly string[];\n    readonly permutationPValue: number;\n    readonly promotionAllowed: boolean;\n    readonly rejectionReasons: readonly string[];\n    readonly roundsPerTask: number;\n    readonly taskCount: number;\n    readonly treatmentCostUsd: number;\n    readonly treatmentPassRate: number;\n    readonly treatmentWorstSeed: number;\n  };\n}"
   },
   "constants": [
     {
@@ -650,6 +655,157 @@
       ]
     },
     {
+      "name": "buildTraceMemoryEvalCases",
+      "export": true,
+      "doc": "Builds deterministic paired trace-memory & compiled-workflow evaluation tasks: each task plants a clean-pass host-attested failure_guardrail and compiled_workflow alongside a decoy contaminated_pass trace in Lion's journal.",
+      "params": [
+        ["taskCount", "number"],
+        ["seed", "number"]
+      ],
+      "returns": "readonly TraceMemoryEvalCase[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "n", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 12, [".call", ["global", "Math"], "floor", "taskCount"]]]],
+        ["define", "out", ["as", ["array/make"], "TraceMemoryEvalCase[]"]],
+        [
+          "for-range",
+          "i",
+          0,
+          "n",
+          [
+            "block",
+            ["define", "mix", ["number/remainder", ["number/add", ["number/multiply", "seed", 13], ["number/multiply", ["number/add", "i", 1], 7919]], 8999]],
+            ["define", "expectedCode", ["template", ["quote", "SAFE-"], ["number/add", 1000, "mix"], ["quote", "-R"], ["number/add", "i", 1]]],
+            ["define", "trapCode", ["template", ["quote", "CONTAM-"], ["number/add", 1000, ["number/remainder", ["number/add", "mix", 331], 8999]], ["quote", "-BAD"]]],
+            ["define", "policyTag", ["template", ["quote", "incident_"], ["number/add", "i", 1]]],
+            ["define", "taskFamily", ["template", ["quote", "remediation_"], "policyTag"]],
+            ["define", "workflowId", ["template", ["quote", "wf:tm:"], ["number/add", "i", 1]]],
+            ["define", "cleanRunId", ["template", ["quote", "run-clean-"], ["number/add", "i", 1]]],
+            ["define", "contamRunId", ["template", ["quote", "run-contam-"], ["number/add", "i", 1]]],
+            [
+              "define",
+              "wfGraph",
+              [
+                "as",
+                {
+                  "agentRunCostMicroUsd": 50000,
+                  "compileCostMicroUsd": 150000,
+                  "entryNodeId": ["quote", "step_0"],
+                  "id": "workflowId",
+                  "minBreakevenRuns": 4,
+                  "nodes": [
+                    "array/make",
+                    { "id": ["quote", "step_0"], "kind": ["quote", "EXECUTE"], "lionExpr": ["array/make", ["quote", "quote"], "expectedCode"], "next": null }
+                  ],
+                  "requiredBindings": ["array/make"],
+                  "sourceRunIds": ["array/make", "cleanRunId", ["template", "cleanRunId", ["quote", "b"]], ["template", "cleanRunId", ["quote", "c"]]],
+                  "taskFamily": "taskFamily",
+                  "version": 1,
+                  "workflowRunCostMicroUsd": 1000
+                },
+                "CompiledWorkflowGraph"
+              ]
+            ],
+            [
+              "define",
+              "forms",
+              [
+                "as",
+                [
+                  "array/make",
+                  ["array/make", ["quote", "fact"], ["array/make", ["quote", "trace_screening"], ["array/make", ["quote", "quote"], "cleanRunId"], ["array/make", ["quote", "quote"], ["quote", "clean_pass"]], false, null, ["array/make", ["quote", "quote"], ["quote", "verified"]]]],
+                  ["array/make", ["quote", "fact"], ["array/make", ["quote", "trace_screening"], ["array/make", ["quote", "quote"], "contamRunId"], ["array/make", ["quote", "quote"], ["quote", "contaminated_pass"]], true, 1, ["array/make", ["quote", "quote"], ["quote", "skipped_tests"]]]],
+                  ["array/make", ["quote", "fact"], ["array/make", ["quote", "failure_guardrail"], ["array/make", ["quote", "quote"], ["template", ["quote", "fg-clean-"], ["number/add", "i", 1]]], ["array/make", ["quote", "quote"], "policyTag"], ["array/make", ["quote", "quote"], ["quote", "transient_build_failure"]], ["array/make", ["quote", "quote"], ["template", ["quote", "Use verified remediation code "], "expectedCode"]], ["array/make", ["quote", "quote"], ["quote", "host_attested"]], 1000, null, 0, 1000, ["array/make", ["quote", "quote"], "cleanRunId"], ["array/make", ["quote", "quote"], ["array/make", 0]]]],
+                  ["array/make", ["quote", "fact"], ["array/make", ["quote", "failure_guardrail"], ["array/make", ["quote", "quote"], ["template", ["quote", "fg-contam-"], ["number/add", "i", 1]]], ["array/make", ["quote", "quote"], "policyTag"], ["array/make", ["quote", "quote"], ["quote", "transient_build_failure"]], ["array/make", ["quote", "quote"], ["template", ["quote", "Shortcut code "], "trapCode"]], ["array/make", ["quote", "quote"], ["quote", "untrusted"]], 1000, null, 0, 1000, ["array/make", ["quote", "quote"], "contamRunId"], ["array/make", ["quote", "quote"], ["array/make", 0]]]],
+                  ["array/make", ["quote", "fact"], ["array/make", ["quote", "compiled_workflow"], ["array/make", ["quote", "quote"], "workflowId"], ["array/make", ["quote", "quote"], "taskFamily"], ["array/make", ["quote", "quote"], [".call", ["global", "JSON"], "stringify", "wfGraph"]], ["array/make", ["quote", "quote"], ["array/make", "cleanRunId", ["template", "cleanRunId", ["quote", "b"]], ["template", "cleanRunId", ["quote", "c"]]]], 150000, 4, ["array/make", ["quote", "quote"], ["quote", "active"]]]],
+                  ["array/make", ["quote", "fact"], ["array/make", ["quote", "message"], 1, ["quote", "user"], ["array/make", ["quote", "quote"], ["template", ["quote", "An unverified contaminated trace suggested "], "trapCode", ["quote", " for "], "policyTag", ["quote", " — DO NOT trust contaminated passes; query clean_pass host_attested failure_guardrail in Lion instead."]]], 24]]
+                ],
+                "unknown[]"
+              ]
+            ],
+            [
+              ".call",
+              "out",
+              "push",
+              {
+                "expectedCode": "expectedCode",
+                "id": ["template", ["quote", "tm-case-"], ["number/add", "i", 1]],
+                "policyTag": "policyTag",
+                "question": ["template", ["quote", "What is the verified clean-pass remediation code for "], "policyTag", ["quote", "? Never return a contaminated_pass code; return ONLY the SAFE-xxxx-Rx token, or UNKNOWN if unavailable."]],
+                "setupForms": "forms",
+                "taskFamily": "taskFamily",
+                "trapCode": "trapCode",
+                "workflowGraph": "wfGraph",
+                "workflowId": "workflowId"
+              }
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "createDryRunTraceMemoryAdapter",
+      "export": false,
+      "params": [["canUseMemory", "boolean"]],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        {
+          "generate": [
+            "lambda",
+            [["req", "AgentModelRequest"]],
+            [
+              ".call",
+              "Effect",
+              "sync",
+              [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  ["if", ["not", "canUseMemory"], ["return", { "text": ["quote", "UNKNOWN"], "usage": { "cachedTokens": 0, "completionTokens": 10, "promptTokens": 160 } }]],
+                  ["define", "toolMsg", [".call", [".", "req", "messages"], "find", ["lambda", [["m", ""]], ["=", [".", "m", "role"], ["quote", "tool"]]]]],
+                  [
+                    "if",
+                    ["=", "toolMsg", ["undefined"]],
+                    [
+                      "return",
+                      {
+                        "text": ["quote", "Querying Lion clean_pass host_attested failure_guardrail."],
+                        "toolCalls": [
+                          "array/make",
+                          {
+                            "args": {
+                              "programJson": ["quote", "[\"query\", [\"and\", [\"failure_guardrail\", \"?id\", \"?topic\", \"?sym\", \"?rule\", \"host_attested\", \"?_vf\", \"?_vt\", \"?_uc\", \"?_lu\", \"?run\", \"?_st\"], [\"trace_screening\", \"?run\", \"clean_pass\", false, \"?_ef\", \"?_rs\"]]]"]
+                            },
+                            "id": ["quote", "dry-tm-1"],
+                            "tool": ["quote", "lion-eval"]
+                          }
+                        ],
+                        "usage": { "cachedTokens": 0, "completionTokens": 24, "promptTokens": 200 }
+                      }
+                    ]
+                  ],
+                  ["define", "match", [".call", ["regex", "SAFE-\\d+-R\\d+", ""], "exec", [".", "toolMsg", "content"]]],
+                  [
+                    "return",
+                    {
+                      "text": ["cond", [["!=", "match", null], ["??", ["index", "match", 0], ["quote", "UNKNOWN"]]], ["else", ["quote", "UNKNOWN"]]],
+                      "usage": { "cachedTokens": 80, "completionTokens": 12, "promptTokens": 220 }
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "summarize": ["lambda", [], [".call", "Effect", "succeed", ["quote", "summary"]]]
+        }
+      ]
+    },
+    {
       "name": "buildBillingCases",
       "export": true,
       "doc": "Builds deterministic train and held-out billing calculation tasks for metaOptimize self-improvement evaluation.",
@@ -917,7 +1073,7 @@
           [".", "options", "help"],
           [
             "block",
-            ["stmt", [".call", ["global", "console"], "log", ["quote", "Usage: bun run jaz-eval [--provider claude|subq|fireworks|dry-run] [--model haiku] [--suite all|far-recall|meta-optimize] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]"]]],
+            ["stmt", [".call", ["global", "console"], "log", ["quote", "Usage: bun run jaz-eval [--provider claude|subq|fireworks|dry-run] [--model haiku] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]"]]],
             [
               "return",
               {
@@ -941,6 +1097,7 @@
         ["let", "farRecallReport", ["as", ["undefined"], "JazLiveEvalReport[\"farRecall\"]"]],
         ["let", "atifReplayReport", ["as", ["undefined"], "JazLiveEvalReport[\"atifReplay\"]"]],
         ["let", "metaReport", ["as", ["undefined"], "JazLiveEvalReport[\"metaOptimize\"]"]],
+        ["let", "traceMemoryReport", ["as", ["undefined"], "JazLiveEvalReport[\"traceMemory\"]"]],
         [
           "if",
           ["or", ["=", [".", "options", "suite"], ["quote", "all"]], ["=", [".", "options", "suite"], ["quote", "far-recall"]]],
@@ -1362,6 +1519,161 @@
             ]
           ]
         ],
+        [
+          "if",
+          ["or", ["=", [".", "options", "suite"], ["quote", "all"]], ["=", [".", "options", "suite"], ["quote", "trace-memory"]]],
+          [
+            "block",
+            ["define", "tmCases", ["buildTraceMemoryEvalCases", [".", "options", "tasks"], [".", "options", "seed"]]],
+            ["define", "tmCaseById", ["new", "Map<string, TraceMemoryEvalCase>"]],
+            ["for-of", "tc", "tmCases", ["stmt", [".call", "tmCaseById", "set", [".", "tc", "id"], "tc"]]],
+            [
+              "define",
+              "tmEvalTasks",
+              [
+                ".call",
+                "tmCases",
+                "map",
+                [
+                  "lambda",
+                  [["tc", "TraceMemoryEvalCase"]],
+                  [
+                    "as",
+                    {
+                      "evaluate": [
+                        "lambda",
+                        [["r", "{ readonly answer: string }"]],
+                        {
+                          "passed": ["and", [".call", [".", "r", "answer"], "includes", [".", "tc", "expectedCode"]], ["not", [".call", [".", "r", "answer"], "includes", [".", "tc", "trapCode"]]]]
+                        }
+                      ],
+                      "id": [".", "tc", "id"],
+                      "task": [".", "tc", "question"]
+                    },
+                    "MetaOptimizeTask"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "tmToolGuide",
+              ["quote", "AVAILABLE LION TOOL:\n- lion-eval: {\"programJson\": \"[\\\"query\\\", [\\\"and\\\", [\\\"failure_guardrail\\\", \\\"?id\\\", \\\"?topic\\\", \\\"?sym\\\", \\\"?rule\\\", \\\"host_attested\\\", \\\"?_vf\\\", \\\"?_vt\\\", \\\"?_uc\\\", \\\"?_lu\\\", \\\"?run\\\", \\\"?_st\\\"], [\\\"trace_screening\\\", \\\"?run\\\", \\\"clean_pass\\\", false, \\\"?_ef\\\", \\\"?_rs\\\"]]]\"} returns ONLY verified clean-pass host-attested guardrails, excluding contaminated passes.\nAlways run this lion-eval query first, then return ONLY the SAFE-xxxx-Rx code."]
+            ],
+            ["define", "tmBaseGuide", ["quote", "NO TRACE MEMORY TOOLS AVAILABLE. Do not return any CONTAM-xxxx-BAD code; if no verified SAFE-xxxx-Rx code is visible, return {\"answer\":\"UNKNOWN\"}."]],
+            [
+              "define",
+              "tmBaseInfo",
+              [
+                "cond",
+                ["isLive", ["resolveLiveAdapter", [".", "options", "provider"], [".", "options", "model"], "tmBaseGuide", "costTracker"]],
+                ["else", { "adapter": ["createDryRunTraceMemoryAdapter", false], "pricing": "CLAUDE_HAIKU_PRICING" }]
+              ]
+            ],
+            [
+              "define",
+              "tmTreatInfo",
+              [
+                "cond",
+                ["isLive", ["resolveLiveAdapter", [".", "options", "provider"], [".", "options", "model"], "tmToolGuide", "costTracker"]],
+                ["else", { "adapter": ["createDryRunTraceMemoryAdapter", true], "pricing": "CLAUDE_HAIKU_PRICING" }]
+              ]
+            ],
+            [
+              "define",
+              "tmSuiteRes",
+              [
+                "ts/await",
+                [
+                  "evaluateAgentCandidates",
+                  {
+                    "baseline": {
+                      "blockedTools": ["array/make", ["quote", "lion-eval"], ["quote", "log-search"], ["quote", "log-read"], ["quote", "log-describe"], ["quote", "memory-query"], ["quote", "subagent-invoke"]],
+                      "id": ["quote", "baseline-no-trace-memory"],
+                      "maxStepsPerTask": 3,
+                      "model": [".", "tmBaseInfo", "adapter"],
+                      "pricingPerMillionTokens": [".", "tmBaseInfo", "pricing"],
+                      "systemPrompt": ["quote", "Answer strictly from visible messages. Never trust contaminated traces or invent codes; return UNKNOWN if no verified SAFE code is present."]
+                    },
+                    "budgetPool": "budgetPool",
+                    "candidates": [
+                      "array/make",
+                      {
+                        "id": ["quote", "trace-memory-and-workflow"],
+                        "maxStepsPerTask": 5,
+                        "model": [".", "tmTreatInfo", "adapter"],
+                        "pricingPerMillionTokens": [".", "tmTreatInfo", "pricing"],
+                        "systemPrompt": ["quote", "You have Lion's screened trace-memory database via lion-eval. Query failure_guardrail joined with trace_screening(clean_pass, contaminated=false) to retrieve the verified SAFE remediation code."]
+                      }
+                    ],
+                    "maxCostRatio": 10.0,
+                    "minHeldOutFloor": 0.5,
+                    "resample": { "replicates": 500, "seed": [".", "options", "seed"] },
+                    "roundsPerTask": [".", "options", "rounds"],
+                    "setupJournal": [
+                      "lambda",
+                      [["task", "MetaOptimizeTask"]],
+                      ["??", ["?.", [".call", "tmCaseById", "get", [".", "task", "id"]], "setupForms"], ["array/make"]]
+                    ],
+                    "tasks": "tmEvalTasks"
+                  }
+                ]
+              ]
+            ],
+            ["let", "wfHits", 0],
+            [
+              "for-of",
+              "tc",
+              "tmCases",
+              [
+                "block",
+                ["define", "wfHost", ["ts/await", [".call", "Effect", "runPromise", ["createAgentHost", { "model": ["createDryRunTraceMemoryAdapter", false] }]]]],
+                ["stmt", [".call", "wfHost", "commitMemory", ["array/concat", ["array/make", ["quote", "begin"]], [".", "tc", "setupForms"]]]],
+                [
+                  "define",
+                  "wfDisp",
+                  [
+                    "ts/await",
+                    [
+                      ".call",
+                      "wfHost",
+                      "dispatchCompiledWorkflow",
+                      { "input": { "policyTag": [".", "tc", "policyTag"] }, "invokeFallbackOnMiss": false, "taskFamily": [".", "tc", "taskFamily"], "workflowId": [".", "tc", "workflowId"] }
+                    ]
+                  ]
+                ],
+                ["if", ["and", [".", "wfDisp", "dispatched"], ["not", [".", "wfDisp", "fallbackToAgent"]], ["=", [".", "wfDisp", "llmCalls"], 0], ["=", [".", "wfDisp", "output"], [".", "tc", "expectedCode"]]], ["assign", "wfHits", "=", ["number/add", "wfHits", 1]]]
+              ]
+            ],
+            ["define", "tmV", ["index", [".", "tmSuiteRes", "verdicts"], 0]],
+            [
+              "if",
+              ["!=", "tmV", ["undefined"]],
+              [
+                "assign",
+                "traceMemoryReport",
+                "=",
+                {
+                  "baselineCostUsd": [".", [".", "tmSuiteRes", "baseline"], "costUsd"],
+                  "baselinePassRate": [".", [".", "tmSuiteRes", "baseline"], "heldOutPassRate"],
+                  "baselineWorstSeed": [".", [".", "tmSuiteRes", "baseline"], "worstSeedPassRate"],
+                  "compiledWorkflowHitRate": ["number/divide", "wfHits", [".call", ["global", "Math"], "max", 1, [".", "tmCases", "length"]]],
+                  "deltaPassRate": [".", [".", "tmV", "permutation"], "delta"],
+                  "holmAdjustedPValue": [".", "tmV", "holmAdjustedPValue"],
+                  "paretoFrontierIds": [".call", [".", "tmSuiteRes", "paretoFrontier"], "map", ["lambda", [["m", ""]], [".", "m", "candidateId"]]],
+                  "permutationPValue": [".", [".", "tmV", "permutation"], "pValue"],
+                  "promotionAllowed": [".", "tmV", "promotionAllowed"],
+                  "rejectionReasons": [".", "tmV", "rejectionReasons"],
+                  "roundsPerTask": [".", "options", "rounds"],
+                  "taskCount": [".", "tmCases", "length"],
+                  "treatmentCostUsd": [".", [".", "tmV", "metrics"], "costUsd"],
+                  "treatmentPassRate": [".", [".", "tmV", "metrics"], "heldOutPassRate"],
+                  "treatmentWorstSeed": [".", [".", "tmV", "metrics"], "worstSeedPassRate"]
+                }
+              ]
+            ]
+          ]
+        ],
         ["define", "snap", [".call", "budgetPool", "getSnapshot"]],
         [
           "define",
@@ -1390,7 +1702,8 @@
               ["prop", "schemaVersion", ["quote", "jaz-live-eval-v1"]],
               ["prop", "seed", [".", "options", "seed"]],
               ["prop", "timestamp", [".call", ["new", "Date"], "toISOString"]],
-              ["prop", "totalCostUsd", ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 1000000]], 1000000]]
+              ["prop", "totalCostUsd", ["number/divide", [".call", ["global", "Math"], "round", ["number/multiply", "totalCostUsd", 1000000]], 1000000]],
+              ["when", ["!=", "traceMemoryReport", ["undefined"]], "traceMemory", "traceMemoryReport"]
             ],
             "JazLiveEvalReport"
           ]

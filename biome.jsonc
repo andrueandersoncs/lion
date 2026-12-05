@@ -79,6 +79,7 @@
       "!packages/cli/src/mcp-memory-tools.ts",
       "!packages/cli/src/mcp-protocol.ts",
       "!packages/cli/src/memory-commands.ts",
+      "!packages/cli/src/memory-vector-index.ts",
       "!packages/cli/src/ossie-kernel.ts",
       "!packages/cli/src/ossie.ts",
       "!packages/cli/src/repl-server-kernel.ts",

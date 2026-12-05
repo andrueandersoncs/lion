@@ -8,6 +8,8 @@
  * - [prove] isValidWorkflowNodeRouting strictly forbids GENERATE nodes (rank 2) from choosing control-flow routes and rejects out-of-range node ranks (proved: true, proof/valid?: true)
  * - [prove] shouldDispatchCompiledWorkflow fails closed (forces fallback) whenever any required dispatch guard is false (proved: true, proof/valid?: true)
  * - [prove] workflowOutputPassesFallbackGuard rejects any binding drift or schema mismatch (proved: true, proof/valid?: true)
+ * - [prove] workflowHeldOutGateAllows fails closed when held-out suite has totalCases <= 0, out-of-range passedCases, or pass rate below threshold (proved: true, proof/valid?: true)
+ * - [prove] shadowDecisionRouteIsLocal is true exclusively when graduated without abstention or demotion (proved: true, proof/valid?: true)
  */
 
 /** Recurrence break-even gate: returns true iff expectedRuns > 0, compileCostMicroUsd >= 0, workflowRunCostMicroUsd >= 0, agentRunCostMicroUsd > workflowRunCostMicroUsd, and expectedRuns * (agentRunCostMicroUsd - workflowRunCostMicroUsd) >= compileCostMicroUsd. */
@@ -29,3 +31,11 @@ export const shouldDispatchCompiledWorkflow = (workflowActive: boolean, familyMa
 /** Post-execution fallback guard: accepts a compiled workflow result iff all tool bindings stayed intact and output passed schema/fits? validation; otherwise forces fallback to @lionlang/agent. */
 export const workflowOutputPassesFallbackGuard = (bindingsIntact: boolean, outputFitsSchema: boolean): boolean =>
   bindingsIntact && outputFitsSchema;
+
+/** Held-out CoW validation gate: returns true iff no held-out suite is configured (!hasHeldOut) OR totalCases > 0, 0 <= passedCases <= totalCases, 0 <= minPassRatePermille <= 1000, and passedCases * 1000 >= totalCases * minPassRatePermille. */
+export const workflowHeldOutGateAllows = (hasHeldOut: boolean, passedCases: number, totalCases: number, minPassRatePermille: number): boolean =>
+  !(hasHeldOut) || ((totalCases > 0) && (passedCases >= 0) && (passedCases <= totalCases) && (minPassRatePermille >= 0) && (minPassRatePermille <= 1000) && ((passedCases * 1000) >= (totalCases * minPassRatePermille)));
+
+/** Returns true iff a ShadowSystemOneProxy DECIDE step ran purely locally (graduated, did not abstain, and did not trigger drift demotion). */
+export const shadowDecisionRouteIsLocal = (isGraduated: boolean, isAbstained: boolean, isDemoted: boolean): boolean =>
+  isGraduated && !(isAbstained) && !(isDemoted);
