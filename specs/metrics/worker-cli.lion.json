@@ -3212,6 +3212,10 @@
                   [
                     "runGitSpeculativeMergeCycle",
                     {
+                      "autoResolveConflicts": ["and", ["=", [".", "options", "executeTask"], ["undefined"]], ["!=", ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", "cmd"]]],
+                      "conflictEffort": [".", "options", "effort"],
+                      "conflictModel": [".", "options", "model"],
+                      "conflictRunner": [".", "options", "runner"],
                       "drainAll": true,
                       "dryRun": false,
                       "maxAttempts": ["??", [".", "options", "maxAttempts"], "DEFAULT_WORKER_MAX_ATTEMPTS"],

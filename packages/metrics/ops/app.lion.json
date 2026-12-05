@@ -1984,9 +1984,10 @@
     "build_merge_tab",
     [
       "lambda",
-      ["snap"],
+      ["snap", "state"],
       [
         "begin",
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
         ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
         ["define", "branches", ["object/get", "snap", ["quote", "branches"]]],
         ["define", "res_br", ["object/get", "branches", ["quote", "researchBranches"]]],
@@ -2017,14 +2018,52 @@
             },
             [
               "ui/row",
-              { "gap": ["quote", "sm"], "id": ["quote", "ops-mq-actions"] },
+              { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-mq-actions"] },
               ["ui/button", { "action": { "dryRun": true, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-dry"], "label": ["quote", "Dry Run"], "variant": ["quote", "ghost"] }],
-              ["ui/button", { "action": { "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-drain"], "label": ["quote", "Drain Queue"], "variant": ["quote", "primary"] }]
+              ["ui/button", { "action": { "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-drain"], "label": ["quote", "Drain Queue"], "variant": ["quote", "primary"] }],
+              ["ui/button", { "action": { "autoResolve": true, "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-autoresolve-drain"], "label": ["quote", "Auto-Resolve & Drain"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+              ["ui/select", { "id": ["quote", "ops-mq-auto-sweep"], "label": ["quote", "Merge Sweeper"], "onChange": { "target": ["quote", "mergeSweepIntervalMin"], "type": ["quote", "set-autonomy"] }, "options": ["array/make", { "label": ["quote", "Off (manual)"], "value": ["quote", "0"] }, { "label": ["quote", "Every 5m"], "value": ["quote", "5"] }, { "label": ["quote", "Every 15m"], "value": ["quote", "15"] }, { "label": ["quote", "Every 30m"], "value": ["quote", "30"] }], "value": ["object/get", "d", ["quote", "mergeSweepScheduleMin"], ["quote", "0"]] }]
             ],
             [
               "cond",
               ["mq_empty", ["ui/text", { "id": ["quote", "ops-mq-empty"], "tone": ["quote", "muted"] }, ["quote", "Merge queue is empty."]]],
-              ["else", ["ui/table", { "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Item"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }], "id": ["quote", "ops-mq-table"], "rowKey": ["quote", "id"], "rows": "m_items" }]]
+              [
+                "else",
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Item"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "ctrl"], "label": ["quote", "Action"] }],
+                    "id": ["quote", "ops-mq-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      "m_items",
+                      [
+                        "lambda",
+                        ["mi"],
+                        [
+                          "begin",
+                          ["define", "mid", ["object/get", "mi", ["quote", "id"]]],
+                          ["define", "mbr", ["object/get", "mi", ["quote", "branch"]]],
+                          ["define", "mst", ["object/get", "mi", ["quote", "status"]]],
+                          ["define", "can_ar", ["and", ["=", "mst", ["quote", "rejected"]], ["string/startsWith", "mbr", ["quote", "worker/"]]]],
+                          {
+                            "branch": "mbr",
+                            "ctrl": [
+                              "cond",
+                              ["can_ar", ["ui/button", { "action": { "branch": "mbr", "type": ["quote", "auto-resolve-branch"] }, "id": ["string/concat", ["quote", "ops-mq-ar-"], "mid"], "label": ["quote", "Auto-Resolve & Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+                              ["else", ["quote", "—"]]
+                            ],
+                            "epoch": ["number/toString", ["object/get", "mi", ["quote", "epoch"], 1]],
+                            "id": "mid",
+                            "status": ["ui/badge", { "id": ["string/concat", ["quote", "ops-mq-st-"], "mid"], "tone": ["cond", [["=", "mst", ["quote", "merged"]], ["quote", "ok"]], [["=", "mst", ["quote", "rejected"]], ["quote", "error"]], [["=", "mst", ["quote", "queued"]], ["quote", "accent"]], ["else", ["quote", "muted"]]] }, "mst"]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
             ]
           ],
           [
@@ -2101,7 +2140,15 @@
                             "branch": "br",
                             "ctrl": [
                               "cond",
-                              [["and", ["=", "st", ["quote", "orphan"]], ["number/greaterThan", "ah", 0]], ["ui/button", { "action": { "branch": "br", "type": ["quote", "queue-branch"] }, "id": ["string/concat", ["quote", "ops-qbr-"], "br"], "label": ["quote", "Queue"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+                              [
+                                ["and", ["=", "st", ["quote", "orphan"]], ["number/greaterThan", "ah", 0]],
+                                [
+                                  "ui/row",
+                                  { "gap": ["quote", "xs"], "id": ["string/concat", ["quote", "ops-bract-"], "br"] },
+                                  ["ui/button", { "action": { "branch": "br", "type": ["quote", "queue-branch"] }, "id": ["string/concat", ["quote", "ops-qbr-"], "br"], "label": ["quote", "Queue"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+                                  ["ui/button", { "action": { "branch": "br", "type": ["quote", "auto-resolve-branch"] }, "id": ["string/concat", ["quote", "ops-arbr-"], "br"], "label": ["quote", "Auto-Resolve"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]
+                                ]
+                              ],
                               [["=", "st", ["quote", "orphan"]], ["ui/button", { "action": { "branch": "br", "type": ["quote", "prune-branch"] }, "id": ["string/concat", ["quote", "ops-pbr-"], "br"], "label": ["quote", "Prune"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]],
                               ["else", ["quote", "—"]]
                             ],
@@ -2224,7 +2271,7 @@
             [["=", "tab", ["quote", "queue"]], ["build_queue_tab", "snap", "state"]],
             [["=", "tab", ["quote", "workers"]], ["build_workers_tab", "snap", "state"]],
             [["=", "tab", ["quote", "researchers"]], ["build_researchers_tab", "snap", "state"]],
-            [["=", "tab", ["quote", "merge"]], ["build_merge_tab", "snap"]],
+            [["=", "tab", ["quote", "merge"]], ["build_merge_tab", "snap", "state"]],
             [["=", "tab", ["quote", "proofs"]], ["build_proofs_tab", "proofs"]],
             ["else", ["build_overview_tab", "snap"]]
           ]
