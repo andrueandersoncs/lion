@@ -1765,6 +1765,25 @@
         ],
         [
           "define",
+          "claimedTaskIds",
+          [
+            "new",
+            "Set<string>",
+            [
+              ".call",
+              [
+                ".call",
+                "tasks",
+                "filter",
+                ["lambda", ["t"], ["=", [".", "t", "status"], ["quote", "claimed"]]]
+              ],
+              "map",
+              ["lambda", ["t"], ["ts/call", ["global", "String"], [".", "t", "id"]]]
+            ]
+          ]
+        ],
+        [
+          "define",
           "activeLeaseRel",
           [
             "if",
@@ -1777,71 +1796,52 @@
           "define",
           "liveLeases",
           [
-            "ts/await",
+            ".call",
             [
-              "querySimpleRows",
-              "session",
+              "ts/await",
               [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
+                "querySimpleRows",
+                "session",
                 [
                   "array/make",
-                  "activeLeaseRel",
-                  [
-                    "quote",
-                    "?task_id"
-                  ],
-                  [
-                    "quote",
-                    "?agent_id"
-                  ],
-                  [
-                    "quote",
-                    "?epoch"
-                  ]
+                  ["quote", "query"],
+                  ["array/make", "activeLeaseRel", ["quote", "?task_id"], ["quote", "?agent_id"], ["quote", "?epoch"]]
                 ]
               ]
-            ]
+            ],
+            "filter",
+            ["lambda", ["r"], [".call", "claimedTaskIds", "has", ["ts/call", ["global", "String"], [".", "r", "task_id"]]]]
+          ]
+        ],
+        [
+          "define",
+          "expiredLeaseRel",
+          [
+            "if",
+            [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/lease_expired_claimed"]],
+            ["quote", "work/lease_expired_claimed"],
+            ["quote", "work/lease_expired"]
           ]
         ],
         [
           "define",
           "expiredLeases",
           [
-            "ts/await",
+            ".call",
             [
-              "querySimpleRows",
-              "session",
+              "ts/await",
               [
-                "array/make",
-                [
-                  "quote",
-                  "query"
-                ],
+                "querySimpleRows",
+                "session",
                 [
                   "array/make",
-                  [
-                    "quote",
-                    "work/lease_expired"
-                  ],
-                  [
-                    "quote",
-                    "?task_id"
-                  ],
-                  [
-                    "quote",
-                    "?agent_id"
-                  ],
-                  [
-                    "quote",
-                    "?epoch"
-                  ]
+                  ["quote", "query"],
+                  ["array/make", "expiredLeaseRel", ["quote", "?task_id"], ["quote", "?agent_id"], ["quote", "?epoch"]]
                 ]
               ]
-            ]
+            ],
+            "filter",
+            ["lambda", ["r"], [".call", "claimedTaskIds", "has", ["ts/call", ["global", "String"], [".", "r", "task_id"]]]]
           ]
         ],
         [
@@ -3294,25 +3294,6 @@
           ]
         ],
         [
-          "if",
-          ["=", "cmd", ["quote", "compact"]],
-          [
-            "block",
-            ["define", "j", [".", [".", "handle", "session"], "journal"]],
-            ["define", "osj", [".", [".", "handle", "session"], "objectStoreJournal"]],
-            ["define", "cpRev", ["cond", [["not", ["=", "j", ["undefined"]]], [".", ["ts/await", [".call", "Effect", "runPromise", [".call", "j", "compact"]]], "revision"]], ["else", [".", [".", "handle", "session"], "revision"]]]],
-            ["define", "gcRes", ["cond", [["not", ["=", "osj", ["undefined"]]], ["ts/await", [".call", "Effect", "runPromise", [".call", "osj", "gc", { "graceMs": 0 }]]]], ["else", { "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0 }]]],
-            ["define", "out", { "checkpointRevision": "cpRev", "deletedBlocks": [".", "gcRes", "deletedBlocks"], "deletedManifests": [".", "gcRes", "deletedManifests"], "deletedWalObjects": [".", "gcRes", "deletedWalObjects"], "storePath": [".", "handle", "storePath"] }],
-            [
-              "emitOutput",
-              [".", "args", "json"],
-              "out",
-              ["template", ["quote", "Compacted queue ("], [".", "handle", "storePath"], ["quote", ") at rev "], "cpRev", ["quote", ": deleted "], [".", "gcRes", "deletedWalObjects"], ["quote", " WAL, "], [".", "gcRes", "deletedManifests"], ["quote", " manifests, "], [".", "gcRes", "deletedBlocks"], ["quote", " blocks"]]
-            ],
-            ["return", "out"]
-          ]
-        ],
-        [
           "throw",
           [
             "new",
@@ -3465,6 +3446,21 @@
               "repoRoot"
             ],
             "REPOSITORY"
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "args", "command"], ["quote", "compact"]],
+          [
+            "block",
+            ["define", "out", ["ts/await", ["compactSharedQueue", "repoRoot", [".", "args", "storePath"]]]],
+            [
+              "emitOutput",
+              [".", "args", "json"],
+              "out",
+              ["template", ["quote", "Compacted queue ("], [".", "out", "storePath"], ["quote", ") at rev "], [".", "out", "checkpointRevision"], ["quote", ": "], [".", "out", "beforeBytes"], ["quote", " -> "], [".", "out", "afterBytes"], ["quote", " bytes (deleted "], [".", "out", "deletedWalObjects"], ["quote", " WAL, "], [".", "out", "deletedManifests"], ["quote", " manifests, "], [".", "out", "deletedBlocks"], ["quote", " blocks)"]]
+            ],
+            ["return", "out"]
           ]
         ],
         [

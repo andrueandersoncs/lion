@@ -6,7 +6,7 @@
     ["id", "title", "magnitude", "status", "created_at"],
     {
       "certified": true,
-      "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, merging, done, quarantined, blocked, cancelled)",
+      "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, done, blocked, cancelled)",
       "key": ["id"]
     }
   ],
@@ -195,6 +195,23 @@
   [
     "rule",
     ["work/lease_expired", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
+    ["work/lease", "?t", "?a", "?e", "?exp"],
+    ["work/clock", ["quote", "now"], "?now"],
+    ["number/lessThanOrEqualTo", "?exp", "?now"]
+  ],
+  [
+    "relation",
+    "work/lease_expired_claimed",
+    ["task_id", "agent_id", "epoch"],
+    {
+      "certified": true,
+      "description": "Derived expired lease strictly for tasks in claimed status (safe migration alias for persisted SQLite journals)"
+    }
+  ],
+  [
+    "rule",
+    ["work/lease_expired_claimed", "?t", "?a", "?e"],
     ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
     ["work/lease", "?t", "?a", "?e", "?exp"],
     ["work/clock", ["quote", "now"], "?now"],
