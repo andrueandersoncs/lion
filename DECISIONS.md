@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 576 questions have been decided, 334 records explain them, and of what the records assert, 1749 hold when Lion is run, 0 are broken, 748 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 578 questions have been decided, 336 records explain them, and of what the records assert, 1758 hold when Lion is run, 0 are broken, 750 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -579,8 +579,10 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
+| 2026-12-05 | [`auto-followup-and-branch-landing-design`](#auto-followup-and-branch-landing-design) | `automatic-followup-enqueue-and-branch-landing` | [Automatic Worker Follow-Up Enqueueing and Automatic Speculative Branch Landing](#auto-followup-and-branch-landing) |
 | 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
+| 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 
 <a id="program-representation"></a>
@@ -14211,6 +14213,39 @@ Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
 - Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 
+<a id="auto-followup-and-branch-landing-design"></a>
+
+## auto-followup-and-branch-landing-design
+
+Now: `automatic-followup-enqueue-and-branch-landing`.
+
+- 2026-12-05 `auto-followup-and-branch-landing-design`: `automatic-followup-enqueue-and-branch-landing` over `manual-followup-and-manual-branch-landing`: "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models." (`auto-followup-and-branch-landing.json`)
+
+<a id="auto-followup-and-branch-landing"></a>
+
+### Automatic Worker Follow-Up Enqueueing and Automatic Speculative Branch Landing
+
+Recorded 2026-12-05 in `history/notes/auto-followup-and-branch-landing.json`.
+
+**Context.** Even with continuous autonomous workers and Mission Control live monitoring, two manual loops remained: discovered follow-ups had to be manually re-queued by humans or chat agents, and queued worker branches required manually triggering merge-queue or manually rebasing whenever parallel branches collided on generated artifacts or handwritten files.
+
+**Decision.** Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models.
+
+**Consequences.** Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task. The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree. When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms. Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks.
+
+**Alternatives considered.**
+
+- Require a human or chat agent to manually list follow-ups, manually run bun run merge-queue, and manually rebase branches after generated-artifact or handwritten conflicts. Leaves completed worker branches unlanded until manual intervention, drops branches with harmless generated-file conflicts as rejected, and requires humans to re-type discovered follow-ups into the work queue.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `auto-followup-and-branch-landing-design`: `automatic-followup-enqueue-and-branch-landing`. "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models."
+- Holds when Lion is run: rule `auto-followup-and-branch-landing-invariant` holds. "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models."
+- Holds when Lion is run: `worker-auto-followup-enqueue` is `supported`. "Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task."
+- Holds when Lion is run: `merge-queue-auto-regen-generated-conflicts` is `supported`. "The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree."
+- Holds when Lion is run: `merge-queue-auto-enqueue-reconcile-task` is `supported`. "When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms."
+- Holds when Lion is run: `ops-auto-land-queued-branches` is `supported`. "Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks."
+
 <a id="duodiscover-stage2-fleet-and-funnel-design"></a>
 
 ## duodiscover-stage2-fleet-and-funnel-design
@@ -14274,6 +14309,39 @@ Recorded 2026-12-05 in `history/notes/merge-queue-auto-conflict-resolver.json`.
 - Holds when Lion is run: `ops-merge-sweeper-and-auto-resolve-ui` is `supported`. "Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls."
 - Holds when Lion is run: `ops-conflict-resolve-formal-and-oracle-gates` is `supported`. "Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants."
 - Holds when Lion is run: rule `merge-queue-auto-conflict-resolver-invariant` holds. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
+
+<a id="autonomous-research-execution-qa-design"></a>
+
+## autonomous-research-execution-qa-design
+
+Now: `verified-autonomous-research-executor-and-ops-ux`.
+
+- 2026-12-05 `autonomous-research-execution-qa-design`: `verified-autonomous-research-executor-and-ops-ux` over `digest-only-stage-stub`, `single-pass-unverified-agent`: "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX" (`autonomous-research-execution-qa.json`)
+
+<a id="autonomous-research-execution-qa"></a>
+
+### Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-execution-qa.json`.
+
+**Context.** Dogfooding Lion Mission Control (bun run ops) on https://github.com/PostHog/coherence revealed that clicking Run Research Cycle only invoked research-runner stage (writing an uncommitted digest markdown file and exiting in 3 seconds with zero actual research), alongside UX defects (off-screen non-dismissible toast, missing inbox URL column, missing notes field, ugly numeric inbox branch slugs, tab jumping, no per-lead Research Now action, no Research Run Inspector or Explorer viewer, and read-only branch lists).
+
+**Decision.** We will build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX, then dogfood it end-to-end through the browser to research https://github.com/PostHog/coherence and verify its output matches or exceeds manual research quality.
+
+**Consequences.** Upgrades Lion's nonstop autonomous research pipeline from a digest-staging stub to a verified, self-healing, branch-isolated research executor wired directly into Lion Mission Control (bun run ops), dogfooded end-to-end via the browser on https://github.com/PostHog/coherence with full formal proofs, live capability probes, and zero @lionlang/core bloat.
+
+**Alternatives considered.**
+
+- Leave Run Research Cycle wired to research-runner stage (stub digest file only). QA dogfooding on PostHog/coherence proved research-runner stage only drops an uncommitted 30-line digest markdown file in a worktree and exits in 3s without fetching URLs, running lion-research, verifying quotes/proofs/probes, or committing results.
+- Run a single-pass unverified agent prompt without mechanical gates or adversarial review. Single-pass headless agents regularly drop verbatim quote hygiene, skip empirical Lion host audits, omit live capability probes, or miss corroborating external sources compared to careful manual research.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-execution-qa-design`: `verified-autonomous-research-executor-and-ops-ux`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: rule `autonomous-research-execution-qa-invariant` holds. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: `autonomous-research-executor-kernel` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: `mission-control-real-research-ux` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: `posthog-coherence-autonomous-run` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
 
 <a id="duodiscover-live-fleet-and-ops-activation-design"></a>
 

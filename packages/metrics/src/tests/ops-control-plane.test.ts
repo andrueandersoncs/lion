@@ -19,6 +19,7 @@ import {
   frontierCellTone,
   isAllowedOpsAction,
   isLoopbackHost,
+  shouldAutoLandMergeQueue,
   shouldTriggerScheduledResearch,
   taskStatusTone,
   validateInboxUrl,
@@ -399,13 +400,19 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       ).toBe(true);
       expect(normalizeOpsTab("workers")).toBe("workers");
       expect(normalizeOpsTab(`bogus-${slug}`)).toBeUndefined();
+
+      expect(shouldAutoLandMergeQueue(false, 2, 0, 60_000, 30_000)).toBe(false);
+      expect(shouldAutoLandMergeQueue(true, 0, 0, 60_000, 30_000)).toBe(false);
+      expect(shouldAutoLandMergeQueue(true, 2, 1, 60_000, 30_000)).toBe(false);
+      expect(shouldAutoLandMergeQueue(true, 2, 0, 10_000, 30_000)).toBe(false);
+      expect(shouldAutoLandMergeQueue(true, 2, 0, 30_000, 30_000)).toBe(true);
     },
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 36 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 44+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(36);
+    expect(checks.length).toBeGreaterThanOrEqual(44);
     expect(
       checks.some((c) => c.name === "fleet_snapshot_slot_conservation")
     ).toBe(true);
@@ -413,12 +420,15 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       true
     );
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
+    expect(createDefaultOpsUiState().autonomy.autoLandBranches).toBe(true);
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
       "external_worker_visibility_soundness",
       "lease_active_claimed_only",
       "autonomy_budget_and_overlap_guard",
+      "auto_land_merge_queue_guard",
+      "followup_enqueue_bounded_no_storm",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
       "research_quality_gate_fail_closed",
@@ -433,6 +443,8 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "multitab_shared_clobber_bug_caught",
       "run_archive_non_destructive_safety",
       "external_worker_log_tail_liveness",
+      "auto_land_and_reconcile_safety",
+      "auto_land_liveness",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -731,11 +743,19 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           expect(pUi.activeTab).toBe("proofs");
           expect(JSON.stringify(pUi.tree)).toContain("ops-tab-proofs");
 
-          // Autonomy schedule toggle persists cleanly
+          // Autonomy schedule and auto-land branch toggles persist cleanly
           const autoOn = await postAction({ type: "set-autonomy" }, "60");
           expect(autoOn.status).toBe(200);
           const autoOff = await postAction({ type: "set-autonomy" }, "0");
           expect(autoOff.status).toBe(200);
+          const landOff = await postAction({ type: "set-auto-land" }, false);
+          expect(landOff.status).toBe(200);
+          const landOn = await postAction({ type: "set-auto-land" }, true);
+          expect(landOn.status).toBe(200);
+          const mUi = (await (
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=merge`)
+          ).json()) as { readonly tree: unknown };
+          expect(JSON.stringify(mUi.tree)).toContain("ops-merge-auto-land");
 
           // Non-destructive archive-run moves .json and .log to .cache/worker-runs/archived/
           const runsDir = join(tmpDir, ".cache/worker-runs");

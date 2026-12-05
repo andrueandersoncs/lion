@@ -1,0 +1,1399 @@
+=== docs/enforcement.md ===
+# Enforcement
+
+Enforcement turns a requirement into an invariant by detection. A bullet
+carries it as a chokepoint (`protects:` and `chokepoint:`) or a
+totality oracle (`over:` and `via:`).
+
+```sh
+node src/cli.ts run [--session <id> --agent <name>]   # both passes, one run appended
+node src/cli.ts run --status [--json]                  # the latest verdict per enforcement
+node src/cli.ts refute <component>/<name> --broke "…"  # the totality oracle with the break staged; it must fail
+node src/cli.ts serve                                  # the warm language server, foreground
+```
+
+## The seam
+
+The language adapter answers exactly the questions enforcement asks:
+resolve a spec name to a definition; list every reference to it; say
+whether the language enforces visibility and whether the thing is visible
+outside its module; turn a `via` value into a test filter; and refute by
+opening a synthetic reference.
+
+A name resolves as a bare symbol (`writeClass`), a symbol in its file
+(`KERNEL_WRITE_POLICY in policy.ts`), or a module path. Prose does not
+resolve, and the check says so.
+
+The first adapter drives `typescript-language-server` over the language
+server protocol on stdio. Exportedness is not in the protocol, so the
+adapter reads the declaration text. The second drives `pyright-langserver`
+the same way; a package folder (`posthog/query_cache/`) resolves as a
+module through its `__init__.py`.
+
+## The ladder
+
+Every reference to the protected thing is classified: inside the chokepoint
+(the chokepoint symbol's range, or its module when the chokepoint is a
+module), a test reference (reported, never a bypass), or a bypass. There is
+no fourth class: every site the language server reports is a reference, an
+import or re-export specifier included.
+
+Two of those sites the language gives a form, and the form decides before
+the range does (ruling `d-7abd1ba8`):
+
+- A **plain import specifier** — type-only and namespace imports included —
+  is **inside** when it sits in the chokepoint's own module. That one
+  location is how the chokepoint reaches the thing, not a place the thing is
+  used. The same import in any other module is a bypass.
+- An **export-from specifier** or a **wildcard re-export** is a **bypass**
+  wherever it stands, the chokepoint's own module included: it widens the
+  thing's reach with no call at all.
+
+Python's equivalents: `from x import y` or `import x` at the top of the
+chokepoint's module is inside; the same import elsewhere is a bypass; an
+import whose name the module's `__all__` lists is a re-export, and so is a
+bare `from x import *`.
+
+The adapter reads the form forward from the top-level statement the site
+sits in, never backward for a terminator — the reading the dissolved import
+heuristic could not make, which is why a bypass beneath a semicolon-less
+bare import still grades broken. Neither language server reports a site for
+a wildcard re-export (`export * from`, `from x import *`), so each adapter
+scans its own source files for one, once per forget.
+
+- **visibility-choked**: not visible outside its module, no bypass.
+- **reference-choked**: visible, but every reference is inside the chokepoint.
+- **broken**: a bypass exists, or the chokepoint cannot be resolved. A
+  structural defect; each bypass names file, line, and referencing symbol.
+- **not chokeable**: the protected thing is not a symbol or a module; the
+  totality oracle form is the compromise.
+
+The rungs are adapter-defined, each a fact the adapter verifies, and the
+grade names who enforces it. TypeScript enforces visibility, so its top is
+visibility-choked (the compiler). Python's ladder is in its own section
+below.
+
+## Refutation
+
+Refutation is required **per enforcement**: a bullet carrying both forms
+needs both.
+
+A chokepoint refutes itself, and how it does depends on who enforces the
+rung it earned.
+
+**Coherence's own check is the enforcer.** The adapter stages the two
+synthetic sites the import ruling could otherwise swallow, in one unsaved
+pass: a use of the protected thing in the chokepoint's own module past the
+chokepoint's range, and a re-export of it from a document beside it.
+Nothing touches disk. The check then classifies each staged site with the
+same function every other site goes through, and the refutation fires only
+when it calls **every one** a bypass. A site the instrument could not see,
+or one the check would call `inside` (the chokepoint covers everywhere the
+language lets the thing be named) or `test` (the protected thing lives under
+a test folder, so nothing can ever be a bypass), makes the check vacuous:
+the run says which site and why, records not run, and the bullet stays a
+requirement. A chokepoint named as a module has no inside that lies outside
+its own range, so only the re-export is staged there, and the account says
+so.
+
+**The language is the enforcer** (`visibility-choked` in TypeScript,
+`closure-choked` in Python). Coherence's check can never be made to fire
+there: the compiler refuses every import of a thing the module does not
+export, and the interpreter refuses every import of a name that is not a
+module attribute. So the adapter stages the synthetic outside reference and
+asks the language server for the diagnostic on it. A diagnostic that says
+the name is not exported or not accessible **is** the refutation, recorded
+as `refused by the language` with the diagnostic's own text (ruling
+`rs-e93ecdd6`). Demanding Coherence's own firing there would leave the
+strongest rungs weaker than the one below them.
+
+A totality oracle is refuted by hand, and the refutation is a recorded
+event, never a sentence. While the break is staged:
+
+```sh
+node src/cli.ts refute src/enforcement/"run appended never rewritten" \
+  --broke "replaced the append in appendRun with a whole-file write" \
+  [--session <id> --agent <name>]
+```
+
+It runs that bullet's totality oracle, **requires it to fail**, and appends a
+refutation record beside the runs (kind `refutation`: the bullet, what was
+broken, the failing verdict and its reason, at, session, commit, dirty). A
+passing totality oracle appends nothing and exits non-zero. Then restore the
+code and run `run`: the refutation counts as witnessed only once a run at or
+after the record finds the same totality oracle passing again — red with the break, green
+without it. The bullet's `refuted:` line stays as the human account and may
+name the record; the account alone never satisfies the requirement.
+
+## Python
+
+Python enforces no visibility, so its ladder has four rungs, each a fact
+the adapter verifies, and the grade names the enforcer:
+
+- **closure-choked** (the interpreter): the protected thing is a
+  function-local inside the chokepoint's body, never a module attribute,
+  so nothing outside can import or name it.
+- **checker-choked** (a checker the project runs): the name is
+  underscore-prefixed and `pyrightconfig.json` or pyproject
+  `[tool.pyright]` makes `reportPrivateUsage` an error; or, for a
+  protected module, an import-linter rule in `.importlinter` or
+  `[tool.importlinter]` names it. A project on mypy has no such rule, and
+  the evidence says so.
+- **reference-choked** (Coherence's check at the edit and in CI): the top
+  rung when neither holds.
+- **convention** (nobody): the underscore prefix or `__all__` exclusion
+  alone; evidence, and the rung a vacuous refutation drops to.
+
+Pyright indexes the whole workspace and the adapter never narrows it: a
+Python reference can sit in any file, so a narrower root or include list
+only proves the absence of a bypass inside what it sees, and Pyright
+ignores a settings-level include under a project config anyway. On
+PostHog (19,693 files) enumeration takes 2 s and 350 MB, the first
+references query 3 s, later ones 0.5 s. `workspace/symbol` is never used
+(30 s, 3.5 GB there); a bare name resolves by a text scan, then
+`documentSymbol`.
+
+The totality oracle pass runs pytest with `--junitxml={out}` and
+`testFilterForm: "pytest"`: names go to `-k` joined with `or`, and the
+JUnit report (or pytest-json-report's JSON) maps back by test name.
+
+## Rust
+
+`"language": "rust"` grades through rust-analyzer. It is no npm package, so
+it is found on the machine: `COHERENCE_RUST_ANALYZER` first, then `rustup
+which rust-analyzer` from the project root (a `rust-toolchain.toml` is
+honoured), then the first `rust-analyzer` on PATH that answers `--version`.
+rustup's proxy at `~/.cargo/bin` exists without the component and fails only
+when run; a missing server is a reason naming each place looked. Install it
+with `rustup component add rust-analyzer rust-src` (`rust-src` lets it index
+`std`).
+
+Rust's ladder has two rungs:
+
+- **visibility-choked** (the compiler, rustc): the protected item's
+  effective visibility stops short of the crate root. That is its own
+  visibility (private, `pub(self)`, `pub(super)`, `pub(in …)`) narrowed by
+  every module that encloses it, read up the module chain through
+  rust-analyzer's `experimental/parentModule`, so a `pub fn` of a private
+  module is no more reachable than the module. rustc refuses a path to it
+  from outside that scope; inside it, every reference is classified as
+  usual.
+- **reference-choked** (Coherence's check at the edit and in CI): the item
+  is reachable crate-wide (`pub(crate)`, `pub`, or private at the crate
+  root). In a single-crate project the compiler's boundary is the whole
+  project, so it is not credited.
+
+The adapter asks nothing indexed until rust-analyzer reports itself
+quiescent (`experimental/serverStatus`): about 5 s on a small crate, 6 to
+14 s on a 14k-line one. Build scripts and proc macros are on, for
+references inside expanded code; `COHERENCE_RUST_LEAN=1` turns both off for
+a faster start. `checkOnSave` is off, so no check runs cargo.
+
+A site inside a `#[cfg(test)]` or `#[test]` item, or in a file whose module
+is declared under `#[cfg(test)]`, is a test reference, so a unit test module
+beside the chokepoint is not a bypass. A `use` site is an import; a `pub
+use` (or `pub(…) use`) is a re-export, a bypass wherever it stands. A
+module is its file: `src/kernel/mod.rs`, `src/kernel.rs`, or a folder
+(`src/kernel/`, which is its `mod.rs` or sibling `.rs`; a crate folder, which
+is its `src/lib.rs` or `src/main.rs`). A site in a file the module's subtree
+owns is inside the module.
+
+The refutation never touches disk. rust-analyzer does not see an unsaved
+file no module declares, so each synthetic module is staged as a pair: the
+file, and an unsaved overlay of the crate root that declares it. For a
+visibility-choked item the synthetic module `use`s it, and rust-analyzer's
+refusal (E0432 "unresolved import"; rustc says E0603 "is private") is the
+refutation, with a control `use` inside the item's own module that must not
+be refused. Otherwise the synthetic module re-exports it and the
+chokepoint's file gains a use past its range, and both must come back as
+bypasses.
+
+Named limits. rust-analyzer is not rustc: code behind a `cfg` it has not
+enabled, and references inside unexpanded macro input, are unseen, and its
+refusal is E0432 on a `use` only. An item of an `impl` or a trait has no
+`use` path, so its refutation is not run. References from crates outside
+the workspace are unseen. Totality oracles run through `cargo test` one at a
+time (`"test": "cargo test -q -- --exact {filter}"`, `"testMatch": "test
+result: ok\\. [1-9]"`); doctests are not run as `via`s.
+
+## Go
+
+`"language": "go"` with `"plugins": { "go": "bundled" }` grades through
+gopls, found from `COHERENCE_GOPLS`, then the `PATH`, then
+`go env GOPATH`/bin; install it with
+`go install golang.org/x/tools/gopls@latest`. Go is the opt-in bundled
+plugin's, not a default: a project that does not name the plugin reads no
+`.go` file as Go.
+
+Go's ladder has two rungs, by Go's one visibility rule:
+
+- **visibility-choked** (the compiler, go build): the protected name is
+  unexported (its first letter is not upper case), so the compiler refuses
+  it from any other package, and every reference inside its package is
+  classified as usual.
+- **reference-choked** (Coherence's check at the edit and in CI): the name
+  is exported, and every reference gopls reports in the module is inside
+  the chokepoint.
+
+A site in a `_test.go` file is a test reference. A module is one `.go`
+file; a package folder resolves only when it holds one non-test file.
+
+The refutation never touches disk: every staged use is an unsaved overlay.
+For an unexported name, a new package beside the protected one uses it, and
+gopls's refusal (`UnexportedName`) is the refutation, with a control use
+inside the package that must not be refused. For an exported one, a new
+file in the protected thing's package and the chokepoint's own file, past
+the chokepoint, each use it, and both must come back as bypasses; with
+`from:`, a use from a new package outside the exempt folder is staged
+instead of the one inside it.
+
+## A declared language
+
+A language Coherence has no adapter for is declared in the config, under
+`languages`, with its file extensions and its language server's command (see
+[config.md](config.md#a-language-coherence-has-no-adapter-for)). The generic
+adapter (`src/adapters/declared.ts`) drives that server over the protocol
+alone, the way the built-in adapters drive theirs: `workspace/symbol` and the
+document symbols resolve a name, `textDocument/references` lists the sites,
+and the project's own files are the only evidence.
+
+Its ladder has one rung:
+
+- **reference-choked** (Coherence's check at the edit and in CI): every
+  reference the server reports is inside the chokepoint. The protocol says
+  nothing about visibility, and nothing declares the language's rules, so no
+  compiler or checker is credited, even where the language would refuse an
+  outside reference.
+
+The refutation stages the config's `refute` template as an unsaved document
+beside the protected thing (outside the exempted folder when the chokepoint
+governs only references from outside one) and requires the server to report
+the reference it holds; the check must then call that site a bypass. A server
+that answers only from open or indexed files would see the staged document and
+miss a bypass in a file it never opened, so the adapter opens every file of
+the language first, and a file whose text names the thing but holds no
+reported site makes the check not run, naming the file. Without
+a template the refutation is not run, and says so, so the chokepoint reads not
+run, never pass. Every verdict names what answered
+(`toy via toy-language-server (declared in the config)`).
+
+No reading scans a declared language's text: Structure, the economy
+prediction, mass, entrance detection and `scaffold control` name it as not
+read.
+
+## The run and its view
+
+A run appends one record to the session's shard, `.coherence/runs/<session>.<token>.jsonl` (docs/records-layout.md): time, session,
+agent, commit, and one entry per enforcement: form, verdict, grade,
+refutation, bypasses, test references, files, latency, reason. The
+refutation field takes one of four values: `automatic` (the check called
+every staged synthetic site a bypass), `refused by the language` (the
+compiler or the interpreter refused the synthetic outside reference),
+`witnessed` (a refutation record for a totality oracle, with a later passing
+run), and `missing`. A run with no `--invariant` and no `--form` filter
+also carries `full: true`. Orient's note on the invariant floor counts only
+those, and none dated after now. Nothing is
+rewritten. `refute` appends its refutation records to the same files, marked
+with `kind: "refutation"`.
+
+A chokepoint entry also carries its reference `sites`, which are most of a
+run's bytes and rarely change. Each run file writes an enforcement's sites
+in full at its first entry for that enforcement, and again whenever they
+change. A later entry whose sites are the same as that enforcement's last
+entry in the same file carries `sitesRef` instead: the hash of their
+content, and the time of the run in that file that holds them in full.
+
+A reference never points outside its own file, so any one run file
+resolves on its own, whether or not other sessions' files were committed.
+Every reader goes through `loadRuns`, which turns each reference back into
+the `sites` it names, in the same key position a full write uses. A
+reference its file cannot resolve is marked on the entry as
+`sitesUnresolved`, listed among the damaged lines, and shown as unknown
+wherever sites are read: Scope's reliance, enforcement card and flow map,
+and `query`. It is never read as an empty list.
+
+Writing a run never reads its session's run file to find what it last
+wrote in full. The run index keeps one small sites shard per run file, under
+`.coherence/cache/run-sites/`, with each enforcement's last full sites hash
+and the file's identity and size when the shard was written. An append asks
+the shard. When the shard is missing, or was kept for the file as it no
+longer is, the append writes its sites in full, which costs one larger line
+and never a reference that does not resolve, and the shard starts again from
+that line.
+
+A reader older than this release knows no references. It sees no `sites`
+on those later entries and reports their sites as unavailable, which is the
+rule for an entry without sites. It still sees every file's first entry in
+full.
+
+A run exits non-zero when an enforcement failed and also when the instrument
+was needed and could not answer: the totality pass runs the whole suite
+before the first question, so the run holds the warm server's idle timer open
+with a heartbeat and asks the instrument again afterwards. It exits non-zero
+too when an enforcement an earlier run checked (pass or fail) reads not run
+now, whatever the reason (a protected name that became ambiguous, a
+chokepoint that no longer resolves), and names each with its earlier verdict:
+a check that lapsed is no pass. A run that proved nothing must never read
+like a clean one.
+
+`run --status` is a view: the latest entry per enforcement across every run;
+one the latest run skipped keeps its prior dated verdict, and the line says
+so. `spec --check` reads the same view: an automatic refutation or one
+refused by the language satisfies a
+chokepoint enforcement's refutation requirement, a refutation record with a
+later passing run satisfies a totality oracle's, a passing verdict shows as
+verified, and a failing one on a bullet that was otherwise complete makes it
+a structural defect — an invariant whose satisfaction has been removed. A
+requirement whose check is failing stays a requirement, reported with its
+failing check. With no run, every enforcement is declared, unverified.
+
+The totality oracle pass runs every test the bullets name in one invocation of the
+config's `testJson` command (a combined name pattern, a per-test JSON
+report) and maps results back by name; the record says so. One test per
+invocation of `test` is the fallback when a runner cannot report per test.
+Not configured is reported, never assumed passing. node:test ships no JSON
+reporter, so `src/enforcement/node-test-reporter.ts` writes the jest-shaped
+report from its events; Coherence's own config names it.
+
+## Revelation at the edit
+
+The warm server holds the language server open across hook invocations:
+`serve` runs it in the foreground; a client connects over a unix socket
+under `.coherence/run/` and spawns it detached when none listens; it shuts
+down after a few idle minutes.
+
+On PostToolUse for a file-writing tool, the hook re-checks only the
+chokepoint invariants the file may involve (a prior run touched the file, or
+a protected or chokepoint name appears in it, in a file written in one of the
+project's languages: a name in notes or prose starts no check) and appends the
+pass as a run, its refutation asked as an edit's (`occasion: "edit"`,
+docs/plugins.md). A bypass is printed as additionalContext in the same turn: the
+invariant, the bypass site, and the two honest options, route the reference
+through the chokepoint or escalate a retirement for a human. At Stop the
+regulation message carries the structural defects the latest run left; at
+SubagentStop one refuses the stop.
+
+When the tool wrote a spec or practice file, the hook parses that file alone
+and prints each of its problems, with its file and line, in the same turn. A
+file is named again only when its problems change, and once it is clean it is
+forgotten. Problems only the whole model can see, such as a crossing that
+names a trust level the entry spec lacks, still come from `spec --check` and
+the stop.
+
+
+=== docs/spec.md ===
+# The spec
+
+A component is any folder with a spec file, `<Name>.spec.md`. Folders without
+one are transparent; a super folder becomes a component when a relationship
+invariant about its children needs a home. The spec holds a title, a one-line
+intent, `## trust levels` and `## layers` in the entry spec only, `## entrances`, `## mirrors`,
+`## folded`, and `## invariants`. No other section: the parser refuses the reference's sections
+by name and says what replaced each.
+
+The header may also declare who owns the component, its architectural layer, and its exposed files, on lines beside the
+intent:
+
+```markdown
+# Notebooks
+
+The notebooks product: documents that mix queries and prose.
+owners: team-notebooks, @ana
+layer: engines
+exposes: api.ts, types.ts
+```
+
+The owners are comma separated and declared, never routed on. The spec
+reading (`spec --check`), Scope's component card and `query component` show
+them. An empty `owners:` line or a second one is a problem.
+
+`layer:` assigns the component to a layer declared under `## layers` in the
+entry spec (e.g. `- core: shared utilities` and `- engines -> core: domain engines`).
+Layer declarations must form an acyclic downward order. `exposes:` lists
+component-relative file paths that outside components may import; importing an
+unlisted internal file from outside the component is reported by `boundaries`
+and at write time. Component-level import cycles are always checked without any
+layer declaration, and brownfield repositories can freeze pre-existing findings
+with `boundaries baseline` (a verified, shrink-only baseline in
+`.coherence/journal/boundaries-baseline.json`).
+
+## Entrances
+
+An entrance is where work enters the system from outside it: a command, a host
+event, a route, a tool. The component that receives it declares it, one bullet
+each, with a one-line meaning and the handler that receives the work:
+
+```markdown
+## entrances
+- run: an agent verifies the invariants and appends the run record
+  handler: runCommand in src/enforcement/cli.ts
+- SessionStart: the agent host starts a session
+  handler: runHook in hook.ts
+```
+
+The handler is a symbol, or a symbol in a file read relative to the
+component's folder and then to the root. The model checks that some file
+declares it at its top level; a handler it cannot find is a spec problem, so a
+declared entrance cannot rot unseen. Structure resolves the handler again
+through the language adapter and starts the entrance's flow at the component
+that holds the handler; when that is not the declaring component (the root
+dispatcher declares each command family, and the family's handler lives where
+the work is done), the component interface from the declaring component must
+carry the handler, or the entrance is shown as unreachable.
+
+```sh
+node src/cli.ts spec --check [root]   # components, invariants with state, problems; exit 1 on problems
+node src/cli.ts spec --json [root]    # the model
+node src/cli.ts scaffold component <folder> "<intent>"
+node src/cli.ts scaffold invariant <folder> "<sentence>" --kinds a,b [--chokepoint|--totality-oracle] [--crossing "a -> b"] [--preview] [--write]
+node src/cli.ts scaffold control "<entrance>" | --all [--component <folder>] [--whole] [--write]
+node src/cli.ts scaffold control --baseline --session <id> --agent <name>
+```
+
+`scaffold control` proposes the closure for an entrance with no traced
+control: an `entrances:` line naming it on a verified invariant that covered
+it by its crossing alone (see "Which entrances an invariant covers"), a
+`guard:` line, an invariant whose `entrances:` line names it, or
+`control: none`. It proposes from
+the recorded Structure reading while that reading still describes the tree.
+When no recorded reading does, and the request names entrances (`"<entrance>"`,
+or `--all --component <folder>` for every entrance that component declares),
+it reads only what their routes need. It resolves those handlers and the
+handlers of every entrance declared beside them, since only those can share
+their route. It follows their reach as the whole reading does, and reads the
+interfaces of a component only when a route enters it. A component no route
+enters is never asked about. The output says the reading was scoped and names
+the components it read. A scoped reading is never recorded, because orient
+and Stop read their gaps from a whole one.
+
+The scoped reading stands only when the facts the route rule needs beyond the
+routes themselves are settled for every tree the unread interfaces allow.
+Those facts are whether a component is a core dependency and which column it
+stands in. When they are not settled, the command reads whole. `--all` alone,
+`--baseline` and `--whole` always read every component interface and record
+the reading. The interface budget flags apply to either reading.
+
+### Drafting from declared boundaries
+
+A repository that already declares its module boundaries by machine gets its
+specs drafted from that declaration rather than transcribed:
+
+```sh
+node src/cli.ts scaffold import tach [<module>...] | --all [--write]
+```
+
+It reads the nearest `tach.toml` at or above the project root. Each
+`[[modules]]` entry becomes a component, the folder its dotted path names under
+a source root, and its draft carries:
+
+- an intent line holding a placeholder for what the module is for, the `name`
+  of a `product.yaml` in its folder, and where tach.toml declares it; and the
+  `owners` of that `product.yaml` on the header's `owners:` line.
+- for `depends_on`, a totality oracle bullet listing the declared modules.
+  Reliance stays computed, never declared.
+- for each `[[interfaces]]` entry whose `from` pattern matches the module, a
+  totality oracle bullet listing everything it exposes, and one chokepoint bullet
+  per exposed path. That path is the chokepoint when it names a package folder,
+  a module file or a symbol in its file on disk. Otherwise it is a placeholder
+  showing the pattern. Each carries `from: outside the component`, because
+  tach checks only imports from other modules.
+
+The protected internal, `because:`, `crossing:` and `kinds:` stay
+placeholders. The totality oracle bullets name pytest functions (`via:
+test_tach_dependencies_<module>`, `test_tach_interface_<module>`). The command
+prints those on stderr: tach has no per-module flag, so they run `tach check
+--dependencies --interfaces --output json` once and keep one module's
+diagnostics.
+
+The command cannot express everything tach does:
+
+- One chokepoint bullet names one site, whereas tach lets a module expose
+  several at once. The totality oracle bullet carries the union.
+- Patterns that name no single path, `layer`, `utility` and `visibility` have
+  no slot. They are printed as notes.
+
+Drafts print by default. `--write` creates a spec only in a folder that exists
+and holds none, and it reports every module it skipped. It never overwrites a
+spec. A malformed `tach.toml` is refused with its line, and so is a module it
+does not declare, and nothing is drafted. Each source is named for the tool
+whose file it reads, so others can follow.
+
+## Mirrors
+
+A hand list is a literal kept by hand that must equal something defined
+elsewhere: the modules a bundle joins, the tool hooks a status line counts. Where
+the list cannot simply be derived from what it mirrors, the component that
+owns it declares it as a mirror, one bullet each, with what it must equal:
+
+```markdown
+## mirrors
+- BROWSER_SOURCES in build.ts: the modules the browser bundle joins
+  mirrors: closure of page.ts
+- STATUS_TOOL_HOOKS in statusline.ts: the tool hooks the status line holds to the budget
+  mirrors: TOOL_HOOKS in hook-events.ts
+- RULE_NAMES in rules.ts: the rules a plural is kept for
+  mirrors: keys of RULE_PLURALS in entrance-coverage.ts
+```
+
+The bullet's head is `<NAME> in <file>`: the top-level `const`, `let` or
+`var` the list is, and the file declaring it. After the colon comes a
+one-line meaning. The `mirrors:` line takes one of three forms:
+
+| form | the list must equal |
+| --- | --- |
+| `closure of <file>, <file>` | the value-import closure of those files: each file, and every project file it imports for a value, transitively. A type-only import (`import type`, or braces whose every name is marked `type`) and a package import are not followed. Each member is a path relative to the list's folder or to the root. |
+| `keys of <NAME> in <file>` | the keys of that object literal |
+| `<NAME> in <file>` | the members of that literal |
+
+A file reads relative to the component's folder, then to the root, as a
+handler does. A literal's members are an array's strings, with a tuple
+counted by its first string (a `Map`'s keys, a table's first column), and an
+object's keys; a wrapping call such as `new Set([...])` or
+`Object.freeze({...})` is looked through.
+
+The model checks that the list, and the partner literal or the closure's
+files, are still declared. A mirror whose list or partner is gone is a
+problem, so a declaration cannot rot unseen: derive the list and remove the
+mirror, or point the mirror at where the list now is.
+
+At an edit, the hook reads a mirror again when the edit wrote a file it spans:
+the list's file, any file in the closure, the partner literal's file, or the
+declaring spec. A file that is none of those costs one lookup in the index
+kept under `.coherence/mirrors`. A disagreement is added to the edit's context
+as advice, never a block, once per session until it changes:
+
+```text
+Mirror: src/readings/scope/structure-flow.ts now imports src/readings/scope/languages-read.ts, which BROWSER_SOURCES (src/readings/scope/build.ts:51) does not name: it mirrors the closure of page.ts (declared at src/readings/scope/Scope.spec.md:40: the modules the browser bundle joins).
+```
+
+A literal the reader cannot read whole (a spread, a computed key, an element
+that is not a string) is said, and nothing is compared.
+
+## Folded folders
+
+`coherence mass` names every folder inside a component that holds three or
+more code files and has no spec of its own: each may be a unit that deserves
+a spec. When one is not a unit (page folders, a UI kit, one folder per report
+query), the component that holds it says so, one bullet each, with why:
+
+```markdown
+## folded
+- input: the form controls every view shares
+- hooks/**: one data hook per query, read through this component's interface
+```
+
+A bullet names a folder relative to the spec. `<folder>/**` folds the
+folder and every folder under it, at any depth; a folder folded alone does
+not fold the folders under it. Mass stops naming a folded folder and counts
+the folded folders and their weight on one line of their own.
+
+The model checks that each bullet still names a folder of its component: a
+folder outside it, one that no longer exists, and one that has since got a
+spec of its own are problems, so a fold cannot outlive its folder or hide a
+component. A bullet with no reason is a problem too.
+
+## The bullet
+
+Every bullet is an invariant. Its first line is the name and the sentence,
+the abstract behavioral requirement; indented `key: value` lines carry the
+rest. A value still in `<angle brackets>` is a placeholder: it parses, counts
+as absent, and is listed as unfilled, so a scaffolded bullet can be written
+first and filled second.
+
+`--preview` requires a declared `--crossing "<level> -> <level>"`. It builds a
+self-contained Scope page in a private system temporary directory, opens on
+Structure, and carries the proposed crossing in the page's state. No view
+draws the proposal yet: the relief has no place for it, and drawing it as a
+dashed, unverified door in Connections is the next round. The
+command prints the generated page path. The proposal is not run evidence: it
+has no grade, lifecycle state, verdict, or reliance sites, and it does not
+change the component spec. Add `--write` explicitly to append the same
+scaffolded bullet, including the crossing, after preview validation succeeds.
+`--kinds` and `--chokepoint` or `--totality-oracle` keep their ordinary
+scaffold meanings; when omitted, the existing placeholder/default behavior
+is unchanged.
+
+Enforcement takes one of two forms, and a bullet may carry both as separate
+evidence paths. The chokepoint form names the protected thing (a symbol or a
+module) and the chokepoint every reference passes through:
+
+```markdown
+## trust levels
+- visitor (outside): what anyone on the network sends
+- storage: the rows beneath everything
+- public-egress: what leaves in the clear
+
+## invariants
+- digest-only egress: A secret leaves storage only as its digest.
+  protects: SECRET_COLUMNS
+  chokepoint: seal
+  because: a read of a leaked row must disclose no usable bearer
+  crossing: storage -> public-egress
+  refuted: removed the seal call from the row renderer -> the check went red naming the column (2026-09-17)
+  kinds: credential, output
+  checklist: redaction declared as digest-only egress
+  checklist: encrypted-storage dismissed: the digest is the stored form; nothing is decrypted
+```
+
+A trust level is one bullet, `- <name>: <one-line meaning>`. A level whose
+data or caller comes from outside the system's control wears `(outside)`
+right after its name, before the colon, as `visitor` does above. Written
+anywhere else, in the meaning or before the name, the marker marks nothing
+and the level would read as inside, so the check refuses it.
+
+`protects` and `chokepoint` (and an entrance's `handler`) each name one thing,
+in one of three forms: a bare symbol (`seal`), a symbol in its file
+(`Write in internal/store/store.go`), or a module by its path (`api/render.ts`,
+or a package folder with a trailing slash, `posthog/query_cache/`). A dotted
+name (`store.Write`, `models.User`) is none of these: it reads as prose, which
+no adapter resolves, so write the symbol in its file instead.
+
+The totality oracle form, the compromise where structure is not practical,
+names the whole set the detector is total over and the test:
+
+```markdown
+- write-class totality: Every kernel pattern resolves to a declared write class.
+  over: every pattern in KERNEL_TABLES
+  via: write-policy totality
+  because: an unclassified pattern must fail closed rather than become writable
+  crossing: agent-mcp -> storage
+  refuted: unclassified _members -> write-policy totality failed by name (2026-08-20)
+  kinds: storage
+  checklist: scoped-reads dismissed: reads are the capability invariant's
+```
+
+### Another repository's file
+
+A service that spans repositories keeps each side a project of its own, with
+its own lexicon, specs and journal. What crosses between them is a file one
+side owns and the other's test reads: a token verifier's vectors, a schema, a
+generated client. The reading side names the other repository once, under
+`peers` in its config ([config.md](config.md)), and each bullet whose test
+reads such a file says so, one `peer:` line per file, on the totality oracle
+form alone:
+
+```markdown
+- events decode under the consumer's schema: Every event the producer emits decodes under the schema the consumer repository owns.
+  over: every event kind the consumer's schema file names, emitted by the producer and decoded under it
+  via: TestEventsDecodeUnderConsumerSchema
+  peer: consumer schema/events.json
+```
+
+The test reads the file where it lives, from the checkout whose path every
+test command is given in the peer's `env` variable, never from a copy kept in
+this repository: a copy stays green while its owner moves. The run checks
+each named file before the test, records the peer's commit, whether the file
+was changed in the checkout, and the file's blob beside the verdict, and
+reads not run, with how to clone the checkout, when it is not there. A
+`peer:` line naming a peer the config does not declare is a spec problem.
+
+### Which references a chokepoint governs
+
+By default a chokepoint governs every reference to the protected thing: any
+reference outside the chokepoint, tests aside, is a bypass. That is right for a
+narrow invariant ("the secret is read only through `seal`"). It is wrong for a
+module boundary, where outside code may reach a module's internals only
+through its facade but the module's own code uses them freely. A `from:` line
+says which references the chokepoint governs:
+
+```markdown
+- internals only through the facade: Code outside the notebooks reaches their rows only through the facade.
+  protects: NOTEBOOK_ROWS
+  chokepoint: products/notebooks/backend/facade/
+  from: outside the component
+```
+
+- `from: anywhere`, the default, governs every reference.
+- `from: outside the component` governs only references from outside the
+  folder of the component whose spec holds the bullet.
+- `from: outside <folder>` governs only references from outside that
+  project-relative folder.
+
+A reference from inside the exempted folder is classed `exempt`. It is reported
+and counted, never dropped and never a bypass. A re-export there is still a
+bypass, because it widens the thing's reach. Without a `from:` line, the
+config's `chokepointFrom` applies, and with neither, `anywhere`. The run
+records which value governed and who said it: the bullet, the config, or the
+default. The grade's reason, the `run` output, Scope's enforcement and sites,
+and `query relies-on` all show it, so the component's own references read as
+exempted rather than absent. Under a `from:` line that exempts a folder, the
+automatic refutation also stages a use of the protected thing from an unsaved
+document outside that folder. The check must call it a bypass. Any other value
+is a problem, and so is a `from:` on a bullet with no chokepoint form.
+
+A chokepoint whose callers can switch its check off names the option with
+an `unless:` line:
+
+```markdown
+  chokepoint: parseRequest in src/lib/request.ts
+  unless: skipAuth
+```
+
+An entrance whose handler calls the chokepoint only with that option passed
+as a literal `true` (`parseRequest(request, schema, { skipAuth: true })`)
+earns no credit from it. Structure names the chokepoint as switched off on
+that entrance, and the entrance is a spec gap unless something else controls
+it. A call that passes the option any other way keeps the credit, because
+nothing in the text proves the check is off. The value is one property name,
+and an `unless:` on a bullet with no chokepoint form is a problem.
+
+`because` says why the invariant exists and what it protects against.
+`crossing` is the security marker: two trust levels the entry spec declares.
+`entrances` names the entrances whose work the invariant checks; see below.
+`refuted` is the human account of a witnessed firing: what was broken, what
+was seen, the date. It is an account, not the evidence. A chokepoint form is
+refuted by the run itself; a totality oracle form is refuted by running
+`refute <component>/<name> --broke "…"` while the break is staged, which
+requires the totality oracle to fail and appends a refutation record to the
+run store, and the refutation counts only once a later run finds that same
+totality oracle passing again. Refutation is required per enforcement, so a bullet carrying both
+forms needs both.
+
+### Which entrances an invariant covers
+
+A crossing says which trust an invariant checks, never where that trust
+enters. An entrance carrying a level from outside the system's control needs
+a control traced on its route, or Structure marks it `no traced control`.
+A chokepoint is traced: it counts where the reading sees the handler pass it
+(a `guard:` line on the entrance declares one the reading cannot see). A
+totality oracle is a test, and nothing traces a test to a handler, so an
+invariant enforced by one alone names the entrances it covers:
+
+```markdown
+- signed apple notifications: An Apple account notification changes an account only when its payload verifies against Apple's signing key for this app.
+  over: the notification payloads appleNotificationResponse receives, signed by the expected key and by an unrelated one
+  via: rejects unsigned notifications and acknowledges email relay changes
+  because: a verified account-delete event deletes the player's account; an unsigned or foreign payload must change nothing
+  crossing: visitor -> account store
+  entrances: route api/apple-notifications
+```
+
+Once the invariant is verified, its test is a control on each entrance it
+names, and on no other. That holds even where its crossing matches another
+entrance's trust, or the invariant lives in the component that declares or
+handles that entrance. The sign-in route and the crawler file beside the
+notification route stay uncontrolled until something checks them. Entrances
+named by different invariants never share a route, so a control named for
+some of a route's entrances counts for those it names. `entrances: none` says
+the invariant checks no entrance.
+
+The names are comma separated. Each one resolves in the invariant's own spec,
+then in the one spec that declares it; when several do, write
+`<name> in <folder>`. A name no spec declares is a problem. So is a named
+entrance whose declared trust the crossing neither enters from nor enters,
+`none` beside a name, a name given twice, an `entrances:` line on a chokepoint
+form (its entrances are traced), and one on a bullet with no `crossing:`.
+
+Before this line existed, such an invariant counted on every entrance its
+component declared or handled whose trust its crossing matched, so one
+signature check stood for every public route in its folder. That credit is
+gone. For each entrance carrying outside trust in that a verified invariant
+covered this way, `spec --check` prints a `COVERAGE` line after the counts
+(advisory, never a problem), orient's spec gap line counts the gaps it
+opened, and `scaffold control "<entrance>"` proposes the `entrances:` line
+first and writes it with `--write`. Name the entrances the test really
+checks, or write `entrances: none`, and the advisory ends.
+
+A chokepoint's grade names who refuses a bypass. In a Python project, a
+checker the project runs earns `checker-choked`: Pyright's reportPrivateUsage
+as an error over an underscore-prefixed name, an import-linter rule naming the
+protected module, or tach. tach governs when the nearest `tach.toml` at or
+above the project root declares a module holding both the protected thing and
+the chokepoint, and an `[[interfaces]]` table from that module, carrying no
+`visibility` list, whose `expose` patterns cover the chokepoint and cover
+neither the protected thing nor a package above it. tach matches `from` and
+`expose` as whole regular expressions; an interface with a `visibility` list
+constrains only the modules it lists, `utility` never widens an interface,
+and a module carrying the deprecated `strict` alone is not read as governed.
+The enforcer is `tach (tach.toml)` and the interface is the fact. Where tach
+governs, the module's own code is free to use its internals, so a reference
+there is inside; every import tach refused that reaches the protected thing
+is a bypass, with tach's error beside it; a re-export stays a bypass by its
+form. The refutation stages an outside import in another module of a
+throwaway copy of the tree, runs tach over it and reads its refusal back,
+recorded as `refused by the checker`, and the copy is removed. tach runs
+whole at `run` and whenever a chokepoint is checked; at an edit it runs only
+over the Python files the edit wrote that lie in a tach module, in a throwaway
+copy, and an edit outside every tach module spawns nothing. Without tach
+installed the rung is not available and the grade says why; without a
+`tach.toml` nothing changes. Pyright's references still run for what tach
+cannot see: an import under `TYPE_CHECKING`, a `# tach-ignore` line, a file in
+no module, a name reached as an attribute of a package another file imported.
+
+## Lifecycle states
+
+The check derives each bullet's state from what it carries:
+
+- **requirement**: enforcement is absent, or an enforcement's refutation has
+  not been witnessed, or the decomposition checklist has an applicable shape
+  neither declared nor dismissed. A missing `kinds` line means the checklist
+  was never run. A requirement whose check is failing stays a requirement and
+  is reported with its failing check, never promoted.
+- **invariant**: enforcement is declared, every enforcement's refutation is
+  witnessed, and every applicable shape is answered.
+- **structural defect**: an invariant whose satisfaction has been removed —
+  the bullet is otherwise complete and the latest run found a bypass, an
+  unresolvable chokepoint, or a failing totality oracle.
+
+With no run and no refutation record, every enforcement reports as declared,
+unverified and every bullet is a requirement: nothing in the tree has been
+seen to fire. A missing `because` is reported as a lack but does not change
+the state.
+
+### The invariant floor
+
+An invariant is not demoted silently (df-f3826eaa: a bullet inserted between
+an invariant and its `checklist:` lines took them, and the check stayed
+clean). Each run entry records the state the run left its bullet in, and
+what its form enforces through (its `via:` test titles or its chokepoints).
+The latest entry that graded a bullet an invariant is its floor; an entry
+from before the state was recorded counts when it passed with a witnessed
+refutation. A bullet with a floor is a problem when it is now:
+
+- missing: it lost the bullet itself;
+- a requirement: it lost its enforcement, refutation, kinds or checklist;
+- without an enforcement form it was graded with.
+
+The problem names the bullet, what it lost, and the command that clears it:
+
+```sh
+node src/cli.ts decide "demote <component>/<name>: <retired, the code changed, or moved to where>" --because "<why>"
+```
+
+The decision must be recorded at or after the floor, and name the bullet as
+`<component>/<name>` in what it chose or what it turned away (`--over`, where
+a name the lexicon has since rejected may still be quoted). A run of the
+demoted bullet grades it a requirement and leaves the floor where it was, so
+the decision keeps clearing it. If the bullet is promoted again and then
+demoted, the floor moves and a new decision is needed.
+
+A rename or a move needs no decision when the bullet it became carries an
+enforcement the floor recorded: the same `via:` test title, or the same
+chokepoint, in the same form. That bullet must lack nothing but its
+refutation, which the run store keys by name, so a rename costs it until the
+next run or `refute`. A floor recorded before enforcements were recorded
+names none, so its rename needs the decision. A bullet that no run graded an
+invariant is free to change.
+
+The reference point is the run store, never git: it is already read by every
+check, it is committed, and in CI `HEAD` is the commit under review, so a
+comparison with it would compare a change with itself.
+
+## Coherence's own spec
+
+Coherence carries its own spec in this grammar. `Coherence.spec.md` at the root
+is the entry spec: it declares the five trust levels (project-source, harness,
+record, reading, instrument) and the project-wide invariants. One component
+spec sits in each real unit under `src/`: journal, lifecycle, spec, scaffold,
+enforcement, adapters, and readings/scope. Every bullet is a rule the tests
+already settle: its totality oracle is a real test title, and where the
+structure holds, its chokepoint names a real protected symbol and the one site
+that reaches it, so `run` grades it and refutes it. `npm test` runs the
+typecheck, the tests, the vocabulary check, and `spec --check`, so the tree
+cannot go green with a spec problem.
+
+## The checklist rule
+
+`kinds` names what the requirement protects (read, credential, storage,
+message, output, state, queue, budget, deploy, identity, encoding, revision;
+or `none` for an examined empty set). Each shape in `docs/checklist-seed.json`
+carries its kinds; the shapes whose kinds intersect are applicable, and each
+needs one line: `<shape> declared as <invariant name>` (the bullet itself may
+be that invariant) or `<shape> dismissed: <reason>`. The scaffold prints one
+placeholder line per applicable shape with the shapes' sentences beside it.
+
+## Practices
+
+A spec may have a sister: the practice file beside it, with the spec's stem
+(`Enforcement.practice.md` beside `Enforcement.spec.md`). It holds the
+component's methods, one bullet each, in the same grammar, with no headings:
+
+```markdown
+- oil the knob: A knob is oiled before it turns.
+  when: command turn-knob | edit src/widget/**/*.ts adding knob | explicit
+  step: wipe the knob
+  step: oil the knob
+    leaves: an oil record
+  pitfall: a dry knob seized (d-1a2b3c4d)
+  learned: d-1a2b3c4d, 3f2e1d0
+  invariants: knob turns
+  because: a dry knob seizes
+```
+
+`when:` names what fires the practice: a command's words, an edited path's
+glob with the text the edit adds, a defect's class (`defect <class or family>`),
+`revise` (a `git commit` changing existing source code again with no governing
+spec staged and no matching defect, decision, resolution, or enactment recorded),
+or `explicit`. A command's words are
+adjacent whole words of one simple command, never text inside a quoted
+argument or a heredoc's body; a word with `*` or `?` is a glob over one word,
+so `command resolved df-*` fires when `resolved` is followed at once by an
+argument starting `df-`, and not when a conjecture is resolved. A shell command that writes a file
+(a redirect, a heredoc, `tee`, `sed -i`, `cp`) counts as an edit of that file, and
+its own text as the text added. Steps are numbered in the
+order written; `leaves:` under a step names the evidence it leaves. A
+`leaves:` line belongs to the step above it whatever its indentation: the
+four spaces shown here, the two a formatter such as oxfmt writes back, or a
+tab all parse alike, since the parser reads key lines in order and never
+measures their indent. Every
+pitfall cites the record or commit that witnessed it, and a practice that
+cites nothing is a problem. `invariants:` names invariants of the sister spec,
+or `<folder>/<name>` elsewhere. A practice file never stands without its spec.
+
+The hook delivers a practice whole when a tool use is about to fire it; a
+session records it carried out with `coherence enact "<practice>" --step
+<n>=done[:<evidence>]|deviated:<why>|skipped:<why>` for every step. Once
+enacted, a step or pitfall leaves the practice only with a decision citing an
+enactment. `coherence scaffold practice <folder> "<name>" "<sentence>"`
+prints the shape; `coherence query practice` lists every practice.
+
+
+=== docs/records-layout.md ===
+# The record stores' layout
+
+How the record stores under `.coherence` (the journal, the runs, the work
+orders) are laid out so that GitHub's merge never conflicts on them, and so
+they barely register in a pull request's line counts. The first half is what
+shipped (sealed shards, and readers of packed shards with packed writing off);
+the rest is the design spike behind it (#121), whose measurements come from
+`bench/records/layouts.ts` and `bench/records/github-counts.ts`, with their
+output in `bench/records/results.json` and `bench/records/github-counts.json`.
+
+## As built
+
+**Shards.** Every writer (`appendRecord`, `appendWork`, `appendRun`,
+`appendRefutation`) takes its file from `shardFor` in
+`src/records/shards.ts` and appends to `.coherence/<store>/<session>.<token>.jsonl`,
+the token 8 random lowercase hex characters. The session is everything before
+the first `.` for every session id with no dot in it (Claude Code's and
+Codex's ids have none; an id with a dot is the name less its last two parts).
+No reader takes attribution from a name: each record's own `session` and
+`agent` stay the attribution, and vetting is unchanged.
+
+**When a shard is sealed.** A writer reuses its last shard in a store only
+while all of these hold, and otherwise starts a new shard with a new token:
+
+- HEAD names the same commit and the same branch (read from `.git`, a
+  worktree's `gitdir:`, the common folder, the loose ref or `packed-refs`;
+  git is asked only in a reftable repository);
+- HEAD's reflog (`logs/HEAD`) is the size it was, so HEAD did not move and
+  come back, as a commit followed by a mixed reset does;
+- the shard is the size the writer left it, and under 2 MiB
+  (`SHARD_LIMIT_BYTES`);
+- the shard has the extension packed writing asks for now;
+- no git command holds `index.lock`, and git's index does not hold the
+  shard, staged or committed.
+
+The index is searched (a byte search of a version 2 or 3 index; `git ls-files`
+for version 4 or a split index) only when its identity moved since the shard
+was last seen outside it, or it was written at or after the shard's last
+write. So most appends pay one stat for it, never a read that grows with the
+project, and a stage or a commit of the shard, which writes the index after the
+shard's last byte, is always searched for.
+
+**The writer's state** is a hint, never what the seal rests on:
+`.coherence/cache/shards/<session>.json`, per checkout, ignored, written aside
+and renamed. Lost, torn or of the wrong shape, it starts a new shard. A state
+that names a committed shard with every other field current (the case
+c-e23e2e42 asked about) is caught by git's own index. Two writers racing on one
+state (the hooks and the warm process) at worst start one shard more than
+needed. The bullets **a committed shard is never appended again** and **lost
+shard state never reuses a committed shard** (Journal) hold this, each with a
+witnessed refutation (d-adcc9c7f).
+
+**Packed shards** are `.coherence/<store>/<session>.<token>.jsonseq`: the file
+starts with U+001E (RFC 7464's record separator), each record is ended by
+U+001E, and it holds no newline, so git and GitHub count it as one line. An
+append is a byte append of the record and its separator, as a line shard's is
+of the record and its newline: append-only holds at the byte level, no record
+is removed or edited, a sealed packed shard is never touched again, a torn
+record is ended by the next separator, and two concurrent writers each append
+whole with no rename to lose one's record to the other's. A temp file and a
+rename on every append was rejected for that reason (d-7f00519e).
+
+Every reader splits a store file on the newline and the separator alike
+(`recordTexts` in `src/records/stores.ts`) and globs both extensions
+(`isStoreFile`): the journal, `query`, Scope, the work orders, the runs and
+the run index (whose offsets end at the separator in a packed shard), the peer
+feed's stat pass, the citation search (each record of a grep hit), the CI
+records summary, the vocabulary check, and the status line, which now reads
+every one of the session's shards. Ordering by content and the dedupe of a
+record kept twice hold across shards, as they held across session files.
+
+**What 1.7.x does with a packed shard** (`bench/records/old-readers.ts`, run
+against origin/main's 1.7.2 source): its loaders, run index, peer feed stat
+pass and vocabulary check take only `*.jsonl`, so they skip a `.jsonseq`
+shard's records silently and report nothing damaged; its citation search finds
+none of them (a packed line starts with the separator, never with `{"id":`);
+its CI summary counts the shard's bytes and none of its records. It reads every
+line shard whole. So an old reader skips a packed shard rather than reading it
+as damaged, which is why the extension is not `.jsonl`.
+
+**Packed writing ships off** (`PACKED_BY_DEFAULT = false`;
+`COHERENCE_PACKED_RECORDS=1` turns it on for one writer, `0` off), held by the
+bullet **packed writing is off by default** (d-4e3a2564).
+
+### When to write packed shards
+
+In **the release after the one that ships these readers**, the owner decides
+at release time whether to set `PACKED_BY_DEFAULT` to `true` in
+`src/records/shards.ts`. When it is flipped:
+
+1. change the bullet **packed writing is off by default** in
+   `src/journal/Journal.spec.md` to say packed writing is on, and its test in
+   `src/journal/shards.test.ts`, then refute it again;
+2. say in the release notes that releases before the readers' release skip
+   packed shards' records until they upgrade.
+
+Left off, the line counts stay where they are (2.4% of additions) and nothing
+else changes.
+
+### Measured as built (`bench/records/shipped.ts`, `shipped.json`)
+
+On this repository at 5004785, darwin arm64, node 22.21.1, medians:
+
+| | as built |
+| --- | --- |
+| `loadJournal`, 1x (1,146 records, 89 files) / 10x (11,460, 890 files) | 5.4 ms / 59 ms |
+| `loadRuns`, 1x (1,637 runs) | 68 ms |
+| 1.7.x's append (`appendWhole` to one file) | 0.03 ms |
+| choosing the shard and keeping its state | 0.20 ms (index of 100 files), 0.24 ms (20,000 files, 1.6 MB index) |
+| `appendRecord`, line / packed | 0.24 / 0.24 ms (100 files), 0.28 / 0.29 ms (20,000 files) |
+| `appendRun`, line / packed | 0.47 / 0.46 ms, 0.56 / 0.55 ms |
+| `appendRecord` with the index rewritten before every append (searched each time) | 0.29 ms (100 files), 0.43 ms line / 0.56 ms packed (20,000 files) |
+
+No append spawns git (a spawn is 10 to 18 ms). The hooks' 3 s budget is
+untouched.
+
+**Landing on GitHub's terms.** `node bench/records/shipped.ts --merge <base>
+<head>` lands a branch on its base in a scratch clone with git reading
+attributes from the empty tree, so `merge=union` does not apply, by merge,
+squash and rebase. Its control, two appends to one legacy session file,
+conflicts there and merges clean with the attributes. The pull request that
+shipped this is measured in its description.
+
+## Recommendation
+
+**Sealed shards.** Each writer appends to `.coherence/<store>/<session>.<token>.jsonl`
+and mints a new random token whenever HEAD, the branch or the shard's size is
+not what it was at its last append. A commit moves HEAD, so it seals every
+shard written before it: a committed shard is never appended again, and no
+file is ever written from two branches. Records stay one JSON object per line,
+append only, and attributed by their `session` and `agent` fields; a session's
+records are the union of its shard files, as they are the union of its lines
+today.
+
+- **Problem 1 (merge conflicts) is solved.** Across 12 merges (parallel and
+  stacked branches of one session, each landed by GitHub's merge, squash and
+  rebase), sealed shards conflicted in none and every record landed. Today's
+  layout conflicted in all 12, in every store.
+- **Old releases need no change.** Every reader already reads each `*.jsonl`
+  in a store's folder, whatever its name. The bench ran 1.7.2's own
+  `loadJournal`, `loadRuns` and `loadWork` over the sharded stores: 1,130,
+  2,173 and 116 records, none damaged.
+- **Problem 2 (line counts) cannot be solved by attributes.** GitHub counts
+  every line of a `linguist-generated`, `-diff` or `binary` file (probe on
+  #121). Records are 2.4% of the lines added in the last 30 merged pull
+  requests (396 of 16,169). The way to shrink that on the branch is a **second
+  step**: *packed* sealed shards, one line per shard, which GitHub counts as 1
+  (probe on #121). Over those 30 pull requests the 396 record lines would have
+  been 56. It needs a reader-first release, because today's readers read a
+  packed shard as one damaged line.
+
+Records off the branch (`refs/coherence/records`) are the only design that
+takes records out of a pull request entirely. Its costs in pushing, fetching,
+forks and CI are high, so it is not recommended (see below).
+
+Journal: d-3a125a06 (the layout), d-fe8a26f3 (seal when HEAD moves),
+d-d5b49709 (attributes cannot do it; packing comes second), u-beb57c2a (GitHub's
+merge simulated), c-e23e2e42 (an open question about lost shard state).
+
+## What GitHub does with the record files
+
+**Merging.** GitHub's merge ignores `merge=union` (d-44ee2214, 2026-10-14):
+#119 went `CONFLICTING` after #118 and #120 landed, and CI ran none of its
+jobs on it. The bench stands in for GitHub's merge with plain `git merge`,
+`git merge --squash` and `git rebase` in a repository that has no
+`.coherence/.gitattributes` (u-beb57c2a).
+
+**Counting.** `gh api repos/PostHog/coherence/pulls/121/files` reports, for 20
+identical record lines under each attribute:
+
+| file | attributes | additions GitHub counts | patch returned |
+| --- | --- | --- | --- |
+| plain.jsonl | (none) | 20 | yes |
+| generated.jsonl | `linguist-generated=true` | 20 | yes |
+| nodiff.jsonl | `-diff` | 20 | yes |
+| binary.jsonl | `binary` | 20 | yes |
+| generated-nodiff.jsonl | `linguist-generated=true -diff` | 20 | yes |
+| undriven.jsonl | `diff=coherence-records` (no such driver) | 20 | yes |
+| packed.jsonl | (none); the same 20 records on one line, each led by 0x1e | **1** | yes |
+
+Every probe file is also counted in the pull request's `changedFiles`. So
+`linguist-generated` only folds the rendered diff. It changes neither the +/−
+nor the files-changed count, and `-diff` doesn't either. Locally `-diff` does
+make `git diff --numstat` print `-`, but it also makes `git grep` answer
+"Binary file … matches" instead of the line. That would break the cross-branch
+citation search (`src/journal/branches.ts`) in every release. Attributes alone
+cannot solve problem 2.
+
+**How much of a pull request the records are.** For the last 30 merged pull
+requests (`github-counts.json`, `history`), GitHub's additions match the local
+diff of each merge commit. Records were 396 of 16,169 added lines (2.4%) and
+51 of 375 changed files. The share is large only in small pull requests: #120
+was records alone (17 of 17), #93 33%, #89 25%. A run record can be hundreds of
+KB yet counts as one line.
+
+## The candidates
+
+Measured on this repository's records at 7552e4f: 3,419 records (1,130 journal,
+2,173 runs, 116 work orders) in 203 files, on darwin arm64, node 22.21.1,
+git 2.50.1. The time columns are medians. The merge column counts the scenarios
+(out of 6) in which GitHub's merge conflicted. The pull request columns are
+for the bench's stacked parent A, which adds 18 records over two commits plus
+two one-line code files.
+
+| | (today) one file per session | (a) one file per record | (b) records on a ref | (c) sealed shards | (c') shards sealed only by a branch change | (d) packed sealed shards | (e) attributes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ends GitHub's conflicts | no: 6 of 6 | yes: 0 of 6 | yes: 0 of 6 | **yes: 0 of 6** | no: 1 of 6 (stacked, squash) | yes: 0 of 6 | no: they don't reach GitHub's merge |
+| pull request A (+, files) | 20, 5 files | 20, 20 files | 2, 2 files | 20, 8 files | 20, 5 files | **8, 8 files** | unchanged: counted in full |
+| last 30 pull requests' record lines, files | 396, 51 | ≈ one file per record | 0, 0 | 396, 56 | ≈ 396, 51 | **56, 56** | 396, 51 |
+| files in the stores | 203 | 3,419 | 0 in the tree | 444 | ≈ today (not measured) | 444 | 203 |
+| store bytes (runs compacted per file) | 18.3 MB | 23.0 MB | 18.3 MB | 19.5 MB | ≈ today (not measured) | 19.5 MB | 18.3 MB |
+| `loadJournal`, as is / journal at 10x | 5.1 ms / 52 ms | 20 ms / 213 ms | 97 ms (all stores, `cat-file --batch`) | 9.6 ms / 75 ms | ≈ today (not measured) | 4.9 ms (reader splitting on 0x1e) | as today |
+| `loadRuns` | 57 ms | 95 ms | (in the above) | 62 ms | ≈ today (not measured) | needs the new reader | as today |
+| `journalFileKeys` (the peer feed's stat pass), as is / 10x | 0.3 / 3.0 ms | 3.6 / 37 ms | n/a | 0.6 / 7.0 ms | ≈ today (not measured) | 0.6 / 6.7 ms | as today |
+| one append | 0.04 ms | 0.07 ms | 87 ms (6 git spawns; compare-and-swap) | 0.08 ms reading HEAD from `.git`; 18 ms asking git | as (c) | as (c) | as today |
+| first commit of the stores, as is / 10x | 0.25 s / 0.53 s | 1.6 s / 4.9 s | n/a | 0.33 s / 1.1 s | ≈ today (not measured) | 0.36 s / 1.2 s | as today |
+| cross-branch citation search (`git grep` over refs), as is / 10x | 29 / 96 ms | 107 / 477 ms | must read the ref instead | 39 / 195 ms | ≈ today (not measured) | 41 / 204 ms, needs splitting | breaks under `-diff` |
+| read by 1.7.x unchanged | yes | yes, if flat (a nested `<session>/` folder would be skipped, silently) | no | **yes, every record** | yes | no: 0 records, 236 damaged journal lines | yes |
+
+Read cost against the 3 s tool hook budget: the slowest whole-store read of any
+on-branch layout at 10x the journal is 0.21 s, for one file per record. Sealed
+shards add 4.5 ms to the session-start journal load today, and 23 ms at 10x.
+
+### (a) One file per record
+
+This layout never conflicts: a record's file is named by its content, so two
+branches that hold the same record hold the same blob, and add/add with the
+same contents is clean. It should be flat (`<session>.<hash>.jsonl`): a nested
+`<session>/<id>.json` would be skipped by every released reader, and those
+records would be gone without a word. It costs one file per record. That is
+3,419 files today and 11,300 at 10x. The first commit takes 1.6 s (4.9 s at
+10x), the journal loads 4x slower, the citation search is 4–5x slower, and
+the peer feed's stat pass is 12x slower. Every record is also one changed file
+in its pull request: A shows 20 files where sealed shards show 8. Runs grow by
+26%, because a run's sites are stored once per file and referred to after
+(`compactRecord` in `src/records/run-read.ts`), and one run per file means
+every run carries its sites in full. It is rejected because sealed shards end
+the same conflicts at a seventh of the file count and with no reader change.
+
+### (b) Records off the branch
+
+Records committed to `refs/coherence/records` by the CLI with a scratch index,
+never the worktree. A pull request shows none of them, and nothing on the branch
+can conflict. The bench shows what that costs:
+
+- `git push origin <branch>` does not carry the ref, and a fresh clone does not
+  fetch it. Every human, agent and CI job needs an explicit
+  `git fetch origin +refs/coherence/records:refs/coherence/records` and a push
+  of the ref. `actions/checkout` fetches one ref (the pull request's merge ref)
+  at depth 1 by default, and only branches and tags at `fetch-depth: 0`, so the
+  records summary, the run index and every CI reading need a fetch step of
+  their own.
+- A second writer's push after the first was refused as non-fast-forward. The
+  CLI would have to fetch, merge the two record trees itself, and push again,
+  under contention from every parallel agent, on every append or at every stop.
+- A fork cannot push to the upstream's refs. Its records reach upstream only
+  if a workflow with `contents: write` fetches them from the fork after the
+  merge. A contributor without that workflow loses them.
+- "Merged with the pull request" would no longer mean anything git knows. A
+  branch's records are on the ref whether or not the branch lands, and a reader
+  sees them before the merge only after fetching the ref. Offline work is fine
+  until a clone is deleted before its ref was pushed, and then the records
+  are gone.
+- Every append costs 6 git spawns (87 ms), and a read is one `ls-tree` and one
+  `cat-file --batch` (97 ms for every store).
+- No released reader would see a record.
+
+Git notes have the same push and fetch costs. They are also tied to commits
+that GitHub's squash and rebase merges replace, and GitHub no longer shows
+them. Both are rejected as the default. A ref could be an opt-in later for an
+adopter who wants zero record lines and runs the workflow.
+
+### (c) Shards, and why a commit seals one
+
+A shard sealed only when the branch changes (c') merged cleanly in every
+parallel case. It conflicted in all three stores when a stacked child landed
+after its parent was squash-merged: the parent kept appending to the shard the
+child had copied when it forked, so main and the child each added that file
+with different contents. Sealing whenever HEAD moves closes this case
+(d-fe8a26f3). In the bench, sealed shards survived merge, squash and rebase in
+both shapes. They cost little over (c'): over the last 30 pull requests,
+sealing at each commit would have meant 56 record files changed where today's
+layout changed 51 (`github-counts.json`, `shardFiles`). This is because most
+pull requests commit their records once.
+
+### (d) Packing
+
+The task's working assumption was that packing makes conflicts worse. That
+holds for a file two branches both write. A sealed shard is never written from
+two branches, so packing there cannot conflict: 0 of 6 in the bench. What
+packing does cost:
+
+- **Released readers.** A packed shard is one line that is not one JSON object.
+  1.7.2's readers report it as damaged and read none of its records (236
+  damaged journal lines, 0 records). That is loud, never silent, but it still
+  loses those records until the reader upgrades. So the reader has to ship
+  first.
+- **Every reader that splits lines.** `storeLines` (`src/records/append.ts`),
+  the run index's offset reads, Scope's live tail, the citation search's
+  `^{"id":` match and the records summary would all split on 0x1e as well as
+  the newline. A reader that does so costs what today's does: 4.9 ms for the
+  journal.
+- **Humans.** `cat` shows one long line, and `tr '\036' '\n'` shows the records.
+  Agents read records through the CLI.
+
+It is an append, never a rewrite: each record is written as `0x1e` and its
+JSON with no newline after it. A torn write leaves one damaged segment that
+the next separator ends, as a newline does today.
+
+### (e) Attributes
+
+The attributes have no effect on either count GitHub reports, as the probe
+shows. `linguist-generated=true` stays for the rendered fold. `-diff` and
+`binary` are rejected: they change nothing on GitHub and break `git grep`
+locally.
+
+## The design in detail
+
+**Naming.** `.coherence/<store>/<session>.<token>.jsonl`, with the token 8 random
+hex characters. Same folder, same extension. The session's prefix keeps a
+directory listing readable by session. The record's own `session` field stays
+the attribution, as it is now; no reader takes the session from a file name.
+
+**When a shard is reused.** A writer keeps its state in an ignored cache file,
+`.coherence/cache/shards/<session>.json`, holding the HEAD, branch, file name
+and size after its last append for each store. It reuses that file only when
+all four still hold. Otherwise it mints a new one. This covers several cases:
+
+- a commit, an amend, a rebase, a pull or a checkout moves HEAD, and the next
+  record starts a new shard;
+- a reset or a stash changes the file's size, so the writer starts a new shard
+  rather than recreate a name another commit already holds;
+- a lost or unreadable state file only means one extra shard.
+
+HEAD is read from the git folder's files: `.git`, a worktree's `gitdir:`, the
+common folder, `packed-refs`. The bench measured 0.08 ms per append that way,
+against 18 ms asking `git rev-parse`. A repository on the reftable backend
+falls back to asking git. Whether lost state can ever make two branches write
+one file is open (c-e23e2e42), and so is how the bench should test it.
+
+**Writers.** `appendRecord` (journal), `appendWork` (work) and `appendRun` /
+`appendRefutation` (runs) take the shard from one function beside `storeDir`
+in `src/records/stores.ts`, so the rule lives in one place. The legacy
+`<session>.jsonl` files are never appended again; a session that began under
+1.7 and goes on under the new release writes shards from its next record. The
+verbs' "recorded in …" lines name the shard.
+
+**Runs.** A run's sites are written in full the first time an enforcement
+appears in a file, then referred to by hash. That stays true per shard: every
+shard resolves alone. Its cost is the first run of each enforcement written in
+full once per shard. For this repository's history that is 18.3 MB to 19.5 MB
+(+7%). The run index keeps one identity per run file, 444 instead of 203, and
+the stat pass over them took 1.0 ms.
+
+**Readers.** Each one changes as follows:
+
+- **Journal, query, the work orders and Scope's first load** read every
+  `*.jsonl` in each store and order records by content. They need no change.
+  The journal load is 9.6 ms (75 ms at 10x).
+- **The peer feed** stats each journal file and reads the changed ones. The
+  changed file is now the current shard, not the session's whole history, so
+  a hook reads less than it does today.
+- **Scope live** matches a path to its store by folder (`storeOfPath`), so it
+  needs no change.
+- **The CI records summary** parses the `+` lines of `git diff base...head`
+  over the store folders. A new shard's lines are all `+` lines, so it needs no
+  change.
+- **The citation search** (`git grep` over every branch) finds a record in a
+  shard as it does in a session file: 39 ms against 29 ms.
+- **The mirror reading** leaves `.coherence` out of its tree and its history
+  pass. Its `ls-tree` lists 444 store entries instead of 203 (9.6 ms against
+  9.5 ms).
+
+**Attributes.** `.coherence/.gitattributes` keeps `merge=union` for
+`<store>/*.jsonl`. That covers the legacy files that old releases still append
+to, and it is harmless on shards, which never meet in a merge. It keeps
+`linguist-generated` for the fold.
+
+## Migration
+
+Step 1 below is the release that ships this; the packed format is as **As
+built** describes it (a `.jsonseq` extension, led and ended by U+001E), and
+step 2 is **When to write packed shards**.
+
+Nothing is rewritten at any step. The legacy files stay as they were committed,
+so the history of every record stays where it is.
+
+1. **Release N: readers first, writers sharded.** Writers mint sealed shards.
+   Readers learn the 0x1e separator now (`storeLines` and the other line
+   splitters) but nothing writes it yet. Old releases still read every record,
+   because a shard is a `*.jsonl` of whole lines. An old release still running a
+   session appends to that session's legacy file. That case is the only one in
+   which the old conflict can recur, and `merge=union` keeps it clean locally.
+   Since a session runs on one host, a mixed team meets it only for sessions an
+   old release wrote.
+2. **Release N+1, at the owner's choice: packed shards.** Writers lead each
+   record with 0x1e and write no newline, so a shard is one line. Release N
+   reads them already. Releases before N report each packed shard as one
+   damaged line until they upgrade (d-d5b49709). If the owner would rather
+   never have that window, step 2 is left out and the line counts stay where
+   they are (2.4% of additions).
+3. **Not done: merging main into a branch before it lands** (d-44ee2214) stops
+   being necessary for records once the release is in use. Pull requests from
+   forks merge on GitHub with no local step.
+
+## What changed in the specs
+
+- **Journal**: the compression line is now "append-only files per session, a
+  new one for each commit a checkout writes from". **append-only store** holds
+  per file. New bullets, each with a test named by its via line and a
+  witnessed refutation:
+  - **a committed shard is never appended again**, the rotation rule (red
+    when the reuse rule ignores git);
+  - **lost shard state never reuses a committed shard** (red when the index
+    search trusts the kept state alone);
+  - **readers read packed shards** (red when the readers split on the newline
+    alone);
+  - **packed writing is off by default** (red when the default is on).
+- **Lifecycle**: a new **record stores merge with no driver** is the bench's
+  six landings (parallel and stacked, each by merge, squash and rebase, no
+  attributes file) as a test, through the real writers. Replacing the seal
+  rule with the branch-only rule turned it red on stacked plus squash, as the
+  bench predicted. **record stores merge by union** stays, scoped to the
+  legacy `<session>.jsonl` files that releases before this one still append
+  to; its test now appends to them directly (d-451607dd). **record readers
+  tolerate what a union merge keeps** is unchanged, its test also on legacy
+  files.
+- **the record stores are named once** and **a citation reaches another
+  branch** are unchanged; the citation search splits a hit on the separator.
+
+## Reproducing
+
+```
+node bench/records/layouts.ts            # about a minute; writes bench/records/results.json
+node bench/records/github-counts.ts --pr 121 --history 30   # needs gh; writes bench/records/github-counts.json
+node bench/records/shipped.ts            # the shards as built, read and appended; writes bench/records/shipped.json
+node bench/records/shipped.ts --merge origin/main HEAD    # a branch landed on GitHub's terms
+node bench/records/old-readers.ts . <an earlier release's src, from git archive>
+```
+
+The probe files `github-counts.ts --pr 121` reads were added by #121 and are
+not kept here; their counts are in `github-counts.json`.
+
+`layouts.ts` reads this checkout's stores and builds every layout and
+repository in a temporary folder that it removes (`--keep` keeps it). It writes
+nothing under `.coherence`. The shard and packed layouts of the existing
+history are cut at the commits that first added each line, which is what
+sealing at each commit would have written.

@@ -446,6 +446,8 @@
               ["or", [".", "inbox", "items"], ["array/make"]],
               [
                 "block",
+                ["define", "st", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "status"]], ["quote", "pending"]]]],
+                ["if", ["or", ["=", "st", ["quote", "staged"]], ["=", "st", ["quote", "merged"]]], ["continue"]],
                 ["set!", "inboxCount", ["number/add", "inboxCount", 1]],
                 ["define", "url", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "url"]], ["quote", ""]]]]],
                 [
