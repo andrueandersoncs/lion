@@ -17,12 +17,14 @@
         ["quote", "advance-clock"],
         ["quote", "approve-proposal"],
         ["quote", "archive-run"],
+        ["quote", "approve-brief"],
         ["quote", "auto-resolve-branch"],
         ["quote", "autofill-inbox-url"],
         ["quote", "clear-toast"],
         ["quote", "discard-research-branch"],
         ["quote", "enqueue-research-merge"],
         ["quote", "enqueue-task"],
+        ["quote", "post-board"],
         ["quote", "promote-candidate"],
         ["quote", "promote-run"],
         ["quote", "prune-branch"],
@@ -44,6 +46,7 @@
         ["quote", "select-process"],
         ["quote", "select-research-run"],
         ["quote", "select-run"],
+        ["quote", "set-auto-drain"],
         ["quote", "set-auto-land"],
         ["quote", "set-auto-push"],
         ["quote", "set-auto-upgrade"],
@@ -258,6 +261,52 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "shouldAutoDrainWorkers",
+      "doc": "Fail-closed guard for automatic Mission Control background worker waves: returns true iff auto-drain is enabled, claimableCount > 0, no managed worker process is currently running, targetConcurrency >= 1, alive external/live workers < targetConcurrency, cooldownMs >= 0, and elapsedMs >= cooldownMs.",
+      "params": [
+        ["enabled", "boolean"],
+        ["claimableCount", "number"],
+        ["runningWorkerProcs", "number"],
+        ["aliveLiveWorkers", "number"],
+        ["targetConcurrency", "number"],
+        ["elapsedMs", "number"],
+        ["cooldownMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enabled",
+        ["number/greaterThan", "claimableCount", 0],
+        ["number/lessThanOrEqualTo", "runningWorkerProcs", 0],
+        ["number/greaterThanOrEqualTo", "targetConcurrency", 1],
+        ["number/lessThan", "aliveLiveWorkers", "targetConcurrency"],
+        ["number/greaterThanOrEqualTo", "cooldownMs", 0],
+        ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
+      ]
+    },
+    {
+      "name": "computeAutoDrainSlots",
+      "doc": "Computes the bounded worker wave slot count in [0, 16], never exceeding claimableCount or remaining concurrency headroom above aliveLiveWorkers.",
+      "params": [
+        ["claimableCount", "number"],
+        ["aliveLiveWorkers", "number"],
+        ["targetConcurrency", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "cappedTarget", ["cond", [["number/lessThanOrEqualTo", "targetConcurrency", 0], 0], [["number/greaterThan", "targetConcurrency", 16], 16], ["else", "targetConcurrency"]]],
+        ["define", "alive", ["cond", [["number/lessThan", "aliveLiveWorkers", 0], 0], ["else", "aliveLiveWorkers"]]],
+        ["define", "headroom", ["number/subtract", "cappedTarget", "alive"]],
+        [
+          "cond",
+          [["or", ["number/lessThanOrEqualTo", "claimableCount", 0], ["number/lessThanOrEqualTo", "headroom", 0]], 0],
+          [["number/lessThan", "claimableCount", "headroom"], "claimableCount"],
+          ["else", "headroom"]
+        ]
+      ]
     }
   ],
   "theorems": [
@@ -300,6 +349,7 @@
         ["=", ["isAllowedOpsAction", ["quote", "enqueue-task"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "promote-candidate"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "reject-proposal"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "set-auto-drain"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "start-worker"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "stop-process"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "exec-shell"]], false]
@@ -471,6 +521,66 @@
               "or",
               ["=", ["shouldAdvanceWorkClock", false, "?el", "?min", false, true], true],
               ["=", ["shouldAdvanceWorkClock", true, "?el", "?min", true, false], true]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?r", "?a", "?t", "?el", "?cd"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldAutoDrainWorkers", false, "?c", "?r", "?a", "?t", "?el", "?cd"], true],
+              [
+                "and",
+                ["=", ["shouldAutoDrainWorkers", true, "?c", "?r", "?a", "?t", "?el", "?cd"], true],
+                [
+                  "or",
+                  ["number/lessThanOrEqualTo", "?c", 0],
+                  ["number/greaterThan", "?r", 0],
+                  ["number/lessThan", "?t", 1],
+                  ["number/greaterThanOrEqualTo", "?a", "?t"],
+                  ["number/lessThan", "?cd", 0],
+                  ["number/lessThan", "?el", "?cd"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeAutoDrainSlots always yields slots in [0, 16], never exceeds claimableCount or target headroom, and returns 0 when saturated or empty",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?a", "?t"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?t", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], 0],
+              ["number/greaterThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], 16],
+              ["and", ["number/greaterThanOrEqualTo", "?c", 0], ["number/greaterThan", ["computeAutoDrainSlots", "?c", "?a", "?t"], "?c"]],
+              ["and", ["number/lessThanOrEqualTo", "?c", 0], ["not", ["=", ["computeAutoDrainSlots", "?c", "?a", "?t"], 0]]],
+              ["and", ["number/greaterThanOrEqualTo", "?a", 0], ["number/greaterThanOrEqualTo", "?t", 0], ["number/lessThanOrEqualTo", "?t", 16], ["number/greaterThan", ["number/add", "?a", ["computeAutoDrainSlots", "?c", "?a", "?t"]], ["cond", [["number/greaterThan", "?a", "?t"], "?a"], ["else", "?t"]]]]
             ]
           ]
         ]

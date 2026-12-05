@@ -14,15 +14,19 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
+import { approveWorkBrief, postBoardMessage } from "./work-queue.ts";
 
 export interface OpsAutonomyState {
+  readonly autoDrainWorkers: boolean;
   readonly autoLandBranches: boolean;
   readonly autoPushMain: boolean;
   readonly autoUpgradeOnCodeChange: boolean;
+  readonly lastAutoDrainAtMs: number;
   readonly lastAutoLandAtMs: number;
   readonly lastMergeSweepAtMs: number;
   readonly lastTriggeredAtMs: number;
@@ -31,6 +35,8 @@ export interface OpsAutonomyState {
 }
 
 export interface OpsDraftState {
+  readonly boardDraftBody?: string | undefined;
+  readonly boardDraftTaskId?: string | undefined;
   readonly inboxDomain: string;
   readonly inboxLevel: string;
   readonly inboxNotes: string;
@@ -111,7 +117,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -270,6 +276,9 @@ export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repo
       return true;
     }
   }
+  if (pathOnly.startsWith("/docs/")) {
+    return serveOpsDocsAsset(res, repoRoot, pathOnly.slice(6), allowedCorsOrigin);
+  }
   return false;
 };
 
@@ -304,6 +313,29 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
   }
   res.end(JSON.stringify(payload));
   return;
+};
+
+/** Handles Mission Control HITL approve-brief and post-board mutations against the shared SQLite Project DB session. */
+export const handleOpsTeamworkAction = async (session: LionRuntimeSession, type: string, action: Record<string, unknown>, drafts: OpsDraftState): Promise<string> => {
+  if (type === "approve-brief") {
+    {
+      const briefId = (String((action["briefId"] ?? ""))).trim();
+      if (briefId.length === 0) {
+        throw new Error("Missing briefId for approve-brief.");
+      }
+      const dec = action["decision"] === "rejected" ? "rejected" : "approved";
+      await approveWorkBrief(session, briefId, "human-ops", dec);
+      return `Brief ${briefId} ${dec}`;
+    }
+  }
+  const taskId = (String((action["taskId"] ?? (drafts.boardDraftTaskId ?? "general")))).trim();
+  const body = (String((action["body"] ?? (drafts.boardDraftBody ?? "")))).trim();
+  if (body.length === 0) {
+    throw new Error("Board post body cannot be empty.");
+  }
+  const pid = `human-${Date.now()}`;
+  await postBoardMessage(session, { "author": "human-ops", body, "kind": "human", "postId": pid, "taskId": (taskId.length > 0 ? taskId : "general") });
+  return `Posted to board (${pid})`;
 };
 
 /** Applies defense-in-depth browser security headers to Mission Control HTML/JS/CSS/SSE responses. */
@@ -538,10 +570,49 @@ export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: num
   const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
   const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
   const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
-  const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
+  const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/") || pathOnly.startsWith("/docs/"));
   const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
   const requireAuth = reqMethod !== "OPTIONS";
   const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
   const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSite), (origin !== undefined), ((origin !== undefined) && isSameLoopbackOrigin(origin, boundPort)), corsAllowed, requireAuth, tokenOk);
   return { corsHeaderOrigin, isDocRoot, verdict };
+};
+
+/** Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop. */
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
+  const explicitTask = ((d.workerTaskFilter ?? "")).trim();
+  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  if (storePath !== undefined) {
+    cmdArgs.push("--store", storePath);
+  }
+  if (explicitTask.length > 0) {
+    cmdArgs.push("--task", explicitTask);
+  }
+  if (d.workerStrictProcedure) {
+    cmdArgs.push("--strict-procedure");
+  }
+  if (d.workerVerifyGate === false) {
+    cmdArgs.push("--no-default-validate");
+  }
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
+  }
+  return cmdArgs;
+};
+
+/** Serves an allowlisted static file from docs/ under /docs/<file> with security headers so operators can open Mission Control documentation offline. */
+export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileName: string, allowedCorsOrigin: string | undefined): boolean => {
+  const contentType = (fileName === "docs.html") || (fileName === "index.html") ? "text/html; charset=utf-8" : (fileName === "styles.css" ? "text/css; charset=utf-8" : ((fileName === "docs.js") || (fileName === "script.js") || (fileName === "playground.js") || (fileName === "highlight.js") || (fileName === "pure.js") || (fileName === "lion-worker.js") || (fileName === "lion-artifact-runtime.js") ? "application/javascript; charset=utf-8" : ""));
+  if (contentType.length === 0) {
+    return false;
+  }
+  const fullPath = resolveLionProgramPath(repoRoot, `docs/${fileName}`);
+  if (!(existsSync(fullPath))) {
+    {
+      sendOpsJson(res, 404, { "error": `Docs asset not found: docs/${fileName}` }, allowedCorsOrigin);
+      return true;
+    }
+  }
+  sendOpsStaticAsset(res, contentType, readFileSync(fullPath, "utf8"));
+  return true;
 };

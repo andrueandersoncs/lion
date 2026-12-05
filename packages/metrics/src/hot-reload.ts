@@ -93,7 +93,7 @@ export const loadPersistedOpsAutonomy = (statePath: string, defaults: OpsAutonom
     if (existsSync(statePath)) {
       {
         const raw = JSON.parse(readFileSync(statePath, "utf8")) as Record<string, unknown>;
-        return { "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin) };
+        return { "autoDrainWorkers": ((typeof raw["autoDrainWorkers"]) === "boolean" ? (raw["autoDrainWorkers"] as boolean) : defaults.autoDrainWorkers), "autoLandBranches": ((typeof raw["autoLandBranches"]) === "boolean" ? (raw["autoLandBranches"] as boolean) : defaults.autoLandBranches), "autoPushMain": ((typeof raw["autoPushMain"]) === "boolean" ? (raw["autoPushMain"] as boolean) : defaults.autoPushMain), "autoUpgradeOnCodeChange": ((typeof raw["autoUpgradeOnCodeChange"]) === "boolean" ? (raw["autoUpgradeOnCodeChange"] as boolean) : defaults.autoUpgradeOnCodeChange), "lastAutoDrainAtMs": ((typeof raw["lastAutoDrainAtMs"]) === "number" ? (raw["lastAutoDrainAtMs"] as number) : defaults.lastAutoDrainAtMs), "lastAutoLandAtMs": ((typeof raw["lastAutoLandAtMs"]) === "number" ? (raw["lastAutoLandAtMs"] as number) : defaults.lastAutoLandAtMs), "lastMergeSweepAtMs": ((typeof raw["lastMergeSweepAtMs"]) === "number" ? (raw["lastMergeSweepAtMs"] as number) : defaults.lastMergeSweepAtMs), "lastTriggeredAtMs": ((typeof raw["lastTriggeredAtMs"]) === "number" ? (raw["lastTriggeredAtMs"] as number) : defaults.lastTriggeredAtMs), "mergeSweepIntervalMin": ((typeof raw["mergeSweepIntervalMin"]) === "number" ? (raw["mergeSweepIntervalMin"] as number) : defaults.mergeSweepIntervalMin), "researchIntervalMin": ((typeof raw["researchIntervalMin"]) === "number" ? (raw["researchIntervalMin"] as number) : defaults.researchIntervalMin) };
       }
     }
   } catch (loadErr) {
@@ -117,8 +117,11 @@ export const savePersistedOpsAutonomy = (statePath: string, autonomy: OpsAutonom
 };
 
 /** Applies startup autonomy overrides and restores persisted Mission Control toggles across hot-reloads while anchoring fresh research schedules to boot time. */
-export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, preserveToken: boolean, statePath: string | undefined, baseState: OpsUiState, overrides: { readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly researchIntervalMin?: number | undefined }): { readonly stateFilePath: string; readonly uiState: OpsUiState } => {
+export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, preserveToken: boolean, statePath: string | undefined, baseState: OpsUiState, overrides: { readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly researchIntervalMin?: number | undefined }): { readonly stateFilePath: string; readonly uiState: OpsUiState } => {
   let auto: OpsAutonomyState = baseState.autonomy;
+  if (overrides.autoDrainWorkers === false) {
+    auto = { ...(auto), "autoDrainWorkers": false };
+  }
   if (overrides.autoLandBranches === false) {
     auto = { ...(auto), "autoLandBranches": false };
   }
@@ -143,6 +146,59 @@ export const restoreOpsBootAutonomy = (repoRoot: string, actualPort: number, pre
   }
   const nextState = { ...(baseState), "autonomy": auto, "drafts": { ...(baseState.drafts), "researchScheduleMin": String(auto.researchIntervalMin) } };
   return { "stateFilePath": sfPath, "uiState": nextState };
+};
+
+/** Applies a Mission Control autonomy toggle or interval update action, persists state to disk when configured, and returns the updated OpsUiState plus user notice. */
+export const applyOpsAutonomyAction = (uiState: OpsUiState, stateFilePath: string, type: string, value: unknown, action: Record<string, unknown>): { readonly message: string; readonly uiState: OpsUiState } => {
+  const auto = uiState.autonomy;
+  let nextState: OpsUiState = uiState;
+  let msg: string = "Updated autonomy settings";
+  if (type === "set-auto-drain") {
+    {
+      const nextVal = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(auto.autoDrainWorkers));
+      nextState = { ...(uiState), "autonomy": { ...(auto), "autoDrainWorkers": nextVal } };
+      msg = nextVal ? "Enabled automatic queue-draining workers" : "Paused automatic queue-draining workers";
+    }
+  } else if (type === "set-auto-land") {
+    {
+      const nextVal = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(auto.autoLandBranches));
+      nextState = { ...(uiState), "autonomy": { ...(auto), "autoLandBranches": nextVal } };
+      msg = nextVal ? "Enabled automatic branch landing on main" : "Paused automatic branch landing";
+    }
+  } else if (type === "set-auto-push") {
+    {
+      const nextVal = (typeof value) === "boolean" ? (value as boolean) : !(auto.autoPushMain);
+      nextState = { ...(uiState), "autonomy": { ...(auto), "autoPushMain": nextVal } };
+      msg = nextVal ? "Enabled automatic git push origin main after merge-queue landings" : "Disabled automatic git push";
+    }
+  } else if (type === "set-auto-upgrade") {
+    {
+      const nextVal = (typeof value) === "boolean" ? (value as boolean) : !(auto.autoUpgradeOnCodeChange);
+      nextState = { ...(uiState), "autonomy": { ...(auto), "autoUpgradeOnCodeChange": nextVal } };
+      msg = nextVal ? "Enabled automatic zero-downtime hot-reload when code updates land" : "Paused automatic hot-reload on code upgrades";
+    }
+  } else {
+    {
+      const isMerge = (action["target"] === "mergeSweepIntervalMin") || (action["mergeSweepIntervalMin"] !== undefined);
+      const rawMin = Number((((action["mergeSweepIntervalMin"] ?? action["intervalMin"]) ?? value) ?? 0));
+      const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
+      if (isMerge) {
+        {
+          nextState = { ...(uiState), "autonomy": { ...(auto), "mergeSweepIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "mergeSweepScheduleMin": String(ivMin) } };
+          msg = ivMin > 0 ? `Scheduled merge-queue sweeper every ${ivMin}m (with bounded auto-resolve)` : "Disabled background merge-queue sweeper";
+        }
+      } else {
+        {
+          nextState = { ...(uiState), "autonomy": { ...(auto), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
+          msg = ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
+        }
+      }
+    }
+  }
+  if (stateFilePath.length > 0) {
+    savePersistedOpsAutonomy(stateFilePath, nextState.autonomy);
+  }
+  return { "message": msg, "uiState": nextState };
 };
 
 /** Reloads open research roadmap items only when research/model.json mtime has changed since last sync. */

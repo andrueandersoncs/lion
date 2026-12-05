@@ -152,13 +152,25 @@
         "canEnqueueReconcile",
         "shouldRunConflictResolve"
       ]
+    },
+    {
+      "from": "./worker-verifier.ts",
+      "names": [
+        "checkMergeCandidateVerificationGate"
+      ]
+    },
+    {
+      "from": "./work-queue.ts",
+      "typeNames": [
+        "WorkVerificationGateRow"
+      ]
     }
   ],
   "interfaces": {
     "ConflictResolveContext": "{\n  readonly branch: string;\n  readonly conflictedFiles: readonly string[];\n  readonly targetBranch: string;\n  readonly worktreeDir: string;\n}",
-    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
+    "GitMergeCycleOptions": "{\n  readonly autoEnqueueReconcile?: boolean | undefined;\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches?: readonly string[] | undefined;\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly refreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
     "GitMergeCycleReport": "{\n  readonly closedReconciles?: readonly string[] | undefined;\n  readonly conflictResolutions?: number | undefined;\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly enqueuedReconciles?: readonly string[] | undefined;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly probesRefreshed?: boolean | undefined;\n  readonly promotedTasks?: readonly string[] | undefined;\n  readonly prunedPhantoms?: readonly string[] | undefined;\n  readonly pushError?: string | undefined;\n  readonly pushed?: boolean | undefined;\n  readonly recoveredTesting?: readonly string[] | undefined;\n  readonly supersededMerged?: readonly string[] | undefined;\n  readonly targetBranch: string;\n}",
-    "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
+    "MergeQueueCliOptions": "{\n  readonly autoPush?: boolean | undefined;\n  readonly autoResolveConflicts?: boolean | undefined;\n  readonly branches: readonly string[];\n  readonly conflictEffort?: string | undefined;\n  readonly conflictModel?: string | undefined;\n  readonly conflictRunner?: AgentRunnerKind | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxConflictResolves?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly noRefreshProbes?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly requireVerificationGate?: boolean | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
     {
@@ -1824,6 +1836,102 @@
                     ]
                   ],
                   [
+                    "define",
+                    "gateRows",
+                    [
+                      "as",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              "Effect",
+                              "runPromise",
+                              [
+                                ".call",
+                                [".", "readHandle", "session"],
+                                "evalReadOnly",
+                                [
+                                  "array/make",
+                                  ["quote", "query"],
+                                  ["array/make", ["quote", "work/verification_gate"], ["quote", "?task_id"], ["quote", "?epoch"], ["quote", "?verifier_id"], ["quote", "?verifier_model"], ["quote", "?verdict"], ["quote", "?evidence_hash"], ["quote", "?cheating_flags"], ["quote", "?integrity_mode"], ["quote", "?verified_ms"]]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "value"
+                        ],
+                        ["array/make"]
+                      ],
+                      "readonly Record<string, unknown>[]"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "leaseRows",
+                    [
+                      "as",
+                      [
+                        "??",
+                        [
+                          ".",
+                          [
+                            "ts/await",
+                            [
+                              ".call",
+                              "Effect",
+                              "runPromise",
+                              [
+                                ".call",
+                                [".", "readHandle", "session"],
+                                "evalReadOnly",
+                                [
+                                  "array/make",
+                                  ["quote", "query"],
+                                  ["array/make", ["quote", "work/lease"], ["quote", "?task_id"], ["quote", "?agent_id"], ["quote", "?epoch"], ["quote", "?_exp"]]
+                                ]
+                              ]
+                            ]
+                          ],
+                          "value"
+                        ],
+                        ["array/make"]
+                      ],
+                      "readonly Record<string, unknown>[]"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "gates",
+                    [
+                      "as",
+                      [
+                        ".call",
+                        "gateRows",
+                        "map",
+                        [
+                          "lambda",
+                          ["g"],
+                          {
+                            "cheatingFlags": ["ts/call", ["global", "Number"], ["??", [".", "g", "cheating_flags"], 0]],
+                            "epoch": ["ts/call", ["global", "Number"], ["??", [".", "g", "epoch"], 0]],
+                            "evidenceHash": ["ts/call", ["global", "String"], ["??", [".", "g", "evidence_hash"], ["quote", ""]]],
+                            "integrityMode": ["ts/call", ["global", "String"], ["??", [".", "g", "integrity_mode"], ["quote", "standard"]]],
+                            "taskId": ["ts/call", ["global", "String"], ["??", [".", "g", "task_id"], ["quote", ""]]],
+                            "verdict": ["ts/call", ["global", "String"], ["??", [".", "g", "verdict"], ["quote", "failed"]]],
+                            "verifiedMs": ["ts/call", ["global", "Number"], ["??", [".", "g", "verified_ms"], 0]],
+                            "verifierId": ["ts/call", ["global", "String"], ["??", [".", "g", "verifier_id"], ["quote", ""]]],
+                            "verifierModel": ["ts/call", ["global", "String"], ["??", [".", "g", "verifier_model"], ["quote", ""]]]
+                          }
+                        ]
+                      ],
+                      "readonly WorkVerificationGateRow[]"
+                    ]
+                  ],
+                  [
                     ".call",
                     "readHandle",
                     "close"
@@ -1856,6 +1964,56 @@
                       ]
                     ],
                     [
+                      "define",
+                      "itemId",
+                      ["ts/call", ["global", "String"], ["??", [".", "row", "id"], "branch"]]
+                    ],
+                    [
+                      "define",
+                      "itemEpoch",
+                      ["ts/call", ["global", "Number"], ["??", [".", "row", "epoch"], 1]]
+                    ],
+                    [
+                      "define",
+                      "taskId",
+                      ["extractTaskIdFromMergeItem", "itemId", "branch"]
+                    ],
+                    [
+                      "define",
+                      "leaseMatch",
+                      [
+                        "cond",
+                        [["=", "taskId", ["undefined"]], ["undefined"]],
+                        [
+                          "else",
+                          [
+                            ".call",
+                            "leaseRows",
+                            "find",
+                            [
+                              "lambda",
+                              ["lr"],
+                              ["and", ["=", ["ts/call", ["global", "String"], ["??", [".", "lr", "task_id"], ["quote", ""]]], "taskId"], ["=", ["ts/call", ["global", "Number"], ["??", [".", "lr", "epoch"], 0]], "itemEpoch"]]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "workerId",
+                      ["cond", [["=", "leaseMatch", ["undefined"]], ["undefined"]], ["else", ["ts/call", ["global", "String"], ["??", [".", "leaseMatch", "agent_id"], ["quote", ""]]]]]
+                    ],
+                    [
+                      "if",
+                      ["!=", "taskId", ["undefined"]],
+                      [
+                        "block",
+                        ["define", "vgCheck", ["checkMergeCandidateVerificationGate", "gates", "taskId", "itemEpoch", "workerId", ["=", [".", "options", "requireVerificationGate"], true]]],
+                        ["if", ["not", [".", "vgCheck", "admitted"]], ["continue"]]
+                      ]
+                    ],
+                    [
                       ".call",
                       "candidates",
                       "push",
@@ -1877,22 +2035,7 @@
                           ]
                         ],
                         "branch": "branch",
-                        "epoch": [
-                          "ts/call",
-                          [
-                            "global",
-                            "Number"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "epoch"
-                            ],
-                            1
-                          ]
-                        ],
+                        "epoch": "itemEpoch",
                         "headSha": [
                           "ts/call",
                           [
@@ -1912,22 +2055,7 @@
                             ]
                           ]
                         ],
-                        "id": [
-                          "ts/call",
-                          [
-                            "global",
-                            "String"
-                          ],
-                          [
-                            "??",
-                            [
-                              ".",
-                              "row",
-                              "id"
-                            ],
-                            "branch"
-                          ]
-                        ],
+                        "id": "itemId",
                         "touchedPaths": [
                           "listBranchTouchedPaths",
                           "repoRoot",
@@ -3051,6 +3179,11 @@
                   "regenCmd"
                 ],
                 "repoRoot": "repoRoot",
+                "requireVerificationGate": [
+                  ".",
+                  "args",
+                  "requireVerificationGate"
+                ],
                 "storePath": [
                   ".",
                   "args",

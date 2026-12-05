@@ -14,11 +14,13 @@
  * - [prove] shouldRunScheduledMergeSweep never triggers when disabled, overlapping, idle, or before interval elapses (proved: true, proof/valid?: true)
  * - [prove] shouldTriggerHotReload never interrupts active children or exceeds crash budget (proved: true, proof/valid?: true)
  * - [prove] shouldAdvanceWorkClock never spins repeatedly once an unchanged expired signature is clocked (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown (proved: true, proof/valid?: true)
+ * - [prove] computeAutoDrainSlots always yields slots in [0, 16], never exceeds claimableCount or target headroom, and returns 0 when saturated or empty (proved: true, proof/valid?: true)
  */
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "approve-brief", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "post-board", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
 
 export const HOT_RELOAD_EXIT_CODE: number = 75;
 
@@ -99,3 +101,21 @@ export const shouldTriggerHotReload = (enabled: boolean, codeChanged: boolean, a
 /** Fail-closed no-spin guard for Mission Control work/clock ticks: advances work/clock only when an expired lease exists AND either the expired-task signature changed or clock has not yet advanced after minIntervalMs. */
 export const shouldAdvanceWorkClock = (hasExpiredTask: boolean, elapsedSinceAdvanceMs: number, minIntervalMs: number, clockAlreadyAdvanced: boolean, expiredSigChanged: boolean): boolean =>
   hasExpiredTask && (minIntervalMs >= 0) && (expiredSigChanged || (!(clockAlreadyAdvanced) && (elapsedSinceAdvanceMs >= minIntervalMs)));
+
+/** Fail-closed guard for automatic Mission Control background worker waves: returns true iff auto-drain is enabled, claimableCount > 0, no managed worker process is currently running, targetConcurrency >= 1, alive external/live workers < targetConcurrency, cooldownMs >= 0, and elapsedMs >= cooldownMs. */
+export const shouldAutoDrainWorkers = (enabled: boolean, claimableCount: number, runningWorkerProcs: number, aliveLiveWorkers: number, targetConcurrency: number, elapsedMs: number, cooldownMs: number): boolean =>
+  enabled && (claimableCount > 0) && (runningWorkerProcs <= 0) && (targetConcurrency >= 1) && (aliveLiveWorkers < targetConcurrency) && (cooldownMs >= 0) && (elapsedMs >= cooldownMs);
+
+/** Computes the bounded worker wave slot count in [0, 16], never exceeding claimableCount or remaining concurrency headroom above aliveLiveWorkers. */
+export const computeAutoDrainSlots = (claimableCount: number, aliveLiveWorkers: number, targetConcurrency: number): number => {
+  const cappedTarget = targetConcurrency <= 0 ? 0 : (targetConcurrency > 16 ? 16 : targetConcurrency);
+  const alive = aliveLiveWorkers < 0 ? 0 : aliveLiveWorkers;
+  const headroom = cappedTarget - alive;
+  if ((claimableCount <= 0) || (headroom <= 0)) {
+    return 0;
+  }
+  if (claimableCount < headroom) {
+    return claimableCount;
+  }
+  return headroom;
+};

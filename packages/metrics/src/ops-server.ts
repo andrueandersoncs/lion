@@ -14,11 +14,11 @@ import { LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, L
 import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
-import { computeCodeFingerprint, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
+import { applyOpsAutonomyAction, computeCodeFingerprint, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { clampOpsPort, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoLandMergeQueue, shouldTriggerHotReload, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, computeAutoDrainSlots, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerHotReload, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
@@ -29,6 +29,7 @@ import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
+  readonly autoDrainWorkers?: boolean | undefined;
   readonly autoLandBranches?: boolean | undefined;
   readonly autoPushMain?: boolean | undefined;
   readonly autoUpgradeOnCodeChange?: boolean | undefined;
@@ -294,52 +295,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Archived ${rid} and started retry worker for ${tid}`;
     }
   }
-  if (type === "set-auto-land") {
+  if ((type === "set-auto-drain") || (type === "set-auto-land") || (type === "set-auto-push") || (type === "set-auto-upgrade") || (type === "set-autonomy")) {
     {
-      const nextAutoLand = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(uiState.autonomy.autoLandBranches));
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": nextAutoLand } };
-      if (stateFilePath.length > 0) {
-        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
-      }
-      return nextAutoLand ? "Enabled automatic branch landing on main" : "Paused automatic branch landing";
-    }
-  }
-  if (type === "set-auto-push") {
-    {
-      const nextPush = (typeof value) === "boolean" ? (value as boolean) : !(uiState.autonomy.autoPushMain);
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoPushMain": nextPush } };
-      if (stateFilePath.length > 0) {
-        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
-      }
-      return nextPush ? "Enabled automatic git push origin main after merge-queue landings" : "Disabled automatic git push";
-    }
-  }
-  if (type === "set-auto-upgrade") {
-    {
-      const nextUp = (typeof value) === "boolean" ? (value as boolean) : !(uiState.autonomy.autoUpgradeOnCodeChange);
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoUpgradeOnCodeChange": nextUp } };
-      if (stateFilePath.length > 0) {
-        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
-      }
-      return nextUp ? "Enabled automatic zero-downtime hot-reload when code updates land" : "Paused automatic hot-reload on code upgrades";
-    }
-  }
-  if (type === "set-autonomy") {
-    {
-      const isMerge = (action["target"] === "mergeSweepIntervalMin") || (action["mergeSweepIntervalMin"] !== undefined);
-      const rawMin = Number((((action["mergeSweepIntervalMin"] ?? action["intervalMin"]) ?? value) ?? 0));
-      const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
-      if (isMerge) {
-        {
-          uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "mergeSweepIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "mergeSweepScheduleMin": String(ivMin) } };
-          return ivMin > 0 ? `Scheduled merge-queue sweeper every ${ivMin}m (with bounded auto-resolve)` : "Disabled background merge-queue sweeper";
-        }
-      }
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
-      if (stateFilePath.length > 0) {
-        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
-      }
-      return ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
+      const autoRes = applyOpsAutonomyAction(uiState, stateFilePath, type, value, action);
+      uiState = autoRes.uiState;
+      return autoRes.message;
     }
   }
   if (type === "select-process") {
@@ -648,6 +608,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return msg;
     }
   }
+  if ((type === "approve-brief") || (type === "post-board")) {
+    {
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsTeamworkAction(h.session, type, action, uiState.drafts)));
+      if (type === "post-board") {
+        uiState = { ...(uiState), "drafts": { ...(uiState.drafts), "boardDraftBody": "" } };
+      }
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
+    }
+  }
   return "OK";
 };
   const localShellJs = join(repoRoot, "packages/ui/dist/live-shell.js");
@@ -775,6 +745,29 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
   return true;
 };
+  const maybeAutoDrainWorkers = () => {
+  const autoCfg = uiState.autonomy;
+  if (!(autoCfg.autoDrainWorkers)) {
+    return false;
+  }
+  const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
+  const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
+  const rawConc = Number(uiState.drafts.workerConcurrency);
+  const targetConc = Number.isFinite(rawConc) && (rawConc > 0) ? Math.floor(rawConc) : 1;
+  const nowMs = Date.now();
+  const cooldownMs = 30_000;
+  const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
+  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, latestSnap.claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
+    return false;
+  }
+  const slots = computeAutoDrainSlots(latestSnap.claimableCount, aliveWorkers, targetConc);
+  if (slots <= 0) {
+    return false;
+  }
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath));
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
+  return true;
+};
   const maybeAutoLandMergeQueue = () => {
   for (const b of latestSnap.branches.workerBranchDetails ?? []) {
     if ((b.status === "orphan") && (b.ahead === 0)) {
@@ -845,6 +838,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (maybeTriggerScheduledResearch()) {
     uiDirty = true;
   }
+  if (maybeAutoDrainWorkers()) {
+    uiDirty = true;
+  }
   if (maybeAutoLandMergeQueue()) {
     uiDirty = true;
   }
@@ -886,7 +882,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
   const idleOk = (sseClients.size > 0) || ((Date.now() - lastBgTickAtMs) >= 10_000);
-  if (idleOk && ((sseClients.size > 0) || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0) || uiState.autonomy.autoUpgradeOnCodeChange) && !(pollInFlight)) {
+  if (idleOk && ((sseClients.size > 0) || uiState.autonomy.autoDrainWorkers || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0) || uiState.autonomy.autoUpgradeOnCodeChange) && !(pollInFlight)) {
     {
       pollInFlight = true;
       ((runBackgroundTick()).catch((() => undefined))).finally((() => {

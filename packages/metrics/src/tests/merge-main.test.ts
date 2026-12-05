@@ -11,11 +11,14 @@ import {
 import { runMergeMain } from "../../merge-main.ts";
 import { cleanGitEnv } from "../git-env.ts";
 import {
+  CAPABILITY_ATLAS_PATH,
   detectInProgressOp,
+  detectLiftedMergeClobbers,
   evaluateMergeReadiness,
   findAccidentalBareMainWorktree,
   findMainWorktree,
   formatConflictRecoveryChecklist,
+  formatLiftedMergeClobberError,
   formatUnmappedTestsAdvisory,
   type InProgressGitOp,
   inspectWorktreeGitState,
@@ -24,6 +27,7 @@ import {
   parseMergeMainArgs,
   parseUnclaimedCommitsOutput,
   parseWorktreeList,
+  planPreCommitMergeRegen,
   type WorktreeGitState,
 } from "../merge-main.ts";
 
@@ -501,6 +505,107 @@ describe("worktree-safe merge-main parser and readiness guard", () => {
       expect(res.blockers.some((b) => b.code === "current-dirty")).toBe(false);
     },
     { arbitrary: { runs: 48 } }
+  );
+
+  it.prop(
+    "detectLiftedMergeClobbers flags a branch-lifted spec iff main modified its target TS without updating the same spec, and formatLiftedMergeClobberError prints recovery steps",
+    {
+      duplicateInput: bool,
+      mainModifiedSpecA: bool,
+      mainModifiedTargetA: bool,
+      mainModifiedTargetB: bool,
+      targetA: branchName,
+      targetB: branchName,
+    },
+    ({
+      duplicateInput,
+      mainModifiedSpecA,
+      mainModifiedTargetA,
+      mainModifiedTargetB,
+      targetA,
+      targetB,
+    }) => {
+      const safeA = `packages/metrics/src/${targetA}.ts`;
+      const safeB =
+        targetB === targetA
+          ? `packages/metrics/src/${targetB}-alt.ts`
+          : `packages/metrics/src/${targetB}.ts`;
+      const specA = `specs/metrics/${targetA}.lion.json`;
+      const specB =
+        targetB === targetA
+          ? `specs/metrics/${targetB}-alt.lion.json`
+          : `specs/metrics/${targetB}.lion.json`;
+
+      const branchAddedSpecs = [
+        { specPath: specB, targetPath: safeB },
+        { specPath: specA, targetPath: safeA },
+        ...(duplicateInput ? [{ specPath: specA, targetPath: safeA }] : []),
+      ];
+      const mergeHeadModifiedFiles = [
+        ...(mainModifiedTargetA ? [safeA] : []),
+        ...(mainModifiedTargetB ? [safeB] : []),
+        ...(mainModifiedSpecA ? [specA] : []),
+      ];
+      const mergeHeadModifiedSpecs = mainModifiedSpecA ? [specA] : [];
+
+      const clobbers = detectLiftedMergeClobbers({
+        branchAddedSpecs,
+        mergeHeadModifiedFiles,
+        mergeHeadModifiedSpecs,
+      });
+
+      const expected = [
+        ...(mainModifiedTargetA && !mainModifiedSpecA
+          ? [{ specPath: specA, targetPath: safeA }]
+          : []),
+        ...(mainModifiedTargetB
+          ? [{ specPath: specB, targetPath: safeB }]
+          : []),
+      ].sort((a, b) => a.targetPath.localeCompare(b.targetPath));
+
+      expect(clobbers).toEqual(expected);
+
+      const errMsg = formatLiftedMergeClobberError(clobbers);
+      if (expected.length === 0) {
+        expect(errMsg).toBeUndefined();
+      } else {
+        expect(errMsg).toContain("merge-main stopped:");
+        expect(errMsg).toContain("bun run extract --lift");
+        expect(errMsg).toContain("bun run merge-main --continue");
+        for (const item of expected) {
+          expect(errMsg).toContain(item.targetPath);
+          expect(errMsg).toContain(item.specPath);
+        }
+      }
+    },
+    { arbitrary: { runs: 64 } }
+  );
+
+  it.prop(
+    "planPreCommitMergeRegen classifies capability-atlas.json as auto-regenerated and triggers needsDocs on packages/examples changes",
+    {
+      atlasConflicted: bool,
+      exampleChanged: bool,
+      exampleName: branchName,
+    },
+    ({ atlasConflicted, exampleChanged, exampleName }) => {
+      const examplePath = `packages/examples/src/${exampleName}.ts`;
+      const plan = planPreCommitMergeRegen({
+        changedFiles: exampleChanged ? [examplePath] : [],
+        conflicted: atlasConflicted ? [CAPABILITY_ATLAS_PATH] : [],
+        generatedTargets: new Set([CAPABILITY_ATLAS_PATH]),
+        sentinelPaths: [],
+      });
+      expect(plan.handwrittenConflicts).toEqual([]);
+      expect(plan.needsDocs).toBe(atlasConflicted || exampleChanged);
+      expect(plan.generatedPathsToStage.includes(CAPABILITY_ATLAS_PATH)).toBe(
+        atlasConflicted
+      );
+      if (exampleChanged) {
+        expect(plan.needsBuild).toBe(true);
+      }
+    },
+    { arbitrary: { runs: 40 } }
   );
 
   it.prop(

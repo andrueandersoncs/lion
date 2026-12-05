@@ -834,6 +834,11 @@
                             ]
                           ],
                           "maxCaptureBytes": "maxCaptureBytes",
+                          "osSandbox": [
+                            ".",
+                            "options",
+                            "osSandbox"
+                          ],
                           "shellBin": "shellBin"
                         }
                       ]
@@ -1006,25 +1011,53 @@
             ],
             [
               "define",
-              "child",
+              "spawnPlan",
               [
-                "spawn",
+                "resolveOsSandboxSpawnArgs",
+                [
+                  ".",
+                  "params",
+                  "osSandbox"
+                ],
+                [
+                  ".",
+                  [
+                    "global",
+                    "process"
+                  ],
+                  "platform"
+                ],
                 [
                   ".",
                   "params",
                   "shellBin"
                 ],
                 [
-                  "array/make",
-                  [
-                    "quote",
-                    "-lc"
-                  ],
-                  [
-                    ".",
-                    "params",
-                    "command"
-                  ]
+                  ".",
+                  "params",
+                  "command"
+                ],
+                [
+                  ".",
+                  "params",
+                  "cwd"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "child",
+              [
+                "spawn",
+                [
+                  ".",
+                  "spawnPlan",
+                  "command"
+                ],
+                [
+                  ".",
+                  "spawnPlan",
+                  "args"
                 ],
                 {
                   "cwd": [
@@ -1370,7 +1403,7 @@
       "params": [
         [
           "params",
-          "{\n  readonly clampedTimeoutS: number;\n  readonly command: string;\n  readonly cwd: string;\n  readonly env: Record<string, string>;\n  readonly maxCaptureBytes: number;\n  readonly shellBin: string;\n}"
+          "{\n  readonly clampedTimeoutS: number;\n  readonly command: string;\n  readonly cwd: string;\n  readonly env: Record<string, string>;\n  readonly maxCaptureBytes: number;\n  readonly osSandbox?: OsSandboxMode | undefined;\n  readonly shellBin: string;\n}"
         ]
       ],
       "returns": "Promise<ShellExecResult>",
@@ -2389,6 +2422,533 @@
         ],
         [
           "define",
+          "childHosts",
+          [
+            "new",
+            "Map<string, AgentHost>"
+          ]
+        ],
+        [
+          "define",
+          "hostCommit",
+          [
+            "lambda",
+            [
+              [
+                "program",
+                "unknown"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "committed",
+                    [
+                      ".call",
+                      "Effect",
+                      "runSync",
+                      [
+                        ".call",
+                        "journal",
+                        "commit",
+                        "program"
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "ok": true,
+                      "revision": [
+                        ".",
+                        "committed",
+                        "revision"
+                      ],
+                      "value": [
+                        ".",
+                        "committed",
+                        "value"
+                      ]
+                    }
+                  ]
+                ],
+                "err",
+                [
+                  "block",
+                  [
+                    "return",
+                    {
+                      "error": [
+                        "cond",
+                        [
+                          [
+                            "instanceof",
+                            "err",
+                            "Error"
+                          ],
+                          [
+                            ".",
+                            "err",
+                            "message"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            "err"
+                          ]
+                        ]
+                      ],
+                      "ok": false,
+                      "revision": [
+                        ".",
+                        "journal",
+                        "revision"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "commitMemoryRestricted",
+          [
+            "lambda",
+            [
+              [
+                "programOrJson",
+                "unknown"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "program",
+                    [
+                      "parseJsonIfString",
+                      "programOrJson"
+                    ]
+                  ],
+                  [
+                    "define",
+                    "forbiddenRelation",
+                    [
+                      "containsHostOnlyRelationWrite",
+                      "program"
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "forbiddenRelation",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "return",
+                        {
+                          "error": [
+                            "template",
+                            [
+                              "quote",
+                              "Relation \""
+                            ],
+                            "forbiddenRelation",
+                            [
+                              "quote",
+                              "\" is host-only and cannot be mutated via memory-commit."
+                            ]
+                          ],
+                          "ok": false,
+                          "revision": [
+                            ".",
+                            "journal",
+                            "revision"
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "writableRelations",
+                    [
+                      ".call",
+                      [
+                        "array/make",
+                        [
+                          "spread",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              [
+                                ".",
+                                "journal",
+                                "database"
+                              ],
+                              "relations"
+                            ],
+                            "keys"
+                          ]
+                        ]
+                      ],
+                      "filter",
+                      [
+                        "lambda",
+                        [
+                          "rel"
+                        ],
+                        [
+                          "not",
+                          [
+                            ".call",
+                            "HOST_ONLY_TRACE_RELATIONS",
+                            "has",
+                            "rel"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "committed",
+                    [
+                      ".call",
+                      "Effect",
+                      "runSync",
+                      [
+                        ".call",
+                        "journal",
+                        "commit",
+                        "program",
+                        {
+                          "permissions": {
+                            "declareRelations": false,
+                            "declareSchemas": false,
+                            "mutateInvariants": false,
+                            "mutateRules": false,
+                            "persistDefinitions": false,
+                            "writableRelations": "writableRelations"
+                          }
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "ok": true,
+                      "revision": [
+                        ".",
+                        "committed",
+                        "revision"
+                      ],
+                      "value": [
+                        ".",
+                        "committed",
+                        "value"
+                      ]
+                    }
+                  ]
+                ],
+                "err",
+                [
+                  "block",
+                  [
+                    "return",
+                    {
+                      "error": [
+                        "cond",
+                        [
+                          [
+                            "instanceof",
+                            "err",
+                            "Error"
+                          ],
+                          [
+                            ".",
+                            "err",
+                            "message"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            "err"
+                          ]
+                        ]
+                      ],
+                      "ok": false,
+                      "revision": [
+                        ".",
+                        "journal",
+                        "revision"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "bubbleApproval",
+          [
+            "lambda",
+            [
+              [
+                "event",
+                "ChildPendingApprovalEvent"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "hostCommit",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "fact"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "child_pending_approval"
+                    ],
+                    [
+                      "quoteData",
+                      [
+                        ".",
+                        "event",
+                        "childRunId"
+                      ]
+                    ],
+                    [
+                      "quoteData",
+                      [
+                        ".",
+                        "event",
+                        "callId"
+                      ]
+                    ],
+                    [
+                      "quoteData",
+                      [
+                        ".",
+                        "event",
+                        "tool"
+                      ]
+                    ],
+                    [
+                      "quoteData",
+                      [
+                        ".",
+                        "event",
+                        "args"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "pending"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "onPendingApproval"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "ts/call",
+                    [
+                      ".",
+                      "options",
+                      "onPendingApproval"
+                    ],
+                    "event"
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "options",
+                      "bubbleApproval"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "ts/call",
+                    [
+                      ".",
+                      "options",
+                      "bubbleApproval"
+                    ],
+                    "event"
+                  ]
+                ]
+              ]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "define",
+          "emitPendingApprovalsToParent",
+          [
+            "lambda",
+            [
+              [
+                "st",
+                "AgentStatus"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "=",
+                  [
+                    ".",
+                    "options",
+                    "bubbleApproval"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "return"
+                  ]
+                ]
+              ],
+              [
+                "for-of",
+                "p",
+                [
+                  ".",
+                  "st",
+                  "pendingApprovals"
+                ],
+                [
+                  "block",
+                  [
+                    "ts/call",
+                    [
+                      ".",
+                      "options",
+                      "bubbleApproval"
+                    ],
+                    {
+                      "args": [
+                        ".",
+                        "p",
+                        "args"
+                      ],
+                      "callId": [
+                        ".",
+                        "p",
+                        "id"
+                      ],
+                      "childRunId": [
+                        "??",
+                        [
+                          ".",
+                          "options",
+                          "subagentRunId"
+                        ],
+                        [
+                          "quote",
+                          "subagent"
+                        ]
+                      ],
+                      "depth": [
+                        ".",
+                        "options",
+                        "depth"
+                      ],
+                      "tool": [
+                        ".",
+                        "p",
+                        "tool"
+                      ],
+                      "turnSeq": [
+                        ".",
+                        "p",
+                        "turnSeq"
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            "void"
+          ]
+        ],
+        [
+          "define",
           "commitMemory",
           [
             "lambda",
@@ -3056,6 +3616,10 @@
               [
                 "forkOpts",
                 "SubagentForkOptions"
+              ],
+              [
+                "childRunId?",
+                "string"
               ]
             ],
             [
@@ -3189,6 +3753,7 @@
                       "omitUndefined",
                       {
                         "budgetPool": "inheritedBudget",
+                        "bubbleApproval": "bubbleApproval",
                         "maxToolSteps": [
                           "??",
                           [
@@ -3201,6 +3766,11 @@
                             "options",
                             "maxToolSteps"
                           ]
+                        ],
+                        "onPendingApproval": [
+                          ".",
+                          "forkOpts",
+                          "onPendingApproval"
                         ],
                         "pricingPerMillionTokens": [
                           "??",
@@ -3229,6 +3799,22 @@
                           ]
                         ],
                         "shell": "isolatedShell",
+                        "subagentRunId": [
+                          "??",
+                          "childRunId",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "forkOpts",
+                              "name"
+                            ],
+                            [
+                              "quote",
+                              "subagent"
+                            ]
+                          ]
+                        ],
                         "systemPrompt": [
                           "??",
                           [
@@ -3760,21 +4346,42 @@
                 ]
               ],
               [
-                "return",
-                {
-                  "branch": "branch",
-                  "host": [
-                    "buildAgentHost",
+                "define",
+                "childHost",
+                [
+                  "buildAgentHost",
+                  [
+                    ".",
+                    "branch",
+                    "journal"
+                  ],
+                  [
+                    "buildChildHostOptions",
+                    "forkOpts",
                     [
                       ".",
                       "branch",
-                      "journal"
-                    ],
-                    [
-                      "buildChildHostOptions",
-                      "forkOpts"
+                      "name"
                     ]
                   ]
+                ]
+              ],
+              [
+                ".call",
+                "childHosts",
+                "set",
+                [
+                  ".",
+                  "branch",
+                  "name"
+                ],
+                "childHost"
+              ],
+              [
+                "return",
+                {
+                  "branch": "branch",
+                  "host": "childHost"
                 }
               ]
             ],
@@ -3912,551 +4519,162 @@
               ],
               [
                 "define",
-                "__d0",
-                [
-                  "ts/await",
-                  [
-                    "forkSubagent",
-                    [
-                      "object/spread",
-                      [
-                        "...",
-                        [
-                          "omitUndefined",
-                          {
-                            "allowedTools": [
-                              ".",
-                              "request",
-                              "allowedTools"
-                            ],
-                            "blockedTools": [
-                              ".",
-                              "request",
-                              "blockedTools"
-                            ],
-                            "model": [
-                              ".",
-                              "request",
-                              "model"
-                            ],
-                            "pricingPerMillionTokens": [
-                              ".",
-                              "request",
-                              "pricingPerMillionTokens"
-                            ],
-                            "returnSchema": [
-                              ".",
-                              "request",
-                              "returnSchema"
-                            ],
-                            "scopedDefinitions": [
-                              ".",
-                              "request",
-                              "helperDefinitions"
-                            ],
-                            "systemPrompt": [
-                              ".",
-                              "request",
-                              "instructions"
-                            ],
-                            "validateReturn": [
-                              ".",
-                              "request",
-                              "validateReturn"
-                            ]
-                          }
-                        ]
-                      ],
-                      [
-                        "prop",
-                        "name",
-                        [
-                          "??",
-                          [
-                            ".",
-                            "request",
-                            "name"
-                          ],
-                          "runId"
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "childHost",
-                [
-                  ".",
-                  "__d0",
-                  "host"
-                ]
-              ],
-              [
-                "define",
-                "promptText",
+                "wtHandle",
                 [
                   "cond",
                   [
-                    [
-                      "=",
-                      [
-                        ".",
-                        "request",
-                        "inputs"
-                      ],
-                      [
-                        "undefined"
-                      ]
-                    ],
-                    [
-                      ".",
-                      "request",
-                      "task"
-                    ]
+                    ["=", [".", "request", "workspaceMode"], ["quote", "worktree"]],
+                    ["createSubagentWorktree", ["??", [".", "request", "workspaceRoot"], ["??", [".", "options", "workspaceRoot"], [".call", ["global", "process"], "cwd"]]], "runId"]
                   ],
-                  [
-                    "else",
-                    [
-                      "template",
-                      [
-                        ".",
-                        "request",
-                        "task"
-                      ],
-                      [
-                        "quote",
-                        "\n\n<structured_inputs>\n"
-                      ],
-                      [
-                        "renderStructuredInput",
-                        [
-                          ".",
-                          "request",
-                          "inputs"
-                        ]
-                      ],
-                      [
-                        "quote",
-                        "\n</structured_inputs>"
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "sendEffects",
-                [
-                  "ts/await",
-                  [
-                    ".call",
-                    "Effect",
-                    "runPromise",
-                    [
-                      "runHooksForStage",
-                      [
-                        ".",
-                        "options",
-                        "hooks"
-                      ],
-                      {
-                        "blackboard": "hookBlackboard",
-                        "depth": "childDepth",
-                        "stage": [
-                          "quote",
-                          "SubagentInvokeSend"
-                        ],
-                        "subagentInput": {
-                          "runId": "runId",
-                          "task": [
-                            ".",
-                            "request",
-                            "task"
-                          ]
-                        }
-                      },
-                      "hookBlackboard"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "sendEffects",
-                      "suppliedSubagentResult"
-                    ],
-                    [
-                      "undefined"
-                    ]
-                  ]
+                  ["else", ["undefined"]]
                 ],
-                [
-                  "block",
-                  [
-                    "return",
-                    [
-                      ".",
-                      "sendEffects",
-                      "suppliedSubagentResult"
-                    ]
-                  ]
-                ]
+                "SubagentWorktreeHandle | undefined"
               ],
               [
-                "if",
-                [
-                  "and",
-                  [
-                    "number/greaterThan",
-                    "parentSeq",
-                    0
-                  ],
-                  [
-                    "not",
-                    [
-                      "=",
-                      [
-                        ".",
-                        "request",
-                        "inheritConversation"
-                      ],
-                      true
-                    ]
-                  ]
-                ],
+                "try",
                 [
                   "block",
                   [
                     "define",
-                    "compRows",
+                    "__d0",
                     [
-                      "as",
+                      "ts/await",
+                      [
+                        "forkSubagent",
+                        [
+                          "object/spread",
+                          [
+                            "...",
+                            [
+                              "omitUndefined",
+                              {
+                                "allowedTools": [".", "request", "allowedTools"],
+                                "blockedTools": [".", "request", "blockedTools"],
+                                "model": [".", "request", "model"],
+                                "pricingPerMillionTokens": [".", "request", "pricingPerMillionTokens"],
+                                "returnSchema": [".", "request", "returnSchema"],
+                                "scopedDefinitions": [".", "request", "helperDefinitions"],
+                                "systemPrompt": [".", "request", "instructions"],
+                                "validateReturn": [".", "request", "validateReturn"],
+                                "workspaceRoot": ["cond", [["!=", "wtHandle", ["undefined"]], [".", "wtHandle", "worktreeDir"]], ["else", [".", "request", "workspaceRoot"]]]
+                              }
+                            ]
+                          ],
+                          ["prop", "name", ["??", [".", "request", "name"], "runId"]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["define", "childHost", [".", "__d0", "host"]],
+                  [
+                    "define",
+                    "promptText",
+                    [
+                      "cond",
+                      [["=", [".", "request", "inputs"], ["undefined"]], [".", "request", "task"]],
+                      ["else", ["template", [".", "request", "task"], ["quote", "\n\n<structured_inputs>\n"], ["renderStructuredInput", [".", "request", "inputs"]], ["quote", "\n</structured_inputs>"]]]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "sendEffects",
+                    [
+                      "ts/await",
                       [
                         ".call",
                         "Effect",
-                        "runSync",
+                        "runPromise",
                         [
-                          ".call",
-                          [
-                            ".",
-                            "childHost",
-                            "journal"
-                          ],
-                          "read",
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "query"
-                            ],
-                            [
-                              "array/make",
-                              [
-                                "quote",
-                                "compaction"
-                              ],
-                              [
-                                "quote",
-                                "?seq"
-                              ],
-                              [
-                                "quote",
-                                "?_u"
-                              ],
-                              [
-                                "quote",
-                                "?_s"
-                              ],
-                              [
-                                "quote",
-                                "?_t"
-                              ]
-                            ],
-                            {
-                              "limit": 1,
-                              "order": [
-                                "quote",
-                                "-seq"
-                              ]
-                            }
-                          ]
+                          "runHooksForStage",
+                          [".", "options", "hooks"],
+                          { "blackboard": "hookBlackboard", "depth": "childDepth", "stage": ["quote", "SubagentInvokeSend"], "subagentInput": { "runId": "runId", "task": [".", "request", "task"] } },
+                          "hookBlackboard"
                         ]
-                      ],
-                      "readonly { readonly seq?: number }[]"
+                      ]
                     ]
                   ],
+                  [
+                    "if",
+                    ["not", ["=", [".", "sendEffects", "suppliedSubagentResult"], ["undefined"]]],
+                    [
+                      "block",
+                      ["if", ["!=", "wtHandle", ["undefined"]], ["cleanupSubagentWorktree", "wtHandle", { "reason": ["quote", "hook_short_circuit"], "saveWipOnDirty": true }]],
+                      ["return", [".", "sendEffects", "suppliedSubagentResult"]]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["number/greaterThan", "parentSeq", 0], ["not", ["=", [".", "request", "inheritConversation"], true]]],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "compRows",
+                        [
+                          "as",
+                          [
+                            ".call",
+                            "Effect",
+                            "runSync",
+                            [
+                              ".call",
+                              [".", "childHost", "journal"],
+                              "read",
+                              ["array/make", ["quote", "query"], ["array/make", ["quote", "compaction"], ["quote", "?seq"], ["quote", "?_u"], ["quote", "?_s"], ["quote", "?_t"]], { "limit": 1, "order": ["quote", "-seq"] }]
+                            ]
+                          ],
+                          "readonly { readonly seq?: number }[]"
+                        ]
+                      ],
+                      ["define", "nextCompSeq", ["number/add", ["??", ["?.", ["index", "compRows", 0], "seq"], 0], 1]],
+                      ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "childHost", "journal"], "commit", ["array/make", ["quote", "fact"], ["array/make", ["quote", "compaction"], "nextCompSeq", "parentSeq", ["quoteData", ["quote", "Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."]], 1]]]]]
+                    ]
+                  ],
+                  ["define", "turn", ["ts/await", [".call", "childHost", "submitUserMessage", "promptText", ["omitUndefined", { "maxSteps": [".", "request", "maxSteps"] }]]]],
+                  ["define", "finalReply", ["??", ["?.", [".call", [".", "turn", "assistantMessages"], "at", -1], "content"], ["quote", ""]]],
+                  ["define", "trajectory", ["captureChildTrajectory", [".", "childHost", "journal"], ["cond", [["=", [".", "request", "inheritConversation"], true], 0], ["else", "parentSeq"]]]],
                   [
                     "define",
-                    "nextCompSeq",
-                    [
-                      "number/add",
-                      [
-                        "??",
-                        [
-                          "?.",
-                          [
-                            "index",
-                            "compRows",
-                            0
-                          ],
-                          "seq"
-                        ],
-                        0
-                      ],
-                      1
-                    ]
-                  ],
-                  [
-                    "ts/await",
-                    [
-                      ".call",
-                      "Effect",
-                      "runPromise",
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "childHost",
-                          "journal"
-                        ],
-                        "commit",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "fact"
-                          ],
-                          [
-                            "array/make",
-                            [
-                              "quote",
-                              "compaction"
-                            ],
-                            "nextCompSeq",
-                            "parentSeq",
-                            [
-                              "quoteData",
-                              [
-                                "quote",
-                                "Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."
-                              ]
-                            ],
-                            1
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "turn",
-                [
-                  "ts/await",
-                  [
-                    ".call",
-                    "childHost",
-                    "submitUserMessage",
-                    "promptText",
-                    [
-                      "omitUndefined",
-                      {
-                        "maxSteps": [
-                          ".",
-                          "request",
-                          "maxSteps"
-                        ]
-                      }
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "finalReply",
-                [
-                  "??",
-                  [
-                    "?.",
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "turn",
-                        "assistantMessages"
-                      ],
-                      "at",
-                      -1
-                    ],
-                    "content"
-                  ],
-                  [
-                    "quote",
-                    ""
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "trajectory",
-                [
-                  "captureChildTrajectory",
-                  [
-                    ".",
-                    "childHost",
-                    "journal"
-                  ],
-                  [
-                    "cond",
-                    [
-                      [
-                        "=",
-                        [
-                          ".",
-                          "request",
-                          "inheritConversation"
-                        ],
-                        true
-                      ],
-                      0
-                    ],
-                    [
-                      "else",
-                      "parentSeq"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "recordSubagentRunFact",
-                {
-                  "depth": "childDepth",
-                  "modelLabel": [
-                    "??",
-                    [
-                      ".",
-                      "request",
-                      "name"
-                    ],
-                    [
-                      "quote",
-                      "subagent"
-                    ]
-                  ],
-                  "parentSeq": "parentSeq",
-                  "runId": "runId",
-                  "status": [
-                    ".",
-                    "turn",
-                    "status"
-                  ],
-                  "summary": [
-                    ".call",
-                    "finalReply",
-                    "slice",
-                    0,
-                    500
-                  ],
-                  "trajectoryJson": [
-                    ".call",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "JSON"
-                      ],
-                      "stringify",
-                      "trajectory"
-                    ],
-                    "slice",
-                    0,
-                    16000
-                  ]
-                }
-              ],
-              [
-                "return",
-                [
-                  "object/spread",
-                  [
-                    "prop",
-                    "answer",
-                    "finalReply"
-                  ],
-                  [
-                    "prop",
-                    "depth",
-                    "childDepth"
-                  ],
-                  [
-                    "prop",
-                    "ok",
-                    true
-                  ],
-                  [
-                    "prop",
-                    "parsed",
-                    [
-                      "tryParseJsonValue",
-                      "finalReply"
-                    ]
-                  ],
-                  [
-                    "prop",
-                    "runId",
-                    "runId"
-                  ],
-                  [
-                    "prop",
-                    "status",
-                    [
-                      ".",
-                      "turn",
-                      "status"
-                    ]
-                  ],
-                  [
-                    "...",
+                    "wtCleanup",
                     [
                       "cond",
-                      [
-                        [
-                          "=",
-                          [
-                            ".",
-                            "request",
-                            "includeTrajectory"
-                          ],
-                          true
-                        ],
-                        {
-                          "trajectory": "trajectory"
-                        }
-                      ],
-                      [
-                        "else",
-                        {}
-                      ]
+                      [["!=", "wtHandle", ["undefined"]], ["cleanupSubagentWorktree", "wtHandle", { "reason": ["quote", "completed"], "saveWipOnDirty": true }]],
+                      ["else", ["undefined"]]
                     ]
                   ],
                   [
-                    "prop",
-                    "usage",
+                    "recordSubagentRunFact",
+                    {
+                      "depth": "childDepth",
+                      "modelLabel": ["??", [".", "request", "name"], ["quote", "subagent"]],
+                      "parentSeq": "parentSeq",
+                      "runId": "runId",
+                      "status": [".", "turn", "status"],
+                      "summary": [".call", "finalReply", "slice", 0, 500],
+                      "trajectoryJson": [".call", [".call", ["global", "JSON"], "stringify", "trajectory"], "slice", 0, 16000]
+                    }
+                  ],
+                  [
+                    "return",
                     [
-                      ".call",
-                      "childHost",
-                      "getUsageSummary"
+                      "object/spread",
+                      ["prop", "answer", "finalReply"],
+                      ["prop", "depth", "childDepth"],
+                      ["prop", "ok", true],
+                      ["prop", "parsed", ["tryParseJsonValue", "finalReply"]],
+                      ["prop", "runId", "runId"],
+                      ["prop", "status", [".", "turn", "status"]],
+                      ["...", ["cond", [["=", [".", "request", "includeTrajectory"], true], { "trajectory": "trajectory" }], ["else", {}]]],
+                      ["...", ["cond", [["!=", "wtCleanup", ["undefined"]], { "wipSaved": [".", "wtCleanup", "wipSaved"], "worktreeBranch": [".", "wtCleanup", "branch"] }], ["else", {}]]],
+                      ["prop", "usage", [".call", "childHost", "getUsageSummary"]]
                     ]
                   ]
+                ],
+                "subErr",
+                [
+                  "block",
+                  ["if", ["!=", "wtHandle", ["undefined"]], ["cleanupSubagentWorktree", "wtHandle", { "reason": ["quote", "failed_or_cancelled"], "saveWipOnDirty": true }]],
+                  ["throw", "subErr"]
                 ]
               ]
             ],
@@ -5578,7 +5796,7 @@
                           "memory-commit"
                         ],
                         [
-                          "commitMemory",
+                          "commitMemoryRestricted",
                           [
                             ".",
                             "args",
@@ -8982,6 +9200,10 @@
                 ]
               ],
               [
+                "emitPendingApprovalsToParent",
+                "status"
+              ],
+              [
                 "if",
                 [
                   "number/greaterThan",
@@ -10257,6 +10479,10 @@
                 ]
               ],
               [
+                "emitPendingApprovalsToParent",
+                "status"
+              ],
+              [
                 "return",
                 {
                   "ok": [
@@ -10376,7 +10602,7 @@
                 "define",
                 "res",
                 [
-                  "commitMemory",
+                  "hostCommit",
                   [
                     "array/make",
                     [
@@ -10405,6 +10631,726 @@
                     "revision"
                   ]
                 }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "setPermissionRule",
+          [
+            "lambda",
+            [
+              [
+                "kind",
+                "PermissionRuleKind"
+              ],
+              [
+                "tool",
+                "string"
+              ],
+              [
+                "matchMode",
+                "PermissionMatchMode"
+              ],
+              [
+                "pattern",
+                "string"
+              ],
+              [
+                "reason",
+                "string",
+                [
+                  "quote",
+                  "host_policy"
+                ]
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "atom",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "kind",
+                      [
+                        "quote",
+                        "deny"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "permission_deny"
+                      ],
+                      [
+                        "quoteData",
+                        "tool"
+                      ],
+                      [
+                        "quoteData",
+                        "matchMode"
+                      ],
+                      [
+                        "quoteData",
+                        "pattern"
+                      ],
+                      [
+                        "quoteData",
+                        "reason"
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      "=",
+                      "kind",
+                      [
+                        "quote",
+                        "ask"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "permission_ask"
+                      ],
+                      [
+                        "quoteData",
+                        "tool"
+                      ],
+                      [
+                        "quoteData",
+                        "matchMode"
+                      ],
+                      [
+                        "quoteData",
+                        "pattern"
+                      ],
+                      [
+                        "quoteData",
+                        "reason"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "permission_allow"
+                      ],
+                      [
+                        "quoteData",
+                        "tool"
+                      ],
+                      [
+                        "quoteData",
+                        "matchMode"
+                      ],
+                      [
+                        "quoteData",
+                        "pattern"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "res",
+                [
+                  "hostCommit",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "fact"
+                    ],
+                    "atom"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "ok": [
+                    ".",
+                    "res",
+                    "ok"
+                  ],
+                  "revision": [
+                    ".",
+                    "res",
+                    "revision"
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "clearPermissionRule",
+          [
+            "lambda",
+            [
+              [
+                "kind",
+                "PermissionRuleKind"
+              ],
+              [
+                "tool",
+                "string"
+              ],
+              [
+                "matchMode",
+                "PermissionMatchMode"
+              ],
+              [
+                "pattern",
+                "string"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "form",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "kind",
+                      [
+                        "quote",
+                        "deny"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "retract"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "permission_deny"
+                        ],
+                        [
+                          "quoteData",
+                          "tool"
+                        ],
+                        [
+                          "quoteData",
+                          "matchMode"
+                        ],
+                        [
+                          "quoteData",
+                          "pattern"
+                        ],
+                        [
+                          "quote",
+                          "?r"
+                        ]
+                      ],
+                      {
+                        "where": [
+                          "array/make",
+                          [
+                            "quote",
+                            "permission_deny"
+                          ],
+                          [
+                            "quoteData",
+                            "tool"
+                          ],
+                          [
+                            "quoteData",
+                            "matchMode"
+                          ],
+                          [
+                            "quoteData",
+                            "pattern"
+                          ],
+                          [
+                            "quote",
+                            "?r"
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    [
+                      "=",
+                      "kind",
+                      [
+                        "quote",
+                        "ask"
+                      ]
+                    ],
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "retract"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "permission_ask"
+                        ],
+                        [
+                          "quoteData",
+                          "tool"
+                        ],
+                        [
+                          "quoteData",
+                          "matchMode"
+                        ],
+                        [
+                          "quoteData",
+                          "pattern"
+                        ],
+                        [
+                          "quote",
+                          "?r"
+                        ]
+                      ],
+                      {
+                        "where": [
+                          "array/make",
+                          [
+                            "quote",
+                            "permission_ask"
+                          ],
+                          [
+                            "quoteData",
+                            "tool"
+                          ],
+                          [
+                            "quoteData",
+                            "matchMode"
+                          ],
+                          [
+                            "quoteData",
+                            "pattern"
+                          ],
+                          [
+                            "quote",
+                            "?r"
+                          ]
+                        ]
+                      }
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "retract"
+                      ],
+                      [
+                        "array/make",
+                        [
+                          "quote",
+                          "permission_allow"
+                        ],
+                        [
+                          "quoteData",
+                          "tool"
+                        ],
+                        [
+                          "quoteData",
+                          "matchMode"
+                        ],
+                        [
+                          "quoteData",
+                          "pattern"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "res",
+                [
+                  "hostCommit",
+                  "form"
+                ]
+              ],
+              [
+                "return",
+                {
+                  "ok": [
+                    ".",
+                    "res",
+                    "ok"
+                  ],
+                  "revision": [
+                    ".",
+                    "res",
+                    "revision"
+                  ]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "decideChildApproval",
+          [
+            "ts/async-lambda",
+            [
+              [
+                "childRunId",
+                "string"
+              ],
+              [
+                "callId",
+                "string"
+              ],
+              [
+                "action",
+                "AgentApprovalAction"
+              ],
+              [
+                "decideOptions",
+                "{\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }",
+                {}
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "resolvedStatus",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      "action",
+                      [
+                        "quote",
+                        "approve"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "approved"
+                    ]
+                  ],
+                  [
+                    [
+                      "=",
+                      "action",
+                      [
+                        "quote",
+                        "edit"
+                      ]
+                    ],
+                    [
+                      "quote",
+                      "edited"
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "quote",
+                      "skipped"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "directChild",
+                [
+                  ".call",
+                  "childHosts",
+                  "get",
+                  "childRunId"
+                ]
+              ],
+              [
+                "let",
+                "childRes",
+                [
+                  "undefined"
+                ],
+                "{\n      readonly error?: string;\n      readonly ok: boolean;\n      readonly phase: string;\n      readonly revision: number;\n      readonly steps: number;\n    } | undefined"
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    "directChild",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "set!",
+                    "childRes",
+                    [
+                      "ts/await",
+                      [
+                        ".call",
+                        "directChild",
+                        "decideApproval",
+                        "callId",
+                        "action",
+                        "decideOptions"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "for-of",
+                    "candidate",
+                    [
+                      ".call",
+                      "childHosts",
+                      "values"
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "nested",
+                        [
+                          "ts/await",
+                          [
+                            ".call",
+                            "candidate",
+                            "decideChildApproval",
+                            "childRunId",
+                            "callId",
+                            "action",
+                            "decideOptions"
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          ".",
+                          "nested",
+                          "ok"
+                        ],
+                        [
+                          "block",
+                          [
+                            "set!",
+                            "childRes",
+                            "nested"
+                          ],
+                          [
+                            "break"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "childRes",
+                  [
+                    "undefined"
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "cur",
+                    [
+                      "getStatus"
+                    ]
+                  ],
+                  [
+                    "return",
+                    {
+                      "error": [
+                        "template",
+                        [
+                          "quote",
+                          "No active child host found for \""
+                        ],
+                        "childRunId",
+                        [
+                          "quote",
+                          "\" (call \""
+                        ],
+                        "callId",
+                        [
+                          "quote",
+                          "\")."
+                        ]
+                      ],
+                      "ok": false,
+                      "phase": [
+                        ".",
+                        "cur",
+                        "phase"
+                      ],
+                      "revision": [
+                        ".",
+                        "cur",
+                        "revision"
+                      ],
+                      "steps": 0
+                    }
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  ".",
+                  "childRes",
+                  "ok"
+                ],
+                [
+                  "block",
+                  [
+                    "define",
+                    "row",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        [
+                          "getStatus"
+                        ],
+                        "pendingChildApprovals"
+                      ],
+                      "find",
+                      [
+                        "lambda",
+                        [
+                          "c"
+                        ],
+                        [
+                          "and",
+                          [
+                            "=",
+                            [
+                              ".",
+                              "c",
+                              "childRunId"
+                            ],
+                            "childRunId"
+                          ],
+                          [
+                            "=",
+                            [
+                              ".",
+                              "c",
+                              "callId"
+                            ],
+                            "callId"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "row",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "hostCommit",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "fact"
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "child_pending_approval"
+                            ],
+                            [
+                              "quoteData",
+                              "childRunId"
+                            ],
+                            [
+                              "quoteData",
+                              "callId"
+                            ],
+                            [
+                              "quoteData",
+                              [
+                                ".",
+                                "row",
+                                "tool"
+                              ]
+                            ],
+                            [
+                              "quoteData",
+                              [
+                                ".",
+                                "row",
+                                "args"
+                              ]
+                            ],
+                            [
+                              "quoteData",
+                              "resolvedStatus"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "return",
+                "childRes"
               ]
             ]
           ]
@@ -10480,6 +11426,67 @@
                     ]
                   ],
                   [
+                    "define",
+                    "bubbled",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "current",
+                        "pendingChildApprovals"
+                      ],
+                      "find",
+                      [
+                        "lambda",
+                        [
+                          "c"
+                        ],
+                        [
+                          "=",
+                          [
+                            ".",
+                            "c",
+                            "callId"
+                          ],
+                          "callId"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        "=",
+                        "bubbled",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "return",
+                        [
+                          "ts/await",
+                          [
+                            "decideChildApproval",
+                            [
+                              ".",
+                              "bubbled",
+                              "childRunId"
+                            ],
+                            "callId",
+                            "action",
+                            "decideOptions"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
                     "return",
                     {
                       "error": [
@@ -10541,7 +11548,7 @@
                 "define",
                 "committed",
                 [
-                  "commitMemory",
+                  "hostCommit",
                   [
                     "array/make",
                     [
@@ -10630,6 +11637,10 @@
                 [
                   "getStatus"
                 ]
+              ],
+              [
+                "emitPendingApprovalsToParent",
+                "after"
               ],
               [
                 "return",
@@ -11135,11 +12146,13 @@
           {
             "auditSentenceGrounding": "auditSentenceGroundingMethod",
             "checkLion": "checkLion",
+            "clearPermissionRule": "clearPermissionRule",
             "commitMemory": "commitMemory",
             "compileTraceWorkflow": "compileTraceWorkflow",
             "consolidateMemory": "consolidateMemory",
             "curateContext": "curateContext",
             "decideApproval": "decideApproval",
+            "decideChildApproval": "decideChildApproval",
             "dispatchCompiledWorkflow": "dispatchCompiledWorkflow",
             "exportAtif": "exportAtif",
             "exportDiagnosticBundle": "exportDiagnosticBundle",
@@ -11164,6 +12177,7 @@
             "requestOverflowCompaction": "requestOverflowCompaction",
             "resume": "resume",
             "setApprovalMode": "setApprovalMode",
+            "setPermissionRule": "setPermissionRule",
             "signUserSteer": "signUserSteer",
             "steer": "steer",
             "submitUserMessage": "submitUserMessage",
@@ -11272,6 +12286,11 @@
                   ]
                 ]
               ],
+              "onPendingApproval": [
+                ".",
+                "opts",
+                "onPendingApproval"
+              ],
               "osc7501": [
                 ".",
                 "opts",
@@ -11306,6 +12325,11 @@
                 ".",
                 "opts",
                 "validateReturn"
+              ],
+              "workspaceRoot": [
+                ".",
+                "opts",
+                "workspaceRoot"
               ]
             }
           ]
@@ -12018,6 +13042,7 @@
         "DEFAULT_QUERY_LIMITS",
         "filterShellEnv as filterShellEnvImpl",
         "isJournalStore",
+        "resolveOsSandboxSpawnArgs",
         "truncateMiddleWithSpill as truncateMiddleWithSpillImpl"
       ],
       "typeNames": [
@@ -12039,6 +13064,7 @@
         "ConsolidationVariant",
         "ContextCurationRequest",
         "ContextCurationResult",
+        "OsSandboxMode",
         "ShellEnvironmentPolicy",
         "ShellExecResult"
       ]
@@ -12049,6 +13075,17 @@
         "canSpawnSubagentDepth",
         "estimateTokenCountFromLength",
         "isToolStepLimitExceeded"
+      ]
+    },
+    {
+      "from": "./subagent-worktree.ts",
+      "names": [
+        "cleanupSubagentWorktree",
+        "createSubagentWorktree"
+      ],
+      "typeNames": [
+        "SubagentWorktreeCleanupResult",
+        "SubagentWorktreeHandle"
       ]
     },
     {
@@ -12078,7 +13115,8 @@
       "from": "./trace-memory.ts",
       "names": [
         "containsHostOnlyRelationWrite",
-        "createTraceMemoryFacade"
+        "createTraceMemoryFacade",
+        "HOST_ONLY_TRACE_RELATIONS"
       ],
       "typeNames": [
         "TraceMemoryFacade"
@@ -12134,6 +13172,9 @@
     },
     {
       "from": "./runtime-helpers.ts",
+      "names": [
+        "resolveOsSandboxSpawnArgs"
+      ],
       "typeNames": [
         "AgentAutoCompactMode",
         "AgentCodeletFact",
@@ -12158,8 +13199,18 @@
         "ContextCurationRequest",
         "ContextCurationResult",
         "MiddleTruncateOptions",
+        "OsSandboxMode",
         "ShellEnvironmentPolicy",
         "ShellExecResult"
+      ]
+    },
+    {
+      "from": "./harness-permissions-kernel.ts",
+      "names": [
+        "canNonHumanMutateHostRelation",
+        "isBoardPostCountWithinCap",
+        "isTaskStalledAt",
+        "resolvePermissionDecisionRank"
       ]
     },
     {
@@ -12167,6 +13218,37 @@
       "names": [
         "makeAgentBindings",
         "makeAgentModule"
+      ]
+    },
+    {
+      "from": "./declarative-workflow.ts",
+      "names": [
+        "agentStep",
+        "checkWorkflowReturnSchema",
+        "makeWorkflowBindings",
+        "parallel",
+        "phase",
+        "pipeline",
+        "runDeclarativeWorkflow"
+      ],
+      "typeNames": [
+        "DeclarativeWorkflowResult",
+        "WorkflowAgentStepSpec",
+        "WorkflowParallelStepSpec",
+        "WorkflowPhaseStepSpec",
+        "WorkflowPipelineStepSpec",
+        "WorkflowStepSpec"
+      ]
+    },
+    {
+      "from": "./subagent-worktree.ts",
+      "names": [
+        "cleanupSubagentWorktree",
+        "createSubagentWorktree"
+      ],
+      "typeNames": [
+        "SubagentWorktreeCleanupResult",
+        "SubagentWorktreeHandle"
       ]
     },
     {
@@ -12192,34 +13274,38 @@
     "CodeletAdapter": "{\n  readonly runReflex: (\n    request: CodeletReflexRequest\n  ) => Effect.Effect<CodeletReflexResponse, Error>;\n}",
     "ShellAdapter": "{\n  readonly defaultTimeoutS: number;\n  readonly exec: (\n    command: string,\n    timeoutS: number\n  ) => Effect.Effect<ShellExecResult, Error>;\n  readonly maxTimeoutS: number;\n  readonly preExec?: (command: string) => string | undefined;\n}",
     "ModelAdapter": "{\n  readonly generate: (\n    request: AgentModelRequest\n  ) => Effect.Effect<AgentModelResponse, Error>;\n  readonly summarize: (\n    messages: readonly AgentContextMessage[]\n  ) => Effect.Effect<string, Error>;\n}",
-    "NodeShellAdapterOptions": "{\n  readonly cwd?: string;\n  readonly defaultTimeoutS?: number;\n  readonly envPolicy?: ShellEnvironmentPolicy;\n  readonly maxCaptureBytes?: number;\n  readonly maxTimeoutS?: number;\n  readonly preExec?: (command: string) => string | undefined;\n  readonly shell?: string;\n}",
+    "NodeShellAdapterOptions": "{\n  readonly cwd?: string;\n  readonly defaultTimeoutS?: number;\n  readonly envPolicy?: ShellEnvironmentPolicy;\n  readonly maxCaptureBytes?: number;\n  readonly maxTimeoutS?: number;\n  readonly osSandbox?: \"auto\" | \"bwrap\" | \"none\" | \"sandbox-exec\" | \"unshare\";\n  readonly preExec?: (command: string) => string | undefined;\n  readonly shell?: string;\n}",
     "AgentCheckResult": "{\n  readonly diagnostics: readonly {\n    readonly at: string;\n    readonly message: string;\n    readonly source: \"analyze\" | \"lint\";\n  }[];\n  readonly ok: boolean;\n  readonly patched?: unknown;\n  readonly patches: readonly JsonPatchOp[];\n}",
     "AgentPendingApproval": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly id: string;\n  readonly tool: string;\n  readonly turnSeq: number;\n}",
+    "ChildPendingApproval": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly status: string;\n  readonly tool: string;\n}",
+    "ChildPendingApprovalEvent": "{\n  readonly args: Readonly<Record<string, unknown>>;\n  readonly callId: string;\n  readonly childRunId: string;\n  readonly depth: number;\n  readonly tool: string;\n  readonly turnSeq: number;\n}",
     "AgentHeldAction": "{\n  readonly callId: string;\n  readonly reason: string;\n}",
     "ExportDiagnosticBundleOptions": "{\n  readonly env?: Readonly<Record<string, string | undefined>>;\n  readonly extraSecrets?: readonly string[];\n  readonly homeDir?: string;\n  readonly outputPath?: string;\n}",
-    "AgentStatus": "{\n  readonly activeTokens: number;\n  readonly compactionCutoff: number;\n  readonly heldActions: readonly AgentHeldAction[];\n  readonly paused: boolean;\n  readonly pauseReasons: readonly string[];\n  readonly pendingActs: readonly ProposedAct[];\n  readonly pendingApprovals: readonly AgentPendingApproval[];\n  readonly phase: string;\n  readonly revision: number;\n  readonly unsafeTools: readonly {\n    readonly id: string;\n    readonly reason: string;\n  }[];\n}",
+    "AgentStatus": "{\n  readonly activeTokens: number;\n  readonly compactionCutoff: number;\n  readonly heldActions: readonly AgentHeldAction[];\n  readonly paused: boolean;\n  readonly pauseReasons: readonly string[];\n  readonly pendingActs: readonly ProposedAct[];\n  readonly pendingApprovals: readonly AgentPendingApproval[];\n  readonly pendingChildApprovals: readonly ChildPendingApproval[];\n  readonly phase: string;\n  readonly revision: number;\n  readonly unsafeTools: readonly {\n    readonly id: string;\n    readonly reason: string;\n  }[];\n}",
     "AgentTurnResult": "{\n  readonly assistantMessages: readonly AgentContextMessage[];\n  readonly executedActs: readonly ActOutcome[];\n  readonly phase: string;\n  readonly revision: number;\n  readonly status: \"bounded\" | \"idle\";\n  readonly steps: number;\n  readonly unsafeTools: readonly {\n    readonly id: string;\n    readonly reason: string;\n  }[];\n}",
     "AgentContractVerification": "{\n  readonly refines: boolean;\n  readonly valid: boolean;\n}",
     "ToolCatalogEntry": "{\n  readonly description: string;\n  readonly name: string;\n  readonly parametersJson: string;\n}",
-    "SubagentForkOptions": "extends ForkSubagentOptions {\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly budgetPool?: BudgetPool;\n  readonly hooks?: readonly AgentHook[];\n  readonly inheritBudgetPool?: boolean;\n  readonly maxDepth?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly scopedDefinitions?: readonly unknown[];\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n}",
-    "SubagentInvokeRequest": "{\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly helperDefinitions?: readonly unknown[];\n  readonly includeTrajectory?: boolean;\n  readonly inheritConversation?: boolean;\n  readonly inputs?: Readonly<Record<string, unknown>>;\n  readonly instructions?: string;\n  readonly maxSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly returnSchema?: unknown;\n  readonly task: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n}",
+    "SubagentForkOptions": "extends ForkSubagentOptions {\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly budgetPool?: BudgetPool;\n  readonly hooks?: readonly AgentHook[];\n  readonly inheritBudgetPool?: boolean;\n  readonly maxDepth?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly scopedDefinitions?: readonly unknown[];\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n}",
+    "SubagentInvokeRequest": "{\n  readonly allowedTools?: readonly string[];\n  readonly blockedTools?: readonly string[];\n  readonly helperDefinitions?: readonly unknown[];\n  readonly includeTrajectory?: boolean;\n  readonly inheritConversation?: boolean;\n  readonly inputs?: Readonly<Record<string, unknown>>;\n  readonly instructions?: string;\n  readonly maxSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly name?: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly returnSchema?: unknown;\n  readonly task: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspaceMode?: \"inherit\" | \"worktree\";\n  readonly workspaceRoot?: string;\n}",
     "SubagentTrajectorySlice": "{\n  readonly messages: readonly AgentContextMessage[];\n  readonly toolResults: readonly {\n    readonly callId: string;\n    readonly content: string;\n    readonly seq: number;\n    readonly status: string;\n    readonly tool: string;\n  }[];\n}",
-    "SubagentInvokeResult": "{\n  readonly answer: string;\n  readonly depth: number;\n  readonly error?: string;\n  readonly ok: boolean;\n  readonly parsed?: unknown;\n  readonly runId: string;\n  readonly status: \"bounded\" | \"error\" | \"idle\";\n  readonly trajectory?: SubagentTrajectorySlice;\n  readonly usage: AgentUsageSummary;\n}",
+    "SubagentInvokeResult": "{\n  readonly answer: string;\n  readonly depth: number;\n  readonly error?: string;\n  readonly ok: boolean;\n  readonly parsed?: unknown;\n  readonly runId: string;\n  readonly status: \"bounded\" | \"error\" | \"idle\";\n  readonly trajectory?: SubagentTrajectorySlice;\n  readonly usage: AgentUsageSummary;\n  readonly wipSaved?: boolean;\n  readonly worktreeBranch?: string;\n}",
     "MetaOptimizeTask": "{\n  readonly evaluate: (result: SubagentInvokeResult) => {\n    readonly feedback?: string;\n    readonly passed: boolean;\n    readonly score?: number;\n  };\n  readonly id: string;\n  readonly inputs?: Readonly<Record<string, unknown>>;\n  readonly task: string;\n}",
     "MetaOptimizeCandidate": "{\n  readonly helperDefinitions?: readonly unknown[];\n  readonly id: string;\n  readonly prompt: string;\n}",
     "MetaOptimizeYardstickConfig": "{\n  readonly budgetTrueEvalEquivalents?: number;\n  readonly fidelityStatus: \"invalidated\" | \"untested\" | \"validated\";\n  readonly minPassRate: number;\n  readonly targetCategory?: string;\n  readonly tasks: readonly MetaOptimizeTask[];\n}",
     "MetaOptimizeIterationScore": "{\n  readonly candidateId: string;\n  readonly costUsd?: number;\n  readonly error?: string;\n  readonly heldOutPassed: number;\n  readonly heldOutTotal: number;\n  readonly prompt: string;\n  readonly rejectedRegression: boolean;\n  readonly rejectionReason?: string;\n  readonly roundHeldOutPassed?: readonly number[];\n  readonly trainPassed: number;\n  readonly trainTotal: number;\n  readonly yardstickPruned?: boolean;\n}",
     "MetaOptimizeRequest": "{\n  readonly budgetPool: BudgetPool;\n  readonly heldOutTasks: readonly MetaOptimizeTask[];\n  readonly maxCostRatio?: number;\n  readonly maxIterations?: number;\n  readonly maxStepsPerTask?: number;\n  readonly metaModel?: ModelAdapter;\n  readonly minHeldOutPassRate?: number;\n  readonly promote?: boolean;\n  readonly proposeCandidate?: (context: {\n    readonly bestPrompt: string;\n    readonly failedTrainTrajectories: readonly {\n      readonly answer: string;\n      readonly feedback?: string;\n      readonly taskId: string;\n      readonly trajectory?: SubagentTrajectorySlice;\n    }[];\n    readonly iteration: number;\n  }) => Promise<MetaOptimizeCandidate | null> | MetaOptimizeCandidate | null;\n  readonly requireNonRegressionPerSeed?: boolean;\n  readonly roundsPerTask?: number;\n  readonly seedHelperDefinitions?: readonly unknown[];\n  readonly seedPrompt?: string;\n  readonly solverModel?: ModelAdapter;\n  readonly trainTasks: readonly MetaOptimizeTask[];\n  readonly validateHelpers?: boolean;\n  readonly yardstick?: MetaOptimizeYardstickConfig;\n}",
     "MetaOptimizeResult": "{\n  readonly baselineHeldOutPassed: number;\n  readonly baselineTrainPassed: number;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly iterations: readonly MetaOptimizeIterationScore[];\n  readonly promoted: boolean;\n  readonly promotionError?: string;\n  readonly revision: number;\n  readonly winningHelperDefinitions: readonly unknown[];\n  readonly winningId: string | null;\n  readonly winningPrompt: string;\n}",
-    "AgentHostOptions": "{\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n}",
+    "AgentHostOptions": "{\n  readonly approvalMode?: AgentApprovalMode;\n  readonly attestationSecretKey?: Buffer;\n  readonly autoCompactMode?: AgentAutoCompactMode;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly compactThreshold?: number;\n  readonly contextLimit?: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth?: number;\n  readonly hooks?: readonly AgentHook[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly maxConcurrency?: number;\n  readonly maxDepth?: number;\n  readonly maxRetrievalRows?: number;\n  readonly maxReturnValidationRetries?: number;\n  readonly maxSpillBytes?: number;\n  readonly maxSpillEntries?: number;\n  readonly maxToolOutputChars?: number;\n  readonly maxToolSteps?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits?: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput?: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly store?: JournalStore;\n  readonly systemPrompt?: string;\n  readonly toolCatalog?: readonly ToolCatalogEntry[];\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
     "ForkSubagentOptions": "{\n  readonly shell?: ShellAdapter;\n  readonly workspace?: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
-    "AgentHost": "{\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
-    "private:ResolvedHostBuildOptions": "{\n  readonly attestationSecretKey?: Buffer;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n}",
+    "AgentHost": "{\n  readonly auditSentenceGrounding: (\n    markdown: string,\n    options?: GroundingAuditOptions\n  ) => Promise<GroundingAuditResult>;\n  readonly checkLion: (\n    programOrJson: unknown,\n    applyFixes?: boolean\n  ) => AgentCheckResult;\n  readonly clearPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly commitMemory: (\n    programOrJson: unknown,\n    idempotencyKey?: string\n  ) => {\n    readonly deduplicated?: boolean;\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly compileTraceWorkflow: (\n    req: CompileWorkflowRequest\n  ) => Promise<CompileWorkflowResult>;\n  readonly consolidateMemory: (request: {\n    readonly budgetPool?: BudgetPool;\n    readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly promote?: boolean;\n    readonly trainCheckpoints: readonly ConsolidationCheckpoint[];\n    readonly variants: readonly ConsolidationVariant[];\n  }) => Promise<ConsolidationResult>;\n  readonly curateContext: (\n    request: ContextCurationRequest\n  ) => ContextCurationResult;\n  readonly decideApproval: (\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly decideChildApproval: (\n    childRunId: string,\n    callId: string,\n    action: AgentApprovalAction,\n    options?: {\n      readonly editedArgs?: Readonly<Record<string, unknown>>;\n      readonly maxSteps?: number;\n      readonly note?: string;\n      readonly reconcile?: boolean;\n    }\n  ) => Promise<{\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly dispatchCompiledWorkflow: (\n    req: HostDispatchWorkflowRequest\n  ) => Promise<DispatchWorkflowResult>;\n  readonly exportAtif: () => AtifTrajectoryExport;\n  readonly exportDiagnosticBundle: (\n    options?: ExportDiagnosticBundleOptions\n  ) => DiagnosticBundle;\n  readonly exportReplayTurns: () => readonly RecordedModelTurn[];\n  readonly forkSubagent: (\n    nameOrOptions?: string | SubagentForkOptions,\n    forkOptions?: ForkSubagentOptions\n  ) => Promise<{\n    readonly branch: Branch;\n    readonly host: AgentHost;\n  }>;\n  readonly getContext: (limit?: number) => {\n    readonly compactionSummary?: string;\n    readonly messages: readonly AgentContextMessage[];\n  };\n  readonly getL0Context: () => {\n    readonly entries: readonly AgentL0Entry[];\n    readonly evictedCount: number;\n  };\n  readonly getResourceMeter: () => AgentResourceMeter;\n  readonly getStatus: () => AgentStatus;\n  readonly getUsageSummary: () => AgentUsageSummary;\n  readonly invokeSubagent: (\n    request: SubagentInvokeRequest\n  ) => Promise<SubagentInvokeResult>;\n  readonly invokeSubagentsParallel: (\n    requests: readonly SubagentInvokeRequest[],\n    options?: { readonly maxConcurrency?: number }\n  ) => Promise<readonly SubagentInvokeResult[]>;\n  readonly journal: JournaledDatabase;\n  readonly listPersistedHelpers: () => readonly PersistedHelperInfo[];\n  readonly mergeSubagent: (\n    branch: Branch,\n    options?: {\n      readonly idempotencyKey?: string;\n      readonly requireBaseRevision?: boolean;\n    }\n  ) => Promise<{\n    readonly changed: boolean;\n    readonly revision: number;\n  }>;\n  readonly metaOptimize: (\n    request: MetaOptimizeRequest\n  ) => Promise<MetaOptimizeResult>;\n  readonly pause: (reason?: string) => {\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n  };\n  readonly previewAssuming: (\n    changesOrJson: unknown,\n    goalOrJson: unknown\n  ) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;\n  readonly proposalQueue: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"proposalQueue\"];\n  readonly queryMemory: (programOrJson: unknown) => {\n    readonly error?: string;\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly value?: unknown;\n  };\n  readonly requestOverflowCompaction: (upTo?: number) => {\n    readonly ok: boolean;\n    readonly revision: number;\n    readonly upTo: number;\n  };\n  readonly resume: (options?: {\n    readonly maxSteps?: number;\n    readonly reconcile?: boolean;\n  }) => Promise<{\n    readonly ok: boolean;\n    readonly phase: string;\n    readonly revision: number;\n    readonly steps: number;\n  }>;\n  readonly setApprovalMode: (mode: AgentApprovalMode) => {\n    readonly mode: AgentApprovalMode;\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly setPermissionRule: (\n    kind: PermissionRuleKind,\n    tool: string,\n    matchMode: PermissionMatchMode,\n    pattern: string,\n    reason?: string\n  ) => {\n    readonly ok: boolean;\n    readonly revision: number;\n  };\n  readonly signUserSteer: (text: string) => string;\n  readonly steer: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly submitUserMessage: (\n    text: string,\n    options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }\n  ) => Promise<AgentTurnResult>;\n  readonly traceMemory: TraceMemoryFacade;\n  readonly verifyContract: () => AgentContractVerification;\n  readonly verifySignedSteer: (framedText: string) => {\n    readonly ok: boolean;\n    readonly text?: string;\n  };\n  readonly waitForAgentEvent: (\n    predicate: (status: AgentStatus) => boolean,\n    timeoutMs?: number\n  ) => Promise<AgentStatus>;\n  readonly watchStatus: (onUpdate: (status: AgentStatus) => void) => {\n    readonly status: AgentStatus;\n    readonly stop: () => void;\n  };\n  readonly workloadBudget: ReturnType<\n    typeof createWorkloadGovernanceFacade\n  >[\"workloadBudget\"];\n}",
+    "private:ResolvedHostBuildOptions": "{\n  readonly attestationSecretKey?: Buffer;\n  readonly bubbleApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly budgetPool?: BudgetPool;\n  readonly codelet?: CodeletAdapter;\n  readonly concurrencySemaphore: Semaphore.Semaphore;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly contextWindowWarnFraction?: number;\n  readonly contextWindowWarningText?: string;\n  readonly dailyUsdCap?: WorkloadDailyCapsUsd;\n  readonly depth: number;\n  readonly hooks: readonly AgentHook[];\n  readonly l0MaxChars: number;\n  readonly l0MaxEntries: number;\n  readonly maxDepth: number;\n  readonly maxRetrievalRows: number;\n  readonly maxReturnValidationRetries: number;\n  readonly maxSpillBytes: number;\n  readonly maxSpillEntries: number;\n  readonly maxToolOutputChars: number;\n  readonly maxToolSteps?: number;\n  readonly model: ModelAdapter;\n  readonly nowMs: () => number;\n  readonly onPendingApproval?: (event: ChildPendingApprovalEvent) => void;\n  readonly osc7501?: boolean;\n  readonly osc7577Resume?: {\n    readonly argv: readonly string[];\n    readonly cwd?: string;\n  };\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly queryLimits: ExecutionLimits;\n  readonly rejectFinishOnUnobservedOutput: boolean;\n  readonly returnSchema?: unknown;\n  readonly shell?: ShellAdapter;\n  readonly subagentRunId?: string;\n  readonly systemPrompt?: string;\n  readonly validateReturn?: (\n    parsed: unknown,\n    rawText: string\n  ) => string | undefined;\n  readonly workspace: WorkspaceAdapter;\n  readonly workspaceRoot?: string;\n}",
     "private:InferHandlerResult": "extends AgentModelResponse {\n  readonly __returnValidationRetryFeedback?: string;\n}"
   },
   "types": {
     "AgentApprovalMode": "\"all\" | \"mutating\" | \"none\"",
-    "AgentApprovalAction": "\"approve\" | \"edit\" | \"skip\""
+    "AgentApprovalAction": "\"approve\" | \"edit\" | \"skip\"",
+    "PermissionRuleKind": "\"allow\" | \"ask\" | \"deny\"",
+    "PermissionMatchMode": "\"any\" | \"contains\" | \"exact\" | \"prefix\""
   },
   "constants": [
     {
@@ -12249,6 +13335,20 @@
         "regex",
         "^\\[user-steer:([0-9a-f]+)\\] ([\\s\\S]*)$",
         ""
+      ]
+    },
+    {
+      "export": true,
+      "name": "WORKFLOW_COMBINATOR_BINDINGS",
+      "runtimeOnly": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/make",
+        ["quote", "workflow/agent"],
+        ["quote", "workflow/phase"],
+        ["quote", "workflow/parallel"],
+        ["quote", "workflow/pipeline"],
+        ["quote", "workflow/run"]
       ]
     },
     {

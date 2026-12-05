@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=3cb7097950">
+    <link rel="stylesheet" href="styles.css?v=ce2a3c0ada">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -66,6 +66,8 @@
 .blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
 .blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
 .blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; }
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
@@ -83,7 +85,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=3cb7097950"></script>
+    <script type="module" src="script.js?v=ce2a3c0ada"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -160,6 +162,13 @@
           <h2 class="blog-card-title">Dogfooding Lion Agent End-to-End: Closing the Trace-to-Memory Loop Across Workers, Preflight, and Mission Control</h2>
           <p class="blog-card-summary">Stage 4 activates Lion's trace-to-memory loop in daily engineering and promotes @lionlang/agent to a first-class worker runner (--runner lion): confined write-file + hermetic local Claude CLI adapter, live dogfooding that caught and fixed cross-turn tool-call ID collisions and external MCP schema leakage at the root (4 turns, $0.00141, 9 native ATIF-v1.6 steps), verified auto-distillation &amp; hybrid BM25+RaBitQ preflight/worker guardrail injection, 1-click CSRF-gated Mission Control proposal curation, lion mcp --operator-token plumbing, 5/5 mutation anchors killed, and still 0 LOC in @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">dogfooding</span><span class="blog-tag">memory</span><span class="blog-tag">workflows</span><span class="blog-tag">mission-control</span><span class="blog-tag">security</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/antigravity-teamwork-stage1-adoptions.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Closing the Loop on Antigravity Teamwork: Zero-Core-LOC Permissions, Independent Verification, Declarative Workflows, and HITL Briefs</h2>
+          <p class="blog-card-summary">Executing all four Stage-1 adoptions from Lion's autonomous Antigravity Teamwork research run: Deny &gt; Ask &gt; Allow shell-substitution hardening, non-delegable child approval bubbling, epoch-bound independent verification wired to screenCheating, outer Lion JSON workflows + subagent worktrees, and HITL briefs/milestones in Mission Control — flipping 10/10 live probes with 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">security</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">ops</span><span class="blog-tag">workflows</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/autonomous-12-gate-deep-researcher-and-ops-dogfooding.html">
@@ -239,10 +248,24 @@
           <div class="blog-tags"><span class="blog-tag">merge-queue</span><span class="blog-tag">workers</span><span class="blog-tag">ops</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla+</span><span class="blog-tag">dogfooding</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
+<a class="blog-card" href="blog/mission-control-auto-drain-workers.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+          <h2 class="blog-card-title">Auto-Draining Workers &amp; Full Operator Docs in Lion Mission Control</h2>
+          <p class="blog-card-summary">Lion Mission Control (bun run ops) now automatically drains open CALM work-queue tasks via formally verified bounded worker waves (11 ops-kernel theorems + 63 formal/TLA+ checks including negative-BMC storm prevention and WF liveness), respects live external CLI workers, adds 1-click pause/resume + --no-auto-drain, and ships permanent Diataxis + guideline documentation served offline right from Mission Control.</p>
+          <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">documentation</span><span class="blog-tag">autonomy</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/ninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">Crossing 90% Unified Pareto Health: Conceptual Cohesion, Sub-30% Message Excess, and Lifter Root Fixes in Lion</h2>
           <p class="blog-card-summary">How Stage 12 crossed 90.17% Unified Pareto Health (+5.33% vs baseline) across 454 self-hosted specs (17.90% unextracted, -10,577 host LOC), 287 core error readings (27.87% excess), 44.55% topic locality (+13.14%), and root upgrades to spec-lift and mutate --reanchor.</p>
+          <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">self-hosting</span><span class="blog-tag">formal-verification</span><span class="blog-tag">cohesion</span><span class="blog-tag">tooling</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/ninety-three-percent-pareto-health-507-specs-and-merge-main-clobber-guards.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Crossing 93% Unified Pareto Health &amp; 507 Specs: Merge-Main Lifted-Clobber Guards, 100% Fitting Locality, and Sub-12% Extraction</h2>
+          <p class="blog-card-summary">How Stage 14 pushed Unified Pareto Health from 92.14% to 93.10% (+0.96%) across 507 self-hosted specs (11.36% unextracted, @lionlang/history 100% spec-generated), guarded merge-main against lifted-vs-handwritten clobbers, split spec-grammar-rules to 783 lines, dropped core error readings to 252 (18.65% excess), and lifted conceptual cohesion to 83.55%.</p>
           <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">self-hosting</span><span class="blog-tag">formal-verification</span><span class="blog-tag">cohesion</span><span class="blog-tag">tooling</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>

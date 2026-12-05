@@ -625,6 +625,17 @@
           ]
         ],
         [
+          "define",
+          "workspaceMode",
+          [
+            "cond",
+            [["value/equals?", [".", "args", "workspaceMode"], ["quote", "worktree"]], ["quote", "worktree"]],
+            [["value/equals?", [".", "args", "workspaceMode"], ["quote", "inherit"]], ["quote", "inherit"]],
+            ["else", ["undefined"]]
+          ],
+          "\"inherit\" | \"worktree\" | undefined"
+        ],
+        [
           "return",
           [
             "object/spread",
@@ -639,7 +650,8 @@
                   "inputs": ["as", ["parseOptionalJsonArg", [".", "args", "inputsJson"]], "Readonly<Record<string, unknown>> | undefined"],
                   "instructions": "instructions",
                   "maxSteps": "maxSteps",
-                  "returnSchema": ["parseOptionalJsonArg", [".", "args", "returnSchemaJson"]]
+                  "returnSchema": ["parseOptionalJsonArg", [".", "args", "returnSchemaJson"]],
+                  "workspaceMode": "workspaceMode"
                 }
               ]
             ],

@@ -40,6 +40,7 @@
       "from": "./src/worker-cli.ts",
       "names": [
         "DEFAULT_WORKER_PRINT_TIMEOUT",
+        "normalizeIntegrityMode",
         "runWorkerCli"
       ],
       "typeNames": [
@@ -203,6 +204,10 @@
               ],
               [
                 "quote",
+                "integrity-mode"
+              ],
+              [
+                "quote",
                 "match"
               ],
               [
@@ -224,6 +229,10 @@
               [
                 "quote",
                 "max-turns"
+              ],
+              [
+                "quote",
+                "max-verifier-rounds"
               ],
               [
                 "quote",
@@ -280,6 +289,10 @@
               [
                 "quote",
                 "validate-cmd"
+              ],
+              [
+                "quote",
+                "verifier-model"
               ]
             ]
           ]
@@ -343,6 +356,17 @@
               [
                 "quote",
                 "help"
+              ]
+            ],
+            "integrityMode": [
+              "cond",
+              [
+                ["=", [".call", "args", "option", ["quote", "integrity-mode"]], ["undefined"]],
+                ["undefined"]
+              ],
+              [
+                "else",
+                ["normalizeIntegrityMode", [".call", "args", "option", ["quote", "integrity-mode"]]]
               ]
             ],
             "json": [
@@ -411,6 +435,10 @@
                   "max-turns"
                 ]
               ]
+            ],
+            "maxVerifierRounds": [
+              "parseWorkerOptInt",
+              [".call", "args", "option", ["quote", "max-verifier-rounds"]]
             ],
             "model": [
               "??",
@@ -682,6 +710,12 @@
                 "quote",
                 "validate-cmd"
               ]
+            ],
+            "verifierModel": [
+              ".call",
+              "args",
+              "option",
+              ["quote", "verifier-model"]
             ],
             "watch": [
               ".call",

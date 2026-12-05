@@ -201,9 +201,11 @@
               [
                 "return",
                 {
+                  "autoDrainWorkers": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoDrainWorkers"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoDrainWorkers"]], "boolean"], [".", "defaults", "autoDrainWorkers"]],
                   "autoLandBranches": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoLandBranches"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoLandBranches"]], "boolean"], [".", "defaults", "autoLandBranches"]],
                   "autoPushMain": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoPushMain"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoPushMain"]], "boolean"], [".", "defaults", "autoPushMain"]],
                   "autoUpgradeOnCodeChange": ["if", ["=", ["typeof", ["index", "raw", ["quote", "autoUpgradeOnCodeChange"]]], ["quote", "boolean"]], ["as", ["index", "raw", ["quote", "autoUpgradeOnCodeChange"]], "boolean"], [".", "defaults", "autoUpgradeOnCodeChange"]],
+                  "lastAutoDrainAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastAutoDrainAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastAutoDrainAtMs"]], "number"], [".", "defaults", "lastAutoDrainAtMs"]],
                   "lastAutoLandAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastAutoLandAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastAutoLandAtMs"]], "number"], [".", "defaults", "lastAutoLandAtMs"]],
                   "lastMergeSweepAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastMergeSweepAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastMergeSweepAtMs"]], "number"], [".", "defaults", "lastMergeSweepAtMs"]],
                   "lastTriggeredAtMs": ["if", ["=", ["typeof", ["index", "raw", ["quote", "lastTriggeredAtMs"]]], ["quote", "number"]], ["as", ["index", "raw", ["quote", "lastTriggeredAtMs"]], "number"], [".", "defaults", "lastTriggeredAtMs"]],
@@ -252,13 +254,14 @@
         ["preserveToken", "boolean"],
         ["statePath", "string | undefined"],
         ["baseState", "OpsUiState"],
-        ["overrides", "{ readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly researchIntervalMin?: number | undefined }"]
+        ["overrides", "{ readonly autoDrainWorkers?: boolean | undefined; readonly autoLandBranches?: boolean | undefined; readonly autoPushMain?: boolean | undefined; readonly autoUpgradeOnCodeChange?: boolean | undefined; readonly researchIntervalMin?: number | undefined }"]
       ],
       "returns": "{ readonly stateFilePath: string; readonly uiState: OpsUiState }",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["let", "auto", [".", "baseState", "autonomy"], "OpsAutonomyState"],
+        ["if", ["=", [".", "overrides", "autoDrainWorkers"], false], ["set!", "auto", ["object/spread", "auto", { "autoDrainWorkers": false }]]],
         ["if", ["=", [".", "overrides", "autoLandBranches"], false], ["set!", "auto", ["object/spread", "auto", { "autoLandBranches": false }]]],
         ["if", ["=", [".", "overrides", "autoPushMain"], false], ["set!", "auto", ["object/spread", "auto", { "autoPushMain": false }]]],
         ["if", ["=", [".", "overrides", "autoUpgradeOnCodeChange"], false], ["set!", "auto", ["object/spread", "auto", { "autoUpgradeOnCodeChange": false }]]],
@@ -276,6 +279,88 @@
         ["if", ["and", ["number/greaterThan", [".", "auto", "researchIntervalMin"], 0], ["=", [".", "auto", "lastTriggeredAtMs"], 0]], ["set!", "auto", ["object/spread", "auto", { "lastTriggeredAtMs": [".call", ["global", "Date"], "now"] }]]],
         ["define", "nextState", ["object/spread", "baseState", { "autonomy": "auto", "drafts": ["object/spread", [".", "baseState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], [".", "auto", "researchIntervalMin"]] }] }]],
         ["return", { "stateFilePath": "sfPath", "uiState": "nextState" }]
+      ]
+    },
+    {
+      "name": "applyOpsAutonomyAction",
+      "export": true,
+      "doc": "Applies a Mission Control autonomy toggle or interval update action, persists state to disk when configured, and returns the updated OpsUiState plus user notice.",
+      "params": [
+        ["uiState", "OpsUiState"],
+        ["stateFilePath", "string"],
+        ["type", "string"],
+        ["value", "unknown"],
+        ["action", "Record<string, unknown>"]
+      ],
+      "returns": "{ readonly message: string; readonly uiState: OpsUiState }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "auto", [".", "uiState", "autonomy"]],
+        ["let", "nextState", "uiState", "OpsUiState"],
+        ["let", "msg", ["quote", "Updated autonomy settings"], "string"],
+        [
+          "if",
+          ["=", "type", ["quote", "set-auto-drain"]],
+          [
+            "block",
+            ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", "auto", "autoDrainWorkers"]]]]],
+            ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoDrainWorkers": "nextVal" }] }]],
+            ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic queue-draining workers"], ["quote", "Paused automatic queue-draining workers"]]]
+          ],
+          [
+            "if",
+            ["=", "type", ["quote", "set-auto-land"]],
+            [
+              "block",
+              ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", "auto", "autoLandBranches"]]]]],
+              ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoLandBranches": "nextVal" }] }]],
+              ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic branch landing on main"], ["quote", "Paused automatic branch landing"]]]
+            ],
+            [
+              "if",
+              ["=", "type", ["quote", "set-auto-push"]],
+              [
+                "block",
+                ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["not", [".", "auto", "autoPushMain"]]]],
+                ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoPushMain": "nextVal" }] }]],
+                ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic git push origin main after merge-queue landings"], ["quote", "Disabled automatic git push"]]]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "set-auto-upgrade"]],
+                [
+                  "block",
+                  ["define", "nextVal", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["not", [".", "auto", "autoUpgradeOnCodeChange"]]]],
+                  ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "autoUpgradeOnCodeChange": "nextVal" }] }]],
+                  ["set!", "msg", ["if", "nextVal", ["quote", "Enabled automatic zero-downtime hot-reload when code updates land"], ["quote", "Paused automatic hot-reload on code upgrades"]]]
+                ],
+                [
+                  "block",
+                  ["define", "isMerge", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "mergeSweepIntervalMin"]], ["!=", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["undefined"]]]],
+                  ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["??", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["index", "action", ["quote", "intervalMin"]]], "value"], 0]]],
+                  ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
+                  [
+                    "if",
+                    "isMerge",
+                    [
+                      "block",
+                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
+                      ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]]]
+                    ],
+                    [
+                      "block",
+                      ["set!", "nextState", ["object/spread", "uiState", { "autonomy": ["object/spread", "auto", { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
+                      ["set!", "msg", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "nextState", "autonomy"]]],
+        ["return", { "message": "msg", "uiState": "nextState" }]
       ]
     },
     {

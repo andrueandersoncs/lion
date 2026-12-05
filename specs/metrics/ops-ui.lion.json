@@ -41,6 +41,10 @@
       "names": ["Effect"]
     },
     {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": ["LionRuntimeSession"]
+    },
+    {
       "from": "../../ui/src/bindings.ts",
       "names": ["makeUiBindings"]
     },
@@ -56,11 +60,15 @@
     {
       "from": "./sources.ts",
       "names": ["REPOSITORY"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": ["approveWorkBrief", "postBoardMessage"]
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsAutonomyState": "{\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
+    "OpsDraftState": "{\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -151,9 +159,11 @@
       "body": {
         "activeTab": ["quote", "overview"],
         "autonomy": {
+          "autoDrainWorkers": true,
           "autoLandBranches": true,
           "autoPushMain": true,
           "autoUpgradeOnCodeChange": true,
+          "lastAutoDrainAtMs": 0,
           "lastAutoLandAtMs": 0,
           "lastMergeSweepAtMs": 0,
           "lastTriggeredAtMs": 0,
@@ -161,6 +171,8 @@
           "researchIntervalMin": 60
         },
         "drafts": {
+          "boardDraftBody": ["quote", ""],
+          "boardDraftTaskId": ["quote", ""],
           "inboxDomain": ["quote", "ai_agents_neurosymbolic"],
           "inboxLevel": ["quote", "system"],
           "inboxNotes": ["quote", ""],
@@ -176,7 +188,7 @@
           "taskId": ["quote", ""],
           "taskMagnitude": ["quote", "M"],
           "taskTitle": ["quote", ""],
-          "workerConcurrency": ["quote", "1"],
+          "workerConcurrency": ["quote", "2"],
           "workerDrainMerge": true,
           "workerEffort": ["quote", "high"],
           "workerModel": ["quote", "gemini-4-neon-high"],
@@ -565,6 +577,11 @@
             ["return", true]
           ]
         ],
+        [
+          "if",
+          [".call", "pathOnly", "startsWith", ["quote", "/docs/"]],
+          ["return", ["serveOpsDocsAsset", "res", "repoRoot", [".call", "pathOnly", "slice", 6], "allowedCorsOrigin"]]
+        ],
         ["return", false]
       ]
     },
@@ -621,6 +638,41 @@
         ],
         [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
         ["return"]
+      ]
+    },
+    {
+      "name": "handleOpsTeamworkAction",
+      "export": true,
+      "async": true,
+      "doc": "Handles Mission Control HITL approve-brief and post-board mutations against the shared SQLite Project DB session.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["type", "string"],
+        ["action", "Record<string, unknown>"],
+        ["drafts", "OpsDraftState"]
+      ],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "type", ["quote", "approve-brief"]],
+          [
+            "block",
+            ["define", "briefId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "briefId"]], ["quote", ""]]], "trim"]],
+            ["if", ["=", [".", "briefId", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing briefId for approve-brief."]]]],
+            ["define", "dec", ["cond", [["=", ["index", "action", ["quote", "decision"]], ["quote", "rejected"]], ["quote", "rejected"]], ["else", ["quote", "approved"]]]],
+            ["ts/await", ["approveWorkBrief", "session", "briefId", ["quote", "human-ops"], "dec"]],
+            ["return", ["template", ["quote", "Brief "], "briefId", ["quote", " "], "dec"]]
+          ]
+        ],
+        ["define", "taskId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["??", [".", "drafts", "boardDraftTaskId"], ["quote", "general"]]]], "trim"]],
+        ["define", "body", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "body"]], ["??", [".", "drafts", "boardDraftBody"], ["quote", ""]]]], "trim"]],
+        ["if", ["=", [".", "body", "length"], 0], ["throw", ["new", "Error", ["quote", "Board post body cannot be empty."]]]],
+        ["define", "pid", ["template", ["quote", "human-"], [".call", ["global", "Date"], "now"]]],
+        ["ts/await", ["postBoardMessage", "session", { "author": ["quote", "human-ops"], "body": "body", "kind": ["quote", "human"], "postId": "pid", "taskId": ["cond", [["number/greaterThan", [".", "taskId", "length"], 0], "taskId"], ["else", ["quote", "general"]]] }]],
+        ["return", ["template", ["quote", "Posted to board ("], "pid", ["quote", ")"]]]
       ]
     },
     {
@@ -953,12 +1005,70 @@
         ["define", "cookieHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "cookie"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "cookie"]], "string"], ["quote", ""]]],
         ["define", "cookieOk", ["matchesOpsToken", ["parseCookieValue", "cookieHeader", ["quote", "lion_ops_session"]], "authToken"]],
         ["define", "isDocRoot", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]]],
-        ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]]]]],
+        ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]], [".call", "pathOnly", "startsWith", ["quote", "/docs/"]]]]],
         ["define", "queryOk", ["and", "isDocRoot", ["matchesOpsToken", ["parseOpsQueryToken", "rawUrl"], "authToken"]]],
         ["define", "requireAuth", ["!=", "reqMethod", ["quote", "OPTIONS"]]],
         ["define", "tokenOk", ["if", "isDocRoot", ["or", "bearerOk", "cookieOk", "queryOk"], ["if", "isSessionAssetOrSse", ["or", "bearerOk", "cookieOk"], "bearerOk"]]],
         ["define", "verdict", ["classifyLoopbackHttpAdmission", ["isExactLoopbackHostHeader", "hostHeader", "boundPort"], ["isCrossSiteFetchMetadata", "fetchSite"], ["!=", "origin", ["undefined"]], ["and", ["!=", "origin", ["undefined"]], ["isSameLoopbackOrigin", "origin", "boundPort"]], "corsAllowed", "requireAuth", "tokenOk"]],
         ["return", { "corsHeaderOrigin": "corsHeaderOrigin", "isDocRoot": "isDocRoot", "verdict": "verdict" }]
+      ]
+    },
+    {
+      "name": "buildOpsAutoDrainCmdArgs",
+      "export": true,
+      "doc": "Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop.",
+      "params": [
+        ["d", "OpsDraftState"],
+        ["slots", "number"],
+        ["storePath", "string | undefined"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "explicitTask", [".call", ["??", [".", "d", "workerTaskFilter"], ["quote", ""]], "trim"]],
+        ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["ts/call", ["global", "String"], "slots"], ["quote", "--once"], ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--model"], ["??", [".", "d", "workerModel"], ["quote", "gemini-4-neon-high"]], ["quote", "--effort"], ["??", [".", "d", "workerEffort"], ["quote", "high"]], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
+        ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
+        ["if", ["number/greaterThan", [".", "explicitTask", "length"], 0], [".call", "cmdArgs", "push", ["quote", "--task"], "explicitTask"]],
+        ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
+        ["if", ["=", [".", "d", "workerVerifyGate"], false], [".call", "cmdArgs", "push", ["quote", "--no-default-validate"]]],
+        ["if", ["=", [".", "d", "workerDrainMerge"], false], [".call", "cmdArgs", "push", ["quote", "--no-drain-merge-queue"]]],
+        ["return", "cmdArgs"]
+      ]
+    },
+    {
+      "name": "serveOpsDocsAsset",
+      "export": true,
+      "doc": "Serves an allowlisted static file from docs/ under /docs/<file> with security headers so operators can open Mission Control documentation offline.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["repoRoot", "string"],
+        ["fileName", "string"],
+        ["allowedCorsOrigin", "string | undefined"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "contentType",
+          [
+            "cond",
+            [["or", ["=", "fileName", ["quote", "docs.html"]], ["=", "fileName", ["quote", "index.html"]]], ["quote", "text/html; charset=utf-8"]],
+            [["=", "fileName", ["quote", "styles.css"]], ["quote", "text/css; charset=utf-8"]],
+            [
+              ["or", ["=", "fileName", ["quote", "docs.js"]], ["=", "fileName", ["quote", "script.js"]], ["=", "fileName", ["quote", "playground.js"]], ["=", "fileName", ["quote", "highlight.js"]], ["=", "fileName", ["quote", "pure.js"]], ["=", "fileName", ["quote", "lion-worker.js"]], ["=", "fileName", ["quote", "lion-artifact-runtime.js"]]],
+              ["quote", "application/javascript; charset=utf-8"]
+            ],
+            ["else", ["quote", ""]]
+          ]
+        ],
+        ["if", ["=", [".", "contentType", "length"], 0], ["return", false]],
+        ["define", "fullPath", ["resolveLionProgramPath", "repoRoot", ["template", ["quote", "docs/"], "fileName"]]],
+        ["if", ["not", ["existsSync", "fullPath"]], ["block", ["sendOpsJson", "res", 404, { "error": ["template", ["quote", "Docs asset not found: docs/"], "fileName"] }, "allowedCorsOrigin"], ["return", true]]],
+        ["sendOpsStaticAsset", "res", "contentType", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+        ["return", true]
       ]
     }
   ],

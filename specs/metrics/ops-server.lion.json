@@ -45,7 +45,7 @@
     },
     {
       "from": "./hot-reload.ts",
-      "names": ["computeCodeFingerprint", "loadOrPreserveOpsToken", "OPS_WATCHED_PATHS", "restoreOpsBootAutonomy", "savePersistedOpsAutonomy", "syncOpsRoadmapIfChanged"]
+      "names": ["applyOpsAutonomyAction", "computeCodeFingerprint", "loadOrPreserveOpsToken", "OPS_WATCHED_PATHS", "restoreOpsBootAutonomy", "savePersistedOpsAutonomy", "syncOpsRoadmapIfChanged"]
     },
     {
       "from": "./merge-queue-cli.ts",
@@ -53,7 +53,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "HOT_RELOAD_EXIT_CODE", "isAllowedOpsAction", "isLoopbackHost", "shouldAdvanceWorkClock", "shouldAutoLandMergeQueue", "shouldTriggerHotReload", "shouldTriggerScheduledResearch", "validateInboxUrl"]
+      "names": ["clampOpsPort", "computeAutoDrainSlots", "HOT_RELOAD_EXIT_CODE", "isAllowedOpsAction", "isLoopbackHost", "shouldAdvanceWorkClock", "shouldAutoDrainWorkers", "shouldAutoLandMergeQueue", "shouldTriggerHotReload", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -62,7 +62,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "evaluateOpsRequestAdmission", "normalizeOpsTabValue", "parseOpsQueryTab", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
+      "names": ["archiveWorkerRunReportFiles", "buildOpsAutoDrainCmdArgs", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "evaluateOpsRequestAdmission", "handleOpsTeamworkAction", "normalizeOpsTabValue", "parseOpsQueryTab", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -97,7 +97,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly autoPushMain?: boolean | undefined;\n  readonly autoUpgradeOnCodeChange?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly exitOnHotReload?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly preserveToken?: boolean | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly researchIntervalMin?: number | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly statePath?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
@@ -539,49 +539,12 @@
               ],
               [
                 "if",
-                ["=", "type", ["quote", "set-auto-land"]],
+                ["or", ["=", "type", ["quote", "set-auto-drain"]], ["=", "type", ["quote", "set-auto-land"]], ["=", "type", ["quote", "set-auto-push"]], ["=", "type", ["quote", "set-auto-upgrade"]], ["=", "type", ["quote", "set-autonomy"]]],
                 [
                   "block",
-                  ["define", "nextAutoLand", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", [".", "uiState", "autonomy"], "autoLandBranches"]]]]],
-                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoLandBranches": "nextAutoLand" }] }]],
-                  ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "uiState", "autonomy"]]],
-                  ["return", ["if", "nextAutoLand", ["quote", "Enabled automatic branch landing on main"], ["quote", "Paused automatic branch landing"]]]
-                ]
-              ],
-              [
-                "if",
-                ["=", "type", ["quote", "set-auto-push"]],
-                [
-                  "block",
-                  ["define", "nextPush", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["not", [".", [".", "uiState", "autonomy"], "autoPushMain"]]]],
-                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoPushMain": "nextPush" }] }]],
-                  ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "uiState", "autonomy"]]],
-                  ["return", ["if", "nextPush", ["quote", "Enabled automatic git push origin main after merge-queue landings"], ["quote", "Disabled automatic git push"]]]
-                ]
-              ],
-              [
-                "if",
-                ["=", "type", ["quote", "set-auto-upgrade"]],
-                [
-                  "block",
-                  ["define", "nextUp", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["not", [".", [".", "uiState", "autonomy"], "autoUpgradeOnCodeChange"]]]],
-                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoUpgradeOnCodeChange": "nextUp" }] }]],
-                  ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "uiState", "autonomy"]]],
-                  ["return", ["if", "nextUp", ["quote", "Enabled automatic zero-downtime hot-reload when code updates land"], ["quote", "Paused automatic hot-reload on code upgrades"]]]
-                ]
-              ],
-              [
-                "if",
-                ["=", "type", ["quote", "set-autonomy"]],
-                [
-                  "block",
-                  ["define", "isMerge", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "mergeSweepIntervalMin"]], ["!=", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["undefined"]]]],
-                  ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["??", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["index", "action", ["quote", "intervalMin"]]], "value"], 0]]],
-                  ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
-                  ["if", "isMerge", ["block", ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]], ["return", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]]]]],
-                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
-                  ["if", ["number/greaterThan", [".", "stateFilePath", "length"], 0], ["savePersistedOpsAutonomy", "stateFilePath", [".", "uiState", "autonomy"]]],
-                  ["return", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]]]
+                  ["define", "autoRes", ["applyOpsAutonomyAction", "uiState", "stateFilePath", "type", "value", "action"]],
+                  ["set!", "uiState", [".", "autoRes", "uiState"]],
+                  ["return", [".", "autoRes", "message"]]
                 ]
               ],
               [
@@ -983,6 +946,17 @@
                   ["return", "msg"]
                 ]
               ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-brief"]], ["=", "type", ["quote", "post-board"]]],
+                [
+                  "block",
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["handleOpsTeamworkAction", [".", "h", "session"], "type", "action", [".", "uiState", "drafts"]]]]]]],
+                  ["if", ["=", "type", ["quote", "post-board"]], ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", [".", "uiState", "drafts"], { "boardDraftBody": ["quote", ""] }] }]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
+                ]
+              ],
               ["return", ["quote", "OK"]]
             ]
           ]
@@ -1131,6 +1105,32 @@
         ],
         [
           "define",
+          "maybeAutoDrainWorkers",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "autoCfg", [".", "uiState", "autonomy"]],
+              ["if", ["not", [".", "autoCfg", "autoDrainWorkers"]], ["return", false]],
+              ["define", "runningWorkers", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "worker"]]]]], "length"]],
+              ["define", "aliveWorkers", [".", [".call", ["??", [".", "latestSnap", "liveWorkers"], ["array/make"]], "filter", ["lambda", [["w", "OpsSnapshot[\"liveWorkers\"][number]"]], [".", "w", "alive"]]], "length"]],
+              ["define", "rawConc", ["ts/call", ["global", "Number"], [".", [".", "uiState", "drafts"], "workerConcurrency"]]],
+              ["define", "targetConc", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawConc"], ["number/greaterThan", "rawConc", 0]], [".call", ["global", "Math"], "floor", "rawConc"], 1]],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              ["define", "cooldownMs", 30000],
+              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoDrainAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoDrainAtMs"]]]],
+              ["if", ["not", ["shouldAutoDrainWorkers", [".", "autoCfg", "autoDrainWorkers"], [".", "latestSnap", "claimableCount"], "runningWorkers", "aliveWorkers", "targetConc", "elapsedMs", "cooldownMs"]], ["return", false]],
+              ["define", "slots", ["computeAutoDrainSlots", [".", "latestSnap", "claimableCount"], "aliveWorkers", "targetConc"]],
+              ["if", ["number/lessThanOrEqualTo", "slots", 0], ["return", false]],
+              ["ts/call", "spawnManaged", ["quote", "worker"], ["buildOpsAutoDrainCmdArgs", [".", "uiState", "drafts"], "slots", "storePath"]],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoDrainAtMs": "nowMs" }] }]],
+              ["return", true]
+            ]
+          ]
+        ],
+        [
+          "define",
           "maybeAutoLandMergeQueue",
           [
             "lambda",
@@ -1198,6 +1198,7 @@
               ["if", ["!=", "proofChecks", "prevProofs"], ["set!", "uiDirty", true]],
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
+              ["if", ["ts/call", "maybeAutoDrainWorkers"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
               ["define", "codeChanged", ["!=", ["computeCodeFingerprint", "repoRoot", "OPS_WATCHED_PATHS"], "bootFingerprint"]],
               ["define", "runningProcs", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["=", [".", "p", "status"], ["quote", "running"]]]], "length"]],
@@ -1269,7 +1270,7 @@
                   ["define", "idleOk", ["or", ["number/greaterThan", [".", "sseClients", "size"], 0], ["number/greaterThanOrEqualTo", ["number/subtract", [".call", ["global", "Date"], "now"], "lastBgTickAtMs"], 10000]]],
                   [
                     "if",
-                    ["and", "idleOk", ["or", ["number/greaterThan", [".", "sseClients", "size"], 0], [".", [".", "uiState", "autonomy"], "autoLandBranches"], ["number/greaterThan", [".", [".", "uiState", "autonomy"], "researchIntervalMin"], 0], [".", [".", "uiState", "autonomy"], "autoUpgradeOnCodeChange"]], ["not", "pollInFlight"]],
+                    ["and", "idleOk", ["or", ["number/greaterThan", [".", "sseClients", "size"], 0], [".", [".", "uiState", "autonomy"], "autoDrainWorkers"], [".", [".", "uiState", "autonomy"], "autoLandBranches"], ["number/greaterThan", [".", [".", "uiState", "autonomy"], "researchIntervalMin"], 0], [".", [".", "uiState", "autonomy"], "autoUpgradeOnCodeChange"]], ["not", "pollInFlight"]],
                     [
                       "block",
                       ["set!", "pollInFlight", true],
