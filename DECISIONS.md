@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 578 questions have been decided, 336 records explain them, and of what the records assert, 1763 hold when Lion is run, 0 are broken, 750 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 579 questions have been decided, 337 records explain them, and of what the records assert, 1765 hold when Lion is run, 0 are broken, 751 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -584,6 +584,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
 | 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
+| 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 
 <a id="program-representation"></a>
 
@@ -14379,3 +14380,34 @@ Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage4.json`.
 - Holds when Lion is run: `metrics-ops-proposal-curation-and-lion-runner` is `supported`. "specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, and packages/metrics/ops/app.lion.json add CSRF-gated approve-proposal and reject-proposal buttons plus lion runner selection in Mission Control while preserving all formal proofs and verifyUiTree."
 - Holds when Lion is run: `cli-and-repo-mcp-operator-token-plumbing` is `supported`. "specs/cli/runtime-commands.lion.json, specs/metrics/mcp-repo.lion.json, and docs-model/pages/reference/cli.json expose --operator-token and LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo."
 - Holds when Lion is run: `metrics-stage4-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-4 mutation anchors covering shouldAutoPromoteWorkerGuardrail, ops approve-proposal allowlist, and agent write-file confinement."
+
+<a id="duodiscover-live-fleet-and-ops-activation-design"></a>
+
+## duodiscover-live-fleet-and-ops-activation-design
+
+Now: `duodiscover-live-fleet-and-ops-activation`.
+
+- 2026-12-05 `duodiscover-live-fleet-and-ops-activation-design`: `duodiscover-live-fleet-and-ops-activation` over `library-only-stage12-exports`, `inlined-worker-cli-monolith`: "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC" (`duodiscover-live-fleet-and-ops-activation.json`)
+
+<a id="duodiscover-live-fleet-and-ops-activation"></a>
+
+### DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry
+
+Recorded 2026-12-05 in `history/notes/duodiscover-live-fleet-and-ops-activation.json`.
+
+**Context.** Follows 100% completion of DuoDiscover Stage 1 (cd808387) and Stage 2 (9d5ee02b) to activate both live across workers, proc-eval, and Mission Control while completing research-live-stress-test-streaming-and-repair.
+
+**Decision.** We will activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC.
+
+**Consequences.** Activates DuoDiscover Stage 1+2 across live autonomous worker waves, proc-eval GEPA runs, and Lion Mission Control with 0 @lionlang/core LOC, passing formal UI + TLA+ + paired harness-stats verification.
+
+**Alternatives considered.**
+
+- Leave DuoDiscover Stage 1+2 functions as standalone library exports without activating live fleet orchestration inside runWorkerPool, multi-fidelity GEPA screening inside proc-eval, or fleet/yardstick visibility in Mission Control. Leaves autonomous worker waves unbriefed, hides fleet deduplication/stall/slot state from Mission Control operators, and omits live paired proc-eval measurements of multi-fidelity savings.
+- Inline fleet state persistence and orchestration directly into worker-cli.ts and ops-snapshot.ts. Would breach worker-cli.ts's 1000-LOC tooling ceiling (currently 954 LOC) and bloat ops-snapshot.ts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duodiscover-live-fleet-and-ops-activation-design`: `duodiscover-live-fleet-and-ops-activation`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
+- Holds when Lion is run: rule `duodiscover-live-fleet-and-ops-invariant` holds. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
+- Holds when Lion is run: `duodiscover-live-fleet-and-ops-ready` is `supported`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"

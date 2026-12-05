@@ -448,6 +448,7 @@
       "!packages/metrics/src/vocabulary.ts",
       "!packages/metrics/src/work-queue.ts",
       "!packages/metrics/src/worker-cli.ts",
+      "!packages/metrics/src/worker-fleet-live.ts",
       "!packages/metrics/src/worker-followups.ts",
       "!packages/metrics/src/worker-memory-loop-kernel.ts",
       "!packages/metrics/src/worker-memory-loop.ts",

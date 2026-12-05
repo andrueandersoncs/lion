@@ -195,6 +195,13 @@
         "FleetWorkerBriefing",
         "FleetWorkerSummary"
       ]
+    },
+    {
+      "from": "./worker-fleet-live.ts",
+      "names": [
+        "loadLiveFleetBriefingSection",
+        "recordLiveFleetWaveSnapshot"
+      ]
     }
   ],
   "types": {
@@ -1919,23 +1926,31 @@
                           "DEFAULT_WORKER_PRINT_TIMEOUT"
                         ],
                         "prompt": [
-                          "buildWorkerPrompt",
+                          "template",
                           [
-                            ".",
-                            "receipt",
-                            "taskId"
+                            "buildWorkerPrompt",
+                            [
+                              ".",
+                              "receipt",
+                              "taskId"
+                            ],
+                            "taskTitle",
+                            "agentId",
+                            [
+                              ".",
+                              "receipt",
+                              "epoch"
+                            ],
+                            "branch",
+                            "magnitude",
+                            "resumeContext",
+                            "preloadedGuardrails"
                           ],
-                          "taskTitle",
-                          "agentId",
                           [
-                            ".",
-                            "receipt",
-                            "epoch"
-                          ],
-                          "branch",
-                          "magnitude",
-                          "resumeContext",
-                          "preloadedGuardrails"
+                            "loadLiveFleetBriefingSection",
+                            "repoRoot",
+                            "agentId"
+                          ]
                         ],
                         "rolloutId": [
                           "template",
@@ -3248,6 +3263,11 @@
               ],
               "beforeWave"
             ]
+          ],
+          [
+            "if",
+            ["number/greaterThan", "waveAdded", 0],
+            ["recordLiveFleetWaveSnapshot", "repoRoot", "watchWaves", "concurrency", "outcomes"]
           ],
           [
             "if",
