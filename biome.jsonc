@@ -344,6 +344,7 @@
       "!packages/metrics/src/merge-file-sets.ts",
       "!packages/metrics/src/merge-main.ts",
       "!packages/metrics/src/merge-queue-cli.ts",
+      "!packages/metrics/src/merge-queue-lock-kernel.ts",
       "!packages/metrics/src/merge-queue.ts",
       "!packages/metrics/src/message-rules.ts",
       "!packages/metrics/src/mutation.ts",

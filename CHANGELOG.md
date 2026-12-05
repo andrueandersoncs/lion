@@ -93,6 +93,7 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (`shared-ast-walk-and-core-micro-primitives` is `supported`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-all-four-servers-hardened` is `supported`; `loopback-http-live-shell-bearer-auth` is `supported`; `loopback-http-verified-kernel` is `supported`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`hook-composable-runner-and-cli-commands` is `supported`; `hook-multi-host-configs-installed` is `supported`; `hook-verified-kernel-and-tla` is `supported`)
+- eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (`git-env-and-project-db-test-isolation` is `supported`; `merge-queue-lock-recovery-and-backoff` is `supported`; `merge-queue-lock-verified-kernel` is `supported`)
 
 ### Documentation
 
@@ -145,6 +146,7 @@
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard` over `x-lion-ops-header-only`, `duplicated-ad-hoc-server-checks`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`composable-agent-hook-steering-and-subagent-gates-design`: `verified-composable-multi-host-hook-runner` over `ad-hoc-shell-hook-scripts`, `blocking-pretooluse-with-git-or-tsc`)
+- eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (`merge-queue-fencing-and-test-isolation-design`: `verified-merge-queue-lock-and-test-isolation` over `manual-recovery-only`, `point-fix-single-test-file-only`)
 
 ### Rules
 
@@ -195,6 +197,7 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (rule `shared-scope-aware-ast-walker-and-primitives`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (rule `loopback-http-guard-hardening-invariant`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (rule `composable-agent-hook-steering-and-subagent-gates-invariant`)
+- eliminate concurrent merge-queue WAL writer-epoch fencing, stranded testing rows, pre-commit GIT_DIR bare-config corruption, and cross-repo LION_PROJECT_DB test leakage with one formally verified Lion kernel and TLA+ model (rule `merge-queue-fencing-and-test-isolation-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

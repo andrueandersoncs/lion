@@ -22,6 +22,7 @@
         "existsSync",
         "readdirSync",
         "readFileSync",
+        "realpathSync",
         "statSync"
       ]
     },
@@ -39,6 +40,12 @@
       "from": "./git-env.ts",
       "names": [
         "cleanGitEnv"
+      ]
+    },
+    {
+      "from": "./merge-queue-lock-kernel.ts",
+      "names": [
+        "shouldUseEnvProjectDb"
       ]
     },
     {
@@ -4564,8 +4571,168 @@
       ]
     },
     {
+      "name": "canonicalPathSafe",
+      "export": false,
+      "params": [
+        [
+          "p",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "return",
+          [
+            "realpathSync",
+            "p"
+          ]
+        ],
+        "err1",
+        [
+          "try",
+          [
+            "return",
+            [
+              "join",
+              [
+                "realpathSync",
+                [
+                  "dirname",
+                  "p"
+                ]
+              ],
+              [
+                "basename",
+                "p"
+              ]
+            ]
+          ],
+          "err2",
+          [
+            "return",
+            [
+              "resolve",
+              "p"
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolveGitCommonDirSafe",
+      "export": false,
+      "params": [
+        [
+          "dir",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "gitRes",
+          [
+            "spawnSync",
+            [
+              "quote",
+              "git"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "rev-parse"
+              ],
+              [
+                "quote",
+                "--git-common-dir"
+              ]
+            ],
+            {
+              "cwd": "dir",
+              "encoding": [
+                "quote",
+                "utf8"
+              ],
+              "env": [
+                "cleanGitEnv"
+              ]
+            }
+          ]
+        ],
+        [
+          "define",
+          "rawOut",
+          [
+            ".call",
+            [
+              "??",
+              [
+                ".",
+                "gitRes",
+                "stdout"
+              ],
+              [
+                "quote",
+                ""
+              ]
+            ],
+            "trim"
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "=",
+              [
+                ".",
+                "gitRes",
+                "status"
+              ],
+              0
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "rawOut",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "return",
+            [
+              "canonicalPathSafe",
+              [
+                "resolve",
+                "dir",
+                "rawOut"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "quote",
+            ""
+          ]
+        ]
+      ]
+    },
+    {
       "name": "resolveSharedProjectDbPath",
-      "doc": "Resolves the shared multi-worktree SQLite Project DB path: explicit override > LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite.",
+      "doc": "Resolves the shared multi-worktree SQLite Project DB path: explicit override > scoped LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite.",
       "export": true,
       "params": [
         [
@@ -4624,6 +4791,14 @@
         ],
         [
           "define",
+          "repoCommonDir",
+          [
+            "resolveGitCommonDirSafe",
+            "repoRoot"
+          ]
+        ],
+        [
+          "define",
           "envPath",
           [
             ".",
@@ -4667,101 +4842,62 @@
             ]
           ],
           [
-            "return",
+            "block",
             [
-              "resolve",
-              "repoRoot",
-              "envPath"
+              "define",
+              "resolvedEnv",
+              [
+                "resolve",
+                "repoRoot",
+                "envPath"
+              ]
+            ],
+            [
+              "define",
+              "hostCommonDir",
+              [
+                "resolveGitCommonDirSafe",
+                "REPOSITORY"
+              ]
+            ],
+            [
+              "if",
+              [
+                "shouldUseEnvProjectDb",
+                "repoCommonDir",
+                "hostCommonDir",
+                [
+                  "canonicalPathSafe",
+                  "resolvedEnv"
+                ],
+                [
+                  "canonicalPathSafe",
+                  "repoRoot"
+                ]
+              ],
+              [
+                "return",
+                "resolvedEnv"
+              ]
             ]
-          ]
-        ],
-        [
-          "define",
-          "gitRes",
-          [
-            "spawnSync",
-            [
-              "quote",
-              "git"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "rev-parse"
-              ],
-              [
-                "quote",
-                "--git-common-dir"
-              ]
-            ],
-            {
-              "cwd": "repoRoot",
-              "encoding": [
-                "quote",
-                "utf8"
-              ],
-              "env": [
-                "cleanGitEnv"
-              ]
-            }
           ]
         ],
         [
           "if",
           [
-            "and",
+            "number/greaterThan",
             [
-              "=",
-              [
-                ".",
-                "gitRes",
-                "status"
-              ],
-              0
+              ".",
+              "repoCommonDir",
+              "length"
             ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                [
-                  ".call",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "gitRes",
-                      "stdout"
-                    ],
-                    [
-                      "quote",
-                      ""
-                    ]
-                  ],
-                  "trim"
-                ],
-                "length"
-              ],
-              0
-            ]
+            0
           ],
           [
             "return",
             [
               "join",
-              [
-                "resolve",
-                "repoRoot",
-                [
-                  ".call",
-                  [
-                    ".",
-                    "gitRes",
-                    "stdout"
-                  ],
-                  "trim"
-                ]
-              ],
+              "repoCommonDir",
               [
                 "quote",
                 "lion-project.sqlite"
