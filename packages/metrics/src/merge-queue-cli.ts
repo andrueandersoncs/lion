@@ -15,6 +15,7 @@ import { cleanGitEnv } from "./git-env.ts";
 import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueueCandidate, runSpeculativeMergeCycle } from "./merge-queue.ts";
 import { openSharedQueueSession, queryQueueStatus } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
+import { classifyConflicts, generatedPathsOf, isGeneratedPath } from "./regen.ts";
 import { REPOSITORY } from "./sources.ts";
 import { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 
@@ -26,6 +27,7 @@ export interface GitMergeCycleOptions {
   readonly maxSlots?: number | undefined;
   readonly maxWindow?: number | undefined;
   readonly minEpoch?: number | undefined;
+  readonly noDefaultValidate?: boolean | undefined;
   readonly regenCmd?: string | undefined;
   readonly repoRoot?: string | undefined;
   readonly slotDir?: string | undefined;
@@ -52,6 +54,7 @@ export interface MergeQueueCliOptions {
   readonly json: boolean;
   readonly maxWindow: number;
   readonly minEpoch: number;
+  readonly noDefaultValidate?: boolean | undefined;
   readonly regenCmd?: string | undefined;
   readonly repoRoot?: string | undefined;
   readonly statusOnly: boolean;
@@ -62,7 +65,11 @@ export interface MergeQueueCliOptions {
   readonly window: number;
 }
 
-const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>  Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>       Target branch to advance atomically (default: main)\n  --window <n>            Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>        Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>         Minimum accepted fencing epoch (default: 1)\n  --validate-cmd <cmd>    Shell command executed in detached worktree to validate each batch\n  --regen-cmd <cmd>       Optional single-batch regen command run once on passing batch\n  --store <path>          Override shared SQLite WAL path\n  --status                Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run               Validate speculative batch merge without advancing target branch\n  --json                  Emit structured JSON output\n  --help                  Show this help message\n";
+export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run";
+
+export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run history write";
+
+const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>  Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>       Target branch to advance atomically (default: main)\n  --window <n>            Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>        Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>         Minimum accepted fencing epoch (default: 1)\n  --validate-cmd <cmd>    Shell command executed in detached worktree to validate each batch\n  --no-default-validate   Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>       Optional single-batch regen command run once on passing batch\n  --store <path>          Override shared SQLite WAL path\n  --status                Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run               Validate speculative batch merge without advancing target branch\n  --json                  Emit structured JSON output\n  --help                  Show this help message\n";
 
 export const gitExec = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
   const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
@@ -84,7 +91,11 @@ export const listBranchTouchedPaths = (repoRoot: string, targetBranch: string, b
   if (!(res.ok) || (res.stdout.length === 0)) {
     return [];
   }
-  return ((res.stdout.split("\n")).map(((line) => line.trim()))).filter(((line) => line.length > 0));
+  const allPaths = ((res.stdout.split("\n")).map(((line) => line.trim()))).filter(((line) => line.length > 0));
+  const genSet = new Set<string>(generatedPathsOf(repoRoot));
+  genSet.add("packages/examples/capability-atlas.json");
+  const semanticPaths = allPaths.filter(((p) => !(isGeneratedPath(p, genSet))));
+  return semanticPaths.length > 0 ? semanticPaths : allPaths;
 };
 
 const batchKey = (batch: readonly MergeQueueCandidate[]): string =>
@@ -115,25 +126,86 @@ const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void => {
   return;
 };
 
+/** Auto-resolves merge conflicts in a detached merge-queue worktree when every conflicted path is a Lion generated artifact, deferring regeneration to single-batch extract/docs/history regen. */
+export const resolveGeneratedMergeConflicts = (wtDir: string, branch: string): { readonly error?: string | undefined; readonly ok: boolean; readonly resolvedGenerated: number } => {
+  const uRes = gitExec(wtDir, ["diff", "--name-only", "--diff-filter=U"]);
+  const conflicted = uRes.ok && (uRes.stdout.length > 0) ? ((uRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0)) : ([] as string[]);
+  if (conflicted.length === 0) {
+    {
+      gitExec(wtDir, ["merge", "--abort"]);
+      return { "error": `git-merge-conflict:${branch}`, "ok": false, "resolvedGenerated": 0 };
+    }
+  }
+  const wtGenSet = new Set<string>(generatedPathsOf(wtDir));
+  wtGenSet.add("packages/examples/capability-atlas.json");
+  const classified = classifyConflicts(conflicted, wtGenSet);
+  if (classified.handwritten.length > 0) {
+    {
+      gitExec(wtDir, ["merge", "--abort"]);
+      return { "error": `git-merge-conflict:${branch} (${(classified.handwritten.slice(0, 4)).join(",")})`, "ok": false, "resolvedGenerated": 0 };
+    }
+  }
+  for (const genPath of classified.generated) {
+    {
+      const coRes = gitExec(wtDir, ["checkout", "--ours", "--", genPath]);
+      if (coRes.ok) {
+        gitExec(wtDir, ["add", "--", genPath]);
+      } else {
+        gitExec(wtDir, ["rm", "-f", "--", genPath]);
+      }
+    }
+  }
+  const commitRes = gitExec(wtDir, ["commit", "--no-verify", "--no-edit"]);
+  if (!(commitRes.ok)) {
+    {
+      gitExec(wtDir, ["merge", "--abort"]);
+      return { "error": `git-merge-commit-failed:${branch}`, "ok": false, "resolvedGenerated": 0 };
+    }
+  }
+  return { "ok": true, "resolvedGenerated": classified.generated.length };
+};
+
 const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>): Promise<MergeBatchValidationResult> => {
   const addRes = gitExec(repoRoot, ["worktree", "add", "--detach", wtDir, baseSha]);
   if (!(addRes.ok)) {
     return { "error": `worktree-add-failed:${addRes.stderr}`, "ok": false };
   }
+  let needsGeneratedRegen: boolean = false;
   for (const item of batch) {
     const mRes = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
     if (!(mRes.ok)) {
       {
-        gitExec(wtDir, ["merge", "--abort"]);
-        return { "error": `git-merge-conflict:${item.branch}`, "ok": false };
+        const genRes = resolveGeneratedMergeConflicts(wtDir, item.branch);
+        if (!(genRes.ok)) {
+          return { "error": (genRes.error ?? `git-merge-conflict:${item.branch}`), "ok": false };
+        }
+        needsGeneratedRegen = true;
       }
     }
   }
-  if (((options.validateCmd !== undefined) || (options.regenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
+  const isLionRepo = existsSync(join(wtDir, "policy"));
+  const effectiveRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (isLionRepo && (needsGeneratedRegen || (batch.length > 1)) ? DEFAULT_MERGE_REGEN_CMD : undefined);
+  const effectiveValidateCmd = options.validateCmd !== undefined ? options.validateCmd : ((options.validateWorktree === undefined) && (options.noDefaultValidate !== true) && isLionRepo ? DEFAULT_MERGE_VALIDATE_CMD : undefined);
+  if (((effectiveValidateCmd !== undefined) || (effectiveRegenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
     {
       const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
       if (inst.status !== 0) {
         spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+      }
+    }
+  }
+  if (effectiveRegenCmd !== undefined) {
+    {
+      const rRes = runShellInDir(wtDir, effectiveRegenCmd);
+      if (!(rRes.ok)) {
+        return { "error": `regen-failed:${rRes.output.slice(0, 200)}`, "ok": false };
+      }
+      const dirty = gitExec(wtDir, ["status", "--porcelain"]);
+      if (dirty.stdout.length > 0) {
+        {
+          gitExec(wtDir, ["add", "-A"]);
+          gitExec(wtDir, ["commit", "--no-verify", "-m", "chore: single-batch merge-queue regen"]);
+        }
       }
     }
   }
@@ -144,26 +216,11 @@ const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha:
         return vRes;
       }
     }
-  } else if (options.validateCmd !== undefined) {
+  } else if (effectiveValidateCmd !== undefined) {
     {
-      const shRes = runShellInDir(wtDir, options.validateCmd);
+      const shRes = runShellInDir(wtDir, effectiveValidateCmd);
       if (!(shRes.ok)) {
         return { "error": `validate-failed:${shRes.output.slice(0, 200)}`, "ok": false };
-      }
-    }
-  }
-  if (options.regenCmd !== undefined) {
-    {
-      const rRes = runShellInDir(wtDir, options.regenCmd);
-      if (!(rRes.ok)) {
-        return { "error": `regen-failed:${rRes.output.slice(0, 200)}`, "ok": false };
-      }
-      const dirty = gitExec(wtDir, ["status", "--porcelain"]);
-      if (dirty.stdout.length > 0) {
-        {
-          gitExec(wtDir, ["add", "-A"]);
-          gitExec(wtDir, ["commit", "-m", "chore: single-batch merge-queue regen"]);
-        }
       }
     }
   }
@@ -286,7 +343,7 @@ export const runMergeQueueCli = async (args: MergeQueueCliOptions): Promise<unkn
       }
     }
   }
-  const report = await runGitSpeculativeMergeCycle({ "branches": args.branches, "dryRun": args.dryRun, "maxWindow": args.maxWindow, "minEpoch": args.minEpoch, "regenCmd": args.regenCmd, repoRoot, "storePath": args.storePath, "targetBranch": args.targetBranch, "validateCmd": args.validateCmd, "window": args.window });
+  const report = await runGitSpeculativeMergeCycle({ "branches": args.branches, "dryRun": args.dryRun, "maxWindow": args.maxWindow, "minEpoch": args.minEpoch, "noDefaultValidate": args.noDefaultValidate, "regenCmd": args.regenCmd, repoRoot, "storePath": args.storePath, "targetBranch": args.targetBranch, "validateCmd": args.validateCmd, "window": args.window });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

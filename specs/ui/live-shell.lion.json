@@ -87,6 +87,12 @@
         ["let", "applyTree", ["lambda", [["_t", "UiNode | undefined"], ["_r", "number | undefined"]], ["undefined"]], "(tree: UiNode | undefined, rev?: number) => void"],
         ["define", "pendingDrafts", ["new", "Map<string, { readonly action: unknown; readonly value: unknown }>"]],
         ["let", "draftTimer", ["null"], "ReturnType<typeof setTimeout> | null"],
+        ["let", "pendingActions", 0, "number"],
+        ["define", "setActionBusy", ["lambda", [["delta", "number"]], [
+          "begin",
+          ["set!", "pendingActions", [".call", ["global", "Math"], "max", 0, ["number/add", "pendingActions", "delta"]]],
+          ["if", ["number/greaterThan", "pendingActions", 0], [".call", "root", "setAttribute", ["quote", "aria-busy"], ["quote", "true"]], [".call", "root", "removeAttribute", ["quote", "aria-busy"]]]
+        ]]],
         [
           "define",
           "postActionNow",
@@ -96,6 +102,12 @@
             [
               "begin",
               ["if", "closed", ["return"]],
+              ["define", "busyBtn", ["if", ["and", "applyResponse", ["!=", [".", "root", "ownerDocument"], ["null"]]], [".", [".", "root", "ownerDocument"], "activeElement"], ["null"]]],
+              ["if", "applyResponse", [
+                "block",
+                ["ts/call", "setActionBusy", 1],
+                ["if", ["and", ["!=", "busyBtn", ["null"]], ["=", [".", "busyBtn", "tagName"], ["quote", "BUTTON"]]], [".call", "busyBtn", "setAttribute", ["quote", "aria-busy"], ["quote", "true"]]]
+              ]],
               [
                 "try",
                 [
@@ -127,7 +139,12 @@
                   ["ts/call", "setDisconnected", ["quote", "server unreachable"]],
                   [".call", ["global", "console"], "error", ["quote", "Lion live-shell action failed:"], "err"]
                 ]
-              ]
+              ],
+              ["if", "applyResponse", [
+                "block",
+                ["if", ["and", ["!=", "busyBtn", ["null"]], ["=", [".", "busyBtn", "tagName"], ["quote", "BUTTON"]]], [".call", "busyBtn", "removeAttribute", ["quote", "aria-busy"]]],
+                ["ts/call", "setActionBusy", -1]
+              ]]
             ]
           ]
         ],

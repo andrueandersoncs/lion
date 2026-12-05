@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 563 questions have been decided, 321 records explain them, and of what the records assert, 1694 hold when Lion is run, 0 are broken, 735 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 564 questions have been decided, 322 records explain them, and of what the records assert, 1696 hold when Lion is run, 0 are broken, 736 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -569,6 +569,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
 | 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
 | 2026-12-05 | [`research-comprehensiveness-proof-mandate`](#research-comprehensiveness-proof-mandate) | `mandatory-lion-research-comprehensiveness-proof` | [Require a Lion proof of comprehensiveness for every research run](#research-comprehensiveness-proof) |
+| 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
 
 <a id="program-representation"></a>
 
@@ -13862,3 +13863,33 @@ Recorded 2026-12-05 in `history/notes/research-comprehensiveness-proof.json`.
 - Stated, not checked by running Lion: decided `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
 - Holds when Lion is run: rule `research-comprehensiveness-proof-mandatory` holds. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
 - Holds when Lion is run: `research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+
+<a id="worker-queue-and-ops-qa-hardening-design"></a>
+
+## worker-queue-and-ops-qa-hardening-design
+
+Now: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`.
+
+- 2026-12-05 `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` over `unverified-no-verify-workers-and-plain-merge-queue`: "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality." (`worker-queue-and-ops-qa-hardening.json`)
+
+<a id="worker-queue-and-ops-qa-hardening"></a>
+
+### Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX
+
+Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
+
+**Context.** Live browser QA of Lion Mission Control and worktree inspection of concurrent autonomous workers revealed six structural classes preventing the worker queue system from matching or exceeding manual implementation quality: generated-file conflicts rejecting parallel workers in merge-queue, missing independent verification gates and self-repair in worker-cli, medium-tier model defaults without live tool streaming or shared cross-worktree reports, 30s blocking ops server startup, 4234px disconnected-node DAGs and mid-word wrapped table controls in @lionlang/ui, and missing operator controls in Mission Control.
+
+**Decision.** Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality.
+
+**Consequences.** Every autonomous worker run fails closed on empty diffs or failing verification gates, attempts one automatic self-repair pass on diagnostics, writes shared run reports across worktrees, streams live tool-call progress into Mission Control, and lands concurrently through generated-file-aware merge-queue regeneration. Mission Control binds immediately, displays compact multi-column DAGs and non-wrapping table badges/buttons, exposes task/model/effort/gate controls, filters roadmap candidates with Queued badges, and passes extended formal proofs and TLA+ invariants.
+
+**Alternatives considered.**
+
+- Keep plain git merge in merge-queue, unverified --no-verify worker commits, hardcoded gemini-4-neon-medium without live streaming, blocking ops startup, and single-column 4234px DAG rendering. Guaranteed generated-file merge conflicts reject concurrent workers, silent 0-diff or failing-test branches can be marked done or merged to main, operators cannot target tasks or pick frontier models/effort, and Mission Control buries forms 4,200px below the fold.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."

@@ -25,6 +25,7 @@
 - All multi-child @lionlang/ui container bodies (.lion-ui-card-body, .lion-ui-tabs-panel, .lion-ui-alert-body, .lion-ui-popover) enforce flex-column vertical gap via verifyUiStylesheet Datalog (css/missing-container-body-gap) and SMT separation proof, while @container table typography keeps desktop headers and badges unbroken. (`ui-container-body-gap-enforced` is `fixed`)
 - Autonomous workers default to unlimited agy print timeout (0s), always preserve uncommitted edits as wip(worker) checkpoint commits before worktree cleanup (proved by TLA+ invariant + negative BMC), auto-resume prior WIP branches on subsequent epochs, and parse NUL-delimited porcelain paths without stripping leading dots. (`worker-wip-checkpoint-and-unlimited-timeout` is `fixed`)
 - Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (`research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`)
+- Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality. (`worker-queue-and-ops-qa-hardening-ready` is `supported`)
 
 ### Documentation
 
@@ -50,6 +51,7 @@
 - publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json (`site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog` over `handwritten-html-page-in-docs`)
 - add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time (`site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes` over `manual-static-capability-atlas-snapshot`)
 - Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (`research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof` over `ad-hoc-prose-comprehensiveness-claims`)
+- Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality. (`worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` over `unverified-no-verify-workers-and-plain-merge-queue`)
 
 ### Rules
 
@@ -70,6 +72,7 @@
 - linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json (rule `site-capability-atlas-invariant`)
 - Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav (rule `site-capability-atlas-live-sync-invariant`)
 - Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (rule `research-comprehensiveness-proof-mandatory`)
+- Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality. (rule `worker-queue-and-ops-qa-hardening-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

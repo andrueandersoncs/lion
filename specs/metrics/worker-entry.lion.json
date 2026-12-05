@@ -8,7 +8,7 @@
       "from": "./src/agent-runner.ts",
       "names": [
         "clampWorkerConcurrency",
-        "DEFAULT_AGENT_MODEL",
+        "DEFAULT_WORKER_MODEL",
         "resolveRunnerKind"
       ]
     },
@@ -58,6 +58,10 @@
         [
           "quote",
           "json"
+        ],
+        [
+          "quote",
+          "no-default-validate"
         ],
         [
           "quote",
@@ -177,7 +181,15 @@
               ],
               [
                 "quote",
+                "effort"
+              ],
+              [
+                "quote",
                 "max-idle"
+              ],
+              [
+                "quote",
+                "max-repairs"
               ],
               [
                 "quote",
@@ -222,6 +234,10 @@
               [
                 "quote",
                 "target"
+              ],
+              [
+                "quote",
+                "task"
               ],
               [
                 "quote",
@@ -274,6 +290,15 @@
                 "drain-merge-queue"
               ]
             ],
+            "effort": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "effort"
+              ]
+            ],
             "help": [
               ".call",
               "args",
@@ -301,6 +326,18 @@
                 [
                   "quote",
                   "max-idle"
+                ]
+              ]
+            ],
+            "maxRepairs": [
+              "parseWorkerOptInt",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-repairs"
                 ]
               ]
             ],
@@ -339,7 +376,16 @@
                   "model"
                 ]
               ],
-              "DEFAULT_AGENT_MODEL"
+              "DEFAULT_WORKER_MODEL"
+            ],
+            "noDefaultValidate": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "no-default-validate"
+              ]
             ],
             "once": [
               ".call",
@@ -437,6 +483,15 @@
               [
                 "quote",
                 "main"
+              ]
+            ],
+            "taskFilter": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "task"
               ]
             ],
             "ttlMs": [

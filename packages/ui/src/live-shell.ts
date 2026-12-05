@@ -55,9 +55,27 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   let applyTree: (tree: UiNode | undefined, rev?: number) => void = (_t: UiNode | undefined, _r: number | undefined) => undefined;
   const pendingDrafts = new Map<string, { readonly action: unknown; readonly value: unknown }>();
   let draftTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingActions: number = 0;
+  const setActionBusy = (delta: number) => {
+  pendingActions = Math.max(0, (pendingActions + delta));
+  if (pendingActions > 0) {
+    root.setAttribute("aria-busy", "true");
+  } else {
+    root.removeAttribute("aria-busy");
+  }
+};
   const postActionNow = async (action: unknown, value: unknown, applyResponse: boolean) => {
   if (closed) {
     return;
+  }
+  const busyBtn = applyResponse && (root.ownerDocument !== null) ? root.ownerDocument.activeElement : null;
+  if (applyResponse) {
+    {
+      setActionBusy(1);
+      if ((busyBtn !== null) && (busyBtn.tagName === "BUTTON")) {
+        busyBtn.setAttribute("aria-busy", "true");
+      }
+    }
   }
   try {
     {
@@ -72,6 +90,14 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     {
       setDisconnected("server unreachable");
       console.error("Lion live-shell action failed:", err);
+    }
+  }
+  if (applyResponse) {
+    {
+      if ((busyBtn !== null) && (busyBtn.tagName === "BUTTON")) {
+        busyBtn.removeAttribute("aria-busy");
+      }
+      setActionBusy(-1);
     }
   }
 };

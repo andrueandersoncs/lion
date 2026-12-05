@@ -46,7 +46,7 @@
     }
   ],
   "interfaces": {
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n}",
+    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly drafts: OpsDraftState;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -110,16 +110,21 @@
           "inboxNotes": ["quote", ""],
           "inboxTitle": ["quote", ""],
           "inboxUrl": ["quote", ""],
+          "roadmapRunFilter": ["quote", "all"],
           "taskBlockedBy": ["quote", ""],
           "taskId": ["quote", ""],
           "taskMagnitude": ["quote", "M"],
           "taskTitle": ["quote", ""],
           "workerConcurrency": ["quote", "1"],
           "workerDrainMerge": true,
+          "workerEffort": ["quote", "high"],
+          "workerModel": ["quote", "gemini-4-neon-high"],
           "workerOnce": true,
           "workerRunner": ["quote", "agy"],
           "workerStrictProcedure": true,
-          "workerTimeoutSec": ["quote", "0"]
+          "workerTaskFilter": ["quote", ""],
+          "workerTimeoutSec": ["quote", "0"],
+          "workerVerifyGate": true
         },
         "selectedProcessId": ["undefined"],
         "selectedRunId": ["undefined"],

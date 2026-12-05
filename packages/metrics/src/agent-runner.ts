@@ -43,10 +43,12 @@ export interface ParsedAgentTranscript {
 export interface AgentRunRequest {
   readonly customCmd?: string | undefined;
   readonly cwd: string;
+  readonly effort?: string | undefined;
   readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
+  readonly onProgress?: ((line: string) => void) | undefined;
   readonly printTimeout?: string | undefined;
   readonly prompt: string;
   readonly rolloutId?: string | undefined;
@@ -69,6 +71,8 @@ export type AgentRunnerKind = "agy" | "claude" | "cmd";
 export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/Helpers/agy";
 
 export const DEFAULT_AGENT_MODEL: string = "gemini-4-neon-medium";
+
+export const DEFAULT_WORKER_MODEL: string = "gemini-4-neon-high";
 
 export const DEFAULT_PRINT_TIMEOUT: string = "180s";
 
@@ -317,6 +321,9 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
     {
       bin = resolveAgentBinary("agy", req.runnerBin);
       argv = ["-p", req.prompt, "--output-format", "stream-json", "--model", (req.model ?? DEFAULT_AGENT_MODEL), "--dangerously-skip-permissions", "--print-timeout", (req.printTimeout ?? DEFAULT_PRINT_TIMEOUT)];
+      if ((req.effort !== undefined) && ((req.effort.trim()).length > 0)) {
+        argv.push("--effort", req.effort.trim());
+      }
       if (req.settingsJson !== undefined) {
         argv.push("--settings", req.settingsJson);
       }
@@ -363,7 +370,57 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
   const stderrChunks: string[] = [];
   child.stdout.setEncoding("utf8");
   child.stderr.setEncoding("utf8");
-  child.stdout.on("data", ((chunk) => stdoutChunks.push(String(chunk))));
+  let stdoutLineBuf: string = "";
+  child.stdout.on("data", ((chunk) => {
+  const text = String(chunk);
+  stdoutChunks.push(text);
+  if (req.onProgress !== undefined) {
+    {
+      stdoutLineBuf = `${stdoutLineBuf}${text}`;
+      const parts = stdoutLineBuf.split("\n");
+      stdoutLineBuf = parts.pop() ?? "";
+      for (const rawL of parts) {
+        {
+          const l = rawL.trim();
+          if (!(l.startsWith("{"))) {
+            continue;
+          }
+          try {
+            const ev = JSON.parse(l) as Record<string, unknown>;
+            if (ev.event === "step_update") {
+              const su = (ev.step_update ?? {  }) as Record<string, unknown>;
+              const st = String((su.state ?? ""));
+              const tp = String((su.step_type ?? ""));
+              const si = Number((su.step_index ?? 0));
+              if ((tp === "tool") && (st === "DONE")) {
+                const ti = (su.tool_info ?? {  }) as Record<string, unknown>;
+                const tn = String((su.tool_name ?? (ti.name ?? "tool")));
+                const pm = (ti.parameters ?? {  }) as Record<string, unknown>;
+                const cmd = pm.CommandLine;
+                const pth = pm.Path ?? pm.TargetFile;
+                const outStr = String((ti.output ?? ""));
+                const ec = parseExitCodeFromOutput(outStr);
+                const pthStr = (typeof pth) === "string" ? pth : "";
+                const wtIdx = pthStr.indexOf("/lion-worker-wt-");
+                const wtSlash = wtIdx >= 0 ? pthStr.indexOf("/", (wtIdx + 1)) : -1;
+                const cwdPrefix = `${req.cwd}/`;
+                const cleanPth = wtSlash > 0 ? pthStr.slice((wtSlash + 1)) : (pthStr.startsWith(cwdPrefix) ? pthStr.slice(cwdPrefix.length) : pthStr);
+                const detail = (typeof cmd) === "string" ? cmd.slice(0, 96) : (cleanPth.length > 0 ? cleanPth.slice(-72) : "");
+                const ecTag = ec !== undefined ? ` (exit ${ec})` : "";
+                req.onProgress(`step ${si} · ${tn}${detail.length > 0 ? `: ${detail}` : ""}${ecTag}`);
+              }
+              if ((tp === "agent_response") && (st === "DONE")) {
+                req.onProgress(`step ${si} · agent turn complete`);
+              }
+            }
+          } catch (progErr) {
+            undefined;
+          }
+        }
+      }
+    }
+  }
+}));
   child.stderr.on("data", ((chunk) => stderrChunks.push(String(chunk))));
   let settled: boolean = false;
   const finish: (code: number, errNote: string | undefined) => void = (code, errNote) => {

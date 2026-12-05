@@ -189,7 +189,7 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
 };
 
 /** Claims the next unblocked claimable task with OCC retry and automatic fallback to subsequent claimable tasks on contention. */
-export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
+export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly taskFilter?: string | undefined; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
   const attempts = clampOccRetries((req.maxRetries ?? 4));
   const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
@@ -197,7 +197,12 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
     if (claimable.length === 0) {
       return undefined;
     }
-    for (const candidate of claimable) {
+    const rawFilter = (typeof req.taskFilter) === "string" ? req.taskFilter.trim() : "";
+    const filteredClaimable = rawFilter.length > 0 ? claimable.filter(((c) => (c.taskId === rawFilter) || c.taskId.startsWith(rawFilter) || c.taskId.includes(rawFilter) || c.title.includes(rawFilter))) : claimable;
+    if (filteredClaimable.length === 0) {
+      return undefined;
+    }
+    for (const candidate of filteredClaimable) {
       const candidateLocks = [...((req.scopeLocks ?? [])), ...(parseScopeSpecs(extractTaskScopeSpecs(candidate.title)))];
       try {
         return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": candidateLocks, "taskId": candidate.taskId, ttlMs });
