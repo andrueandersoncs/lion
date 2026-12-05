@@ -25,11 +25,20 @@
         "canAllocateSubagentPane",
         "REX_MAX_SUBAGENT_PANES"
       ]
+    },
+    {
+      "from": "./supervision-kernel.ts",
+      "names": [
+        "clampRexShellTimeoutS",
+        "computeRexCommandTimeoutMs",
+        "matchesRexEnvAllowlistEntry",
+        "REX_DEFAULT_MAX_TIMEOUT_S"
+      ]
     }
   ],
   "interfaces": {
     "RexShellExecResult": "{\n  readonly durationMs: number;\n  readonly exitCode: number;\n  readonly killed: boolean;\n  readonly output: string;\n}",
-    "RexShellAdapterOptions": "{\n  readonly client?: RexClient;\n  readonly cwd?: string;\n  readonly defaultTimeoutS?: number;\n  readonly env?: Readonly<Record<string, string | undefined>>;\n  readonly keepOpenOnFailure?: boolean;\n  readonly maxSubagentPanes?: number;\n  readonly maxTimeoutS?: number;\n  readonly preExec?: (command: string) => string | undefined;\n  readonly remoteHost?: string;\n  readonly sessionLabel?: string;\n}",
+    "RexShellAdapterOptions": "{\n  readonly client?: RexClient;\n  readonly cwd?: string;\n  readonly defaultTimeoutS?: number;\n  readonly env?: Readonly<Record<string, string | undefined>>;\n  readonly extraAllowlist?: readonly string[];\n  readonly keepOpenOnFailure?: boolean;\n  readonly maxSubagentPanes?: number;\n  readonly maxTimeoutS?: number;\n  readonly preExec?: (command: string) => string | undefined;\n  readonly remoteHost?: string;\n  readonly sessionLabel?: string;\n}",
     "RexSubagentPaneHandle": "{\n  readonly blockId: string;\n  readonly label: string;\n  readonly sessionId: string;\n}",
     "RexShellAdapter": "{\n  readonly activeSubagentPanes: () => readonly RexSubagentPaneHandle[];\n  readonly closeSubagentPane: (blockId: string) => Promise<boolean>;\n  readonly defaultTimeoutS: number;\n  readonly exec: (command: string, timeoutS: number) => Effect.Effect<RexShellExecResult, Error>;\n  readonly maxSubagentPanes: number;\n  readonly maxTimeoutS: number;\n  readonly openSubagentPane: (subagentId: string, argv: readonly string[]) => Promise<RexSubagentPaneHandle>;\n  readonly preExec?: (command: string) => string | undefined;\n  readonly sessionLabel: string;\n}",
     "private:RexRunJsonShape": "{\n  readonly block_ids?: readonly string[];\n  readonly exit_code?: number;\n  readonly session_id?: string;\n}"
@@ -106,6 +115,10 @@
         [
           "env",
           "Readonly<Record<string, string | undefined>>"
+        ],
+        [
+          "extraAllowlist?",
+          "readonly string[]"
         ]
       ],
       "returns": "Readonly<Record<string, string>>",
@@ -179,12 +192,58 @@
               ]
             ],
             [
+              "define",
+              "extraMatched",
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "value/equals?",
+                    "extraAllowlist",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "extraAllowlist",
+                  "some",
+                  [
+                    "lambda",
+                    [
+                      "pat"
+                    ],
+                    [
+                      "matchesRexEnvAllowlistEntry",
+                      "k",
+                      "pat"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
               "if",
               [
-                ".call",
-                "SAFE_DEFAULT_ENV_ALLOWLIST",
-                "has",
-                "k"
+                "or",
+                [
+                  ".call",
+                  "SAFE_DEFAULT_ENV_ALLOWLIST",
+                  "has",
+                  "k"
+                ],
+                [
+                  ".call",
+                  "k",
+                  "startsWith",
+                  [
+                    "quote",
+                    "LION_"
+                  ]
+                ],
+                "extraMatched"
               ],
               [
                 "set-index!",
@@ -449,7 +508,7 @@
               "options",
               "maxTimeoutS"
             ],
-            300
+            "REX_DEFAULT_MAX_TIMEOUT_S"
           ]
         ],
         [
@@ -842,6 +901,11 @@
                                 ],
                                 "env"
                               ]
+                            ],
+                            [
+                              ".",
+                              "options",
+                              "extraAllowlist"
                             ]
                           ]
                         ],
@@ -889,23 +953,18 @@
                           "define",
                           "effectiveTimeout",
                           [
-                            ".call",
-                            [
-                              "global",
-                              "Math"
-                            ],
-                            "max",
-                            1,
-                            [
-                              ".call",
-                              [
-                                "global",
-                                "Math"
-                              ],
-                              "min",
-                              "timeoutS",
-                              "maxTimeoutS"
-                            ]
+                            "clampRexShellTimeoutS",
+                            "timeoutS",
+                            "maxTimeoutS"
+                          ]
+                        ],
+                        [
+                          "define",
+                          "effectiveTimeoutMs",
+                          [
+                            "computeRexCommandTimeoutMs",
+                            "timeoutS",
+                            "maxTimeoutS"
                           ]
                         ],
                         [
@@ -1057,7 +1116,8 @@
                                 ".",
                                 "options",
                                 "cwd"
-                              ]
+                              ],
+                              "effectiveTimeoutMs"
                             ]
                           ]
                         ],

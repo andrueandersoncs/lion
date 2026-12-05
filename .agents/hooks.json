@@ -1,0 +1,72 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "bun packages/cli/dist/bin.mjs hook --host antigravity SessionStart",
+            "timeout": 60,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PreInvocation": [
+      {
+        "hooks": [
+          {
+            "command": "bun packages/cli/dist/bin.mjs hook --host antigravity PreInvocation",
+            "timeout": 60,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "bun packages/cli/dist/bin.mjs hook --host antigravity PreToolUse",
+            "timeout": 60,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "bun packages/cli/dist/bin.mjs hook --host antigravity PostToolUse",
+            "timeout": 60,
+            "type": "command"
+          }
+        ],
+        "matcher": "Write|Edit"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "bun packages/cli/dist/bin.mjs hook --host antigravity Stop",
+            "timeout": 60,
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "command": "bun packages/cli/dist/bin.mjs hook --host antigravity SubagentStop",
+            "timeout": 60,
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  }
+}

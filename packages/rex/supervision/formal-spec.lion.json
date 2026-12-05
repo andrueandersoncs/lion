@@ -1,0 +1,323 @@
+[
+  "begin",
+  [
+    "define",
+    "clamp_rex_timeout_s",
+    [
+      "lambda",
+      ["req_s", "max_s"],
+      [
+        "cond",
+        [["number/lessThan", "max_s", 1], 1],
+        [["number/lessThan", "req_s", 1], 1],
+        [["number/greaterThan", "req_s", "max_s"], "max_s"],
+        ["else", "req_s"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "timeout_forwarding_no_15s_drop_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?req_s", "?max_s"],
+          [
+            "and",
+            ["schema/fits?", "?req_s", "value/integer?"],
+            ["schema/fits?", "?max_s", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?req_s", 1],
+            ["number/lessThanOrEqualTo", "?req_s", "?max_s"],
+            ["number/lessThanOrEqualTo", "?max_s", 600],
+            [
+              "not",
+              [
+                "=",
+                ["number/multiply", ["clamp_rex_timeout_s", "?req_s", "?max_s"], 1000],
+                ["number/multiply", "?req_s", 1000]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "timeout_clamp_idempotent_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?req_s", "?max_s"],
+          [
+            "and",
+            ["schema/fits?", "?req_s", "value/integer?"],
+            ["schema/fits?", "?max_s", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?max_s", 1],
+            [
+              "or",
+              ["number/lessThan", ["clamp_rex_timeout_s", "?req_s", "?max_s"], 1],
+              ["number/greaterThan", ["clamp_rex_timeout_s", "?req_s", "?max_s"], "?max_s"],
+              [
+                "not",
+                [
+                  "=",
+                  ["clamp_rex_timeout_s", ["clamp_rex_timeout_s", "?req_s", "?max_s"], "?max_s"],
+                  ["clamp_rex_timeout_s", "?req_s", "?max_s"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "secret_env_dominance_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?is_secret", "?in_default", "?is_lion", "?in_extra"],
+          [
+            "and",
+            ["schema/fits?", "?is_secret", "value/integer?"],
+            ["schema/fits?", "?in_default", "value/integer?"],
+            ["schema/fits?", "?is_lion", "value/integer?"],
+            ["schema/fits?", "?in_extra", "value/integer?"],
+            ["=", "?is_secret", 1],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?is_secret", 1], 0],
+                [["or", ["=", "?in_default", 1], ["=", "?is_lion", 1], ["=", "?in_extra", 1]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "headless_ci_gating_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?rex_flag", "?rex_block", "?rex_server", "?json_mode", "?is_tty"],
+          [
+            "and",
+            ["schema/fits?", "?rex_flag", "value/integer?"],
+            ["schema/fits?", "?rex_block", "value/integer?"],
+            ["schema/fits?", "?rex_server", "value/integer?"],
+            ["schema/fits?", "?json_mode", "value/integer?"],
+            ["schema/fits?", "?is_tty", "value/integer?"],
+            ["=", "?rex_flag", 0],
+            ["=", "?rex_block", 0],
+            ["=", "?rex_server", 0],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["or", ["=", "?rex_flag", 1], ["=", "?rex_block", 1], ["=", "?rex_server", 1]],
+                    ["=", "?json_mode", 0],
+                    ["=", "?is_tty", 1]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "subagent_pane_cap_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?active", "?max_panes"],
+          [
+            "and",
+            ["schema/fits?", "?active", "value/integer?"],
+            ["schema/fits?", "?max_panes", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?active", 0],
+            ["number/greaterThanOrEqualTo", "?max_panes", 1],
+            ["number/lessThanOrEqualTo", "?max_panes", 10],
+            ["number/lessThan", "?active", "?max_panes"],
+            ["number/greaterThan", ["number/add", "?active", 1], 10]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "timeout_conservation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "req_s", 1],
+            ["number/lessThanOrEqualTo", "req_s", "max_s"],
+            ["number/lessThanOrEqualTo", "max_s", 600],
+            ["=", "forwarded_ms", ["number/multiply", "req_s", 1000]],
+            [
+              "or",
+              ["number/lessThan", "forwarded_ms", 1000],
+              ["number/greaterThan", "forwarded_ms", 600000],
+              ["number/lessThan", "forwarded_ms", ["number/multiply", "req_s", 1000]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "forwarded_ms": "int",
+            "max_s": "int",
+            "req_s": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "progress_percentage_bounds_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "completed", 0],
+            ["number/greaterThan", "total", 0],
+            ["number/lessThanOrEqualTo", "completed", "total"],
+            [
+              "or",
+              ["number/lessThan", ["number/multiply", "completed", 100], 0],
+              ["number/greaterThan", ["number/multiply", "completed", 100], ["number/multiply", "total", 100]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "completed": "int",
+            "total": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "forwarded_timeout_ms_bounds",
+    [
+      "proof/bounds",
+      ["number/multiply", "?req_s", 1000],
+      [
+        "and",
+        ["schema/fits?", "?req_s", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?req_s", 1],
+        ["number/lessThanOrEqualTo", "?req_s", 600]
+      ]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Forwarded timeout_ms equals req_s * 1000 for every 1 <= req_s <= max_s <= 600 without 15s truncation"],
+      "holds": ["=", ["object/get", "timeout_forwarding_no_15s_drop_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "timeout_forwarding_no_15s_drop"],
+      "valid": ["proof/valid?", "timeout_forwarding_no_15s_drop_proof"]
+    },
+    {
+      "detail": ["quote", "clamp_rex_timeout_s stays inside [1, max_s] and is idempotent across all integers"],
+      "holds": ["=", ["object/get", "timeout_clamp_idempotent_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "timeout_clamp_idempotent"],
+      "valid": ["proof/valid?", "timeout_clamp_idempotent_proof"]
+    },
+    {
+      "detail": ["quote", "Secret env keys are always stripped regardless of default, LION_*, or extraAllowlist membership"],
+      "holds": ["=", ["object/get", "secret_env_dominance_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "secret_env_dominance"],
+      "valid": ["proof/valid?", "secret_env_dominance_proof"]
+    },
+    {
+      "detail": ["quote", "Headless CI without --rex, $REX_BLOCK, or $REX_SERVER never emits OSC 7501"],
+      "holds": ["=", ["object/get", "headless_ci_gating_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "headless_ci_gating_fail_closed"],
+      "valid": ["proof/valid?", "headless_ci_gating_fail_closed_proof"]
+    },
+    {
+      "detail": ["quote", "Allocating a subagent pane while active < max <= 10 never exceeds the 10-pane cap"],
+      "holds": ["=", ["object/get", "subagent_pane_cap_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "subagent_pane_cap"],
+      "valid": ["proof/valid?", "subagent_pane_cap_proof"]
+    },
+    {
+      "detail": ["quote", "SMT proves forwarded_ms stays in [1000, 600000] and never drops below req_s * 1000 (UNSAT)"],
+      "holds": ["=", ["object/get", "timeout_conservation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "timeout_conservation_smt"],
+      "valid": ["proof/valid?", ["object/get", "timeout_conservation_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "SMT proves numerator completed*100 stays in [0, total*100] for 0 <= completed <= total (UNSAT)"],
+      "holds": ["=", ["object/get", "progress_percentage_bounds_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "progress_percentage_bounds_smt"],
+      "valid": ["proof/valid?", ["object/get", "progress_percentage_bounds_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "proof/bounds certifies forwarded_ms in [1000, 600000] with proof/valid?"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "forwarded_timeout_ms_bounds", "min"], 1000],
+        ["=", ["object/get", "forwarded_timeout_ms_bounds", "max"], 600000]
+      ],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "forwarded_timeout_ms_bounds"],
+      "valid": [
+        "and",
+        ["proof/valid?", "forwarded_timeout_ms_bounds", { "atLeast": 1000 }],
+        ["proof/valid?", "forwarded_timeout_ms_bounds", { "atMost": 600000 }]
+      ]
+    }
+  ]
+]

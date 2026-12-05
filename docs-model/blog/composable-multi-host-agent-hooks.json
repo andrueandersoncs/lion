@@ -1,0 +1,103 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "composable-multi-host-agent-hooks",
+      "2026-12-05",
+      "Formally Verified Multi-Host Agent Hooks & Fail-Closed SubagentStop Gates",
+      "Composable SessionStart, PreToolUse, PostToolUse, Stop, and SubagentStop hooks for Claude Code, Codex, and Antigravity — backed by an 8-theorem Lion kernel, a 7-check TLA+ behavioral model, sub-10ms precomputed advice budgets, Antigravity PreInvocation spooling, and ownership-safe installation with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["agents", "cli", "formal-verification", "tla+", "hooks"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Our autonomous `PostHog/coherence` research audit surfaced a concrete gap in Lion's coding-agent ergonomics: the repository configured only a single Claude `PostToolUse` formatter hook, with zero `SessionStart`, `PreToolUse`, `Stop`, or `SubagentStop` hooks and zero Codex or Antigravity hook integration. At the same time, primary-source inspection of real hook runners uncovered sharp host-specific traps — Codex spills start hooks above `2,500` tokens (`4,000`-char ceiling), Antigravity drops `PostToolUse` context, skips permission prompts on `PreToolUse` allow, and leaves `continuationActive: false` across forced continuations, and unbounded edit-time hooks degrade latency.",
+              "We implemented Lion's composable multi-host agent hook runner and ownership-safe installer entirely from declarative Lion specs inside `@lionlang/cli` (`0` `@lionlang/core` LOC): an 8-theorem `verified-kernel` (`specs/cli/hook-kernel.lion.json`), a 7-check Lion TLA+ behavioral model (`packages/cli/hook-protocol-tla.lion.json`), `runContributors` (`specs/cli/hook-runner.lion.json`), `installHooks`/`checkHooks`/`uninstallHooks` (`specs/cli/hook-install.lion.json`), and `lion hook` / `lion hooks` CLI subcommands (`specs/cli/hook-commands.lion.json`) — flipping all `3` live `posthog-coherence` hook capability probes to `true`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Verified kernel, TLA+ model, runner, and installer live in @lionlang/cli",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Kernel Theorems",
+                "note": "specs/cli/hook-kernel.lion.json (proof/valid? = true)",
+                "value": "8/8 proved"
+              },
+              {
+                "label": "TLA+ & Formal Checks",
+                "note": "prove, smt, bounds, invariant, neg-BMC, WF liveness + lasso, refines",
+                "value": "7/7 valid"
+              },
+              {
+                "label": "PreToolUse Budget",
+                "note": "Precomputed snapshot only (0 tsc / 0 git spawn)",
+                "value": "<= 10 ms"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Verified Hook Kernel & 7-Check TLA+ Behavioral Model"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every host-safety and termination rule lives once in `specs/cli/hook-kernel.lion.json` (`8/8` kernel-checked theorems, zero `runtimeOnly` escapes) and is verified end-to-end by `packages/cli/hook-protocol-tla.lion.json` (`7/7` formal & TLA+ checks):",
+              "- **Advisory hooks never block (`exit 0`)**: Exhaustive `proof/prove` certifies that `SessionStart`, `PreInvocation`, `PreToolUse`, `PostToolUse`, and `Stop` never exit `2` regardless of contributor throws, timeouts, or `stop_hook_active`.",
+              "- **Fail-closed `SubagentStop` (`exit 2`, cleared by `stop_hook_active`)**: Any enforcing contributor (`enforces: true`) that refuses, throws, or exceeds its deadline on `SubagentStop` fails closed with exit code `2` and `{ decision: \"block\", reason }`, while `stop_hook_active: true` always clears refusal to prevent infinite retry loops.",
+              "- **Antigravity `executionNum > 0` deadlock bug caught by `proof/bmc`**: Because `agy` leaves `continuationActive: false` across forced continuations, our negative `proof/bmc` model produces a concrete counterexample trace proving that ignoring `executionNum > 0` traps subagents in an unbreakable refusal loop; `deriveStopHookActive` closes that class permanently, and `proof/liveness` with weak fairness (`wf: [\"stop_hook_active_release\"]`) proves `refused ~> idle` termination (while removing fairness yields a concrete `[\"refused\"]` lasso).",
+              "- **Bounded latency & context budgets (`proof/smt` + `proof/bounds`)**: `PreToolUse` is capped at `<= 10 ms` reading only precomputed `.lion/advice.json` snapshots (zero `tsc` or `git` spawn), Codex context is capped at `<= 4,000` chars (`[0, 1000]` tokens), and Claude/Antigravity start context is capped at `<= 2,000` tokens (`8,000` chars, strictly below Claude's `10,000`-char ceiling)."
+            ]
+          },
+          {
+            "code": "# Install ownership-safe Lion hooks across Claude Code, Codex, and Antigravity\nbun packages/cli/dist/bin.mjs hooks install --host all\n\n# Verify zero drift across .claude/settings.json, .codex/hooks.json, and .agents/hooks.json\nbun packages/cli/dist/bin.mjs hooks check --host all\n\n# Evaluate the 7-check Lion formal & TLA+ hook protocol suite\nbun packages/cli/dist/bin.mjs packages/cli/hook-protocol-tla.lion.json",
+            "kind": "code",
+            "label": "Installing multi-host hooks and running the TLA+ protocol model",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Per-Contributor Isolation, Antigravity Spooling & Ownership-Safe Installation"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`runContributors` (`packages/cli/src/hook-runner.ts`) executes matching `HookContributor` plugins in deterministic `(priority, id)` order with per-contributor `AbortController` timeouts, post-await `Date.now() > deadlineAt` synchronous overrun detection, dual commit queues (`commits` on clean completion vs `alwaysCommits` even after a sibling throw or timeout), and once-per-session deduplication stored in gitignored `.lion/cache/hooks/<session>.json`.",
+              "On Antigravity (`--host antigravity`), `PreToolUse` and `PostToolUse` context is spooled to gitignored `.lion/cache/antigravity/<session>.pending` and returns `{}` so `agy` never drops `PostToolUse` advice or bypasses permission prompts; `PreInvocation` then atomically flushes the spool as bounded `additionalContext`.",
+              "Finally, `lion hooks install|check|uninstall` uses the kernel-verified `isOwnLionHookCommand` predicate so existing user hooks (such as Lion's `.claude/settings.json` `PostToolUse` formatter `bun fix --skip=correctness/noUnusedImports`) and unrelated config keys are always preserved verbatim."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**JavaScript `Promise.race` cannot preempt synchronous infinite loops**: `runContributors` checks `Date.now() > deadlineAt` immediately after each contributor returns and passes an aborted `AbortSignal`, so cooperative async contributors stop promptly while uncooperative synchronous contributors are still flagged as `timeout` rather than silently admitted.",
+              "**Cold `PreToolUse` stays silent until a snapshot exists**: Because `PreToolUse` never spawns `git` or loads TypeScript, `lion-pretool-advice-snapshot` emits nothing (in `< 1 ms`) when `.lion/advice.json` has not yet been generated off-loop.",
+              "**Ephemeral session state stays gitignored**: Deduplication keys (`.lion/cache/hooks/`) and Antigravity pending spools (`.lion/cache/antigravity/`) are stored strictly inside gitignored `.lion/cache/`, never bloating repository history.",
+              "**Live research roadmap impact**: All three offline `posthog-coherence` hook capability probes (`cap-poco-composable-hook-runner`, `cap-poco-subagent-stop-gate`, and `cap-poco-multi-host-hook-install`) now pass."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

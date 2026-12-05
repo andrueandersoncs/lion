@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 587 questions have been decided, 343 records explain them, and of what the records assert, 1797 hold when Lion is run, 0 are broken, 761 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1806 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -574,6 +574,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
 | 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
+| 2026-12-05 | [`rex-supervision-and-shell-adapter-fix-design`](#rex-supervision-and-shell-adapter-fix-design) | `timeout-safe-gated-rex-supervision` | [Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision](#rex-supervision-and-shell-adapter-fix) |
 | 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
 | 2026-12-05 | [`autonomous-worker-queue-resilience-design`](#autonomous-worker-queue-resilience-design) | `root-cause-autonomous-worker-queue-architecture` | [Autonomous worker queue resilience, WAL compaction, and derived-artifact-aware merge queue](#autonomous-worker-queue-resilience) |
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
@@ -593,6 +594,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
+| 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
 
 <a id="program-representation"></a>
 
@@ -14060,6 +14062,40 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.j
 - Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 - Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 
+<a id="rex-supervision-and-shell-adapter-fix-design"></a>
+
+## rex-supervision-and-shell-adapter-fix-design
+
+Now: `timeout-safe-gated-rex-supervision`.
+
+- 2026-12-05 `rex-supervision-and-shell-adapter-fix-design`: `timeout-safe-gated-rex-supervision` over `bump-global-15s-default-only`, `unconditional-rex-activation`: "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent." (`rex-supervision-and-shell-adapter-fix.json`)
+
+<a id="rex-supervision-and-shell-adapter-fix"></a>
+
+### Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision
+
+Recorded 2026-12-05 in `history/notes/rex-supervision-and-shell-adapter-fix.json`.
+
+**Context.** The dogfooding audit (research/runs/dogfooding/report.md) proved via proof/prove that RexShellAdapter drops effectiveTimeout while RexClient.defaultRunner kills commands at 15,000ms (witness {?req_s: 16}), filterRexSafeEnv strips LION_* vars without an allowlist option, and @lionlang/rex has 0 imports in @lionlang/metrics and no default wiring in @lionlang/agent.
+
+**Decision.** Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.
+
+**Consequences.** Eliminates 15s RexShellAdapter command kills up to 600s+, preserves non-secret LION_* and caller extraAllowlist keys without ever leaking secrets, proves safety/liveness/refinement in Lion formal-spec + TLA+ models, wires gated @lionlang/rex supervision across worker-cli, ops-server, proc-eval, and agent with zero headless CI cost, and flips both dogfooding Rex capability probes.
+
+**Alternatives considered.**
+
+- Raise RexClient's hardcoded 15s default timeout without forwarding per-call timeoutMs or adding env allowlist support. Still violates caller timeout semantics (truncating long commands or stalling short ones), continues stripping LION_* env vars, and leaves @lionlang/rex unwired across metrics workers, ops, proc-eval, and agent.
+- Unconditionally enable Rex panes and OSC 7501 emission across metrics and agent. Violates Gate df-c-rex-optional-external-runtime by breaking headless CI, non-TTY pipes, and --json machine output when Rex is not installed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-supervision-and-shell-adapter-fix-design`: `timeout-safe-gated-rex-supervision`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: rule `rex-supervision-and-shell-adapter-invariant` holds. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-client-timeout-and-allowlist-fixed` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-formal-and-tla-triple` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-wired-metrics-and-agent` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-blog-published` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+
 <a id="worker-queue-and-ops-qa-hardening-design"></a>
 
 ## worker-queue-and-ops-qa-hardening-design
@@ -14649,3 +14685,36 @@ Recorded 2026-12-05 in `history/notes/loopback-http-guard-hardening.json`.
 - Holds when Lion is run: `loopback-http-verified-kernel` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-all-four-servers-hardened` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-live-shell-bearer-auth` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+
+<a id="composable-agent-hook-steering-and-subagent-gates-design"></a>
+
+## composable-agent-hook-steering-and-subagent-gates-design
+
+Now: `verified-composable-multi-host-hook-runner`.
+
+- 2026-12-05 `composable-agent-hook-steering-and-subagent-gates-design`: `verified-composable-multi-host-hook-runner` over `ad-hoc-shell-hook-scripts`, `blocking-pretooluse-with-git-or-tsc`: "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC" (`composable-agent-hook-steering-and-subagent-gates.json`)
+
+<a id="composable-agent-hook-steering-and-subagent-gates"></a>
+
+### Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer
+
+Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagent-gates.json`.
+
+**Context.** The PostHog/coherence research audit found Lion configured only a single Claude PostToolUse formatter hook with zero SessionStart, PreToolUse, Stop, or SubagentStop hooks and zero Codex or Antigravity hook integration.
+
+**Decision.** We will implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC.
+
+**Consequences.** Adds `lion hook` and `lion hooks <install|check|uninstall>` in @lionlang/cli backed by verified specs and a 7-check Lion TLA+ model, installs ownership-safe hooks for Claude Code, Codex, and Antigravity without disturbing existing user hooks, adds 0 LOC to @lionlang/core, and flips all 3 PostHog/coherence hook capability probes to true.
+
+**Alternatives considered.**
+
+- Hand-write host-specific shell scripts per IDE without a verified Lion kernel or ownership-safe installer. Ad-hoc shell scripts duplicate timeout, deduplication, Antigravity spooling, and fail-closed SubagentStop semantics across Claude Code, Codex, and Antigravity, risk clobbering existing user hooks, and cannot be formally verified in Lion.
+- Run TypeScript compiler or git subprocesses synchronously during PreToolUse hooks or block advisory write hooks. The PostHog/coherence study proved unbounded hooks degrade edit latency, JS Promise.race cannot preempt synchronous contributors, and blocking raw write-time heuristics carries a 52.63-68.42% false-positive rate; PreToolUse must stay advisory (exit 0) under a 10ms precomputed-snapshot budget while SubagentStop fails closed (exit 2) with stop_hook_active release.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `composable-agent-hook-steering-and-subagent-gates-design`: `verified-composable-multi-host-hook-runner`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `composable-agent-hook-steering-and-subagent-gates-invariant` holds. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
