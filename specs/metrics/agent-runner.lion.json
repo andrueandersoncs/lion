@@ -45,7 +45,7 @@
   "interfaces": {
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
-    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly settingsJson?: string | undefined;\n}",
+    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly settingsJson?: string | undefined;\n}",
     "AgentRunResult": "{\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
   },
   "constants": [
@@ -3251,7 +3251,8 @@
                           "logErr",
                           ["undefined"]
                         ]
-                      ]
+                      ],
+                      ["if", ["!=", [".", "req", "onLogChunk"], ["undefined"]], ["try", ["ts/call", [".", "req", "onLogChunk"], ["quote", "stdout"], "text"], "cbErr", ["undefined"]]]
                     ]
                   ]
                 ],
@@ -3273,17 +3274,10 @@
                       "chunk"
                     ],
                     [
-                      ".call",
-                      "stderrChunks",
-                      "push",
-                      [
-                        "ts/call",
-                        [
-                          "global",
-                          "String"
-                        ],
-                        "chunk"
-                      ]
+                      "begin",
+                      ["define", "text", ["ts/call", ["global", "String"], "chunk"]],
+                      [".call", "stderrChunks", "push", "text"],
+                      ["if", ["!=", [".", "req", "onLogChunk"], ["undefined"]], ["try", ["ts/call", [".", "req", "onLogChunk"], ["quote", "stderr"], "text"], "cbErr", ["undefined"]]]
                     ]
                   ]
                 ],

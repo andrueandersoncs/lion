@@ -17,7 +17,7 @@ import { type CompiledRule, headsOf } from "@/logic/compile";
 import { type LogicDatabase, writtenRules } from "@/logic/database";
 import { factsName, originalName } from "@/logic/magic-kernel";
 import { isOpaque, mentioned } from "@/logic/strata";
-import { addMapSet, Atom, DeferredCall, LogicForm, type RelationInfo } from "@/logic/terms";
+import { addMapSet, Atom, calmCoordinationMsg, DeferredCall, LogicForm, type RelationInfo } from "@/logic/terms";
 import type { EvaluationError } from "@/types/evaluation";
 
 export interface CoordinationPoint {
@@ -55,10 +55,10 @@ export type CoordinationKind = | "assuming"
   | "unmerged-keyed-upsert";
 
 const calmRuleReason = (headName: string, reason: string): string =>
-  `Rule for "${headName}" ${reason}.`;
+  calmCoordinationMsg(headName, reason);
 
 const calmCoordMsg = (subject: string, detail: string): string =>
-  `CALM coordination required (${subject}): ${detail}.`;
+  calmCoordinationMsg(subject, detail);
 
 /** Constructs a versioned v1 MonotonicDelta payload from wire-encoded confluent facts. */
 const buildMonotonicDelta = (facts: readonly (readonly unknown[])[]): MonotonicDelta =>

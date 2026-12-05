@@ -11,7 +11,7 @@
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "statSync", "writeFileSync"]
+      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
     },
     {
       "from": "node:http",
@@ -23,12 +23,16 @@
       "names": ["dirname", "join"]
     },
     {
+      "from": "../../ui/src/types.ts",
+      "typeNames": ["UiNode"]
+    },
+    {
       "from": "./git-env.ts",
       "names": ["cleanGitEnv"]
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "validateInboxUrl"]
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -71,7 +75,7 @@
       "type": "string",
       "value": [
         "quote",
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n"
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n"
       ]
     },
     {
@@ -191,6 +195,69 @@
       ]
     },
     {
+      "name": "normalizeOpsTab",
+      "export": true,
+      "doc": "Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise.",
+      "params": [["raw", "unknown"]],
+      "returns": "OpsUiState[\"activeTab\"] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["!=", ["typeof", "raw"], ["quote", "string"]], ["return", ["undefined"]]],
+        ["define", "s", [".call", [".call", "raw", "trim"], "toLowerCase"]],
+        [
+          "if",
+          ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]],
+          ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "archiveWorkerRunReport",
+      "export": true,
+      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/.",
+      "params": [
+        ["repoRoot", "string"],
+        ["taskId", "string"],
+        ["epoch", "number"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
+        ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
+        ["define", "runsDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
+        ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
+        ["define", "base", ["template", "slug", ["quote", "-e"], "epoch"]],
+        ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
+        ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
+        ["let", "moved", false, "boolean"],
+        [
+          "if",
+          ["existsSync", "jsonSrc"],
+          [
+            "block",
+            ["mkdirSync", "archDir", { "recursive": true }],
+            ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]],
+            ["set!", "moved", true]
+          ]
+        ],
+        [
+          "if",
+          ["existsSync", "logSrc"],
+          [
+            "block",
+            ["mkdirSync", "archDir", { "recursive": true }],
+            ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]],
+            ["set!", "moved", true]
+          ]
+        ],
+        ["return", "moved"]
+      ]
+    },
+    {
       "name": "startOpsServer",
       "export": true,
       "async": true,
@@ -214,7 +281,27 @@
         ["let", "cachedRoadmap", ["undefined"], "readonly RoadmapCandidateItem[] | undefined"],
         ["let", "procSeq", 0, "number"],
         ["define", "procs", ["as", ["array/make"], "ManagedProcRecord[]"]],
-        ["define", "sseClients", ["new", "Set<ServerResponse>"]],
+        ["define", "sseClients", ["new", "Map<ServerResponse, OpsUiState[\"activeTab\"]>"]],
+        [
+          "define",
+          "parseQueryTab",
+          [
+            "lambda",
+            [["rawUrl", "string"]],
+            [
+              "try",
+              [
+                "block",
+                ["define", "qIdx", [".call", "rawUrl", "indexOf", ["quote", "?"]]],
+                ["if", ["number/lessThan", "qIdx", 0], ["return", ["undefined"]]],
+                ["define", "params", ["new", "URLSearchParams", [".call", "rawUrl", "slice", ["number/add", "qIdx", 1]]]],
+                ["return", ["normalizeOpsTab", [".call", "params", "get", ["quote", "tab"]]]]
+              ],
+              "qErr",
+              ["return", ["undefined"]]
+            ]
+          ]
+        ],
         [
           "define",
           "snapshotProcs",
@@ -292,6 +379,15 @@
           ]
         ],
         ["let", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]], "OpsSnapshot"],
+        [
+          "define",
+          "renderForTab",
+          [
+            "lambda",
+            [["tab", "OpsUiState[\"activeTab\"]"]],
+            ["buildOpsDashboardUi", "latestSnap", ["object/spread", "uiState", { "activeTab": "tab" }], "proofChecks", "repoRoot"]
+          ]
+        ],
         ["let", "cachedRoadmapMtime", -1, "number"],
         ["let", "toastSetAtMs", 0, "number"],
         ["define", "snapFingerprint", ["lambda", [["s", "OpsSnapshot"]], [".call", ["global", "JSON"], "stringify", ["object/spread", "s", { "updatedAt": ["quote", ""] }]]]],
@@ -334,25 +430,50 @@
           "broadcastUi",
           [
             "lambda",
-            [],
+            [["responseTab", "OpsUiState[\"activeTab\"] | undefined = undefined"]],
             [
               "begin",
               ["set!", "rev", ["number/add", "rev", 1]],
               ["set!", "lastSnapKey", ["ts/call", "snapFingerprint", "latestSnap"]],
-              ["define", "tree", ["buildOpsDashboardUi", "latestSnap", "uiState", "proofChecks", "repoRoot"]],
-              ["define", "frame", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "rev": "rev", "tree": "tree" }], ["quote", "\n\n"]]],
+              ["define", "targetTab", ["??", "responseTab", [".", "uiState", "activeTab"]]],
+              ["define", "treesByTab", ["new", "Map<OpsUiState[\"activeTab\"], UiNode>"]],
+              ["define", "framesByTab", ["new", "Map<OpsUiState[\"activeTab\"], string>"]],
               [
-                "for-of",
-                "client",
-                "sseClients",
+                "define",
+                "getTreeForTab",
                 [
-                  "try",
-                  [".call", "client", "write", "frame"],
-                  "writeErr",
-                  [".call", "sseClients", "delete", "client"]
+                  "lambda",
+                  [["tab", "OpsUiState[\"activeTab\"]"]],
+                  [
+                    "begin",
+                    ["define", "existing", [".call", "treesByTab", "get", "tab"]],
+                    ["if", ["!=", "existing", ["undefined"]], ["return", "existing"]],
+                    ["define", "built", ["ts/call", "renderForTab", "tab"]],
+                    [".call", "treesByTab", "set", "tab", "built"],
+                    [".call", "framesByTab", "set", "tab", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "activeTab": "tab", "rev": "rev", "tree": "built" }], ["quote", "\n\n"]]],
+                    ["return", "built"]
+                  ]
                 ]
               ],
-              ["return", "tree"]
+              [
+                "for-of",
+                "entry",
+                [".call", "sseClients", "entries"],
+                [
+                  "block",
+                  ["define", "client", ["index", "entry", 0]],
+                  ["define", "clientTab", ["index", "entry", 1]],
+                  ["ts/call", "getTreeForTab", "clientTab"],
+                  ["define", "frame", ["??", [".call", "framesByTab", "get", "clientTab"], ["quote", ""]]],
+                  [
+                    "try",
+                    [".call", "client", "write", "frame"],
+                    "writeErr",
+                    [".call", "sseClients", "delete", "client"]
+                  ]
+                ]
+              ],
+              ["return", ["ts/call", "getTreeForTab", "targetTab"]]
             ]
           ]
         ],
@@ -491,6 +612,62 @@
                   "block",
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedRunId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "runId"]], ["quote", ""]]] }]],
                   ["return", ["quote", "Selected run report"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "select-live-worker"]],
+                [
+                  "block",
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedLiveWorkerId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "workerKey"]], ["quote", ""]]] }]],
+                  ["return", ["quote", "Opened live worker log"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "archive-run"]],
+                [
+                  "block",
+                  ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]]],
+                  ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "action", ["quote", "epoch"]], 1]]],
+                  ["define", "rid", ["template", "tid", ["quote", "-e"], "ep"]],
+                  ["define", "archived", ["archiveWorkerRunReport", "repoRoot", "tid", "ep"]],
+                  ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["set!", "uiState", ["object/spread", "uiState", { "selectedRunId": ["undefined"] }]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["if", "archived", ["template", ["quote", "Archived run report "], "rid", ["quote", " to .cache/worker-runs/archived/"]], ["template", ["quote", "Run report not found: "], "rid"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "retry-run"]],
+                [
+                  "block",
+                  ["define", "tid", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]], "trim"]],
+                  ["if", ["=", [".", "tid", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing taskId for retry-run."]]]],
+                  ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "action", ["quote", "epoch"]], 1]]],
+                  ["define", "rid", ["template", "tid", ["quote", "-e"], "ep"]],
+                  ["archiveWorkerRunReport", "repoRoot", "tid", "ep"],
+                  ["try", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], [".call", ["global", "Date"], "now"]]]]]], "clkErr", ["undefined"]],
+                  ["define", "d", [".", "uiState", "drafts"]],
+                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "tid", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
+                  ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
+                  ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
+                  ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"], "selectedRunId": ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["undefined"], [".", "uiState", "selectedRunId"]] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Archived "], "rid", ["quote", " and started retry worker for "], "tid"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "set-autonomy"]],
+                [
+                  "block",
+                  ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["index", "action", ["quote", "intervalMin"]], "value"], 0]]],
+                  ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
+                  ["return", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]]]
                 ]
               ],
               [
@@ -676,7 +853,7 @@
                   ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], [".", "d", "workerConcurrency"], ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
                   ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
                   ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-                  ["if", [".", "d", "workerOnce"], [".call", "cmdArgs", "push", ["quote", "--once"]]],
+                  ["if", [".", "d", "workerWatch"], [".call", "cmdArgs", "push", ["quote", "--watch"]], ["if", [".", "d", "workerOnce"], [".call", "cmdArgs", "push", ["quote", "--once"]]]],
                   ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
@@ -825,8 +1002,9 @@
                     ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/ui"]]],
                     [
                       "block",
+                      ["define", "reqTab", ["??", ["ts/call", "parseQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
                       ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                      ["sendJson", "res", 200, { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState", "proofChecks", "repoRoot"] }, "origin"],
+                      ["sendJson", "res", 200, { "activeTab": "reqTab", "rev": "rev", "tree": ["ts/call", "renderForTab", "reqTab"] }, "origin"],
                       ["return"]
                     ]
                   ],
@@ -835,12 +1013,13 @@
                     ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/events"]]],
                     [
                       "block",
+                      ["define", "clientTab", ["??", ["ts/call", "parseQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
                       ["set!", [".", "res", "statusCode"], 200],
                       [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/event-stream; charset=utf-8"]],
                       [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-cache"]],
                       [".call", "res", "setHeader", ["quote", "Connection"], ["quote", "keep-alive"]],
-                      [".call", "sseClients", "add", "res"],
-                      [".call", "res", "write", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState", "proofChecks", "repoRoot"] }], ["quote", "\n\n"]]],
+                      [".call", "sseClients", "set", "res", "clientTab"],
+                      [".call", "res", "write", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "activeTab": "clientTab", "rev": "rev", "tree": ["ts/call", "renderForTab", "clientTab"] }], ["quote", "\n\n"]]],
                       [".call", "req", "on", ["quote", "close"], ["lambda", [], [".call", "sseClients", "delete", "res"]]],
                       ["return"]
                     ]
@@ -851,6 +1030,7 @@
                     [
                       "block",
                       ["if", ["!=", ["index", [".", "req", "headers"], ["quote", "x-lion-ops"]], ["quote", "1"]], ["block", ["sendJson", "res", 403, { "error": ["quote", "Missing X-Lion-Ops: 1 CSRF header."] }, "origin"], ["return"]]],
+                      ["define", "queryTab", ["ts/call", "parseQueryTab", "rawUrl"]],
                       ["define", "rawBody", ["ts/await", ["readRequestBody", "req"]]],
                       ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "rawBody"], "{ readonly action?: Record<string, unknown>; readonly value?: unknown }"]],
                       ["define", "act", ["??", [".", "parsed", "action"], {}]],
@@ -861,9 +1041,11 @@
                           "block",
                           ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
                           ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "origin"], ["return"]]],
-                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "clear-toast"]]], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
-                          ["define", "tree", ["ts/call", "broadcastUi"]],
-                          ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
+                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "select-live-worker"]], ["!=", "actType", ["quote", "clear-toast"]]], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
+                          ["define", "jumpsToWorkers", ["or", ["=", "actType", ["quote", "select-run"]], ["=", "actType", ["quote", "select-process"]], ["=", "actType", ["quote", "select-live-worker"]], ["=", "actType", ["quote", "start-worker"]], ["=", "actType", ["quote", "retry-run"]], ["=", "actType", ["quote", "run-research-cycle"]]]],
+                          ["define", "responseTab", ["if", ["=", "actType", ["quote", "set-tab"]], [".", "uiState", "activeTab"], ["if", "jumpsToWorkers", ["quote", "workers"], ["??", "queryTab", [".", "uiState", "activeTab"]]]]],
+                          ["define", "tree", ["if", ["=", "actType", ["quote", "set-tab"]], ["ts/call", "renderForTab", "responseTab"], ["ts/call", "broadcastUi", "responseTab"]]],
+                          ["sendJson", "res", 200, { "activeTab": "responseTab", "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
                         ],
                         "actErr",
                         [
@@ -871,8 +1053,9 @@
                           ["define", "errText", ["if", ["instanceof", "actErr", "Error"], [".", "actErr", "message"], ["ts/call", ["global", "String"], "actErr"]]],
                           ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]],
                           ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "errText", "tone": ["quote", "error"] } }]],
-                          ["define", "tree", ["ts/call", "broadcastUi"]],
-                          ["sendJson", "res", 400, { "error": "errText", "ok": false, "rev": "rev", "tree": "tree" }, "origin"]
+                          ["define", "errTab", ["??", "queryTab", [".", "uiState", "activeTab"]]],
+                          ["define", "tree", ["ts/call", "broadcastUi", "errTab"]],
+                          ["sendJson", "res", 400, { "activeTab": "errTab", "error": "errText", "ok": false, "rev": "rev", "tree": "tree" }, "origin"]
                         ]
                       ],
                       ["return"]
@@ -883,6 +1066,28 @@
                 "reqErr",
                 ["sendJson", "res", 500, { "error": ["if", ["instanceof", "reqErr", "Error"], [".", "reqErr", "message"], ["ts/call", ["global", "String"], "reqErr"]] }, ["undefined"]]
               ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "maybeTriggerScheduledResearch",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "autoCfg", [".", "uiState", "autonomy"]],
+              ["define", "ivMin", [".", "autoCfg", "researchIntervalMin"]],
+              ["if", ["number/lessThanOrEqualTo", "ivMin", 0], ["return", false]],
+              ["define", "runningResearch", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["or", ["=", [".", "p", "kind"], ["quote", "research"]], ["=", [".", "p", "kind"], ["quote", "scout"]]]]]], "length"]],
+              ["define", "bd", [".", "latestSnap", "budget"]],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastTriggeredAtMs"], 0], ["number/multiply", "ivMin", 60000], ["number/subtract", "nowMs", [".", "autoCfg", "lastTriggeredAtMs"]]]],
+              ["if", ["not", ["shouldTriggerScheduledResearch", "ivMin", "runningResearch", [".", "bd", "spentTodayCents"], [".", "bd", "dailyCapCents"], [".", "bd", "spentWeekCents"], [".", "bd", "weeklyCapCents"], "elapsedMs"]], ["return", false]],
+              ["ts/call", "spawnManaged", ["quote", "research"], ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "stage"], ["quote", "--cadence"], ["quote", "daily"], ["quote", "--slots"], ["quote", "1"]]],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastTriggeredAtMs": "nowMs" }] }]],
+              ["return", true]
             ]
           ]
         ],
@@ -920,6 +1125,7 @@
               ["try", ["set!", "proofChecks", ["runOpsFormalVerification", "repoRoot", false]], "pfErr", ["undefined"]],
               ["if", ["!=", "proofChecks", "prevProofs"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "syncRoadmapIfChanged"], ["set!", "uiDirty", true]],
+              ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
               ["set!", "latestSnap", "s"],
               ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],
@@ -1018,7 +1224,7 @@
                 [
                   "for-of",
                   "c",
-                  "sseClients",
+                  [".call", "sseClients", "keys"],
                   ["try", [".call", "c", "end"], "endErr", ["undefined"]]
                 ],
                 [".call", "sseClients", "clear"],

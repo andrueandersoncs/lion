@@ -83,6 +83,12 @@
       "typeNames": [
         "LionExpressionType"
       ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "callHeadTypoMessage"
+      ]
     }
   ],
   "interfaces": {
@@ -517,21 +523,9 @@
             [
               "else",
               [
-                "template",
-                [
-                  "quote",
-                  "Nothing in scope binds \""
-                ],
+                "callHeadTypoMessage",
                 "name",
-                [
-                  "quote",
-                  "\". Did you mean \""
-                ],
-                "nearest",
-                [
-                  "quote",
-                  "\"?"
-                ]
+                "nearest"
               ]
             ]
           ]

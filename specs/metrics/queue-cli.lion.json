@@ -1730,6 +1730,16 @@
         ],
         [
           "define",
+          "activeLeaseRel",
+          [
+            "if",
+            [".call", [".", [".", "session", "database"], "relations"], "has", ["quote", "work/lease_active_claimed"]],
+            ["quote", "work/lease_active_claimed"],
+            ["quote", "work/lease_active"]
+          ]
+        ],
+        [
+          "define",
           "liveLeases",
           [
             "ts/await",
@@ -1744,10 +1754,7 @@
                 ],
                 [
                   "array/make",
-                  [
-                    "quote",
-                    "work/lease_active"
-                  ],
+                  "activeLeaseRel",
                   [
                     "quote",
                     "?task_id"

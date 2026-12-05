@@ -17,6 +17,7 @@ import {
   nextLeaseEpoch,
   pathsOverlap,
   queryClaimableWork,
+  queryRows,
   recordWorkFriction,
   recordWorkTelemetry,
   releaseWorkLease,
@@ -228,12 +229,19 @@ describe("CALM fenced work-queue primitives and invariants", () => {
         );
         expect(zombieCommit._tag).toBe("Failure");
 
-        // Active owner a2 completes t1 -> releases locks and unblocks t2
+        // Active owner a2 completes t1 -> releases locks, drops t1 from work/lease_active, and unblocks t2
         await completeWorkTask(session, {
           agentId: a2,
           epoch: lease2.epoch,
           taskId: "t1",
         });
+        const activeLeasesAfterDone = await queryRows(session, [
+          "query",
+          ["work/lease_active", "?task_id", "?agent_id", "?epoch"],
+        ]);
+        expect(
+          activeLeasesAfterDone.some((r) => String(r.task_id) === "t1")
+        ).toBe(false);
         const afterDone = await queryClaimableWork(session);
         expect(afterDone.map((t) => t.taskId)).toEqual(["t2"]);
 

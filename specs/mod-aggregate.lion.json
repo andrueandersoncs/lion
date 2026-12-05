@@ -26,7 +26,8 @@
       "names": [
         "AGGREGATORS",
         "aggregator",
-        "registerAggregate"
+        "registerAggregate",
+        "aggregatePlainListMsg"
       ]
     },
     {
@@ -148,23 +149,11 @@
                 [
                   "logicError",
                   [
-                    "template",
-                    [
-                      "quote",
-                      "aggregate/"
-                    ],
+                    "aggregatePlainListMsg",
                     "kind",
-                    [
-                      "quote",
-                      " expects a list, but found "
-                    ],
                     [
                       "show",
                       "list"
-                    ],
-                    [
-                      "quote",
-                      ". An aggregate combines a rule's matches only as a whole argument of the rule's head."
                     ]
                   ]
                 ]

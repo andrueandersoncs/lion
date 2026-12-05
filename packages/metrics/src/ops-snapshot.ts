@@ -153,6 +153,7 @@ export interface OpsLiveWorkerItem {
   readonly alive: boolean;
   readonly branch: string;
   readonly epoch: number;
+  readonly logTail: readonly string[];
   readonly phase: string;
   readonly pid: number | undefined;
   readonly source: "heartbeat" | "lease";
@@ -363,6 +364,25 @@ const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
   return { dailyCapCents, dateCompact, spentTodayCents, spentWeekCents, weeklyCapCents };
 };
 
+/** Reads the last maxLines lines from .cache/worker-runs/<sanitized-task>-e<epoch>.log so Mission Control can stream live logs for external and surviving workers. */
+export const readWorkerLogTail = (repoRoot: string, taskId: string, epoch: number, maxLines: number = 80): readonly string[] => {
+  const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
+  const slug = safeId.length > 0 ? safeId : "task";
+  const logPath = join(repoRoot, ".cache/worker-runs", `${slug}-e${epoch}.log`);
+  if (!(existsSync(logPath))) {
+    return [];
+  }
+  try {
+    {
+      const lines = ((readFileSync(logPath, "utf8")).split("\n")).filter(((ln: string) => (ln.trim()).length > 0));
+      const lim = maxLines > 0 ? maxLines : 80;
+      return lines.length > lim ? lines.slice((lines.length - lim)) : lines;
+    }
+  } catch (tailErr) {
+    return [];
+  }
+};
+
 /** Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited). */
 export const isLocalPidAlive = (pid: number): boolean => {
   if (!(Number.isInteger(pid)) || (pid <= 0)) {
@@ -525,8 +545,9 @@ export const collectOpsSnapshot = async (options: {
       if (!(alive)) {
         continue;
       }
+      const hbEpoch = Number((hbr["epoch"] ?? 1));
       seenWorkerTasks.add(tid);
-      liveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": Number((hbr["epoch"] ?? 1)), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
+      liveWorkers.push({ "agentId": String((hbr["agent"] ?? "worker")), "alive": true, "branch": String((hbr["branch"] ?? "")), "epoch": hbEpoch, "logTail": readWorkerLogTail(repoRoot, tid, hbEpoch, 80), "phase": ph, "pid": pidOpt, "source": "heartbeat", "taskId": tid, "updatedAtMs": Number((hbr["updated_at"] ?? 0)) });
     }
   }
   for (const ti of tasks) {
@@ -535,7 +556,7 @@ export const collectOpsSnapshot = async (options: {
         const ep = ti.leaseEpoch ?? 1;
         const matchedBranch = branches.workerBranches.find(((b: string) => b.includes(ti.id)));
         seenWorkerTasks.add(ti.id);
-        liveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
+        liveWorkers.push({ "agentId": ti.leaseAgent, "alive": true, "branch": (matchedBranch ?? `worker/${ti.id}-e${ep}`), "epoch": ep, "logTail": readWorkerLogTail(repoRoot, ti.id, ep, 80), "phase": "running", "pid": undefined, "source": "lease", "taskId": ti.id, "updatedAtMs": ti.createdAt });
       }
     }
   }

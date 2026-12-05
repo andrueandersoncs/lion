@@ -145,7 +145,7 @@ describe("keyed relations", () => {
       ];
       expect(
         yield* errorMessage([...program, ["query", ["summary", "?s", "?id"]]])
-      ).toContain('"summary" is keyed by ["status"], but');
+      ).toContain('"summary" is keyed by ["status"], conflict:');
       // Goal-directed queries check the rows they derive the same way.
       expect(
         yield* errorMessage([...program, ["query", ["summary", "open", "?id"]]])
@@ -363,7 +363,7 @@ const plainly = (
       : [other, held];
   const [rule] = by(derived);
   return {
-    message: `"out" is keyed by ["kid"], but ${JSON.stringify(GIVERS[rule as Giver])} derived ${JSON.stringify(["out", ...derived])} while ${JSON.stringify(["out", ...kept])} holds.`,
+    message: `"out" is keyed by ["kid"], conflict: ${JSON.stringify(GIVERS[rule as Giver])} derived ${JSON.stringify(["out", ...derived])} while ${JSON.stringify(["out", ...kept])} holds.`,
   };
 };
 
@@ -521,7 +521,7 @@ describe("two rows with one key, one of which a key or an equality rule made", (
           second > first
             ? [second, first, passed]
             : [first, second, TWIN_RULES.invent];
-        const expected = `"mother" is keyed by ["child"], but ${JSON.stringify(rule)} derived ${JSON.stringify(["mother", "a", derived])} while ${JSON.stringify(["mother", "a", held])} holds.`;
+        const expected = `"mother" is keyed by ["child"], conflict: ${JSON.stringify(rule)} derived ${JSON.stringify(["mother", "a", derived])} while ${JSON.stringify(["mother", "a", held])} holds.`;
         const kept = new LogicDatabase();
         yield* attempt(
           ["begin", ...program, ["query", ["mother", "?c", "?m"]]],

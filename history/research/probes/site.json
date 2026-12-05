@@ -208,14 +208,14 @@
               ]
             ],
             [
-              "string/includes",
+              "string/matches?",
               [
                 "repo/read",
                 "packages/site-runtime/site.ts"
               ],
               [
                 "quote",
-                "const HASHED = [\n  \"lion-worker.js\","
+                "const HASHED = \\[\\s*\"lion-worker\\.js\","
               ]
             ]
           ],

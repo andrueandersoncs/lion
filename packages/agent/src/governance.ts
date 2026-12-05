@@ -122,6 +122,21 @@ export interface AtifTrajectoryStep {
 }
 
 export interface AtifTrajectoryExport {
+  readonly compactions: readonly {
+    readonly coveredUpTo: number;
+    readonly seq: number;
+    readonly summary: string;
+    readonly tokens: number;
+  }[];
+  readonly failedActs: readonly {
+    readonly error: string;
+    readonly id: string;
+  }[];
+  readonly reasoningTraces: readonly {
+    readonly format: string;
+    readonly trace: string;
+    readonly turnSeq: number;
+  }[];
   readonly schemaVersion: "ATIF-v1.6";
   readonly steps: readonly AtifTrajectoryStep[];
   readonly subagentRuns: readonly {
@@ -131,10 +146,17 @@ export interface AtifTrajectoryExport {
     readonly parentSeq: number;
     readonly status: string;
     readonly summary: string;
+    readonly trajectoryJson: string;
   }[];
   readonly systemPrompts: readonly {
     readonly content: string;
     readonly epoch: number;
+  }[];
+  readonly toolOutputSpills: readonly {
+    readonly content: string;
+    readonly id: string;
+    readonly tool: string;
+    readonly totalChars: number;
   }[];
   readonly usage: readonly {
     readonly actId: string;
@@ -686,7 +708,11 @@ export const exportAtifTrajectory = (journal: JournaledDatabase): AtifTrajectory
   const toolRequests = Effect.runSync(journal.read(["query", ["tool_request", "?id", "?turn_seq", "?tool", "?args"], { "order": ["turn_seq", "id"] }])) as readonly { readonly args: Readonly<Record<string, unknown>>; readonly id: string; readonly tool: string; readonly turn_seq: number }[];
   const toolResults = Effect.runSync(journal.read(["query", ["tool_result", "?call_id", "?seq", "?tool", "?status", "?content"], { "order": "seq" }])) as readonly { readonly call_id: string; readonly content: string; readonly seq: number; readonly status: string; readonly tool: string }[];
   const systemPrompts = Effect.runSync(journal.read(["query", ["system_prompt", "?epoch", "?content"], { "order": "epoch" }])) as readonly { readonly content: string; readonly epoch: number }[];
-  const subagentRuns = Effect.runSync(journal.read(["query", ["subagent_run", "?id", "?parent_seq", "?depth", "?status", "?model", "?summary", "?_traj"], { "order": "id" }])) as readonly { readonly depth: number; readonly id: string; readonly model: string; readonly parent_seq: number; readonly status: string; readonly summary: string }[];
+  const subagentRuns = Effect.runSync(journal.read(["query", ["subagent_run", "?id", "?parent_seq", "?depth", "?status", "?model", "?summary", "?trajectory_json"], { "order": "id" }])) as readonly { readonly depth: number; readonly id: string; readonly model: string; readonly parent_seq: number; readonly status: string; readonly summary: string; readonly trajectory_json: string }[];
+  const reasoningRows = journal.database.relations.has("reasoning_trace") ? (Effect.runSync(journal.read(["query", ["reasoning_trace", "?turn_seq", "?format", "?trace"], { "order": "turn_seq" }])) as readonly { readonly format: string; readonly trace: string; readonly turn_seq: number }[]) : ([] as readonly { readonly format: string; readonly trace: string; readonly turn_seq: number }[]);
+  const spillRows = journal.database.relations.has("tool_output_spill") ? (Effect.runSync(journal.read(["query", ["tool_output_spill", "?id", "?tool", "?total_chars", "?content"], { "order": "id" }])) as readonly { readonly content: string; readonly id: string; readonly tool: string; readonly total_chars: number }[]) : ([] as readonly { readonly content: string; readonly id: string; readonly tool: string; readonly total_chars: number }[]);
+  const compactionRows = journal.database.relations.has("compaction") ? (Effect.runSync(journal.read(["query", ["compaction", "?seq", "?covered_up_to", "?summary", "?tokens"], { "order": "seq" }])) as readonly { readonly covered_up_to: number; readonly seq: number; readonly summary: string; readonly tokens: number }[]) : ([] as readonly { readonly covered_up_to: number; readonly seq: number; readonly summary: string; readonly tokens: number }[]);
+  const failedActRows = journal.database.relations.has("act_failed") ? (Effect.runSync(journal.read(["query", ["act_failed", "?id", "?error"], { "order": "id" }])) as readonly { readonly error: string; readonly id: string }[]) : ([] as readonly { readonly error: string; readonly id: string }[]);
   const usageRows = Effect.runSync(journal.read(["query", ["usage_log", "?act_id", "?model", "?prompt_tokens", "?cached_tokens", "?completion_tokens", "?reasoning_tokens"], { "order": "act_id" }])) as readonly { readonly act_id: string; readonly cached_tokens: number; readonly completion_tokens: number; readonly model: string; readonly prompt_tokens: number; readonly reasoning_tokens: number }[];
   const reqsByTurn = new Map<number, { readonly args: Readonly<Record<string, unknown>>; readonly id: string; readonly tool: string }[]>();
   for (const r of toolRequests) {
@@ -720,7 +746,7 @@ export const exportAtifTrajectory = (journal: JournaledDatabase): AtifTrajectory
       }
     }
   }
-  return { "schemaVersion": "ATIF-v1.6", steps, "subagentRuns": subagentRuns.map(((s) => ({ "depth": s.depth, "id": s.id, "model": s.model, "parentSeq": s.parent_seq, "status": s.status, "summary": s.summary }))), "systemPrompts": systemPrompts.map(((p) => ({ "content": p.content, "epoch": p.epoch }))), "usage": usageRows.map(((u) => ({ "actId": u.act_id, "cachedTokens": u.cached_tokens, "completionTokens": u.completion_tokens, "model": u.model, "promptTokens": u.prompt_tokens, "reasoningTokens": u.reasoning_tokens }))) };
+  return { "compactions": compactionRows.map(((c) => ({ "coveredUpTo": c.covered_up_to, "seq": c.seq, "summary": c.summary, "tokens": c.tokens }))), "failedActs": failedActRows.map(((f) => ({ "error": f.error, "id": f.id }))), "reasoningTraces": reasoningRows.map(((r) => ({ "format": r.format, "trace": r.trace, "turnSeq": r.turn_seq }))), "schemaVersion": "ATIF-v1.6", steps, "subagentRuns": subagentRuns.map(((s) => ({ "depth": s.depth, "id": s.id, "model": s.model, "parentSeq": s.parent_seq, "status": s.status, "summary": s.summary, "trajectoryJson": s.trajectory_json }))), "systemPrompts": systemPrompts.map(((p) => ({ "content": p.content, "epoch": p.epoch }))), "toolOutputSpills": spillRows.map(((sp) => ({ "content": sp.content, "id": sp.id, "tool": sp.tool, "totalChars": sp.total_chars }))), "usage": usageRows.map(((u) => ({ "actId": u.act_id, "cachedTokens": u.cached_tokens, "completionTokens": u.completion_tokens, "model": u.model, "promptTokens": u.prompt_tokens, "reasoningTokens": u.reasoning_tokens }))) };
 };
 
 /** Converts a USD amount to exact integer micro-USD (1 USD = 1_000_000 micro-USD). */
@@ -797,7 +823,7 @@ export const createWorkloadGovernanceFacade = (journal: JournaledDatabase, nowMs
   return total;
 };
   const capsUsd = dailyUsdCap ?? DEFAULT_WORKLOAD_DAILY_CAPS_USD;
-  const workloadBudget = { "check": ((workload: WorkloadKind, requestedUsd: number, dayKey = "currentDayKey()"): WorkloadBudgetStatus => evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), requestedUsd, capsUsd)), "recordSpend": ((workload: WorkloadKind, costUsd: number, note = "", dayKey = "currentDayKey()"): Promise<WorkloadBudgetStatus> => Effect.runPromise(Effect.gen(function* () {
+  const workloadBudget = { "check": ((workload: WorkloadKind, requestedUsd: number, dayKey: string = currentDayKey()): WorkloadBudgetStatus => evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), requestedUsd, capsUsd)), "recordSpend": ((workload: WorkloadKind, costUsd: number, note = "", dayKey: string = currentDayKey()): Promise<WorkloadBudgetStatus> => Effect.runPromise(Effect.gen(function* () {
   yield* ensureGovernanceRelations();
   const before = evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), costUsd, capsUsd);
   if (!(before.allowed)) {
@@ -806,7 +832,7 @@ export const createWorkloadGovernanceFacade = (journal: JournaledDatabase, nowMs
   const spendId = `${workload}:${dayKey}:${journal.revision + 1}`;
   yield* journal.commit(buildRecordWorkloadSpendProgram(spendId, workload, dayKey, usdToMicroUsd(costUsd), note));
   return evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), 0, capsUsd);
-}))), "status": ((workload: WorkloadKind, dayKey = "currentDayKey()"): WorkloadBudgetStatus => evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), 0, capsUsd)) };
+}))), "status": ((workload: WorkloadKind, dayKey: string = currentDayKey()): WorkloadBudgetStatus => evaluateWorkloadBudget(workload, dayKey, spentMicroUsdForDay(workload, dayKey), 0, capsUsd)) };
   const listProposals = (status: ProposalStatus | undefined): readonly CurationProposal[] => {
   const out = [] as CurationProposal[];
   const rel = journal.database.facts.get("curation_proposal");

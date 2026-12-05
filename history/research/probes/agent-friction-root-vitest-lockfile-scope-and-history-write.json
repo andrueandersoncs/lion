@@ -126,7 +126,7 @@
         "define",
         "src",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/affected.ts"
         ]
       ],

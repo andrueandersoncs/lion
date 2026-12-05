@@ -66,6 +66,12 @@
       "typeNames": [
         "EvaluationError"
       ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "quorumConsensusMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -6145,21 +6151,9 @@
       "body": [
         "return",
         [
-          "template",
-          [
-            "quote",
-            "Quorum consensus error ("
-          ],
+          "quorumConsensusMsg",
           "subject",
-          [
-            "quote",
-            "): "
-          ],
-          "detail",
-          [
-            "quote",
-            "."
-          ]
+          "detail"
         ]
       ]
     },

@@ -2581,6 +2581,371 @@
           "strata"
         ]
       ]
+    },
+    {
+      "name": "aggregateThroughRecursionMsg",
+      "doc": "Canonical [recursion] error when a non-lattice aggregate crosses recursion.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "shownRule",
+          "string"
+        ],
+        [
+          "aggLabel",
+          "string"
+        ],
+        [
+          "dependency",
+          "string"
+        ],
+        [
+          "head",
+          "string"
+        ],
+        [
+          "latticeNames",
+          "string"
+        ],
+        [
+          "isCustom",
+          "boolean"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "label",
+          [
+            "cond",
+            [
+              "isCustom",
+              "aggLabel"
+            ],
+            [
+              "else",
+              [
+                "template",
+                [
+                  "quote",
+                  "aggregate/"
+                ],
+                "aggLabel"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            [
+              "quote",
+              "Rule "
+            ],
+            "shownRule",
+            [
+              "quote",
+              " aggregates with "
+            ],
+            "label",
+            [
+              "quote",
+              " over \""
+            ],
+            "dependency",
+            [
+              "quote",
+              "\", which depends on \""
+            ],
+            "head",
+            [
+              "quote",
+              "\". Only "
+            ],
+            "latticeNames",
+            [
+              "quote",
+              ", or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion."
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "aggregateCycleMsg",
+      "doc": "Canonical [recursion] error when a plain relation participates in an aggregate cycle.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "plain",
+          "string"
+        ],
+        [
+          "head",
+          "string"
+        ],
+        [
+          "latticeNames",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "\""
+        ],
+        "plain",
+        [
+          "quote",
+          "\" and \""
+        ],
+        "head",
+        [
+          "quote",
+          "\" depend on each other, so \""
+        ],
+        "plain",
+        [
+          "quote",
+          "\" must aggregate too. Every relation in a recursive cycle through an aggregate must aggregate with "
+        ],
+        "latticeNames",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "computedNotRecursiveMsg",
+      "doc": "Canonical [recursion] error when a computed relation depends on itself.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "call",
+          "string"
+        ],
+        [
+          "othersList",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "call",
+        [
+          "quote",
+          " reads relations that depend on its own results, through "
+        ],
+        "othersList",
+        [
+          "quote",
+          ". A computed relation cannot be part of a recursive cycle."
+        ]
+      ]
+    },
+    {
+      "name": "questionThroughRecursionMsg",
+      "doc": "Canonical [recursion] error when a question depends on a recursive relation.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "shownRule",
+          "string"
+        ],
+        [
+          "dep",
+          "string"
+        ],
+        [
+          "head",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "questionWhileDerivingMsg",
+        [
+          "string/concat",
+          "dep",
+          [
+            "quote",
+            " (in rule "
+          ],
+          "shownRule",
+          [
+            "quote",
+            " depending on \""
+          ],
+          "head",
+          [
+            "quote",
+            "\")"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "questionWhileDerivingMsg",
+      "doc": "Canonical [recursion] error when a relation is queried through recursion.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "\""
+        ],
+        "name",
+        [
+          "quote",
+          "\" cannot be queried recursively: a question, such as a find or a goal used as a value, cannot go through recursion."
+        ]
+      ]
+    },
+    {
+      "name": "newValueInRecursionMsg",
+      "doc": "Canonical [recursion] error when a recursive rule invents or computes a new value in its head.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "shownRule",
+          "string"
+        ],
+        [
+          "action",
+          "string"
+        ],
+        [
+          "_isInvent",
+          "boolean"
+        ],
+        [
+          "latticeNamesOr",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Rule "
+        ],
+        "shownRule",
+        [
+          "quote",
+          " introduces a new value ("
+        ],
+        "action",
+        [
+          "quote",
+          ") in its head while recursing, which may never finish; compute or invent it outside recursion, or aggregate with "
+        ],
+        "latticeNamesOr",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "makingRecursionActionLabel",
+      "doc": "Canonical [recursion] label describing invented/computed value in a recursive head.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "isSome",
+          "boolean"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          "isSome",
+          [
+            "template",
+            [
+              "quote",
+              "some "
+            ],
+            "detail"
+          ]
+        ],
+        [
+          "else",
+          [
+            "template",
+            [
+              "quote",
+              "computed"
+            ],
+            "detail"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "aggregateConvergesMsg",
+      "doc": "Canonical [recursion] error when a lattice aggregate fails to converge within MAX_LATTICE_ROUNDS.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "namesList",
+          "string"
+        ],
+        [
+          "maxRounds",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "namesList",
+        [
+          "quote",
+          " kept improving after "
+        ],
+        "maxRounds",
+        [
+          "quote",
+          " rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min."
+        ]
+      ]
     }
   ],
   "theorems": [

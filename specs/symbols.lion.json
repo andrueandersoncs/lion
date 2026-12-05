@@ -41,11 +41,17 @@
     {
       "from": "@/logic/reasons",
       "names": [
+        "allOfNoKindMsg",
+        "dependentConcreteFieldMsg",
         "isPredicate",
+        "leavesNoNumberOpenMsg",
         "listWithoutMost",
         "namesItself",
         "notAShape",
-        "openWithoutRest"
+        "openWithoutRest",
+        "schemaBeingDeclaredMsg",
+        "schemaFnNoValuesMsg",
+        "schemaNoKindMsg"
       ]
     },
     {
@@ -9796,19 +9802,11 @@
                 "new",
                 "Shapeless",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "\""
-                  ],
+                  "schemaBeingDeclaredMsg",
                   [
                     ".",
                     "named",
                     "name"
-                  ],
-                  [
-                    "quote",
-                    "\" is still being declared"
                   ]
                 ]
               ]
@@ -11540,7 +11538,9 @@
               [
                 "new",
                 "Shapeless",
-                "no part of schema/allOf says what kind its values are"
+                [
+                  "allOfNoKindMsg"
+                ]
               ]
             ],
             [
@@ -13066,8 +13066,7 @@
                   "new",
                   "Shapeless",
                   [
-                    "quote",
-                    "schema/fn does not say which function values it accepts"
+                    "schemaFnNoValuesMsg"
                   ]
                 ]
               ]
@@ -13123,8 +13122,7 @@
                   "new",
                   "Shapeless",
                   [
-                    "quote",
-                    "schema/dependent requires a concrete field value to determine the rest schema"
+                    "dependentConcreteFieldMsg"
                   ]
                 ]
               ]
@@ -13337,12 +13335,8 @@
                     "new",
                     "Shapeless",
                     [
-                      "template",
-                      "name",
-                      [
-                        "quote",
-                        " does not say what kind its values are"
-                      ]
+                      "schemaNoKindMsg",
+                      "name"
                     ]
                   ]
                 ]
@@ -13504,15 +13498,11 @@
                     "new",
                     "Shapeless",
                     [
-                      "template",
+                      "schemaNoKindMsg",
                       [
                         "??",
                         "name",
                         "this schema"
-                      ],
-                      [
-                        "quote",
-                        " does not say what kind its values are"
                       ]
                     ]
                   ]
@@ -13738,7 +13728,9 @@
                 ],
                 [
                   "else",
-                  "it leaves no number open"
+                  [
+                    "leavesNoNumberOpenMsg"
+                  ]
                 ]
               ]
             ]

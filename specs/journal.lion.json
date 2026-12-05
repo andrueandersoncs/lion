@@ -119,6 +119,12 @@
       "typeNames": [
         "EvaluationError"
       ]
+    },
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "journalIdempotencyMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -2436,24 +2442,12 @@
                         "revision"
                       ],
                       "message": [
-                        "template",
-                        [
-                          "quote",
-                          "Idempotency key \""
-                        ],
+                        "journalIdempotencyMsg",
                         "idempotencyKey",
-                        [
-                          "quote",
-                          "\" was already committed with a different program at revision "
-                        ],
                         [
                           ".",
                           "prior",
                           "revision"
-                        ],
-                        [
-                          "quote",
-                          "."
                         ]
                       ]
                     }

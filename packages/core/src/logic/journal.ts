@@ -18,6 +18,7 @@ import { type BlockStore, loadDatabaseFromProlly, MemoryBlockStore, type ProllyN
 import { loadDatabase, saveDatabase } from "@/logic/snapshot";
 import { beginDeferredWatch, type DeferredWatch, flushDeferredWatch, takeDeferredWatch, transferWatchers } from "@/logic/watch";
 import type { EvaluationError } from "@/types/evaluation";
+import { journalIdempotencyMsg } from "@/logic/terms";
 
 export interface IdempotencyRecord {
   /** Canonical wire JSON of the original program for mismatch detection. */
@@ -549,7 +550,7 @@ export class JournaledDatabase extends JournalView {
       return Effect.succeed(undefined);
     }
     if (prior.programWire !== programWire) {
-      return Effect.fail(new ConflictError({ "actual": this._revision, "expected": prior.revision, "message": `Idempotency key "${idempotencyKey}" was already committed with a different program at revision ${prior.revision}.` }));
+      return Effect.fail(new ConflictError({ "actual": this._revision, "expected": prior.revision, "message": journalIdempotencyMsg(idempotencyKey, prior.revision) }));
     }
     const totalFacts = countBaseFacts(this._database);
     return Effect.map(decodeWire(prior.result), ((value) => ({ "changed": false, "deduplicated": true, "entry": undefined, "metrics": { "durationMs": 0, "steps": 0, totalFacts }, "revision": prior.revision, "touchedRelations": [], "txData": [], value })));

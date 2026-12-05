@@ -491,6 +491,73 @@
                 "main"
               ]
             ],
+            "taskId": [
+              "cond",
+              [
+                [
+                  "and",
+                  [
+                    "=",
+                    [
+                      ".",
+                      [
+                        ".call",
+                        "args",
+                        "optionAll",
+                        [
+                          "quote",
+                          "task"
+                        ]
+                      ],
+                      "length"
+                    ],
+                    1
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      [
+                        "??",
+                        [
+                          ".call",
+                          "args",
+                          "option",
+                          [
+                            "quote",
+                            "task"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ],
+                      "includes",
+                      [
+                        "quote",
+                        ","
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  ".call",
+                  "args",
+                  "option",
+                  [
+                    "quote",
+                    "task"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             "taskIds": [
               ".call",
               [

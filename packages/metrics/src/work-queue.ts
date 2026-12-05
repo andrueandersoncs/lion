@@ -367,9 +367,9 @@ export const reopenOrQuarantineWorkTask = async (session: LionRuntimeSession, re
   return { quarantined, "revision": Number((res.revision ?? session.revision)) };
 };
 
-/** Fenced task completion: marks work/task done and retracts its work/scope_lock facts. */
+/** Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts. */
 export const completeWorkTask = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>
-  transitionOwnedTask(session, req, "done", false);
+  transitionOwnedTask(session, req, "done", true);
 
 /** Fenced lease release: reopens work/task, expires lease while preserving monotonic epoch, and retracts work/scope_lock facts. */
 export const releaseWorkLease = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>

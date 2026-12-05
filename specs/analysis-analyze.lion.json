@@ -107,6 +107,13 @@
       "typeNames": [
         "LionExpressionType"
       ]
+    },
+    {
+      "from": "@/evaluation/special-forms/match",
+      "names": [
+        "matchExhaustiveMsg",
+        "matchUnreachableMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -5371,19 +5378,11 @@
                 false
               ],
               [
-                "template",
-                [
-                  "quote",
-                  "The cases leave out values \""
-                ],
+                "matchExhaustiveMsg",
                 [
                   "?.",
                   "subject",
                   "value"
-                ],
-                [
-                  "quote",
-                  "\" can have: some value of its contract, "
                 ],
                 [
                   ".call",
@@ -5393,10 +5392,6 @@
                   ],
                   "stringify",
                   "schema"
-                ],
-                [
-                  "quote",
-                  ", fits no case, and the match has no fallback."
                 ]
               ]
             ],
@@ -7303,20 +7298,8 @@
                               "withWarning",
                               "child",
                               [
-                                "template",
-                                [
-                                  "quote",
-                                  "This case can never be reached: every value its schema allows fits the schema of case "
-                                ],
-                                [
-                                  "number/add",
-                                  "earlier",
-                                  1
-                                ],
-                                [
-                                  "quote",
-                                  ", which comes first."
-                                ]
+                                "matchUnreachableMsg",
+                                "earlier"
                               ]
                             ]
                           ]

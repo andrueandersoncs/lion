@@ -405,7 +405,9 @@ describe("aggregate checks", () => {
           ]
         )
       );
-      expect(message).toContain("must aggregate the same columns");
+      expect(message).toContain(
+        "disagrees with its merge declaration (earlier rule)"
+      );
     })
   );
 

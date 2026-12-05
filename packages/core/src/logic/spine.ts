@@ -10,6 +10,7 @@ import { Effect } from "effect";
 import { errorMessage, LogicError } from "@/errors/evaluation";
 import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { invalidateDatabaseModel, type LogicDatabase } from "@/logic/database";
+import { relationNotDeclaredMsg } from "@/logic/query-options";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { type ObjectStore, ObjectStoreBlockStore, readJsonObject, writeJsonObject } from "@/logic/object-store";
 import { type BlockCacheStats, type BlockStore, buildProllyTree, CachedBlockStore, getProllyEntry, MemoryBlockStore, type ProllyEntry, prollyOpError, type ProllyOptions, type ProllyRoot, readProllyEntries, scanProllyRange } from "@/logic/prolly";
@@ -181,7 +182,7 @@ const mergeEncodedEntries = (entries: readonly ProllyEntry[], acc: Map<string, M
 
 const requireRelationRows = (database: LogicDatabase, relationName: string): Effect.Effect<TupleSet, LogicError> => {
   const rows = database.facts.get(relationName);
-  return rows === undefined ? Effect.fail(new LogicError({ "message": `Relation "${relationName}" is not declared here.` })) : Effect.succeed(rows);
+  return rows === undefined ? Effect.fail(new LogicError({ "message": relationNotDeclaredMsg(relationName) })) : Effect.succeed(rows);
 };
 
 const entriesToLive = (acc: ReadonlyMap<string, MemRow>, limit?: number): SpineEntry[] => {

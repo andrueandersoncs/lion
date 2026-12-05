@@ -4,11 +4,13 @@
 // modifying `research/sources/`). To persist a new baseline snapshot, pass:
 //   --write                    write to the script's default path ONLY if NOT already cited in research/steps/*.json
 //   --snapshot <filename.txt>  write a brand-new immutable file under research/sources/ (refuses to overwrite existing or cited files)
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -108,4 +110,85 @@ export const emitOrSnapshot = (
     `[safe-runner] wrote immutable research source: ${relFromRoot}`
   );
   return { path: relFromRoot, written: true };
+};
+
+const SURVEY_SKIPPED = new Set(["node_modules", "dist", "tests"]);
+const PLAIN_SHELL_WORD = /^[\w./:=-]+$/;
+
+const listSurveyFiles = (path) =>
+  statSync(path).isDirectory()
+    ? readdirSync(path)
+        .filter((name) => !SURVEY_SKIPPED.has(name))
+        .sort()
+        .flatMap((name) => listSurveyFiles(join(path, name)))
+    : [path];
+
+const searchSurveyPattern = ({ label, pattern, paths }) => {
+  const found = paths
+    .flatMap(listSurveyFiles)
+    .map((file) => ({
+      file,
+      lines: readFileSync(file, "utf8")
+        .split("\n")
+        .filter((line) => pattern.test(line)).length,
+    }))
+    .filter(({ lines }) => lines > 0);
+  const total = found.reduce((sum, { lines }) => sum + lines, 0);
+  return [
+    `${label}: ${total} lines`,
+    ...found.map(({ file, lines }) => `  ${file}: ${lines}`),
+  ].join("\n");
+};
+
+const runSurveyCommand = ([command, ...args]) => {
+  try {
+    return execFileSync(command, args, {
+      encoding: "utf8",
+      maxBuffer: 256 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } catch (error) {
+    const printed = `${error.stdout ?? ""}${error.stderr ?? ""}`;
+    return `${printed}(exit ${error.status ?? "?"})`;
+  }
+};
+
+/**
+ * Shared survey runner for `research/probes/si-built*` probes: executes a list
+ * of commands and repository regex searches, then emits via `emitOrSnapshot`.
+ */
+export const runToolSurvey = (usageScript, commands, searches) => {
+  const [id] = process.argv.slice(2);
+  if (id === undefined) {
+    console.error(`Usage: node ${usageScript} <source id>`);
+    process.exit(1);
+  }
+  const version = (p) => JSON.parse(readFileSync(p, "utf8")).version;
+  const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
+    encoding: "utf8",
+  }).trim();
+  const day = new Date().toISOString().slice(0, 10);
+  const shown = (word) => (PLAIN_SHELL_WORD.test(word) ? word : `'${word}'`);
+  const parts = [
+    `Lion's own tools and searches of the repository, run for the self-improvement research run with @lionlang/cli ${version("packages/cli/package.json")} built at commit ${commit} (core ${version("packages/core/package.json")}), ${day}.`,
+  ];
+  for (const { shows, run: command } of commands) {
+    parts.push(
+      "",
+      `$ ${command.map(shown).join(" ")}   (${shows})`,
+      runSurveyCommand(command).trimEnd()
+    );
+  }
+  for (const searched of searches) {
+    parts.push(
+      "",
+      `$ grep -rcE '${searched.pattern.source}' ${searched.paths.join(" ")}   (${searched.shows}; built code, dependencies, and tests left out)`,
+      searchSurveyPattern(searched)
+    );
+  }
+  return emitOrSnapshot(
+    process.cwd(),
+    `research/sources/${id}.txt`,
+    `${parts.join("\n")}\n`
+  );
 };

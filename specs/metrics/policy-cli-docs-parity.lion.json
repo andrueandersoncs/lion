@@ -21,6 +21,7 @@
         "isAsExpression",
         "isIdentifier",
         "isObjectLiteralExpression",
+        "isParenthesizedExpression",
         "isPropertyAssignment",
         "isStringLiteral",
         "isVariableDeclaration",
@@ -63,7 +64,7 @@
               [
                 "block",
                 ["let", "init", ["as", [".", "node", "initializer"], "Expression"]],
-                ["while", ["isAsExpression", "init"], ["set!", "init", [".", "init", "expression"]]],
+                ["while", ["or", ["isAsExpression", "init"], ["isParenthesizedExpression", "init"]], ["set!", "init", [".", "init", "expression"]]],
                 [
                   "if",
                   ["isArrayLiteralExpression", "init"],
@@ -80,7 +81,7 @@
                         [".", "el", "properties"],
                         [
                           "if",
-                          ["and", ["isPropertyAssignment", "prop"], ["isIdentifier", [".", "prop", "name"]], ["=", [".", [".", "prop", "name"], "text"], ["quote", "name"]], ["isStringLiteral", [".", "prop", "initializer"]]],
+                          ["and", ["isPropertyAssignment", "prop"], ["or", ["isIdentifier", [".", "prop", "name"]], ["isStringLiteral", [".", "prop", "name"]]], ["=", [".", [".", "prop", "name"], "text"], ["quote", "name"]], ["isStringLiteral", [".", "prop", "initializer"]]],
                           ["set/add!", "names", [".", [".", "prop", "initializer"], "text"]]
                         ]
                       ]

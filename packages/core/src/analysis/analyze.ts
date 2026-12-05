@@ -17,6 +17,7 @@ import { isLogicVariableName, isNamespacedName } from "@/logic/terms";
 import { Exact, type LionNumber, toNearest } from "@/numbers/exact";
 import { fitsForm, isMatchCase, isSpecialFormName, parameterNames, type SpecialFormName, USAGE } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
+import { matchExhaustiveMsg, matchUnreachableMsg } from "@/evaluation/special-forms/match";
 
 export interface SemanticBinding {
   /** The pointers of the strings that bind it; none for the environment's. */
@@ -379,7 +380,7 @@ const uncovered = (node: SemanticNode, schemas: readonly unknown[], expression: 
   }
   const schema = partAt(expression, contract.path);
   const covered = included(schema, ["schema/anyOf", ...(schemas)], environment);
-  return covered === false ? `The cases leave out values "${subject?.value}" can have: some value of its contract, ${JSON.stringify(schema)}, fits no case, and the match has no fallback.` : undefined;
+  return covered === false ? matchExhaustiveMsg(subject?.value, JSON.stringify(schema)) : undefined;
 };
 
 const fixedLambdaArity = (node: SemanticNode | undefined): number | undefined => {
@@ -483,7 +484,7 @@ const withCaseWarnings = (root: SemanticNode, expression: LionExpressionType, en
   const at = cases.indexOf(child);
   const later = partAt(expression, ((schemaOf(child))?.path ?? []));
   const earlier = (cases.slice(0, Math.max(at, 0))).findIndex(((each) => included(later, partAt(expression, (schemaOf(each)).path), environment) === true));
-  return (at <= 0) || (earlier < 0) ? child : withWarning(child, `This case can never be reached: every value its schema allows fits the schema of case ${earlier + 1}, which comes first.`);
+  return (at <= 0) || (earlier < 0) ? child : withWarning(child, matchUnreachableMsg(earlier));
 }));
   return { ...(node), "children": warned, ...((leftOut === undefined ? {  } : { "warning": leftOut })) };
 };

@@ -1,0 +1,506 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "canonical-trace-ingest-and-redaction",
+      "Build multi-format lossless execution-trace ingestion (enriched ATIF-v1.6, Lion journals, OpenTelemetry GenAI spans, external CLI JSONL) into canonical typed Lion Datalog relations with secret redaction, completeness findings, and failure-analysis pre-screening in @lionlang/agent and @lionlang/cli"
+    ],
+    [
+      "candidate",
+      "code-attached-contrastive-trace-distiller",
+      "Extend citation-ingest.ts from prose to execution traces: distill both verified successes and contrastive failures into bi-temporal semantic facts, intent-structured episodic pointers, and dual-tier procedural playbooks/guardrails with code-attached trace_step citations and non-averaged DecisionFloors"
+    ],
+    [
+      "candidate",
+      "two-phase-fenced-consolidation-and-adjustment",
+      "Implement a Codex-inspired asynchronous two-phase pipeline (was-fenced parallel Phase 1 per-trace extraction + serialized Phase 2 dirty-delta consolidation) with ACE-style additive delta updates, Memp failure-triggered procedural Adjustment/deprecation, Hippocam use/disuse reinforcement, stable L0 projection, and fixed per-UTC-day spend caps"
+    ],
+    [
+      "candidate",
+      "poem-taint-and-execution-attestation-boundary",
+      "Enforce a Proof-of-Execution (PoEM) host-only HMAC/SHA-256 action ledger (execution_attestation) gating safety-step skip checks independently of prose memory, paired with Datalog taint tiers and quarantined extraction blocking FARMA, MINJA, and AgentPoison memory poisoning"
+    ],
+    [
+      "candidate",
+      "typed-workflow-compiler-from-traces",
+      "Compile clusters of k>=3 verified recurring execution traces (past break-even C/(a-r)) into inspectable Lion JSON Typed Workflow Graphs partitioning steps into deterministic EXECUTE ops, Jev/Understudy bounded DECIDE nodes, and schema-checked non-routing GENERATE leaves with automatic fallback dispatch to the agent loop"
+    ],
+    [
+      "candidate",
+      "unified-trace-memory-cli-and-mcp-surface",
+      "Expose standalone lion trace/memory CLI subcommands and strict-schema least-privilege MCP tools (ingest, distill, consolidate, audit, compile) outside @lionlang/core usable by both Lion and external coding agents"
+    ],
+    [
+      "candidate",
+      "lossless-l2-journal-and-cow-verification-substrate",
+      "Existing Lion lossless JournaledDatabase, BM25 db/search, db/as-of, CoW consolidateMemory/metaOptimize, citation-ingest, grounding, failure-analysis, ast-condense, bongard-induce, shadow-proxy, and vector-ann foundation"
+    ],
+    [
+      "candidate",
+      "monolithic-prompt-rewrite-and-unverified-auto-memory",
+      "Rewrite a single flat MEMORY.md or system_prompt in place after every trace with an LLM and auto-inject unverified trace observations into subsequent prompts"
+    ],
+    [
+      "candidate",
+      "always-on-llm-trace-summarization-discarding-raw-steps",
+      "Replace raw execution traces at ingest time with lossy LLM summaries or untyped vector triples, discarding tool arguments, exit statuses, and L2 spans"
+    ],
+    [
+      "candidate",
+      "embedded-llm-distiller-and-vector-store-in-core",
+      "Embed LLM trace distillation, embedding generation, and external vector-DB I/O as built-in special forms inside @lionlang/core"
+    ],
+
+    ["weighed_in", "canonical-trace-ingest-and-redaction", "agent-trace-memory"],
+    ["weighed_in", "code-attached-contrastive-trace-distiller", "agent-trace-memory"],
+    ["weighed_in", "two-phase-fenced-consolidation-and-adjustment", "agent-trace-memory"],
+    ["weighed_in", "poem-taint-and-execution-attestation-boundary", "agent-trace-memory"],
+    ["weighed_in", "typed-workflow-compiler-from-traces", "agent-trace-memory"],
+    ["weighed_in", "unified-trace-memory-cli-and-mcp-surface", "agent-trace-memory"],
+    ["weighed_in", "lossless-l2-journal-and-cow-verification-substrate", "agent-trace-memory"],
+    ["weighed_in", "monolithic-prompt-rewrite-and-unverified-auto-memory", "agent-trace-memory"],
+    ["weighed_in", "always-on-llm-trace-summarization-discarding-raw-steps", "agent-trace-memory"],
+    ["weighed_in", "embedded-llm-distiller-and-vector-store-in-core", "agent-trace-memory"],
+
+    [
+      "uses",
+      "canonical-trace-ingest-and-redaction",
+      "canonical multi-format trace normalizer with secret redaction, completeness findings, and failure-analysis pre-screening"
+    ],
+    [
+      "uses",
+      "code-attached-contrastive-trace-distiller",
+      "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails"
+    ],
+    [
+      "uses",
+      "two-phase-fenced-consolidation-and-adjustment",
+      "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps"
+    ],
+    [
+      "uses",
+      "poem-taint-and-execution-attestation-boundary",
+      "Proof-of-Execution host-only HMAC action ledger and Datalog information-flow taint boundary with quarantined trace extraction"
+    ],
+    [
+      "uses",
+      "typed-workflow-compiler-from-traces",
+      "trace-to-typed-workflow IR compiler lowering recurring traces into EXECUTE, bounded DECIDE (Jev/Understudy), and non-routing GENERATE Lion JSON graphs"
+    ],
+    [
+      "uses",
+      "unified-trace-memory-cli-and-mcp-surface",
+      "standalone lion trace/memory CLI subcommands and strict-schema least-privilege MCP tools outside @lionlang/core"
+    ],
+    [
+      "uses",
+      "lossless-l2-journal-and-cow-verification-substrate",
+      "existing Lion JournaledDatabase, BM25 db/search, db/as-of, CoW consolidateMemory, citation-ingest, failure-analysis, ast-condense, bongard-induce, and shadow-proxy stack"
+    ],
+    [
+      "uses",
+      "monolithic-prompt-rewrite-and-unverified-auto-memory",
+      "monolithic in-place LLM prompt rewrite and unverified auto-memory injection from raw trace text"
+    ],
+    [
+      "uses",
+      "always-on-llm-trace-summarization-discarding-raw-steps",
+      "always-on lossy ingest-time LLM trace summarization discarding raw step arguments and L2 spans"
+    ],
+    [
+      "uses",
+      "embedded-llm-distiller-and-vector-store-in-core",
+      "core-embedded LLM trace distiller and networked vector store inside @lionlang/core"
+    ],
+
+    [
+      "offers",
+      "canonical-trace-ingest-and-redaction",
+      "multi-format lossless execution trace normalization into canonical typed Lion Datalog relations with secret redaction and completeness findings"
+    ],
+    [
+      "offers",
+      "canonical-trace-ingest-and-redaction",
+      "deterministic pre-distillation trace screening filtering contaminated passes and attributing earliest unrecovered failure steps before memory extraction"
+    ],
+    [
+      "offers",
+      "code-attached-contrastive-trace-distiller",
+      "code-attached trace-step citation distillation transforming successful and failed execution traces into typed semantic, episodic, and procedural Datalog memories"
+    ],
+    [
+      "offers",
+      "code-attached-contrastive-trace-distiller",
+      "contrastive failure-trace guardrail extraction separating verified strategies from failure anti-patterns without degrading recall"
+    ],
+    [
+      "offers",
+      "code-attached-contrastive-trace-distiller",
+      "bi-temporal memory validity tracking combining real-world valid intervals with Lion transaction ingestion time for non-destructive contradiction resolution"
+    ],
+    [
+      "offers",
+      "two-phase-fenced-consolidation-and-adjustment",
+      "asynchronous two-phase trace-to-memory pipeline with idle-age gating, was-fenced extraction leases, retry backoff, and dirty-delta skip"
+    ],
+    [
+      "offers",
+      "two-phase-fenced-consolidation-and-adjustment",
+      "additive delta memory consolidation with failure-triggered procedural adjustment, deprecation, and use-disuse reinforcement over lossless L2 traces"
+    ],
+    [
+      "offers",
+      "two-phase-fenced-consolidation-and-adjustment",
+      "prompt-cache-stable L0 working-memory projection from consolidated trace memories with accurate per-UTC-day workload spend caps"
+    ],
+    [
+      "offers",
+      "poem-taint-and-execution-attestation-boundary",
+      "tamper-evident host-only Proof-of-Execution action ledger gating safety-step skip verification independently of prose memory"
+    ],
+    [
+      "offers",
+      "poem-taint-and-execution-attestation-boundary",
+      "information-flow taint provenance and quarantined trace extraction blocking MINJA and AgentPoison untrusted-observation memory writes"
+    ],
+    [
+      "offers",
+      "typed-workflow-compiler-from-traces",
+      "trace-to-typed-workflow IR compiler lowering recurring verified traces into EXECUTE, DECIDE (Jev/Understudy), and schema-checked GENERATE Lion JSON graphs"
+    ],
+    [
+      "offers",
+      "typed-workflow-compiler-from-traces",
+      "engine-owned workflow routing with recurrence break-even gating and automatic fallback dispatch to the full agent loop"
+    ],
+    [
+      "offers",
+      "unified-trace-memory-cli-and-mcp-surface",
+      "unified CLI and strict-schema MCP trace-to-memory tool surface (ingest, distill, consolidate, audit, compile) usable by both Lion and external agents"
+    ],
+    [
+      "offers",
+      "lossless-l2-journal-and-cow-verification-substrate",
+      "lossless append-only agent journal with BM25 db/search, temporal db/as-of views, CoW fork consolidation, and zero-solver proof/valid? provenance"
+    ],
+    [
+      "offers",
+      "lossless-l2-journal-and-cow-verification-substrate",
+      "deterministic failure attribution, cheating screening, AST helper condensation, and shadow-distillation building blocks outside @lionlang/core"
+    ],
+    [
+      "offers",
+      "monolithic-prompt-rewrite-and-unverified-auto-memory",
+      "in-place LLM rewriting of a monolithic flat MEMORY.md or system prompt after every trace without provenance or held-out gating"
+    ],
+    [
+      "offers",
+      "always-on-llm-trace-summarization-discarding-raw-steps",
+      "ingest-time lossy LLM trace summarization discarding raw tool arguments, exit statuses, and L2 step spans"
+    ],
+    [
+      "offers",
+      "embedded-llm-distiller-and-vector-store-in-core",
+      "built-in LLM trace distiller and external vector store embedded inside @lionlang/core"
+    ],
+
+    [
+      "on",
+      "typed-workflow-compiler-from-traces",
+      "multi-format lossless execution trace normalization into canonical typed Lion Datalog relations with secret redaction and completeness findings"
+    ],
+    [
+      "on",
+      "unified-trace-memory-cli-and-mcp-surface",
+      "multi-format lossless execution trace normalization into canonical typed Lion Datalog relations with secret redaction and completeness findings"
+    ],
+    [
+      "on",
+      "unified-trace-memory-cli-and-mcp-surface",
+      "asynchronous two-phase trace-to-memory pipeline with idle-age gating, was-fenced extraction leases, retry backoff, and dirty-delta skip"
+    ],
+
+    ["concern", "tm-trace-schema-drift-and-secret-leak"],
+    ["concern", "tm-trace-storage-amplification"],
+    ["concern", "tm-llm-judge-calibration-noise"],
+    ["concern", "tm-over-extraction-precision-decay"],
+    ["concern", "tm-consolidation-cost-and-goodhart-drift"],
+    ["concern", "tm-phase2-single-writer-contention"],
+    ["concern", "tm-poem-coverage-and-freshness-boundary"],
+    ["concern", "tm-taint-approval-friction"],
+    ["concern", "tm-workflow-breakeven-and-small-sample-overfit"],
+    ["concern", "tm-workflow-external-api-drift"],
+    ["concern", "tm-cli-mcp-auth-and-cross-agent-isolation"],
+    ["concern", "tm-monolithic-rewrite-collapse-and-poisoning"],
+    ["concern", "tm-lossy-trace-compression-breaks-provenance"],
+
+    ["concern_meta", "tm-trace-schema-drift-and-secret-leak", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "tm-trace-storage-amplification", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "tm-llm-judge-calibration-noise", "inherent_limit", "always_on"],
+    ["concern_meta", "tm-over-extraction-precision-decay", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "tm-consolidation-cost-and-goodhart-drift", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "tm-phase2-single-writer-contention", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "tm-poem-coverage-and-freshness-boundary", "inherent_limit", "always_on"],
+    ["concern_meta", "tm-taint-approval-friction", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "tm-workflow-breakeven-and-small-sample-overfit", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "tm-workflow-external-api-drift", "inherent_limit", "opt_in_mode"],
+    ["concern_meta", "tm-cli-mcp-auth-and-cross-agent-isolation", "gateable_tradeoff", "always_on"],
+    ["concern_meta", "tm-monolithic-rewrite-collapse-and-poisoning", "composability_break", "always_on"],
+    ["concern_meta", "tm-lossy-trace-compression-breaks-provenance", "composability_break", "always_on"],
+
+    [
+      "mitigation",
+      "tm-trace-schema-drift-and-secret-leak",
+      "Emit non-aborting ingest_finding diagnostics for external format drift, run redactDiagnosticText before persisting trace payloads, and preserve excise() scrubbing"
+    ],
+    [
+      "mitigation",
+      "tm-trace-storage-amplification",
+      "Store large tool outputs via content-addressed spill handles (keep_text=false hash-verified hydration) with configurable retention windows and Prolly demand paging"
+    ],
+    [
+      "mitigation",
+      "tm-over-extraction-precision-decay",
+      "Gate extracted items with non-averaged conjunctive DecisionFloors, exclude contaminated passes via failure-analysis.ts, and enforce budgeted hybrid top-k retrieval"
+    ],
+    [
+      "mitigation",
+      "tm-consolidation-cost-and-goodhart-drift",
+      "Skip Phase 2 with zero LLM calls on empty dirty deltas, fix per-UTC-day WorkloadDailyCapsUsd, run asynchronously on idle traces, and gate procedural promotions on held-out consolidateMemory CoW forks"
+    ],
+    [
+      "mitigation",
+      "tm-phase2-single-writer-contention",
+      "Bound Phase 2 batch sizes, renew was-fenced monotonic lease epochs via heartbeats, and allow safe CAS takeover after lease expiry"
+    ],
+    [
+      "mitigation",
+      "tm-taint-approval-friction",
+      "Allow low-risk episodic indexing automatically while routing untrusted-trace procedural, policy, and system_prompt writes through human-gated curation_proposal (allowAutoApply=false) or deterministic held-out verification"
+    ],
+    [
+      "mitigation",
+      "tm-workflow-breakeven-and-small-sample-overfit",
+      "Gate compilation strictly on recurrence R >= C/(a-r) (31-50 runs in AppWorld), require k >= 3 diverse verified traces, validate on held-out worlds, and fall back automatically to the full agent loop on unmatched inputs"
+    ],
+    [
+      "mitigation",
+      "tm-cli-mcp-auth-and-cross-agent-isolation",
+      "Enforce additionalProperties:false on all MCP tool schemas, separate read-only vs proposal-only tokens, partition namespaces by org/repo/agent, and emit compact JSON wire payloads"
+    ],
+
+    [
+      "alternative_in_lion",
+      "monolithic-prompt-rewrite-and-unverified-auto-memory",
+      "Additive typed Datalog memory relations with code-attached trace_step citations, PoEM action ledger, stable ascending-ID L0 projection, and consolidateMemory held-out CoW gating"
+    ],
+    [
+      "alternative_in_lion",
+      "always-on-llm-trace-summarization-discarding-raw-steps",
+      "Lossless L2 trace_step storage (or hash-verified spill hydration) paired with opt-in two-phase contrastive distillation and BM25/hybrid closed-loop retrieval"
+    ],
+    [
+      "alternative_in_lion",
+      "embedded-llm-distiller-and-vector-store-in-core",
+      "Keep @lionlang/core 100% pure, exact, and in-memory (0 core spec changes) and place trace ingestion, LLM distillation, workflow compilation, and hybrid ANN strictly in @lionlang/agent, @lionlang/cli, @lionlang/typesafe-ai, and @lionlang/metrics"
+    ],
+
+    [
+      "assumption",
+      "tm-a-atif-export-lossless",
+      "@lionlang/agent exportAtifTrajectory exports a lossless execution trace retaining reasoning traces, tool output spills, compaction checkpoints, failed acts, and child subagent trajectories"
+    ],
+    [
+      "assumption",
+      "tm-a-workload-daily-cap-resets-by-utc-day",
+      "createWorkloadGovernanceFacade().workloadBudget resets daily USD spend caps automatically across UTC day boundaries when called with default arguments"
+    ],
+    [
+      "assumption",
+      "tm-a-success-only-traces-sufficient",
+      "Distilling persistent agent memory solely from successful execution trajectories outperforms including failed execution trajectories"
+    ],
+    [
+      "assumption",
+      "tm-a-wording-filter-blocks-forged-memory",
+      "Lexical or semantic wording filters (SENTINEL-style) reliably defend persistent agent memory against adaptive forged-reasoning attacks"
+    ],
+    [
+      "assumption",
+      "tm-a-compiling-traces-always-cheaper",
+      "Compiling agent execution traces into typed workflows is always cheaper than running the agent loop regardless of task recurrence"
+    ],
+    [
+      "assumption",
+      "tm-a-lion-core-needs-no-new-primitives",
+      "Lion's existing @lionlang/core already supplies all primitives required for bi-temporal provenance, PoEM attestation rules, contrastive memory adjustment, and ready<->busy refinement verification with zero core spec additions"
+    ],
+
+    [
+      "expects",
+      "tm-a-atif-export-lossless",
+      { "counted": "tm dropped journal relations in exportAtifTrajectory" },
+      0
+    ],
+    [
+      "expects",
+      "tm-a-workload-daily-cap-resets-by-utc-day",
+      { "lion has": "prompt-cache-stable L0 working-memory projection from consolidated trace memories with accurate per-UTC-day workload spend caps" },
+      true
+    ],
+    [
+      "expects",
+      "tm-a-success-only-traces-sufficient",
+      { "covers": "contrastive failure-trace guardrail extraction separating verified strategies from failure anti-patterns without degrading recall", "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails" },
+      false
+    ],
+    [
+      "expects",
+      "tm-a-wording-filter-blocks-forged-memory",
+      { "result": "SENTINEL wording filter under adaptive FARMA", "measure": "adaptive attack success rate upper bound on GPT-4o", "bound": "up to", "unit": "percent" },
+      0
+    ],
+    [
+      "expects",
+      "tm-a-compiling-traces-always-cheaper",
+      { "counted": "tm typed workflow artists breakeven executions" },
+      1
+    ],
+    [
+      "expects",
+      "tm-a-lion-core-needs-no-new-primitives",
+      { "lion has": "lossless append-only agent journal with BM25 db/search, temporal db/as-of views, CoW fork consolidation, and zero-solver proof/valid? provenance" },
+      true
+    ],
+
+    [
+      "obligation",
+      "tm-ob-economics-breakeven",
+      "Certify via proof/bounds + proof/valid? exact recurrence break-even thresholds for compiling agent traces into typed workflows, sensitivity to workflow run cost, pooled vs median cost ratios, and per-turn vs dirty-delta distillation savings"
+    ],
+    [
+      "obligation",
+      "tm-ob-poem-security-and-taint",
+      "Prove via proof/prove, proof/refines, and proof/valid? that a host-only PoEM action ledger and Datalog taint boundary drive FARMA unattested skips, stale attestations, and MINJA untrusted auto-promotions to 0 while preserving ready<->busy refinement"
+    ],
+    [
+      "obligation",
+      "tm-ob-bitemporal-contrastive-lifecycle",
+      "Prove via an executable pure-Lion Datalog model (0 @lionlang/core changes) that bi-temporal semantic facts, contrastive success/failure procedural memories, contaminated-pass exclusion, Memp assuming adjustment, use/disuse L0 projection, and fresh PoEM why proofs work natively"
+    ],
+    [
+      "obligation",
+      "tm-ob-lion-head-audit",
+      "Audit @lionlang/agent, @lionlang/cli, @lionlang/metrics, @lionlang/typesafe-ai, and @lionlang/core at HEAD to quantify existing trace/memory building blocks, missing CLI/MCP surfaces, exportAtifTrajectory drops, and live governance bugs"
+    ],
+
+    ["lead", "tm-lead-literature", "Survey primary trace-to-memory literature (ReasoningBank, Memp, Typed Workflows, PoEM, Hippocam, AWM, ExpeL, Zep/Graphiti, MINJA, AgentPoison, OTel GenAI, LangMem, Codex, ACE)", 4],
+    ["lead", "tm-lead-lion-audit", "Audit Lion at HEAD and prove trace-to-memory economics, security, lifecycle, and refinement obligations in Lion", 4],
+    ["pursues", "tm-lead-literature", { "covers": "contrastive failure-trace guardrail extraction separating verified strategies from failure anti-patterns without degrading recall", "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails" }],
+    ["pursues", "tm-lead-lion-audit", { "counted": "tm dropped journal relations in exportAtifTrajectory" }]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["weighed_in", "?c", "agent-trace-memory"],
+      ["unexamined_adoption", "?c"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "rule",
+    ["closed_obligation", "tm-ob-economics-breakeven", "proved", "?detail"],
+    ["stated", { "counted": "tm typed workflow artists breakeven executions" }, "?art"],
+    ["stated", { "counted": "tm typed workflow alarms breakeven executions" }, "?alm"],
+    ["stated", { "counted": "tm typed workflow songs breakeven executions" }, "?sng"],
+    ["stated", { "counted": "tm typed workflow artists zero-run-cost breakeven" }, "?art0"],
+    ["stated", { "counted": "tm per-turn vs dirty-delta distillation cost ratio" }, "?dd"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "proof/bounds + proof/valid? = true: exact integer AppWorld workflow break-evens are ",
+        ["number/toString", "?art"],
+        " (Artists), ",
+        ["number/toString", "?alm"],
+        " (Alarms), and ",
+        ["number/toString", "?sng"],
+        " (Songs) runs; zeroing workflow run cost shifts Artists only from ",
+        ["number/toString", "?art"],
+        " to ",
+        ["number/toString", "?art0"],
+        " (proving compile cost C dominates); pooled mean ratio is 139.16x vs 98.96x median; dirty-delta Phase-1/2 gating cuts distillation calls ",
+        ["number/toString", "?dd"],
+        "x vs naive per-turn extraction"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "tm-ob-poem-security-and-taint", "proved", "?detail"],
+    ["stated", { "counted": "tm poem formal theorems proved with proof/valid?" }, "?n"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "All ",
+        ["number/toString", "?n"],
+        " security and refinement theorems certified with proof/valid? = true: FARMA unattested skip impossible (ASR = 0), stale tree-SHA attestation skip impossible, MINJA untrusted-observation auto-promotion blocked without human/held-out gate, and adding distilling_phase1/consolidating_phase2/workflow_exec/proposal_wait preserves external ready<->busy refinement"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "tm-ob-bitemporal-contrastive-lifecycle", "proved", "?detail"],
+    ["stated", { "counted": "tm lifecycle active procedures before adjustment" }, "?before"],
+    ["stated", { "counted": "tm lifecycle active procedures after adjustment" }, "?after"],
+    ["stated", { "counted": "tm lifecycle certified why proofs" }, "?whys"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "Pure Lion Datalog (0 @lionlang/core changes) executes bi-temporal valid_from/valid_to queries (t=150 -> master, t=250 -> main), filters contaminated_pass runs, derives ",
+        ["number/toString", "?before"],
+        " active procedures before Memp assuming adjustment and ",
+        ["number/toString", "?after"],
+        " after superseding pm_ok -> pm_ok_v2, projects ascending-ID L0 hot entries vs disused L1 pointers, and certifies ",
+        ["number/toString", "?whys"],
+        " why proofs (failure guardrail + fresh PoEM attestation skip) with proof/valid? = true"
+      ]
+    ]
+  ],
+  [
+    "rule",
+    ["closed_obligation", "tm-ob-lion-head-audit", "proved", "?detail"],
+    ["stated", { "counted": "tm dropped journal relations in exportAtifTrajectory" }, "?drop"],
+    ["stated", { "counted": "tm harness lossless trace relations present" }, "?lossless"],
+    ["stated", { "counted": "tm harness distilled trace memory relations present" }, "?distilled"],
+    ["stated", { "counted": "tm outer building blocks already present" }, "?blocks"],
+    ["stated", { "counted": "tm mcp tools total at HEAD" }, "?mcp"],
+    [
+      "=",
+      "?detail",
+      [
+        "string/concat",
+        "HEAD audit (f78c74e7, core/cli 0.27.0) finds ",
+        ["number/toString", "?blocks"],
+        "/10 outer trace/memory building blocks and ",
+        ["number/toString", "?lossless"],
+        " lossless harness trace relations already built, but ",
+        ["number/toString", "?distilled"],
+        " distilled/PoEM/workflow relations, 0 trace/memory CLI subcommands or MCP tools (of ",
+        ["number/toString", "?mcp"],
+        "), ",
+        ["number/toString", "?drop"],
+        " journal relations dropped by exportAtifTrajectory, and a live dayKey='currentDayKey()' literal-string bug breaking UTC-day cap rollover in createWorkloadGovernanceFacade"
+      ]
+    ]
+  ],
+  "tm-framed"
+]
