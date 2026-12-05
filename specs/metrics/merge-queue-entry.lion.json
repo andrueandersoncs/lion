@@ -45,6 +45,10 @@
         ],
         [
           "quote",
+          "no-default-validate"
+        ],
+        [
+          "quote",
           "status"
         ]
       ]
@@ -324,6 +328,15 @@
                 ]
               ],
               1
+            ],
+            "noDefaultValidate": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "no-default-validate"
+              ]
             ],
             "regenCmd": [
               ".call",

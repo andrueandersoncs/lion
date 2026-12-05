@@ -45,6 +45,7 @@ export interface ParsedAgentTranscript {
 export interface AgentRunRequest {
   readonly customCmd?: string | undefined;
   readonly cwd: string;
+  readonly effort?: string | undefined;
   readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
   readonly liveLogPath?: string | undefined;
   readonly maxBudgetUsd?: number | undefined;
@@ -74,6 +75,8 @@ export type AgentRunnerKind = "agy" | "claude" | "cmd";
 export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/Helpers/agy";
 
 export const DEFAULT_AGENT_MODEL: string = "gemini-4-neon-medium";
+
+export const DEFAULT_WORKER_MODEL: string = "gemini-4-neon-high";
 
 export const DEFAULT_PRINT_TIMEOUT: string = "180s";
 
@@ -337,6 +340,9 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
     {
       bin = resolveAgentBinary("agy", req.runnerBin);
       argv = ["-p", req.prompt, "--output-format", "stream-json", "--model", (req.model ?? DEFAULT_AGENT_MODEL), "--dangerously-skip-permissions", "--print-timeout", (req.printTimeout ?? DEFAULT_PRINT_TIMEOUT)];
+      if ((req.effort !== undefined) && ((req.effort.trim()).length > 0)) {
+        argv.push("--effort", req.effort.trim());
+      }
       if (req.settingsJson !== undefined) {
         argv.push("--settings", req.settingsJson);
       }

@@ -8,7 +8,7 @@
       "from": "./src/agent-runner.ts",
       "names": [
         "clampWorkerConcurrency",
-        "DEFAULT_AGENT_MODEL",
+        "DEFAULT_WORKER_MODEL",
         "resolveRunnerKind"
       ]
     },
@@ -181,6 +181,10 @@
               ],
               [
                 "quote",
+                "effort"
+              ],
+              [
+                "quote",
                 "match"
               ],
               [
@@ -190,6 +194,10 @@
               [
                 "quote",
                 "max-idle"
+              ],
+              [
+                "quote",
+                "max-repairs"
               ],
               [
                 "quote",
@@ -298,6 +306,15 @@
                 "drain-merge-queue"
               ]
             ],
+            "effort": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "effort"
+              ]
+            ],
             "help": [
               ".call",
               "args",
@@ -338,6 +355,18 @@
                 ]
               ]
             ],
+            "maxRepairs": [
+              "parseWorkerOptInt",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-repairs"
+                ]
+              ]
+            ],
             "maxTasks": [
               "parseWorkerOptInt",
               [
@@ -373,13 +402,16 @@
                   "model"
                 ]
               ],
-              "DEFAULT_AGENT_MODEL"
+              "DEFAULT_WORKER_MODEL"
             ],
             "noDefaultValidate": [
               ".call",
               "args",
               "flag",
-              ["quote", "no-default-validate"]
+              [
+                "quote",
+                "no-default-validate"
+              ]
             ],
             "once": [
               ".call",
@@ -489,6 +521,15 @@
               [
                 "quote",
                 "main"
+              ]
+            ],
+            "taskFilter": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "task"
               ]
             ],
             "taskId": [

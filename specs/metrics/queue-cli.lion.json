@@ -945,7 +945,7 @@
         ],
         [
           "req",
-          "{ readonly agentId: string; readonly filter?: WorkTaskFilter | undefined; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }"
+          "{ readonly agentId: string; readonly filter?: WorkTaskFilter | undefined; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly taskFilter?: string | undefined; readonly ttlMs?: number }"
         ]
       ],
       "returns": "Promise<WorkLeaseReceipt | undefined>",
@@ -997,9 +997,44 @@
             ["return", ["undefined"]]
           ],
           [
+            "define",
+            "rawFilter",
+            ["if", ["=", ["typeof", [".", "req", "taskFilter"]], ["quote", "string"]], [".call", [".", "req", "taskFilter"], "trim"], ["quote", ""]]
+          ],
+          [
+            "define",
+            "filteredClaimable",
+            [
+              "if",
+              ["number/greaterThan", [".", "rawFilter", "length"], 0],
+              [
+                ".call",
+                "claimable",
+                "filter",
+                [
+                  "lambda",
+                  ["c"],
+                  [
+                    "or",
+                    ["=", [".", "c", "taskId"], "rawFilter"],
+                    [".call", [".", "c", "taskId"], "startsWith", "rawFilter"],
+                    [".call", [".", "c", "taskId"], "includes", "rawFilter"],
+                    [".call", [".", "c", "title"], "includes", "rawFilter"]
+                  ]
+                ]
+              ],
+              "claimable"
+            ]
+          ],
+          [
+            "if",
+            ["=", [".", "filteredClaimable", "length"], 0],
+            ["return", ["undefined"]]
+          ],
+          [
             "for-of",
             "candidate",
-            "claimable",
+            "filteredClaimable",
             [
               "define",
               "candidateLocks",

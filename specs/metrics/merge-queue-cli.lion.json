@@ -117,18 +117,27 @@
     }
   ],
   "interfaces": {
-    "GitMergeCycleOptions": "{\n  readonly branches?: readonly string[] | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
+    "GitMergeCycleOptions": "{\n  readonly branches?: readonly string[] | undefined;\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly maxAttempts?: number | undefined;\n  readonly maxSlots?: number | undefined;\n  readonly maxWindow?: number | undefined;\n  readonly minEpoch?: number | undefined;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly slotDir?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly useDb?: boolean | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly validateWorktree?: (worktreeDir: string, batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>;\n  readonly window?: number | undefined;\n}",
     "GitMergeCycleReport": "{\n  readonly cycle: MergeCycleResult;\n  readonly dryRun: boolean;\n  readonly finalTargetSha: string;\n  readonly initialTargetSha: string;\n  readonly targetBranch: string;\n}",
-    "MergeQueueCliOptions": "{\n  readonly branches: readonly string[];\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
+    "MergeQueueCliOptions": "{\n  readonly branches: readonly string[];\n  readonly drainAll?: boolean | undefined;\n  readonly dryRun: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxAttempts?: number | undefined;\n  readonly maxWindow: number;\n  readonly minEpoch: number;\n  readonly noDefaultValidate?: boolean | undefined;\n  readonly regenCmd?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly statusOnly: boolean;\n  readonly storePath?: string | undefined;\n  readonly targetBranch: string;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly window: number;\n}"
   },
   "constants": [
+    {
+      "name": "DEFAULT_MERGE_VALIDATE_CMD",
+      "export": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run"
+      ]
+    },
     {
       "name": "DEFAULT_MERGE_REGEN_CMD",
       "export": true,
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --changed && bun run history write && bun run docs"
+        "bun run extract --changed && bun run docs && bun run history write"
       ]
     },
     {
@@ -137,7 +146,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>  Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>       Target branch to advance atomically (default: main)\n  --window <n>            Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>        Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>         Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>      Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all             Loop across deferred sub-batches until every queued item settles\n  --validate-cmd <cmd>    Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --regen-cmd <cmd>       Single-batch regen command run BEFORE validation on each batch\n  --store <path>          Override shared SQLite WAL path\n  --status                Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run               Validate speculative batch merge without advancing target branch or mutating DB\n  --json                  Emit structured JSON output\n  --help                  Show this help message\n"
+        "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>  Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>       Target branch to advance atomically (default: main)\n  --window <n>            Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>        Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>         Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>      Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all             Loop across deferred sub-batches until every queued item settles\n  --validate-cmd <cmd>    Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate   Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>       Single-batch regen command run BEFORE validation on each batch\n  --store <path>          Override shared SQLite WAL path\n  --status                Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run               Validate speculative batch merge without advancing target branch or mutating DB\n  --json                  Emit structured JSON output\n  --help                  Show this help message\n"
       ]
     }
   ],
@@ -397,56 +406,11 @@
             ]
           ]
         ],
-        [
-          "return",
-          [
-            ".call",
-            [
-              ".call",
-              [
-                ".call",
-                [
-                  ".",
-                  "res",
-                  "stdout"
-                ],
-                "split",
-                [
-                  "quote",
-                  "\n"
-                ]
-              ],
-              "map",
-              [
-                "lambda",
-                [
-                  "line"
-                ],
-                [
-                  ".call",
-                  "line",
-                  "trim"
-                ]
-              ]
-            ],
-            "filter",
-            [
-              "lambda",
-              [
-                "line"
-              ],
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  "line",
-                  "length"
-                ],
-                0
-              ]
-            ]
-          ]
-        ]
+        ["define", "allPaths", [".call", [".call", [".call", [".", "res", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", ["line"], [".call", "line", "trim"]]], "filter", ["lambda", ["line"], ["number/greaterThan", [".", "line", "length"], 0]]]],
+        ["define", "genSet", ["new", "Set<string>", ["generatedPathsOf", "repoRoot"]]],
+        [".call", "genSet", "add", ["quote", "packages/examples/capability-atlas.json"]],
+        ["define", "semanticPaths", [".call", "allPaths", "filter", ["lambda", ["p"], ["not", ["isGeneratedPath", "p", "genSet"]]]]],
+        ["return", ["if", ["number/greaterThan", [".", "semanticPaths", "length"], 0], "semanticPaths", "allPaths"]]
       ]
     },
     {
@@ -1022,6 +986,42 @@
       ]
     },
     {
+      "name": "resolveGeneratedMergeConflicts",
+      "doc": "Auto-resolves merge conflicts in a detached merge-queue worktree when every conflicted path is a Lion generated artifact, deferring regeneration to single-batch extract/docs/history regen.",
+      "export": true,
+      "params": [
+        ["wtDir", "string"],
+        ["branch", "string"]
+      ],
+      "returns": "{ readonly error?: string | undefined; readonly ok: boolean; readonly resolvedGenerated: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "uRes", ["gitExec", "wtDir", ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["quote", "--diff-filter=U"]]]],
+        ["define", "conflicted", ["if", ["and", [".", "uRes", "ok"], ["number/greaterThan", [".", [".", "uRes", "stdout"], "length"], 0]], [".call", [".call", [".call", [".", "uRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]], ["as", ["array/make"], "string[]"]]],
+        ["if", ["=", [".", "conflicted", "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "git-merge-conflict:"], "branch"], "ok": false, "resolvedGenerated": 0 }]]],
+        ["define", "sem", ["resolveFrictionConflictsInRepo", "wtDir", "conflicted", "mergeFrictionJson"]],
+        ["if", ["number/greaterThan", [".", [".", "sem", "failed"], "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "semantic-merge-conflict:"], "branch", ["quote", ":"], [".call", [".call", [".", "sem", "failed"], "map", ["lambda", [["f", "{ readonly path: string }"]], [".", "f", "path"]]], "join", ["quote", ","]]], "ok": false, "resolvedGenerated": 0 }]]],
+        ["define", "wtGenSet", ["new", "Set<string>", ["generatedPathsOf", "wtDir"]]],
+        [".call", "wtGenSet", "add", ["quote", "packages/examples/capability-atlas.json"]],
+        ["define", "classified", ["classifyConflicts", [".", "sem", "remaining"], "wtGenSet"]],
+        ["if", ["number/greaterThan", [".", [".", "classified", "handwritten"], "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "git-merge-conflict:"], "branch", ["quote", " ("], [".call", [".call", [".", "classified", "handwritten"], "slice", 0, 4], "join", ["quote", ","]], ["quote", ")"]], "ok": false, "resolvedGenerated": 0 }]]],
+        [
+          "for-of",
+          "genPath",
+          [".", "classified", "generated"],
+          [
+            "block",
+            ["define", "coRes", ["gitExec", "wtDir", ["array/make", ["quote", "checkout"], ["quote", "--ours"], ["quote", "--"], "genPath"]]],
+            ["if", [".", "coRes", "ok"], ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "--"], "genPath"]]], ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "rm"], ["quote", "-f"], ["quote", "--"], "genPath"]]]]
+          ]
+        ],
+        ["define", "commitRes", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "--no-edit"]]]],
+        ["if", ["not", [".", "commitRes", "ok"]], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "git-merge-commit-failed:"], "branch"], "ok": false, "resolvedGenerated": 0 }]]],
+        ["return", { "ok": true, "resolvedGenerated": [".", [".", "classified", "generated"], "length"] }]
+      ]
+    },
+    {
       "name": "validateBatchInWorktree",
       "export": false,
       "async": true,
@@ -1109,12 +1109,7 @@
             }
           ]
         ],
-        [
-          "let",
-          "needsDerivedRegen",
-          false,
-          "boolean"
-        ],
+        ["let", "needsGeneratedRegen", false, "boolean"],
         [
           "for-of",
           "item",
@@ -1151,603 +1146,41 @@
             ],
             [
               "if",
-              [
-                "not",
-                [
-                  ".",
-                  "mRes",
-                  "ok"
-                ]
-              ],
+              ["not", [".", "mRes", "ok"]],
               [
                 "block",
+                ["define", "genRes", ["resolveGeneratedMergeConflicts", "wtDir", [".", "item", "branch"]]],
                 [
-                  "define",
-                  "unmergedRes",
-                  [
-                    "gitExec",
-                    "wtDir",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "diff"
-                      ],
-                      [
-                        "quote",
-                        "--name-only"
-                      ],
-                      [
-                        "quote",
-                        "--diff-filter=U"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "conflicted",
-                  [
-                    ".call",
-                    [
-                      ".call",
-                      [
-                        ".call",
-                        [
-                          ".",
-                          "unmergedRes",
-                          "stdout"
-                        ],
-                        "split",
-                        [
-                          "quote",
-                          "\n"
-                        ]
-                      ],
-                      "map",
-                      [
-                        "lambda",
-                        [
-                          [
-                            "s",
-                            "string"
-                          ]
-                        ],
-                        [
-                          ".call",
-                          "s",
-                          "trim"
-                        ]
-                      ]
-                    ],
-                    "filter",
-                    [
-                      "lambda",
-                      [
-                        [
-                          "s",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "number/greaterThan",
-                        [
-                          ".",
-                          "s",
-                          "length"
-                        ],
-                        0
-                      ]
-                    ]
-                  ]
+                  "if",
+                  ["not", [".", "genRes", "ok"]],
+                  ["return", { "error": ["??", [".", "genRes", "error"], ["template", ["quote", "git-merge-conflict:"], [".", "item", "branch"]]], "ok": false }]
                 ],
                 [
                   "if",
-                  [
-                    "=",
-                    [
-                      ".",
-                      "conflicted",
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "block",
-                    [
-                      "stmt",
-                      [
-                        "gitExec",
-                        "wtDir",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "merge"
-                          ],
-                          [
-                            "quote",
-                            "--abort"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "return",
-                      {
-                        "error": [
-                          "template",
-                          [
-                            "quote",
-                            "git-merge-conflict:"
-                          ],
-                          [
-                            ".",
-                            "item",
-                            "branch"
-                          ]
-                        ],
-                        "ok": false
-                      }
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "sem",
-                  [
-                    "resolveFrictionConflictsInRepo",
-                    "wtDir",
-                    "conflicted",
-                    "mergeFrictionJson"
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "sem",
-                        "failed"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "block",
-                    [
-                      "stmt",
-                      [
-                        "gitExec",
-                        "wtDir",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "merge"
-                          ],
-                          [
-                            "quote",
-                            "--abort"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "return",
-                      {
-                        "error": [
-                          "template",
-                          [
-                            "quote",
-                            "semantic-merge-conflict:"
-                          ],
-                          [
-                            ".",
-                            "item",
-                            "branch"
-                          ],
-                          [
-                            "quote",
-                            ":"
-                          ],
-                          [
-                            ".call",
-                            [
-                              ".call",
-                              [
-                                ".",
-                                "sem",
-                                "failed"
-                              ],
-                              "map",
-                              [
-                                "lambda",
-                                [
-                                  [
-                                    "f",
-                                    "{ readonly path: string }"
-                                  ]
-                                ],
-                                [
-                                  ".",
-                                  "f",
-                                  "path"
-                                ]
-                              ]
-                            ],
-                            "join",
-                            [
-                              "quote",
-                              ","
-                            ]
-                          ]
-                        ],
-                        "ok": false
-                      }
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "classified",
-                  [
-                    "classifyConflicts",
-                    [
-                      ".",
-                      "sem",
-                      "remaining"
-                    ],
-                    [
-                      "generatedPathsOf",
-                      "wtDir"
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "number/greaterThan",
-                    [
-                      ".",
-                      [
-                        ".",
-                        "classified",
-                        "handwritten"
-                      ],
-                      "length"
-                    ],
-                    0
-                  ],
-                  [
-                    "block",
-                    [
-                      "stmt",
-                      [
-                        "gitExec",
-                        "wtDir",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "merge"
-                          ],
-                          [
-                            "quote",
-                            "--abort"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "return",
-                      {
-                        "error": [
-                          "template",
-                          [
-                            "quote",
-                            "git-merge-conflict:"
-                          ],
-                          [
-                            ".",
-                            "item",
-                            "branch"
-                          ],
-                          [
-                            "quote",
-                            ":"
-                          ],
-                          [
-                            ".call",
-                            [
-                              ".",
-                              "classified",
-                              "handwritten"
-                            ],
-                            "join",
-                            [
-                              "quote",
-                              ","
-                            ]
-                          ]
-                        ],
-                        "ok": false
-                      }
-                    ]
-                  ]
-                ],
-                [
-                  "for-of",
-                  "genPath",
-                  [
-                    ".",
-                    "classified",
-                    "generated"
-                  ],
-                  [
-                    "block",
-                    [
-                      "stmt",
-                      [
-                        "gitExec",
-                        "wtDir",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "checkout"
-                          ],
-                          [
-                            "quote",
-                            "--ours"
-                          ],
-                          [
-                            "quote",
-                            "--"
-                          ],
-                          "genPath"
-                        ]
-                      ]
-                    ],
-                    [
-                      "stmt",
-                      [
-                        "gitExec",
-                        "wtDir",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "add"
-                          ],
-                          [
-                            "quote",
-                            "--"
-                          ],
-                          "genPath"
-                        ]
-                      ]
-                    ],
-                    [
-                      "set!",
-                      "needsDerivedRegen",
-                      true
-                    ]
-                  ]
-                ],
-                [
-                  "define",
-                  "cRes",
-                  [
-                    "gitExec",
-                    "wtDir",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "commit"
-                      ],
-                      [
-                        "quote",
-                        "--no-edit"
-                      ],
-                      [
-                        "quote",
-                        "--no-verify"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      ".",
-                      "cRes",
-                      "ok"
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "stmt",
-                      [
-                        "gitExec",
-                        "wtDir",
-                        [
-                          "array/make",
-                          [
-                            "quote",
-                            "merge"
-                          ],
-                          [
-                            "quote",
-                            "--abort"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "return",
-                      {
-                        "error": [
-                          "template",
-                          [
-                            "quote",
-                            "git-merge-commit-failed:"
-                          ],
-                          [
-                            ".",
-                            "item",
-                            "branch"
-                          ],
-                          [
-                            "quote",
-                            ":"
-                          ],
-                          [
-                            ".",
-                            "cRes",
-                            "stderr"
-                          ]
-                        ],
-                        "ok": false
-                      }
-                    ]
-                  ]
+                  ["number/greaterThan", [".", "genRes", "resolvedGenerated"], 0],
+                  ["set!", "needsGeneratedRegen", true]
                 ]
               ]
             ]
           ]
         ],
-        [
-          "define",
-          "wtGitDir",
-          [
-            "resolveGitDir",
-            "wtDir"
-          ]
-        ],
+        ["define", "wtGitDir", ["resolveGitDir", "wtDir"]],
         [
           "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "wtGitDir",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "number/greaterThan",
-              [
-                ".",
-                [
-                  "consumeMergedGeneratedPaths",
-                  "wtGitDir"
-                ],
-                "length"
-              ],
-              0
-            ]
-          ],
-          [
-            "set!",
-            "needsDerivedRegen",
-            true
-          ]
+          ["and", ["!=", "wtGitDir", ["undefined"]], ["number/greaterThan", [".", ["consumeMergedGeneratedPaths", "wtGitDir"], "length"], 0]],
+          ["set!", "needsGeneratedRegen", true]
         ],
-        [
-          "define",
-          "effectiveRegenCmd",
-          [
-            "cond",
-            [
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    ".",
-                    "options",
-                    "regenCmd"
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                ".",
-                "options",
-                "regenCmd"
-              ]
-            ],
-            [
-              [
-                "and",
-                "needsDerivedRegen",
-                [
-                  "existsSync",
-                  [
-                    "join",
-                    "wtDir",
-                    [
-                      "quote",
-                      "policy/spec-targets.json"
-                    ]
-                  ]
-                ]
-              ],
-              "DEFAULT_MERGE_REGEN_CMD"
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ],
+        ["define", "isLionRepo", ["existsSync", ["join", "wtDir", ["quote", "policy"]]]],
+        ["define", "effectiveRegenCmd", ["if", ["!=", [".", "options", "regenCmd"], ["undefined"]], [".", "options", "regenCmd"], ["if", ["and", "isLionRepo", ["or", "needsGeneratedRegen", ["number/greaterThan", [".", "batch", "length"], 1]]], "DEFAULT_MERGE_REGEN_CMD", ["undefined"]]]],
+        ["define", "effectiveValidateCmd", ["if", ["!=", [".", "options", "validateCmd"], ["undefined"]], [".", "options", "validateCmd"], ["if", ["and", ["=", [".", "options", "validateWorktree"], ["undefined"]], ["!=", [".", "options", "noDefaultValidate"], true], "isLionRepo"], "DEFAULT_MERGE_VALIDATE_CMD", ["undefined"]]]],
         [
           "if",
           [
             "and",
             [
               "or",
-              [
-                "not",
-                [
-                  "=",
-                  [
-                    ".",
-                    "options",
-                    "validateCmd"
-                  ],
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "effectiveRegenCmd",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ]
+              ["!=", "effectiveValidateCmd", ["undefined"]],
+              ["!=", "effectiveRegenCmd", ["undefined"]]
             ],
             [
               "existsSync",
@@ -1846,142 +1279,23 @@
         ],
         [
           "if",
-          [
-            "not",
-            [
-              "=",
-              "effectiveRegenCmd",
-              [
-                "undefined"
-              ]
-            ]
-          ],
+          ["!=", "effectiveRegenCmd", ["undefined"]],
           [
             "block",
-            [
-              "define",
-              "rRes",
-              [
-                "runShellInDir",
-                "wtDir",
-                "effectiveRegenCmd"
-              ]
-            ],
+            ["define", "rRes", ["runShellInDir", "wtDir", "effectiveRegenCmd"]],
             [
               "if",
-              [
-                "not",
-                [
-                  ".",
-                  "rRes",
-                  "ok"
-                ]
-              ],
-              [
-                "return",
-                {
-                  "error": [
-                    "template",
-                    [
-                      "quote",
-                      "regen-failed:"
-                    ],
-                    [
-                      ".call",
-                      [
-                        ".",
-                        "rRes",
-                        "output"
-                      ],
-                      "slice",
-                      0,
-                      200
-                    ]
-                  ],
-                  "ok": false
-                }
-              ]
+              ["not", [".", "rRes", "ok"]],
+              ["return", { "error": ["template", ["quote", "regen-failed:"], [".call", [".", "rRes", "output"], "slice", 0, 200]], "ok": false }]
             ],
-            [
-              "define",
-              "dirty",
-              [
-                "gitExec",
-                "wtDir",
-                [
-                  "array/make",
-                  [
-                    "quote",
-                    "status"
-                  ],
-                  [
-                    "quote",
-                    "--porcelain"
-                  ]
-                ]
-              ]
-            ],
+            ["define", "dirty", ["gitExec", "wtDir", ["array/make", ["quote", "status"], ["quote", "--porcelain"]]]],
             [
               "if",
-              [
-                "number/greaterThan",
-                [
-                  ".",
-                  [
-                    ".",
-                    "dirty",
-                    "stdout"
-                  ],
-                  "length"
-                ],
-                0
-              ],
+              ["number/greaterThan", [".", [".", "dirty", "stdout"], "length"], 0],
               [
                 "block",
-                [
-                  "stmt",
-                  [
-                    "gitExec",
-                    "wtDir",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "add"
-                      ],
-                      [
-                        "quote",
-                        "-A"
-                      ]
-                    ]
-                  ]
-                ],
-                [
-                  "stmt",
-                  [
-                    "gitExec",
-                    "wtDir",
-                    [
-                      "array/make",
-                      [
-                        "quote",
-                        "commit"
-                      ],
-                      [
-                        "quote",
-                        "--no-verify"
-                      ],
-                      [
-                        "quote",
-                        "-m"
-                      ],
-                      [
-                        "quote",
-                        "chore: single-batch merge-queue regen"
-                      ]
-                    ]
-                  ]
-                ]
+                ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "add"], ["quote", "-A"]]]],
+                ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "commit"], ["quote", "--no-verify"], ["quote", "-m"], ["quote", "chore: single-batch merge-queue regen"]]]]
               ]
             ]
           ]
@@ -2039,20 +1353,7 @@
           ],
           [
             "if",
-            [
-              "not",
-              [
-                "=",
-                [
-                  ".",
-                  "options",
-                  "validateCmd"
-                ],
-                [
-                  "undefined"
-                ]
-              ]
-            ],
+            ["!=", "effectiveValidateCmd", ["undefined"]],
             [
               "block",
               [
@@ -2061,11 +1362,7 @@
                 [
                   "runShellInDir",
                   "wtDir",
-                  [
-                    ".",
-                    "options",
-                    "validateCmd"
-                  ]
+                  "effectiveValidateCmd"
                 ]
               ],
               [
@@ -3467,6 +2764,11 @@
                   ".",
                   "args",
                   "minEpoch"
+                ],
+                "noDefaultValidate": [
+                  ".",
+                  "args",
+                  "noDefaultValidate"
                 ],
                 "regenCmd": [
                   ".",

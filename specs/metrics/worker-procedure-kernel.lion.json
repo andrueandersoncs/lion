@@ -180,6 +180,34 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "shouldAllowWorkerCompletion",
+      "doc": "Fail-closed completion predicate: an autonomous worker may only mark a task complete when execution/verification succeeded AND at least one commit was produced (empty-diff no-ops never complete).",
+      "params": [
+        ["ok", "boolean"],
+        ["hasCommits", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "ok", "hasCommits"]
+    },
+    {
+      "name": "shouldRunSelfRepair",
+      "doc": "Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3).",
+      "params": [
+        ["ok", "boolean"],
+        ["attempt", "number"],
+        ["maxRepairs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", "ok"],
+        ["number/greaterThanOrEqualTo", "attempt", 0],
+        ["number/greaterThan", "maxRepairs", 0],
+        ["number/lessThanOrEqualTo", "maxRepairs", 3],
+        ["number/lessThan", "attempt", "maxRepairs"]
+      ]
     }
   ],
   "theorems": [
@@ -283,6 +311,37 @@
         ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "refactor"], true, false, true], ["array/make"]],
         ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "refactor"], false, false, true], ["array/make", ["quote", "history-note"]]],
         ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "feature"], true, false, true], ["array/make", ["quote", "blog-post"]]]
+      ]
+    },
+    {
+      "name": "shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations",
+      "goal": [
+        "and",
+        ["=", ["shouldAllowWorkerCompletion", true, false], false],
+        ["=", ["shouldAllowWorkerCompletion", false, true], false],
+        ["=", ["shouldAllowWorkerCompletion", false, false], false],
+        ["=", ["shouldAllowWorkerCompletion", true, true], true]
+      ]
+    },
+    {
+      "name": "shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldRunSelfRepair", true, "?a", "?m"], true],
+              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]],
+              ["and", ["number/greaterThan", "?m", 3], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]]
+            ]
+          ]
+        ]
       ]
     }
   ]

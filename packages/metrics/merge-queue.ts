@@ -8,7 +8,7 @@
 import { clampMergeWindow, type MergeQueueCliOptions, runMergeQueueCli } from "./src/merge-queue-cli.ts";
 import { readArguments } from "./src/report.ts";
 
-export const KNOWN_MERGE_QUEUE_FLAGS: readonly string[] = ["drain-all", "dry-run", "help", "json", "status"];
+export const KNOWN_MERGE_QUEUE_FLAGS: readonly string[] = ["drain-all", "dry-run", "help", "json", "no-default-validate", "status"];
 
 const parseIntOr = (raw: string | undefined, fallback: number): number => {
   if (raw === undefined) {
@@ -30,7 +30,7 @@ export const parseMergeQueueArgs = (argv: readonly string[]): MergeQueueCliOptio
       }
     }
   }
-  return { branches, "drainAll": args.flag("drain-all"), "dryRun": args.flag("dry-run"), "help": args.flag("help"), "json": args.flag("json"), "maxAttempts": parseIntOr(args.option("max-attempts"), 3), "maxWindow": clampMergeWindow(parseIntOr(args.option("max-window"), 8)), "minEpoch": parseIntOr(args.option("min-epoch"), 1), "regenCmd": args.option("regen-cmd"), "statusOnly": args.flag("status"), "storePath": args.option("store"), "targetBranch": (args.option("target") ?? "main"), "unknownFlags": args.unknownFlags(KNOWN_MERGE_QUEUE_FLAGS), "validateCmd": args.option("validate-cmd"), "window": clampMergeWindow(parseIntOr(args.option("window"), 4)) };
+  return { branches, "drainAll": args.flag("drain-all"), "dryRun": args.flag("dry-run"), "help": args.flag("help"), "json": args.flag("json"), "maxAttempts": parseIntOr(args.option("max-attempts"), 3), "maxWindow": clampMergeWindow(parseIntOr(args.option("max-window"), 8)), "minEpoch": parseIntOr(args.option("min-epoch"), 1), "noDefaultValidate": args.flag("no-default-validate"), "regenCmd": args.option("regen-cmd"), "statusOnly": args.flag("status"), "storePath": args.option("store"), "targetBranch": (args.option("target") ?? "main"), "unknownFlags": args.unknownFlags(KNOWN_MERGE_QUEUE_FLAGS), "validateCmd": args.option("validate-cmd"), "window": clampMergeWindow(parseIntOr(args.option("window"), 4)) };
 };
 
 if (import.meta.main) {

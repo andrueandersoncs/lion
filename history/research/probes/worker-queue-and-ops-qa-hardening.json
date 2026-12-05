@@ -1,0 +1,37 @@
+[
+  {
+    "area": "process",
+    "case": "worker-queue-and-ops-qa-hardening-ready",
+    "program": [
+      "begin",
+      ["define", "runner", ["repo/read", ["quote", "packages/metrics/src/agent-runner.ts"]]],
+      ["define", "worker", ["repo/read", ["quote", "packages/metrics/src/worker-cli.ts"]]],
+      ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
+      ["define", "opsSrv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      ["define", "opsApp", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "rich", ["repo/read", ["quote", "packages/ui/src/render-rich.ts"]]],
+      ["define", "css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
+      ["define", "live", ["repo/read", ["quote", "packages/ui/src/live-shell.ts"]]],
+      ["define", "formal", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "runner", ["quote", ["onProgress", "--effort", "gemini-4-neon-high"]]],
+            ["repo/includes-tokens?", "worker", ["quote", ["empty-diff", "resolveSharedWorkerRunsDir", "selfRepair", "taskFilter"]]],
+            ["repo/includes-tokens?", "mq", ["quote", ["classifyConflicts", "resolveGeneratedMergeConflicts", "DEFAULT_MERGE_VALIDATE_CMD"]]],
+            ["repo/includes-tokens?", "opsSrv", ["quote", ["workerModel", "workerEffort", "workerTaskFilter", "prune-branch"]]],
+            ["repo/includes-tokens?", "opsApp", ["quote", ["clear-toast", "ops-w-model", "ops-w-task", "ops-rm-run-filter"]]],
+            ["repo/includes-tokens?", "rich", ["quote", ["layoutDisconnectedGrid", "svgEl(\"title\""]]],
+            ["repo/includes-tokens?", "css", ["quote", [".lion-ui-table .lion-ui-button", "white-space: nowrap"]]],
+            ["repo/includes-tokens?", "live", ["quote", ["aria-busy"]]],
+            ["repo/includes-tokens?", "formal", ["quote", ["empty_diff_never_completes", "self_repair_bounded"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]
