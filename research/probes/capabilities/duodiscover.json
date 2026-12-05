@@ -1,0 +1,264 @@
+[
+  {
+    "id": "cap-duo-fenced-worktree-fleet-and-pinned-judge",
+    "run": "duodiscover",
+    "feature": "fenced git-worktree worker fleet with speculative AIMD merge queue, pinned judge, and preflight evalKey sanity",
+    "program": [
+      "begin",
+      ["define", "wFiles", ["repo/files", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "qFiles", ["repo/files", "packages/metrics/src/work-queue.ts"]],
+      ["define", "mFiles", ["repo/files", "packages/metrics/src/merge-queue.ts"]],
+      ["define", "gFiles", ["repo/files", "packages/metrics/src/gepa-procedure.ts"]],
+      ["define", "eFiles", ["repo/files", "packages/metrics/src/eval-gates.ts"]],
+      [
+        "cond",
+        [
+          [
+            "or",
+            ["=", ["array/length", "wFiles"], 0],
+            ["=", ["array/length", "qFiles"], 0],
+            ["=", ["array/length", "mFiles"], 0],
+            ["=", ["array/length", "gFiles"], 0],
+            ["=", ["array/length", "eFiles"], 0]
+          ],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "wSrc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+            ["define", "qSrc", ["repo/read", "packages/metrics/src/work-queue.ts"]],
+            ["define", "mSrc", ["repo/read", "packages/metrics/src/merge-queue.ts"]],
+            ["define", "gSrc", ["repo/read", "packages/metrics/src/gepa-procedure.ts"]],
+            ["define", "eSrc", ["repo/read", "packages/metrics/src/eval-gates.ts"]],
+            [
+              "and",
+              ["string/includes", "wSrc", "runGitSpeculativeMergeCycle"],
+              ["string/includes", "qSrc", "export const nextLeaseEpoch"],
+              ["string/includes", "mSrc", "export const selectDisjointBatch"],
+              ["string/includes", "gSrc", "export const pinnedJudgeAllowsPromotion"],
+              ["string/includes", "eSrc", "export const checkEvaluatorSanity"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-noise-resolved-kendall-fidelity",
+    "run": "duodiscover",
+    "feature": "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation",
+    "program": [
+      "begin",
+      ["define", "hsFiles", ["repo/files", "packages/metrics/src/harness-stats.ts"]],
+      ["define", "egFiles", ["repo/files", "packages/metrics/src/eval-gates.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "hsFiles"], 0], ["=", ["array/length", "egFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "hs", ["repo/read", "packages/metrics/src/harness-stats.ts"]],
+            ["define", "eg", ["repo/read", "packages/metrics/src/eval-gates.ts"]],
+            [
+              "and",
+              ["string/includes", "hs", "kendall"],
+              ["string/includes", "eg", "invalidateYardstick"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-pooled-noise-and-student-t-lcb",
+    "run": "duodiscover",
+    "feature": "pooled log-residual relative noise estimation and Student-t LCB candidate selection",
+    "program": [
+      "begin",
+      ["define", "bFiles", ["repo/files", "packages/metrics/src/benchmarks.ts"]],
+      ["define", "hsFiles", ["repo/files", "packages/metrics/src/harness-stats.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "bFiles"], 0], ["=", ["array/length", "hsFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "bSrc", ["repo/read", "packages/metrics/src/benchmarks.ts"]],
+            ["define", "hsSrc", ["repo/read", "packages/metrics/src/harness-stats.ts"]],
+            [
+              "and",
+              ["string/includes", "bSrc", "lowerConfidence"],
+              ["string/includes", "hsSrc", "sigmaHat"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-per-target-yardstick-codiscovery",
+    "run": "duodiscover",
+    "feature": "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation",
+    "program": [
+      "begin",
+      ["define", "evFiles", ["repo/files", "packages/metrics/src/evolution-search.ts"]],
+      ["define", "moFiles", ["repo/files", "packages/agent/src/meta-optimize.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "evFiles"], 0], ["=", ["array/length", "moFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "evSrc", ["repo/read", "packages/metrics/src/evolution-search.ts"]],
+            ["define", "moSrc", ["repo/read", "packages/agent/src/meta-optimize.ts"]],
+            [
+              "or",
+              ["string/includes", "evSrc", "yardstick"],
+              ["string/includes", "moSrc", "yardstick"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-yardstick-speedup-ratio-tracking",
+    "run": "duodiscover",
+    "feature": "measured yardstick speedup ratio tracking across reduced-input, profiling, filtered-test, and static-cost proxies",
+    "program": [
+      "begin",
+      ["define", "yFiles", ["repo/files", "packages/metrics/src/yardstick*.ts"]],
+      ["number/greaterThan", ["array/length", "yFiles"], 0]
+    ]
+  },
+  {
+    "id": "cap-duo-bottom-up-fleet-orchestrator",
+    "run": "duodiscover",
+    "feature": "bottom-up worker fleet orchestration with stall termination, briefing, cross-worker transfer, and patch combination",
+    "program": [
+      "begin",
+      ["define", "wFiles", ["repo/files", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "wFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "wSrc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+            [
+              "and",
+              ["string/includes", "wSrc", "briefWorker"],
+              ["string/includes", "wSrc", "combineConfirmed"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-progress-weighted-compute-slots",
+    "run": "duodiscover",
+    "feature": "progress-weighted true-evaluation compute-slot allocation",
+    "program": [
+      "begin",
+      ["define", "csFiles", ["repo/files", "packages/metrics/src/compute-slots.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "csFiles"], 0], false],
+        [
+          "else",
+          ["string/includes", ["repo/read", "packages/metrics/src/compute-slots.ts"], "allocateByProgress"]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-multi-fidelity-gepa-meta-funnel",
+    "run": "duodiscover",
+    "feature": "multi-fidelity yardstick inner-loop screening for gepa-procedure and metaOptimize",
+    "program": [
+      "begin",
+      ["define", "gpFiles", ["repo/files", "packages/metrics/src/gepa-procedure.ts"]],
+      ["define", "moFiles", ["repo/files", "packages/agent/src/meta-optimize.ts"]],
+      [
+        "cond",
+        [
+          ["or", ["=", ["array/length", "gpFiles"], 0], ["=", ["array/length", "moFiles"], 0]],
+          false
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "gpSrc", ["repo/read", "packages/metrics/src/gepa-procedure.ts"]],
+            ["define", "moSrc", ["repo/read", "packages/agent/src/meta-optimize.ts"]],
+            [
+              "and",
+              ["string/includes", "gpSrc", "yardstickScreen"],
+              ["string/includes", "moSrc", "yardstickScreen"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-unvalidated-proxy-promotion",
+    "run": "duodiscover",
+    "feature": "unvalidated proxy-only candidate promotion skipping true evaluations",
+    "program": [
+      "begin",
+      ["define", "gpFiles", ["repo/files", "packages/metrics/src/gepa-procedure.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "gpFiles"], 0], false],
+        [
+          "else",
+          ["string/includes", ["repo/read", "packages/metrics/src/gepa-procedure.ts"], "promoteWithoutTrueEval"]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-unsandboxed-yardstick-scripts",
+    "run": "duodiscover",
+    "feature": "unsandboxed agent yardstick scripts with host-environment and judge-file access",
+    "program": [
+      "begin",
+      ["define", "evFiles", ["repo/files", "packages/metrics/src/evolution-search.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "evFiles"], 0], false],
+        [
+          "else",
+          ["string/includes", ["repo/read", "packages/metrics/src/evolution-search.ts"], "execUnsandboxedYardstick"]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-duo-in-core-yardstick-orchestrator",
+    "run": "duodiscover",
+    "feature": "in-core LLM yardstick synthesis and git-worktree fleet orchestration",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src/*yardstick*.ts"]],
+      ["number/greaterThan", ["array/length", "coreFiles"], 0]
+    ]
+  }
+]

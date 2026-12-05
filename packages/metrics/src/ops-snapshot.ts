@@ -13,6 +13,7 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
+import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
 import { queryRows } from "./work-queue.ts";
@@ -103,12 +104,47 @@ export interface OpsManagedProcess {
 
 export interface OpsInboxItem {
   readonly addedAt: string;
+  readonly branchName?: string | undefined;
   readonly domain: string;
   readonly id: string;
   readonly level: string;
   readonly notes: string;
+  readonly qualityScore?: string | undefined;
+  readonly runId?: string | undefined;
+  readonly status?: string | undefined;
   readonly title: string;
   readonly url: string;
+}
+
+export interface OpsResearchRunReport {
+  readonly branchName: string;
+  readonly candidatesCount: number;
+  readonly changedFiles: readonly string[];
+  readonly closedObligationsCount: number;
+  readonly commitSha: string;
+  readonly completedAt: string;
+  readonly costCents: number;
+  readonly costUsd: number;
+  readonly domain: string;
+  readonly error: string | undefined;
+  readonly externalPublishersCount: number;
+  readonly failingGates: readonly string[];
+  readonly id: string;
+  readonly leadId: string;
+  readonly level: string;
+  readonly liveCapProbesCount: number;
+  readonly ok: boolean;
+  readonly passedCount: number;
+  readonly repairAttempted: boolean;
+  readonly reportMarkdown: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly tokens: number;
+  readonly totalCount: number;
+  readonly turns: number;
+  readonly url: string;
+  readonly verdictSummary: string;
+  readonly wipSaved: boolean;
 }
 
 export interface OpsScoutLeadItem {
@@ -171,6 +207,7 @@ export interface OpsSnapshot {
   readonly liveWorkers: readonly OpsLiveWorkerItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly processes: readonly OpsManagedProcess[];
+  readonly researchRuns: readonly OpsResearchRunReport[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
@@ -196,6 +233,31 @@ const readWorkerRunReports = (repoRoot: string): readonly OpsWorkerRunReport[] =
         const tid = String((raw["taskId"] ?? f));
         const ep = Number((raw["epoch"] ?? 1));
         out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": `${tid}-e${ep}`, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true) });
+      }
+    } catch (parseErr) {
+      undefined;
+    }
+  }
+  return out;
+};
+
+const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
+  const dir = join(repoRoot, ".cache/research-runs");
+  if (!(existsSync(dir))) {
+    return [];
+  }
+  const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+  const out = [] as OpsResearchRunReport[];
+  for (const f of (files.slice(-20)).reverse()) {
+    try {
+      {
+        const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
+        const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
+        const sc = (audit["scorecard"] ?? {  }) as Record<string, unknown>;
+        const repMd = String((raw["reportMarkdown"] ?? ""));
+        const rawVerdict = String((raw["verdictSummary"] ?? ""));
+        const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
+        out.push({ "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? 0)), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? 0)), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? "")), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? 0)), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : []), "id": String((raw["id"] ?? f)), "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? 0)), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? 0)), "repairAttempted": (raw["repairAttempted"] === true), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? 12)), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
       }
     } catch (parseErr) {
       undefined;
@@ -313,7 +375,7 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
       for (const item of rawItems) {
         {
           idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? "")), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
+          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? item["note"])), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
         }
       }
       return out;
@@ -561,5 +623,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
 };

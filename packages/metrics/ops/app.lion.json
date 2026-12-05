@@ -54,6 +54,20 @@
   ],
   [
     "define",
+    "plural_label",
+    [
+      "lambda",
+      ["cnt", "singular", "plural"],
+      [
+        "string/concat",
+        ["number/toString", "cnt"],
+        ["quote", " "],
+        ["cond", [["=", "cnt", 1], "singular"], ["else", "plural"]]
+      ]
+    ]
+  ],
+  [
+    "define",
     "short_text",
     [
       "lambda",
@@ -65,6 +79,139 @@
           ["string/concat", ["string/slice", "raw", 0, ["number/subtract", "max_len", 1]], ["quote", "…"]]
         ],
         ["else", "raw"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "clean_md_inline",
+    [
+      "lambda",
+      ["raw"],
+      [
+        "begin",
+        ["define", "no_bold", ["string/join", ["string/split", "raw", ["quote", "**"]], ["quote", ""]]],
+        ["define", "no_code", ["string/join", ["string/split", "no_bold", ["quote", "`"]], ["quote", ""]]],
+        ["string/trim", "no_code"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "render_report_blocks",
+    [
+      "lambda",
+      ["raw_md", "fallback_verdict"],
+      [
+        "cond",
+        [
+          ["=", ["string/length", ["string/trim", "raw_md"]], 0],
+          ["array/make", ["ui/text", { "id": ["quote", "ops-rr-empty-body"] }, "fallback_verdict"]]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "trimmed", ["short_text", "raw_md", 14000]],
+            ["define", "raw_lines", ["string/split", "trimmed", ["quote", "\n"]]],
+            ["define", "non_empty", ["array/filter", "raw_lines", ["lambda", ["ln"], ["number/greaterThan", ["string/length", ["string/trim", "ln"]], 0]]]],
+            ["define", "capped", ["array/slice", "non_empty", 0, 90]],
+            [
+              "array/map",
+              ["array/range", 0, ["array/length", "capped"]],
+              [
+                "lambda",
+                ["idx"],
+                [
+                  "begin",
+                  ["define", "ln", ["string/trim", ["array/at", "capped", "idx"]]],
+                  ["define", "bid", ["string/concat", ["quote", "ops-rr-blk-"], ["number/toString", "idx"]]],
+                  [
+                    "cond",
+                    [["=", "ln", ["quote", "---"]], ["ui/divider", { "id": "bid" }]],
+                    [["string/startsWith", "ln", ["quote", "### "]], ["ui/heading", { "id": "bid", "level": 4 }, ["clean_md_inline", ["string/slice", "ln", 4, ["string/length", "ln"]]]]],
+                    [["string/startsWith", "ln", ["quote", "## "]], ["ui/heading", { "id": "bid", "level": 3 }, ["clean_md_inline", ["string/slice", "ln", 3, ["string/length", "ln"]]]]],
+                    [["string/startsWith", "ln", ["quote", "# "]], ["ui/heading", { "id": "bid", "level": 2 }, ["clean_md_inline", ["string/slice", "ln", 2, ["string/length", "ln"]]]]],
+                    [["string/startsWith", "ln", ["quote", "|"]], ["ui/code", { "id": "bid" }, "ln"]],
+                    [["string/startsWith", "ln", ["quote", "- "]], ["ui/text", { "className": ["quote", "ops-report-bullet"], "id": "bid" }, ["string/concat", ["quote", "• "], ["clean_md_inline", ["string/slice", "ln", 2, ["string/length", "ln"]]]]]],
+                    ["else", ["ui/text", { "id": "bid" }, ["clean_md_inline", "ln"]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_research_report_card",
+    [
+      "lambda",
+      ["sel_rr", "show_close"],
+      [
+        "begin",
+        ["define", "srr_ok", ["object/get", "sel_rr", ["quote", "ok"]]],
+        ["define", "srr_br", ["object/get", "sel_rr", ["quote", "branchName"]]],
+        ["define", "srr_url", ["object/get", "sel_rr", ["quote", "url"]]],
+        ["define", "srr_fail", ["object/get", "sel_rr", ["quote", "failingGates"], ["array/make"]]],
+        ["define", "srr_md", ["object/get", "sel_rr", ["quote", "reportMarkdown"], ["quote", ""]]],
+        ["define", "srr_verdict", ["object/get", "sel_rr", ["quote", "verdictSummary"], ["quote", ""]]],
+        ["define", "srr_pass", ["object/get", "sel_rr", ["quote", "passedCount"], 0]],
+        ["define", "srr_tot", ["object/get", "sel_rr", ["quote", "totalCount"], 12]],
+        [
+          "ui/card",
+          {
+            "id": ["quote", "ops-research-run-detail"],
+            "subtitle": ["string/concat", ["quote", "Branch: "], "srr_br", ["quote", " · Niche: "], ["object/get", "sel_rr", ["quote", "domain"]], ["quote", "/"], ["object/get", "sel_rr", ["quote", "level"]], ["quote", " · Turns: "], ["number/toString", ["object/get", "sel_rr", ["quote", "turns"], 0]], ["quote", " · Tokens: "], ["number/toString", ["object/get", "sel_rr", ["quote", "tokens"], 0]]],
+            "title": ["string/concat", ["quote", "Research Report: "], ["object/get", "sel_rr", ["quote", "title"]]]
+          },
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "srr_fail"], 0],
+              ["ui/alert", { "id": ["quote", "ops-rr-fail-alert"], "title": ["quote", "Quality Gate Failures"], "tone": ["quote", "error"] }, ["string/join", "srr_fail", ["quote", ", "]]]
+            ],
+            ["else", ["ui/alert", { "id": ["quote", "ops-rr-pass-alert"], "title": ["quote", "All 12 Quality Gates Passed (HITL Ready)"], "tone": ["quote", "ok"] }, "srr_verdict"]]
+          ],
+          [
+            "ui/kv",
+            {
+              "columns": 5,
+              "id": ["quote", "ops-rr-evidence-kv"],
+              "items": [
+                "array/make",
+                { "label": ["quote", "Quality Gates"], "mono": true, "tone": ["cond", ["srr_ok", ["quote", "ok"]], ["else", ["quote", "error"]]], "value": ["string/concat", ["number/toString", "srr_pass"], ["quote", "/"], ["number/toString", "srr_tot"]] },
+                { "label": ["quote", "External Publishers"], "mono": true, "value": ["number/toString", ["object/get", "sel_rr", ["quote", "externalPublishersCount"], 0]] },
+                { "label": ["quote", "Candidates Weighed"], "mono": true, "value": ["number/toString", ["object/get", "sel_rr", ["quote", "candidatesCount"], 0]] },
+                { "label": ["quote", "Closed Obligations"], "mono": true, "value": ["number/toString", ["object/get", "sel_rr", ["quote", "closedObligationsCount"], 0]] },
+                { "label": ["quote", "Live Cap Probes"], "mono": true, "value": ["number/toString", ["object/get", "sel_rr", ["quote", "liveCapProbesCount"], 0]] }
+              ]
+            }
+          ],
+          [
+            "ui/row",
+            { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-rr-actions"] },
+            ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": "srr_url", "id": ["quote", "ops-rr-src-link"] }, ["quote", "Open Source Paper"]],
+            [
+              "cond",
+              ["srr_ok", ["ui/button", { "action": { "branchName": "srr_br", "type": ["quote", "enqueue-research-merge"] }, "id": ["quote", "ops-rr-enqueue-merge"], "label": ["quote", "Enqueue Branch for Merge (HITL)"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+              ["else", null]
+            ],
+            ["ui/button", { "action": { "branchName": "srr_br", "type": ["quote", "discard-research-branch"] }, "id": ["quote", "ops-rr-discard"], "label": ["quote", "Discard Branch"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
+            [
+              "cond",
+              ["show_close", ["ui/button", { "action": { "runId": ["quote", ""], "type": ["quote", "select-research-run"] }, "id": ["quote", "ops-rr-close"], "label": ["quote", "Close Pinned Report"], "variant": ["quote", "ghost"] }]],
+              ["else", null]
+            ]
+          ],
+          [
+            "ui/stack",
+            { "className": ["quote", "ops-report-body"], "gap": ["quote", "sm"], "id": ["quote", "ops-rr-report-md"] },
+            ["render_report_blocks", "srr_md", "srr_verdict"]
+          ]
+        ]
       ]
     ]
   ],
@@ -734,7 +881,10 @@
                       [
                         "begin",
                         ["define", "pid", ["object/get", "p", ["quote", "id"]]],
-                        ["ui/button", { "action": { "processId": "pid", "type": ["quote", "select-process"] }, "id": ["string/concat", ["quote", "ops-pick-proc-"], "pid"], "label": ["string/concat", ["object/get", "p", ["quote", "kind"]], ["quote", " ("], ["object/get", "p", ["quote", "status"]], ["quote", ")"]], "tone": ["cond", [["=", "pid", "sp_id"], ["quote", "accent"]], ["else", ["quote", "muted"]]], "variant": ["quote", "ghost"] }]
+                        ["define", "pst", ["object/get", "p", ["quote", "status"]]],
+                        ["define", "pec", ["object/get", "p", ["quote", "exitCode"], null]],
+                        ["define", "plbl", ["cond", [["and", ["=", "pst", ["quote", "exited"]], ["not", ["=", "pec", null]]], ["string/concat", "pid", ["quote", " · exit "], ["number/toString", "pec"]]], ["else", ["string/concat", "pid", ["quote", " ("], "pst", ["quote", ")"]]]]],
+                        ["ui/button", { "action": { "processId": "pid", "type": ["quote", "select-process"] }, "id": ["string/concat", ["quote", "ops-pick-proc-"], "pid"], "label": "plbl", "tone": ["proc_tone_for", "pid"], "variant": ["quote", "ghost"] }]
                       ]
                     ]
                   ]
@@ -922,6 +1072,20 @@
         ["define", "leads", ["object/get", "snap", ["quote", "scoutLeads"], ["array/make"]]],
         ["define", "roadmap", ["object/get", "snap", ["quote", "roadmap"], ["array/make"]]],
         ["define", "inbox", ["object/get", "snap", ["quote", "inboxItems"], ["array/make"]]],
+        ["define", "res_runs", ["object/get", "snap", ["quote", "researchRuns"], ["array/make"]]],
+        ["define", "sel_rr_id", ["object/get", "state", ["quote", "selectedResearchRunId"], null]],
+        ["define", "rm_loading", ["object/get", "state", ["quote", "roadmapLoading"], false]],
+        ["define", "pinned_rr", ["find_or_null", "res_runs", ["lambda", ["r"], ["=", ["object/get", "r", ["quote", "id"]], "sel_rr_id"]]]],
+        [
+          "define",
+          "sel_rr",
+          [
+            "cond",
+            [["not", ["=", "pinned_rr", null]], "pinned_rr"],
+            [["number/greaterThan", ["array/length", "res_runs"], 0], ["array/head", "res_runs"]],
+            ["else", null]
+          ]
+        ],
         ["define", "levels", ["object/get", "fr", ["quote", "levels"]]],
         ["define", "domains", ["object/get", "fr", ["quote", "domains"]]],
         ["define", "budget_alerts", ["find", { "kind": "?k", "msg": "?m" }, ["ops/budget_alert", "?k", "?m"]]],
@@ -998,12 +1162,148 @@
               ["ui/progress", { "display": ["string/concat", ["fmt_cents", ["object/get", "bd", ["quote", "spentWeekCents"]]], ["quote", " / "], ["fmt_cents", ["object/get", "bd", ["quote", "weeklyCapCents"]]]], "id": ["quote", "ops-prog-week"], "label": ["quote", "Weekly Budget"], "max": ["object/get", "bd", ["quote", "weeklyCapCents"]], "tone": ["quote", "ok"], "value": ["object/get", "bd", ["quote", "spentWeekCents"]] }]
             ],
             [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-res-runner-config"] },
+              ["ui/select", { "id": ["quote", "ops-res-runner"], "label": ["quote", "Research Agent Runner"], "onChange": { "field": ["quote", "researchRunner"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "agy"], ["quote", "claude"]], "value": ["object/get", "d", ["quote", "researchRunner"], ["quote", "agy"]] }],
+              ["ui/select", { "id": ["quote", "ops-res-model"], "label": ["quote", "Research Model"], "onChange": { "field": ["quote", "researchModel"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "gemini-4-neon-high"], ["quote", "gemini-4-neon-xhigh"], ["quote", "gemini-4-neon-medium"], ["quote", "claude-opus-5-5-high"], ["quote", "claude-sonnet-5-5-high"]], "value": ["object/get", "d", ["quote", "researchModel"], ["quote", "gemini-4-neon-high"]] }]
+            ],
+            [
               "ui/row",
               { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-res-controls"] },
-              ["ui/button", { "action": { "type": ["quote", "run-research-cycle"] }, "id": ["quote", "ops-res-run"], "label": ["quote", "Run Research Cycle"], "variant": ["quote", "primary"] }],
+              ["ui/button", { "action": { "type": ["quote", "run-research-cycle"] }, "id": ["quote", "ops-res-run"], "label": ["quote", "Run Autonomous Research"], "variant": ["quote", "primary"] }],
               ["ui/button", { "action": { "type": ["quote", "run-scout-harvest"] }, "id": ["quote", "ops-res-harvest"], "label": ["quote", "Harvest Feeds"], "variant": ["quote", "ghost"] }],
               ["ui/button", { "action": { "type": ["quote", "run-research-digest"] }, "id": ["quote", "ops-res-digest"], "label": ["quote", "Generate Digest"], "variant": ["quote", "ghost"] }],
               ["ui/select", { "id": ["quote", "ops-res-auto-schedule"], "label": ["quote", "Autonomous Schedule"], "onChange": { "type": ["quote", "set-autonomy"] }, "options": ["array/make", { "label": ["quote", "Off (manual)"], "value": ["quote", "0"] }, { "label": ["quote", "Every 30m"], "value": ["quote", "30"] }, { "label": ["quote", "Every 60m"], "value": ["quote", "60"] }, { "label": ["quote", "Every 6h"], "value": ["quote", "360"] }], "value": ["object/get", "d", ["quote", "researchScheduleMin"], ["quote", "0"]] }]
+            ]
+          ],
+          [
+            "cond",
+            [["not", ["=", "pinned_rr", null]], ["build_research_report_card", "pinned_rr", true]],
+            ["else", null]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-inbox-card"],
+              "subtitle": ["quote", "Drop an arXiv paper, repo, or article URL into research/inbox.json (title, domain, and level auto-fill automatically) and click Research Now for a full 12-gate Lion deep dive."],
+              "title": ["string/concat", ["quote", "Research Inbox ("], ["plural_label", ["array/length", "inbox"], ["quote", "lead"], ["quote", "leads"]], ["quote", ")"]]
+            },
+            [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-inbox-form"] },
+              ["ui/input", { "id": ["quote", "ops-in-url"], "label": ["quote", "Source URL (http/https)"], "onChange": { "debounce": true, "field": ["quote", "inboxUrl"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "https://arxiv.org/abs/2610.17184"], "value": ["object/get", "d", ["quote", "inboxUrl"]] }],
+              ["ui/input", { "id": ["quote", "ops-in-title"], "label": ["quote", "Title (auto-filled if blank)"], "onChange": { "debounce": true, "field": ["quote", "inboxTitle"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Leave blank to auto-fetch from arXiv/URL"], "value": ["object/get", "d", ["quote", "inboxTitle"]] }],
+              ["ui/select", { "id": ["quote", "ops-in-domain"], "label": ["quote", "Domain (auto-classified)"], "onChange": { "field": ["quote", "inboxDomain"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "domains"], 0], "domains"], ["else", ["array/make", ["quote", "ai_agents_neurosymbolic"], ["quote", "pl_compilers"], ["quote", "hci_ux_end_user"]]]], "value": ["object/get", "d", ["quote", "inboxDomain"]] }],
+              ["ui/select", { "id": ["quote", "ops-in-level"], "label": ["quote", "Abstraction Level"], "onChange": { "field": ["quote", "inboxLevel"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "levels"], 0], "levels"], ["else", ["array/make", ["quote", "system"], ["quote", "ux_pattern"]]]], "value": ["object/get", "d", ["quote", "inboxLevel"]] }]
+            ],
+            ["ui/input", { "id": ["quote", "ops-in-notes"], "label": ["quote", "Research Focus / Notes (optional)"], "onChange": { "debounce": true, "field": ["quote", "inboxNotes"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Specific questions, Lion packages, or comparisons to investigate"], "value": ["object/get", "d", ["quote", "inboxNotes"]] }],
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-inbox-submit"] },
+              ["ui/button", { "action": { "type": ["quote", "add-inbox-lead"] }, "id": ["quote", "ops-btn-add-inbox"], "label": ["quote", "Add to Research Inbox"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+              ["ui/button", { "action": { "type": ["quote", "autofill-inbox-url"] }, "id": ["quote", "ops-btn-autofill-inbox"], "label": ["quote", "Auto-Fill from URL"], "variant": ["quote", "ghost"] }]
+            ],
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "inbox"], 0],
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "title"], "label": ["quote", "Title"] }, { "key": ["quote", "domain"], "label": ["quote", "Domain"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "run"], "label": ["quote", "Execute"] }, { "key": ["quote", "remove"], "label": ["quote", "Remove"] }],
+                    "id": ["quote", "ops-inbox-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      "inbox",
+                      [
+                        "lambda",
+                        ["it"],
+                        [
+                          "begin",
+                          ["define", "it_id", ["object/get", "it", ["quote", "id"]]],
+                          ["define", "it_url", ["object/get", "it", ["quote", "url"]]],
+                          ["define", "it_st", ["object/get", "it", ["quote", "status"], ["quote", "queued"]]],
+                          ["define", "it_qs", ["object/get", "it", ["quote", "qualityScore"], null]],
+                          ["define", "st_label", ["cond", [["not", ["=", "it_qs", null]], ["string/concat", "it_st", ["quote", " ("], "it_qs", ["quote", ")"]]], ["else", "it_st"]]],
+                          ["define", "st_tone", ["cond", [["=", "it_st", ["quote", "staged"]], ["quote", "ok"]], [["=", "it_st", ["quote", "failed"]], ["quote", "error"]], ["else", ["quote", "accent"]]]],
+                          {
+                            "domain": ["object/get", "it", ["quote", "domain"]],
+                            "id": "it_id",
+                            "remove": ["ui/button", { "action": { "leadId": "it_id", "type": ["quote", "remove-inbox-lead"] }, "id": ["string/concat", ["quote", "inb-rm-"], "it_id"], "label": ["quote", "Remove"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
+                            "run": ["ui/button", { "action": { "leadId": "it_id", "type": ["quote", "run-inbox-research"] }, "id": ["string/concat", ["quote", "inb-run-"], "it_id"], "label": ["quote", "Research Now"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+                            "status": ["ui/badge", { "id": ["string/concat", ["quote", "inb-st-"], "it_id"], "tone": "st_tone" }, "st_label"],
+                            "title": ["ui/link", { "external": true, "href": "it_url", "id": ["string/concat", ["quote", "inb-lnk-"], "it_id"] }, ["short_text", ["object/get", "it", ["quote", "title"]], 68]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              ["else", null]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-research-runs-card"],
+              "subtitle": ["string/concat", ["plural_label", ["array/length", "res_runs"], ["quote", "completed autonomous run"], ["quote", "completed autonomous runs"]], ["quote", " persisted in .cache/research-runs/ with 12-gate quality scorecards"]],
+              "title": ["quote", "Autonomous Research Runs & Report Inspector"]
+            },
+            [
+              "cond",
+              [
+                ["=", ["array/length", "res_runs"], 0],
+                ["ui/text", { "id": ["quote", "ops-no-research-runs"], "tone": ["quote", "muted"] }, ["quote", "No completed autonomous research runs yet. Drop a URL above and click Research Now (or Run Autonomous Research)."]]
+              ],
+              [
+                "else",
+                [
+                  "ui/stack",
+                  { "gap": ["quote", "sm"], "id": ["quote", "ops-research-runs-stack"] },
+                  [
+                    "ui/table",
+                    {
+                      "columns": ["array/make", { "key": ["quote", "slug"], "label": ["quote", "Run"] }, { "key": ["quote", "gates"], "label": ["quote", "Quality Gates"] }, { "key": ["quote", "depth"], "label": ["quote", "Evidence"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "inspect"], "label": ["quote", "Report"] }],
+                      "id": ["quote", "ops-research-runs-table"],
+                      "rowKey": ["quote", "id"],
+                      "rows": [
+                        "array/map",
+                        "res_runs",
+                        [
+                          "lambda",
+                          ["rr"],
+                          [
+                            "begin",
+                            ["define", "rr_id", ["object/get", "rr", ["quote", "id"]]],
+                            ["define", "rr_ok", ["object/get", "rr", ["quote", "ok"]]],
+                            ["define", "rr_pass", ["object/get", "rr", ["quote", "passedCount"], 0]],
+                            ["define", "rr_tot", ["object/get", "rr", ["quote", "totalCount"], 12]],
+                            ["define", "is_sel", ["and", ["not", ["=", "sel_rr", null]], ["=", ["object/get", "sel_rr", ["quote", "id"]], "rr_id"]]],
+                            {
+                              "branch": ["short_text", ["object/get", "rr", ["quote", "branchName"]], 36],
+                              "depth": ["string/concat", ["number/toString", ["object/get", "rr", ["quote", "externalPublishersCount"], 0]], ["quote", " pubs · "], ["number/toString", ["object/get", "rr", ["quote", "candidatesCount"], 0]], ["quote", " cands · "], ["number/toString", ["object/get", "rr", ["quote", "liveCapProbesCount"], 0]], ["quote", " probes"]],
+                              "gates": ["ui/badge", { "id": ["string/concat", ["quote", "rr-gt-"], "rr_id"], "tone": ["cond", ["rr_ok", ["quote", "ok"]], ["else", ["quote", "error"]]] }, ["string/concat", ["number/toString", "rr_pass"], ["quote", "/"], ["number/toString", "rr_tot"], ["cond", ["rr_ok", ["quote", " passed"]], ["else", ["quote", " failed"]]]]],
+                              "id": "rr_id",
+                              "inspect": ["ui/button", { "action": { "runId": "rr_id", "type": ["quote", "select-research-run"] }, "id": ["string/concat", ["quote", "rr-insp-"], "rr_id"], "label": ["quote", "Inspect Report"], "tone": ["cond", ["is_sel", ["quote", "accent"]], ["else", ["quote", "muted"]]], "variant": ["quote", "ghost"] }],
+                              "slug": ["short_text", ["object/get", "rr", ["quote", "title"]], 44]
+                            }
+                          ]
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "cond",
+                    [
+                      ["and", ["=", "pinned_rr", null], ["not", ["=", "sel_rr", null]]],
+                      ["build_research_report_card", "sel_rr", false]
+                    ],
+                    ["else", null]
+                  ]
+                ]
+              ]
             ]
           ],
           [
@@ -1068,6 +1368,7 @@
               "id": ["quote", "ops-roadmap-card"],
               "subtitle": [
                 "cond",
+                ["rm_loading", ["quote", "Querying live to_build research candidates in background (SSE will update automatically)..."]],
                 [["object/get", "snap", ["quote", "roadmapLoaded"]], ["string/concat", ["number/toString", ["array/length", "roadmap"]], ["quote", " candidates ready to promote into the work queue"]]],
                 ["else", ["quote", "Loading adoption candidates in background..."]]
               ],
@@ -1123,57 +1424,6 @@
                 ]
               ]
             ]
-          ],
-          [
-            "ui/card",
-            {
-              "id": ["quote", "ops-inbox-card"],
-              "subtitle": ["quote", "Queue a URL for top-priority research."],
-              "title": ["string/concat", ["quote", "Research Inbox ("], ["number/toString", ["array/length", "inbox"]], ["quote", ")"]]
-            },
-            [
-              "ui/grid",
-              { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-inbox-form"] },
-              ["ui/input", { "id": ["quote", "ops-in-url"], "label": ["quote", "URL"], "onChange": { "debounce": true, "field": ["quote", "inboxUrl"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "https://arxiv.org/abs/..."], "value": ["object/get", "d", ["quote", "inboxUrl"]] }],
-              ["ui/input", { "id": ["quote", "ops-in-title"], "label": ["quote", "Title"], "onChange": { "debounce": true, "field": ["quote", "inboxTitle"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Paper or tool title"], "value": ["object/get", "d", ["quote", "inboxTitle"]] }],
-              ["ui/select", { "id": ["quote", "ops-in-domain"], "label": ["quote", "Domain"], "onChange": { "field": ["quote", "inboxDomain"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "domains"], 0], "domains"], ["else", ["array/make", ["quote", "pl_compilers"], ["quote", "hci_ux_end_user"]]]], "value": ["object/get", "d", ["quote", "inboxDomain"]] }],
-              ["ui/select", { "id": ["quote", "ops-in-level"], "label": ["quote", "Level"], "onChange": { "field": ["quote", "inboxLevel"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "levels"], 0], "levels"], ["else", ["array/make", ["quote", "system"], ["quote", "ux_pattern"]]]], "value": ["object/get", "d", ["quote", "inboxLevel"]] }]
-            ],
-            ["ui/row", { "gap": ["quote", "sm"], "id": ["quote", "ops-inbox-submit"] }, ["ui/button", { "action": { "type": ["quote", "add-inbox-lead"] }, "id": ["quote", "ops-btn-add-inbox"], "label": ["quote", "Add Lead"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
-            [
-              "cond",
-              [
-                ["number/greaterThan", ["array/length", "inbox"], 0],
-                [
-                  "ui/table",
-                  {
-                    "columns": ["array/make", { "key": ["quote", "title"], "label": ["quote", "Title"] }, { "key": ["quote", "domain"], "label": ["quote", "Domain"] }, { "key": ["quote", "level"], "label": ["quote", "Level"] }, { "key": ["quote", "remove"], "label": ["quote", "Action"] }],
-                    "id": ["quote", "ops-inbox-table"],
-                    "rowKey": ["quote", "id"],
-                    "rows": [
-                      "array/map",
-                      "inbox",
-                      [
-                        "lambda",
-                        ["it"],
-                        [
-                          "begin",
-                          ["define", "it_id", ["object/get", "it", ["quote", "id"]]],
-                          {
-                            "domain": ["object/get", "it", ["quote", "domain"]],
-                            "id": "it_id",
-                            "level": ["object/get", "it", ["quote", "level"]],
-                            "remove": ["ui/button", { "action": { "leadId": "it_id", "type": ["quote", "remove-inbox-lead"] }, "id": ["string/concat", ["quote", "inb-rm-"], "it_id"], "label": ["quote", "Remove"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
-                            "title": ["object/get", "it", ["quote", "title"]]
-                          }
-                        ]
-                      ]
-                    ]
-                  }
-                ]
-              ],
-              ["else", null]
-            ]
           ]
         ]
       ]
@@ -1191,6 +1441,7 @@
         ["define", "branches", ["object/get", "snap", ["quote", "branches"]]],
         ["define", "res_br", ["object/get", "branches", ["quote", "researchBranches"]]],
         ["define", "work_br", ["object/get", "branches", ["quote", "workerBranches"]]],
+        ["define", "res_runs", ["object/get", "snap", ["quote", "researchRuns"], ["array/make"]]],
         [
           "ui/stack",
           { "gap": ["quote", "md"], "id": ["quote", "ops-tab-merge"] },
@@ -1214,36 +1465,58 @@
             ]
           ],
           [
+            "ui/card",
+            {
+              "id": ["quote", "ops-res-branches"],
+              "subtitle": ["quote", "HITL review required: inspect the 12-gate report before enqueuing any research/auto/* branch for merge (allowAutoMergeToMain = false)."],
+              "title": ["string/concat", ["quote", "Staged Research Branches ("], ["number/toString", ["array/length", "res_br"]], ["quote", ")"]]
+            },
+            [
+              "cond",
+              [["=", ["array/length", "res_br"], 0], ["ui/text", { "id": ["quote", "ops-no-res-br"], "tone": ["quote", "muted"] }, ["quote", "No staged research/auto/* branches waiting."]]],
+              [
+                "else",
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "gates"], "label": ["quote", "Gates"] }, { "key": ["quote", "inspect"], "label": ["quote", "Report"] }, { "key": ["quote", "merge"], "label": ["quote", "HITL Merge"] }, { "key": ["quote", "discard"], "label": ["quote", "Discard"] }],
+                    "id": ["quote", "ops-res-br-table"],
+                    "rowKey": ["quote", "branch"],
+                    "rows": [
+                      "array/map",
+                      "res_br",
+                      [
+                        "lambda",
+                        ["b"],
+                        [
+                          "begin",
+                          ["define", "rr", ["find_or_null", "res_runs", ["lambda", ["r"], ["=", ["object/get", "r", ["quote", "branchName"]], "b"]]]],
+                          ["define", "has_rr", ["not", ["=", "rr", null]]],
+                          ["define", "rr_ok", ["cond", ["has_rr", ["object/get", "rr", ["quote", "ok"]]], ["else", false]]],
+                          ["define", "gate_lbl", ["cond", ["has_rr", ["string/concat", ["number/toString", ["object/get", "rr", ["quote", "passedCount"], 0]], ["quote", "/"], ["number/toString", ["object/get", "rr", ["quote", "totalCount"], 12]]]], ["else", ["quote", "digest only"]]]],
+                          {
+                            "branch": "b",
+                            "discard": ["ui/button", { "action": { "branchName": "b", "type": ["quote", "discard-research-branch"] }, "id": ["string/concat", ["quote", "rb-del-"], "b"], "label": ["quote", "Discard"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
+                            "gates": ["ui/badge", { "id": ["string/concat", ["quote", "rb-gt-"], "b"], "tone": ["cond", ["rr_ok", ["quote", "ok"]], ["has_rr", ["quote", "error"]], ["else", ["quote", "muted"]]] }, "gate_lbl"],
+                            "inspect": ["cond", ["has_rr", ["ui/button", { "action": { "runId": ["object/get", "rr", ["quote", "id"]], "type": ["quote", "select-research-run"] }, "id": ["string/concat", ["quote", "rb-insp-"], "b"], "label": ["quote", "Inspect"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]], ["else", ["quote", "—"]]],
+                            "merge": ["ui/button", { "action": { "branchName": "b", "type": ["quote", "enqueue-research-merge"] }, "id": ["string/concat", ["quote", "rb-mq-"], "b"], "label": ["quote", "Enqueue Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
             "cond",
             [
-              ["number/greaterThan", ["number/add", ["array/length", "res_br"], ["array/length", "work_br"]], 0],
+              ["number/greaterThan", ["array/length", "work_br"], 0],
               [
-                "ui/grid",
-                { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-branches-grid"] },
-                [
-                  "cond",
-                  [
-                    ["number/greaterThan", ["array/length", "res_br"], 0],
-                    [
-                      "ui/card",
-                      { "id": ["quote", "ops-res-branches"], "title": ["string/concat", ["quote", "Research Branches ("], ["number/toString", ["array/length", "res_br"]], ["quote", ")"]] },
-                      ["ui/list", { "id": ["quote", "ops-res-br-list"], "items": ["array/map", "res_br", ["lambda", ["b"], { "title": "b" }]] }]
-                    ]
-                  ],
-                  ["else", null]
-                ],
-                [
-                  "cond",
-                  [
-                    ["number/greaterThan", ["array/length", "work_br"], 0],
-                    [
-                      "ui/card",
-                      { "id": ["quote", "ops-work-branches"], "title": ["string/concat", ["quote", "Worker Branches ("], ["number/toString", ["array/length", "work_br"]], ["quote", ")"]] },
-                      ["ui/list", { "id": ["quote", "ops-work-br-list"], "items": ["array/map", "work_br", ["lambda", ["b"], { "title": "b" }]] }]
-                    ]
-                  ],
-                  ["else", null]
-                ]
+                "ui/card",
+                { "id": ["quote", "ops-work-branches"], "title": ["string/concat", ["quote", "Worker Branches ("], ["number/toString", ["array/length", "work_br"]], ["quote", ")"]] },
+                ["ui/list", { "id": ["quote", "ops-work-br-list"], "items": ["array/map", "work_br", ["lambda", ["b"], { "title": "b" }]] }]
               ]
             ],
             ["else", null]
@@ -1282,6 +1555,7 @@
                 [
                   "ui/table",
                   {
+                    "className": ["quote", "ops-proofs-table"],
                     "columns": ["array/make", { "key": ["quote", "name"], "label": ["quote", "Specification"] }, { "key": ["quote", "kind"], "label": ["quote", "Engine"] }, { "key": ["quote", "status"], "label": ["quote", "Result"] }, { "key": ["quote", "detail"], "label": ["quote", "Guarantee"] }],
                     "id": ["quote", "ops-proofs-table"],
                     "rowKey": ["quote", "name"],
@@ -1329,6 +1603,7 @@
         ["define", "fr", ["object/get", "snap", ["quote", "frontier"]]],
         ["define", "bd", ["object/get", "snap", ["quote", "budget"]]],
         ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
+        ["define", "res_br_cnt", ["array/length", ["object/get", ["object/get", "snap", ["quote", "branches"]], ["quote", "researchBranches"], ["array/make"]]]],
         ["define", "running_worker_procs", ["array/length", ["array/filter", "procs", ["lambda", ["p"], ["and", ["=", ["object/get", "p", ["quote", "status"]], ["quote", "running"]], ["=", ["object/get", "p", ["quote", "kind"]], ["quote", "worker"]]]]]]],
         ["define", "live_worker_cnt", ["array/length", ["find", { "a": "?a", "t": "?t" }, ["ops/active_worker", "?a", "?t", "?_ph", "?_src"]]]],
         ["define", "effective_workers", ["cond", [["number/greaterThan", "live_worker_cnt", "running_worker_procs"], "live_worker_cnt"], ["else", "running_worker_procs"]]],
@@ -1374,7 +1649,7 @@
               ["not", ["=", "toast", null]],
               [
                 "ui/alert",
-                { "id": ["quote", "ops-toast"], "tone": ["object/get", "toast", ["quote", "tone"]] },
+                { "className": ["quote", "ops-toast-wrap"], "id": ["quote", "ops-toast"], "tone": ["object/get", "toast", ["quote", "tone"]] },
                 [
                   "ui/row",
                   { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-toast-row"] },
@@ -1405,7 +1680,7 @@
                 { "badge": ["number/toString", ["array/length", "tasks"]], "id": ["quote", "queue"], "label": ["quote", "Queue"] },
                 { "badge": ["number/toString", "effective_workers"], "id": ["quote", "workers"], "label": ["quote", "Workers"] },
                 { "badge": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", "/"], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]]], "id": ["quote", "researchers"], "label": ["quote", "Researchers"] },
-                { "badge": ["number/toString", ["array/length", "m_items"]], "id": ["quote", "merge"], "label": ["quote", "Merge"] },
+                { "badge": ["number/toString", ["number/add", ["array/length", "m_items"], "res_br_cnt"]], "id": ["quote", "merge"], "label": ["quote", "Merge"] },
                 { "badge": ["string/concat", ["number/toString", "passing_proofs"], ["quote", "/"], ["number/toString", ["array/length", "proofs"]]], "id": ["quote", "proofs"], "label": ["quote", "Proofs"] }
               ]
             },

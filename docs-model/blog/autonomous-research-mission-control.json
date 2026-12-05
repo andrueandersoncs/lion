@@ -1,0 +1,109 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "autonomous-research-mission-control",
+      "2026-12-05",
+      "12-Gate Autonomous Research in Lion Mission Control — Dogfooded Live on DuoDiscover (arXiv:2610.17184)",
+      "Upgrading Lion's autonomous research runner and Mission Control (bun run ops) from empty digest scaffolding to an end-to-end 12-gate proof-building research engine (24/24 Lion proofs & TLA+ checks, 0 @lionlang/core LOC), verified live by researching DuoDiscover (arXiv:2610.17184) to 12/12 gates on pass 1.",
+      [
+        "quote",
+        ["research", "ops", "tla-plus", "formal-verification", "agents", "duodiscover"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Dogfooding Lion Mission Control (`bun run ops`) end-to-end on a real arXiv paper — *DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck* (`arXiv:2610.17184`) — immediately exposed the biggest gap in Lion's nonstop research pipeline: clicking **Run Research Cycle** only ran `bun run research-runner stage`, which created an empty git worktree and a 35-line template digest without ever fetching the paper, running an agent, writing probes or formal proofs, or committing research artifacts.",
+              "Today we are shipping Lion's **12-Gate Autonomous Research Executor** (`bun run research-runner execute` + Mission Control `Research Now` / Report Inspector), implemented directly in verified Lion specs (`specs/metrics/research-quality-kernel.lion.json`, `specs/metrics/research-execute.lion.json`) and pure-Lion Mission Control UI (`packages/metrics/ops/app.lion.json`) with **24/24** Lion formal proofs and TLA+ checks and **`0` `@lionlang/core` LOC**."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "DuoDiscover Scorecard",
+                "note": "Passed all 12 mechanical gates on Pass 1 (0 repairs)",
+                "value": "12/12"
+              },
+              {
+                "label": "Corroboration Depth",
+                "note": "7 external publishers, 8 candidates, 11 live cap probes",
+                "value": "7 pubs"
+              },
+              {
+                "label": "Ops Proofs & TLA+",
+                "note": "proof/prove, proof/smt, invariant, neg-BMC, WF liveness, refines",
+                "value": "24/24"
+              },
+              {
+                "label": "Core Engine Delta",
+                "note": "Strictly outer-package (@lionlang/metrics) + pure Lion UI",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Five Root-Cause Gaps Caught and Eliminated by Live Browser Dogfooding"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Driving `http://127.0.0.1:3040` as a human user caught five structural problems — each fixed at the root rather than patched:",
+              "- **No execution engine behind `Run Research Cycle`**: Replaced digest-only staging with `executeAutonomousResearchLead` (`bun run research-runner execute`), which hydrates arXiv/HTML metadata, prefetches primary sources via SSRF-safe `page-text.mjs`, spawns `agy` (default `gemini-4-neon-high`, `0s` timeout, live step progress streaming via `onProgress`) or `claude` in an isolated `research/auto/<YYYYMMDD>-<slug>` git worktree, runs an independent 12-gate audit (`replay.mjs`, `check-quotes.mjs`, `build-explorer.mjs`, host probe, `proof/*` formal probe, `>= 3` live capability probes, `>= 2` external publishers, `0` unquoted/misquoted/unexamined/open obligations, `bun run policy`, `site-runtime artifacts`), runs at most 1 targeted self-repair pass, and fails closed to a WIP checkpoint without promoting if any gate fails.",
+              "- **Event-loop blocking roadmap load (`spawnSync`)**: Replaced blocking `loadResearchRoadmap` in Mission Control with background `loadResearchRoadmapAsync` pushed over SSE (`POST /api/ops/action` now returns `200 OK` in `~340 ms` with zero dropped requests).",
+              "- **Raw URL slugs & manual metadata entry**: Added `hydrateResearchLeadMetadata`, `Auto-Fill from URL`, Focus Notes, per-row `Research Now`, and kernel-proved `deriveResearchSlug` (`duodiscover` instead of `inbox-1796482117253`) + domain classification aligned with `research/frontier/taxonomy.json`.",
+              "- **Read-only staged branches**: Upgraded `Merge & Branches` to an interactive HITL table (`Inspect`, `Enqueue Merge`, `Discard` guarded by `assertBranchIsolatedSafety` with `allowAutoMergeToMain = false`) and added a pure-Lion formatted **Report Inspector** with 5-column Evidence Summary KPIs and word-boundary `extractVerdictExcerpt`.",
+              "- **Formal & TLA+ verification expanded to 24/24**: Added `research_quality_gate_fail_closed` (`proof/prove`) and four TLA+ checks (`research_execution_gate_safety`, negative `proof/bmc` catching stage-without-execution bugs, `research_execution_liveness` with `wf`, and `research_execution_refinement`)."
+            ]
+          },
+          {
+            "code": "# Launch Lion Mission Control and drive Research Inbox -> Auto-Fill -> Research Now\nbun run ops\n\n# Or execute a 12-gate autonomous deep dive directly from the CLI\nbun run research-runner execute \\\n  --url https://arxiv.org/abs/2610.17184 \\\n  --runner agy \\\n  --model gemini-4-neon-high\n\n# Dry-run metadata hydration, domain routing, and branch naming without spawning an agent\nbun run research-runner execute --url https://arxiv.org/abs/2610.17184 --dry-run --json",
+            "kind": "code",
+            "label": "Running 12-gate autonomous research from Mission Control or the CLI",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Live Dogfood Result: Autonomous Deep Dive on DuoDiscover (arXiv:2610.17184)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Clicking **Research Now** on `https://arxiv.org/abs/2610.17184` completed in `44` turns (`447,455` tokens), passing **12/12 quality gates on Pass 1** (`repairAttempted = false`) and producing a `34.8 KB` evaluation report backed by **7 distinct external publishers** (DuoDiscover + Skalse et al. 2022 + Gao et al. 2023 + Zero-Cost Proxies 2021 + Hyperband 2018 + BOHB 2018 + OpenEvolve), **8 weighed candidates**, **4 closed formal proof obligations**, **10 kernel-verified Lion proofs** (`proof/bounds`, `proof/prove`, `proof/smt`, `proof/invariant`, negative `proof/bmc`, `proof/refines`, and an executable Datalog fidelity prototype), **11 live offline capability probes**, and **3,675/3,675 verbatim quotes verified**.",
+              "- **Live Lion host audit (`research/probes/duodiscover/run.mjs`)**: Measured `188` timed `ran` records across `29` `improvement/seen/*.txt` logs — proving Lion's own deterministic check loop already has a **`1,006` s (`16.8` min)** composite floor (`affected --check`: `532` s, `test`: `170` s, `scale`: `106` s, `history check`: `96` s, `pairs`: `65` s, `stale`: `37` s). Exact `proof/bounds` proves an 8-hour direct true-eval budget tests at most `28` candidates, whereas reserving `10` true evaluations and screening on a `40` s validated yardstick screens `468` candidates (`16.7x` throughput) with zero unconfirmed promotions.",
+              "- **Staged Lion adoption roadmap (`0` `@lionlang/core` LOC)**: Land two Stage-1 foundations in `@lionlang/metrics` and `@lionlang/agent` — (1) sandboxed per-target yardstick co-discovery with Amdahl target-share bounds (`w_T`) and mandatory true-eval confirmation (Global Rank `11`) and (2) noise-resolved Kendall-`τ` yardstick fidelity testing, pooled log-residual noise estimation (`σ̂`), and Student-`t` LCB selection replacing `Math.min` over 3 runs in `benchmarks.ts` (Global Rank `13`) — before unlocking Stage-2 bottom-up progress-driven orchestration and per-category multi-fidelity GEPA / `metaOptimize` inner loops."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Unvalidated proxy hill-climbing is mechanically deferred (`3`-publisher `proof/sensitivity` `minCutSize: 2`): DuoDiscover Table 4 shows untested yardsticks drop SWE-fficiency from `12.85x` to `10.33x` and SOL-Exec from `69.12%` to `66.91%`, corroborated by Skalse et al. (2022) and Gao et al. (2023). Every accepted gain in Lion must keep pinned-judge true-eval confirmation.",
+            "title": "Why Continuous Fidelity Testing Is Mandatory",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Operational Limits"
+          },
+          {
+            "items": [
+              "**Wall-clock & token budget**: Full 12-gate autonomous deep dives take ~15–25 minutes and ~300K–500K tokens (`agy` currently reports `costUsd = 0`, so the spend ledger falls back to `charter.budget.tier2DeepDiveCostCents = $4.00` per run).",
+              "**HITL branch governance preserved**: `research/charter.json` keeps `allowAutoMergeToMain = false`; completed runs commit only to `research/auto/<YYYYMMDD>-<slug>` and land only on explicit human approval.",
+              "**Single-origin empirical paper claims**: DuoDiscover's headline benchmark gains (`FormulaCode`, `SWE-fficiency`, `SOL-Exec`, `FA4`, `JAXBench`, `TPU-Inference`) come from first-party evaluation without third-party replication yet, and real Lion gains must be measured via paired `harness-stats.ts` runs after Stage 1 lands."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

@@ -1260,6 +1260,199 @@
     ]
   ],
   [
+    "define",
+    "research_execution_gate_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "executed"], 0],
+            ["=", ["object/get", "s", "gatesPassed"], 0],
+            ["=", ["object/get", "s", "repairAttempted"], 0],
+            ["=", ["object/get", "s", "committedStaged"], 0],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "executed"], 0], ["=", ["object/get", "s", "executed"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "gatesPassed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "gatesPassed"], 12],
+            ["or", ["=", ["object/get", "s", "repairAttempted"], 0], ["=", ["object/get", "s", "repairAttempted"], 1]],
+            ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "executed"], 0],
+              ["=", ["object/get", "s2", "executed"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 10],
+              ["=", ["object/get", "s2", "repairAttempted"], 0],
+              ["=", ["object/get", "s2", "committedStaged"], 0],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "executed"], 1],
+              ["=", ["object/get", "s", "repairAttempted"], 0],
+              ["=", ["object/get", "s2", "executed"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 12],
+              ["=", ["object/get", "s2", "repairAttempted"], 1],
+              ["=", ["object/get", "s2", "committedStaged"], 0],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "executed"], 1],
+              ["=", ["object/get", "s", "gatesPassed"], 12],
+              ["=", ["object/get", "s2", "executed"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 12],
+              ["=", ["object/get", "s2", "repairAttempted"], ["object/get", "s", "repairAttempted"]],
+              ["=", ["object/get", "s2", "committedStaged"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "vars": {
+          "autoMerged": "value/integer?",
+          "committedStaged": "value/integer?",
+          "executed": "value/integer?",
+          "gatesPassed": "value/integer?",
+          "repairAttempted": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_stage_without_exec_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "executed"], 0],
+            ["=", ["object/get", "s", "gatesPassed"], 0],
+            ["=", ["object/get", "s", "committedStaged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "committedStaged"], 0],
+            ["=", ["object/get", "s2", "executed"], 0],
+            ["=", ["object/get", "s2", "gatesPassed"], 0],
+            ["=", ["object/get", "s2", "committedStaged"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]]
+        ],
+        "vars": {
+          "committedStaged": "value/integer?",
+          "executed": "value/integer?",
+          "gatesPassed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_exec_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "hydrate"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "execute_agent"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "audit_gates"], ["=", "s", 2]], 3],
+        [["and", ["=", "act", "repair_and_reaudit"], ["=", "s", 3]], 4],
+        [["and", ["=", "act", "commit_staged"], ["or", ["=", "s", 3], ["=", "s", 4]]], 5],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "research_execution_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "hydrate", "execute_agent", "audit_gates", "repair_and_reaudit", "commit_staged"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 5,
+        "step": "research_exec_step",
+        "wf": ["array/make", "hydrate", "execute_agent", "audit_gates", "commit_staged"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_execution_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["=", "a2", ["number/add", "a1", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "hydrate", "execute_agent", "audit_gates", "repair_and_reaudit", "commit_staged"],
+          "init": ["array/make", 0],
+          "step": "research_exec_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", 0], 0],
+            [["=", "s", 5], 2],
+            ["else", 1]
+          ]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -1414,6 +1607,34 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "merge_lifecycle_refinement"],
       "valid": ["proof/valid?", "merge_lifecycle_refines_settlement"]
+    },
+    {
+      "detail": ["quote", "Autonomous research branches only commit as staged after execution and 12/12 quality gates pass (autoMerged == 0)"],
+      "holds": ["=", ["object/get", "research_execution_gate_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "research_execution_gate_safety"],
+      "valid": ["proof/valid?", "research_execution_gate_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches legacy stage-only bug committing staged branch with executed=0, gatesPassed=0"],
+      "holds": ["and", ["=", ["object/get", "research_stage_without_exec_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "research_stage_without_exec_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "research_stage_without_exec_bug_caught"],
+      "valid": ["=", ["object/get", "research_stage_without_exec_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(hydrate, execute_agent, audit_gates, commit_staged), queued research leads resolve to staged"],
+      "holds": ["=", ["object/get", "research_execution_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "research_execution_liveness"],
+      "valid": ["proof/valid?", "research_execution_liveness"]
+    },
+    {
+      "detail": ["quote", "6-state concrete autonomous research executor stuttering-refines abstract idle -> running -> done spec"],
+      "holds": ["=", ["object/get", "research_execution_refinement", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "research_execution_refinement"],
+      "valid": ["proof/valid?", "research_execution_refinement"]
     }
   ]
 ]

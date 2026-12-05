@@ -27,6 +27,8 @@ export interface OpsDraftState {
   readonly inboxNotes: string;
   readonly inboxTitle: string;
   readonly inboxUrl: string;
+  readonly researchModel: string;
+  readonly researchRunner: "agy" | "claude";
   readonly researchScheduleMin: string;
   readonly taskBlockedBy: string;
   readonly taskId: string;
@@ -53,8 +55,10 @@ export interface OpsUiState {
   readonly activeTab: "merge" | "overview" | "proofs" | "queue" | "researchers" | "workers";
   readonly autonomy: OpsAutonomyState;
   readonly drafts: OpsDraftState;
+  readonly roadmapLoading: boolean;
   readonly selectedLiveWorkerId: string | undefined;
   readonly selectedProcessId: string | undefined;
+  readonly selectedResearchRunId: string | undefined;
   readonly selectedRunId: string | undefined;
   readonly toast: { readonly message: string; readonly tone: "error" | "ok" | "warn" } | undefined;
 }
@@ -74,7 +78,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "lastTriggeredAtMs": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "pl_compilers", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "researchScheduleMin": "0", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerWatch": false }, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "lastTriggeredAtMs": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "0", "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
