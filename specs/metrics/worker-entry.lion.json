@@ -225,6 +225,10 @@
               ],
               [
                 "quote",
+                "task"
+              ],
+              [
+                "quote",
                 "ttl"
               ],
               [
@@ -437,6 +441,15 @@
               [
                 "quote",
                 "main"
+              ]
+            ],
+            "taskId": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "task"
               ]
             ],
             "ttlMs": [

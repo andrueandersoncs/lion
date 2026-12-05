@@ -16,7 +16,7 @@
     }
   ],
   "interfaces": {
-    "LiveUiPayload": "{\n  readonly error?: string | undefined;\n  readonly rev?: number | undefined;\n  readonly tree?: UiNode | undefined;\n}"
+    "LiveUiPayload": "{\n  readonly activeTab?: string | undefined;\n  readonly error?: string | undefined;\n  readonly rev?: number | undefined;\n  readonly tree?: UiNode | undefined;\n}"
   },
   "constants": [
     {
@@ -28,6 +28,21 @@
     }
   ],
   "functions": [
+    {
+      "name": "readTabFromHash",
+      "doc": "Parses a safe lowercase tab slug from a URL hash string (e.g. '#workers' -> 'workers'), returning undefined if empty or invalid.",
+      "export": true,
+      "params": [["rawHash", "string | undefined"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "rawHash", ["undefined"]], ["return", ["undefined"]]],
+        ["define", "trimmed", [".call", [".call", [".call", [".call", "rawHash", "trim"], "replace", ["regex", "^#+", ""], ["quote", ""]], "trim"], "toLowerCase"]],
+        ["if", [".call", ["regex", "^[a-z0-9_-]{1,32}$", ""], "test", "trimmed"], ["return", "trimmed"]],
+        ["return", ["undefined"]]
+      ]
+    },
     {
       "name": "mountLiveUiShell",
       "doc": "Mounts a server-driven @lionlang/ui container connected to <apiBase>/ui, <apiBase>/action, and <apiBase>/events.",
@@ -46,6 +61,53 @@
         ["let", "lastRev", 0, "number"],
         ["let", "eventSource", ["null"], "EventSource | null"],
         ["let", "bannerEl", ["null"], "HTMLElement | null"],
+        ["define", "tabHashEnabled", ["=", [".call", "root", "getAttribute", ["quote", "data-lion-tab-hash"]], ["quote", "1"]]],
+        ["define", "getWindowHash", ["lambda", [], ["return", ["if", ["and", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["!=", [".", ["global", "window"], "location"], ["undefined"]]], [".", [".", ["global", "window"], "location"], "hash"], ["undefined"]]]]],
+        ["let", "currentTab", ["if", "tabHashEnabled", ["??", ["readTabFromHash", ["ts/call", "getWindowHash"]], ["quote", "overview"]], ["undefined"]], "string | undefined"],
+        [
+          "define",
+          "withTabQuery",
+          [
+            "lambda",
+            [["basePath", "string"]],
+            [
+              "return",
+              [
+                "if",
+                ["and", "tabHashEnabled", ["!=", "currentTab", ["undefined"]]],
+                ["template", "basePath", ["quote", "?tab="], ["ts/call", ["global", "encodeURIComponent"], "currentTab"]],
+                "basePath"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "syncHashToTab",
+          [
+            "lambda",
+            [["tab", "string"]],
+            [
+              "begin",
+              ["if", ["or", ["not", "tabHashEnabled"], ["=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", [".", ["global", "window"], "location"], ["undefined"]]], ["return"]],
+              ["define", "wantHash", ["template", ["quote", "#"], "tab"]],
+              ["if", ["=", [".", [".", ["global", "window"], "location"], "hash"], "wantHash"], ["return"]],
+              [
+                "try",
+                [
+                  "if",
+                  ["and", ["!=", [".", ["global", "window"], "history"], ["undefined"]], ["=", ["typeof", [".", [".", ["global", "window"], "history"], "replaceState"]], ["quote", "function"]]],
+                  [".call", [".", ["global", "window"], "history"], "replaceState", ["null"], ["quote", ""], "wantHash"],
+                  ["set!", [".", [".", ["global", "window"], "location"], "hash"], "wantHash"]
+                ],
+                "hashErr",
+                ["undefined"]
+              ]
+            ]
+          ]
+        ],
+        ["let", "reconnectSse", ["lambda", [], ["undefined"]], "() => void"],
+        ["let", "fetchTabUi", ["ts/async-lambda", [], ["undefined"]], "() => Promise<void>"],
         [
           "define",
           "setDisconnected",
@@ -108,7 +170,7 @@
                       [
                         "ts/call",
                         ["global", "fetch"],
-                        ["template", "apiBase", ["quote", "/action"]],
+                        ["ts/call", "withTabQuery", ["template", "apiBase", ["quote", "/action"]]],
                         {
                           "body": [".call", ["global", "JSON"], "stringify", { "action": "action", "value": "value" }],
                           "headers": { "Content-Type": ["quote", "application/json"], "X-Lion-Ops": ["quote", "1"] },
@@ -119,6 +181,17 @@
                   ],
                   ["define", "payload", ["as", ["ts/await", [".call", "res", "json"]], "LiveUiPayload"]],
                   ["ts/call", "setDisconnected", ["undefined"]],
+                  [
+                    "if",
+                    ["and", "tabHashEnabled", ["=", ["typeof", [".", "payload", "activeTab"]], ["quote", "string"]], ["!=", [".", "payload", "activeTab"], "currentTab"]],
+                    [
+                      "block",
+                      ["set!", "currentTab", [".", "payload", "activeTab"]],
+                      ["ts/call", "syncHashToTab", [".", "payload", "activeTab"]],
+                      ["set!", "lastRev", 0],
+                      ["ts/call", "reconnectSse"]
+                    ]
+                  ],
                   ["if", "applyResponse", ["ts/call", "applyTree", [".", "payload", "tree"], [".", "payload", "rev"]]]
                 ],
                 "err",
@@ -168,6 +241,21 @@
                 ["set!", "draftTimer", ["ts/call", ["global", "setTimeout"], ["lambda", [], ["ts/call", "flushPendingDrafts"]], 180]],
                 ["return"]
               ]],
+              [
+                "if",
+                ["and", "tabHashEnabled", ["=", ["index", "actRec", ["quote", "type"]], ["quote", "set-tab"]]],
+                [
+                  "block",
+                  ["define", "nextTab", ["??", ["readTabFromHash", ["ts/call", ["global", "String"], ["??", ["index", "actRec", ["quote", "tab"]], "value", ["quote", "overview"]]]], ["quote", "overview"]]],
+                  ["ts/await", ["ts/call", "flushPendingDrafts"]],
+                  ["set!", "currentTab", "nextTab"],
+                  ["ts/call", "syncHashToTab", "nextTab"],
+                  ["set!", "lastRev", 0],
+                  ["ts/call", "reconnectSse"],
+                  ["ts/await", ["ts/call", "fetchTabUi"]],
+                  ["return"]
+                ]
+              ],
               ["ts/await", ["ts/call", "flushPendingDrafts"]],
               ["ts/await", ["ts/call", "postActionNow", "action", "value", true]]
             ]
@@ -202,7 +290,7 @@
                 "try",
                 [
                   "block",
-                  ["define", "res", ["ts/await", ["ts/call", ["global", "fetch"], ["template", "apiBase", ["quote", "/ui"]]]]],
+                  ["define", "res", ["ts/await", ["ts/call", ["global", "fetch"], ["ts/call", "withTabQuery", ["template", "apiBase", ["quote", "/ui"]]]]]],
                   ["define", "payload", ["as", ["ts/await", [".call", "res", "json"]], "LiveUiPayload"]],
                   ["setDisconnected", ["undefined"]],
                   ["applyTree", [".", "payload", "tree"], [".", "payload", "rev"]],
@@ -219,59 +307,86 @@
             ]
           ]
         ],
-        ["ts/call", "fetchInitial"],
+        ["set!", "fetchTabUi", "fetchInitial"],
         [
-          "if",
-          ["!=", ["typeof", ["global", "EventSource"]], ["quote", "undefined"]],
+          "set!",
+          "reconnectSse",
           [
-            "block",
-            ["set!", "eventSource", ["new", "EventSource", ["template", "apiBase", ["quote", "/events"]]]],
+            "lambda",
+            [],
             [
-              ".call",
-              "eventSource",
-              "addEventListener",
-              ["quote", "open"],
+              "begin",
+              ["if", ["!=", "eventSource", ["null"]], ["block", [".call", "eventSource", "close"], ["set!", "eventSource", ["null"]]]],
+              ["if", ["or", "closed", ["=", ["typeof", ["global", "EventSource"]], ["quote", "undefined"]]], ["return"]],
+              ["set!", "eventSource", ["new", "EventSource", ["ts/call", "withTabQuery", ["template", "apiBase", ["quote", "/events"]]]]],
               [
-                "lambda",
-                [],
+                ".call",
+                "eventSource",
+                "addEventListener",
+                ["quote", "open"],
                 [
-                  "begin",
-                  ["set!", "lastRev", 0],
-                  ["setDisconnected", ["undefined"]]
-                ]
-              ]
-            ],
-            [
-              ".call",
-              "eventSource",
-              "addEventListener",
-              ["quote", "error"],
-              ["lambda", [], ["setDisconnected", ["quote", "live stream offline"]]]
-            ],
-            [
-              ".call",
-              "eventSource",
-              "addEventListener",
-              ["quote", "ui"],
-              [
-                "lambda",
-                [["ev", "Event"]],
-                [
-                  "try",
+                  "lambda",
+                  [],
                   [
-                    "block",
-                    ["define", "msg", ["as", "ev", "MessageEvent"]],
-                    ["define", "payload", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", ["global", "String"], [".", "msg", "data"]]], "LiveUiPayload"]],
-                    ["setDisconnected", ["undefined"]],
-                    ["applyTree", [".", "payload", "tree"], [".", "payload", "rev"]]
-                  ],
-                  "parseErr",
-                  ["undefined"]
+                    "begin",
+                    ["set!", "lastRev", 0],
+                    ["setDisconnected", ["undefined"]]
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                "eventSource",
+                "addEventListener",
+                ["quote", "error"],
+                ["lambda", [], ["setDisconnected", ["quote", "live stream offline"]]]
+              ],
+              [
+                ".call",
+                "eventSource",
+                "addEventListener",
+                ["quote", "ui"],
+                [
+                  "lambda",
+                  [["ev", "Event"]],
+                  [
+                    "try",
+                    [
+                      "block",
+                      ["define", "msg", ["as", "ev", "MessageEvent"]],
+                      ["define", "payload", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", ["global", "String"], [".", "msg", "data"]]], "LiveUiPayload"]],
+                      ["setDisconnected", ["undefined"]],
+                      ["applyTree", [".", "payload", "tree"], [".", "payload", "rev"]]
+                    ],
+                    "parseErr",
+                    ["undefined"]
+                  ]
                 ]
               ]
             ]
           ]
         ],
+        [
+          "define",
+          "onHashChange",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["if", ["or", "closed", ["not", "tabHashEnabled"]], ["return"]],
+              ["define", "nextTab", ["??", ["readTabFromHash", ["ts/call", "getWindowHash"]], ["quote", "overview"]]],
+              ["if", ["=", "nextTab", "currentTab"], ["return"]],
+              ["set!", "currentTab", "nextTab"],
+              ["set!", "lastRev", 0],
+              ["ts/call", "reconnectSse"],
+              ["ts/call", "fetchInitial"]
+            ]
+          ]
+        ],
+        ["if", ["and", "tabHashEnabled", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", ["typeof", [".", ["global", "window"], "addEventListener"]], ["quote", "function"]]], [".call", ["global", "window"], "addEventListener", ["quote", "hashchange"], "onHashChange"]],
+        ["ts/call", "fetchInitial"],
+        ["ts/call", "reconnectSse"],
         [
           "return",
           [
@@ -280,6 +395,7 @@
             [
               "begin",
               ["set!", "closed", true],
+              ["if", ["and", "tabHashEnabled", ["!=", ["typeof", ["global", "window"]], ["quote", "undefined"]], ["=", ["typeof", [".", ["global", "window"], "removeEventListener"]], ["quote", "function"]]], [".call", ["global", "window"], "removeEventListener", ["quote", "hashchange"], "onHashChange"]],
               ["if", ["!=", "draftTimer", ["null"]], ["block", ["ts/call", ["global", "clearTimeout"], "draftTimer"], ["set!", "draftTimer", ["null"]]]],
               [".call", "pendingDrafts", "clear"],
               ["if", ["!=", "bannerEl", ["null"]], [".call", "bannerEl", "remove"]],
