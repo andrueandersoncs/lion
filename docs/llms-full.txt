@@ -5261,9 +5261,9 @@ Section: How-to guides (How-to guide)
 
 With `@lionlang/ui`, a single Lion JSON program can declare its governed data schema, recursive Datalog rules, counterfactual `assuming` branches, kernel-verified SMT/PDR proofs, and its entire interactive user interface — then compile into a standalone public HTML page with zero backend required.
 
-### Explore all 20 live public artifacts and the Studio
+### Explore all 21 live public artifacts and the Studio
 
-Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 signature **Lion-only proof & neural-circuit apps** alongside 12 Graph-as-Code & verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:
+Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 signature **Lion-only proof & neural-circuit apps** alongside 13 Graph-as-Code & verification blueprints — toggle the Lion JSON editor on demand, share programs via URL hash, or export 100% single-file offline HTML pages:
 
 - [Promo & Margin Guardrail](./artifacts/pricing-margin-guardrail.html) — Unbounded DPLL(T) proof across every possible order ($100-$5k) exposing stackable promo-margin loopholes or certifying zero revenue leakage.
 - [Cloud Access & Bottlenecks](./artifacts/cloud-iam-spof-auditor.html) — Detects hidden Single Points of Failure with graph/dominators, traces transitive IAM privilege escalation with why(), and certifies fixes with CDCL SAT.
@@ -5285,6 +5285,7 @@ Open the [Lion Artifact Gallery & Live Studio](./playground.html) to explore 8 s
 - [Agent Work Queue](./artifacts/agent-work-queue.html) — Beads-style dependency-aware agent work queue where Datalog derives ready vs blocked tasks and unlocks downstream work live.
 - [Verified Escrow Protocol](./artifacts/verified-escrow.html) — Interactive formal verification studio in Lion: live QF_AUFLIA array proofs, k-induction invariants, and bounded model checking counterexamples.
 - [Governed Ontology](./artifacts/governed-ontology.html) — Foreign-key governed enterprise supply-chain ontology with fanout-safe pre-aggregation, interactive region filtering, and schema lineage graph.
+- [Lion Capability Atlas](./artifacts/capability-atlas.html) — Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui.
 
 ### UI primitives (46 elements)
 

@@ -871,6 +871,44 @@
             "quote",
             "Governed Supply Chain Ontology (Lion Semantic Layer)"
           ]
+        },
+        {
+          "category": [
+            "quote",
+            "Capability Atlas"
+          ],
+          "description": [
+            "quote",
+            "Interactive, zero-loss capability sweep of the entire Lion monorepo: 16 capability families, all 11 packages + Python SDK, 445 specs / 490 theorems, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI subcommands, 45 UI primitives, 37 modular policy invariants, and 24 showcase apps running live in @lionlang/ui."
+          ],
+          "exampleFile": [
+            "quote",
+            "capability-atlas.json"
+          ],
+          "group": [
+            "quote",
+            "demos"
+          ],
+          "id": [
+            "quote",
+            "capability-atlas"
+          ],
+          "shortTitle": [
+            "quote",
+            "Lion Capability Atlas"
+          ],
+          "slug": [
+            "quote",
+            "capability-atlas.html"
+          ],
+          "summary": [
+            "quote",
+            "16 capability families, 445 specs, 207 stdlib fns & 423 reference items"
+          ],
+          "title": [
+            "quote",
+            "Lion Capability Atlas — Full Sweep Across All 11 Packages"
+          ]
         }
       ]
     }
@@ -1051,6 +1089,20 @@
               "label": [
                 "quote",
                 "Docs"
+              ]
+            },
+            {
+              "href": [
+                "template",
+                "root",
+                [
+                  "quote",
+                  "artifacts/capability-atlas.html"
+                ]
+              ],
+              "label": [
+                "quote",
+                "Capabilities"
               ]
             },
             {
