@@ -4,7 +4,7 @@
   "tier": "verified-kernel",
   "description": "Verified spend and triage ledger aggregation kernel computing daily spend, weekly spend, sliding-window promotion outcomes for yield circuit-breaking, and bounded deduplicated retention.",
   "interfaces": {
-    "LedgerEntry": "{\n  readonly branchName: string;\n  readonly channel: string;\n  readonly costCents: number;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly outcome: string;\n  readonly promoted: boolean;\n  readonly weekKey: string;\n}"
+    "LedgerEntry": "{\n  readonly branchName: string;\n  readonly channel: string;\n  readonly costCents: number;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly outcome: string;\n  readonly promoted: boolean;\n  readonly tokens?: number | undefined;\n  readonly weekKey: string;\n}"
   },
   "functions": [
     {
@@ -57,6 +57,60 @@
             "begin",
             ["define", "c", ["object/get", "e", ["quote", "costCents"]]],
             ["cond", [["number/greaterThan", "c", 0], ["number/add", "acc", "c"]], ["else", "acc"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "summarizeTokensForDay",
+      "doc": "Sums non-negative tokens across all ledger entries recorded on targetDate (YYYYMMDD).",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["targetDate", "string"]
+      ],
+      "returns": "number",
+      "body": [
+        "array/reduce",
+        [
+          "array/filter",
+          "entries",
+          ["lambda", ["e"], ["=", ["object/get", "e", ["quote", "dateCompact"]], "targetDate"]]
+        ],
+        0,
+        [
+          "lambda",
+          ["acc", "e"],
+          [
+            "begin",
+            ["define", "t", ["object/get", "e", ["quote", "tokens"], 0]],
+            ["cond", [["and", ["value/number?", "t"], ["number/greaterThan", "t", 0]], ["number/add", "acc", "t"]], ["else", "acc"]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "summarizeTokensForWeek",
+      "doc": "Sums non-negative tokens across all ledger entries recorded in targetWeek (YYYY-WNN).",
+      "params": [
+        ["entries", "readonly LedgerEntry[]"],
+        ["targetWeek", "string"]
+      ],
+      "returns": "number",
+      "body": [
+        "array/reduce",
+        [
+          "array/filter",
+          "entries",
+          ["lambda", ["e"], ["=", ["object/get", "e", ["quote", "weekKey"]], "targetWeek"]]
+        ],
+        0,
+        [
+          "lambda",
+          ["acc", "e"],
+          [
+            "begin",
+            ["define", "t", ["object/get", "e", ["quote", "tokens"], 0]],
+            ["cond", [["and", ["value/number?", "t"], ["number/greaterThan", "t", 0]], ["number/add", "acc", "t"]], ["else", "acc"]]
           ]
         ]
       ]
@@ -158,7 +212,9 @@
           "and",
           ["=", ["summarizeSpendForDay", "es", ["quote", "20261204"]], 400],
           ["=", ["summarizeSpendForWeek", "es", ["quote", "2026-W49"]], 650],
-          ["=", ["summarizeSpendForWeek", "es", ["quote", "2026-W48"]], 300]
+          ["=", ["summarizeSpendForWeek", "es", ["quote", "2026-W48"]], 300],
+          ["=", ["summarizeTokensForDay", "es", ["quote", "20261204"]], 0],
+          ["=", ["summarizeTokensForWeek", "es", ["quote", "2026-W49"]], 0]
         ]
       ]
     },

@@ -7,6 +7,7 @@ import {
   mapLionAst,
   walkLionAst,
 } from "@/evaluation/ast-walk";
+import { makeEnvironment } from "@/evaluation/environment";
 import { run } from "@/evaluation/evaluate";
 import {
   BUILTIN_AGGREGATE_KINDS,
@@ -46,6 +47,7 @@ import {
 } from "@/logic/terms";
 import { safeStdlib } from "@/modules";
 import { fromRational, ratio } from "@/numbers/exact";
+import { LionEnvironmentService } from "@/services/evaluation";
 
 const ident = Arbitrary.schema(
   Schema.Literals(["alpha", "beta", "gamma", "delta", "eps"])
@@ -265,7 +267,12 @@ describe("shared scope-aware AST walker and unified core micro-primitives", () =
           [safeStdlib["value/number?"]]
         );
         expect(aci).toBe(true);
-      })
+      }).pipe(
+        Effect.provideService(
+          LionEnvironmentService,
+          makeEnvironment(safeStdlib)
+        )
+      )
   );
 
   it.prop(
