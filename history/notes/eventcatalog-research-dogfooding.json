@@ -1,0 +1,82 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave EventCatalog v5 research as an ephemeral chat summary without Lion formal proofs, comprehensiveness proof, or policy invariants",
+      "rejected": "Violates AGENTS.md Goal #9 (all Lion-relevant research persisted in research/ with kernel-verified comprehensiveness proof) and leaves the spec lambda-if void extraction trap and @lionlang/metrics build typecheck gap open."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.",
+      "says": {
+        "area": "metrics",
+        "because": "End-to-end Mission Control dogfooding on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run while exposing two structural classes (bare lambda-if extraction returning void without metrics build typechecking, and select menu viewport clipping + cross-tab scroll focus) now permanently prevented by policy, build, and UI invariants.",
+        "chose": "eventcatalog-verified-research-and-dogfood-hardening",
+        "decision": "eventcatalog-research-dogfooding-design",
+        "over": [
+          "ephemeral-chat-research-without-structural-hardening"
+        ]
+      }
+    },
+    {
+      "quote": "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "eventcatalog-autonomous-research-verified",
+            "is": "supported"
+          },
+          {
+            "behavior": "spec-lambda-return-policy-and-metrics-build-tsc",
+            "is": "supported"
+          },
+          {
+            "behavior": "ui-select-dropup-and-live-shell-scrollto",
+            "is": "supported"
+          }
+        ],
+        "rule": "eventcatalog-dogfooding-and-spec-return-invariant",
+        "statement": "EventCatalog v5 autonomous research stays persisted with kernel-verified comprehensiveness proofs and live capability probes, specs/**/*.lion.json are gated against bare value-level lambda-if void extraction by bun run policy, @lionlang/metrics typechecks during bun run build, and @lionlang/ui supports viewport-aware select dropup and action scrollTo."
+      }
+    },
+    {
+      "commits": [
+        "ee048f52"
+      ],
+      "quote": "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.",
+      "says": {
+        "area": "metrics",
+        "behavior": "eventcatalog-autonomous-research-verified",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "ee048f52"
+      ],
+      "quote": "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.",
+      "says": {
+        "area": "metrics",
+        "behavior": "spec-lambda-return-policy-and-metrics-build-tsc",
+        "is": "supported"
+      }
+    },
+    {
+      "commits": [
+        "ee048f52"
+      ],
+      "quote": "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ui-select-dropup-and-live-shell-scrollto",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Lands the 100/100 autonomous EventCatalog v5 study and its 4 Stage-1 outer-package adoption roadmap onto main, enforces spec lambda-if return hygiene across all specs via bun run policy, includes @lionlang/metrics typechecking in bun run build, and adds viewport-aware select dropup plus live-shell action scrollTo in @lionlang/ui.",
+  "context": "Dogfooding Lion Mission Control on https://www.eventcatalog.dev/ produced a verified 100/100 Round-0 autonomous research run and surfaced concrete spec-extraction, build-typecheck, and @lionlang/ui dropdown/scroll defects.",
+  "decision": "Persist the verified 100/100 autonomous EventCatalog v5 research run (39 primary sources, 4 formal obligations, 30/30 comprehensiveness proof, 13 live capability probes, 4 Stage-1 outer-package adoptions, 0 @lionlang/core LOC), enforce @lionlang/metrics tsc --noEmit inside bun run build, add the spec-lambda-return modular policy invariant across all specs, add viewport-aware select dropup and live-shell scrollTo support in @lionlang/ui, and publish the dogfooding blog post.",
+  "title": "EventCatalog v5 verified autonomous research run, spec-lambda-return policy, metrics build typecheck, and UI dropup/scrollTo"
+}
