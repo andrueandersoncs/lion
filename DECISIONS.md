@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 586 questions have been decided, 342 records explain them, and of what the records assert, 1792 hold when Lion is run, 0 are broken, 760 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 586 questions have been decided, 342 records explain them, and of what the records assert, 1793 hold when Lion is run, 0 are broken, 760 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -14475,7 +14475,7 @@ Recorded 2026-12-05 in `history/notes/duodiscover-live-fleet-and-ops-activation.
 
 **Decision.** We will activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC.
 
-**Consequences.** Activates DuoDiscover Stage 1+2 across live autonomous worker waves, proc-eval GEPA runs, and Lion Mission Control with 0 @lionlang/core LOC, passing formal UI + TLA+ + paired harness-stats verification.
+**Consequences.** Activates DuoDiscover Stage 1+2 across live autonomous worker waves, proc-eval GEPA runs, and Lion Mission Control with 0 @lionlang/core LOC, passing formal UI + TLA+ + paired harness-stats verification. Live browser QA also caught and permanently fixed overflow-x flex-column table collapse in @lionlang/ui via flex-shrink: 0 and the universal css/shrinkable-overflow-scroll-box Datalog verifier rule, plus upgraded Stage 1/2 blog snippets to executable Lion JSON proofs.
 
 **Alternatives considered.**
 
@@ -14487,6 +14487,7 @@ Recorded 2026-12-05 in `history/notes/duodiscover-live-fleet-and-ops-activation.
 - Stated, not checked by running Lion: decided `duodiscover-live-fleet-and-ops-activation-design`: `duodiscover-live-fleet-and-ops-activation`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
 - Holds when Lion is run: rule `duodiscover-live-fleet-and-ops-invariant` holds. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
 - Holds when Lion is run: `duodiscover-live-fleet-and-ops-ready` is `supported`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
+- Holds when Lion is run: `ui-overflow-x-flex-shrink-collapse` is `fixed`. "Live browser QA also caught and permanently fixed overflow-x flex-column table collapse in @lionlang/ui via flex-shrink: 0 and the universal css/shrinkable-overflow-scroll-box Datalog verifier rule, plus upgraded Stage 1/2 blog snippets to executable Lion JSON proofs."
 
 <a id="full-autonomous-landing-no-hitl-design"></a>
 
