@@ -46,6 +46,7 @@
       "begin",
       ["define", "appTxt", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
       ["define", "srvTxt", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      ["define", "uiTxt", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]],
       ["define", "snapTxt", ["repo/read", ["quote", "packages/metrics/src/ops-snapshot.ts"]]],
       [
         "cond",
@@ -54,7 +55,8 @@
             "and",
             ["string/includes", "appTxt", ["quote", "ops-research-runs-card"]],
             ["string/includes", "appTxt", ["quote", "/api/ops/research-explorer/"]],
-            ["string/includes", "srvTxt", ["quote", "/api/ops/research-explorer/"]],
+            ["string/includes", "uiTxt", ["quote", "/api/ops/research-explorer/"]],
+            ["string/includes", "srvTxt", ["quote", "tryServeOpsStaticGet"]],
             ["string/includes", "srvTxt", ["quote", "research-runner"]],
             ["string/includes", "snapTxt", ["quote", "readResearchRunReports"]]
           ],

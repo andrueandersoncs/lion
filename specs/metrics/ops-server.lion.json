@@ -10,6 +10,10 @@
       "typeNames": ["ChildProcess"]
     },
     {
+      "from": "node:crypto",
+      "names": ["randomBytes"]
+    },
+    {
       "from": "node:fs",
       "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync"]
     },
@@ -45,7 +49,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["OPS_EXTRA_CSS", "OPS_INDEX_HTML", "buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "serveOpsResearchExplorer", "writeInboxItems"],
+      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -73,6 +77,10 @@
     {
       "from": "./work-queue.ts",
       "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": ["curateOpsProposalOnSession"]
     }
   ],
   "interfaces": {
@@ -161,6 +169,7 @@
         ["define", "requestedPort", ["if", ["=", [".", "options", "port"], 0], 0, ["clampOpsPort", ["??", [".", "options", "port"], 3040]]]],
         ["define", "storePath", [".", "options", "storePath"]],
         ["define", "pollMs", ["??", [".", "options", "pollIntervalMs"], 2500]],
+        ["define", "opsOperatorToken", [".call", ["randomBytes", 16], "toString", ["quote", "hex"]]],
         ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
@@ -962,6 +971,17 @@
                   ["return", ["template", ["quote", "Sent SIGTERM to "], "pidTarget"]]
                 ]
               ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-proposal"]], ["=", "type", ["quote", "reject-proposal"]]],
+                [
+                  "block",
+                  ["define", "dec", ["if", ["=", "type", ["quote", "approve-proposal"]], ["quote", "approved"], ["quote", "rejected"]]],
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["curateOpsProposalOnSession", [".", "h", "session"], "opsOperatorToken", "dec", "action"]]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
+                ]
+              ],
               ["return", ["quote", "OK"]]
             ]
           ]
@@ -996,45 +1016,8 @@
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]],
-                    [
-                      "block",
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
-                      [".call", "res", "end", "OPS_INDEX_HTML"],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
-                    [
-                      "block",
-                      ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return"]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
-                    [
-                      "block",
-                      ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]]],
-                    ["block", ["serveOpsResearchExplorer", "res", "repoRoot", [".call", "pathOnly", "slice", 27], "origin"], ["return"]]
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["tryServeOpsStaticGet", "res", "pathOnly", "repoRoot", "shellJsPath", "uiCssPath", "origin"]],
+                    ["return"]
                   ],
                   [
                     "if",

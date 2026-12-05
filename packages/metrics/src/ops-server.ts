@@ -6,6 +6,7 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
@@ -14,13 +15,14 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldRunScheduledMergeSweep, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState, OPS_EXTRA_CSS, OPS_INDEX_HTML, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, serveOpsResearchExplorer, writeInboxItems } from "./ops-ui.ts";
+import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
   readonly autoLandBranches?: boolean | undefined;
@@ -101,6 +103,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const requestedPort = options.port === 0 ? 0 : clampOpsPort((options.port ?? 3040));
   const storePath = options.storePath;
   const pollMs = options.pollIntervalMs ?? 2500;
+  const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
@@ -664,6 +667,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Sent SIGTERM to ${pidTarget}`;
     }
   }
+  if ((type === "approve-proposal") || (type === "reject-proposal")) {
+    {
+      const dec = type === "approve-proposal" ? "approved" : "rejected";
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
+    }
+  }
   return "OK";
 };
   const localShellJs = join(repoRoot, "packages/ui/dist/live-shell.js");
@@ -682,44 +693,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           return;
         }
       }
-      if ((req.method === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"))) {
-        {
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(OPS_INDEX_HTML);
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ops-shell.js")) {
-        {
-          if (!(existsSync(shellJsPath))) {
-            {
-              sendJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, origin);
-              return;
-            }
-          }
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "application/javascript; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(readFileSync(shellJsPath, "utf8"));
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ui-styles.css")) {
-        {
-          const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/css; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(`${baseCss}${OPS_EXTRA_CSS}`);
-          return;
-        }
-      }
-      if ((req.method === "GET") && pathOnly.startsWith("/api/ops/research-explorer/")) {
-        {
-          serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), origin);
-          return;
-        }
+      if ((req.method === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, origin)) {
+        return;
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/snapshot")) {
         {

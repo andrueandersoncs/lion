@@ -46,7 +46,7 @@ export interface OpsDraftState {
   readonly workerEffort: string;
   readonly workerModel: string;
   readonly workerOnce: boolean;
-  readonly workerRunner: "agy" | "claude";
+  readonly workerRunner: "agy" | "claude" | "lion";
   readonly workerStrictProcedure: boolean;
   readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
@@ -186,6 +186,50 @@ export const readOpsRequestBody = (req: IncomingMessage): Promise<string> =>
   req.on("end", (() => resolve((Buffer.concat(chunks)).toString("utf8"))));
   return req.on("error", reject);
 }));
+
+/** Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId), returning true if handled. */
+export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repoRoot: string, shellJsPath: string, uiCssPath: string, origin: string | undefined): boolean => {
+  if ((pathOnly === "/") || (pathOnly === "/index.html")) {
+    {
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/html; charset=utf-8");
+      res.end(OPS_INDEX_HTML);
+      return true;
+    }
+  }
+  if (pathOnly === "/ops-shell.js") {
+    {
+      if (!(existsSync(shellJsPath))) {
+        {
+          sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, origin);
+          return true;
+        }
+      }
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.end(readFileSync(shellJsPath, "utf8"));
+      return true;
+    }
+  }
+  if (pathOnly === "/ui-styles.css") {
+    {
+      const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "text/css; charset=utf-8");
+      res.setHeader("Cache-Control", "no-store");
+      res.end(`${baseCss}${OPS_EXTRA_CSS}`);
+      return true;
+    }
+  }
+  if (pathOnly.startsWith("/api/ops/research-explorer/")) {
+    {
+      serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), origin);
+      return true;
+    }
+  }
+  return false;
+};
 
 /** Serves a persisted interactive research explorer HTML file with fail-closed runId validation. */
 export const serveOpsResearchExplorer = (res: ServerResponse, repoRoot: string, runIdParam: string, origin: string | undefined): void => {

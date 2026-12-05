@@ -87,7 +87,10 @@ export const buildMemoryWorkspace = (initialFiles: Readonly<Record<string, strin
     throw new Error(`File not found: ${path}`);
   }
   return content;
-}) })) };
+}) })), "writeFile": ((path: string, content: string) => Effect.sync((() => {
+  files.set(path, content);
+  return `Wrote ${content.length} bytes to ${path}`;
+}))) };
 };
 
 /** Reads latest compaction summary and bounded ascending active_message rows from the journal. */

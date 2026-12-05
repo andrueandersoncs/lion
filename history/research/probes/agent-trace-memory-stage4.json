@@ -1,0 +1,142 @@
+[
+  {
+    "area": "ai",
+    "case": "agent-write-file-claude-adapter-and-dogfood-runner",
+    "program": [
+      "begin",
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "md", ["repo/read", "packages/agent/src/models.ts"]],
+      ["define", "agentSrc", ["repo/files", "packages/agent/src"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rt", ["quote", "write-file"]],
+            ["string/includes", "md", ["quote", "createClaudeCliModelAdapter"]],
+            ["string/includes", "md", ["quote", "write-file"]],
+            ["array/includes?", "agentSrc", ["quote", "packages/agent/src/dogfood-runner.ts"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-worker-memory-loop-and-preflight-guardrails",
+    "program": [
+      "begin",
+      ["define", "mSrc", ["repo/files", "packages/metrics/src"]],
+      ["define", "mr", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "mSrc", ["quote", "packages/metrics/src/worker-memory-loop-kernel.ts"]],
+            ["array/includes?", "mSrc", ["quote", "packages/metrics/src/worker-memory-loop.ts"]],
+            ["string/includes", "mr", ["quote", "selectPromptGuardrailsForTask"]],
+            ["string/includes", "wc", ["quote", "buildAutoDistilledWorkerMemoryProgram"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-first-class-lion-agent-worker-runner",
+    "program": [
+      "begin",
+      ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ar", ["quote", "runLionAgentWorktreeTask"]],
+            ["string/includes", "ar", ["quote", "\"lion\""]],
+            ["string/includes", "wc", ["quote", "selectPromptGuardrailsForTask"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-ops-proposal-curation-and-lion-runner",
+    "program": [
+      "begin",
+      ["define", "ok", ["repo/read", "packages/metrics/src/ops-kernel.ts"]],
+      ["define", "os", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ok", ["quote", "approve-proposal"]],
+            ["string/includes", "ok", ["quote", "reject-proposal"]],
+            ["string/includes", "os", ["quote", "approve-proposal"]],
+            ["string/includes", "app", ["quote", "approve-proposal"]],
+            ["string/includes", "app", ["quote", "\"lion\""]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-and-repo-mcp-operator-token-plumbing",
+    "program": [
+      "begin",
+      ["define", "rc", ["repo/read", "packages/cli/src/runtime-commands.ts"]],
+      ["define", "mr", ["repo/read", "packages/metrics/src/mcp-repo.ts"]],
+      ["define", "docsCli", ["repo/read", "docs-model/pages/reference/cli.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rc", ["quote", "LION_MCP_OPERATOR_TOKEN"]],
+            ["string/includes", "rc", ["quote", "operator-token"]],
+            ["string/includes", "mr", ["quote", "LION_MCP_OPERATOR_TOKEN"]],
+            ["string/includes", "docsCli", ["quote", "LION_MCP_OPERATOR_TOKEN"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-stage4-mutation-anchors",
+    "program": [
+      "begin",
+      ["define", "mut", ["repo/read", "specs/metrics/mutations.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mut", ["quote", "shouldAutoPromoteWorkerGuardrail"]],
+            ["string/includes", "mut", ["quote", "approve-proposal"]],
+            ["string/includes", "mut", ["quote", "write-file"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

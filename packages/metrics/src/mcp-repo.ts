@@ -20,6 +20,7 @@ import { load } from "./lion.ts";
 import { collectRepoFacts, factsToLionAtoms, loadPolicyProgram } from "./policy.ts";
 import { collectMissingAtomRelations, collectReachedTestsForPaths, collectUnifiedCodeAtoms, collectUnifiedDocsAtoms, collectUnifiedHistoryAtoms, collectUnifiedImprovementAtoms, collectUnifiedPolicyAtoms, collectUnifiedResearchAtoms, computeProjectSchemaDigest, computeProjectTreeKey, formatProjectPrimeHuman, hashRepoFile, PROJECT_DB_SCHEMA_VERSION, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { CORE, REPOSITORY } from "./sources.ts";
+import { type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 
 export interface RepoBrainOptions {
   readonly fast?: boolean;
@@ -371,7 +372,9 @@ const hasInitializedProjectSchema = (session: LionRuntimeSession): boolean =>
 
 const openReadOnlyRepoBrain = (repoRoot: string, options: RepoBrainOptions): Effect.Effect<LionRuntimeSession, unknown> =>
   Effect.gen(function* () {
-  const session = yield* LionRuntimeSession.create({ ...((options.mcpOptions ?? {  })), "replica": true });
+  const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
+  const baseMcpOpts = options.mcpOptions ?? {  };
+  const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}), "replica": true });
   if (!(hasInitializedProjectSchema(session))) {
     {
       const schemaProgram = ["begin", ...(buildSchemaForms(repoRoot, options))];
@@ -392,7 +395,9 @@ export const openRepoBrain = (options: RepoBrainOptions = {  }): Effect.Effect<L
   const maxAttempts = 6;
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     {
-      const session = yield* LionRuntimeSession.create((options.mcpOptions ?? {  }));
+      const envOpToken = process.env.LION_MCP_OPERATOR_TOKEN;
+      const baseMcpOpts = options.mcpOptions ?? {  };
+      const session = yield* LionRuntimeSession.create({ ...(baseMcpOpts), ...((baseMcpOpts.operatorToken === undefined) && (envOpToken !== undefined) && (envOpToken.length > 0) ? { "operatorToken": envOpToken } : {}) });
       if ((options.skipRefreshIfInitialized === true) && hasInitializedProjectSchema(session)) {
         {
           return session;
@@ -537,7 +542,8 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
       const preflight = yield* queryWorkPreflight(session, targetFiles);
       const staleObservations = yield* queryStaleObservations(session, REPOSITORY);
       const snapRows = ((yield* session.evalReadOnly(["query", ["code/snapshot", q("head"), "?tree_sha", "?schema_version", "?_"]]))).value as readonly Record<string, unknown>[];
-      const summary = { "counts": { "docGuidelines": countRel("doc/guideline"), "docPages": countRel("doc/page"), "histDecisions": countRel("hist/decision"), "histNotes": countRel("hist/note"), "histRules": countRel("hist/rule"), "impNotes": countRel("imp/note"), "polFriction": countRel("pol/friction"), "polInvariants": countRel("pol/invariant_file"), "resCandidates": countRel("res/candidate"), "resSources": countRel("res/source"), "specTargets": countRel("code/spec_target") }, "fast": args.fast, preflight, "revision": session.revision, "snapshot": (snapRows[0] ?? null), staleObservations, "storePath": (storePath ?? "ephemeral"), targetFiles };
+      const memoryGuardrails = yield* Effect.catch(Effect.tryPromise((() => selectPromptGuardrailsForTask(session.database, targetFiles.join(" "), 4))), (() => Effect.succeed(([] as readonly PromptMemoryGuardrailItem[]))));
+      const summary = { "counts": { "docGuidelines": countRel("doc/guideline"), "docPages": countRel("doc/page"), "histDecisions": countRel("hist/decision"), "histNotes": countRel("hist/note"), "histRules": countRel("hist/rule"), "impNotes": countRel("imp/note"), "polFriction": countRel("pol/friction"), "polInvariants": countRel("pol/invariant_file"), "resCandidates": countRel("res/candidate"), "resSources": countRel("res/source"), "specTargets": countRel("code/spec_target") }, "fast": args.fast, memoryGuardrails, preflight, "revision": session.revision, "snapshot": (snapRows[0] ?? null), staleObservations, "storePath": (storePath ?? "ephemeral"), targetFiles };
       if (args.json) {
         {
           process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);

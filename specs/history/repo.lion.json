@@ -3389,6 +3389,11 @@
               false
             ],
             [
+              "let-decl",
+              "timer",
+              "ReturnType<typeof setTimeout> | undefined"
+            ],
+            [
               "define",
               "finish",
               [
@@ -3432,7 +3437,7 @@
               ]
             ],
             [
-              "define",
+              "set!",
               "timer",
               [
                 "ts/call",

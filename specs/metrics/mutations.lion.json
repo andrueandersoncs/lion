@@ -22512,6 +22512,151 @@
               "src/tests/memory-stage3.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop-kernel: shouldAutoPromoteWorkerGuardrail drops isHostAttested guard"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "find": [
+            "quote",
+            "  isHostAttested && (!(ok) || (afi > 0) || (missingDeliverablesCount > 0));"
+          ],
+          "replace": [
+            "quote",
+            "  (!(ok) || (afi > 0) || (missingDeliverablesCount > 0));"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-worker-memory-loop: selectPromptGuardrailsForTask omits contaminated run exclusion"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/worker-memory-loop.ts"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "find": [
+            "quote",
+            "        const srcRun = String((row[9] ?? \"\"));\n        if (!(contamRuns.has(srcRun)) && ((tier === \"host_attested\") || approvedIds.has(id))) {"
+          ],
+          "replace": [
+            "quote",
+            "        const srcRun = String((row[9] ?? \"\"));\n        if (((tier === \"host_attested\") || approvedIds.has(id))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-ops-kernel: ALLOWED_OPS_ACTIONS omits approve-proposal"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/ops-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "find": [
+            "quote",
+            "\"advance-clock\", \"approve-proposal\", \"archive-run\""
+          ],
+          "replace": [
+            "quote",
+            "\"advance-clock\", \"archive-run\""
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-runtime: write-file fails to call workspace.writeFile"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/runtime.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "    case \"write-file\":\n      return options.workspace.writeFile === undefined ? Effect.fail(new Error(\"write-file is not supported by the configured WorkspaceAdapter.\")) : Effect.map(options.workspace.writeFile(String((args.path ?? \"\")), String((args.content ?? \"\"))), ((written) => capAndSpillOutput(\"write-file\", written)));"
+          ],
+          "replace": [
+            "quote",
+            "    case \"write-file\":\n      return Effect.succeed(\"skipped\");"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-protocol-and-consolidation: buildInferOutcome skips cross-turn tool call ID disambiguation"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/protocol-and-consolidation.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "      while (seenToolIds.has(cid)) {"
+          ],
+          "replace": [
+            "quote",
+            "      while (false && seenToolIds.has(cid)) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

@@ -52,7 +52,7 @@
   ],
   "interfaces": {
     "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -447,6 +447,71 @@
             [".call", "req", "on", ["quote", "error"], "reject"]
           ]
         ]
+      ]
+    },
+    {
+      "name": "tryServeOpsStaticGet",
+      "export": true,
+      "doc": "Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId), returning true if handled.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["pathOnly", "string"],
+        ["repoRoot", "string"],
+        ["shellJsPath", "string"],
+        ["uiCssPath", "string"],
+        ["origin", "string | undefined"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]],
+          [
+            "block",
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+            [".call", "res", "end", "OPS_INDEX_HTML"],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          ["=", "pathOnly", ["quote", "/ops-shell.js"]],
+          [
+            "block",
+            ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendOpsJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return", true]]],
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
+            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+            [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          ["=", "pathOnly", ["quote", "/ui-styles.css"]],
+          [
+            "block",
+            ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
+            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+            [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]],
+          [
+            "block",
+            ["serveOpsResearchExplorer", "res", "repoRoot", [".call", "pathOnly", "slice", 27], "origin"],
+            ["return", true]
+          ]
+        ],
+        ["return", false]
       ]
     },
     {
