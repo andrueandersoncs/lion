@@ -26,6 +26,7 @@ import {
   compactSharedQueue,
   openSharedQueueSession,
   queryQueueStatus,
+  runQueueCli,
 } from "../queue-cli.ts";
 import { inferScopeTagsForCandidate } from "../research-promote-kernel.ts";
 import { REPOSITORY } from "../sources.ts";
@@ -284,9 +285,25 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
             h3.close();
           }
 
-          // 3. Compact shared queue and verify facts + clock survive intact
+          // 3. Compact shared queue via both compactSharedQueue and runQueueCli("compact") and verify facts + clock survive intact
           const comp = await compactSharedQueue(tmp, storePath);
           expect(comp.afterBytes).toBeGreaterThan(0);
+          const cliComp = (await runQueueCli({
+            blockedBy: [],
+            command: "compact",
+            help: false,
+            json: false,
+            magnitude: "S",
+            next: false,
+            repoRoot: tmp,
+            scopes: [],
+            source: "agent",
+            storePath,
+            turn: 0,
+            unknownFlags: [],
+          })) as { readonly afterBytes: number; readonly beforeBytes: number };
+          expect(cliComp.beforeBytes).toBeGreaterThan(0);
+          expect(cliComp.afterBytes).toBeGreaterThan(0);
           const h4 = await openSharedQueueSession(tmp, storePath, {
             readOnly: true,
           });
