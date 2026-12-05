@@ -171,6 +171,9 @@
       }
     },
     {
+      "commits": [
+        "1b36973f"
+      ],
       "quote": "Workers record live work/worker_heartbeat facts in SQLite alongside lease renewals so Mission Control surfaces all active local and external workers across server restarts (proved by external_worker_visibility_soundness, worker_restart_visibility_safety, and negative BMC worker_restart_blind_spot_bug_caught — 23/23 checks), while modular Lion policy invariant lion-app-formal-artifacts enforces Goal #11 across every app.lion.json.",
       "says": {
         "area": "metrics",
