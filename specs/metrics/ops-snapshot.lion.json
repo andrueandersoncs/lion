@@ -56,7 +56,8 @@
     },
     {
       "from": "./work-queue.ts",
-      "names": ["queryRows"]
+      "names": ["queryBoardPosts", "queryRows", "queryVerificationGates", "queryWorkBriefs", "queryWorkMilestones"],
+      "typeNames": ["WorkBoardPostRow", "WorkBriefRow", "WorkMilestoneRow", "WorkStalledTaskRow", "WorkVerificationGateRow"]
     },
     {
       "from": "./worker-cli.ts",
@@ -87,7 +88,7 @@
     "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
-    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly fleetState?: LiveFleetStateSnapshot | undefined;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly milestones?: readonly WorkMilestoneRow[] | undefined;\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;\n  readonly workBriefs?: readonly WorkBriefRow[] | undefined;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -640,6 +641,11 @@
         ["define", "mergeItems", ["as", ["array/make"], "OpsMergeItem[]"]],
         ["define", "telemetry", ["as", ["array/make"], "OpsTelemetryItem[]"]],
         ["define", "frictionEvents", ["as", ["array/make"], "OpsFrictionItem[]"]],
+        ["define", "boardPosts", ["as", ["array/make"], "WorkBoardPostRow[]"]],
+        ["define", "stalledTasks", ["as", ["array/make"], "WorkStalledTaskRow[]"]],
+        ["define", "workBriefs", ["as", ["array/make"], "WorkBriefRow[]"]],
+        ["define", "verificationGates", ["as", ["array/make"], "WorkVerificationGateRow[]"]],
+        ["define", "milestones", ["as", ["array/make"], "WorkMilestoneRow[]"]],
         ["define", "hbRows", ["as", ["array/make"], "Record<string, unknown>[]"]],
         ["let", "traceMemory", { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": ["array/make"], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 }, "OpsTraceMemorySummary"],
         ["let", "claimableCount", 0, "number"],
@@ -662,6 +668,51 @@
                 "block",
                 ["define", "rawHbs", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/worker_heartbeat"], ["quote", "?agent"], ["quote", "?task"], ["quote", "?epoch"], ["quote", "?pid"], ["quote", "?branch"], ["quote", "?phase"], ["quote", "?updated_at"]]]]]],
                 ["for-of", "hbr", "rawHbs", [".call", "hbRows", "push", "hbr"]]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/board_post"]],
+              [
+                "block",
+                ["define", "rawPosts", ["ts/await", ["queryBoardPosts", [".", "handle", "session"]]]],
+                ["for-of", "bp", [".call", "rawPosts", "slice", 0, 25], [".call", "boardPosts", "push", "bp"]]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/stalled_task"]],
+              [
+                "block",
+                ["define", "rawStalled", ["ts/await", ["queryRows", [".", "handle", "session"], ["array/make", ["quote", "query"], ["array/make", ["quote", "work/stalled_task"], ["quote", "?task_id"], ["quote", "?agent_id"], ["quote", "?epoch"], ["quote", "?reason"]]]]]],
+                ["for-of", "sr", "rawStalled", [".call", "stalledTasks", "push", { "agentId": ["ts/call", ["global", "String"], ["??", ["index", "sr", ["quote", "agent_id"]], ["quote", ""]]], "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "sr", ["quote", "epoch"]], 0]], "reason": ["ts/call", ["global", "String"], ["??", ["index", "sr", ["quote", "reason"]], ["quote", ""]]], "taskId": ["ts/call", ["global", "String"], ["??", ["index", "sr", ["quote", "task_id"]], ["quote", ""]]] }]]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/brief"]],
+              [
+                "block",
+                ["define", "rawBriefs", ["ts/await", ["queryWorkBriefs", [".", "handle", "session"]]]],
+                ["for-of", "brf", [".call", "rawBriefs", "slice", 0, 20], [".call", "workBriefs", "push", "brf"]]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/verification_gate"]],
+              [
+                "block",
+                ["define", "rawGates", ["ts/await", ["queryVerificationGates", [".", "handle", "session"]]]],
+                ["for-of", "vg", [".call", "rawGates", "slice", 0, 20], [".call", "verificationGates", "push", "vg"]]
+              ]
+            ],
+            [
+              "if",
+              [".call", [".", [".", [".", "handle", "session"], "database"], "relations"], "has", ["quote", "work/milestone"]],
+              [
+                "block",
+                ["define", "rawMs", ["ts/await", ["queryWorkMilestones", [".", "handle", "session"]]]],
+                ["for-of", "ms", [".call", "rawMs", "slice", 0, 20], [".call", "milestones", "push", "ms"]]
               ]
             ],
             [
@@ -971,6 +1022,7 @@
         [
           "return",
           {
+            "boardPosts": "boardPosts",
             "branches": "branches",
             "budget": ["readResearchBudget", "repoRoot"],
             "claimableCount": "claimableCount",
@@ -980,17 +1032,21 @@
             "inboxItems": ["readResearchInbox", "repoRoot"],
             "liveWorkers": "liveWorkers",
             "mergeItems": "mergeItems",
+            "milestones": "milestones",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
             "researchRuns": ["readResearchRunReports", "repoRoot"],
             "roadmap": "roadmap",
             "roadmapLoaded": "roadmapLoaded",
             "scopeLocks": "scopeLocks",
             "scoutLeads": ["readLatestScoutLeads", "repoRoot"],
+            "stalledTasks": "stalledTasks",
             "storePath": "resolvedStore",
             "tasks": "tasks",
             "telemetry": "telemetry",
             "traceMemory": "traceMemory",
             "updatedAt": [".call", ["new", "Date"], "toISOString"],
+            "verificationGates": "verificationGates",
+            "workBriefs": "workBriefs",
             "workerRuns": ["readWorkerRunReports", "repoRoot", "resolvedStore"]
           }
         ]

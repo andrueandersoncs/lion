@@ -82,6 +82,7 @@
 - Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts (`json-schema-derived-from-core-tables` is `supported`)
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`purity-and-aggregate-tables-from-kernels` is `supported`)
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (`shared-ast-walk-and-core-micro-primitives` is `supported`)
+- Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes. (`teamwork-brief-scoping-milestone-handoffs-and-ops-ui` is `supported`; `teamwork-declarative-workflows-and-subagent-worktrees` is `supported`; `teamwork-deny-ask-allow-bubbling-and-board-watchdog` is `supported`; `teamwork-independent-verifier-and-integrity-modes` is `supported`; `teamwork-stage1-formal-proofs-and-tla` is `supported`)
 
 ### Documentation
 
@@ -127,6 +128,7 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (`single-source-ast-walk-and-primitives`: `shared-eval-ast-walker-and-terms-primitives` over `per-module-raw-ast-walkers-and-micro-primitives`)
 - Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts (`single-source-core-grammar-tables-design`: `single-source-json-schema-derivation` over `hand-duplicated-json-schema-tables`)
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`)
+- Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes. (`antigravity-teamwork-stage1-adoptions-design`: `antigravity-teamwork-stage1-adoptions-full-stack` over `python-workflows-in-core`, `prompt-only-ownership-and-llm-only-merge`)
 
 ### Rules
 
@@ -167,6 +169,7 @@
 - Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts (rule `json-schema-derives-from-query-options-and-special-forms`)
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (rule `lint-and-induction-derive-purity-from-calm-kernel`)
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (rule `shared-scope-aware-ast-walker-and-primitives`)
+- Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes. (rule `antigravity-teamwork-stage1-adoptions-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

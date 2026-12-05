@@ -49,7 +49,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems"],
+      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "handleOpsTeamworkAction", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -978,6 +978,17 @@
                   "block",
                   ["define", "dec", ["if", ["=", "type", ["quote", "approve-proposal"]], ["quote", "approved"], ["quote", "rejected"]]],
                   ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["curateOpsProposalOnSession", [".", "h", "session"], "opsOperatorToken", "dec", "action"]]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-brief"]], ["=", "type", ["quote", "post-board"]]],
+                [
+                  "block",
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["handleOpsTeamworkAction", [".", "h", "session"], "type", "action", [".", "uiState", "drafts"]]]]]]],
+                  ["if", ["=", "type", ["quote", "post-board"]], ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", [".", "uiState", "drafts"], { "boardDraftBody": ["quote", ""] }] }]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", "msg"]
                 ]

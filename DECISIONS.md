@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 583 questions have been decided, 339 records explain them, and of what the records assert, 1777 hold when Lion is run, 0 are broken, 755 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 584 questions have been decided, 340 records explain them, and of what the records assert, 1783 hold when Lion is run, 0 are broken, 756 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -589,6 +589,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 
 <a id="program-representation"></a>
 
@@ -14503,3 +14504,38 @@ Now: `single-source-json-schema-derivation`.
 Now: `verified-kernel-capability-tables`.
 
 - 2026-12-05 `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`: "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="antigravity-teamwork-stage1-adoptions-design"></a>
+
+## antigravity-teamwork-stage1-adoptions-design
+
+Now: `antigravity-teamwork-stage1-adoptions-full-stack`.
+
+- 2026-12-05 `antigravity-teamwork-stage1-adoptions-design`: `antigravity-teamwork-stage1-adoptions-full-stack` over `python-workflows-in-core`, `prompt-only-ownership-and-llm-only-merge`: "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes." (`antigravity-teamwork-stage1-adoptions.json`)
+
+<a id="antigravity-teamwork-stage1-adoptions"></a>
+
+### Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs
+
+Recorded 2026-12-05 in `history/notes/antigravity-teamwork-stage1-adoptions.json`.
+
+**Context.** Following the 100/100 (12/12 gates) autonomous research run on Antigravity Teamwork (https://antigravity.google/docs/teamwork/), Lion's research roadmap surfaced four Stage-1 to_build candidates backed by 10 live capability probes and a live shell-substitution bypass in packages/agent/src/harness.json.
+
+**Decision.** Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.
+
+**Consequences.** Closes all four open Stage-1 candidates and all 10 live capability probes from the antigravity-teamwork research run (0 open candidates, 0 probe contradictions, 0 @lionlang/core LOC), hardens multi-agent shell/approval security, adds independent verification and integrity screening to the worker and merge-queue pipelines, adds declarative Lion workflows and worktree-isolated subagents in @lionlang/agent, and surfaces briefs, coordination board posts, stall watchdog alerts, verification gates, and milestones in Lion Mission Control.
+
+**Alternatives considered.**
+
+- Add Python workflow runtime or multi-agent swarm syntax inside @lionlang/core. Violates Lion's zero-core-bloat invariant and breaks JSON-Lisp purity; declarative workflow combinators belong in outer @lionlang/agent.
+- Use prompt-only ownership, eight fixed personas on small tasks, or turbo LLM-only auto-merge. Bypassing CALM fenced scope locks, paying 4x overhead on XS/S tasks, or dropping HITL merge governance weakens formal safety guarantees.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `antigravity-teamwork-stage1-adoptions-design`: `antigravity-teamwork-stage1-adoptions-full-stack`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: rule `antigravity-teamwork-stage1-adoptions-invariant` holds. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-deny-ask-allow-bubbling-and-board-watchdog` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-independent-verifier-and-integrity-modes` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-declarative-workflows-and-subagent-worktrees` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-brief-scoping-milestone-handoffs-and-ops-ui` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-stage1-formal-proofs-and-tla` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."

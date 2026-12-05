@@ -5,6 +5,10 @@
       "target": "packages/agent/src/context-helpers.ts"
     },
     {
+      "spec": "specs/agent/declarative-workflow.lion.json",
+      "target": "packages/agent/src/declarative-workflow.ts"
+    },
+    {
       "spec": "specs/agent/diagnostics.lion.json",
       "target": "packages/agent/src/diagnostics.ts"
     },
@@ -23,6 +27,10 @@
     {
       "spec": "specs/agent/grounding.lion.json",
       "target": "packages/agent/src/grounding.ts"
+    },
+    {
+      "spec": "specs/agent/harness-permissions-kernel.lion.json",
+      "target": "packages/agent/src/harness-permissions-kernel.ts"
     },
     {
       "spec": "specs/agent/meta-optimize.lion.json",
@@ -55,6 +63,10 @@
     {
       "spec": "specs/agent/runtime.lion.json",
       "target": "packages/agent/src/runtime.ts"
+    },
+    {
+      "spec": "specs/agent/subagent-worktree.lion.json",
+      "target": "packages/agent/src/subagent-worktree.ts"
     },
     {
       "spec": "specs/agent/tool-and-status-helpers.lion.json",
@@ -1621,6 +1633,14 @@
       "target": "packages/metrics/src/worker-procedure-kernel.ts"
     },
     {
+      "spec": "specs/metrics/worker-verifier-kernel.lion.json",
+      "target": "packages/metrics/src/worker-verifier-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-verifier.lion.json",
+      "target": "packages/metrics/src/worker-verifier.ts"
+    },
+    {
       "spec": "specs/metrics/workloads.lion.json",
       "target": "packages/metrics/src/workloads.ts"
     },
@@ -1991,11 +2011,13 @@
   ],
   "targets": [
     "packages/agent/src/context-helpers.ts",
+    "packages/agent/src/declarative-workflow.ts",
     "packages/agent/src/diagnostics.ts",
     "packages/agent/src/dogfood-runner.ts",
     "packages/agent/src/governance-kernel.ts",
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
+    "packages/agent/src/harness-permissions-kernel.ts",
     "packages/agent/src/meta-optimize.ts",
     "packages/agent/src/model-helpers.ts",
     "packages/agent/src/models.ts",
@@ -2004,6 +2026,7 @@
     "packages/agent/src/runtime-helpers.ts",
     "packages/agent/src/runtime-kernel.ts",
     "packages/agent/src/runtime.ts",
+    "packages/agent/src/subagent-worktree.ts",
     "packages/agent/src/tool-and-status-helpers.ts",
     "packages/agent/src/trace-memory-kernel.ts",
     "packages/agent/src/trace-memory.ts",
@@ -2395,6 +2418,8 @@
     "packages/metrics/src/worker-memory-loop-kernel.ts",
     "packages/metrics/src/worker-memory-loop.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
+    "packages/metrics/src/worker-verifier-kernel.ts",
+    "packages/metrics/src/worker-verifier.ts",
     "packages/metrics/src/workloads.ts",
     "packages/metrics/src/yardstick-codiscovery.ts",
     "packages/metrics/src/yardstick-fidelity-kernel.ts",
