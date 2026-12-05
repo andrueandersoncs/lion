@@ -19,6 +19,7 @@ import {
 } from "../research-runner.ts";
 import {
   assertBranchIsolatedSafety,
+  canAutoLandResearchBranch,
   clampDailyDeepDiveCap,
   evaluateRunnerCycleAllowance,
   formatAutoBranchName,
@@ -152,7 +153,7 @@ describe("Stage-2 nonstop research loops", () => {
 
   describe("declarative research charter governance", () => {
     it.prop(
-      "loads real research/charter.json safely and fails closed when allowAutoMergeToMain is true or branchPrefix escapes research/auto/",
+      "loads real research/charter.json safely (12-gate auto-land mode) and fails closed when allowAutoMergeToMain is non-boolean or branchPrefix escapes research/auto/",
       {
         badPrefix: Schema.Literals([
           "main/",
@@ -164,7 +165,8 @@ describe("Stage-2 nonstop research loops", () => {
       },
       ({ badPrefix }) => {
         const real = loadResearchCharter(REPOSITORY);
-        expect(real.allowAutoMergeToMain).toBe(false);
+        expect(real.allowAutoMergeToMain).toBe(true);
+        expect(real.mode).toBe("branch_isolated_auto_land");
         expect(real.schedule.branchPrefix).toBe("research/auto/");
         expect(real.schedule.dailyDeepDiveCap).toBeGreaterThanOrEqual(1);
         expect(real.schedule.dailyDeepDiveCap).toBeLessThanOrEqual(3);
@@ -182,7 +184,7 @@ describe("Stage-2 nonstop research loops", () => {
           mkdirSync(join(dir, "research"), { recursive: true });
           writeFileSync(
             join(dir, "research/charter.json"),
-            JSON.stringify({ ...real, allowAutoMergeToMain: true }),
+            JSON.stringify({ ...real, allowAutoMergeToMain: "always" }),
             "utf8"
           );
           expect(() => loadResearchCharter(dir)).toThrow(CHARTER_ERR_RE);
@@ -452,22 +454,39 @@ describe("Stage-2 nonstop research loops", () => {
 
   describe("branch-isolated scheduled runner, budget gates & digest", () => {
     it.prop(
-      "enforces research/auto/* branch isolation, rejects main/master/traversal/autoMerge, and clamps daily deep dives to [0, 3]",
+      "enforces research/auto/* branch isolation, rejects main/master/traversal, gates auto-land on 12/12 quality gates, and clamps daily deep dives to [0, 3]",
       {
+        allowAutoLand: Schema.Boolean,
         budgetAllowed: Schema.Boolean,
         charterCap: smallIntArb,
         dateCompact: dateCompactArb,
+        passedAllGates: Schema.Boolean,
         requested: smallIntArb,
         slug: safeSlugArb,
       },
-      ({ budgetAllowed, charterCap, dateCompact, requested, slug }) => {
+      ({
+        allowAutoLand,
+        budgetAllowed,
+        charterCap,
+        dateCompact,
+        passedAllGates,
+        requested,
+        slug,
+      }) => {
         const branch = formatAutoBranchName(dateCompact, slug);
         expect(assertBranchIsolatedSafety(branch, false)).toBe(true);
-        expect(assertBranchIsolatedSafety(branch, true)).toBe(false);
+        expect(assertBranchIsolatedSafety(branch, true)).toBe(true);
         expect(assertBranchIsolatedSafety("main", false)).toBe(false);
-        expect(assertBranchIsolatedSafety("master", false)).toBe(false);
+        expect(assertBranchIsolatedSafety("main", true)).toBe(false);
+        expect(assertBranchIsolatedSafety("master", true)).toBe(false);
         expect(
-          assertBranchIsolatedSafety(`research/auto/../${slug}`, false)
+          assertBranchIsolatedSafety(`research/auto/../${slug}`, true)
+        ).toBe(false);
+        expect(
+          canAutoLandResearchBranch(allowAutoLand, passedAllGates, branch)
+        ).toBe(allowAutoLand && passedAllGates);
+        expect(
+          canAutoLandResearchBranch(allowAutoLand, passedAllGates, "main")
         ).toBe(false);
         expect(formatAutoBranchName(dateCompact, "main")).toBe("");
         expect(formatAutoBranchName(dateCompact, "../escape")).toBe("");
@@ -555,7 +574,7 @@ describe("Stage-2 nonstop research loops", () => {
     );
 
     it.effect.prop(
-      "planScheduledResearchCycle + renderRankedDigestMarkdown + stageIsolatedResearchBranch uphold branch isolation, budget pauses, and HITL merge instructions",
+      "planScheduledResearchCycle + renderRankedDigestMarkdown + stageIsolatedResearchBranch uphold branch isolation, budget pauses, and 12-gate auto-landing metadata",
       {
         cadence: Schema.Literals(["daily", "weekly"]),
         dateCompact: dateCompactArb,
@@ -583,15 +602,15 @@ describe("Stage-2 nonstop research loops", () => {
               expect(result.plannedRuns.length).toBeLessThanOrEqual(3);
             }
             for (const run of result.plannedRuns) {
-              expect(assertBranchIsolatedSafety(run.branchName, false)).toBe(
+              expect(assertBranchIsolatedSafety(run.branchName, true)).toBe(
                 true
               );
             }
           }
 
           const digest = renderRankedDigestMarkdown(result);
-          expect(digest).toContain("allowAutoMergeToMain = false");
-          expect(digest).toContain("bun run merge-main");
+          expect(digest).toContain("allowAutoMergeToMain = true");
+          expect(digest).toContain(result.charter.schedule.mergeCommand);
           expect(digest).toContain("Per-Level Isolated Yield Calibration");
 
           const first = result.plannedRuns[0];
@@ -605,7 +624,7 @@ describe("Stage-2 nonstop research loops", () => {
             );
             expect(dry.dryRun).toBe(true);
             expect(dry.staged).toBe(false);
-            expect(dry.mergeCommand).toBe("bun run merge-main");
+            expect(dry.mergeCommand).toBe(result.charter.schedule.mergeCommand);
           }
           expect(() =>
             stageIsolatedResearchBranch(

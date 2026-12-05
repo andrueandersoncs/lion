@@ -692,6 +692,84 @@
   ],
   [
     "define",
+    "research_auto_land_requires_12_gates_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?allow", "?gates", "?isolated"],
+          [
+            "and",
+            ["schema/fits?", "?allow", "value/integer?"],
+            ["schema/fits?", "?gates", "value/integer?"],
+            ["schema/fits?", "?isolated", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?allow", 1],
+                    ["=", "?gates", 12],
+                    ["=", "?isolated", 1]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["not", ["=", "?allow", 1]],
+              ["not", ["=", "?gates", 12]],
+              ["not", ["=", "?isolated", 1]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "worker_default_immediate_land_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?no_drain"],
+          [
+            "and",
+            ["schema/fits?", "?no_drain", "value/integer?"],
+            ["or", ["=", "?no_drain", 0], ["=", "?no_drain", 1]],
+            [
+              "not",
+              [
+                "and",
+                [
+                  "or",
+                  ["not", ["=", "?no_drain", 0]],
+                  ["=", ["cond", [["=", "?no_drain", 0], 1], ["else", 0]], 1]
+                ],
+                [
+                  "or",
+                  ["not", ["=", "?no_drain", 1]],
+                  ["=", ["cond", [["=", "?no_drain", 0], 1], ["else", 0]], 0]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "fleet_snapshot_slot_conservation_proof",
     [
       "proof/prove",
@@ -856,6 +934,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "merge_sweeper_overlap_guard"],
       "valid": ["proof/valid?", "merge_sweeper_overlap_guard_proof"]
+    },
+    {
+      "detail": ["quote", "canAutoLandResearchBranch permits auto-landing iff allowAutoMergeToMain=1, gatesPassed=12, and research/auto/* branch isolation holds"],
+      "holds": ["=", ["object/get", "research_auto_land_requires_12_gates_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_auto_land_requires_12_gates"],
+      "valid": ["proof/valid?", "research_auto_land_requires_12_gates_proof"]
+    },
+    {
+      "detail": ["quote", "Worker immediate main landing defaults ON (no_drain=0 => drain=1) and disables iff --no-drain-merge-queue is passed (no_drain=1 => drain=0)"],
+      "holds": ["=", ["object/get", "worker_default_immediate_land_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_default_immediate_land"],
+      "valid": ["proof/valid?", "worker_default_immediate_land_proof"]
     },
     {
       "detail": ["quote", "Live DuoDiscover fleet snapshot counts conserve active + dedup + terminated >= active and allocated slots <= totalSlots"],

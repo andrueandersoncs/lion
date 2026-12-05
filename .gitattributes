@@ -510,6 +510,7 @@ packages/rex/src/canvas-kernel.ts merge=lion-generated
 packages/rex/src/cli-contract-kernel.ts merge=lion-generated
 packages/rex/src/client.ts merge=lion-generated
 packages/rex/src/index.ts merge=lion-generated
+packages/rex/src/loopback-http-kernel.ts merge=lion-generated
 packages/rex/src/lua-kernel.ts merge=lion-generated
 packages/rex/src/mcp-kernel.ts merge=lion-generated
 packages/rex/src/osc-kernel.ts merge=lion-generated

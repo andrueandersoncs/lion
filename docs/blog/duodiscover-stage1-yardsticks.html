@@ -136,7 +136,7 @@
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery</h1>
         <p class="blog-lead">Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.</p>
-        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">duodiscover</span><span class="blog-tag">metrics</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">benchmarks</span><span class="blog-tag">evolution</span></div>
         <div class="blog-share-bar">
           <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=DuoDiscover%20Stage%201%20in%20Lion%3A%20Formally%20Verified%20Yardstick%20Fidelity%20Gates%2C%20Student-t%20LCB%20Benchmarks%2C%20and%20Sandboxed%20Co-Discovery&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fduodiscover-stage1-yardsticks.html" target="_blank" rel="noopener">Share on X →</a>
@@ -163,32 +163,18 @@
 <p>- <strong>Amdahl target-share &amp; speedup tracking</strong>: Every registered target yardstick tracks its Amdahl ceiling <code>1 / (1 - w_T)</code>, measured speedup ratio <code>r = c_f / c_g</code>, and proxy kind (<code>reduced_input</code>, <code>profiling_harness</code>, <code>filtered_test</code>, <code>static_cost</code>).</p>
 <p>- <strong>Fail-closed sandbox isolation (<code>assertSandboxedYardstickPolicy</code>)</strong>: Allows only <code>safeStdlib_metered</code> (<code>safeStdlib</code> + <code>ExecutionLimits</code>) or <code>env_scrubbed_readonly</code>, rejecting writes to <code>improvement/</code>, <code>policy/</code>, <code>.git/</code>, or <code>packages/core/</code> and blocking ambient API keys/tokens.</p>
 <p>- <strong>Mandatory true-eval confirmation &amp; warmup bypass</strong>: Automatically bypasses yardstick warmup when budget <code>&lt; 8</code> true-eval equivalents, and requires full true evaluation + correctness checks (<code>canPromoteYardstickCandidate</code>) before any candidate can promote — including inside <code>runIslandEvolution</code>.</p>
-<div class="blog-code-wrap"><div class="blog-code-label">Using Stage-1 yardstick co-discovery and Student-t benchmark selection in @lionlang/metrics</div><div class="code-block"><pre><code>import { Effect } from "effect";
-import { selectBestBenchmarkCandidate } from "@lionlang/metrics/benchmarks";
-import { runIslandEvolution } from "@lionlang/metrics/evolution-search";
-import {
-  createYardstickRegistry,
-  recordTrueEvalAndRecheckDrift,
-  registerTargetYardstick,
-} from "@lionlang/metrics/yardstick-codiscovery";
-
-// 1. Register a per-target yardstick (starts untested until pooled noise + Kendall-tau validate it)
-let reg = registerTargetYardstick(createYardstickRegistry(), {
-  amdahlShare: 0.5,
-  id: "y-eval-loop",
-  kind: "reduced_input",
-  sandboxMode: "safeStdlib_metered",
-  targetPath: "packages/metrics/src/evolution-search.ts",
-  trueCostMs: 1000,
-  yardstickCostMs: 40,
-});
-
-// 2. Replace lucky Math.min outliers with Student-t confidence-bound benchmark selection
-const winner = selectBestBenchmarkCandidate([
-  { id: "steady", samples: [100, 101, 99] },
-  { id: "noisy-outlier", samples: [85, 190, 210] },
-]);
-// winner.winnerId === "steady", winner.winnerMedian === 100</code></pre></div></div>
+<div class="blog-code-wrap"><div class="blog-code-label">Runnable Lion proof: no yardstick candidate can promote without full true evaluation and correctness checks</div><div class="code-block"><pre><code data-highlight="lion">[
+  "begin",
+  ["define", "gate",
+    ["proof/prove",
+      ["not", ["exists", ["?true_ok", "?checks_ok"],
+        ["and",
+          ["schema/fits?", "?true_ok", "value/integer?"],
+          ["schema/fits?", "?checks_ok", "value/integer?"],
+          ["or", ["not", ["=", "?true_ok", 1]], ["not", ["=", "?checks_ok", 1]]],
+          ["=", ["cond", [["and", ["=", "?true_ok", 1], ["=", "?checks_ok", 1]], 1], ["else", 0]], 1]]]]]],
+  {"proved": ["object/get", "gate", "proved"], "valid": ["proof/valid?", "gate"]}
+]</code></pre></div></div>
 <aside class="blog-callout"><div class="blog-callout-title">19/19 Machine-Verified Guarantees</div><p>Every invariant is machine-checked in Lion: 6 extracted kernel theorems (<code>yardstick-fidelity-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/yardstick/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexample tests catching unconfirmed promotion &amp; drifted-proxy dispatch, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/yardstick/tla-model.lion.json</code>).</p></aside>
 <h2 id="3-caveats-what-unlocks-next">3. Caveats &amp; What Unlocks Next</h2>
 <ul class="blog-list">

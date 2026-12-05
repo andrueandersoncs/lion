@@ -2,7 +2,7 @@
   "module": "metrics-research-promote",
   "target": "packages/metrics/src/research-promote.ts",
   "tier": "compiled-module",
-  "description": "Human-gated bridge querying Lion's live research model (to_build, stage, builds_on, caveat, mitigation, live_lion_has) and promoting approved adoption candidates into Lion's shared SQLite WAL CALM work queue.",
+  "description": "Autonomous bridge querying Lion's live research model (to_build, stage, builds_on, caveat, mitigation, live_lion_has) and promoting examined adoption candidates into Lion's shared SQLite WAL CALM work queue.",
   "imports": [
     { "from": "node:child_process", "names": ["spawn", "spawnSync"] },
     { "from": "node:fs", "names": ["existsSync"] },
@@ -280,7 +280,7 @@
       "name": "promoteRoadmapCandidatesToQueue",
       "export": true,
       "async": true,
-      "doc": "Promotes human-selected research roadmap items into Lion's shared SQLite WAL CALM work queue (work/task) with builds_on -> blockedBy wiring and fail-closed unexamined-adoption checks.",
+      "doc": "Promotes examined research roadmap items into Lion's shared SQLite WAL CALM work queue (work/task) with builds_on -> blockedBy wiring and fail-closed unexamined-adoption checks. Defaults to all examined Stage-1 candidates when no explicit filter is passed.",
       "params": [["options", "PromoteCandidatesOptions"]],
       "returns": "Promise<PromoteCandidatesReport>",
       "runtimeOnly": true,
@@ -289,8 +289,8 @@
         ["define", "repoRoot", ["or", [".", "options", "repoRoot"], "REPOSITORY"]],
         ["define", "dryRun", ["=", [".", "options", "dryRun"], true]],
         ["define", "wantCandidates", ["or", [".", "options", "candidateIds"], ["array/make"]]],
-        ["define", "hasSelection", ["or", ["!=", [".", "options", "runId"], ["undefined"]], ["number/greaterThan", [".", "wantCandidates", "length"], 0], ["=", [".", "options", "allStage1"], true]]],
-        ["if", ["not", "hasSelection"], ["throw", ["new", "Error", ["quote", "HITL gate: research-runner promote requires an explicit selection (--run <run>, --candidate <id>, or --all-stage1)."]]]],
+        ["define", "autoSelectAll", ["and", ["=", [".", "options", "runId"], ["undefined"]], ["=", [".", "wantCandidates", "length"], 0]]],
+        ["define", "stage1Only", ["or", ["=", [".", "options", "allStage1"], true], "autoSelectAll"]],
         ["define", "roadmap", ["loadResearchRoadmap", "repoRoot", [".", "options", "runId"]]],
         ["define", "selected", ["as", ["array/make"], "RoadmapCandidateItem[]"]],
         [
@@ -300,7 +300,7 @@
           [
             "block",
             ["if", ["and", ["number/greaterThan", [".", "wantCandidates", "length"], 0], ["not", [".call", "wantCandidates", "includes", [".", "item", "candidateId"]]]], ["continue"]],
-            ["if", ["and", ["=", [".", "options", "allStage1"], true], ["=", [".", "options", "runId"], ["undefined"]], ["=", [".", "wantCandidates", "length"], 0], ["!=", [".", "item", "stage"], 1]], ["continue"]],
+            ["if", ["and", "stage1Only", ["=", [".", "options", "runId"], ["undefined"]], ["=", [".", "wantCandidates", "length"], 0], ["!=", [".", "item", "stage"], 1]], ["continue"]],
             [".call", "selected", "push", "item"]
           ]
         ],

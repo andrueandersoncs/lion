@@ -1113,6 +1113,7 @@ describe("@lionlang/ui/verify formal properties", () => {
       missingUniversalWrap: pick([false, true] as const),
       nonWrappingHeader: pick([false, true] as const),
       rigidGrid: pick([false, true] as const),
+      shrinkableOverflowBox: pick([false, true] as const),
       themeMode: pick(["both", "light-only", "dark-only", "none"] as const),
       uncontainedNowrap: pick([false, true] as const),
     },
@@ -1123,6 +1124,7 @@ describe("@lionlang/ui/verify formal properties", () => {
       missingUniversalWrap,
       nonWrappingHeader,
       rigidGrid,
+      shrinkableOverflowBox,
       themeMode,
       uncontainedNowrap,
     }) =>
@@ -1166,9 +1168,16 @@ describe("@lionlang/ui/verify formal properties", () => {
             display: flex;
             ${nonWrappingHeader ? "" : "flex-wrap: wrap;"}
           }
+          .lion-ui-table-wrap {
+            ${shrinkableOverflowBox ? "" : "flex-shrink: 0;"}
+            overflow-x: auto;
+          }
         `;
         const res = yield* verifyUiStylesheet(css);
         const rules = new Set(res.violations.map((v) => v.rule));
+        expect(rules.has("css/shrinkable-overflow-scroll-box")).toBe(
+          shrinkableOverflowBox
+        );
         expect(rules.has("css/missing-container-body-gap")).toBe(
           missingContainerBodyGap
         );

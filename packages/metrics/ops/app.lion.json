@@ -436,7 +436,7 @@
               ["number/greaterThan", ["array/length", "srr_fail"], 0],
               ["ui/alert", { "id": ["quote", "ops-rr-fail-alert"], "title": ["quote", "Quality Gate Failures"], "tone": ["quote", "error"] }, ["string/join", "srr_fail", ["quote", ", "]]]
             ],
-            ["else", ["ui/alert", { "id": ["quote", "ops-rr-pass-alert"], "title": ["quote", "All 12 Quality Gates Passed (HITL Ready)"], "tone": ["quote", "ok"] }, "srr_verdict"]]
+            ["else", ["ui/alert", { "id": ["quote", "ops-rr-pass-alert"], "title": ["quote", "All 12 Quality Gates Passed (Auto-Land Ready)"], "tone": ["quote", "ok"] }, "srr_verdict"]]
           ],
           [
             "ui/kv",
@@ -464,7 +464,7 @@
             ],
             [
               "cond",
-              ["srr_ok", ["ui/button", { "action": { "branchName": "srr_br", "type": ["quote", "enqueue-research-merge"] }, "id": ["quote", "ops-rr-enqueue-merge"], "label": ["quote", "Enqueue Branch for Merge (HITL)"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+              ["srr_ok", ["ui/button", { "action": { "branchName": "srr_br", "type": ["quote", "enqueue-research-merge"] }, "id": ["quote", "ops-rr-enqueue-merge"], "label": ["quote", "Enqueue Branch for Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
               ["else", null]
             ],
             ["ui/button", { "action": { "branchName": "srr_br", "type": ["quote", "discard-research-branch"] }, "id": ["quote", "ops-rr-discard"], "label": ["quote", "Discard Branch"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
@@ -2030,8 +2030,8 @@
               "id": ["quote", "ops-mq-card"],
               "subtitle": [
                 "cond",
-                ["auto_land", ["quote", "Automatic branch landing ON — queued worker branches auto-regen generated conflicts and land on main; handwritten conflicts auto-enqueue bounded reconcile tasks."]],
-                ["else", ["quote", "Automatic branch landing paused — use Drain Queue or re-enable auto-landing."]]
+                ["auto_land", ["quote", "Automatic branch landing ON — completed worker & 12/12-verified research branches auto-resolve conflicts and land on main immediately."]],
+                ["else", ["quote", "Automatic branch landing paused — use Drain Queue or re-enable Auto-land queued branches."]]
               ],
               "title": ["string/concat", ["quote", "Speculative Merge Queue ("], ["number/toString", ["array/length", "m_items"]], ["quote", ")"]]
             },
@@ -2041,8 +2041,7 @@
               ["ui/toggle", { "checked": "auto_land", "id": ["quote", "ops-merge-auto-land"], "label": ["quote", "Auto-land queued branches"], "onChange": { "type": ["quote", "set-auto-land"] } }],
               ["ui/button", { "action": { "dryRun": true, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-dry"], "label": ["quote", "Dry Run"], "variant": ["quote", "ghost"] }],
               ["ui/button", { "action": { "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-drain"], "label": ["quote", "Drain Queue"], "variant": ["quote", "primary"] }],
-              ["ui/button", { "action": { "autoResolve": true, "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-autoresolve-drain"], "label": ["quote", "Auto-Resolve & Drain"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
-              ["ui/select", { "id": ["quote", "ops-mq-auto-sweep"], "label": ["quote", "Merge Sweeper"], "onChange": { "target": ["quote", "mergeSweepIntervalMin"], "type": ["quote", "set-autonomy"] }, "options": ["array/make", { "label": ["quote", "Off (manual)"], "value": ["quote", "0"] }, { "label": ["quote", "Every 5m"], "value": ["quote", "5"] }, { "label": ["quote", "Every 15m"], "value": ["quote", "15"] }, { "label": ["quote", "Every 30m"], "value": ["quote", "30"] }], "value": ["object/get", "d", ["quote", "mergeSweepScheduleMin"], ["quote", "0"]] }]
+              ["ui/button", { "action": { "autoResolve": true, "dryRun": false, "type": ["quote", "run-merge-queue"] }, "disabled": "mq_no_queued", "id": ["quote", "ops-mq-autoresolve-drain"], "label": ["quote", "Auto-Resolve & Drain"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]
             ],
             [
               "cond",
@@ -2066,7 +2065,7 @@
                           ["define", "mid", ["object/get", "mi", ["quote", "id"]]],
                           ["define", "mbr", ["object/get", "mi", ["quote", "branch"]]],
                           ["define", "mst", ["object/get", "mi", ["quote", "status"]]],
-                          ["define", "can_ar", ["and", ["=", "mst", ["quote", "rejected"]], ["string/startsWith", "mbr", ["quote", "worker/"]]]],
+                          ["define", "can_ar", ["and", ["=", "mst", ["quote", "rejected"]], ["or", ["string/startsWith", "mbr", ["quote", "worker/"]], ["string/startsWith", "mbr", ["quote", "research/auto/"]]]]],
                           {
                             "branch": "mbr",
                             "ctrl": [
@@ -2090,7 +2089,7 @@
             "ui/card",
             {
               "id": ["quote", "ops-res-branches"],
-              "subtitle": ["quote", "HITL review required: inspect the 12-gate report before enqueuing any research/auto/* branch for merge (allowAutoMergeToMain = false)."],
+              "subtitle": ["quote", "12-gate verified research/auto/* branches auto-enqueue into the speculative merge queue, land on main, and auto-promote examined Stage-1 candidates into work/task (allowAutoMergeToMain = true)."],
               "title": ["string/concat", ["quote", "Staged Research Branches ("], ["number/toString", ["array/length", "res_br"]], ["quote", ")"]]
             },
             [
@@ -2101,7 +2100,7 @@
                 [
                   "ui/table",
                   {
-                    "columns": ["array/make", { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "gates"], "label": ["quote", "Gates"] }, { "key": ["quote", "inspect"], "label": ["quote", "Report"] }, { "key": ["quote", "merge"], "label": ["quote", "HITL Merge"] }, { "key": ["quote", "discard"], "label": ["quote", "Discard"] }],
+                    "columns": ["array/make", { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "gates"], "label": ["quote", "Gates"] }, { "key": ["quote", "inspect"], "label": ["quote", "Report"] }, { "key": ["quote", "merge"], "label": ["quote", "Merge"] }, { "key": ["quote", "discard"], "label": ["quote", "Discard"] }],
                     "id": ["quote", "ops-res-br-table"],
                     "rowKey": ["quote", "branch"],
                     "rows": [

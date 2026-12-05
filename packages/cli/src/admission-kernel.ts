@@ -15,6 +15,7 @@ const ERROR_STATUS_FOR_CODE_TABLE: Readonly<Record<string, number>> = {
   "conflict": 409,
   "forbidden": 403,
   "internal_error": 500,
+  "misdirected_request": 421,
   "not_found": 404,
   "overloaded": 429,
   "payload_too_large": 413,
@@ -47,6 +48,7 @@ const DEFAULT_TAG_FOR_CODE_TABLE: Readonly<Record<string, string>> = {
   "conflict": "ConflictError",
   "forbidden": "PermissionError",
   "internal_error": "InternalError",
+  "misdirected_request": "MisdirectedRequestError",
   "not_found": "NotFoundError",
   "overloaded": "ResourceLimitError",
   "payload_too_large": "PayloadTooLargeError",
@@ -62,6 +64,7 @@ export const defaultTagForCode = (code: string): string =>
 
 const MAP_TAG_TO_ERROR_CODE_TABLE: Readonly<Record<string, string>> = {
   "ConflictError": "conflict",
+  "MisdirectedRequestError": "misdirected_request",
   "NotFoundError": "not_found",
   "OverloadedError": "overloaded",
   "PayloadTooLargeError": "payload_too_large",

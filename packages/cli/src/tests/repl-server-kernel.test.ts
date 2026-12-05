@@ -1,11 +1,17 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import http from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Schema } from "effect";
+import { Arbitrary, Effect, Schema } from "effect";
 import {
   isSafeStaticCandidate,
   replMimeType,
   stripTrailingSep,
   typesafeProxyMethod,
 } from "../repl-server-kernel.ts";
+import { serveBuiltRepl } from "../ui-commands.ts";
 
 const SEG_RE = /^[a-z][a-z0-9]{0,7}$/;
 const segArb = Arbitrary.schema(Schema.String.check(Schema.isPattern(SEG_RE)));
@@ -61,5 +67,120 @@ describe("repl-server-kernel trailing-separator safety", () => {
       expect(typesafeProxyMethod("v1/models")).toBe("GET");
     },
     { arbitrary: { runs: 40 } }
+  );
+
+  it.effect.prop(
+    "serveBuiltRepl enforces Host pinning (421), Sec-Fetch-Site/Origin (403), 256 KB proxy body cap (413), and bounded timeouts",
+    {
+      slug: segArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const dir = mkdtempSync(join(tmpdir(), "lion-repl-guard-"));
+        writeFileSync(
+          join(dir, "index.html"),
+          `<!doctype html><title>${slug}</title>`,
+          "utf8"
+        );
+        const srv = await serveBuiltRepl(
+          pathToFileURL(`${dir}/`),
+          "127.0.0.1",
+          0
+        );
+        try {
+          const addr = srv.address();
+          const port = addr && typeof addr === "object" ? addr.port : 0;
+          expect(port).toBeGreaterThan(0);
+          expect(srv.headersTimeout).toBe(5000);
+          expect(srv.requestTimeout).toBe(10_000);
+
+          const rawReq = (opts: {
+            readonly body?: string;
+            readonly headers?: Record<string, string>;
+            readonly method?: string;
+            readonly path: string;
+          }) =>
+            new Promise<{
+              readonly headers: http.IncomingHttpHeaders;
+              readonly status: number;
+            }>((resolve, reject) => {
+              const req = http.request(
+                {
+                  headers: opts.headers,
+                  host: "127.0.0.1",
+                  method: opts.method ?? "GET",
+                  path: opts.path,
+                  port,
+                },
+                (res) => {
+                  res.resume();
+                  resolve({
+                    headers: res.headers,
+                    status: res.statusCode ?? 0,
+                  });
+                }
+              );
+              req.on("error", reject);
+              if (opts.body !== undefined) {
+                req.write(opts.body);
+              }
+              req.end();
+            });
+
+          // 1. Spoofed Host header rejected with 421
+          const rebind = await rawReq({
+            headers: { host: `${slug}.attacker.test:${port}` },
+            path: "/",
+          });
+          expect(rebind.status).toBe(421);
+
+          // 2. Cross-site Fetch Metadata rejected with 403
+          const crossSite = await rawReq({
+            headers: {
+              host: `127.0.0.1:${port}`,
+              "sec-fetch-site": "cross-site",
+            },
+            path: "/",
+          });
+          expect(crossSite.status).toBe(403);
+
+          // 3. Foreign Origin rejected with 403
+          const foreignOrigin = await rawReq({
+            headers: {
+              host: `127.0.0.1:${port}`,
+              origin: `https://${slug}.evil.test`,
+            },
+            path: "/",
+          });
+          expect(foreignOrigin.status).toBe(403);
+
+          // 4. Oversized proxy body (> 256 KB) rejected with 413
+          const oversized = await rawReq({
+            body: "a".repeat(262_145),
+            headers: {
+              authorization: "Bearer test-key",
+              "content-type": "application/json",
+              host: `127.0.0.1:${port}`,
+            },
+            method: "POST",
+            path: "/api/typesafe/v1/systemone",
+          });
+          expect(oversized.status).toBe(413);
+
+          // 5. Valid same-origin request serves index.html with security headers
+          const okRes = await rawReq({
+            headers: { host: `127.0.0.1:${port}` },
+            path: "/",
+          });
+          expect(okRes.status).toBe(200);
+          expect(okRes.headers["x-content-type-options"]).toBe("nosniff");
+          expect(okRes.headers["x-frame-options"]).toBe("DENY");
+        } finally {
+          srv.closeAllConnections();
+          await new Promise<void>((resolve) => srv.close(() => resolve()));
+          rmSync(dir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
   );
 });
