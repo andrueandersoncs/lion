@@ -12,6 +12,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, parseCookieValue } from "../../cli/src/admission.ts";
 import type { UiNode } from "../../ui/src/types.ts";
+import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
@@ -34,6 +35,8 @@ export interface OpsServerOptions {
   readonly pollIntervalMs?: number | undefined;
   readonly port?: number | undefined;
   readonly repoRoot?: string | undefined;
+  readonly rex?: boolean | undefined;
+  readonly rexOscStream?: OscStreamWriter | undefined;
   readonly storePath?: string | undefined;
   readonly tokenPath?: string | undefined;
 }
@@ -110,20 +113,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let procSeq: number = 0;
   const procs = [] as ManagedProcRecord[];
   const sseClients = new Map<ServerResponse, OpsUiState["activeTab"]>();
+  const rexEnabled = shouldEnableRexSupervision((options.rex === true), (process.env.REX_BLOCK ?? ""), (process.env.REX_SERVER ?? ""));
+  const osc7501 = createOsc7501Reporter({ "app": "lion-ops", "disabled": !(rexEnabled), ...((options.rexOscStream === undefined ? {  } : { "stream": options.rexOscStream })) });
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
   try {
     return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
   } catch (syncErr) {
-    {
-      try {
-        replicaHandle.close();
-      } catch (closeErr) {
-        undefined;
-      }
-      replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
-      return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
+    try {
+      replicaHandle.close();
+    } catch (closeErr) {
+      undefined;
     }
+    replicaHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
+    return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
   }
 };
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
@@ -193,6 +196,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (procs.length > 20) {
     procs.pop();
   }
+  osc7501.reportSubagent(id, "inferring", cmdText);
   const appendChunk = (chunk: Buffer) => {
   for (const line of (chunk.toString("utf8")).split("\n")) {
     if ((line.trim()).length > 0) {
@@ -219,6 +223,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     rec.status = "exited";
   }
   rec.logLines.push(`[exited code=${code ?? -1}]`);
+  osc7501.reportSubagent(id, (code === 0 ? "completed" : "error"), cmdText);
   return (buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
   latestSnap = s;
   return broadcastUi();
@@ -232,53 +237,41 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     throw new Error(`Unsupported ops action: ${type}`);
   }
   if (type === "set-tab") {
-    {
-      const nextTab = String(((action["tab"] ?? value) ?? "overview")) as OpsUiState["activeTab"];
-      const keepToast = (uiState.toast !== undefined) && (uiState.toast.tone === "error") ? uiState.toast : undefined;
-      uiState = { ...(uiState), "activeTab": nextTab, "toast": keepToast };
-      return "Switched view";
-    }
+    const nextTab = String(((action["tab"] ?? value) ?? "overview")) as OpsUiState["activeTab"];
+    const keepToast = (uiState.toast !== undefined) && (uiState.toast.tone === "error") ? uiState.toast : undefined;
+    uiState = { ...(uiState), "activeTab": nextTab, "toast": keepToast };
+    return "Switched view";
   }
   if (type === "update-draft") {
-    {
-      const field = String((action["field"] ?? ""));
-      const nextDrafts = { ...(uiState.drafts) } as Record<string, unknown>;
-      nextDrafts[field] = value;
-      uiState = { ...(uiState), "drafts": (nextDrafts as unknown) as OpsUiState["drafts"] };
-      return "Updated draft";
-    }
+    const field = String((action["field"] ?? ""));
+    const nextDrafts = { ...(uiState.drafts) } as Record<string, unknown>;
+    nextDrafts[field] = value;
+    uiState = { ...(uiState), "drafts": (nextDrafts as unknown) as OpsUiState["drafts"] };
+    return "Updated draft";
   }
   if (type === "select-research-run") {
-    {
-      const nextRunId = (String((action["runId"] ?? ""))).trim();
-      uiState = { ...(uiState), "activeTab": "researchers", "selectedResearchRunId": nextRunId.length > 0 ? nextRunId : undefined };
-      return nextRunId.length > 0 ? "Opened autonomous research report" : "Closed research report";
-    }
+    const nextRunId = (String((action["runId"] ?? ""))).trim();
+    uiState = { ...(uiState), "activeTab": "researchers", "selectedResearchRunId": nextRunId.length > 0 ? nextRunId : undefined };
+    return nextRunId.length > 0 ? "Opened autonomous research report" : "Closed research report";
   }
   if (type === "select-run") {
-    {
-      uiState = { ...(uiState), "activeTab": "workers", "selectedRunId": String((action["runId"] ?? "")) };
-      return "Selected run report";
-    }
+    uiState = { ...(uiState), "activeTab": "workers", "selectedRunId": String((action["runId"] ?? "")) };
+    return "Selected run report";
   }
   if (type === "select-live-worker") {
-    {
-      uiState = { ...(uiState), "activeTab": "workers", "selectedLiveWorkerId": String((action["workerKey"] ?? "")) };
-      return "Opened live worker log";
-    }
+    uiState = { ...(uiState), "activeTab": "workers", "selectedLiveWorkerId": String((action["workerKey"] ?? "")) };
+    return "Opened live worker log";
   }
   if (type === "archive-run") {
-    {
-      const tid = String((action["taskId"] ?? ""));
-      const ep = Number((action["epoch"] ?? 1));
-      const rid = `${tid}-e${ep}`;
-      const archived = archiveWorkerRunReport(repoRoot, tid, ep);
-      if (uiState.selectedRunId === rid) {
-        uiState = { ...(uiState), "selectedRunId": undefined };
-      }
-      latestSnap = await buildCurrentSnapshot();
-      return archived ? `Archived run report ${rid} to .cache/worker-runs/archived/` : `Run report not found: ${rid}`;
+    const tid = String((action["taskId"] ?? ""));
+    const ep = Number((action["epoch"] ?? 1));
+    const rid = `${tid}-e${ep}`;
+    const archived = archiveWorkerRunReport(repoRoot, tid, ep);
+    if (uiState.selectedRunId === rid) {
+      uiState = { ...(uiState), "selectedRunId": undefined };
     }
+    latestSnap = await buildCurrentSnapshot();
+    return archived ? `Archived run report ${rid} to .cache/worker-runs/archived/` : `Run report not found: ${rid}`;
   }
   if (type === "retry-run") {
     {
@@ -484,6 +477,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const explicitTask = type === "run-task" ? (String((action["taskId"] ?? ""))).trim() : ((d.workerTaskFilter ?? "")).trim();
       const conc = type === "run-task" ? "1" : d.workerConcurrency;
       const cmdArgs = buildOpsWorkerCmdArgs(d, explicitTask, conc, storePath, (type === "run-task"));
+      if (options.rex === true) {
+        cmdArgs.push("--rex");
+      }
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
@@ -865,6 +861,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
   }
   sseClients.clear();
+  osc7501.clearAll();
   try {
     replicaHandle.close();
   } catch (repCloseErr) {

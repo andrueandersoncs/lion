@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Hand-write host-specific shell scripts per IDE without a verified Lion kernel or ownership-safe installer",
+      "rejected": "Ad-hoc shell scripts duplicate timeout, deduplication, Antigravity spooling, and fail-closed SubagentStop semantics across Claude Code, Codex, and Antigravity, risk clobbering existing user hooks, and cannot be formally verified in Lion."
+    },
+    {
+      "option": "Run TypeScript compiler or git subprocesses synchronously during PreToolUse hooks or block advisory write hooks",
+      "rejected": "The PostHog/coherence study proved unbounded hooks degrade edit latency, JS Promise.race cannot preempt synchronous contributors, and blocking raw write-time heuristics carries a 52.63-68.42% false-positive rate; PreToolUse must stay advisory (exit 0) under a 10ms precomputed-snapshot budget while SubagentStop fails closed (exit 2) with stop_hook_active release."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "because": "the PostHog/coherence host audit identified zero SessionStart/PreToolUse/Stop/SubagentStop or Codex/Antigravity hooks in Lion and required strict <10ms PreToolUse snapshot budgets, Codex 4000-char caps, Antigravity PreInvocation spooling + executionNum>0 stop_hook_active derivation, and ownership-safe installation",
+        "chose": "verified-composable-multi-host-hook-runner",
+        "decision": "composable-agent-hook-steering-and-subagent-gates-design",
+        "over": [
+          "ad-hoc-shell-hook-scripts",
+          "blocking-pretooluse-with-git-or-tsc"
+        ]
+      }
+    },
+    {
+      "quote": "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "hook-verified-kernel-and-tla",
+            "is": "supported"
+          },
+          {
+            "behavior": "hook-composable-runner-and-cli-commands",
+            "is": "supported"
+          },
+          {
+            "behavior": "hook-multi-host-configs-installed",
+            "is": "supported"
+          }
+        ],
+        "rule": "composable-agent-hook-steering-and-subagent-gates-invariant",
+        "statement": "Lion ships a verified-kernel multi-host agent hook runner and ownership-safe installer in @lionlang/cli (0 @lionlang/core LOC) enforcing <10ms PreToolUse snapshot budgets, <=4000-char Codex / <=2000-token start context caps, per-contributor isolation with dual commit queues, once-per-session deduplication, Antigravity PreInvocation spooling and executionNum>0 stop_hook_active derivation, and fail-closed SubagentStop exit-2 refusal cleared by stop_hook_active"
+      }
+    },
+    {
+      "quote": "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "behavior": "hook-verified-kernel-and-tla",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "behavior": "hook-composable-runner-and-cli-commands",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC",
+      "says": {
+        "area": "record",
+        "behavior": "hook-multi-host-configs-installed",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Adds `lion hook` and `lion hooks <install|check|uninstall>` in @lionlang/cli backed by verified specs and a 7-check Lion TLA+ model, installs ownership-safe hooks for Claude Code, Codex, and Antigravity without disturbing existing user hooks, adds 0 LOC to @lionlang/core, and flips all 3 PostHog/coherence hook capability probes to true.",
+  "context": "The PostHog/coherence research audit found Lion configured only a single Claude PostToolUse formatter hook with zero SessionStart, PreToolUse, Stop, or SubagentStop hooks and zero Codex or Antigravity hook integration.",
+  "decision": "We will implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC.",
+  "title": "Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer"
+}

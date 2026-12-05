@@ -95,7 +95,82 @@
               [
                 "as",
                 "error",
-                "{\n      readonly code?: number | string;\n      readonly message?: string;\n      readonly stderr?: string;\n      readonly stdout?: string;\n    }"
+                "{\n      readonly code?: number | string;\n      readonly killed?: boolean;\n      readonly message?: string;\n      readonly signal?: string | null;\n      readonly stderr?: string;\n      readonly stdout?: string;\n    }"
+              ]
+            ],
+            [
+              "define",
+              "rawStderr",
+              [
+                "??",
+                [
+                  "??",
+                  [
+                    ".",
+                    "err",
+                    "stderr"
+                  ],
+                  [
+                    ".",
+                    "err",
+                    "message"
+                  ]
+                ],
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "error"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "timedOut",
+              [
+                "and",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "err",
+                      "killed"
+                    ],
+                    true
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "err",
+                      "code"
+                    ],
+                    [
+                      "quote",
+                      "ETIMEDOUT"
+                    ]
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "rawStderr",
+                      "toLowerCase"
+                    ],
+                    "includes",
+                    [
+                      "quote",
+                      "timed out"
+                    ]
+                  ]
+                ]
               ]
             ],
             [
@@ -131,27 +206,21 @@
                   ]
                 ],
                 "stderr": [
-                  "??",
+                  "cond",
                   [
-                    "??",
+                    "timedOut",
                     [
-                      ".",
-                      "err",
-                      "stderr"
-                    ],
-                    [
-                      ".",
-                      "err",
-                      "message"
+                      "template",
+                      "rawStderr",
+                      [
+                        "quote",
+                        " (timed out)"
+                      ]
                     ]
                   ],
                   [
-                    "ts/call",
-                    [
-                      "global",
-                      "String"
-                    ],
-                    "error"
+                    "else",
+                    "rawStderr"
                   ]
                 ],
                 "stdout": [
@@ -754,6 +823,10 @@
               [
                 "cwd?",
                 "string"
+              ],
+              [
+                "timeoutMs?",
+                "number"
               ]
             ],
             [
@@ -787,6 +860,19 @@
                         ]
                       }
                     ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "effectiveTimeoutMs",
+                [
+                  "??",
+                  "timeoutMs",
+                  [
+                    ".",
+                    "options",
+                    "timeoutMs"
                   ]
                 ]
               ],
@@ -839,11 +925,7 @@
                         [
                           [
                             "=",
-                            [
-                              ".",
-                              "options",
-                              "timeoutMs"
-                            ],
+                            "effectiveTimeoutMs",
                             [
                               "undefined"
                             ]
@@ -853,11 +935,7 @@
                         [
                           "else",
                           {
-                            "timeoutMs": [
-                              ".",
-                              "options",
-                              "timeoutMs"
-                            ]
+                            "timeoutMs": "effectiveTimeoutMs"
                           }
                         ]
                       ]
@@ -3657,7 +3735,7 @@
     "RexHelpMethod": "{\n  readonly description?: string;\n  readonly input_schema?: Readonly<Record<string, unknown>>;\n  readonly method?: string;\n  readonly name?: string;\n  readonly output_schema?: Readonly<Record<string, unknown>>;\n}",
     "RexHelpCatalog": "{\n  readonly apiRevision: number | null;\n  readonly blockTypes: Readonly<Record<string, unknown>>;\n  readonly methods: ReadonlyMap<string, RexHelpMethod>;\n  readonly versionBanner: string;\n}",
     "RexClientOptions": "{\n  readonly autostart?: boolean;\n  readonly binary?: string | null;\n  readonly runner?: RexCommandRunner;\n  readonly server?: string;\n  readonly timeoutMs?: number;\n}",
-    "RexClient": "{\n  readonly attachmentTier: () => Promise<\"tier1-documented\" | \"tier2-live\">;\n  readonly binary: string | null;\n  readonly callApi: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly captureTerminalFormat: (\n    sessionId: string,\n    blockId: string,\n    format?: \"html\" | \"text\" | \"vt\"\n  ) => Promise<string>;\n  readonly focusBlock: (sessionId: string, blockId: string) => Promise<unknown>;\n  readonly helpAll: () => Promise<RexHelpCatalog>;\n  readonly inspectSession: (sessionId: string) => Promise<unknown>;\n  readonly listBlockCreators: () => Promise<unknown>;\n  readonly listSessions: () => Promise<unknown>;\n  readonly openUrl: (\n    urlOrPath: string,\n    client?: string\n  ) => Promise<RexCommandResult>;\n  readonly performClientAction: (\n    clientId: string,\n    action: string,\n    args?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly runCommand: (\n    args: readonly string[],\n    cwd?: string\n  ) => Promise<RexCommandResult>;\n  readonly validateMethodCall: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<{ readonly ok: boolean; readonly reason?: string }>;\n  readonly version: () => Promise<{\n    readonly apiRevision: number | null;\n    readonly banner: string;\n  }>;\n  readonly writeTerminal: (\n    sessionId: string,\n    blockId: string,\n    data: string\n  ) => Promise<unknown>;\n}",
+    "RexClient": "{\n  readonly attachmentTier: () => Promise<\"tier1-documented\" | \"tier2-live\">;\n  readonly binary: string | null;\n  readonly callApi: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly captureTerminalFormat: (\n    sessionId: string,\n    blockId: string,\n    format?: \"html\" | \"text\" | \"vt\"\n  ) => Promise<string>;\n  readonly focusBlock: (sessionId: string, blockId: string) => Promise<unknown>;\n  readonly helpAll: () => Promise<RexHelpCatalog>;\n  readonly inspectSession: (sessionId: string) => Promise<unknown>;\n  readonly listBlockCreators: () => Promise<unknown>;\n  readonly listSessions: () => Promise<unknown>;\n  readonly openUrl: (\n    urlOrPath: string,\n    client?: string\n  ) => Promise<RexCommandResult>;\n  readonly performClientAction: (\n    clientId: string,\n    action: string,\n    args?: Readonly<Record<string, unknown>>\n  ) => Promise<unknown>;\n  readonly runCommand: (\n    args: readonly string[],\n    cwd?: string,\n    timeoutMs?: number\n  ) => Promise<RexCommandResult>;\n  readonly validateMethodCall: (\n    method: string,\n    params?: Readonly<Record<string, unknown>>\n  ) => Promise<{ readonly ok: boolean; readonly reason?: string }>;\n  readonly version: () => Promise<{\n    readonly apiRevision: number | null;\n    readonly banner: string;\n  }>;\n  readonly writeTerminal: (\n    sessionId: string,\n    blockId: string,\n    data: string\n  ) => Promise<unknown>;\n}",
     "RexLuaSetupOptions": "{\n  readonly bridgeUrl?: string;\n  readonly canvasKey?: string;\n  readonly checkKey?: string;\n  readonly configPath?: string;\n  readonly lionBin?: string;\n  readonly pickKey?: string;\n  readonly rexClient?: RexClient;\n  readonly sidecarKey?: string;\n  readonly skipReload?: boolean;\n}",
     "RexLuaSetupResult": "{\n  readonly backupPath: string | null;\n  readonly checked: boolean;\n  readonly configPath: string;\n  readonly ok: boolean;\n  readonly pluginPath: string;\n  readonly reloaded: boolean;\n  readonly rolledBack: boolean;\n  readonly warning?: string;\n}",
     "RexLiveContractReport": "{\n  readonly apiErrors: readonly string[];\n  readonly apiRevision: number | null;\n  readonly binary: string | null;\n  readonly cliErrors: readonly string[];\n  readonly luaErrors: readonly string[];\n  readonly ok: boolean;\n  readonly versionBanner: string;\n}"

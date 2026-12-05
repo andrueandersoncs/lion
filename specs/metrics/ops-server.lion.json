@@ -35,6 +35,11 @@
       "typeNames": ["UiNode"]
     },
     {
+      "from": "@lionlang/rex",
+      "names": ["createOsc7501Reporter", "shouldEnableRexSupervision"],
+      "typeNames": ["OscStreamWriter"]
+    },
+    {
       "from": "./git-env.ts",
       "names": ["cleanGitEnv"]
     },
@@ -88,7 +93,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
@@ -171,6 +176,26 @@
         ["let", "procSeq", 0, "number"],
         ["define", "procs", ["as", ["array/make"], "ManagedProcRecord[]"]],
         ["define", "sseClients", ["new", "Map<ServerResponse, OpsUiState[\"activeTab\"]>"]],
+        ["define", "rexEnabled", ["shouldEnableRexSupervision", ["=", [".", "options", "rex"], true], ["??", [".", [".", ["global", "process"], "env"], "REX_BLOCK"], ["quote", ""]], ["??", [".", [".", ["global", "process"], "env"], "REX_SERVER"], ["quote", ""]]]],
+        [
+          "define",
+          "osc7501",
+          [
+            "createOsc7501Reporter",
+            [
+              "object/spread",
+              { "app": ["quote", "lion-ops"], "disabled": ["not", "rexEnabled"] },
+              [
+                "...",
+                [
+                  "cond",
+                  [["=", [".", "options", "rexOscStream"], ["undefined"]], {}],
+                  ["else", { "stream": [".", "options", "rexOscStream"] }]
+                ]
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "snapshotProcs",
@@ -224,7 +249,7 @@
               ],
               "syncErr",
               [
-                "block",
+                "begin",
                 ["try", ["ts/call", [".", "replicaHandle", "close"]], "closeErr", ["undefined"]],
                 ["set!", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]]],
                 [
@@ -370,6 +395,7 @@
               ],
               [".call", "procs", "unshift", "rec"],
               ["if", ["number/greaterThan", [".", "procs", "length"], 20], [".call", "procs", "pop"]],
+              [".call", "osc7501", "reportSubagent", "id", ["quote", "inferring"], "cmdText"],
               [
                 "define",
                 "appendChunk",
@@ -412,6 +438,7 @@
                     ["set!", [".", "rec", "exitCode"], "code"],
                     ["if", ["=", [".", "rec", "status"], ["quote", "running"]], ["set!", [".", "rec", "status"], ["quote", "exited"]]],
                     [".call", [".", "rec", "logLines"], "push", ["template", ["quote", "[exited code="], ["??", "code", -1], ["quote", "]"]]],
+                    [".call", "osc7501", "reportSubagent", "id", ["cond", [["=", "code", 0], ["quote", "completed"]], ["else", ["quote", "error"]]], "cmdText"],
                     [
                       ".call",
                       ["ts/call", "buildCurrentSnapshot"],
@@ -447,7 +474,7 @@
                 "if",
                 ["=", "type", ["quote", "set-tab"]],
                 [
-                  "block",
+                  "begin",
                   ["define", "nextTab", ["as", ["ts/call", ["global", "String"], ["??", ["??", ["index", "action", ["quote", "tab"]], "value"], ["quote", "overview"]]], "OpsUiState[\"activeTab\"]"]],
                   ["define", "keepToast", ["if", ["and", ["!=", [".", "uiState", "toast"], ["undefined"]], ["=", [".", [".", "uiState", "toast"], "tone"], ["quote", "error"]]], [".", "uiState", "toast"], ["undefined"]]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": "nextTab", "toast": "keepToast" }]],
@@ -458,7 +485,7 @@
                 "if",
                 ["=", "type", ["quote", "update-draft"]],
                 [
-                  "block",
+                  "begin",
                   ["define", "field", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "field"]], ["quote", ""]]]],
                   ["define", "nextDrafts", ["as", ["object/spread", [".", "uiState", "drafts"], {}], "Record<string, unknown>"]],
                   ["set!", ["index", "nextDrafts", "field"], "value"],
@@ -470,7 +497,7 @@
                 "if",
                 ["=", "type", ["quote", "select-research-run"]],
                 [
-                  "block",
+                  "begin",
                   ["define", "nextRunId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "runId"]], ["quote", ""]]], "trim"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "researchers"], "selectedResearchRunId": ["if", ["number/greaterThan", [".", "nextRunId", "length"], 0], "nextRunId", ["undefined"]] }]],
                   ["return", ["if", ["number/greaterThan", [".", "nextRunId", "length"], 0], ["quote", "Opened autonomous research report"], ["quote", "Closed research report"]]]
@@ -480,7 +507,7 @@
                 "if",
                 ["=", "type", ["quote", "select-run"]],
                 [
-                  "block",
+                  "begin",
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedRunId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "runId"]], ["quote", ""]]] }]],
                   ["return", ["quote", "Selected run report"]]
                 ]
@@ -489,7 +516,7 @@
                 "if",
                 ["=", "type", ["quote", "select-live-worker"]],
                 [
-                  "block",
+                  "begin",
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedLiveWorkerId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "workerKey"]], ["quote", ""]]] }]],
                   ["return", ["quote", "Opened live worker log"]]
                 ]
@@ -498,7 +525,7 @@
                 "if",
                 ["=", "type", ["quote", "archive-run"]],
                 [
-                  "block",
+                  "begin",
                   ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]]],
                   ["define", "ep", ["ts/call", ["global", "Number"], ["??", ["index", "action", ["quote", "epoch"]], 1]]],
                   ["define", "rid", ["template", "tid", ["quote", "-e"], "ep"]],
@@ -789,6 +816,7 @@
                   ["define", "explicitTask", ["if", ["=", "type", ["quote", "run-task"]], [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]], "trim"], [".call", ["??", [".", "d", "workerTaskFilter"], ["quote", ""]], "trim"]]],
                   ["define", "conc", ["if", ["=", "type", ["quote", "run-task"]], ["quote", "1"], [".", "d", "workerConcurrency"]]],
                   ["define", "cmdArgs", ["buildOpsWorkerCmdArgs", "d", "explicitTask", "conc", "storePath", ["=", "type", ["quote", "run-task"]]]],
+                  ["if", ["=", [".", "options", "rex"], true], [".call", "cmdArgs", "push", ["quote", "--rex"]]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -1283,6 +1311,7 @@
                   ["try", [".call", "c", "end"], "endErr", ["undefined"]]
                 ],
                 [".call", "sseClients", "clear"],
+                [".call", "osc7501", "clearAll"],
                 ["try", ["ts/call", [".", "replicaHandle", "close"]], "repCloseErr", ["undefined"]],
                 ["try", ["if", ["existsSync", "tokenFilePath"], ["unlinkSync", "tokenFilePath"]], "tokUnlinkErr", ["undefined"]],
                 [".call", "server", "closeAllConnections"],
