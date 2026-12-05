@@ -49,6 +49,7 @@ import {
   ossieCommand,
   schemaCommand,
   serveCommand,
+  traceCommand,
 } from "./runtime-commands.ts";
 import {
   launchBuiltRepl,
@@ -739,6 +740,7 @@ export const CLI_SUBCOMMAND_REGISTRY = [
   { command: schemaCommand, name: "schema" },
   { command: ossieCommand, name: "ossie" },
   { command: ingestCommand, name: "ingest" },
+  { command: traceCommand, name: "trace" },
   { command: inspectCommand, name: "inspect" },
   { command: diffCommand, name: "diff" },
   { command: serveCommand, name: "serve" },

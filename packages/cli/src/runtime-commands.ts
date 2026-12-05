@@ -23,6 +23,7 @@ import { startLionServer } from "./server.ts";
 import { openObjectStoreFromSpec, openStoreFromSpec } from "./storage.ts";
 import { reportServeOsc } from "./ui-commands.ts";
 import { toUserError } from "./ast-commands.ts";
+import { type CliTraceSourceFormat, type CliTraceTrustTier, ingestTraceText } from "./trace-ingest.ts";
 
 const readDatabaseOrEmpty = (path: string): Effect.Effect<{ readonly existed: boolean; readonly store: LogicDatabase }, unknown> => {
   return Effect.gen(function* () {
@@ -328,3 +329,34 @@ export const ingestCommand = (Command.make("ingest", { "database": dbOptFlag, "m
   }
   return yield* Console.log(JSON.stringify({ "diagnosticCount": report.diagnosticCount, "findings": report.findings, "lossCount": report.lossCount, "ok": report.ok, "quiet": report.quiet, "rowsIngested": (report.rows).length }, null, 2));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Ingest JSON/JSONL sources declaratively with non-aborting completeness and diagnostic findings"));
+
+const traceIngestCommand = (Command.make("ingest", { "database": dbOptFlag, "format": (Flag.String("format")).pipe(Flag.withDescription("Trace source format: auto, atif, otel, lion, or jsonl (default: auto)"), Flag.withDefault("auto")), "keepText": (Flag.Boolean("keep-text")).pipe(Flag.withDescription("Store step text inline (pass --no-keep-text for hash-verified content-addressed spills)"), Flag.withDefault(true)), "printProgram": (Flag.Boolean("program")).pipe(Flag.withDescription("Print the generated Lion trace ingestion program instead of the JSON summary"), Flag.withDefault(false)), "redact": (Flag.Boolean("redact")).pipe(Flag.withDescription("Scrub secrets, API keys, bearer tokens, and private keys before persistence (default: true)"), Flag.withDefault(true)), "runId": (Flag.String("run-id")).pipe(Flag.withDescription("Optional explicit trace run_id override"), Flag.optional), "source": (Argument.String("source")).pipe(Argument.withDescription("Path to an execution trace file (ATIF-v1.6 JSON, OTel GenAI JSON, Lion snapshot JSON, or CLI JSONL transcript)")), "trustTier": (Flag.String("trust-tier")).pipe(Flag.withDescription("Provenance trust_tier: untrusted, verified_user, or host_attested (default: untrusted)"), Flag.withDefault("untrusted")) }, ((args) => (Effect.gen(function* () {
+  const rawText = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => readFile(args.source, "utf8")) });
+  const fmt = ((args.format === "atif") || (args.format === "otel") || (args.format === "lion") || (args.format === "jsonl") ? args.format : "auto") as CliTraceSourceFormat;
+  const tier = ((args.trustTier === "host_attested") || (args.trustTier === "verified_user") ? args.trustTier : "untrusted") as CliTraceTrustTier;
+  const dbPath = Option.getOrUndefined(args.database);
+  const runIdOpt = Option.getOrUndefined(args.runId);
+  if (!(((dbPath) === undefined))) {
+    {
+      const loaded = yield* readDatabaseOrEmpty(dbPath);
+      const includeSchema = !(loaded.store.relations.has("trace_run"));
+      const report = ingestTraceText(rawText, { "format": fmt, includeSchema, "keepText": args.keepText, "redact": args.redact, ...(!(((runIdOpt) === undefined)) ? { "runId": runIdOpt } : {}), "sourceUri": args.source, "trustTier": tier });
+      yield* run(report.lionProgram, stdlib, { "database": loaded.store });
+      const saved = yield* saveDatabase(loaded.store);
+      const jsonText = yield* writeJson(saved);
+      yield* Effect.tryPromise({ "catch": toUserError, "try": (() => writeFile(dbPath, `${jsonText}\n`, "utf8")) });
+      yield* Console.log(JSON.stringify({ "contentHash": report.contentHash, "database": dbPath, "findings": report.findings, "format": report.format, "ok": report.ok, "runId": report.runId, "screening": report.screening, "spillCount": report.spillCount, "stepCount": report.stepCount, "trustTier": report.trustTier }, null, 2));
+      return;
+    }
+  }
+  const report = ingestTraceText(rawText, { "format": fmt, "includeSchema": true, "keepText": args.keepText, "redact": args.redact, ...(!(((runIdOpt) === undefined)) ? { "runId": runIdOpt } : {}), "sourceUri": args.source, "trustTier": tier });
+  if (args.printProgram) {
+    {
+      yield* Console.log(JSON.stringify(report.lionProgram, null, 2));
+      return;
+    }
+  }
+  return yield* Console.log(JSON.stringify({ "contentHash": report.contentHash, "findings": report.findings, "format": report.format, "ok": report.ok, "runId": report.runId, "screening": report.screening, "spillCount": report.spillCount, "stepCount": report.stepCount, "trustTier": report.trustTier }, null, 2));
+})).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Ingest an execution trace (ATIF-v1.6, OpenTelemetry GenAI, Lion snapshot, or CLI JSONL) with secret redaction, SHA-256 hashes, spill handles, and pre-distillation screening"));
+
+export const traceCommand = (Command.make("trace")).pipe(Command.withSubcommands([traceIngestCommand]), Command.withDescription("Ingest, redact, and screen multi-format agent execution traces into canonical Lion memory facts"));

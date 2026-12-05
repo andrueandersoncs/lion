@@ -81,22 +81,17 @@ import {
   type AtifTrajectoryExport,
   type BudgetPool,
   type BudgetPoolSnapshot,
-  type CurationProposal,
   computeUsageCostUsd,
   createWorkloadGovernanceFacade,
   exportAtifTrajectory,
   type HookContext,
   type HookEffect,
   isFatalHarnessError,
-  type ProposalEnqueueDecision,
-  type ProposalStatus,
   RecursionLimitError,
   ReturnValidationError,
   renderStructuredInput,
   runHooksForStage,
-  type WorkloadBudgetStatus,
   type WorkloadDailyCapsUsd,
-  type WorkloadKind,
 } from "./governance.ts";
 import {
   auditSentenceGrounding as auditSentenceGroundingImpl,
@@ -178,6 +173,11 @@ import {
   runSessionsSearchTool,
   runShellExecArgs,
 } from "./tool-and-status-helpers.ts";
+import {
+  containsHostOnlyRelationWrite,
+  createTraceMemoryFacade,
+  type TraceMemoryFacade,
+} from "./trace-memory.ts";
 
 /** Convenience factory constructing a typed `AgentHook` returning one or more `HookEffect`s. */
 export const createAgentHook = (
@@ -883,37 +883,9 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;
-  readonly proposalQueue: {
-    readonly approve: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly enqueue: (request: {
-      readonly allowAutoApply?: boolean;
-      readonly evidenceTx?: number;
-      readonly id: string;
-      readonly kind: string;
-      readonly payload: Readonly<Record<string, unknown>>;
-      readonly proposalKey: string;
-    }) => Promise<{
-      readonly decision: ProposalEnqueueDecision;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly list: (status?: ProposalStatus) => readonly CurationProposal[];
-    readonly reject: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-  };
+  readonly proposalQueue: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["proposalQueue"];
   readonly queryMemory: (programOrJson: unknown) => {
     readonly error?: string;
     readonly ok: boolean;
@@ -948,6 +920,7 @@ export interface AgentHost {
     text: string,
     options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
   ) => Promise<AgentTurnResult>;
+  readonly traceMemory: TraceMemoryFacade;
   readonly verifyContract: () => AgentContractVerification;
   readonly verifySignedSteer: (framedText: string) => {
     readonly ok: boolean;
@@ -961,23 +934,9 @@ export interface AgentHost {
     readonly status: AgentStatus;
     readonly stop: () => void;
   };
-  readonly workloadBudget: {
-    readonly check: (
-      workload: WorkloadKind,
-      requestedUsd: number,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-    readonly recordSpend: (
-      workload: WorkloadKind,
-      costUsd: number,
-      note?: string,
-      dayKey?: string
-    ) => Promise<WorkloadBudgetStatus>;
-    readonly status: (
-      workload: WorkloadKind,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-  };
+  readonly workloadBudget: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["workloadBudget"];
 }
 
 interface ResolvedHostBuildOptions {
@@ -1155,6 +1114,14 @@ const buildAgentHost = (
   const commitMemory = (programOrJson: unknown, idempotencyKey?: string) => {
     try {
       const program = parseJsonIfString(programOrJson);
+      const forbiddenRelation = containsHostOnlyRelationWrite(program);
+      if (forbiddenRelation !== undefined) {
+        return {
+          error: `Relation "${forbiddenRelation}" is host-only and cannot be mutated via commitMemory/memory-commit.`,
+          ok: false,
+          revision: journal.revision,
+        };
+      }
       const committed = Effect.runSync(
         journal.commit(program, {
           ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
@@ -2437,6 +2404,21 @@ const buildAgentHost = (
     options.dailyUsdCap
   );
 
+  const traceMemory = createTraceMemoryFacade({
+    consolidationCtx: {
+      journal,
+      pricingKnown: options.pricingPerMillionTokens !== undefined,
+      queryLimits: options.queryLimits,
+      tryPromoteWinner,
+    },
+    journal,
+    l0MaxChars: options.l0MaxChars,
+    l0MaxEntries: options.l0MaxEntries,
+    nowMs: options.nowMs,
+    proposalQueue,
+    workloadBudget,
+  });
+
   const resume = async (
     resumeOptions: {
       readonly maxSteps?: number;
@@ -2635,6 +2617,7 @@ const buildAgentHost = (
     signUserSteer,
     steer,
     submitUserMessage,
+    traceMemory,
     verifyContract,
     verifySignedSteer,
     waitForAgentEvent,
