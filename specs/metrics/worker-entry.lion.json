@@ -74,6 +74,10 @@
         ],
         [
           "quote",
+          "rex"
+        ],
+        [
+          "quote",
           "strict-procedure"
         ],
         [
@@ -487,6 +491,15 @@
               "args",
               "option",
               ["quote", "regen-cmd"]
+            ],
+            "rex": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "rex"
+              ]
             ],
             "runFilter": [
               ".call",

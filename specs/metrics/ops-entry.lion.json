@@ -5,6 +5,10 @@
   "description": "CLI entrypoint for Lion Mission Control (bun run ops) — loopback HTTP+SSE control plane visualizing and managing workers, researchers, and queued items.",
   "imports": [
     {
+      "from": "@lionlang/rex",
+      "names": ["openInRexBrowser", "shouldEnableRexSupervision"]
+    },
+    {
       "from": "./src/ops-kernel.ts",
       "names": ["clampOpsPort"]
     },
@@ -22,14 +26,14 @@
     }
   ],
   "interfaces": {
-    "OpsCliOptions": "{\n  readonly help: boolean;\n  readonly host: string;\n  readonly includeRoadmap: boolean;\n  readonly json: boolean;\n  readonly onceSnapshot: boolean;\n  readonly port: number;\n  readonly storePath: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
+    "OpsCliOptions": "{\n  readonly help: boolean;\n  readonly host: string;\n  readonly includeRoadmap: boolean;\n  readonly json: boolean;\n  readonly onceSnapshot: boolean;\n  readonly port: number;\n  readonly rex: boolean;\n  readonly storePath: string | undefined;\n  readonly unknownFlags: readonly string[];\n}"
   },
   "constants": [
     {
       "name": "KNOWN_OPS_FLAGS",
       "export": true,
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "help"], ["quote", "json"], ["quote", "once-snapshot"], ["quote", "with-roadmap"]]
+      "value": ["array/make", ["quote", "help"], ["quote", "json"], ["quote", "once-snapshot"], ["quote", "rex"], ["quote", "with-roadmap"]]
     },
     {
       "name": "OPS_CLI_USAGE",
@@ -37,7 +41,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run ops [options]\n\nOptions:\n  --port <n>          Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>       Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>      Override shared SQLite WAL path\n  --with-roadmap      Preload open research roadmap on startup\n  --once-snapshot     Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json              Emit structured JSON output\n  --help              Show this help message\n"
+        "Usage: bun run ops [options]\n\nOptions:\n  --port <n>          Loopback HTTP port (1024..65535, default: 3040)\n  --host <addr>       Loopback bind address (127.0.0.1 | localhost | ::1, default: 127.0.0.1)\n  --store <path>      Override shared SQLite WAL path\n  --with-roadmap      Preload open research roadmap on startup\n  --rex               Enable Superlogical Rex OSC 7501 supervision and open dashboard in Rex browser\n  --once-snapshot     Print one live OpsSnapshot JSON and exit without starting HTTP server\n  --json              Emit structured JSON output\n  --help              Show this help message\n"
       ]
     }
   ],
@@ -63,6 +67,7 @@
             "json": [".call", "args", "flag", ["quote", "json"]],
             "onceSnapshot": [".call", "args", "flag", ["quote", "once-snapshot"]],
             "port": ["clampOpsPort", ["if", [".call", ["global", "Number"], "isFinite", "parsedPort"], "parsedPort", 3040]],
+            "rex": [".call", "args", "flag", ["quote", "rex"]],
             "storePath": [".call", "args", "option", ["quote", "store"]],
             "unknownFlags": [".call", "args", "unknownFlags", "KNOWN_OPS_FLAGS"]
           }
@@ -108,7 +113,16 @@
             ["return"]
           ]
         ],
-        ["define", "handle", ["ts/await", ["startOpsServer", { "host": [".", "opts", "host"], "includeInitialRoadmap": [".", "opts", "includeRoadmap"], "port": [".", "opts", "port"], "storePath": [".", "opts", "storePath"] }]]],
+        ["define", "handle", ["ts/await", ["startOpsServer", { "host": [".", "opts", "host"], "includeInitialRoadmap": [".", "opts", "includeRoadmap"], "port": [".", "opts", "port"], "rex": [".", "opts", "rex"], "storePath": [".", "opts", "storePath"] }]]],
+        [
+          "if",
+          [
+            "and",
+            ["not", [".", "opts", "json"]],
+            ["shouldEnableRexSupervision", [".", "opts", "rex"], ["??", [".", [".", ["global", "process"], "env"], "REX_BLOCK"], ["quote", ""]], ["??", [".", [".", ["global", "process"], "env"], "REX_SERVER"], ["quote", ""]]]
+          ],
+          ["openInRexBrowser", [".", "handle", "url"]]
+        ],
         [
           ".call",
           [".", ["global", "process"], "stdout"],

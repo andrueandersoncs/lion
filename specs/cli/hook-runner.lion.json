@@ -1,0 +1,860 @@
+{
+  "module": "cli-hook-runner",
+  "target": "packages/cli/src/hook-runner.ts",
+  "tier": "compiled-module",
+  "description": "Composable multi-host agent hook runner for @lionlang/cli (SessionStart, PreInvocation, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor AbortController/deadline isolation, dual commit queues, once-per-session deduplication, Antigravity PreInvocation spooling, host context budget caps, and fail-closed SubagentStop refusal.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "mkdirSync", "readFileSync", "rmSync", "writeFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["dirname", "join", "resolve"]
+    },
+    {
+      "from": "./hook-kernel.ts",
+      "fromSpec": "specs/cli/hook-kernel.lion.json",
+      "names": [
+        "HOOK_START_CONTEXT_TOKEN_CAP",
+        "classifyHookExitCode",
+        "classifyHookOutcome",
+        "defaultEventDeadlineMs",
+        "deriveStopHookActive",
+        "effectiveContextCharLimit",
+        "shouldDedupeKey",
+        "shouldSpoolAntigravityContext",
+        "truncateContextToLimit"
+      ],
+      "typeNames": ["HookEvent", "HookHost", "HookOutcome"]
+    }
+  ],
+  "interfaces": {
+    "HookPayload": "{\n  readonly cwd?: string;\n  readonly session_id?: string;\n  readonly sessionId?: string;\n  readonly stop_hook_active?: boolean;\n  readonly continuationActive?: boolean;\n  readonly executionNum?: number;\n  readonly tool_name?: string;\n  readonly tool_input?: Record<string, unknown>;\n  readonly file_path?: string;\n  readonly gateFailed?: boolean;\n  readonly policyViolations?: readonly string[];\n  readonly [key: string]: unknown;\n}",
+    "HookContribution": "{\n  readonly context?: string;\n  readonly dedupeKey?: string;\n  readonly refuse?: boolean;\n  readonly reason?: string;\n  readonly commit?: () => Promise<void> | void;\n  readonly alwaysCommit?: () => Promise<void> | void;\n}",
+    "HookRunContext": "{\n  readonly host: HookHost;\n  readonly event: HookEvent;\n  readonly cwd: string;\n  readonly sessionId: string;\n  readonly payload: HookPayload;\n  readonly signal: AbortSignal;\n  readonly deadlineAt: number;\n}",
+    "HookContributor": "{\n  readonly id: string;\n  readonly priority: number;\n  readonly events: readonly HookEvent[];\n  readonly enforces?: boolean;\n  readonly timeoutMs?: number;\n  readonly run: (ctx: HookRunContext) => Promise<HookContribution | undefined> | HookContribution | undefined;\n}",
+    "ContributorDiagnostic": "{\n  readonly id: string;\n  readonly enforces: boolean;\n  readonly status: \"ok\" | \"deduped\" | \"refused\" | \"error\" | \"timeout\";\n  readonly durationMs: number;\n  readonly message?: string | undefined;\n}",
+    "HookRunOptions": "{\n  readonly host: HookHost;\n  readonly event: HookEvent;\n  readonly cwd: string;\n  readonly sessionId?: string | undefined;\n  readonly payload?: HookPayload | undefined;\n  readonly contributors?: readonly HookContributor[] | undefined;\n  readonly deadlineMs?: number | undefined;\n  readonly maxStartTokens?: number | undefined;\n  readonly persistSession?: boolean | undefined;\n}",
+    "HookRunResult": "{\n  readonly host: HookHost;\n  readonly event: HookEvent;\n  readonly sessionId: string;\n  readonly outcome: HookOutcome;\n  readonly exitCode: number;\n  readonly stopHookActive: boolean;\n  readonly emittedContext: string;\n  readonly spooledContext: string;\n  readonly refusalReasons: readonly string[];\n  readonly dedupedKeys: readonly string[];\n  readonly emittedKeys: readonly string[];\n  readonly diagnostics: readonly ContributorDiagnostic[];\n  readonly hostOutput: Record<string, unknown>;\n  readonly durationMs: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "sanitizeSessionKey",
+      "export": true,
+      "doc": "Normalizes a session identifier into a safe filename stem capped at 64 characters.",
+      "params": [["raw", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "trimmed", [".call", "raw", "trim"]],
+        ["define", "cleaned", [".call", "trimmed", "replace", ["regex", "[^a-zA-Z0-9._-]", "g"], ["quote", "_"]]],
+        ["define", "nonEmpty", ["cond", [["=", [".", "cleaned", "length"], 0], ["quote", "default"]], ["else", "cleaned"]]],
+        ["return", [".call", "nonEmpty", "slice", 0, 64]]
+      ]
+    },
+    {
+      "name": "sessionStateFilePath",
+      "export": true,
+      "doc": "Returns the gitignored session deduplication state path under .lion/cache/hooks/.",
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        ["join", ["resolve", "cwd"], ["quote", ".lion"], ["quote", "cache"], ["quote", "hooks"], ["template", ["sanitizeSessionKey", "sessionId"], ["quote", ".json"]]]
+      ]
+    },
+    {
+      "name": "antigravitySpoolFilePath",
+      "export": true,
+      "doc": "Returns the gitignored Antigravity pending context spool path under .lion/cache/antigravity/.",
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        ["join", ["resolve", "cwd"], ["quote", ".lion"], ["quote", "cache"], ["quote", "antigravity"], ["template", ["sanitizeSessionKey", "sessionId"], ["quote", ".pending"]]]
+      ]
+    },
+    {
+      "name": "readSessionSeenKeys",
+      "export": false,
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "statePath", ["sessionStateFilePath", "cwd", "sessionId"]],
+        ["if", ["not", ["existsSync", "statePath"]], ["return", ["as", ["array/make"], "string[]"]]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "parsed", ["as", ["object/json-parse", ["readFileSync", "statePath", ["quote", "utf8"]]], "{ readonly seenKeys?: unknown }"]],
+            ["define", "rawKeys", [".", "parsed", "seenKeys"]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", "rawKeys"]], ["return", ["as", ["array/make"], "string[]"]]],
+            ["return", ["as", [".call", "rawKeys", "filter", ["lambda", ["k"], ["=", ["typeof", "k"], ["quote", "string"]]]], "string[]"]]
+          ],
+          "err",
+          ["return", ["as", ["array/make"], "string[]"]]
+        ]
+      ]
+    },
+    {
+      "name": "writeSessionSeenKeys",
+      "export": false,
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"],
+        ["seenKeys", "readonly string[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "statePath", ["sessionStateFilePath", "cwd", "sessionId"]],
+        [
+          "try",
+          [
+            "begin",
+            ["mkdirSync", ["dirname", "statePath"], { "recursive": true }],
+            ["writeFileSync", "statePath", ["template", [".call", ["global", "JSON"], "stringify", { "seenKeys": "seenKeys" }, null, 2], ["quote", "\n"]], ["quote", "utf8"]]
+          ],
+          "err",
+          ["begin"]
+        ]
+      ]
+    },
+    {
+      "name": "appendAntigravitySpool",
+      "export": false,
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"],
+        ["text", "string"],
+        ["charLimit", "number"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "spoolPath", ["antigravitySpoolFilePath", "cwd", "sessionId"]],
+        ["let", "prev", ["quote", ""]],
+        [
+          "if",
+          ["existsSync", "spoolPath"],
+          ["try", ["set!", "prev", ["readFileSync", "spoolPath", ["quote", "utf8"]]], "err", ["set!", "prev", ["quote", ""]]]
+        ],
+        ["define", "combined", ["cond", [["number/greaterThan", [".", ["string/trim", "prev"], "length"], 0], ["template", ["string/trim", "prev"], ["quote", "\n\n"], "text"]], ["else", "text"]]],
+        ["define", "bounded", ["truncateContextToLimit", "combined", "charLimit"]],
+        [
+          "try",
+          [
+            "begin",
+            ["mkdirSync", ["dirname", "spoolPath"], { "recursive": true }],
+            ["writeFileSync", "spoolPath", "bounded", ["quote", "utf8"]]
+          ],
+          "err",
+          ["begin"]
+        ],
+        ["return", "bounded"]
+      ]
+    },
+    {
+      "name": "flushAntigravitySpool",
+      "export": false,
+      "params": [
+        ["cwd", "string"],
+        ["sessionId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "spoolPath", ["antigravitySpoolFilePath", "cwd", "sessionId"]],
+        ["if", ["not", ["existsSync", "spoolPath"]], ["return", ["quote", ""]]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "text", ["readFileSync", "spoolPath", ["quote", "utf8"]]],
+            ["rmSync", "spoolPath", { "force": true }],
+            ["return", ["string/trim", "text"]]
+          ],
+          "err",
+          ["return", ["quote", ""]]
+        ]
+      ]
+    },
+    {
+      "name": "extractTargetFilePath",
+      "export": false,
+      "params": [["payload", "HookPayload"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "toolInput", [".", "payload", "tool_input"]],
+        ["if", ["and", ["not", ["value/undefined?", "toolInput"]], ["=", ["typeof", "toolInput"], ["quote", "object"]], ["!=", "toolInput", null]],
+          [
+            "begin",
+            ["define", "fp", [".", "toolInput", "file_path"]],
+            ["if", ["=", ["typeof", "fp"], ["quote", "string"]], ["return", "fp"]],
+            ["define", "p", [".", "toolInput", "path"]],
+            ["if", ["=", ["typeof", "p"], ["quote", "string"]], ["return", "p"]]
+          ]
+        ],
+        ["if", ["=", ["typeof", [".", "payload", "file_path"]], ["quote", "string"]], ["return", ["as", [".", "payload", "file_path"], "string"]]],
+        ["return", ["quote", ""]]
+      ]
+    },
+    {
+      "name": "formatHostHookOutput",
+      "export": true,
+      "doc": "Formats the JSON stdout payload for Claude Code, Codex, or Antigravity hooks without ever emitting an overriding PreToolUse permission allow on Antigravity.",
+      "params": [
+        ["host", "HookHost"],
+        ["event", "HookEvent"],
+        ["outcome", "HookOutcome"],
+        ["emittedContext", "string"],
+        ["refusalReasons", "readonly string[]"]
+      ],
+      "returns": "Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "outcome", ["quote", "refuse"]],
+          [
+            "return",
+            {
+              "decision": ["quote", "block"],
+              "reason": ["cond", [["number/greaterThan", [".", "refusalReasons", "length"], 0], [".call", "refusalReasons", "join", ["quote", "; "]]], ["else", ["quote", "SubagentStop enforcing gate refused"]]]
+            }
+          ]
+        ],
+        ["if", ["=", [".", "emittedContext", "length"], 0], ["return", {}]],
+        [
+          "if",
+          ["=", "host", ["quote", "claude"]],
+          [
+            "return",
+            {
+              "hookSpecificOutput": {
+                "additionalContext": "emittedContext",
+                "hookEventName": "event"
+              }
+            }
+          ]
+        ],
+        ["return", { "additionalContext": "emittedContext" }]
+      ]
+    },
+    {
+      "name": "runSingleContributor",
+      "export": false,
+      "async": true,
+      "params": [
+        ["contributor", "HookContributor"],
+        ["baseCtx", "Omit<HookRunContext, \"signal\">"],
+        ["budgetMs", "number"]
+      ],
+      "returns": "Promise<{ readonly contribution?: HookContribution | undefined; readonly diagnostic: ContributorDiagnostic }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "enforces", ["boolean/not", ["boolean/not", [".", "contributor", "enforces"]]]],
+        ["define", "startedAt", [".call", ["global", "Date"], "now"]],
+        [
+          "if",
+          ["number/lessThanOrEqualTo", "budgetMs", 0],
+          [
+            "return",
+            {
+              "diagnostic": {
+                "durationMs": 0,
+                "enforces": "enforces",
+                "id": [".", "contributor", "id"],
+                "message": ["quote", "deadline exceeded before contributor start"],
+                "status": ["quote", "timeout"]
+              }
+            }
+          ]
+        ],
+        ["define", "ac", ["new", "AbortController"]],
+        ["let", "timer", ["as", ["undefined"], "ReturnType<typeof setTimeout> | undefined"]],
+        ["let", "timedOut", false],
+        [
+          "define",
+          "timeoutPromise",
+          [
+            "new",
+            "Promise",
+            [
+              "lambda",
+              ["resolveTimeout"],
+              [
+                "set!",
+                "timer",
+                [
+                  "ts/call",
+                  ["global", "setTimeout"],
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "begin",
+                      ["set!", "timedOut", true],
+                      [".call", "ac", "abort"],
+                      ["resolveTimeout", ["undefined"]]
+                    ]
+                  ],
+                  "budgetMs"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "begin",
+            [
+              "define",
+              "taskPromise",
+              [
+                ".call",
+                [".call", ["global", "Promise"], "resolve"],
+                "then",
+                [
+                  "lambda",
+                  [],
+                  [
+                    ".call",
+                    "contributor",
+                    "run",
+                    ["object/spread", ["...", "baseCtx"], ["prop", "signal", [".", "ac", "signal"]]]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "contribution", ["as", ["ts/await", [".call", ["global", "Promise"], "race", ["array/make", "taskPromise", "timeoutPromise"]]], "HookContribution | undefined"]],
+            ["if", ["not", ["value/undefined?", "timer"]], ["ts/call", ["global", "clearTimeout"], "timer"]],
+            ["define", "now", [".call", ["global", "Date"], "now"]],
+            ["define", "elapsed", ["number/subtract", "now", "startedAt"]],
+            [
+              "if",
+              ["or", "timedOut", ["number/greaterThan", "now", [".", "baseCtx", "deadlineAt"]]],
+              [
+                "return",
+                {
+                  "diagnostic": {
+                    "durationMs": "elapsed",
+                    "enforces": "enforces",
+                    "id": [".", "contributor", "id"],
+                    "message": ["template", ["quote", "contributor exceeded deadline ("], "elapsed", ["quote", "ms)"]],
+                    "status": ["quote", "timeout"]
+                  }
+                }
+              ]
+            ],
+            [
+              "return",
+              {
+                "contribution": "contribution",
+                "diagnostic": {
+                  "durationMs": "elapsed",
+                  "enforces": "enforces",
+                  "id": [".", "contributor", "id"],
+                  "status": ["quote", "ok"]
+                }
+              }
+            ]
+          ],
+          "err",
+          [
+            "begin",
+            ["if", ["not", ["value/undefined?", "timer"]], ["ts/call", ["global", "clearTimeout"], "timer"]],
+            ["define", "elapsed", ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"]],
+            ["define", "msg", ["cond", [["instanceof", "err", "Error"], [".", "err", "message"]], ["else", ["ts/call", ["global", "String"], "err"]]]],
+            [
+              "return",
+              {
+                "diagnostic": {
+                  "durationMs": "elapsed",
+                  "enforces": "enforces",
+                  "id": [".", "contributor", "id"],
+                  "message": "msg",
+                  "status": ["quote", "error"]
+                }
+              }
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runContributors",
+      "export": true,
+      "async": true,
+      "doc": "Executes matching HookContributors in deterministic priority order with per-contributor AbortController/deadline isolation, dual commit queues (commits vs alwaysCommits), once-per-session deduplication, Antigravity PreInvocation spooling, host context budget caps, and fail-closed SubagentStop exit-2 refusal.",
+      "params": [["options", "HookRunOptions"]],
+      "returns": "Promise<HookRunResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "startedAt", [".call", ["global", "Date"], "now"]],
+        ["define", "host", [".", "options", "host"]],
+        ["define", "event", [".", "options", "event"]],
+        ["define", "cwd", ["resolve", [".", "options", "cwd"]]],
+        ["define", "payload", ["??", [".", "options", "payload"], {}]],
+        ["define", "rawSession", ["??", [".", "options", "sessionId"], ["??", [".", "payload", "session_id"], ["??", [".", "payload", "sessionId"], ["quote", "default"]]]]],
+        ["define", "sessionId", ["sanitizeSessionKey", "rawSession"]],
+        ["define", "deadlineMs", ["??", [".", "options", "deadlineMs"], ["defaultEventDeadlineMs", "event"]]],
+        ["define", "deadlineAt", ["number/add", "startedAt", "deadlineMs"]],
+        ["define", "maxTokens", ["??", [".", "options", "maxStartTokens"], "HOOK_START_CONTEXT_TOKEN_CAP"]],
+        ["define", "charLimit", ["effectiveContextCharLimit", "host", "maxTokens"]],
+        ["define", "persistSession", ["!=", [".", "options", "persistSession"], false]],
+        ["define", "stopFlag", ["boolean/not", ["boolean/not", [".", "payload", "stop_hook_active"]]]],
+        ["define", "execNum", ["cond", [["=", ["typeof", [".", "payload", "executionNum"]], ["quote", "number"]], ["as", [".", "payload", "executionNum"], "number"]], ["else", 0]]],
+        ["define", "stopHookActive", ["deriveStopHookActive", "host", "stopFlag", "execNum"]],
+        ["define", "allContribs", ["??", [".", "options", "contributors"], "DEFAULT_CONTRIBUTORS"]],
+        [
+          "define",
+          "matching",
+          [
+            ".call",
+            [
+              ".call",
+              ["array/make", ["spread", "allContribs"]],
+              "filter",
+              ["lambda", ["c"], [".call", [".", "c", "events"], "includes", "event"]]
+            ],
+            "sort",
+            [
+              "lambda",
+              ["a", "b"],
+              [
+                "cond",
+                [["!=", [".", "a", "priority"], [".", "b", "priority"]], ["number/subtract", [".", "a", "priority"], [".", "b", "priority"]]],
+                ["else", [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "seenKeys", ["cond", ["persistSession", ["readSessionSeenKeys", "cwd", "sessionId"]], ["else", ["as", ["array/make"], "string[]"]]]],
+        ["define", "dedupedKeys", ["as", ["array/make"], "string[]"]],
+        ["define", "emittedKeys", ["as", ["array/make"], "string[]"]],
+        ["define", "contextParts", ["as", ["array/make"], "string[]"]],
+        ["define", "refusalReasons", ["as", ["array/make"], "string[]"]],
+        ["define", "diagnostics", ["as", ["array/make"], "ContributorDiagnostic[]"]],
+        ["define", "commits", ["as", ["array/make"], "Array<() => Promise<void> | void>"]],
+        ["define", "alwaysCommits", ["as", ["array/make"], "Array<() => Promise<void> | void>"]],
+        ["let", "enforcesFailure", false],
+        ["let", "hadErrorOrTimeout", false],
+        [
+          "if",
+          ["and", ["=", "host", ["quote", "antigravity"]], ["=", "event", ["quote", "PreInvocation"]], "persistSession"],
+          [
+            "begin",
+            ["define", "flushed", ["flushAntigravitySpool", "cwd", "sessionId"]],
+            ["if", ["number/greaterThan", [".", "flushed", "length"], 0], [".call", "contextParts", "push", "flushed"]]
+          ]
+        ],
+        [
+          "for-of",
+          "contrib",
+          "matching",
+          [
+            "begin",
+            ["define", "remaining", ["number/subtract", "deadlineAt", [".call", ["global", "Date"], "now"]]],
+            ["define", "budget", ["cond", [["not", ["value/undefined?", [".", "contrib", "timeoutMs"]]], [".call", ["global", "Math"], "min", [".", "contrib", "timeoutMs"], "remaining"]], ["else", "remaining"]]],
+            [
+              "define",
+              "res",
+              [
+                "ts/await",
+                [
+                  "runSingleContributor",
+                  "contrib",
+                  {
+                    "cwd": "cwd",
+                    "deadlineAt": "deadlineAt",
+                    "event": "event",
+                    "host": "host",
+                    "payload": "payload",
+                    "sessionId": "sessionId"
+                  },
+                  "budget"
+                ]
+              ]
+            ],
+            ["define", "diag", [".", "res", "diagnostic"]],
+            ["define", "out", [".", "res", "contribution"]],
+            [
+              "if",
+              ["or", ["=", [".", "diag", "status"], ["quote", "error"]], ["=", [".", "diag", "status"], ["quote", "timeout"]]],
+              [
+                "begin",
+                ["set!", "hadErrorOrTimeout", true],
+                [".call", "diagnostics", "push", "diag"],
+                [
+                  "if",
+                  ["and", ["=", "event", ["quote", "SubagentStop"]], [".", "diag", "enforces"]],
+                  [
+                    "begin",
+                    ["set!", "enforcesFailure", true],
+                    [".call", "refusalReasons", "push", ["template", [".", "contrib", "id"], ["quote", ": "], ["??", [".", "diag", "message"], [".", "diag", "status"]]]]
+                  ]
+                ],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["value/undefined?", "out"],
+              [
+                "begin",
+                [".call", "diagnostics", "push", "diag"],
+                ["continue"]
+              ]
+            ],
+            ["if", ["not", ["value/undefined?", [".", "out", "alwaysCommit"]]], [".call", "alwaysCommits", "push", [".", "out", "alwaysCommit"]]],
+            ["if", ["not", ["value/undefined?", [".", "out", "commit"]]], [".call", "commits", "push", [".", "out", "commit"]]],
+            [
+              "if",
+              ["and", ["=", "event", ["quote", "SubagentStop"]], [".", "diag", "enforces"], ["=", [".", "out", "refuse"], true]],
+              [
+                "begin",
+                ["set!", "enforcesFailure", true],
+                [".call", "refusalReasons", "push", ["??", [".", "out", "reason"], ["template", [".", "contrib", "id"], ["quote", " refused SubagentStop"]]]],
+                [
+                  ".call",
+                  "diagnostics",
+                  "push",
+                  ["object/spread", ["...", "diag"], ["prop", "message", [".", "out", "reason"]], ["prop", "status", ["quote", "refused"]]]
+                ],
+                ["continue"]
+              ]
+            ],
+            ["define", "ctxText", ["cond", [["=", ["typeof", [".", "out", "context"]], ["quote", "string"]], ["string/trim", [".", "out", "context"]]], ["else", ["quote", ""]]]],
+            ["define", "dKey", ["cond", [["=", ["typeof", [".", "out", "dedupeKey"]], ["quote", "string"]], ["string/trim", [".", "out", "dedupeKey"]]], ["else", ["quote", ""]]]],
+            [
+              "if",
+              ["and", ["number/greaterThan", [".", "ctxText", "length"], 0], ["shouldDedupeKey", "dKey", "seenKeys"]],
+              [
+                "begin",
+                [".call", "dedupedKeys", "push", "dKey"],
+                [".call", "diagnostics", "push", ["object/spread", ["...", "diag"], ["prop", "status", ["quote", "deduped"]]]],
+                ["continue"]
+              ]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", "ctxText", "length"], 0],
+              [
+                "begin",
+                [".call", "contextParts", "push", "ctxText"],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "dKey", "length"], 0],
+                  [
+                    "begin",
+                    [".call", "seenKeys", "push", "dKey"],
+                    [".call", "emittedKeys", "push", "dKey"]
+                  ]
+                ]
+              ]
+            ],
+            [".call", "diagnostics", "push", "diag"]
+          ]
+        ],
+        [
+          "if",
+          ["not", "hadErrorOrTimeout"],
+          [
+            "for-of",
+            "fn",
+            "commits",
+            ["try", ["ts/await", ["fn"]], "err", ["begin"]]
+          ]
+        ],
+        [
+          "for-of",
+          "fn",
+          "alwaysCommits",
+          ["try", ["ts/await", ["fn"]], "err", ["begin"]]
+        ],
+        [
+          "if",
+          ["and", "persistSession", ["number/greaterThan", [".", "emittedKeys", "length"], 0]],
+          ["writeSessionSeenKeys", "cwd", "sessionId", "seenKeys"]
+        ],
+        ["define", "joinedContext", ["truncateContextToLimit", [".call", "contextParts", "join", ["quote", "\n\n"]], "charLimit"]],
+        ["define", "hasContext", ["number/greaterThan", [".", "joinedContext", "length"], 0]],
+        ["define", "outcome", ["classifyHookOutcome", "host", "event", "enforcesFailure", "stopHookActive", "hasContext"]],
+        ["define", "exitCode", ["classifyHookExitCode", "event", "enforcesFailure", "stopHookActive"]],
+        ["let", "emittedContext", ["quote", ""]],
+        ["let", "spooledContext", ["quote", ""]],
+        [
+          "if",
+          ["and", ["=", "outcome", ["quote", "spooled"]], ["shouldSpoolAntigravityContext", "host", "event"]],
+          [
+            "begin",
+            ["set!", "spooledContext", ["cond", ["persistSession", ["appendAntigravitySpool", "cwd", "sessionId", "joinedContext", "charLimit"]], ["else", "joinedContext"]]]
+          ],
+          [
+            "if",
+            ["!=", "outcome", ["quote", "refuse"]],
+            ["set!", "emittedContext", "joinedContext"]
+          ]
+        ],
+        ["define", "hostOutput", ["formatHostHookOutput", "host", "event", "outcome", "emittedContext", "refusalReasons"]],
+        [
+          "return",
+          {
+            "dedupedKeys": "dedupedKeys",
+            "diagnostics": "diagnostics",
+            "durationMs": ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"],
+            "emittedContext": "emittedContext",
+            "emittedKeys": "emittedKeys",
+            "event": "event",
+            "exitCode": "exitCode",
+            "host": "host",
+            "hostOutput": "hostOutput",
+            "outcome": "outcome",
+            "refusalReasons": "refusalReasons",
+            "sessionId": "sessionId",
+            "spooledContext": "spooledContext",
+            "stopHookActive": "stopHookActive"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runSessionGroundingContributor",
+      "export": false,
+      "params": [["ctx", "HookRunContext"]],
+      "returns": "HookContribution | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "convPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "conventions.md"]]],
+        ["define", "modelPath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "model.json"]]],
+        ["define", "lines", ["as", ["array/make"], "string[]"]],
+        ["if", ["existsSync", "modelPath"], [".call", "lines", "push", ["quote", "Lion living architecture active (.lion/model.json). Edit specs/*.lion.json, never generated TS."]]],
+        [
+          "if",
+          ["existsSync", "convPath"],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "raw", ["readFileSync", "convPath", ["quote", "utf8"]]],
+              [".call", "lines", "push", ["truncateContextToLimit", ["string/trim", "raw"], 1600]]
+            ],
+            "err",
+            ["begin"]
+          ]
+        ],
+        ["if", ["=", [".", "lines", "length"], 0], ["return", ["undefined"]]],
+        [
+          "return",
+          {
+            "context": [".call", "lines", "join", ["quote", "\n"]],
+            "dedupeKey": ["quote", "session:grounding"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runPreToolAdviceSnapshotContributor",
+      "export": false,
+      "params": [["ctx", "HookRunContext"]],
+      "returns": "HookContribution | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "advicePath", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "advice.json"]]],
+        ["if", ["not", ["existsSync", "advicePath"]], ["return", ["undefined"]]],
+        ["define", "targetFile", ["extractTargetFilePath", [".", "ctx", "payload"]]],
+        [
+          "try",
+          [
+            "begin",
+            ["define", "parsed", ["as", ["object/json-parse", ["readFileSync", "advicePath", ["quote", "utf8"]]], "{ readonly items?: readonly { readonly family?: string; readonly files?: readonly string[]; readonly message?: string }[] }"]],
+            ["define", "items", [".", "parsed", "items"]],
+            ["if", ["not", [".call", ["global", "Array"], "isArray", "items"]], ["return", ["undefined"]]],
+            [
+              "for-of",
+              "item",
+              "items",
+              [
+                "begin",
+                ["define", "files", [".", "item", "files"]],
+                ["define", "msg", [".", "item", "message"]],
+                ["if", ["or", ["not", ["=", ["typeof", "msg"], ["quote", "string"]]], ["=", [".", "msg", "length"], 0]], ["continue"]],
+                ["define", "matches", ["or", ["=", [".", "targetFile", "length"], 0], ["not", [".call", ["global", "Array"], "isArray", "files"]], [".call", "files", "some", ["lambda", ["f"], [".call", "targetFile", "endsWith", "f"]]]]],
+                [
+                  "if",
+                  "matches",
+                  [
+                    "return",
+                    {
+                      "context": "msg",
+                      "dedupeKey": ["template", ["quote", "advice:"], ["??", [".", "item", "family"], ["quote", "general"]]]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            ["return", ["undefined"]]
+          ],
+          "err",
+          ["return", ["undefined"]]
+        ]
+      ]
+    },
+    {
+      "name": "runPostToolSpecReminderContributor",
+      "export": false,
+      "params": [["ctx", "HookRunContext"]],
+      "returns": "HookContribution | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "targetFile", ["extractTargetFilePath", [".", "ctx", "payload"]]],
+        [
+          "if",
+          ["and", [".call", "targetFile", "includes", ["quote", "specs/"]], [".call", "targetFile", "endsWith", ["quote", ".lion.json"]]],
+          [
+            "return",
+            {
+              "context": ["quote", "Lion spec edited: run `bun run extract --changed && bun run extract --check` to regenerate TypeScript targets and verify theorems."],
+              "dedupeKey": ["quote", "posttool:spec-extract"]
+            }
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "runSubagentStopGateContributor",
+      "export": false,
+      "params": [["ctx", "HookRunContext"]],
+      "returns": "HookContribution | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "payload", [".", "ctx", "payload"]],
+        ["if", ["=", [".", "payload", "gateFailed"], true], ["return", { "reason": ["quote", "SubagentStop gate failed by caller payload"], "refuse": true }]],
+        [
+          "if",
+          ["and", [".call", ["global", "Array"], "isArray", [".", "payload", "policyViolations"]], ["number/greaterThan", [".", [".", "payload", "policyViolations"], "length"], 0]],
+          [
+            "return",
+            {
+              "reason": ["template", ["quote", "SubagentStop policy violations: "], [".call", [".", "payload", "policyViolations"], "join", ["quote", ", "]]],
+              "refuse": true
+            }
+          ]
+        ],
+        ["define", "jsonChecks", ["array/make", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "model.json"]], ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "evidence.json"]]]],
+        [
+          "for-of",
+          "p",
+          "jsonChecks",
+          [
+            "if",
+            ["existsSync", "p"],
+            [
+              "try",
+              ["object/json-parse", ["readFileSync", "p", ["quote", "utf8"]]],
+              "err",
+              ["return", { "reason": ["template", ["quote", "Invalid JSON in living architecture artifact: "], "p"], "refuse": true }]
+            ]
+          ]
+        ],
+        ["define", "gateFile", ["join", [".", "ctx", "cwd"], ["quote", ".lion"], ["quote", "cache"], ["quote", "hooks"], ["quote", "subagent-gate.json"]]],
+        [
+          "if",
+          ["existsSync", "gateFile"],
+          [
+            "try",
+            [
+              "begin",
+              ["define", "gateData", ["as", ["object/json-parse", ["readFileSync", "gateFile", ["quote", "utf8"]]], "{ readonly passed?: boolean; readonly reason?: string; readonly violations?: readonly string[] }"]],
+              [
+                "if",
+                ["=", [".", "gateData", "passed"], false],
+                [
+                  "return",
+                  {
+                    "reason": ["??", [".", "gateData", "reason"], ["cond", [[".call", ["global", "Array"], "isArray", [".", "gateData", "violations"]], [".call", [".", "gateData", "violations"], "join", ["quote", "; "]]], ["else", ["quote", "SubagentStop cached gate reported failure"]]]],
+                    "refuse": true
+                  }
+                ]
+              ]
+            ],
+            "err",
+            ["return", { "reason": ["quote", "Unreadable .lion/cache/hooks/subagent-gate.json (fail-closed)"], "refuse": true }]
+          ]
+        ],
+        ["return", ["undefined"]]
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "DEFAULT_CONTRIBUTORS",
+      "export": true,
+      "afterFunctions": true,
+      "type": "readonly HookContributor[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        {
+          "enforces": false,
+          "events": ["array/make", ["quote", "SessionStart"]],
+          "id": ["quote", "lion-session-grounding"],
+          "priority": 10,
+          "run": "runSessionGroundingContributor"
+        },
+        {
+          "enforces": false,
+          "events": ["array/make", ["quote", "PreToolUse"]],
+          "id": ["quote", "lion-pretool-advice-snapshot"],
+          "priority": 20,
+          "run": "runPreToolAdviceSnapshotContributor",
+          "timeoutMs": 8
+        },
+        {
+          "enforces": false,
+          "events": ["array/make", ["quote", "PostToolUse"]],
+          "id": ["quote", "lion-posttool-spec-reminder"],
+          "priority": 30,
+          "run": "runPostToolSpecReminderContributor"
+        },
+        {
+          "enforces": true,
+          "events": ["array/make", ["quote", "SubagentStop"]],
+          "id": ["quote", "lion-subagent-stop-gate"],
+          "priority": 100,
+          "run": "runSubagentStopGateContributor"
+        }
+      ]
+    }
+  ]
+}

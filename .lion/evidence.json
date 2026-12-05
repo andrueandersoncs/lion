@@ -20,6 +20,7 @@
     ["anchor","@lionlang/metrics->@lionlang/agent","packages/metrics/src/jaz-eval.ts","from \"../../agent/src/governance.ts\";"],
     ["anchor","@lionlang/metrics->@lionlang/cli","packages/metrics/mcp-repo.ts","import { serveMcpStdio } from \"../cli/src/mcp.ts\";"],
     ["anchor","@lionlang/metrics->@lionlang/core","packages/metrics/mcp-repo.ts","import { MemoryJournalStore } from \"@lionlang/core/logic/journal\";"],
+    ["anchor","@lionlang/metrics->@lionlang/rex","packages/metrics/src/worker-cli.ts","import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from \"@lionlang/rex\";"],
     ["anchor","@lionlang/metrics->@lionlang/ui","packages/metrics/src/ops-ui.ts","import { makeUiBindings } from \"../../ui/src/bindings.ts\";"],
     ["anchor","@lionlang/metrics","packages/metrics/package.json","\"name\": \"@lionlang/metrics\","],
     ["anchor","@lionlang/repl->@lionlang/cli","packages/repl/src/editor/use-live-server.ts","} from \"../../../cli/src/client.ts\";"],

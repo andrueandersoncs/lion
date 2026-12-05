@@ -5,9 +5,16 @@ import * as OpenTUI from "@opentui/core";
 import { Effect } from "effect";
 import agent from "./agent.json";
 import { resolveAgentModelFromEnv } from "./models.ts";
-import { createAgentHost, createNodeWorkspace } from "./runtime.ts";
+import {
+  createAgentHost,
+  createNodeWorkspace,
+  resolveDefaultAgentShellAdapter,
+} from "./runtime.ts";
 
 const resolved = resolveAgentModelFromEnv();
+const defaultRexShell = resolveDefaultAgentShellAdapter({
+  argv: process.argv.slice(2),
+});
 
 const renderer = await OpenTUI.createCliRenderer({ exitOnCtrlC: true });
 const LionHost = await Effect.runPromise(
@@ -22,6 +29,7 @@ const LionHost = await Effect.runPromise(
     ...(resolved.pricingPerMillionTokens === undefined
       ? {}
       : { pricingPerMillionTokens: resolved.pricingPerMillionTokens }),
+    ...(defaultRexShell === undefined ? {} : { shell: defaultRexShell }),
     systemPrompt: resolved.systemPrompt,
     workspace: createNodeWorkspace(),
   })

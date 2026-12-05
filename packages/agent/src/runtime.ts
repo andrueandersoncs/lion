@@ -21,7 +21,6 @@ import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
-import { createRexShellAdapter, type RexShellAdapter, type RexShellAdapterOptions } from "@lionlang/rex/shell-adapter";
 import { Effect, Semaphore } from "effect";
 import { computeEpochMemory, enrichContextMessages, formatShellCloseResult, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json";
@@ -32,6 +31,7 @@ import harnessProgram from "./harness.json";
 import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelpers, parseSubagentInvokeArgs, type PersistedHelperInfo, readLatestSystemPromptEpoch, resolveActiveSystemPrompt, runMetaOptimize, runSubagentsParallel } from "./meta-optimize.ts";
 import { computeL0Context, computeResourceMeter, computeUsageSummary, createAgentProtocol, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./replay.ts";
+import { resolveForkedChildShell } from "./rex-shell-wiring.ts";
 import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, isJournalStore, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
 import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
 import { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
@@ -48,6 +48,7 @@ export { makeAgentBindings, makeAgentModule } from "./context-helpers.ts";
 export { agentStep, checkWorkflowReturnSchema, type DeclarativeWorkflowResult, makeWorkflowBindings, parallel, phase, pipeline, runDeclarativeWorkflow, type WorkflowAgentStepSpec, type WorkflowParallelStepSpec, type WorkflowPhaseStepSpec, type WorkflowPipelineStepSpec, type WorkflowStepSpec } from "./declarative-workflow.ts";
 export { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
 export { auditSentenceGrounding } from "./grounding.ts";
+export { createAgentRexShellAdapter, isRexShellAdapter, type ResolveAgentRexShellOptions, resolveDefaultAgentShellAdapter } from "./rex-shell-wiring.ts";
 
 export interface WorkspaceAdapter {
   readonly editFile: (
@@ -681,9 +682,6 @@ export const createAgentHook = (name: string, onEvent: (
     | undefined): AgentHook =>
   ({ name, onEvent });
 
-export const createAgentRexShellAdapter = (options?: RexShellAdapterOptions): RexShellAdapter =>
-  createRexShellAdapter(options);
-
 export const estimateTokens = (text: string): number =>
   estimateTokenCountFromLength(text.length);
 
@@ -996,7 +994,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const buildChildHostOptions = (forkOpts: SubagentForkOptions, childRunId?: string): ResolvedHostBuildOptions => {
   const inheritedBudget = forkOpts.budgetPool ?? (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
   const isolatedWorkspace = forkOpts.workspace ?? (forkOpts.workspaceRoot === undefined ? options.workspace : createNodeWorkspace(forkOpts.workspaceRoot));
-  const isolatedShell = forkOpts.shell ?? ((forkOpts.workspaceRoot !== undefined) && (options.shell !== undefined) ? createNodeShellAdapter({ "cwd": forkOpts.workspaceRoot }) : options.shell);
+  const isolatedShell = resolveForkedChildShell(forkOpts.shell, forkOpts.workspaceRoot, options.shell, ((cwd) => createNodeShellAdapter({ cwd })));
   return { ...(options), ...(omitUndefined({ "budgetPool": inheritedBudget, bubbleApproval, "maxToolSteps": (forkOpts.maxToolSteps ?? options.maxToolSteps), "onPendingApproval": forkOpts.onPendingApproval, "pricingPerMillionTokens": (forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens), "returnSchema": (forkOpts.returnSchema ?? options.returnSchema), "shell": isolatedShell, "subagentRunId": (childRunId ?? (forkOpts.name ?? "subagent")), "systemPrompt": (forkOpts.systemPrompt ?? options.systemPrompt), "validateReturn": (forkOpts.validateReturn ?? options.validateReturn) })), "depth": options.depth + 1, "hooks": forkOpts.hooks ?? options.hooks, "maxDepth": forkOpts.maxDepth ?? options.maxDepth, "maxReturnValidationRetries": forkOpts.maxReturnValidationRetries ?? options.maxReturnValidationRetries, "model": forkOpts.model ?? options.model, "rejectFinishOnUnobservedOutput": forkOpts.rejectFinishOnUnobservedOutput ?? options.rejectFinishOnUnobservedOutput, "workspace": isolatedWorkspace };
 };
   const applyForkBootstrapFacts = async (childJournal: JournaledDatabase, forkOpts: SubagentForkOptions): Promise<void> => {

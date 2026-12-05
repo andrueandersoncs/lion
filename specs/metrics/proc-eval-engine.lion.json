@@ -43,6 +43,17 @@
       ]
     },
     {
+      "from": "@lionlang/rex",
+      "names": [
+        "computeSupervisionProgress",
+        "createOsc7501Reporter",
+        "shouldEnableRexSupervision"
+      ],
+      "typeNames": [
+        "OscStreamWriter"
+      ]
+    },
+    {
       "from": "effect",
       "names": [
         "Effect"
@@ -167,8 +178,8 @@
     "MetricStatisticalComparison": "{\n  readonly bootstrap: ClusterBootstrapResult;\n  readonly holmPValue: number;\n  readonly metric: string;\n  readonly permutation: PermutationResult;\n  readonly wilcoxon: WilcoxonResult;\n}",
     "ProcedureComparisonReport": "{\n  readonly metrics: readonly MetricStatisticalComparison[];\n  readonly passRateTost: TostEquivalenceResult;\n  readonly stratifiedTurns: StratifiedComparisonResult;\n}",
     "ProcEvalGepaResult": "{\n  readonly accepted: readonly { readonly id: string }[];\n  readonly frontier: readonly { readonly id: string }[];\n  readonly proposals: readonly unknown[];\n  readonly rejected: readonly unknown[];\n  readonly verdicts: readonly unknown[];\n}",
-    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly compareV1?: boolean | undefined;\n  readonly compareV2?: boolean | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly fromDb?: boolean | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly rounds?: number | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n  readonly yardstickCategory?: string | undefined;\n}",
-    "LiveAgentSuiteOptions": "{\n  readonly budgetUsd: number;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly outDir: string;\n  readonly printTimeout?: string | undefined;\n  readonly procedureMode: ProcedureMode;\n  readonly repoRoot: string;\n  readonly rounds?: number | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly taskBudgetUsd: number;\n  readonly tasks: readonly ProcedureTaskSpec[];\n}"
+    "ProcEvalCliOptions": "{\n  readonly agents?: boolean | undefined;\n  readonly baselinePath?: string | undefined;\n  readonly budgetUsd?: number | undefined;\n  readonly compareBaseline?: boolean | undefined;\n  readonly compareV1?: boolean | undefined;\n  readonly compareV2?: boolean | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly fromDb?: boolean | undefined;\n  readonly gepaStep?: boolean | undefined;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly outDir?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly procedureVersion: string;\n  readonly recordDbPath?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rounds?: number | undefined;\n  readonly runGepaProcedureStep?: ProcEvalGepaRunner | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly shared?: boolean | undefined;\n  readonly suitePath?: string | undefined;\n  readonly taskBudgetUsd?: number | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n  readonly tracesPath?: string | undefined;\n  readonly unknownFlags: readonly string[];\n  readonly yardstickCategory?: string | undefined;\n}",
+    "LiveAgentSuiteOptions": "{\n  readonly budgetUsd: number;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly json?: boolean | undefined;\n  readonly maxTurns: number;\n  readonly model: string;\n  readonly outDir: string;\n  readonly printTimeout?: string | undefined;\n  readonly procedureMode: ProcedureMode;\n  readonly repoRoot: string;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly rounds?: number | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly taskBudgetUsd: number;\n  readonly tasks: readonly ProcedureTaskSpec[];\n}"
   },
   "constants": [
     {
@@ -489,7 +500,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --from-db             Load live production work/telemetry + work/friction_event from shared SQLite WAL\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --tasks <id1,id2>     Comma-separated subset of task IDs to execute\n  --version <label>     Procedure version label (default: db-first-v2; supports db-first-v3)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --concurrency <n>     Parallel detached worktrees for --agents (1..6, default: 2)\n  --rounds <k>          Replicate rounds per task for --agents (1..5, default: 1)\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --compare-v1          Also run db-first-v1 alongside candidate for 3-way GEPA comparison\n  --compare-v2          Also run db-first-v2 alongside db-first-v3 for 3-way GEPA comparison\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --runner <kind>       Agent runner: agy (default), claude, or cmd\n  --runner-bin <path>   Explicit path to agy or claude executable\n  --cmd <shell-cmd>     Shell command when --runner cmd is used\n  --model <name>        Model ID for --agents runs (default: gemini-4-neon-medium)\n  --print-timeout <dur> Timeout for headless agy runs (default: 180s)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to read (--from-db) or persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n  LION_AGENT_BIN        Optional explicit path to agy executable\n"
+        "Usage: bun run proc-eval [options]\n\nOptions:\n  --traces <file>       JSON array of recorded ProcedureTrace objects\n  --from-db             Load live production work/telemetry + work/friction_event from shared SQLite WAL\n  --baseline <file>     Baseline JSON traces for paired statistical comparison\n  --suite <file>        Optional external/held-out ProcedureTaskSpec[] JSON file\n  --tasks <id1,id2>     Comma-separated subset of task IDs to execute\n  --version <label>     Procedure version label (default: db-first-v2; supports db-first-v3)\n  --agents              Execute real headless agents in isolated temp git worktrees\n  --concurrency <n>     Parallel detached worktrees for --agents (1..6, default: 2)\n  --rounds <k>          Replicate rounds per task for --agents (1..5, default: 1)\n  --compare-baseline    Pair treatment run against a baseline arm (or offline baseline)\n  --compare-v1          Also run db-first-v1 alongside candidate for 3-way GEPA comparison\n  --compare-v2          Also run db-first-v2 alongside db-first-v3 for 3-way GEPA comparison\n  --gepa-step           Run GEPA Pareto reflective hill-climbing step & emit proposals\n  --runner <kind>       Agent runner: agy (default), claude, or cmd\n  --runner-bin <path>   Explicit path to agy or claude executable\n  --cmd <shell-cmd>     Shell command when --runner cmd is used\n  --model <name>        Model ID for --agents runs (default: gemini-4-neon-medium)\n  --print-timeout <dur> Timeout for headless agy runs (default: 180s)\n  --budget <usd>        Total USD spend cap for --agents runs (default: 10)\n  --task-budget <usd>   Per-task USD spend cap for --agents runs (default: 0.5)\n  --max-turns <n>       Per-task max turns for --agents runs (default: 30)\n  --out <dir>           Output folder for --agents traces & transcripts\n  --record-db <path>    SQLite WAL path to read (--from-db) or persist eval/run + work/telemetry facts\n  --shared              Persist eval/run + work/telemetry to shared <git-common-dir>/lion-project.sqlite\n  --rex                 Enable Superlogical Rex OSC 7501 progress supervision (auto-detected under $REX_BLOCK)\n  --json                Emit structured JSON report\n  --help                Show this help message\n\nEnv:\n  LION_HELD_OUT         Optional external folder holding proc-eval-tasks.json\n  LION_AGENT_BIN        Optional explicit path to agy executable\n"
       ]
     }
   ],
@@ -5421,6 +5432,47 @@
           ]
         ],
         [
+          "define",
+          "rexEnabled",
+          [
+            "shouldEnableRexSupervision",
+            ["=", [".", "options", "rex"], true],
+            ["??", [".", [".", ["global", "process"], "env"], "REX_BLOCK"], ["quote", ""]],
+            ["??", [".", [".", ["global", "process"], "env"], "REX_SERVER"], ["quote", ""]]
+          ]
+        ],
+        [
+          "define",
+          "osc7501",
+          [
+            "createOsc7501Reporter",
+            [
+              "object/spread",
+              {
+                "app": ["quote", "lion-proc-eval"],
+                "disabled": ["not", "rexEnabled"],
+                "jsonMode": ["=", [".", "options", "json"], true]
+              },
+              [
+                "...",
+                [
+                  "cond",
+                  [["=", [".", "options", "rexOscStream"], ["undefined"]], {}],
+                  ["else", { "stream": [".", "options", "rexOscStream"] }]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "osc7501",
+          "reportAgentPhase",
+          ["quote", "inferring"],
+          ["template", ["quote", "proc-eval "], [".", "options", "procedureMode"], ["quote", " (0/"], [".", "jobs", "length"], ["quote", ")"]],
+          0
+        ],
+        [
           "ts/await",
           [
             ".call",
@@ -5505,6 +5557,19 @@
                   ],
                   [
                     "define",
+                    "jobLabel",
+                    ["template", [".", [".", "job", "task"], "id"], ["quote", "_r"], [".", "job", "round"]]
+                  ],
+                  [
+                    ".call",
+                    "osc7501",
+                    "reportSubagent",
+                    "jobLabel",
+                    ["quote", "inferring"],
+                    [".", [".", "job", "task"], "id"]
+                  ],
+                  [
+                    "define",
                     "tr",
                     [
                       "ts/await",
@@ -5547,6 +5612,22 @@
                       "index"
                     ],
                     "tr"
+                  ],
+                  [
+                    ".call",
+                    "osc7501",
+                    "reportSubagent",
+                    "jobLabel",
+                    ["cond", [[".", "tr", "passed"], ["quote", "completed"]], ["else", ["quote", "error"]]],
+                    [".", [".", "job", "task"], "id"]
+                  ],
+                  [
+                    ".call",
+                    "osc7501",
+                    "reportAgentPhase",
+                    ["quote", "inferring"],
+                    ["template", ["quote", "proc-eval "], [".", "options", "procedureMode"], ["quote", " ("], [".", "ordered", "size"], ["quote", "/"], [".", "jobs", "length"], ["quote", ")"]],
+                    ["computeSupervisionProgress", [".", "ordered", "size"], [".", "jobs", "length"]]
                   ]
                 ]
               ]
@@ -5637,6 +5718,11 @@
             "quote",
             "utf8"
           ]
+        ],
+        [
+          ".call",
+          "osc7501",
+          "clearAll"
         ],
         [
           "return",
@@ -6854,6 +6940,16 @@
                       ]
                     ],
                     "repoRoot": "REPOSITORY",
+                    "rex": [
+                      ".",
+                      "args",
+                      "rex"
+                    ],
+                    "json": [
+                      ".",
+                      "args",
+                      "json"
+                    ],
                     "rounds": [
                       "??",
                       [
@@ -7052,6 +7148,16 @@
                       "baseline"
                     ],
                     "repoRoot": "REPOSITORY",
+                    "rex": [
+                      ".",
+                      "args",
+                      "rex"
+                    ],
+                    "json": [
+                      ".",
+                      "args",
+                      "json"
+                    ],
                     "rounds": [
                       "??",
                       [
@@ -7306,6 +7412,16 @@
                       "db-first"
                     ],
                     "repoRoot": "REPOSITORY",
+                    "rex": [
+                      ".",
+                      "args",
+                      "rex"
+                    ],
+                    "json": [
+                      ".",
+                      "args",
+                      "json"
+                    ],
                     "rounds": [
                       "??",
                       [
@@ -7429,6 +7545,16 @@
                       "db-first-v2"
                     ],
                     "repoRoot": "REPOSITORY",
+                    "rex": [
+                      ".",
+                      "args",
+                      "rex"
+                    ],
+                    "json": [
+                      ".",
+                      "args",
+                      "json"
+                    ],
                     "rounds": [
                       "??",
                       [
