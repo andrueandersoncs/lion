@@ -241,6 +241,78 @@
     ]
   ],
   [
+    "define",
+    "research_quality_gate_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?missing", "?agent_ok", "?committed"],
+          [
+            "and",
+            ["schema/fits?", "?missing", "value/integer?"],
+            ["schema/fits?", "?agent_ok", "value/integer?"],
+            ["schema/fits?", "?committed", "value/integer?"],
+            ["number/greaterThan", "?missing", 0],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?agent_ok", 1], ["=", "?committed", 1], ["=", "?missing", 0]], 2],
+                [["=", "?committed", 1], 1],
+                ["else", 0]
+              ],
+              2
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "research_repair_bound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              [
+                "number/lessThan",
+                [
+                  "cond",
+                  [["number/lessThanOrEqualTo", "?n", 0], 0],
+                  [["number/greaterThanOrEqualTo", "?n", 3], 3],
+                  ["else", "?n"]
+                ],
+                0
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "cond",
+                  [["number/lessThanOrEqualTo", "?n", 0], 0],
+                  [["number/greaterThanOrEqualTo", "?n", 3], 3],
+                  ["else", "?n"]
+                ],
+                3
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -297,6 +369,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "worker_timeout_unlimited_default"],
       "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research runs with missing_gates > 0 can never classify as passed (2)"],
+      "holds": ["=", ["object/get", "research_quality_gate_soundness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_quality_gate_soundness"],
+      "valid": ["proof/valid?", "research_quality_gate_soundness_proof"]
+    },
+    {
+      "detail": ["quote", "Bounded self-healing repair loop count always clamps into [0, 3] for every integer"],
+      "holds": ["=", ["object/get", "research_repair_bound_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_repair_bound"],
+      "valid": ["proof/valid?", "research_repair_bound_proof"]
     }
   ]
 ]

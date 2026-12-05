@@ -57,6 +57,7 @@
     ["explored_run", "tufazip", "incremental_build_systems", "paradigm"],
     ["explored_run", "consolidation", "incremental_build_systems", "feature"],
     ["explored_run", "moldable-ux", "hci_ux_end_user", "ux_pattern"],
+    ["explored_run", "posthog-coherence", "ai_agents_neurosymbolic", "system"],
 
     ["seed_direction", "seed-egglog", "pl_compilers", "paradigm", ["quote", "Equality saturation unified with Datalog (egglog / e-graphs)"], ["quote", "https://github.com/egraphs-good/egglog"], "github"],
     ["seed_direction", "seed-free-join", "databases_ivm", "paradigm", ["quote", "Free Join: Unifying worst-case optimal and traditional binary joins"], ["quote", "https://arxiv.org/abs/2301.10841"], "arxiv"],

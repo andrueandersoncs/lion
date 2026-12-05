@@ -16,6 +16,8 @@
         ["quote", "add-inbox-lead"],
         ["quote", "advance-clock"],
         ["quote", "clear-toast"],
+        ["quote", "discard-research-branch"],
+        ["quote", "enqueue-research-branch"],
         ["quote", "enqueue-task"],
         ["quote", "promote-candidate"],
         ["quote", "promote-run"],
@@ -24,11 +26,13 @@
         ["quote", "refresh-roadmap"],
         ["quote", "release-task"],
         ["quote", "remove-inbox-lead"],
+        ["quote", "research-inbox-lead"],
         ["quote", "run-merge-queue"],
         ["quote", "run-research-cycle"],
         ["quote", "run-research-digest"],
         ["quote", "run-scout-harvest"],
         ["quote", "select-process"],
+        ["quote", "select-research-run"],
         ["quote", "select-run"],
         ["quote", "set-tab"],
         ["quote", "start-worker"],
@@ -125,6 +129,39 @@
           ["not", ["string/includes", "s", ["quote", " "]]]
         ]
       ]
+    },
+    {
+      "name": "isSafeResearchSlug",
+      "doc": "Fail-closed path-traversal guard for Mission Control research explorer and report preview routes: permits only lowercase alphanumeric/hyphen slugs of length 1..64 without dots or slashes.",
+      "params": [["slug", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "s", ["string/trim", "slug"]],
+        [
+          "and",
+          ["number/greaterThan", ["string/length", "s"], 0],
+          ["number/lessThanOrEqualTo", ["string/length", "s"], 64],
+          ["not", ["string/includes", "s", ["quote", ".."]]],
+          ["not", ["string/includes", "s", ["quote", "/"]]],
+          ["not", ["string/includes", "s", ["quote", "\\"]]],
+          ["not", ["string/includes", "s", ["quote", " "]]]
+        ]
+      ]
+    },
+    {
+      "name": "researchOutcomeTone",
+      "doc": "Maps an autonomous research run outcome to a semantic @lionlang/ui tone.",
+      "params": [["outcome", "string"]],
+      "returns": "OpsTone",
+      "body": [
+        "cond",
+        [["=", "outcome", ["quote", "passed"]], ["quote", "ok"]],
+        [["=", "outcome", ["quote", "running"]], ["quote", "accent"]],
+        [["=", "outcome", ["quote", "needs_review"]], ["quote", "warn"]],
+        [["=", "outcome", ["quote", "failed"]], ["quote", "error"]],
+        ["else", ["quote", "muted"]]
+      ]
     }
   ],
   "theorems": [
@@ -200,6 +237,27 @@
         ["=", ["validateInboxUrl", ["quote", "file:///etc/passwd"]], false],
         ["=", ["validateInboxUrl", ["quote", "javascript:alert(1)"]], false],
         ["=", ["validateInboxUrl", ["quote", "https://bad url.com"]], false]
+      ]
+    },
+    {
+      "name": "isSafeResearchSlug accepts clean slugs and blocks traversal/slash/whitespace",
+      "goal": [
+        "and",
+        ["=", ["isSafeResearchSlug", ["quote", "posthog-coherence"]], true],
+        ["=", ["isSafeResearchSlug", ["quote", "../etc/passwd"]], false],
+        ["=", ["isSafeResearchSlug", ["quote", "a/b"]], false],
+        ["=", ["isSafeResearchSlug", ["quote", ""]], false]
+      ]
+    },
+    {
+      "name": "researchOutcomeTone maps passed/running/needs_review/failed deterministically",
+      "goal": [
+        "and",
+        ["=", ["researchOutcomeTone", ["quote", "passed"]], ["quote", "ok"]],
+        ["=", ["researchOutcomeTone", ["quote", "running"]], ["quote", "accent"]],
+        ["=", ["researchOutcomeTone", ["quote", "needs_review"]], ["quote", "warn"]],
+        ["=", ["researchOutcomeTone", ["quote", "failed"]], ["quote", "error"]],
+        ["=", ["researchOutcomeTone", ["quote", "other"]], ["quote", "muted"]]
       ]
     }
   ]

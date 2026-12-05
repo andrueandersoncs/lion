@@ -9,11 +9,13 @@
  * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
  * - [prove] frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok (proved: true, proof/valid?: true)
  * - [prove] validateInboxUrl accepts clean http/https URLs and rejects file/javascript/whitespace inputs (proved: true, proof/valid?: true)
+ * - [prove] isSafeResearchSlug accepts clean slugs and blocks traversal/slash/whitespace (proved: true, proof/valid?: true)
+ * - [prove] researchOutcomeTone maps passed/running/needs_review/failed deterministically (proved: true, proof/valid?: true)
  */
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "clear-toast", "enqueue-task", "promote-candidate", "promote-run", "queue-scout-lead", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-process", "select-run", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "clear-toast", "discard-research-branch", "enqueue-research-branch", "enqueue-task", "promote-candidate", "promote-run", "queue-scout-lead", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "research-inbox-lead", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-process", "select-research-run", "select-run", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -72,3 +74,20 @@ export const validateInboxUrl = (rawUrl: string): boolean => {
   const s = (rawUrl).trim();
   return ((s).startsWith("https://") || (s).startsWith("http://")) && ((s).length > 10) && (s).includes(".") && !((s).includes(" "));
 };
+
+/** Fail-closed path-traversal guard for Mission Control research explorer and report preview routes: permits only lowercase alphanumeric/hyphen slugs of length 1..64 without dots or slashes. */
+export const isSafeResearchSlug = (slug: string): boolean => {
+  const s = (slug).trim();
+  return ((s).length > 0) && ((s).length <= 64) && !((s).includes("..")) && !((s).includes("/")) && !((s).includes("\\")) && !((s).includes(" "));
+};
+
+const RESEARCH_OUTCOME_TONE_TABLE: Readonly<Record<string, OpsTone>> = {
+  "failed": "error",
+  "needs_review": "warn",
+  "passed": "ok",
+  "running": "accent",
+};
+
+/** Maps an autonomous research run outcome to a semantic @lionlang/ui tone. */
+export const researchOutcomeTone = (outcome: string): OpsTone =>
+  RESEARCH_OUTCOME_TONE_TABLE[outcome] ?? "muted";

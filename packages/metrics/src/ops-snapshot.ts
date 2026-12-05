@@ -9,6 +9,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { gitExec } from "./merge-queue-cli.ts";
+import { type OpsTone, researchOutcomeTone } from "./ops-kernel.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
@@ -103,12 +104,59 @@ export interface OpsManagedProcess {
 
 export interface OpsInboxItem {
   readonly addedAt: string;
+  readonly branchName?: string | undefined;
   readonly domain: string;
   readonly id: string;
   readonly level: string;
   readonly notes: string;
+  readonly runSlug?: string | undefined;
+  readonly status?: string | undefined;
   readonly title: string;
   readonly url: string;
+}
+
+export interface OpsResearchRunItem {
+  readonly assumptions: readonly { readonly id: string; readonly statement: string; readonly status: string }[];
+  readonly branchName: string;
+  readonly candidates: readonly { readonly id: string; readonly title: string; readonly verdict: string }[];
+  readonly closedObligations: number;
+  readonly costCents: number;
+  readonly costUsd: number;
+  readonly deepReviewApplied: boolean;
+  readonly domain: string;
+  readonly durationSeconds: number;
+  readonly error: string | undefined;
+  readonly finishedAt: string | undefined;
+  readonly formalProofCount: number;
+  readonly hasExplorerHtml: boolean;
+  readonly hasReportMd: boolean;
+  readonly headSha: string | undefined;
+  readonly id: string;
+  readonly independentPublishers: number;
+  readonly leadId: string;
+  readonly level: string;
+  readonly liveProbesCount: number;
+  readonly missingGates: readonly string[];
+  readonly model: string;
+  readonly openObligations: number;
+  readonly outcome: string;
+  readonly outcomeTone: OpsTone;
+  readonly phase: string;
+  readonly policyOk: boolean;
+  readonly quotesOk: boolean;
+  readonly repairPasses: number;
+  readonly replayOk: boolean;
+  readonly reportCheckOk: boolean;
+  readonly reportPreviewText: string;
+  readonly runner: string;
+  readonly slug: string;
+  readonly startedAt: string;
+  readonly title: string;
+  readonly tokens: number;
+  readonly turns: number;
+  readonly unexaminedAdoptions: number;
+  readonly url: string;
+  readonly verdictSummary: string;
 }
 
 export interface OpsScoutLeadItem {
@@ -157,6 +205,7 @@ export interface OpsSnapshot {
   readonly inboxItems: readonly OpsInboxItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly processes: readonly OpsManagedProcess[];
+  readonly researchRuns: readonly OpsResearchRunItem[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
@@ -187,6 +236,35 @@ const readWorkerRunReports = (repoRoot: string): readonly OpsWorkerRunReport[] =
       undefined;
     }
   }
+  return out;
+};
+
+const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunItem[] => {
+  const dir = join(repoRoot, ".cache/research-runs");
+  if (!(existsSync(dir))) {
+    return [];
+  }
+  const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+  const out = [] as OpsResearchRunItem[];
+  for (const f of files.slice(-20)) {
+    try {
+      {
+        const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
+        const slug = String((raw["slug"] ?? f));
+        const outcome = String((raw["outcome"] ?? "running"));
+        const q = (raw["quality"] ?? {  }) as Record<string, unknown>;
+        const repPath = join(dir, slug, "report.md");
+        const expPath = join(dir, slug, "explorer.html");
+        const repText = existsSync(repPath) ? (readFileSync(repPath, "utf8")).slice(0, 4000) : "";
+        const rawCands = Array.isArray(q["candidates"]) ? (q["candidates"] as Record<string, unknown>[]) : [];
+        const rawAssump = Array.isArray(q["assumptions"]) ? (q["assumptions"] as Record<string, unknown>[]) : [];
+        out.push({ "assumptions": rawAssump.map(((a: Record<string, unknown>) => ({ "id": String((a["id"] ?? "")), "statement": String((a["statement"] ?? "")), "status": String((a["status"] ?? "confirmed")) }))), "branchName": String((raw["branchName"] ?? "")), "candidates": rawCands.map(((c: Record<string, unknown>) => ({ "id": String((c["id"] ?? "")), "title": String((c["title"] ?? "")), "verdict": String((c["verdict"] ?? "")) }))), "closedObligations": Number((q["closedObligations"] ?? 0)), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "deepReviewApplied": (raw["deepReviewApplied"] === true), "domain": String((raw["domain"] ?? "")), "durationSeconds": Number((raw["durationSeconds"] ?? 0)), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finishedAt": ((typeof raw["finishedAt"]) === "string" ? (raw["finishedAt"] as string) : undefined), "formalProofCount": Number((q["formalProofCount"] ?? 0)), "hasExplorerHtml": existsSync(expPath), "hasReportMd": existsSync(repPath), "headSha": ((typeof raw["headSha"]) === "string" ? (raw["headSha"] as string) : undefined), "id": String((raw["id"] ?? slug)), "independentPublishers": Number((q["independentPublishers"] ?? 0)), "leadId": String((raw["leadId"] ?? slug)), "level": String((raw["level"] ?? "system")), "liveProbesCount": Number((q["liveProbesCount"] ?? 0)), "missingGates": (Array.isArray(q["missingGates"]) ? ((q["missingGates"] as unknown[])).map(((x: unknown) => String(x))) : []), "model": String((raw["model"] ?? "")), "openObligations": Number((q["openObligations"] ?? 0)), outcome, "outcomeTone": researchOutcomeTone(outcome), "phase": String((raw["phase"] ?? "")), "policyOk": (q["policyOk"] === true), "quotesOk": (q["quotesOk"] === true), "repairPasses": Number((raw["repairPasses"] ?? 0)), "replayOk": (q["replayOk"] === true), "reportCheckOk": (q["reportCheckOk"] === true), "reportPreviewText": repText, "runner": String((raw["runner"] ?? "agy")), slug, "startedAt": String((raw["startedAt"] ?? "")), "title": String((raw["title"] ?? slug)), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "unexaminedAdoptions": Number((q["unexaminedAdoptions"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": String((raw["verdictSummary"] ?? "")) });
+      }
+    } catch (rrErr) {
+      undefined;
+    }
+  }
+  out.sort(((a: OpsResearchRunItem, b: OpsResearchRunItem) => b.startedAt.localeCompare(a.startedAt)));
   return out;
 };
 
@@ -299,7 +377,7 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
       for (const item of rawItems) {
         {
           idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? "")), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
+          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? (item["note"] ?? ""))), "runSlug": ((typeof item["runSlug"]) === "string" ? (item["runSlug"] as string) : undefined), "status": String((item["status"] ?? "pending")), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
         }
       }
       return out;
@@ -454,5 +532,5 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
 };

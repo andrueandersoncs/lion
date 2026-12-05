@@ -10,13 +10,16 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, validateInboxUrl } from "./ops-kernel.ts";
+import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, isSafeResearchSlug, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, runOpsFormalVerification } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { deriveSemanticLeadSlug } from "./research-exec-kernel.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
+import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 
 export interface OpsServerOptions {
   readonly host?: string | undefined;
@@ -49,7 +52,7 @@ interface ManagedProcRecord {
 
 const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
 
-const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n";
+const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-shell button { white-space: nowrap; }\n.ops-toast-bar { position: sticky; top: 10px; z-index: 150; align-items: center; justify-content: space-between; background: #fdfcf9 !important; border: 1px solid rgba(28, 25, 23, 0.14); border-radius: 10px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.25); padding: 6px 10px; }\n";
 
 const readRequestBody = (req: IncomingMessage): Promise<string> =>
   new Promise(((resolve, reject) => {
@@ -221,9 +224,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return "Selected run report";
     }
   }
+  if (type === "select-research-run") {
+    {
+      uiState = { ...(uiState), "selectedResearchSlug": String((action["slug"] ?? "")) };
+      return "Selected autonomous research report";
+    }
+  }
   if (type === "select-process") {
     {
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": String((action["processId"] ?? "")) };
+      const keepTab = action["keepTab"] === true;
+      uiState = { ...(uiState), "activeTab": keepTab ? uiState.activeTab : "workers", "selectedProcessId": String((action["processId"] ?? "")) };
       return "Opened process log";
     }
   }
@@ -299,8 +309,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const title = (d.inboxTitle.trim()).length > 0 ? d.inboxTitle.trim() : rawUrl;
       const existing = readResearchInbox(repoRoot);
-      const nextId = `inbox-${Date.now()}`;
-      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": d.inboxDomain, "id": nextId, "level": d.inboxLevel, "notes": d.inboxNotes, title, "url": rawUrl }]);
+      const baseSlug = deriveSemanticLeadSlug(title, rawUrl, `inbox-${Date.now()}`);
+      const dupExists = existing.some(((it: OpsInboxItem) => it.id === baseSlug));
+      const nextId = dupExists ? `${baseSlug}-${Date.now()}` : baseSlug;
+      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": d.inboxDomain, "id": nextId, "level": d.inboxLevel, "notes": d.inboxNotes, "status": "pending", title, "url": rawUrl }]);
       writeInboxItems(repoRoot, nextItems);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxTitle": "", "inboxUrl": "" } };
       latestSnap = await buildCurrentSnapshot();
@@ -326,8 +338,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const dom = String((action["domain"] ?? "pl_compilers"));
       const lvl = String((action["level"] ?? "system"));
       const existing = readResearchInbox(repoRoot);
-      const nextId = `inbox-${Date.now()}`;
-      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": "Promoted from Harvested Scout Leads in Mission Control", title, "url": rawUrl }]);
+      const baseSlug = deriveSemanticLeadSlug(title, rawUrl, `inbox-${Date.now()}`);
+      const dupExists = existing.some(((it: OpsInboxItem) => it.id === baseSlug));
+      const nextId = dupExists ? `${baseSlug}-${Date.now()}` : baseSlug;
+      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": "Promoted from Harvested Scout Leads in Mission Control", "status": "pending", title, "url": rawUrl }]);
       writeInboxItems(repoRoot, nextItems);
       latestSnap = await buildCurrentSnapshot();
       return `Added scout lead to Research Inbox: ${title}`;
@@ -362,12 +376,49 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Started ${proc.id} (PID ${proc.pid ?? "?"})`;
     }
   }
-  if (type === "run-research-cycle") {
+  if ((type === "run-research-cycle") || (type === "research-inbox-lead")) {
     {
-      const proc = spawnManaged("research", ["run", "research-runner", "stage", "--cadence", "daily", "--slots", "1"]);
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
+      const d = uiState.drafts;
+      const leadId = type === "research-inbox-lead" ? (String((action["leadId"] ?? ""))).trim() : "";
+      const cmdArgs = ["run", "research-runner", "execute", "--cadence", "daily", "--runner", d.researchRunner, "--model", d.researchModel, "--print-timeout", "0s"];
+      if (leadId.length > 0) {
+        cmdArgs.push("--lead", leadId);
+      }
+      if (!(d.researchDeepReview)) {
+        cmdArgs.push("--no-deep-review");
+      }
+      const proc = spawnManaged("research", cmdArgs);
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id, "selectedResearchSlug": leadId.length > 0 ? leadId : uiState.selectedResearchSlug };
       latestSnap = await buildCurrentSnapshot();
-      return `Started research cycle (${proc.id}) — staging isolated research/auto/* branch`;
+      return `Started autonomous research (${proc.id}, model=${d.researchModel}${leadId.length > 0 ? `, lead=${leadId}` : ""})`;
+    }
+  }
+  if (type === "enqueue-research-branch") {
+    {
+      const branch = (String((action["branch"] ?? ""))).trim();
+      if (!(assertBranchIsolatedSafety(branch, false))) {
+        throw new Error(`Refused unsafe research branch for HITL merge queue: ${branch}`);
+      }
+      const baseSha = resolveGitSha(repoRoot, "HEAD");
+      const headSha = resolveGitSha(repoRoot, branch);
+      const mqId = `mq-res-${branch.replaceAll("/", "-")}`;
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, branch, "epoch": 1, headSha, "id": mqId, "status": "queued" })));
+      latestSnap = await buildCurrentSnapshot();
+      return `Enqueued staged research branch ${branch} into HITL merge queue (id=${mqId})`;
+    }
+  }
+  if (type === "discard-research-branch") {
+    {
+      const branch = (String((action["branch"] ?? ""))).trim();
+      if (!(assertBranchIsolatedSafety(branch, false))) {
+        throw new Error(`Refused to discard non-research branch: ${branch}`);
+      }
+      const delRes = gitExec(repoRoot, ["branch", "-D", branch]);
+      if (!(delRes.ok)) {
+        throw new Error(`Failed to delete branch ${branch}: ${delRes.stderr}`);
+      }
+      latestSnap = await buildCurrentSnapshot();
+      return `Discarded staged research branch ${branch}`;
     }
   }
   if (type === "run-scout-harvest") {
@@ -490,6 +541,50 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           return;
         }
       }
+      if ((req.method === "GET") && pathOnly.startsWith("/api/ops/research-explorer/")) {
+        {
+          const slug = pathOnly.slice(27);
+          if (!(isSafeResearchSlug(slug))) {
+            {
+              sendJson(res, 400, { "error": "Invalid research slug." }, origin);
+              return;
+            }
+          }
+          const expFile = join(repoRoot, ".cache/research-runs", slug, "explorer.html");
+          if (!(existsSync(expFile))) {
+            {
+              sendJson(res, 404, { "error": `Explorer preview not found for ${slug}` }, origin);
+              return;
+            }
+          }
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(readFileSync(expFile, "utf8"));
+          return;
+        }
+      }
+      if ((req.method === "GET") && pathOnly.startsWith("/api/ops/research-report/")) {
+        {
+          const slug = pathOnly.slice(25);
+          if (!(isSafeResearchSlug(slug))) {
+            {
+              sendJson(res, 400, { "error": "Invalid research slug." }, origin);
+              return;
+            }
+          }
+          const repFile = join(repoRoot, ".cache/research-runs", slug, "report.md");
+          if (!(existsSync(repFile))) {
+            {
+              sendJson(res, 404, { "error": `Report preview not found for ${slug}` }, origin);
+              return;
+            }
+          }
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "text/markdown; charset=utf-8");
+          res.end(readFileSync(repFile, "utf8"));
+          return;
+        }
+      }
       if ((req.method === "POST") && (pathOnly === "/api/ops/action")) {
         {
           if (req.headers["x-lion-ops"] !== "1") {
@@ -511,7 +606,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
                   return;
                 }
               }
-              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
+              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
                 uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
               }
               const tree = broadcastUi();

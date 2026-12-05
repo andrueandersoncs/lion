@@ -27,8 +27,12 @@
       "names": ["cleanGitEnv"]
     },
     {
+      "from": "./merge-queue-cli.ts",
+      "names": ["gitExec", "resolveGitSha"]
+    },
+    {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "validateInboxUrl"]
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "isSafeResearchSlug", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -46,9 +50,17 @@
       "typeNames": ["SharedQueueSessionHandle"]
     },
     {
+      "from": "./research-exec-kernel.ts",
+      "names": ["deriveSemanticLeadSlug"]
+    },
+    {
       "from": "./research-promote.ts",
       "names": ["loadResearchRoadmap", "promoteRoadmapCandidatesToQueue"],
       "typeNames": ["RoadmapCandidateItem"]
+    },
+    {
+      "from": "./research-runner-kernel.ts",
+      "names": ["assertBranchIsolatedSafety"]
     },
     {
       "from": "./sources.ts",
@@ -56,7 +68,7 @@
     },
     {
       "from": "./work-queue.ts",
-      "names": ["advanceWorkClock", "enqueueWorkTask", "releaseWorkLease"]
+      "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
     }
   ],
   "interfaces": {
@@ -80,7 +92,7 @@
       "type": "string",
       "value": [
         "quote",
-        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n"
+        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-shell button { white-space: nowrap; }\n.ops-toast-bar { position: sticky; top: 10px; z-index: 150; align-items: center; justify-content: space-between; background: #fdfcf9 !important; border: 1px solid rgba(28, 25, 23, 0.14); border-radius: 10px; box-shadow: 0 10px 28px -12px rgba(0, 0, 0, 0.25); padding: 6px 10px; }\n"
       ]
     }
   ],
@@ -475,10 +487,20 @@
               ],
               [
                 "if",
+                ["=", "type", ["quote", "select-research-run"]],
+                [
+                  "block",
+                  ["set!", "uiState", ["object/spread", "uiState", { "selectedResearchSlug": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "slug"]], ["quote", ""]]] }]],
+                  ["return", ["quote", "Selected autonomous research report"]]
+                ]
+              ],
+              [
+                "if",
                 ["=", "type", ["quote", "select-process"]],
                 [
                   "block",
-                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "processId"]], ["quote", ""]]] }]],
+                  ["define", "keepTab", ["=", ["index", "action", ["quote", "keepTab"]], true]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["if", "keepTab", [".", "uiState", "activeTab"], ["quote", "workers"]], "selectedProcessId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "processId"]], ["quote", ""]]] }]],
                   ["return", ["quote", "Opened process log"]]
                 ]
               ],
@@ -598,8 +620,10 @@
                   ["if", ["not", ["validateInboxUrl", "rawUrl"]], ["throw", ["new", "Error", ["quote", "Inbox URL must be a valid http:// or https:// URL without spaces."]]]],
                   ["define", "title", ["if", ["number/greaterThan", [".", [".call", [".", "d", "inboxTitle"], "trim"], "length"], 0], [".call", [".", "d", "inboxTitle"], "trim"], "rawUrl"]],
                   ["define", "existing", ["readResearchInbox", "repoRoot"]],
-                  ["define", "nextId", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]],
-                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": [".", "d", "inboxDomain"], "id": "nextId", "level": [".", "d", "inboxLevel"], "notes": [".", "d", "inboxNotes"], "title": "title", "url": "rawUrl" }]]],
+                  ["define", "baseSlug", ["deriveSemanticLeadSlug", "title", "rawUrl", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]]],
+                  ["define", "dupExists", [".call", "existing", "some", ["lambda", [["it", "OpsInboxItem"]], ["=", [".", "it", "id"], "baseSlug"]]]],
+                  ["define", "nextId", ["if", "dupExists", ["template", "baseSlug", ["quote", "-"], [".call", ["global", "Date"], "now"]], "baseSlug"]],
+                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": [".", "d", "inboxDomain"], "id": "nextId", "level": [".", "d", "inboxLevel"], "notes": [".", "d", "inboxNotes"], "status": ["quote", "pending"], "title": "title", "url": "rawUrl" }]]],
                   ["writeInboxItems", "repoRoot", "nextItems"],
                   ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxNotes": ["quote", ""], "inboxTitle": ["quote", ""], "inboxUrl": ["quote", ""] }] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -629,8 +653,10 @@
                   ["define", "dom", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "domain"]], ["quote", "pl_compilers"]]]],
                   ["define", "lvl", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "level"]], ["quote", "system"]]]],
                   ["define", "existing", ["readResearchInbox", "repoRoot"]],
-                  ["define", "nextId", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]],
-                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": ["quote", "Promoted from Harvested Scout Leads in Mission Control"], "title": "title", "url": "rawUrl" }]]],
+                  ["define", "baseSlug", ["deriveSemanticLeadSlug", "title", "rawUrl", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]]],
+                  ["define", "dupExists", [".call", "existing", "some", ["lambda", [["it", "OpsInboxItem"]], ["=", [".", "it", "id"], "baseSlug"]]]],
+                  ["define", "nextId", ["if", "dupExists", ["template", "baseSlug", ["quote", "-"], [".call", ["global", "Date"], "now"]], "baseSlug"]],
+                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": ["quote", "Promoted from Harvested Scout Leads in Mission Control"], "status": ["quote", "pending"], "title": "title", "url": "rawUrl" }]]],
                   ["writeInboxItems", "repoRoot", "nextItems"],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Added scout lead to Research Inbox: "], "title"]]
@@ -665,13 +691,54 @@
               ],
               [
                 "if",
-                ["=", "type", ["quote", "run-research-cycle"]],
+                ["or", ["=", "type", ["quote", "run-research-cycle"]], ["=", "type", ["quote", "research-inbox-lead"]]],
                 [
                   "block",
-                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "stage"], ["quote", "--cadence"], ["quote", "daily"], ["quote", "--slots"], ["quote", "1"]]]],
-                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
+                  ["define", "d", [".", "uiState", "drafts"]],
+                  ["define", "leadId", ["if", ["=", "type", ["quote", "research-inbox-lead"]], [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "leadId"]], ["quote", ""]]], "trim"], ["quote", ""]]],
+                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--cadence"], ["quote", "daily"], ["quote", "--runner"], [".", "d", "researchRunner"], ["quote", "--model"], [".", "d", "researchModel"], ["quote", "--print-timeout"], ["quote", "0s"]]],
+                  ["if", ["number/greaterThan", [".", "leadId", "length"], 0], [".call", "cmdArgs", "push", ["quote", "--lead"], "leadId"]],
+                  ["if", ["not", [".", "d", "researchDeepReview"]], [".call", "cmdArgs", "push", ["quote", "--no-deep-review"]]],
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], "cmdArgs"]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "researchers"], "selectedProcessId": [".", "proc", "id"], "selectedResearchSlug": ["if", ["number/greaterThan", [".", "leadId", "length"], 0], "leadId", [".", "uiState", "selectedResearchSlug"]] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Started research cycle ("], [".", "proc", "id"], ["quote", ") — staging isolated research/auto/* branch"]]]
+                  ["return", ["template", ["quote", "Started autonomous research ("], [".", "proc", "id"], ["quote", ", model="], [".", "d", "researchModel"], ["if", ["number/greaterThan", [".", "leadId", "length"], 0], ["template", ["quote", ", lead="], "leadId"], ["quote", ""]], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "enqueue-research-branch"]],
+                [
+                  "block",
+                  ["define", "branch", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
+                  ["if", ["not", ["assertBranchIsolatedSafety", "branch", false]], ["throw", ["new", "Error", ["template", ["quote", "Refused unsafe research branch for HITL merge queue: "], "branch"]]]],
+                  ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "HEAD"]]],
+                  ["define", "headSha", ["resolveGitSha", "repoRoot", "branch"]],
+                  ["define", "mqId", ["template", ["quote", "mq-res-"], [".call", "branch", "replaceAll", ["quote", "/"], ["quote", "-"]]]],
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "storePath",
+                      ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "branch", "epoch": 1, "headSha": "headSha", "id": "mqId", "status": ["quote", "queued"] }]]]
+                    ]
+                  ],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Enqueued staged research branch "], "branch", ["quote", " into HITL merge queue (id="], "mqId", ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "discard-research-branch"]],
+                [
+                  "block",
+                  ["define", "branch", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
+                  ["if", ["not", ["assertBranchIsolatedSafety", "branch", false]], ["throw", ["new", "Error", ["template", ["quote", "Refused to discard non-research branch: "], "branch"]]]],
+                  ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], "branch"]]],
+                  ["if", ["not", [".", "delRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "Failed to delete branch "], "branch", ["quote", ": "], [".", "delRes", "stderr"]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Discarded staged research branch "], "branch"]]
                 ]
               ],
               [
@@ -826,6 +893,36 @@
                   ],
                   [
                     "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]]],
+                    [
+                      "block",
+                      ["define", "slug", [".call", "pathOnly", "slice", 27]],
+                      ["if", ["not", ["isSafeResearchSlug", "slug"]], ["block", ["sendJson", "res", 400, { "error": ["quote", "Invalid research slug."] }, "origin"], ["return"]]],
+                      ["define", "expFile", ["join", "repoRoot", ["quote", ".cache/research-runs"], "slug", ["quote", "explorer.html"]]],
+                      ["if", ["not", ["existsSync", "expFile"]], ["block", ["sendJson", "res", 404, { "error": ["template", ["quote", "Explorer preview not found for "], "slug"] }, "origin"], ["return"]]],
+                      ["set!", [".", "res", "statusCode"], 200],
+                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+                      [".call", "res", "end", ["readFileSync", "expFile", ["quote", "utf8"]]],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-report/"]]],
+                    [
+                      "block",
+                      ["define", "slug", [".call", "pathOnly", "slice", 25]],
+                      ["if", ["not", ["isSafeResearchSlug", "slug"]], ["block", ["sendJson", "res", 400, { "error": ["quote", "Invalid research slug."] }, "origin"], ["return"]]],
+                      ["define", "repFile", ["join", "repoRoot", ["quote", ".cache/research-runs"], "slug", ["quote", "report.md"]]],
+                      ["if", ["not", ["existsSync", "repFile"]], ["block", ["sendJson", "res", 404, { "error": ["template", ["quote", "Report preview not found for "], "slug"] }, "origin"], ["return"]]],
+                      ["set!", [".", "res", "statusCode"], 200],
+                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/markdown; charset=utf-8"]],
+                      [".call", "res", "end", ["readFileSync", "repFile", ["quote", "utf8"]]],
+                      ["return"]
+                    ]
+                  ],
+                  [
+                    "if",
                     ["and", ["=", [".", "req", "method"], ["quote", "POST"]], ["=", "pathOnly", ["quote", "/api/ops/action"]]],
                     [
                       "block",
@@ -840,7 +937,7 @@
                           "block",
                           ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
                           ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "origin"], ["return"]]],
-                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "clear-toast"]]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]],
+                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-research-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "clear-toast"]]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]],
                           ["define", "tree", ["ts/call", "broadcastUi"]],
                           ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
                         ],

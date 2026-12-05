@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 562 questions have been decided, 320 records explain them, and of what the records assert, 1692 hold when Lion is run, 0 are broken, 734 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 563 questions have been decided, 321 records explain them, and of what the records assert, 1696 hold when Lion is run, 0 are broken, 735 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -568,6 +568,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) | `stage12-90pct-pareto-cohesion-and-lifter-roots` | [Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) |
 | 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
 | 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
+| 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
 
 <a id="program-representation"></a>
 
@@ -13831,3 +13832,36 @@ Recorded 2026-12-05 in `history/notes/site-capability-atlas-live-sync.json`.
 - Stated, not checked by running Lion: decided `site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes`. "add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time"
 - Holds when Lion is run: rule `site-capability-atlas-live-sync-invariant` holds. "Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav"
 - Holds when Lion is run: `site-capability-atlas-live-sync-ready` is `supported`. "Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD"
+
+<a id="autonomous-research-execution-qa-design"></a>
+
+## autonomous-research-execution-qa-design
+
+Now: `verified-autonomous-research-executor-and-ops-ux`.
+
+- 2026-12-05 `autonomous-research-execution-qa-design`: `verified-autonomous-research-executor-and-ops-ux` over `digest-only-stage-stub`, `single-pass-unverified-agent`: "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX" (`autonomous-research-execution-qa.json`)
+
+<a id="autonomous-research-execution-qa"></a>
+
+### Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-execution-qa.json`.
+
+**Context.** Dogfooding Lion Mission Control (bun run ops) on https://github.com/PostHog/coherence revealed that clicking Run Research Cycle only invoked research-runner stage (writing an uncommitted digest markdown file and exiting in 3 seconds with zero actual research), alongside UX defects (off-screen non-dismissible toast, missing inbox URL column, missing notes field, ugly numeric inbox branch slugs, tab jumping, no per-lead Research Now action, no Research Run Inspector or Explorer viewer, and read-only branch lists).
+
+**Decision.** We will build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX, then dogfood it end-to-end through the browser to research https://github.com/PostHog/coherence and verify its output matches or exceeds manual research quality.
+
+**Consequences.** Upgrades Lion's nonstop autonomous research pipeline from a digest-staging stub to a verified, self-healing, branch-isolated research executor wired directly into Lion Mission Control (bun run ops), dogfooded end-to-end via the browser on https://github.com/PostHog/coherence with full formal proofs, live capability probes, and zero @lionlang/core bloat.
+
+**Alternatives considered.**
+
+- Leave Run Research Cycle wired to research-runner stage (stub digest file only). QA dogfooding on PostHog/coherence proved research-runner stage only drops an uncommitted 30-line digest markdown file in a worktree and exits in 3s without fetching URLs, running lion-research, verifying quotes/proofs/probes, or committing results.
+- Run a single-pass unverified agent prompt without mechanical gates or adversarial review. Single-pass headless agents regularly drop verbatim quote hygiene, skip empirical Lion host audits, omit live capability probes, or miss corroborating external sources compared to careful manual research.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-execution-qa-design`: `verified-autonomous-research-executor-and-ops-ux`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: rule `autonomous-research-execution-qa-invariant` holds. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: `autonomous-research-executor-kernel` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: `mission-control-real-research-ux` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+- Holds when Lion is run: `posthog-coherence-autonomous-run` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"

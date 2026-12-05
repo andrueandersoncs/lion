@@ -1,0 +1,395 @@
+{
+  "module": "metrics-research-exec-kernel",
+  "target": "packages/metrics/src/research-exec-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified execution bounds, semantic lead slugging, run prefix derivation, research cost accounting, and mechanical quality-gate evaluation kernel for autonomous Lion research runs.",
+  "types": {
+    "ResearchRunOutcome": "\"passed\" | \"needs_review\" | \"failed\""
+  },
+  "constants": [
+    {
+      "name": "DEFAULT_RESEARCH_MODEL",
+      "export": true,
+      "type": "string",
+      "value": ["quote", "gemini-4-neon-xhigh"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "clampResearchRepairs",
+      "doc": "Clamps bounded mechanical repair passes for an autonomous research run into [0, 3].",
+      "params": [["maxRepairs", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "maxRepairs", 0], 0],
+        [["number/greaterThanOrEqualTo", "maxRepairs", 3], 3],
+        ["else", ["number/floor", "maxRepairs"]]
+      ]
+    },
+    {
+      "name": "computeResearchCostCents",
+      "doc": "Converts observed agent USD spend into non-negative integer cents (at least 1 cent for any positive spend), falling back to charter Tier-2 cost when telemetry cost is zero.",
+      "params": [
+        ["costUsd", "number"],
+        ["fallbackTier2Cents", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "rawCents", ["number/round", ["number/multiply", "costUsd", 100]]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", "costUsd", 0],
+            ["cond", [["number/greaterThan", "rawCents", 0], "rawCents"], ["else", 1]]
+          ],
+          [["number/greaterThan", "fallbackTier2Cents", 0], ["number/floor", "fallbackTier2Cents"]],
+          ["else", 0]
+        ]
+      ]
+    },
+    {
+      "name": "resolveResearchModelDefault",
+      "doc": "Selects the default deep-reasoning model for autonomous research runs (gemini-4-neon-xhigh for agy, sonnet for claude) when no explicit model override is passed.",
+      "params": [
+        ["runner", "string"],
+        ["requestedModel", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "clean", ["string/trim", "requestedModel"]],
+        [
+          "cond",
+          [["number/greaterThan", ["string/length", "clean"], 0], "clean"],
+          [["=", "runner", ["quote", "claude"]], ["quote", "sonnet"]],
+          ["else", "DEFAULT_RESEARCH_MODEL"]
+        ]
+      ]
+    },
+    {
+      "name": "deriveSemanticLeadSlug",
+      "doc": "Derives a clean, URL-safe, branch-safe semantic slug (e.g. posthog-coherence) from lead title, URL path, or fallback ID without ugly numeric inbox timestamps.",
+      "params": [
+        ["title", "string"],
+        ["url", "string"],
+        ["fallbackId", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "tTrim", ["string/trim", "title"]],
+        [
+          "define",
+          "titleUsable",
+          [
+            "and",
+            ["number/greaterThan", ["string/length", "tTrim"], 0],
+            ["not", ["string/startsWith", "tTrim", ["quote", "http://"]]],
+            ["not", ["string/startsWith", "tTrim", ["quote", "https://"]]]
+          ]
+        ],
+        ["define", "uTrim", ["string/trim", "url"]],
+        [
+          "define",
+          "uNoScheme",
+          [
+            "cond",
+            [["string/startsWith", "uTrim", ["quote", "https://"]], ["string/slice", "uTrim", 8, ["string/length", "uTrim"]]],
+            [["string/startsWith", "uTrim", ["quote", "http://"]], ["string/slice", "uTrim", 7, ["string/length", "uTrim"]]],
+            ["else", "uTrim"]
+          ]
+        ],
+        ["define", "uParts", ["string/split", "uNoScheme", ["quote", "/"]]],
+        [
+          "define",
+          "uPathParts",
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "uParts"], 1],
+              [
+                "array/filter",
+                ["array/slice", "uParts", 1, ["array/length", "uParts"]],
+                ["lambda", ["seg"], ["number/greaterThan", ["string/length", ["string/trim", "seg"]], 0]]
+              ]
+            ],
+            ["else", ["array/make"]]
+          ]
+        ],
+        [
+          "define",
+          "rawSource",
+          [
+            "cond",
+            ["titleUsable", "tTrim"],
+            [["number/greaterThan", ["array/length", "uPathParts"], 0], ["string/join", "uPathParts", ["quote", "-"]]],
+            ["else", ["string/trim", "fallbackId"]]
+          ]
+        ],
+        ["define", "lower", ["string/toLowerCase", "rawSource"]],
+        [
+          "define",
+          "mappedChars",
+          [
+            "array/map",
+            ["string/split", "lower", ["quote", ""]],
+            [
+              "lambda",
+              ["ch"],
+              [
+                "cond",
+                [["string/includes", ["quote", "abcdefghijklmnopqrstuvwxyz0123456789"], "ch"], "ch"],
+                ["else", ["quote", "-"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "cleanParts",
+          [
+            "array/filter",
+            ["string/split", ["string/join", "mappedChars", ["quote", ""]], ["quote", "-"]],
+            ["lambda", ["seg"], ["number/greaterThan", ["string/length", "seg"], 0]]
+          ]
+        ],
+        ["define", "joined", ["string/join", "cleanParts", ["quote", "-"]]],
+        [
+          "define",
+          "bounded",
+          [
+            "cond",
+            [["number/greaterThan", ["string/length", "joined"], 40], ["string/slice", "joined", 0, 40]],
+            ["else", "joined"]
+          ]
+        ],
+        [
+          "define",
+          "trimmedEnd",
+          [
+            "cond",
+            [
+              ["and", ["number/greaterThan", ["string/length", "bounded"], 0], ["string/endsWith", "bounded", ["quote", "-"]]],
+              ["string/slice", "bounded", 0, ["number/subtract", ["string/length", "bounded"], 1]]
+            ],
+            ["else", "bounded"]
+          ]
+        ],
+        [
+          "cond",
+          [["number/greaterThan", ["string/length", "trimmedEnd"], 0], "trimmedEnd"],
+          ["else", ["quote", "lead"]]
+        ]
+      ]
+    },
+    {
+      "name": "deriveRunPrefix",
+      "doc": "Derives a compact 2-to-4 character lowercase alphanumeric ID prefix for a research run's claims, obligations, and assumptions.",
+      "params": [["slug", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        [
+          "define",
+          "parts",
+          [
+            "array/filter",
+            ["string/split", ["string/toLowerCase", ["string/trim", "slug"]], ["quote", "-"]],
+            ["lambda", ["seg"], ["number/greaterThan", ["string/length", "seg"], 0]]
+          ]
+        ],
+        [
+          "define",
+          "raw",
+          [
+            "cond",
+            [
+              ["number/greaterThanOrEqualTo", ["array/length", "parts"], 2],
+              [
+                "string/join",
+                [
+                  "array/map",
+                  ["array/slice", "parts", 0, 2],
+                  ["lambda", ["seg"], ["string/slice", "seg", 0, 2]]
+                ],
+                ["quote", ""]
+              ]
+            ],
+            [
+              ["=", ["array/length", "parts"], 1],
+              [
+                "string/join",
+                [
+                  "array/map",
+                  ["array/slice", "parts", 0, 1],
+                  ["lambda", ["seg"], ["string/slice", "seg", 0, 4]]
+                ],
+                ["quote", ""]
+              ]
+            ],
+            ["else", ["quote", "rs"]]
+          ]
+        ],
+        [
+          "cond",
+          [["number/greaterThanOrEqualTo", ["string/length", "raw"], 2], "raw"],
+          ["else", ["quote", "rs"]]
+        ]
+      ]
+    },
+    {
+      "name": "evaluateResearchQualityGate",
+      "doc": "Mechanically evaluates every hard epistemic, policy, proof, corroboration, live-probe, and artifact gate for an autonomous research run, returning an empty list iff every gate passes.",
+      "params": [
+        ["replayOk", "boolean"],
+        ["quotesOk", "boolean"],
+        ["reportCheckOk", "boolean"],
+        ["policyOk", "boolean"],
+        ["openObligations", "number"],
+        ["unexaminedAdoptions", "number"],
+        ["unquotedCount", "number"],
+        ["misquotedCount", "number"],
+        ["probeContradictions", "number"],
+        ["unrelatedModifiedCount", "number"],
+        ["candidatesCount", "number"],
+        ["closedObligations", "number"],
+        ["independentPublishers", "number"],
+        ["liveProbesCount", "number"],
+        ["formalProofCount", "number"],
+        ["assumptionsCount", "number"],
+        ["hasReportMd", "boolean"],
+        ["hasPageJson", "boolean"],
+        ["hasExplorerHtml", "boolean"],
+        ["hasReadmeEntry", "boolean"],
+        ["hasTaxonomyEntry", "boolean"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "array/concat",
+        ["cond", ["replayOk", ["array/make"]], ["else", ["array/make", ["quote", "replay_failed"]]]],
+        ["cond", ["quotesOk", ["array/make"]], ["else", ["array/make", ["quote", "quotes_failed"]]]],
+        ["cond", ["reportCheckOk", ["array/make"]], ["else", ["array/make", ["quote", "report_prose_failed"]]]],
+        ["cond", ["policyOk", ["array/make"]], ["else", ["array/make", ["quote", "policy_failed"]]]],
+        ["cond", [["=", "openObligations", 0], ["array/make"]], ["else", ["array/make", ["quote", "open_obligations"]]]],
+        ["cond", [["=", "unexaminedAdoptions", 0], ["array/make"]], ["else", ["array/make", ["quote", "unexamined_adoptions"]]]],
+        ["cond", [["=", "unquotedCount", 0], ["array/make"]], ["else", ["array/make", ["quote", "unquoted_numbers"]]]],
+        ["cond", [["=", "misquotedCount", 0], ["array/make"]], ["else", ["array/make", ["quote", "misquoted_claims"]]]],
+        ["cond", [["=", "probeContradictions", 0], ["array/make"]], ["else", ["array/make", ["quote", "probe_contradictions"]]]],
+        ["cond", [["=", "unrelatedModifiedCount", 0], ["array/make"]], ["else", ["array/make", ["quote", "unrelated_files_modified"]]]],
+        ["cond", [["number/greaterThanOrEqualTo", "candidatesCount", 3], ["array/make"]], ["else", ["array/make", ["quote", "too_few_candidates"]]]],
+        ["cond", [["number/greaterThanOrEqualTo", "closedObligations", 2], ["array/make"]], ["else", ["array/make", ["quote", "too_few_closed_obligations"]]]],
+        ["cond", [["number/greaterThanOrEqualTo", "independentPublishers", 2], ["array/make"]], ["else", ["array/make", ["quote", "single_publisher_only"]]]],
+        ["cond", [["number/greaterThanOrEqualTo", "liveProbesCount", 1], ["array/make"]], ["else", ["array/make", ["quote", "missing_live_capability_probes"]]]],
+        ["cond", [["number/greaterThanOrEqualTo", "formalProofCount", 1], ["array/make"]], ["else", ["array/make", ["quote", "missing_formal_proofs"]]]],
+        ["cond", [["number/greaterThanOrEqualTo", "assumptionsCount", 2], ["array/make"]], ["else", ["array/make", ["quote", "too_few_assumptions"]]]],
+        ["cond", ["hasReportMd", ["array/make"]], ["else", ["array/make", ["quote", "missing_report_md"]]]],
+        ["cond", ["hasPageJson", ["array/make"]], ["else", ["array/make", ["quote", "missing_page_json"]]]],
+        ["cond", ["hasExplorerHtml", ["array/make"]], ["else", ["array/make", ["quote", "missing_explorer_html"]]]],
+        ["cond", ["hasReadmeEntry", ["array/make"]], ["else", ["array/make", ["quote", "missing_readme_entry"]]]],
+        ["cond", ["hasTaxonomyEntry", ["array/make"]], ["else", ["array/make", ["quote", "missing_taxonomy_entry"]]]]
+      ]
+    },
+    {
+      "name": "classifyResearchRunOutcome",
+      "doc": "Maps mechanical quality-gate count, agent exit status, and branch commit status into passed, needs_review, or failed.",
+      "params": [
+        ["missingGatesCount", "number"],
+        ["agentOk", "boolean"],
+        ["committed", "boolean"]
+      ],
+      "returns": "ResearchRunOutcome",
+      "body": [
+        "cond",
+        [["and", "agentOk", "committed", ["=", "missingGatesCount", 0]], ["quote", "passed"]],
+        ["committed", ["quote", "needs_review"]],
+        ["else", ["quote", "failed"]]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampResearchRepairs always yields an integer inside [0, 3]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampResearchRepairs", "?n"], 0],
+              ["number/greaterThan", ["clampResearchRepairs", "?n"], 3]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "computeResearchCostCents is always non-negative and positive for positive fallback",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?fb"],
+          [
+            "and",
+            ["schema/fits?", "?fb", "value/integer?"],
+            ["number/greaterThan", "?fb", 0],
+            ["number/lessThanOrEqualTo", ["computeResearchCostCents", 0, "?fb"], 0]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "deriveSemanticLeadSlug normalizes GitHub titles and URLs into clean slugs",
+      "goal": [
+        "and",
+        ["=", ["deriveSemanticLeadSlug", ["quote", "PostHog/coherence"], ["quote", "https://github.com/PostHog/coherence"], ["quote", "inbox-123"]], ["quote", "posthog-coherence"]],
+        ["=", ["deriveSemanticLeadSlug", ["quote", ""], ["quote", "https://github.com/PostHog/coherence"], ["quote", "inbox-123"]], ["quote", "posthog-coherence"]],
+        ["=", ["deriveSemanticLeadSlug", ["quote", "https://github.com/PostHog/coherence"], ["quote", "https://github.com/PostHog/coherence"], ["quote", "inbox-123"]], ["quote", "posthog-coherence"]]
+      ]
+    },
+    {
+      "name": "deriveRunPrefix yields compact 2-4 char prefixes cleanly",
+      "goal": [
+        "and",
+        ["=", ["deriveRunPrefix", ["quote", "posthog-coherence"]], ["quote", "poco"]],
+        ["=", ["deriveRunPrefix", ["quote", "wiremap"]], ["quote", "wire"]],
+        ["=", ["deriveRunPrefix", ["quote", ""]], ["quote", "rs"]]
+      ]
+    },
+    {
+      "name": "evaluateResearchQualityGate returns empty iff every integrity and depth gate passes",
+      "goal": [
+        "and",
+        ["=", ["evaluateResearchQualityGate", true, true, true, true, 0, 0, 0, 0, 0, 0, 5, 3, 3, 4, 2, 3, true, true, true, true, true], ["array/make"]],
+        ["=", ["evaluateResearchQualityGate", false, true, true, true, 0, 0, 0, 0, 0, 0, 5, 3, 3, 4, 2, 3, true, true, true, true, true], ["array/make", ["quote", "replay_failed"]]],
+        ["=", ["evaluateResearchQualityGate", true, true, true, true, 0, 0, 0, 0, 0, 1, 5, 3, 3, 4, 2, 3, true, true, true, true, true], ["array/make", ["quote", "unrelated_files_modified"]]],
+        ["=", ["evaluateResearchQualityGate", true, true, true, true, 1, 1, 0, 0, 0, 0, 2, 1, 1, 0, 0, 1, true, true, true, true, true], ["array/make", ["quote", "open_obligations"], ["quote", "unexamined_adoptions"], ["quote", "too_few_candidates"], ["quote", "too_few_closed_obligations"], ["quote", "single_publisher_only"], ["quote", "missing_live_capability_probes"], ["quote", "missing_formal_proofs"], ["quote", "too_few_assumptions"]]]
+      ]
+    },
+    {
+      "name": "classifyResearchRunOutcome returns passed strictly when agentOk, committed, and missingGatesCount === 0",
+      "goal": [
+        "and",
+        ["=", ["classifyResearchRunOutcome", 0, true, true], ["quote", "passed"]],
+        ["=", ["classifyResearchRunOutcome", 1, true, true], ["quote", "needs_review"]],
+        ["=", ["classifyResearchRunOutcome", 0, false, true], ["quote", "needs_review"]],
+        ["=", ["classifyResearchRunOutcome", 0, false, false], ["quote", "failed"]]
+      ]
+    },
+    {
+      "name": "resolveResearchModelDefault uses gemini-4-neon-xhigh for agy and honors explicit overrides",
+      "goal": [
+        "and",
+        ["=", ["resolveResearchModelDefault", ["quote", "agy"], ["quote", ""]], ["quote", "gemini-4-neon-xhigh"]],
+        ["=", ["resolveResearchModelDefault", ["quote", "claude"], ["quote", ""]], ["quote", "sonnet"]],
+        ["=", ["resolveResearchModelDefault", ["quote", "agy"], ["quote", "claude-opus-5-5-high"]], ["quote", "claude-opus-5-5-high"]]
+      ]
+    }
+  ]
+}

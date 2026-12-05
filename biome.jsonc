@@ -387,6 +387,8 @@
       "!packages/metrics/src/repo-helpers.ts",
       "!packages/metrics/src/report.ts",
       "!packages/metrics/src/research-budget-kernel.ts",
+      "!packages/metrics/src/research-exec-kernel.ts",
+      "!packages/metrics/src/research-exec.ts",
       "!packages/metrics/src/research-frontier-kernel.ts",
       "!packages/metrics/src/research-ledger-kernel.ts",
       "!packages/metrics/src/research-ledger.ts",

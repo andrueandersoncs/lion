@@ -1,0 +1,113 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "autonomous-research-execution",
+      "2026-12-05",
+      "Formally Verified Autonomous Research Execution: Dogfooding Lion Mission Control on PostHog/coherence",
+      "Upgrading Lion's autonomous research pipeline from a digest-staging stub to a kernel-verified, self-healing, adversarial-critique executor (research-runner execute + bun run ops) and dogfooding it live on PostHog/coherence — yielding 12/12 kernel-verified proofs, 4 counterexamples, 7 overturned assumptions, and 19 offline capability probes with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["research", "autonomous", "formal-verification", "ops", "dogfooding"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Dogfooding Lion Mission Control (`bun run ops`) directly from a browser against `https://github.com/PostHog/coherence` exposed a decisive structural gap: clicking **Run Research Cycle** only invoked `bun run research-runner stage`, which dropped an uncommitted 30-line digest markdown stub in `.cache/research-worktrees/` and exited in `3` seconds with zero URL fetching, zero quotes, zero proofs, and zero committed research.",
+              "Rather than patching the button, we built a formally verified end-to-end **Autonomous Research Execution Engine** (`specs/metrics/research-exec-kernel.lion.json` + `specs/metrics/research-exec.lion.json` + `bun run research-runner execute`), upgraded Mission Control (`packages/metrics/ops/app.lion.json` + `ops-server.ts` + `formal-spec.lion.json`) for real-time execution, report/Explorer inspection, and HITL merge control, and re-ran `PostHog/coherence` end-to-end through the live web UI — adding `0` lines to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Executor, verifier, UI, and proofs live outside core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Mechanical Gates",
+                "note": "Kernel-proved fail-closed research quality gates",
+                "value": "21/21 ok"
+              },
+              {
+                "label": "PostHog/coherence Proofs",
+                "note": "Non-tautological proof/valid? = true + 4 counterexamples",
+                "value": "12/12 valid"
+              },
+              {
+                "label": "Assumptions Overturned",
+                "note": "Empirical Lion HEAD + primary-source refutations",
+                "value": "7 of 8"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Five-Stage Self-Healing Autonomous Research Pipeline"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Single-pass headless agents routinely skip verbatim quote checking, stop at surface READMEs, or omit formal proofs and offline capability probes. Lion's new `executeAutonomousResearchRun` enforces manual-or-better rigor mechanically across five isolated stages inside `research/auto/<YYYYMMDD>-<slug>`:",
+              "- **Stage 1 — Branch Isolation & Grounding**: Enforces `allowAutoMergeToMain: false`, checks charter daily/weekly spend caps and circuit-breakers against `.cache/research-runner/ledger.json`, prepares an isolated git worktree with offline dependencies, and injects existing `research/model.json` candidate IDs and live capability probes.",
+              "- **Stage 2 — Deep-Dive Researcher**: Launches `agy` (default `gemini-4-neon-xhigh`, `--print-timeout 0s`) or `claude` with a 30-second progress heartbeat and explicit instructions to inspect actual source files statically, gather multi-publisher corroboration, write a live Lion HEAD host audit (`run.mjs`), author executable Lion formal proofs (`proof/valid? = true`), and back every present-tense capability claim with an offline probe.",
+              "- **Stage 3 — 21-Gate Kernel-Verified Quality Audit**: `verifyWorktreeResearchRun` independently runs cold `replay.mjs --no-cache`, `check-quotes.mjs`, `check-report.mjs` (zero ungrounded numbers or uncalibrated judging words), live Datalog queries (prefix-scoped `open_obligation = 0`, `unexamined_adoption = 0`, `unquoted = 0`, `misquoted = 0`, `probe_contradiction = 0`, `candidates >= 3`, `closedObligations >= 2`, `independentPublishers >= 2`, `liveProbes >= 1`, `formalProofs >= 1`, `assumptions >= 2`), `bun run policy`, and `unrelated_files_modified = 0` — evaluated by `evaluateResearchQualityGate` in `specs/metrics/research-exec-kernel.lion.json` (7 kernel-proved theorems).",
+              "- **Stage 4 — Bounded Self-Healing Repair & Adversarial Principal-Architect Critique**: Any missing gate triggers up to `clampResearchRepairs(maxRepairs) ∈ [0, 3]` targeted repair passes with exact verifier diagnostics. Once baseline gates are 100% green, an independent **Adversarial Principal-Architect Review** pass critiques source depth, Lion host audit blind spots, proof non-triviality, and caveats, re-verifying every gate before completion.",
+              "- **Stage 5 — Previews, Atomic Branch Commit & HITL Governance**: Saves `report.md`, `explorer.html`, and structured run JSON to `.cache/research-runs/<slug>` for Mission Control inspection, commits cleanly to `research/auto/<YYYYMMDD>-<slug>` (never touching `main`), removes the worktree, records exact cost in `.cache/research-runner/ledger.json`, and marks the inbox item `staged`."
+            ]
+          },
+          {
+            "code": "# Drive via Lion Mission Control (Researchers tab: Add to Inbox -> Research Now -> Inspect -> Enqueue Merge)\nbun run ops --port 3040\n\n# Or execute directly from the CLI against a URL or inbox lead ID\nbun run research-runner execute \\\n  --url https://github.com/PostHog/coherence \\\n  --title \"PostHog/coherence\" \\\n  --model gemini-4-neon-xhigh \\\n  --max-repairs 2",
+            "kind": "code",
+            "label": "Running verified autonomous research from Mission Control or CLI",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Live Dogfooding Result: PostHog/coherence (@posthog/coherence v1.18.0)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Driven purely from the browser inside Mission Control's upgraded Researchers tab (`gemini-4-neon-xhigh`, adversarial review enabled), the autonomous researcher completed in `181` turns (`1,753,847` tokens, `1` automatic repair pass + independent adversarial review, `$4.00` recorded ledger cost) and passed `21/21` mechanical gates on branch `research/auto/20261205-posthog-coherence`.",
+              "Crucially, the autonomous pipeline did not just match manual research — the live host audit and independent adversarial critique uncovered concrete bugs in **both** Lion and `PostHog/coherence` that surface inspection would have missed:",
+              "- **Live Loopback HTTP Security Audit Across All 4 Lion Servers**: Probed `ops-server.ts` (HTTP `200` on unauthenticated DNS-rebinding `GET`/`POST` plus reflected `http://localhost:9999` CORS), `cli/server.ts` (`lion serve` executing cross-site `POST /v1/eval` with `Access-Control-Allow-Origin: *`), `rex/bridge.ts`, and `cli/ui-commands.ts` — refuting the current `X-Lion-Ops` header guard via solver and proving a 4-predicate `Host + Origin + Sec-Fetch-Site + 0600 bearer token` admission guard.",
+              "- **Hidden Structural Gaps Under Green Existing Policy**: Despite `0` file-level import cycles and `0` AST clones, Lion HEAD contains `2` live intra-package component SCC cycles (`core/{errors,evaluation,logic,modules,schemas}` and `metrics/{(root),policy}`), `27` non-index gravity wells (`evaluate.ts@12`, `database.ts@10`), `22` repeated cross-file non-variable string arrays (`57` total), and `62` hardcoded mutable policy ceilings across `4` policy modules.",
+              "- **Primary-Source Refutations Inside PostHog/coherence (`87b77239`, `88,825` prod TS LOC across `1,438` files)**: Caught that Coherence's `readBoundaryBaseline` checks only cardinality (`count > lastCount`, refuted by solver counterexample `{retained:0, removed:1, added:1}`) and `verbs.ts` `retract` allows erasing `lastCount` (3-state `proof/bmc` counterexample); measured `.coherence/` at `50.4 MB` (`94.3%` in `.coherence/runs/`, `3,620x–3,840x` Lion's `.lion/` footprint); and proved LSP chokepoints cover only `35 / 663` (`5.28%`) of declared spec bullets while `99.4%` rely on `via` test oracles.",
+              "- **Zero Core Bloat Roadmap**: Weighed `11` candidates across `11` independent publishers (`6` Stage-1 outer-package adoptions with `0` `@lionlang/core` LOC and `7` typed gates, `1` `Lion does this already`, `2` `defer`, `2` `conflicts with what Lion guarantees`, `0` `unexamined_adoption`) backed by `19` offline capability probes in `research/probes/capabilities/posthog-coherence.json`."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Auditing the committed autonomous branch also caught three subtle pipeline bugs that we immediately fixed at the root: (1) scoping `open_obligation` strictly to the current run's prefix plus a kernel-proved `unrelated_files_modified = 0` gate so pre-existing drift in older research steps can never be mutated by a new run, (2) grounding step/source filenames in `check-report` facts and passing the exact `build-explorer.mjs model.json --page ... --report ...` signature, and (3) adding 30s elapsed heartbeats across repair and adversarial-review passes plus concise non-JSON stdout summaries so Mission Control's 80-line stream keeps completion diagnostics visible.",
+            "title": "What QA dogfooding fixed in the autonomous pipeline itself",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Runtime and token budget**: A full deep dive plus bounded repair and adversarial principal-architect review took `~60` minutes (`181` turns, `1.75M` tokens) on `PostHog/coherence`; quick exploratory passes can pass `--no-deep-review --max-repairs 1`, while charter caps (`dailyMaxCents`, `weeklyMaxCents`, `circuitBreakerWindow`) remain fail-closed.",
+              "**Formal proofs cover kernel & Mission Control invariants**: `research-exec-kernel.ts` (`7` theorems), `ops-kernel.ts` (`8` theorems), and `packages/metrics/ops/{formal-spec,tla-model}.lion.json` (`21/21` checks) formally verify gate soundness, repair bounds, slug/branch safety, and UI/SSE invariants; external web reachability and third-party model outputs remain runtime-bounded.",
+              "**Loopback HTTP hardening queued next**: The autonomous `PostHog/coherence` audit itself uncovered DNS-rebinding and CORS gaps across Lion's four loopback HTTP servers (including `ops-server.ts`); implementing the proven 4-predicate `Host + Origin + Sec-Fetch-Site + 0600 bearer token` guard is Stage-1 P0 #1 on the resulting adoption roadmap.",
+              "**Human-in-the-loop merge remains mandatory**: `allowAutoMergeToMain` stays `false` in `research/charter.json` and `assertBranchIsolatedSafety`; Mission Control stages and inspects branches (`Enqueue Merge` / `Discard`) without ever modifying `main` automatically."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

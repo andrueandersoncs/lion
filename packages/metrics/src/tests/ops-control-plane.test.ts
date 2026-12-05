@@ -11,6 +11,8 @@ import {
   frontierCellTone,
   isAllowedOpsAction,
   isLoopbackHost,
+  isSafeResearchSlug,
+  researchOutcomeTone,
   taskStatusTone,
   validateInboxUrl,
 } from "../ops-kernel.ts";
@@ -119,6 +121,76 @@ const makeSyntheticSnapshot = (
       pid: 4242,
       startedAt: "2026-12-04T12:00:00.000Z",
       status: "running",
+    },
+    {
+      command: "bun run research-runner execute --lead posthog-coherence",
+      exitCode: 0,
+      id: "research-1",
+      kind: "research",
+      logLines: [
+        "[started] bun run research-runner execute --lead posthog-coherence",
+        "[research] Complete: outcome=passed",
+      ],
+      pid: 4243,
+      startedAt: "2026-12-04T12:05:00.000Z",
+      status: "exited",
+    },
+  ],
+  researchRuns: [
+    {
+      assumptions: [
+        {
+          id: `${taskSlug}-a-1`,
+          statement: `Baseline assumption for ${taskSlug}`,
+          status: "overturned",
+        },
+      ],
+      branchName: `research/auto/20261205-${taskSlug}`,
+      candidates: [
+        {
+          id: `cand-${taskSlug}`,
+          title: `Adopt ${taskSlug}`,
+          verdict: "worth adopting",
+        },
+      ],
+      closedObligations: 3,
+      costCents: 120,
+      costUsd: 1.2,
+      deepReviewApplied: true,
+      domain: "ai_agents_neurosymbolic",
+      durationSeconds: 42,
+      error: undefined,
+      finishedAt: "2026-12-05T12:01:00.000Z",
+      formalProofCount: 2,
+      hasExplorerHtml: true,
+      hasReportMd: true,
+      headSha: "abcdef123456",
+      id: `20261205-${taskSlug}`,
+      independentPublishers: 3,
+      leadId: taskSlug,
+      level: "system",
+      liveProbesCount: 4,
+      missingGates: [],
+      model: "gemini-4-neon-xhigh",
+      openObligations: 0,
+      outcome: "passed",
+      outcomeTone: "ok",
+      phase: "complete",
+      policyOk: true,
+      quotesOk: true,
+      repairPasses: 0,
+      replayOk: true,
+      reportCheckOk: true,
+      reportPreviewText: `# ${taskSlug}\n\nVerified autonomous study.`,
+      runner: "agy",
+      slug: taskSlug,
+      startedAt: "2026-12-05T12:00:00.000Z",
+      title: `Study ${taskSlug}`,
+      tokens: 18_500,
+      turns: 9,
+      unexaminedAdoptions: 0,
+      url: `https://example.org/${taskSlug}`,
+      verdictSummary: `Verified verdict for ${taskSlug}.`,
     },
   ],
   roadmap: [
@@ -511,6 +583,31 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           expect(inboxDisk.items[0]?.url).toBe(leadUrl);
 
           const leadId = inboxDisk.items[0]?.id ?? "";
+          expect(leadId).toBe(`paper-${slug}`);
+
+          // Explorer & report preview routes fail closed on traversal and missing slugs
+          const badExpRes = await fetch(
+            `${activeSrv.url}/api/ops/research-explorer/..%2Fetc`
+          );
+          expect(badExpRes.status).toBe(400);
+          const missingExpRes = await fetch(
+            `${activeSrv.url}/api/ops/research-explorer/${slug}`
+          );
+          expect(missingExpRes.status).toBe(404);
+
+          // Test select-research-run and clear-toast actions
+          expect(
+            (await postAction({ slug, type: "select-research-run" })).status
+          ).toBe(200);
+          expect((await postAction({ type: "clear-toast" })).status).toBe(200);
+
+          // Test kernel safety helpers directly
+          expect(isSafeResearchSlug(`posthog-${slug}`)).toBe(true);
+          expect(isSafeResearchSlug("../escape")).toBe(false);
+          expect(researchOutcomeTone("passed")).toBe("ok");
+          expect(researchOutcomeTone("needs_review")).toBe("warn");
+          expect(researchOutcomeTone("failed")).toBe("error");
+
           expect(
             (await postAction({ leadId, type: "remove-inbox-lead" })).status
           ).toBe(200);

@@ -246,9 +246,13 @@ export const loadFrontierLocalData = (repoRoot: string): {
       const inbox = JSON.parse(readFileSync(inboxPath, "utf8")) as { readonly items?: readonly Record<string, unknown>[] };
       for (const item of inbox.items || []) {
         {
+          const st = String((item["status"] || "pending"));
+          if ((st === "staged") || (st === "merged")) {
+            continue;
+          }
           inboxCount += 1;
           const url = canonicalizeUrl(String((item["url"] || "")));
-          leads.push({ "channel": "inbox", "domain": String((item["domain"] || "ai_agents_neurosymbolic")), "id": String((item["id"] || `inbox-${inboxCount}`)), "isInbox": true, "level": String((item["level"] || "system")), "leverageScore": 0.9, "noveltyScore": 0.9, "outOfModelMass": 0.5, "published": "", "summary": String((item["note"] || "")), "title": String((item["title"] || url)), url });
+          leads.push({ "channel": "inbox", "domain": String((item["domain"] || "ai_agents_neurosymbolic")), "id": String((item["id"] || `inbox-${inboxCount}`)), "isInbox": true, "level": String((item["level"] || "system")), "leverageScore": 0.9, "noveltyScore": 0.9, "outOfModelMass": 0.5, "published": "", "summary": String((item["notes"] || item["note"] || "")), "title": String((item["title"] || url)), url });
         }
       }
     }
