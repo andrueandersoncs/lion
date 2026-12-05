@@ -20,7 +20,9 @@ import { REPOSITORY } from "./sources.ts";
 import { approveWorkBrief, postBoardMessage } from "./work-queue.ts";
 
 export interface OpsAutonomyState {
+  readonly autoDrainWorkers: boolean;
   readonly autoLandBranches: boolean;
+  readonly lastAutoDrainAtMs: number;
   readonly lastAutoLandAtMs: number;
   readonly lastMergeSweepAtMs: number;
   readonly lastTriggeredAtMs: number;
@@ -98,7 +100,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -255,6 +257,9 @@ export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repo
       serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), allowedCorsOrigin);
       return true;
     }
+  }
+  if (pathOnly.startsWith("/docs/")) {
+    return serveOpsDocsAsset(res, repoRoot, pathOnly.slice(6), allowedCorsOrigin);
   }
   return false;
 };
@@ -512,4 +517,43 @@ export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unkn
     }
   }
   return mqArgs;
+};
+
+/** Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop. */
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined): string[] => {
+  const explicitTask = ((d.workerTaskFilter ?? "")).trim();
+  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+  if (storePath !== undefined) {
+    cmdArgs.push("--store", storePath);
+  }
+  if (explicitTask.length > 0) {
+    cmdArgs.push("--task", explicitTask);
+  }
+  if (d.workerStrictProcedure) {
+    cmdArgs.push("--strict-procedure");
+  }
+  if (d.workerVerifyGate === false) {
+    cmdArgs.push("--no-default-validate");
+  }
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
+  }
+  return cmdArgs;
+};
+
+/** Serves an allowlisted static file from docs/ under /docs/<file> with security headers so operators can open Mission Control documentation offline. */
+export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileName: string, allowedCorsOrigin: string | undefined): boolean => {
+  const contentType = (fileName === "docs.html") || (fileName === "index.html") ? "text/html; charset=utf-8" : (fileName === "styles.css" ? "text/css; charset=utf-8" : ((fileName === "docs.js") || (fileName === "script.js") || (fileName === "playground.js") || (fileName === "highlight.js") || (fileName === "pure.js") || (fileName === "lion-worker.js") || (fileName === "lion-artifact-runtime.js") ? "application/javascript; charset=utf-8" : ""));
+  if (contentType.length === 0) {
+    return false;
+  }
+  const fullPath = resolveLionProgramPath(repoRoot, `docs/${fileName}`);
+  if (!(existsSync(fullPath))) {
+    {
+      sendOpsJson(res, 404, { "error": `Docs asset not found: docs/${fileName}` }, allowedCorsOrigin);
+      return true;
+    }
+  }
+  sendOpsStaticAsset(res, contentType, readFileSync(fullPath, "utf8"));
+  return true;
 };
