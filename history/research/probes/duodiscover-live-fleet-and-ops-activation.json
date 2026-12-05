@@ -9,6 +9,8 @@
       ["define", "os", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
       ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
       ["define", "pe", ["repo/read", "packages/metrics/src/proc-eval.ts"]],
+      ["define", "uiv", ["repo/read", "packages/ui/src/verify.ts"]],
+      ["define", "uicss", ["repo/read", "packages/ui/src/styles.css"]],
       ["define", "coreY", ["repo/files", "packages/core/src/*yardstick*.ts"]],
       [
         "cond",
@@ -21,6 +23,8 @@
             ["string/includes", "os", "readLiveFleetSnapshot"],
             ["string/includes", "app", "ops-fleet-card"],
             ["string/includes", "pe", "yardstick"],
+            ["string/includes", "uiv", "css/shrinkable-overflow-scroll-box"],
+            ["string/includes", "uicss", "flex-shrink: 0;"],
             ["=", ["array/length", "coreY"], 0]
           ],
           ["quote", "supported"]
