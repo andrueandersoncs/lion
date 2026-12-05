@@ -16,8 +16,11 @@ import {
   isLeaseExpired,
   nextLeaseEpoch,
   pathsOverlap,
+  postBoardMessage,
+  queryBoardPosts,
   queryClaimableWork,
   queryRows,
+  queryStalledTasks,
   recordWorkFriction,
   recordWorkTelemetry,
   releaseWorkLease,
@@ -352,5 +355,92 @@ describe("CALM fenced work-queue primitives and invariants", () => {
       expect(verified).toBe(true);
     },
     { arbitrary: { runs: 10 } }
+  );
+
+  it.effect.prop(
+    "enforces append-only work/board_post channel cap, zero-token work/stalled_task watchdog, and role ACL isolation",
+    {
+      agentId: segArb,
+      bodyToken: segArb,
+      postCount: intBetween(1, 4),
+    },
+    ({ agentId, bodyToken, postCount }) =>
+      Effect.promise(async () => {
+        const session = await Effect.runPromise(LionRuntimeSession.create({}));
+        await Effect.runPromise(
+          session.commit(["begin", PROJECT_DB_ONTOLOGY, WORK_QUEUE_ONTOLOGY])
+        );
+
+        await enqueueWorkTask(session, {
+          createdAtMs: 1000,
+          id: "t-board",
+          magnitude: "M",
+          title: "Board watchdog task",
+        });
+        await claimWorkTask(session, {
+          agentId,
+          nowMs: 1000,
+          taskId: "t-board",
+          ttlMs: 3_600_000,
+        });
+
+        // Initially not stalled right after claim
+        const fresh = await queryStalledTasks(session, 1500);
+        expect(fresh.some((s) => s.taskId === "t-board")).toBe(false);
+
+        // Silent past default 900_000ms threshold with no board posts -> flagged as stalled (0 tokens)
+        const silentInitial = await queryStalledTasks(session, 1_000_000);
+        expect(
+          silentInitial.some(
+            (s) =>
+              s.taskId === "t-board" && s.reason === "no_progress_since_claim"
+          )
+        ).toBe(true);
+
+        // Posting a progress update clears the stall alert immediately
+        for (let i = 0; i < postCount; i += 1) {
+          await postBoardMessage(session, {
+            author: agentId,
+            body: `progress-${bodyToken}-${i}`,
+            createdMs: 1_000_000 + i * 1000,
+            kind: "status",
+            postId: `p-${bodyToken}-${i}`,
+            taskId: "t-board",
+          });
+        }
+        const posts = await queryBoardPosts(session, "t-board");
+        expect(posts.length).toBe(postCount);
+        const afterPost = await queryStalledTasks(
+          session,
+          1_000_000 + postCount * 1000
+        );
+        expect(afterPost.some((s) => s.taskId === "t-board")).toBe(false);
+
+        // Silent again past 900_000ms after last board post -> flagged as no_recent_progress
+        const silentAgain = await queryStalledTasks(
+          session,
+          1_000_000 + postCount * 1000 + 905_000
+        );
+        expect(
+          silentAgain.some(
+            (s) => s.taskId === "t-board" && s.reason === "no_recent_progress"
+          )
+        ).toBe(true);
+
+        // Role ACL checks: workers can post to board/milestone, NOT verification_gate/brief
+        const workerRels =
+          projectDbPermissionsForRole("worker").writableRelations;
+        expect(workerRels).toContain("work/board_post");
+        expect(workerRels).toContain("work/milestone");
+        expect(workerRels).not.toContain("work/verification_gate");
+        expect(workerRels).not.toContain("work/brief");
+        expect(
+          projectDbPermissionsForRole("evaluator").writableRelations
+        ).toContain("work/verification_gate");
+        expect(
+          projectDbPermissionsForRole("conductor").writableRelations
+        ).toContain("work/brief");
+      }),
+    { arbitrary: { runs: 8 } }
   );
 });

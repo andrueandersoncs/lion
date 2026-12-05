@@ -962,6 +962,9 @@
         ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
         ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
         ["define", "locks", ["object/get", "snap", ["quote", "scopeLocks"]]],
+        ["define", "board_posts", ["object/get", "snap", ["quote", "boardPosts"], ["array/make"]]],
+        ["define", "stalled", ["object/get", "snap", ["quote", "stalledTasks"], ["array/make"]]],
+        ["define", "briefs", ["object/get", "snap", ["quote", "workBriefs"], ["array/make"]]],
         [
           "ui/stack",
           { "gap": ["quote", "md"], "id": ["quote", "ops-tab-queue"] },
@@ -1056,6 +1059,139 @@
                     "id": ["quote", "ops-locks-table"],
                     "rowKey": ["quote", "pathPrefix"],
                     "rows": "locks"
+                  }
+                ]
+              ]
+            ],
+            ["else", null]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-board-watchdog-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "stalled"]], ["quote", " stalled task(s) (0-token Datalog watchdog) · "], ["number/toString", ["array/length", "board_posts"]], ["quote", " board post(s)"]],
+              "title": ["quote", "Coordination Board & Stall Watchdog"]
+            },
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "stalled"], 0],
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "taskId"], "label": ["quote", "Stalled Task"] }, { "key": ["quote", "agentId"], "label": ["quote", "Owner"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "reason"], "label": ["quote", "Watchdog Reason"] }],
+                    "id": ["quote", "ops-stalled-table"],
+                    "rowKey": ["quote", "taskId"],
+                    "rows": [
+                      "array/map",
+                      "stalled",
+                      [
+                        "lambda",
+                        ["st"],
+                        {
+                          "agentId": ["object/get", "st", ["quote", "agentId"]],
+                          "epoch": ["number/toString", ["object/get", "st", ["quote", "epoch"], 0]],
+                          "reason": ["ui/badge", { "id": ["string/concat", ["quote", "ops-stall-b-"], ["object/get", "st", ["quote", "taskId"]]], "tone": ["quote", "error"] }, ["object/get", "st", ["quote", "reason"]]],
+                          "taskId": ["object/get", "st", ["quote", "taskId"]]
+                        }
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              ["else", ["ui/text", { "id": ["quote", "ops-stall-none"], "tone": ["quote", "muted"] }, ["quote", "All active leases healthy — 0 stalled tasks."]]]
+            ],
+            [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-board-form-grid"] },
+              ["ui/input", { "id": ["quote", "ops-board-task-in"], "label": ["quote", "Task ID (optional)"], "onChange": { "debounce": true, "field": ["quote", "boardDraftTaskId"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "general"], "value": ["object/get", "d", ["quote", "boardDraftTaskId"], ["quote", ""]] }],
+              ["ui/input", { "id": ["quote", "ops-board-body-in"], "label": ["quote", "Coordination Note"], "onChange": { "debounce": true, "field": ["quote", "boardDraftBody"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Share blocker, handoff, or human directive..."], "value": ["object/get", "d", ["quote", "boardDraftBody"], ["quote", ""]] }]
+            ],
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-board-actions"] },
+              ["ui/button", { "action": { "type": ["quote", "post-board"] }, "id": ["quote", "ops-btn-post-board"], "label": ["quote", "Post to Board"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]
+            ],
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "board_posts"], 0],
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "taskId"], "label": ["quote", "Task"] }, { "key": ["quote", "author"], "label": ["quote", "Author"] }, { "key": ["quote", "kind"], "label": ["quote", "Kind"] }, { "key": ["quote", "body"], "label": ["quote", "Message"] }],
+                    "id": ["quote", "ops-board-table"],
+                    "rowKey": ["quote", "postId"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "board_posts", 0, 12],
+                      [
+                        "lambda",
+                        ["bp"],
+                        [
+                          "begin",
+                          ["define", "bpid", ["object/get", "bp", ["quote", "postId"]]],
+                          ["define", "bpk", ["object/get", "bp", ["quote", "kind"]]],
+                          {
+                            "author": ["object/get", "bp", ["quote", "author"]],
+                            "body": ["short_text", ["object/get", "bp", ["quote", "body"]], 120],
+                            "kind": ["ui/badge", { "id": ["string/concat", ["quote", "ops-bpk-"], "bpid"], "tone": ["cond", [["=", "bpk", ["quote", "verifier"]], ["quote", "ok"]], [["=", "bpk", ["quote", "blocker"]], ["quote", "error"]], [["=", "bpk", ["quote", "human"]], ["quote", "accent"]], ["else", ["quote", "muted"]]] }, "bpk"],
+                            "postId": "bpid",
+                            "taskId": ["object/get", "bp", ["quote", "taskId"]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              ["else", ["ui/text", { "id": ["quote", "ops-board-empty"], "tone": ["quote", "muted"] }, ["quote", "No coordination board posts yet."]]]
+            ]
+          ],
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "briefs"], 0],
+              [
+                "ui/card",
+                {
+                  "id": ["quote", "ops-briefs-card"],
+                  "subtitle": ["quote", "One-click operator approval for scoped L/P-N campaign briefs (work/brief)."],
+                  "title": ["string/concat", ["quote", "Campaign Briefs ("], ["number/toString", ["array/length", "briefs"]], ["quote", ")"]]
+                },
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "briefId"], "label": ["quote", "Brief"] }, { "key": ["quote", "taskId"], "label": ["quote", "Task"] }, { "key": ["quote", "scopeSummary"], "label": ["quote", "Scope"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "action"], "label": ["quote", "Action"] }],
+                    "id": ["quote", "ops-briefs-table"],
+                    "rowKey": ["quote", "briefId"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "briefs", 0, 12],
+                      [
+                        "lambda",
+                        ["bf"],
+                        [
+                          "begin",
+                          ["define", "bfid", ["object/get", "bf", ["quote", "briefId"]]],
+                          ["define", "bfst", ["object/get", "bf", ["quote", "status"]]],
+                          {
+                            "action": [
+                              "cond",
+                              [
+                                ["=", "bfst", ["quote", "draft"]],
+                                ["ui/button", { "action": { "briefId": "bfid", "decision": ["quote", "approved"], "type": ["quote", "approve-brief"] }, "id": ["string/concat", ["quote", "ops-ab-"], "bfid"], "label": ["quote", "Approve Brief"], "tone": ["quote", "ok"], "variant": ["quote", "ghost"] }]
+                              ],
+                              ["else", ["object/get", "bf", ["quote", "approvedBy"], ["quote", "—"]]]
+                            ],
+                            "briefId": "bfid",
+                            "scopeSummary": ["short_text", ["object/get", "bf", ["quote", "scopeSummary"]], 90],
+                            "status": ["ui/badge", { "id": ["string/concat", ["quote", "ops-bfst-"], "bfid"], "tone": ["cond", [["=", "bfst", ["quote", "approved"]], ["quote", "ok"]], [["=", "bfst", ["quote", "rejected"]], ["quote", "error"]], ["else", ["quote", "warn"]]] }, "bfst"],
+                            "taskId": ["object/get", "bf", ["quote", "taskId"]]
+                          }
+                        ]
+                      ]
+                    ]
                   }
                 ]
               ]
@@ -2025,6 +2161,7 @@
         "begin",
         ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
         ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
+        ["define", "v_gates", ["object/get", "snap", ["quote", "verificationGates"], ["array/make"]]],
         ["define", "branches", ["object/get", "snap", ["quote", "branches"]]],
         ["define", "res_br", ["object/get", "branches", ["quote", "researchBranches"]]],
         ["define", "work_br", ["object/get", "branches", ["quote", "workerBranches"]]],
@@ -2204,6 +2341,51 @@
               ]
             ],
             ["else", null]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-vg-card"],
+              "subtitle": ["quote", "Independent post-implementation verification gates (verifier != worker, screenCheating flags, SHA-256 evidence digest)."],
+              "title": ["string/concat", ["quote", "Verification Gates ("], ["number/toString", ["array/length", "v_gates"]], ["quote", ")"]]
+            },
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "v_gates"], 0],
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "task"], "label": ["quote", "Task"] }, { "key": ["quote", "verifier"], "label": ["quote", "Verifier"] }, { "key": ["quote", "mode"], "label": ["quote", "Mode"] }, { "key": ["quote", "flags"], "label": ["quote", "Cheating"] }, { "key": ["quote", "verdict"], "label": ["quote", "Verdict"] }, { "key": ["quote", "sha"], "label": ["quote", "Evidence"] }],
+                    "id": ["quote", "ops-vg-table"],
+                    "rowKey": ["quote", "key"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "v_gates", 0, 15],
+                      [
+                        "lambda",
+                        ["vg"],
+                        [
+                          "begin",
+                          ["define", "vgk", ["string/concat", ["object/get", "vg", ["quote", "taskId"]], ["quote", "@e"], ["number/toString", ["object/get", "vg", ["quote", "epoch"], 0]]]],
+                          ["define", "vgv", ["object/get", "vg", ["quote", "verdict"]]],
+                          {
+                            "flags": ["number/toString", ["object/get", "vg", ["quote", "cheatingFlags"], 0]],
+                            "key": "vgk",
+                            "mode": ["object/get", "vg", ["quote", "integrityMode"]],
+                            "sha": ["short_text", ["object/get", "vg", ["quote", "evidenceHash"]], 12],
+                            "task": "vgk",
+                            "verdict": ["ui/badge", { "id": ["string/concat", ["quote", "ops-vgv-"], "vgk"], "tone": ["cond", [["=", "vgv", ["quote", "passed"]], ["quote", "ok"]], ["else", ["quote", "error"]]] }, "vgv"],
+                            "verifier": ["string/concat", ["object/get", "vg", ["quote", "verifierId"]], ["quote", " ("], ["object/get", "vg", ["quote", "verifierModel"]], ["quote", ")"]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              ["else", ["ui/text", { "id": ["quote", "ops-vg-empty"], "tone": ["quote", "muted"] }, ["quote", "No verification gates recorded yet."]]]
+            ]
           ]
         ]
       ]

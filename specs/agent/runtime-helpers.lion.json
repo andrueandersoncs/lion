@@ -18,7 +18,8 @@
     }
   ],
   "types": {
-    "AgentAutoCompactMode": "\"overflow_only\" | \"threshold\""
+    "AgentAutoCompactMode": "\"overflow_only\" | \"threshold\"",
+    "OsSandboxMode": "\"auto\" | \"bwrap\" | \"none\" | \"sandbox-exec\" | \"unshare\""
   },
   "interfaces": {
     "ShellEnvironmentPolicy": "{\n  readonly allowEnvKeys?: readonly string[];\n  readonly extraEnv?: Readonly<Record<string, string>>;\n  readonly inherit?: \"all\" | \"core\" | \"none\";\n}",
@@ -651,6 +652,136 @@
           ]
         ],
         ["return", ["cond", [["=", [".", "allHits", "length"], 0], ["quote", "No matches found."]], ["else", [".call", "allHits", "join", ["quote", "\n"]]]]]
+      ]
+    },
+    {
+      "name": "resolveOsSandboxSpawnArgs",
+      "export": true,
+      "doc": "Builds optional OS-level process sandbox spawn command and args (macOS sandbox-exec Seatbelt, Linux bwrap, or unshare) for NodeShellAdapter.",
+      "params": [
+        ["mode", "OsSandboxMode | undefined"],
+        ["platform", "string"],
+        ["shellBin", "string"],
+        ["command", "string"],
+        ["cwd", "string"]
+      ],
+      "returns": "{ readonly args: readonly string[]; readonly command: string; readonly sandbox: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "effective", ["??", "mode", ["quote", "none"]]],
+        [
+          "define",
+          "chosen",
+          [
+            "cond",
+            [
+              ["value/equals?", "effective", ["quote", "auto"]],
+              [
+                "cond",
+                [["value/equals?", "platform", ["quote", "darwin"]], ["quote", "sandbox-exec"]],
+                [["value/equals?", "platform", ["quote", "linux"]], ["quote", "bwrap"]],
+                ["else", ["quote", "none"]]
+              ]
+            ],
+            ["else", "effective"]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "chosen", ["quote", "sandbox-exec"]],
+          [
+            "block",
+            [
+              "define",
+              "escapedCwd",
+              [
+                ".call",
+                [".call", "cwd", "replaceAll", ["quote", "\\"], ["quote", "\\\\"]],
+                "replaceAll",
+                ["quote", "\""],
+                ["quote", "\\\""]
+              ]
+            ],
+            [
+              "define",
+              "profile",
+              [
+                "template",
+                ["quote", "(version 1)(allow default)(deny network*)(deny file-write* (subpath \"/\"))(allow file-write* (subpath \""],
+                "escapedCwd",
+                ["quote", "\") (subpath \"/tmp\") (subpath \"/private/tmp\") (subpath \"/var/folders\") (subpath \"/dev/null\"))"]
+              ]
+            ],
+            [
+              "return",
+              {
+                "args": ["array/make", ["quote", "-p"], "profile", "shellBin", ["quote", "-lc"], "command"],
+                "command": ["quote", "/usr/bin/sandbox-exec"],
+                "sandbox": ["quote", "sandbox-exec"]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "chosen", ["quote", "bwrap"]],
+          [
+            "block",
+            [
+              "return",
+              {
+                "args": [
+                  "array/make",
+                  ["quote", "--unshare-net"],
+                  ["quote", "--die-with-parent"],
+                  ["quote", "--ro-bind"],
+                  ["quote", "/"],
+                  ["quote", "/"],
+                  ["quote", "--bind"],
+                  "cwd",
+                  "cwd",
+                  ["quote", "--dev"],
+                  ["quote", "/dev"],
+                  ["quote", "--proc"],
+                  ["quote", "/proc"],
+                  ["quote", "--tmpfs"],
+                  ["quote", "/tmp"],
+                  ["quote", "--chdir"],
+                  "cwd",
+                  "shellBin",
+                  ["quote", "-lc"],
+                  "command"
+                ],
+                "command": ["quote", "bwrap"],
+                "sandbox": ["quote", "bwrap"]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["value/equals?", "chosen", ["quote", "unshare"]],
+          [
+            "block",
+            [
+              "return",
+              {
+                "args": ["array/make", ["quote", "--net"], ["quote", "--map-root-user"], "shellBin", ["quote", "-lc"], "command"],
+                "command": ["quote", "unshare"],
+                "sandbox": ["quote", "unshare"]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "args": ["array/make", ["quote", "-lc"], "command"],
+            "command": "shellBin",
+            "sandbox": ["quote", "none"]
+          }
+        ]
       ]
     }
   ],

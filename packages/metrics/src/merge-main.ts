@@ -58,6 +58,11 @@ export interface PreCommitMergeRegenPlan {
   readonly needsReanchor: boolean;
 }
 
+export interface LiftedMergeClobber {
+  readonly specPath: string;
+  readonly targetPath: string;
+}
+
 export type InProgressGitOp = "cherry-pick" | "merge" | "rebase";
 
 export type MergeBlockerCode = | "current-dirty"
@@ -96,7 +101,9 @@ const PORCELAIN_PREFIX_RE = /^[ MADRCU?!]{1,2}\s+/;
 
 const UNCLAIMED_LINE_RE = /^([0-9a-f]{7,40})\s+/;
 
-const SPEC_EXTRACT_COMPILER_FILES = new Set(["packages/metrics/src/code.ts", "packages/metrics/src/extract-batch.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-grammar-rules.ts", "policy/spec-targets.json"]);
+const SPEC_EXTRACT_COMPILER_FILES = new Set(["packages/metrics/src/code.ts", "packages/metrics/src/extract-batch.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts", "policy/spec-targets.json"]);
+
+export const CAPABILITY_ATLAS_PATH = "packages/examples/capability-atlas.json";
 
 const WORKSPACE_PACKAGE_JSON_RE = /^packages\/[^/]+\/package\.json$/;
 
@@ -106,7 +113,7 @@ const MUTATION_ANCHOR_SOURCE_FILES = new Set(["packages/metrics/src/message-rule
 
 const DEFAULT_BUILD_TRIGGER_PREFIXES = ["packages/agent/", "packages/cli/", "packages/core/", "packages/examples/", "packages/repl/", "packages/site-runtime/", "packages/typesafe-ai/", "packages/ui/", "specs/"] as const;
 
-const DOC_SOURCE_PREFIXES = ["docs-model/", "history/releases/", "packages/site-runtime/"] as const;
+const DOC_SOURCE_PREFIXES = ["docs-model/", "history/releases/", "packages/examples/", "packages/site-runtime/"] as const;
 
 const DOC_SOURCE_FILES = new Set(["packages/cli/src/index.ts", "packages/cli/src/mcp.ts", "packages/cli/src/server.ts"]);
 
@@ -592,3 +599,45 @@ export const formatConflictRecoveryChecklist = (plan: PreCommitMergeRegenPlan): 
 
 export const findMissingResearchReadmeRuns = (readmeText: string, runNames: readonly string[]): readonly string[] =>
   (([...(new Set(runNames))]).filter(((name) => (name.length > 0) && !(readmeText.includes(`| \`${name}\``))))).sort();
+
+/** Detects files lifted into new Lion specs on this branch while main concurrently modified the handwritten target TS file, preventing `bun run extract --changed` from silently clobbering main's edits. */
+export const detectLiftedMergeClobbers = (input: {
+  readonly branchAddedSpecs: readonly LiftedMergeClobber[];
+  readonly mergeHeadModifiedFiles: readonly string[];
+  readonly mergeHeadModifiedSpecs?: readonly string[] | undefined;
+}): readonly LiftedMergeClobber[] => {
+  const modifiedFiles = new Set<string>(input.mergeHeadModifiedFiles);
+  const modifiedSpecs = new Set<string>((input.mergeHeadModifiedSpecs ?? []));
+  const seen = new Set<string>();
+  const clobbers = [] as LiftedMergeClobber[];
+  for (const entry of input.branchAddedSpecs) {
+    {
+      if (!(modifiedFiles.has(entry.targetPath)) || modifiedSpecs.has(entry.specPath)) {
+        {
+          continue;
+        }
+      }
+      const key = `${entry.targetPath}::${entry.specPath}`;
+      if (seen.has(key)) {
+        {
+          continue;
+        }
+      }
+      seen.add(key);
+      clobbers.push({ "specPath": entry.specPath, "targetPath": entry.targetPath });
+    }
+  }
+  return clobbers.sort(((a, b) => a.targetPath !== b.targetPath ? a.targetPath.localeCompare(b.targetPath) : a.specPath.localeCompare(b.specPath)));
+};
+
+/** Formats an actionable halt message when lifted-on-branch vs handwritten-on-main merge clobbers are detected. */
+export const formatLiftedMergeClobberError = (clobbers: readonly LiftedMergeClobber[]): string | undefined => {
+  if (clobbers.length === 0) {
+    {
+      return undefined;
+    }
+  }
+  const lines = clobbers.map(((item) => `  - ${item.targetPath} (lifted into ${item.specPath})`));
+  const first = clobbers[0];
+  return `merge-main stopped: ${clobbers.length} target file(s) were lifted into new Lion specs on this branch while main concurrently modified the handwritten TypeScript:\n${lines.join("\n")}\nRunning \`bun run extract --changed\` would silently overwrite main's edits. Reconcile before continuing:\n  1. Inspect main's changes (e.g. \`git checkout MERGE_HEAD -- ${first?.targetPath ?? "<target>"}\` and \`bun run extract --lift ${first?.targetPath ?? "<target>"}\` or port the diff into ${first?.specPath ?? "<spec>"})\n  2. Run \`bun run extract --changed\` and stage the updated spec + target\n  3. Run \`bun run merge-main --continue\``;
+};

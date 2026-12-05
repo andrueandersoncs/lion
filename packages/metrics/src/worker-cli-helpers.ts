@@ -14,27 +14,6 @@ import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { formatPromptGuardrailsSection, type PromptMemoryGuardrailItem } from "./worker-memory-loop.ts";
 import { inferTaskKind, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
 
-export interface WorkerTraceRunInput {
-  readonly afi: number;
-  readonly agentId: string;
-  readonly atifTrajectory?: unknown | undefined;
-  readonly branch: string;
-  readonly changedFiles: readonly string[];
-  readonly epoch: number;
-  readonly error?: string | undefined;
-  readonly extractBounces?: number | undefined;
-  readonly finalText: string;
-  readonly lintBounces?: number | undefined;
-  readonly missingDeliverables: readonly string[];
-  readonly ok: boolean;
-  readonly policyBounces?: number | undefined;
-  readonly runId: string;
-  readonly taskId: string;
-  readonly taskTitle?: string | undefined;
-  readonly tokens: number;
-  readonly turns: number;
-}
-
 export interface WorkerResumeContext {
   readonly branch: string;
   readonly changedFiles: readonly string[];
@@ -57,43 +36,6 @@ export const appendWorkerLogLine = (logPath: string, line: string): void => {
   } catch (logErr) {
     undefined;
   }
-};
-
-/** Extracts compact human-readable progress lines from raw agy/lion stream-json or stderr chunks for live external log tailing. */
-export const formatAgentStreamLogLines = (stream: "stderr" | "stdout", chunk: string): readonly string[] => {
-  const out = [] as string[];
-  for (const raw of chunk.split("\n")) {
-    {
-      const line = raw.trim();
-      if (line.length === 0) {
-        continue;
-      }
-      if (line.startsWith("{")) {
-        try {
-          {
-            const obj = JSON.parse(line) as Record<string, unknown>;
-            const typ = String((obj["type"] ?? ""));
-            if ((typ === "tool_use") || (typ === "tool_call")) {
-              out.push(`tool: ${String(((obj["name"] ?? obj["tool"]) ?? "call"))}`);
-            }
-            if (typ === "result") {
-              out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
-            }
-            if (typ === "error") {
-              out.push(`error: ${String(((obj["message"] ?? obj["error"]) ?? line))}`);
-            }
-          }
-        } catch (jsonErr) {
-          if (stream === "stderr") {
-            out.push(line);
-          }
-        }
-      } else if (stream === "stderr") {
-        out.push(line);
-      }
-    }
-  }
-  return out;
 };
 
 /** Normalizes a task ID into a safe git branch name segment. */

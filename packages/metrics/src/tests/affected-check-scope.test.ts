@@ -136,7 +136,7 @@ describe("affected --check --changed / --only scoping", () => {
           "packages/metrics/affected.ts",
           "--check",
           "--only",
-          "packages/metrics/src/affected-check-scope.ts",
+          "packages/examples/index.ts",
         ],
         { cwd: REPO_ROOT, encoding: "utf8", env: cleanGitEnv() }
       );
