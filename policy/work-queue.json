@@ -91,6 +91,16 @@
   ],
   [
     "relation",
+    "work/merge_rejection",
+    ["branch", "item_id", "epoch", "reason", "conflicted_files", "updated_at"],
+    {
+      "certified": true,
+      "description": "Structured merge-queue rejection diagnostic keyed by branch (reason and comma-separated conflicted file paths) for Mission Control inspection and remediation",
+      "key": ["branch"]
+    }
+  ],
+  [
+    "relation",
     "work/worker_heartbeat",
     ["agent_id", "task_id", "epoch", "pid", "branch", "phase", "updated_at"],
     {

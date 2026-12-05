@@ -251,7 +251,7 @@
       "type": "string",
       "value": [
         "quote",
-        "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run"
+        "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run"
       ]
     },
     {
@@ -1350,7 +1350,7 @@
         [
           "define",
           "workerLogPath",
-          ["join", "repoRoot", ["quote", ".cache/worker-runs"], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".log"]]]
+          ["join", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".log"]]]
         ],
         ["appendWorkerLogLine", "workerLogPath", ["template", ["quote", "["], "agentId", ["quote", "] claimed "], [".", "receipt", "taskId"], ["quote", " (epoch "], [".", "receipt", "epoch"], ["quote", ", pid "], "workerPid", ["quote", ", branch "], "branch", ["quote", ")"]]],
         [
@@ -1691,7 +1691,7 @@
                     ]
                   ]
                 ],
-                ["define", "liveLogDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
+                ["define", "liveLogDir", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"]],
                 ["define", "liveLogPath", ["join", "liveLogDir", ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", ".live.ndjson"]]]],
                 [
                   "try",
@@ -1879,7 +1879,8 @@
                               [
                                 "loadLiveFleetBriefingSection",
                                 "repoRoot",
-                                "agentId"
+                                "agentId",
+                                "storePath"
                               ]
                             ],
                             "rolloutId": [
@@ -1998,7 +1999,7 @@
                   ["set!", "selfRepairs", ["number/add", "selfRepairs", 1]],
                   ["define", "repairDiag", ["if", ["number/greaterThan", [".", [".", "gate", "diagnostic"], "length"], 0], [".", "gate", "diagnostic"], ["??", "errMsg", ["quote", "verification failed"]]]],
                   [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] starting self-repair pass "], "selfRepairs", ["quote", "/"], "maxRepairs", ["quote", " after "], ["??", "errMsg", ["quote", "failure"]], ["quote", "\n"]]],
-                  ["define", "repairPrompt", ["template", ["quote", "Self-repair continuation pass "], "selfRepairs", ["quote", "/"], "maxRepairs", ["quote", " for queued task `"], [".", "receipt", "taskId"], ["quote", "` ("], ["??", "taskTitle", [".", "receipt", "taskId"]], ["quote", ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"], "repairDiag", ["quote", "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run`, and leave clean changes without running `git commit`.\n"]]],
+                  ["define", "repairPrompt", ["template", ["quote", "Self-repair continuation pass "], "selfRepairs", ["quote", "/"], "maxRepairs", ["quote", " for queued task `"], [".", "receipt", "taskId"], ["quote", "` ("], ["??", "taskTitle", [".", "receipt", "taskId"]], ["quote", ").\nYour previous attempt in this worktree failed the independent verification / Lion Procedure gate with:\n"], "repairDiag", ["quote", "\nInspect the existing modified files in this worktree, fix EVERY root cause above (never hand-edit generated TS; edit specs/ and run `bun run extract --changed`), verify `bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run`, and leave clean changes without running `git commit`.\n"]]],
                   [
                     "define",
                     "repRes",
@@ -2012,7 +2013,7 @@
                           "effort": ["??", [".", "options", "effort"], ["quote", "high"]],
                           "extraEnv": { "LION_PROJECT_DB": "storePath", "LION_TASK_ID": [".", "receipt", "taskId"], "LION_TASK_TITLE": ["??", "taskTitle", [".", "receipt", "taskId"]], "LION_WORKER_BRANCH": "branch", "LION_WORKER_EPOCH": ["ts/call", ["global", "String"], [".", "receipt", "epoch"]], "LION_WORKER_ID": "agentId" },
                           "lionModelAdapter": [".", "options", "lionModelAdapter"],
-                          "liveLogPath": ["join", ["join", "repoRoot", ["quote", ".cache/worker-runs"]], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", "-r"], "selfRepairs", ["quote", ".live.ndjson"]]],
+                          "liveLogPath": ["join", ["resolveSharedWorkerRunsDir", "repoRoot", "storePath"], ["template", ["sanitizeBranchSegment", [".", "receipt", "taskId"]], ["quote", "-e"], [".", "receipt", "epoch"], ["quote", "-r"], "selfRepairs", ["quote", ".live.ndjson"]]],
                           "maxTurns": [".", "options", "maxTurns"],
                           "model": ["??", [".", "options", "model"], "DEFAULT_WORKER_MODEL"],
                           "onProgress": ["lambda", [["line", "string"]], [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", ":repair] "], "line", ["quote", "\n"]]]],
@@ -3329,7 +3330,7 @@
           [
             "if",
             ["number/greaterThan", "waveAdded", 0],
-            ["recordLiveFleetWaveSnapshot", "repoRoot", "watchWaves", "concurrency", "outcomes"]
+            ["recordLiveFleetWaveSnapshot", "repoRoot", "watchWaves", "concurrency", "outcomes", {}, "storePath"]
           ],
           [
             "if",

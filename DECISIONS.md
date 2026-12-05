@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 588 questions have been decided, 344 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 762 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1804 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -594,6 +594,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
 
 <a id="program-representation"></a>
 
@@ -14684,3 +14685,35 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="autonomous-fleet-hardening-followups-design"></a>
+
+## autonomous-fleet-hardening-followups-design
+
+Now: `autonomous-fleet-hardening-followups`.
+
+- 2026-12-05 `autonomous-fleet-hardening-followups-design`: `autonomous-fleet-hardening-followups` over `skip-typecheck-in-worker-validate`, `per-worktree-cache-worker-runs`, `ephemeral-merge-rejection-logs`: "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants" (`autonomous-fleet-hardening-followups.json`)
+
+<a id="autonomous-fleet-hardening-followups"></a>
+
+### Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics
+
+Recorded 2026-12-05 in `history/notes/autonomous-fleet-hardening-followups.json`.
+
+**Context.** Addresses the top three fleet-hardening tasks in the CALM work queue (followup-add-typecheck-to-worker-validate-cmd, followup-shared-worktree-worker-runs-dir, and followup-merge-queue-rejection-diagnostics-and-dedup) observed directly during live DuoDiscover dogfooding and Mission Control browser QA.
+
+**Decision.** We will add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants.
+
+**Consequences.** Eliminates three structural autonomous-fleet failure classes (untypechecked worker/merge landings, per-worktree log/fleet blind spots, and duplicate/opaque merge-queue rejections) with 0 @lionlang/core LOC and expanded Lion formal proofs + TLA+ checks.
+
+**Alternatives considered.**
+
+- Leave turbo typecheck out of DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD and rely only on pre-commit or manual fixes. Workers passing --no-verify or running targeted vitest tests already landed tsc errors onto main (such as ast-walk.test.ts), blocking every subsequent merge.
+- Keep live worker logs, fleet-state.json, and archive moves in per-worktree .cache/worker-runs/. Causes Mission Control running in one linked git worktree to show blind waiting-for-logs and awaiting-next-wave placeholders for active workers running in sibling worktrees.
+- Leave work/merge_item un-deduplicated by branch and keep merge rejection reasons ephemeral in stderr logs. Re-enqueuing branches under new IDs creates duplicate rows on the Merge tab, loses conflicted file lists after process exit, and leaves operators without Requeue or Dismiss controls.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-fleet-hardening-followups-design`: `autonomous-fleet-hardening-followups`. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
+- Holds when Lion is run: rule `autonomous-fleet-hardening-followups-invariant` holds. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"
+- Holds when Lion is run: `autonomous-fleet-hardening-followups-ready` is `supported`. "add bun run typecheck (turbo typecheck) to DEFAULT_WORKER_VALIDATE_CMD and DEFAULT_MERGE_VALIDATE_CMD, unify live worker logs, DuoDiscover fleet-state.json, and archiving under <git-common-dir>/lion-worker-runs/ with legacy .cache/worker-runs/ read fallback, and deduplicate work/merge_item rows by branch while persisting structured work/merge_rejection diagnostics and Requeue/Dismiss controls in pure-Lion Mission Control with formal proofs and TLA+ invariants"

@@ -8,6 +8,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { createYardstickRegistry, recordTrueEvalAndRecheckDrift, registerTargetYardstick, type YardstickTargetSpec } from "./yardstick-codiscovery.ts";
 
 export interface ProcEvalCategoryYardstickConfig {
@@ -40,9 +41,9 @@ export interface LiveFleetStateSnapshot {
   readonly workers: readonly FleetWorkerSummary[];
 }
 
-/** Resolves the shared live DuoDiscover fleet state snapshot file under .cache/worker-runs/fleet-state.json. */
-export const resolveLiveFleetStatePath = (repoRoot: string): string =>
-  join(repoRoot, ".cache", "worker-runs", "fleet-state.json");
+/** Resolves the shared cross-worktree live DuoDiscover fleet state snapshot file under <git-common-dir>/lion-worker-runs/fleet-state.json alongside the shared SQLite Project DB. */
+export const resolveLiveFleetStatePath = (repoRoot: string, storePath: string | undefined = undefined): string =>
+  join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-worker-runs", "fleet-state.json");
 
 /** Aggregates worker pool outcomes by agentId into DuoDiscover FleetWorkerSummary records (confirmed gain bps, consecutive stalled rounds, true evals, and cumulative USD spend). */
 export const summariesFromWorkerOutcomes = (outcomes: readonly LiveWorkerOutcomeLike[]): readonly FleetWorkerSummary[] => {
@@ -61,14 +62,14 @@ export const summariesFromWorkerOutcomes = (outcomes: readonly LiveWorkerOutcome
   return Array.from(byAgent.values());
 };
 
-/** Runs planBottomUpFleetRound on the live worker pool wave outcomes and persists .cache/worker-runs/fleet-state.json for next-wave worker briefings and Mission Control telemetry. */
-export const recordLiveFleetWaveSnapshot = (repoRoot: string, wave: number, totalComputeSlots: number, outcomes: readonly LiveWorkerOutcomeLike[], overrides: Partial<BottomUpFleetOptions> = {}): LiveFleetStateSnapshot => {
+/** Runs planBottomUpFleetRound on the live worker pool wave outcomes and persists <git-common-dir>/lion-worker-runs/fleet-state.json for next-wave worker briefings and cross-worktree Mission Control telemetry. */
+export const recordLiveFleetWaveSnapshot = (repoRoot: string, wave: number, totalComputeSlots: number, outcomes: readonly LiveWorkerOutcomeLike[], overrides: Partial<BottomUpFleetOptions> = {}, storePath: string | undefined = undefined): LiveFleetStateSnapshot => {
   const workers = summariesFromWorkerOutcomes(outcomes);
   const plan = planBottomUpFleetRound(workers, { "maxSpendUsdPerWorker": (overrides.maxSpendUsdPerWorker ?? 50), "maxStallRounds": (overrides.maxStallRounds ?? 3), "maxWorkersPerTarget": (overrides.maxWorkersPerTarget ?? 1), "totalComputeSlots": (overrides.totalComputeSlots ?? totalComputeSlots) });
   const snapshot = { "activeCount": plan.activeWorkerIds.length, "combineReadyCount": plan.combineCandidates.length, "deduplicatedCount": plan.deduplicatedWorkerIds.length, plan, "terminatedCount": plan.terminatedWorkerIds.length, "totalComputeSlots": Math.max(0, Math.floor(totalComputeSlots)), "transferCount": plan.transfers.length, "updatedAt": (new Date()).toISOString(), wave, workers };
   try {
     {
-      const outPath = resolveLiveFleetStatePath(repoRoot);
+      const outPath = resolveLiveFleetStatePath(repoRoot, storePath);
       mkdirSync(dirname(outPath), { "recursive": true });
       writeFileSync(outPath, `${JSON.stringify(snapshot, null, 2)}\n`, "utf8");
     }
@@ -78,9 +79,11 @@ export const recordLiveFleetWaveSnapshot = (repoRoot: string, wave: number, tota
   return snapshot;
 };
 
-/** Read-only loader for Mission Control and workers inspecting the latest persisted DuoDiscover fleet state snapshot without mutating SQLite or disk. */
-export const readLiveFleetSnapshot = (repoRoot: string): LiveFleetStateSnapshot | undefined => {
-  const p = resolveLiveFleetStatePath(repoRoot);
+/** Read-only loader for Mission Control and workers inspecting the latest persisted DuoDiscover fleet state snapshot from shared lion-worker-runs/ with fallback to legacy .cache/worker-runs/ without mutating SQLite or disk. */
+export const readLiveFleetSnapshot = (repoRoot: string, storePath: string | undefined = undefined): LiveFleetStateSnapshot | undefined => {
+  const sharedPath = resolveLiveFleetStatePath(repoRoot, storePath);
+  const legacyPath = join(repoRoot, ".cache", "worker-runs", "fleet-state.json");
+  const p = existsSync(sharedPath) ? sharedPath : legacyPath;
   if (!(existsSync(p))) {
     return undefined;
   }
@@ -92,8 +95,8 @@ export const readLiveFleetSnapshot = (repoRoot: string): LiveFleetStateSnapshot 
 };
 
 /** Formats a concise DuoDiscover cross-fleet briefing block for injection into a worker's prompt from the latest live fleet snapshot. */
-export const loadLiveFleetBriefingSection = (repoRoot: string, agentId: string): string => {
-  const snap = readLiveFleetSnapshot(repoRoot);
+export const loadLiveFleetBriefingSection = (repoRoot: string, agentId: string, storePath: string | undefined = undefined): string => {
+  const snap = readLiveFleetSnapshot(repoRoot, storePath);
   if ((snap === undefined) || (snap.workers.length === 0)) {
     return "";
   }

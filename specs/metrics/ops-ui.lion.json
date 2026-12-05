@@ -46,6 +46,10 @@
       "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot", "OpsTaskItem"]
     },
     {
+      "from": "./project-db-collectors.ts",
+      "names": ["resolveSharedProjectDbPath"]
+    },
+    {
       "from": "./sources.ts",
       "names": ["REPOSITORY"]
     }
@@ -712,11 +716,12 @@
     {
       "name": "archiveWorkerRunReportFiles",
       "export": true,
-      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/.",
+      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into each directory's archived/ subdirectory.",
       "params": [
         ["repoRoot", "string"],
         ["taskId", "string"],
-        ["epoch", "number"]
+        ["epoch", "number"],
+        ["storePath", "string | undefined = undefined"]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
@@ -724,14 +729,24 @@
         "begin",
         ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
         ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
-        ["define", "runsDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
-        ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
+        ["define", "sharedDir", ["join", ["dirname", ["resolveSharedProjectDbPath", "repoRoot", "storePath"]], ["quote", "lion-worker-runs"]]],
+        ["define", "legacyDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
+        ["define", "dirs", ["if", ["=", "sharedDir", "legacyDir"], ["array/make", "sharedDir"], ["array/make", "sharedDir", "legacyDir"]]],
         ["define", "base", ["template", "slug", ["quote", "-e"], "epoch"]],
-        ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
-        ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
         ["let", "moved", false, "boolean"],
-        ["if", ["existsSync", "jsonSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]], ["set!", "moved", true]]],
-        ["if", ["existsSync", "logSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]], ["set!", "moved", true]]],
+        [
+          "for-of",
+          "runsDir",
+          "dirs",
+          [
+            "block",
+            ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
+            ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
+            ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
+            ["if", ["existsSync", "jsonSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]], ["set!", "moved", true]]],
+            ["if", ["existsSync", "logSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]], ["set!", "moved", true]]]
+          ]
+        ],
         ["return", "moved"]
       ]
     },

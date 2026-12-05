@@ -15,6 +15,7 @@ import { Effect } from "effect";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface OpsAutonomyState {
@@ -348,28 +349,34 @@ export const normalizeOpsTabValue = (raw: unknown): OpsUiState["activeTab"] | un
   return undefined;
 };
 
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, epoch: number): boolean => {
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into each directory's archived/ subdirectory. */
+export const archiveWorkerRunReportFiles = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean => {
   const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
   const slug = safeId.length > 0 ? safeId : "task";
-  const runsDir = join(repoRoot, ".cache/worker-runs");
-  const archDir = join(runsDir, "archived");
+  const sharedDir = join(dirname(resolveSharedProjectDbPath(repoRoot, storePath)), "lion-worker-runs");
+  const legacyDir = join(repoRoot, ".cache/worker-runs");
+  const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
   const base = `${slug}-e${epoch}`;
-  const jsonSrc = join(runsDir, `${base}.json`);
-  const logSrc = join(runsDir, `${base}.log`);
   let moved: boolean = false;
-  if (existsSync(jsonSrc)) {
+  for (const runsDir of dirs) {
     {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(jsonSrc, join(archDir, `${base}.json`));
-      moved = true;
-    }
-  }
-  if (existsSync(logSrc)) {
-    {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(logSrc, join(archDir, `${base}.log`));
-      moved = true;
+      const archDir = join(runsDir, "archived");
+      const jsonSrc = join(runsDir, `${base}.json`);
+      const logSrc = join(runsDir, `${base}.log`);
+      if (existsSync(jsonSrc)) {
+        {
+          mkdirSync(archDir, { "recursive": true });
+          renameSync(jsonSrc, join(archDir, `${base}.json`));
+          moved = true;
+        }
+      }
+      if (existsSync(logSrc)) {
+        {
+          mkdirSync(archDir, { "recursive": true });
+          renameSync(logSrc, join(archDir, `${base}.log`));
+          moved = true;
+        }
+      }
     }
   }
   return moved;

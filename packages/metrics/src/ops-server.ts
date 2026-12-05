@@ -23,7 +23,7 @@ import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-ex
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock, dismissMergeItem, enqueueMergeItem, enqueueWorkTask, releaseWorkLease, requeueMergeItem } from "./work-queue.ts";
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
@@ -81,9 +81,9 @@ const matchesOpsToken = (candidate: string, expected: string): boolean => {
 export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined =>
   normalizeOpsTabValue(raw);
 
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean =>
-  archiveWorkerRunReportFiles(repoRoot, taskId, epoch);
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into archived/. */
+export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean =>
+  archiveWorkerRunReportFiles(repoRoot, taskId, epoch, storePath);
 
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
@@ -266,7 +266,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     const tid = String((action["taskId"] ?? ""));
     const ep = Number((action["epoch"] ?? 1));
     const rid = `${tid}-e${ep}`;
-    const archived = archiveWorkerRunReport(repoRoot, tid, ep);
+    const archived = archiveWorkerRunReport(repoRoot, tid, ep, storePath);
     if (uiState.selectedRunId === rid) {
       uiState = { ...(uiState), "selectedRunId": undefined };
     }
@@ -281,7 +281,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const ep = Number((action["epoch"] ?? 1));
       const rid = `${tid}-e${ep}`;
-      archiveWorkerRunReport(repoRoot, tid, ep);
+      archiveWorkerRunReport(repoRoot, tid, ep, storePath);
       try {
         await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
       } catch (clkErr) {
@@ -598,6 +598,31 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
       return type === "auto-resolve-branch" ? `Started auto-resolve merge cycle (${proc.id})` : `Started merge-queue cycle (${proc.id})`;
+    }
+  }
+  if (type === "requeue-merge-item") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (br.length === 0) {
+        throw new Error("Missing branch for requeue-merge-item.");
+      }
+      const baseSha = resolveGitSha(repoRoot, "HEAD");
+      const headSha = resolveGitSha(repoRoot, br);
+      const idOpt = (String((action["id"] ?? ""))).trim();
+      const rq = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await requeueMergeItem(h.session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) })));
+      latestSnap = await buildCurrentSnapshot();
+      return `Requeued ${br} at epoch ${rq.epoch}`;
+    }
+  }
+  if (type === "dismiss-merge-item") {
+    {
+      const target = (String(((action["branch"] ?? action["id"]) ?? ""))).trim();
+      if (target.length === 0) {
+        throw new Error("Missing branch or id for dismiss-merge-item.");
+      }
+      const dm = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await dismissMergeItem(h.session, target)));
+      latestSnap = await buildCurrentSnapshot();
+      return `Dismissed merge item ${target} (${dm.dismissed} row(s) retracted)`;
     }
   }
   if (type === "stop-process") {

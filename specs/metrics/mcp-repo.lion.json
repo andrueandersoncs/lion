@@ -5609,6 +5609,10 @@
         [
           "quote",
           "work/merge_item"
+        ],
+        [
+          "quote",
+          "work/merge_rejection"
         ]
       ]
     },
