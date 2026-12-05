@@ -34,6 +34,7 @@
         ["quote", "json"],
         ["quote", "no-default-validate"],
         ["quote", "no-refresh-probes"],
+        ["quote", "require-verification-gate"],
         ["quote", "status"]
       ]
     }
@@ -227,6 +228,7 @@
             "noDefaultValidate": [".call", "args", "flag", ["quote", "no-default-validate"]],
             "noRefreshProbes": [".call", "args", "flag", ["quote", "no-refresh-probes"]],
             "regenCmd": [".call", "args", "option", ["quote", "regen-cmd"]],
+            "requireVerificationGate": [".call", "args", "flag", ["quote", "require-verification-gate"]],
             "statusOnly": [".call", "args", "flag", ["quote", "status"]],
             "storePath": [".call", "args", "option", ["quote", "store"]],
             "targetBranch": ["??", [".call", "args", "option", ["quote", "target"]], ["quote", "main"]],

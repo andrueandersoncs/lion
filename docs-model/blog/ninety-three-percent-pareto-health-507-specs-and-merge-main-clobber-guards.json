@@ -1,0 +1,122 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "ninety-three-percent-pareto-health-507-specs-and-merge-main-clobber-guards",
+      "2026-12-05",
+      "Crossing 93% Unified Pareto Health & 507 Specs: Merge-Main Lifted-Clobber Guards, 100% Fitting Locality, and Sub-12% Extraction",
+      "How Stage 14 pushed Unified Pareto Health from 92.14% to 93.10% (+0.96%) across 507 self-hosted specs (11.36% unextracted, @lionlang/history 100% spec-generated), guarded merge-main against lifted-vs-handwritten clobbers, split spec-grammar-rules to 783 lines, dropped core error readings to 252 (18.65% excess), and lifted conceptual cohesion to 83.55%.",
+      [
+        "quote",
+        ["quality", "self-hosting", "formal-verification", "cohesion", "tooling"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Stage 14 pushes Lion's formally verified 6-cell quality suite past **93% Unified Pareto Health** (`92.14%` -> **`93.10%`**, `+0.96%` in one stage) and crosses the **500-spec milestone** with **507** self-hosted Lion specs across all 11 workspace packages (`11.36%` unextracted surface, down from `14.54%`). Every improvement targeted a recurring structural root cause exposed in Stage 13: parallel-worktree merge-main clobber hazards, a 100%-full grammar validator file ceiling, top-level statement/destructuring gaps in `spec-lift` and ESM top-level `await` validation in `extract-ts`, scattered `[fitting]`/`[solver]`/`[data]` core error formatters, and JSDoc comment false positives in conceptual topic-locality scanning.",
+              "All **23 / 23** zero-solver formal proof obligations (`proof/valid? = true`) hold across **10,996 / 10,996** repository files (`0` unaccounted), `3,492 / 3,492` analyzed implementation files, **507** specs (`0` unchecked), and **248** core language symbols (`0` unchecked), while `bun run policy` checks **18,563** facts with **0** violations."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Unified Pareto Health",
+                "note": "92.14% -> 93.10% (+0.96%), 23/23 proof/valid? = true across 10,996 files",
+                "value": "93.10%"
+              },
+              {
+                "label": "Verified Lion Specs",
+                "note": "492 -> 507 specs (+17 lifted + spec-grammar-helpers), 11.36% unextracted (ratcheted <= 12%)",
+                "value": "507"
+              },
+              {
+                "label": "Conceptual Cohesion",
+                "note": "80.82% -> 83.55% (+2.73%); topic locality 71.71% -> 77.92%, fitting at 100.0%",
+                "value": "83.55%"
+              },
+              {
+                "label": "Core Error Readings",
+                "note": "256 -> 252 (-4 / -1.6%); wording excess 19.92% -> 18.65%, ratcheted <= 252",
+                "value": "252"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Merge-main lifted-clobber guard, capability-atlas auto-regen, and grammar ceiling relief"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "When one feature branch lifts a handwritten `.ts` file into a new `specs/**/*.lion.json` while `main` concurrently edits that handwritten `.ts` file, running `bun run extract --changed` during `merge-main` previously risked silently overwriting `main`'s edits from the stale branch spec. Stage 14 eliminates that failure class in `specs/metrics/merge-main.lion.json` and `packages/metrics/merge-main.ts` with pure `detectLiftedMergeClobbers` and `formatLiftedMergeClobberError`, halting cleanly before extraction with exact `git checkout MERGE_HEAD -- <target>` / `bun run extract --lift` / `bun run merge-main --continue` recovery instructions (verified by randomized property tests in `merge-main.test.ts`).",
+              "`merge-main` now also exports `CAPABILITY_ATLAS_PATH`, includes `packages/examples/` in `DOC_SOURCE_PREFIXES`, and runs `git checkout --ours` on still-conflicted generated artifacts prior to pre-commit regeneration so `packages/examples/capability-atlas.json` never poisons `bun run build` or `bun run docs` with conflict markers. Simultaneously, extracting `extractBoundNames`, `bindingsFromDecl`, `walkConstReassignments`, `findConstReassignments`, and `findBareUndefinedOrNullStrings` into sibling spec `specs/metrics/spec-grammar-helpers.lion.json` (re-exported from `spec-grammar-rules.lion.json` and registered in `COMPILER_FILES`) relieved `packages/metrics/src/spec-grammar-rules.ts` from **999 / 1,000 lines down to 783 lines** with zero standing-rule regressions."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. 100% fitting locality, centralized solver diagnostics, and 252 core error readings"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Stage 14 centralized all `[fitting]` error formatters (`doesNotFitMsg`, `schemaShapeNoQuestionMsg`, `schemaShapeKnownMsg`, `includesCycleMsg`, `includesStepLimitMsg`, `includesUndecidedMsg`, `inclusionNoValueMsg`) into `specs/fit.lion.json`, all `[solver]` formatters (`solverCannotReasonMsg`, `solverUnsupportedOpReason`, `solverTwoUnknownsReason`, `solverRatioReason`, `solverByUnknownReason`, `solverListLengthReason`, `solverUnboundFnReason`, `solverCallReason`, `solverRelationGoalReason`, `solverNoSchemaMsg`, `solverUndecidedWaitMsg`, `solverInfiniteAnswersMsg`, `solverInductionGuardMsg`, `solverInductionDecreaseMsg`, `solverInductionFailedMsg`, `proofRulesInductionFailedMsg`) into pure `specs/solver.lion.json`, and `SCALARSET_EQUALITY_ONLY_MSG` into `specs/terms.lion.json` — introducing zero new dependency edges (`acyclic-dependency-cohesion = 100.00%`, `pure-kernel-boundary = 0`, core host LOC unchanged).",
+              "Unifying `solverUnsupportedOpReason` and switching `specs/autofix.lion.json` from brittle prose substring matching (`wrap multiple goals...` and stale `unquoted logic variable`) to stable lint-code prefixes (`multi-goal:` and `bare-var-fact:`) fixed a latent autofix matching bug, cut core error readings from **256 to 252** (`18.65%` wording excess, `MESSAGE_READINGS_CEILING` ratcheted `260 -> 252`), and kept `message-rules.json` at `100.00%` sync (`0` unread, `0` gone, `0` to unify). Fixing comment-matching false positives in `specs/metrics/quality-analysis.lion.json` (where JSDoc prose like `of a rational` matched `of a ratio`) further ensured `topic-locality-cohesion` measures executable emitters only, climbing from **`71.71%` to `77.92%`** (`conceptual/cohesion`: **`83.55%`**)."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Top-level statement lifting & 507 specs (sub-12% unextracted surface)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Auditing remaining unextracted workspace modules revealed two compiler/lifter bottlenecks: `spec-lift.ts` skipped top-level executable statements (`if (import.meta.main)`, `Effect.runPromise(...)`, loops) even though `LionModuleSpec.statements` is natively supported, and `extract-ts.ts`'s strict-mode validator rejected valid ES2022 top-level `await` outside functions. Fixing both root causes — plus adding an explicit `[LIFT WARN]` guard against top-level destructuring declarations so `spec-lift` fails closed instead of silently dropping bindings — unlocked **17** clean zero-warning module extractions across `examples`, `history`, `metrics`, `repl`, and `site-runtime`.",
+              "`@lionlang/history` now joins `@lionlang/typesafe-ai` at **100% spec-generated (0 handwritten host files, 0 host LOC)**, total repo specs grew to **507**, unextracted surface fell from **`14.54%` to `11.36%`** (`65 / 572` non-test files), `UNEXTRACTED_SURFACE_BPS_CEILING` tightened from **`1500` to `1200`**, and `policy/invariants/outer-host-boundary.json` locked in every new floor and host-LOC ceiling."
+            ]
+          },
+          {
+            "columns": ["Metric / Ratchet", "Before Stage 14", "After Stage 14", "Policy Ratchet"],
+            "kind": "table",
+            "rows": [
+              ["**Unified Pareto Health**", "92.14%", "**93.10%** (+0.96%)", "`23/23` `proof/valid? = true`"],
+              ["**Conceptual Cohesion**", "80.82%", "**83.55%** (+2.73%)", "`topic-locality 77.92%`, `fitting 100%`"],
+              ["**Conceptual Redundancy**", "11.49%", "**10.00%** (-1.49%)", "`0` topic splits"],
+              ["**Core error readings**", "256 (`19.92%` excess)", "**252** (`18.65%` excess)", "`MESSAGE_READINGS_CEILING = 252`"],
+              ["**Unextracted TS surface**", "14.54% (492 specs)", "**11.36%** (507 specs)", "`UNEXTRACTED_SURFACE_BPS_CEILING = 1200`"],
+              ["**`spec-grammar-rules.ts` LOC**", "999 / 1,000 (99.9%)", "**783 / 1,000** (78.3%)", "`spec-grammar-helpers.ts` extracted"]
+            ]
+          },
+          {
+            "code": "# Verify 93.10% Unified Pareto Health and all 23 zero-solver formal proof obligations\nbun run quality --proof\n\n# Audit @lionlang/core error readings (252 readings, 205 rules, 0 drift)\nbun run measure --messages\n\n# Verify 3-stage compiler bootstrap parity and all 18,563 policy facts\nbun run extract --bootstrap && bun run policy",
+            "kind": "code",
+            "label": "Reproduce Stage 14 measurements locally",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**`@lionlang/core` complexity & speed deltas vs `main`:** Code lines `+21` (`42,662 -> 42,683`, `+0.0%`), functions `+23` (`6,309 -> 6,332`, `+0.4%` from centralized error formatters in `fit.ts` and `solver.ts`), paths `+25` (`16,774 -> 16,799`, `+0.1%`), nesting-weighted decisions `+2` (`13,222 -> 13,224`, `+0.0%`), type tests `374` (`0`), core error readings `-4` (`256 -> 252`, `-1.6%`), and `0 of 136` docs programs changed output. Single-run `bench --against main` spanned `0.46x-1.49x` and `scale --against main` spanned `0.67x-3.69x` with unchanged asymptotic exponents (zero hot-path algorithmic changes; all new helpers execute only on cold error paths).",
+              "**Topic-locality comment-stripping bugfix attribution:** Part of the `71.71% -> 77.92%` `topic-locality-cohesion` improvement comes from genuine `[fitting]`/`[solver]`/`[data]` centralization and part comes from fixing the false-positive comment-matching defect in `specs/metrics/quality-analysis.lion.json` (where JSDoc comments like `of a rational` matched `of a ratio`). Both are verified by property tests in `quality.test.ts`.",
+              "**Remaining extraction boundary (`11.36%`):** Six CLI/build files with top-level destructuring bindings or Web Worker `self` globals were intentionally kept handwritten after adding the fail-closed top-level destructuring warning in `spec-lift.ts`; lifting ES `class` declarations and top-level destructuring remains future work."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

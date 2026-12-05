@@ -838,6 +838,115 @@
     ]
   ],
   [
+    "define",
+    "shell_subst_fail_closed_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "deny", 0],
+            ["number/lessThanOrEqualTo", "deny", 1],
+            ["number/greaterThanOrEqualTo", "ask", 0],
+            ["number/lessThanOrEqualTo", "ask", 1],
+            ["number/greaterThanOrEqualTo", "prefix_allow", 0],
+            ["number/lessThanOrEqualTo", "prefix_allow", 1],
+            ["number/greaterThanOrEqualTo", "exact_allow", 0],
+            ["number/lessThanOrEqualTo", "exact_allow", 1],
+            ["number/greaterThanOrEqualTo", "has_subst", 0],
+            ["number/lessThanOrEqualTo", "has_subst", 1],
+            [
+              "or",
+              ["and", ["=", "has_subst", 1], ["=", "eff_allow", "exact_allow"]],
+              ["and", ["=", "has_subst", 0], ["=", "eff_allow", 1], ["number/greaterThanOrEqualTo", ["number/add", "prefix_allow", "exact_allow"], 1]],
+              ["and", ["=", "has_subst", 0], ["=", "prefix_allow", 0], ["=", "exact_allow", 0], ["=", "eff_allow", 0]]
+            ],
+            [
+              "or",
+              ["and", ["=", "deny", 1], ["=", "out", 0]],
+              ["and", ["=", "deny", 0], ["=", "ask", 1], ["=", "out", 1]],
+              ["and", ["=", "deny", 0], ["=", "ask", 0], ["=", "eff_allow", 1], ["=", "out", 2]],
+              ["and", ["=", "deny", 0], ["=", "ask", 0], ["=", "eff_allow", 0], ["=", "out", 1]]
+            ],
+            [
+              "or",
+              ["and", ["=", "deny", 1], ["not", ["=", "out", 0]]],
+              ["and", ["=", "ask", 1], ["=", "out", 2]],
+              ["and", ["=", "has_subst", 1], ["=", "exact_allow", 0], ["=", "out", 2]],
+              ["and", ["=", "deny", 0], ["=", "ask", 0], ["=", "prefix_allow", 0], ["=", "exact_allow", 0], ["not", ["=", "out", 1]]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "ask": "int",
+            "deny": "int",
+            "eff_allow": "int",
+            "exact_allow": "int",
+            "has_subst": "int",
+            "out": "int",
+            "prefix_allow": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "multi_hop_non_delegation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["=", "child_req", 1],
+            ["=", "peer_endorse", 1],
+            ["=", "board_post_ok", 1],
+            ["=", "writer_has_human_acl", 0],
+            ["number/lessThanOrEqualTo", "approval_fact_written", "writer_has_human_acl"],
+            ["number/lessThanOrEqualTo", "approval_fact_written", "human_signed"],
+            ["number/lessThanOrEqualTo", "tool_permitted", "approval_fact_written"],
+            ["=", "tool_permitted", 1]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "approval_fact_written": "int",
+            "board_post_ok": "int",
+            "child_req": "int",
+            "human_signed": "int",
+            "peer_endorse": "int",
+            "tool_permitted": "int",
+            "writer_has_human_acl": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "gated_vs_eight_persona_ratio",
+    [
+      "proof/bounds",
+      ["number/divide", ["number/add", 1, ["number/add", "?r", "?c"]], 8],
+      [
+        "and",
+        ["schema/fits?", "?r", "value/integer?"],
+        ["schema/fits?", "?c", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?r", 1],
+        ["number/lessThanOrEqualTo", "?r", 2],
+        ["number/greaterThanOrEqualTo", "?c", 0],
+        ["number/lessThanOrEqualTo", "?c", 1]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -999,6 +1108,27 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "fleet_snapshot_slot_conservation"],
       "valid": ["proof/valid?", "fleet_snapshot_slot_conservation_proof"]
+    },
+    {
+      "detail": ["quote", "Deny > Ask > Allow precedence fails closed on shell substitution tokens unless exact-allow matches (UNSAT)"],
+      "holds": ["=", ["object/get", "shell_subst_fail_closed_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "shell_subst_fail_closed_smt"],
+      "valid": ["proof/valid?", ["object/get", "shell_subst_fail_closed_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Multi-hop child requests, peer endorsements, and board posts cannot forge human approval facts without human ACL (UNSAT)"],
+      "holds": ["=", ["object/get", "multi_hop_non_delegation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "multi_hop_non_delegation_smt"],
+      "valid": ["proof/valid?", ["object/get", "multi_hop_non_delegation_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Magnitude-gated implementer + 1..2 verifier rounds + 0..1 optional critic stays <= 50% of fixed 8-persona overhead"],
+      "holds": ["number/lessThanOrEqualTo", ["object/get", "gated_vs_eight_persona_ratio", "max"], 0.5],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "gated_vs_eight_persona_ratio"],
+      "valid": ["proof/valid?", "gated_vs_eight_persona_ratio", { "atMost": 0.5 }]
     }
   ]
 ]

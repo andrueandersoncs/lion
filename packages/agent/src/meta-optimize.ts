@@ -197,7 +197,8 @@ export const parseSubagentInvokeArgs = (args: Readonly<Record<string, unknown>>)
   }
   const maxSteps = ((typeof args.maxSteps) === "number") && Number.isFinite(args.maxSteps) ? Math.max(1, Math.min(32, Math.floor(args.maxSteps))) : undefined;
   const instructions = ((typeof args.instructions) === "string") && (args.instructions.length > 0) ? args.instructions : undefined;
-  return { ...(omitUndefined({ "allowedTools": parseStringArrayArg(args.allowedToolsJson), "blockedTools": parseStringArrayArg(args.blockedToolsJson), "helperDefinitions": (parseOptionalJsonArg(args.helperDefinitionsJson) as readonly unknown[] | undefined), "inputs": (parseOptionalJsonArg(args.inputsJson) as Readonly<Record<string, unknown>> | undefined), instructions, maxSteps, "returnSchema": parseOptionalJsonArg(args.returnSchemaJson) })), "includeTrajectory": args.includeTrajectory === true, task };
+  const workspaceMode: "inherit" | "worktree" | undefined = args.workspaceMode === "worktree" ? "worktree" : (args.workspaceMode === "inherit" ? "inherit" : undefined);
+  return { ...(omitUndefined({ "allowedTools": parseStringArrayArg(args.allowedToolsJson), "blockedTools": parseStringArrayArg(args.blockedToolsJson), "helperDefinitions": (parseOptionalJsonArg(args.helperDefinitionsJson) as readonly unknown[] | undefined), "inputs": (parseOptionalJsonArg(args.inputsJson) as Readonly<Record<string, unknown>> | undefined), instructions, maxSteps, "returnSchema": parseOptionalJsonArg(args.returnSchemaJson), workspaceMode })), "includeTrajectory": args.includeTrajectory === true, task };
 };
 
 const readSeedSystemPrompt = (ctx: MetaOptimizeHostContext, explicit: string | undefined): string => {

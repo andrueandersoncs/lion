@@ -24,6 +24,8 @@ import { REPOSITORY } from "./sources.ts";
 import { completeMergedWorkTask, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { canEnqueueReconcile, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
+import { checkMergeCandidateVerificationGate } from "./worker-verifier.ts";
+import type { WorkVerificationGateRow } from "./work-queue.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 
@@ -52,6 +54,7 @@ export interface GitMergeCycleOptions {
   readonly refreshProbes?: boolean | undefined;
   readonly regenCmd?: string | undefined;
   readonly repoRoot?: string | undefined;
+  readonly requireVerificationGate?: boolean | undefined;
   readonly resolveConflictBranch?: ((ctx: ConflictResolveContext) => Promise<{ readonly error?: string | undefined; readonly ok: boolean }>) | undefined;
   readonly slotDir?: string | undefined;
   readonly storePath?: string | undefined;
@@ -94,6 +97,7 @@ export interface MergeQueueCliOptions {
   readonly noRefreshProbes?: boolean | undefined;
   readonly regenCmd?: string | undefined;
   readonly repoRoot?: string | undefined;
+  readonly requireVerificationGate?: boolean | undefined;
   readonly statusOnly: boolean;
   readonly storePath?: string | undefined;
   readonly targetBranch: string;
@@ -595,12 +599,27 @@ const runGitSpeculativeMergeCycleBody = async (options: GitMergeCycleOptions, re
       try {
         const rows = (((await Effect.runPromise(readHandle.session.evalReadOnly(["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", ["quote", "queued"]]])))).value ?? []) as readonly Record<string, unknown>[];
         testingRows = (((await Effect.runPromise(readHandle.session.evalReadOnly(["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", ["quote", "testing"]]])))).value ?? []) as readonly Record<string, unknown>[];
+        const gateRows = (((await Effect.runPromise(readHandle.session.evalReadOnly(["query", ["work/verification_gate", "?task_id", "?epoch", "?verifier_id", "?verifier_model", "?verdict", "?evidence_hash", "?cheating_flags", "?integrity_mode", "?verified_ms"]])))).value ?? []) as readonly Record<string, unknown>[];
+        const leaseRows = (((await Effect.runPromise(readHandle.session.evalReadOnly(["query", ["work/lease", "?task_id", "?agent_id", "?epoch", "?_exp"]])))).value ?? []) as readonly Record<string, unknown>[];
+        const gates = gateRows.map(((g) => ({ "cheatingFlags": Number((g.cheating_flags ?? 0)), "epoch": Number((g.epoch ?? 0)), "evidenceHash": String((g.evidence_hash ?? "")), "integrityMode": String((g.integrity_mode ?? "standard")), "taskId": String((g.task_id ?? "")), "verdict": String((g.verdict ?? "failed")), "verifiedMs": Number((g.verified_ms ?? 0)), "verifierId": String((g.verifier_id ?? "")), "verifierModel": String((g.verifier_model ?? "")) }))) as readonly WorkVerificationGateRow[];
         readHandle.close();
         for (const row of rows) {
           const branch = String((row.branch ?? ""));
           const itemId = String((row.id ?? branch));
+          const itemEpoch = Number((row.epoch ?? 1));
+          const taskId = extractTaskIdFromMergeItem(itemId, branch);
+          const leaseMatch = taskId === undefined ? undefined : leaseRows.find(((lr) => (String((lr.task_id ?? "")) === taskId) && (Number((lr.epoch ?? 0)) === itemEpoch)));
+          const workerId = leaseMatch === undefined ? undefined : String((leaseMatch.agent_id ?? ""));
+          if (taskId !== undefined) {
+            {
+              const vgCheck = checkMergeCandidateVerificationGate(gates, taskId, itemEpoch, workerId, (options.requireVerificationGate === true));
+              if (!(vgCheck.admitted)) {
+                continue;
+              }
+            }
+          }
           seenIds.add(itemId);
-          candidates.push({ "baseSha": String((row.base_sha ?? initialTargetSha)), branch, "epoch": Number((row.epoch ?? 1)), "headSha": String((row.head_sha ?? "")), "id": itemId, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
+          candidates.push({ "baseSha": String((row.base_sha ?? initialTargetSha)), branch, "epoch": itemEpoch, "headSha": String((row.head_sha ?? "")), "id": itemId, "touchedPaths": listBranchTouchedPaths(repoRoot, targetBranch, branch) });
         }
       } catch (readErr) {
         {
@@ -827,7 +846,7 @@ export const runMergeQueueCli = async (args: MergeQueueCliOptions): Promise<unkn
       }
     }
   }
-  const report = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": args.autoResolveConflicts, "branches": args.branches, "conflictEffort": args.conflictEffort, "conflictModel": args.conflictModel, "conflictRunner": args.conflictRunner, "drainAll": args.drainAll, "dryRun": args.dryRun, "maxAttempts": args.maxAttempts, "maxConflictResolves": args.maxConflictResolves, "maxWindow": args.maxWindow, "minEpoch": args.minEpoch, "noDefaultValidate": args.noDefaultValidate, "refreshProbes": (args.noRefreshProbes !== true), "regenCmd": args.regenCmd, repoRoot, "storePath": args.storePath, "targetBranch": args.targetBranch, "validateCmd": args.validateCmd, "window": args.window });
+  const report = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": args.autoResolveConflicts, "branches": args.branches, "conflictEffort": args.conflictEffort, "conflictModel": args.conflictModel, "conflictRunner": args.conflictRunner, "drainAll": args.drainAll, "dryRun": args.dryRun, "maxAttempts": args.maxAttempts, "maxConflictResolves": args.maxConflictResolves, "maxWindow": args.maxWindow, "minEpoch": args.minEpoch, "noDefaultValidate": args.noDefaultValidate, "refreshProbes": (args.noRefreshProbes !== true), "regenCmd": args.regenCmd, repoRoot, "requireVerificationGate": args.requireVerificationGate, "storePath": args.storePath, "targetBranch": args.targetBranch, "validateCmd": args.validateCmd, "window": args.window });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

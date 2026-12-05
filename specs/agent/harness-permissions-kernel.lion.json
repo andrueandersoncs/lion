@@ -1,0 +1,181 @@
+{
+  "module": "agent-harness-permissions-kernel",
+  "target": "packages/agent/src/harness-permissions-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified permission precedence (Deny > Ask > Allow), shell-substitution fail-closed exact-match guard, non-delegable human ACL enforcement, board post cap, and deterministic stall-watchdog predicates.",
+  "functions": [
+    {
+      "name": "resolvePermissionDecisionRank",
+      "doc": "Unified permission precedence returning 0=deny, 1=ask, 2=allow. Deny unconditionally overrides ask and allow; shell substitution fails closed to deny unless exact-allowed without deny; ask overrides allow.",
+      "params": [
+        ["hasDeny", "boolean"],
+        ["hasShellSubstitution", "boolean"],
+        ["hasExactAllow", "boolean"],
+        ["hasAsk", "boolean"],
+        ["hasAllow", "boolean"],
+        ["defaultAsk", "boolean"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        ["hasDeny", 0],
+        [["and", "hasShellSubstitution", ["boolean/not", "hasExactAllow"]], 0],
+        ["hasAsk", 1],
+        [["or", "hasExactAllow", "hasAllow"], 2],
+        ["defaultAsk", 1],
+        ["else", 2]
+      ]
+    },
+    {
+      "name": "canNonHumanMutateHostRelation",
+      "doc": "Non-delegable human ACL guard: returns true iff the caller is the trusted human host or the target relation is not host-only.",
+      "params": [
+        ["isHumanHost", "boolean"],
+        ["isHostOnlyRelation", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "isHumanHost",
+        ["boolean/not", "isHostOnlyRelation"]
+      ]
+    },
+    {
+      "name": "isBoardPostCountWithinCap",
+      "doc": "Returns true iff maxPosts is positive and existingCount lies in [0, maxPosts).",
+      "params": [
+        ["existingCount", "number"],
+        ["maxPosts", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "maxPosts", 0],
+        ["number/greaterThanOrEqualTo", "existingCount", 0],
+        ["number/lessThan", "existingCount", "maxPosts"]
+      ]
+    },
+    {
+      "name": "isTaskStalledAt",
+      "doc": "Deterministic zero-token stall predicate: returns true iff the task is claimed, stallThresholdMs > 0, nowMs >= lastActivityMs, and elapsed idle duration meets or exceeds stallThresholdMs.",
+      "params": [
+        ["lastActivityMs", "number"],
+        ["nowMs", "number"],
+        ["stallThresholdMs", "number"],
+        ["isClaimed", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "isClaimed",
+        ["number/greaterThan", "stallThresholdMs", 0],
+        ["number/greaterThanOrEqualTo", "nowMs", "lastActivityMs"],
+        [
+          "number/greaterThanOrEqualTo",
+          ["number/subtract", "nowMs", "lastActivityMs"],
+          "stallThresholdMs"
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "resolvePermissionDecisionRank always yields deny (0) whenever hasDeny is true, regardless of exactAllow/ask/allow",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?sub", "?exact", "?ask", "?allow", "?def"],
+          [
+            "and",
+            ["schema/fits?", "?sub", "value/boolean?"],
+            ["schema/fits?", "?exact", "value/boolean?"],
+            ["schema/fits?", "?ask", "value/boolean?"],
+            ["schema/fits?", "?allow", "value/boolean?"],
+            ["schema/fits?", "?def", "value/boolean?"],
+            ["not", ["=", ["resolvePermissionDecisionRank", true, "?sub", "?exact", "?ask", "?allow", "?def"], 0]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolvePermissionDecisionRank fails closed to deny (0) for shell substitution without exact allow, even when general allow is true",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?deny", "?ask", "?allow", "?def"],
+          [
+            "and",
+            ["schema/fits?", "?deny", "value/boolean?"],
+            ["schema/fits?", "?ask", "value/boolean?"],
+            ["schema/fits?", "?allow", "value/boolean?"],
+            ["schema/fits?", "?def", "value/boolean?"],
+            ["not", ["=", ["resolvePermissionDecisionRank", "?deny", true, false, "?ask", "?allow", "?def"], 0]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "resolvePermissionDecisionRank enforces Ask > Allow when not denied and no unapproved shell substitution",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?exact", "?allow", "?def"],
+          [
+            "and",
+            ["schema/fits?", "?exact", "value/boolean?"],
+            ["schema/fits?", "?allow", "value/boolean?"],
+            ["schema/fits?", "?def", "value/boolean?"],
+            ["not", ["=", ["resolvePermissionDecisionRank", false, false, "?exact", true, "?allow", "?def"], 1]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canNonHumanMutateHostRelation unconditionally forbids non-human writes to host-only relations",
+      "goal": [
+        "=",
+        ["canNonHumanMutateHostRelation", false, true],
+        false
+      ]
+    },
+    {
+      "name": "isBoardPostCountWithinCap never admits writes at or above maxPosts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", "?max"],
+            ["=", ["isBoardPostCountWithinCap", "?c", "?max"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isTaskStalledAt never flags unclaimed tasks or tasks whose elapsed idle duration is strictly below stallThresholdMs",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?last", "?now", "?thresh"],
+          [
+            "and",
+            ["schema/fits?", "?last", "value/integer?"],
+            ["schema/fits?", "?now", "value/integer?"],
+            ["schema/fits?", "?thresh", "value/integer?"],
+            ["number/greaterThan", "?thresh", 0],
+            ["number/lessThan", ["number/subtract", "?now", "?last"], "?thresh"],
+            ["=", ["isTaskStalledAt", "?last", "?now", "?thresh", true], true]
+          ]
+        ]
+      ]
+    }
+  ]
+}
