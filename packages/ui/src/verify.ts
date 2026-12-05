@@ -2380,6 +2380,83 @@ const COLUMN_DIR_RE = /column/i;
 const FLEX_WRAP_RE = /\bwrap\b/i;
 const COLLAPSE_WS_RE = /\s+/g;
 
+const CONTAINER_BODY_SPECS = [
+  {
+    bodyClass: ".lion-ui-card-body",
+    kind: "card",
+    rootClass: ".lion-ui-card",
+  },
+  {
+    bodyClass: ".lion-ui-tabs-panel",
+    kind: "tabs",
+    rootClass: ".lion-ui-tabs",
+  },
+  {
+    bodyClass: ".lion-ui-section-body",
+    kind: "section",
+    rootClass: ".lion-ui-section",
+  },
+  {
+    bodyClass: ".lion-ui-accordion-body",
+    kind: "accordion",
+    rootClass: ".lion-ui-accordion",
+  },
+  {
+    bodyClass: ".lion-ui-dialog-body",
+    kind: "dialog",
+    rootClass: ".lion-ui-dialog",
+  },
+  {
+    bodyClass: ".lion-ui-alert-body",
+    kind: "alert",
+    rootClass: ".lion-ui-alert",
+  },
+  {
+    bodyClass: ".lion-ui-popover",
+    kind: "popover",
+    rootClass: ".lion-ui-popover",
+  },
+] as const;
+
+const matchesSelectorClass = (part: string, cls: string): boolean =>
+  part === cls || part.endsWith(` ${cls}`) || part === `dialog${cls}`;
+
+const hasPositiveVerticalGap = (
+  decls: ReadonlyMap<string, string>
+): boolean => {
+  const raw = decls.get("row-gap") ?? decls.get("gap") ?? "";
+  if (!raw) {
+    return false;
+  }
+  const firstToken = raw.trim().split(COLLAPSE_WS_RE)[0] ?? "";
+  return firstToken.length > 0 && !ZERO_LENGTH_RE.test(firstToken);
+};
+
+const lowerContainerBodyCssFacts = (
+  sel: string,
+  decls: ReadonlyMap<string, string>,
+  facts: unknown[]
+): void => {
+  const parts = sel.split(",").map((p) => p.trim());
+  const display = decls.get("display") ?? "";
+  const dir = decls.get("flex-direction") ?? "";
+  const isSpacedColumn =
+    FLEX_DISPLAY_RE.test(display) &&
+    COLUMN_DIR_RE.test(dir) &&
+    hasPositiveVerticalGap(decls);
+  for (const spec of CONTAINER_BODY_SPECS) {
+    if (parts.some((p) => matchesSelectorClass(p, spec.rootClass))) {
+      facts.push(["css_container_root", spec.kind, spec.bodyClass]);
+    }
+    if (
+      isSpacedColumn &&
+      parts.some((p) => matchesSelectorClass(p, spec.bodyClass))
+    ) {
+      facts.push(["css_container_body_spaced", spec.kind]);
+    }
+  }
+};
+
 const parseCssDeclarations = (body: string): Map<string, string> => {
   const decls = new Map<string, string>();
   for (const part of body.split(";")) {
@@ -2518,6 +2595,7 @@ const lowerSingleCssRuleToFacts = (
     ]);
   }
   lowerFlexBarCssFact(sel, rule.decls, facts);
+  lowerContainerBodyCssFacts(sel, rule.decls, facts);
 };
 
 const lowerCssRulesToFacts = (rules: readonly ParsedCssRule[]): unknown[] => {
@@ -2538,6 +2616,8 @@ const buildStylesheetDatalogProgram = (facts: readonly unknown[]): unknown => [
   ["relation", "css_grid_decl", ["sel", "value", "responsive"]],
   ["relation", "css_nowrap_decl", ["sel", "value", "contained"]],
   ["relation", "css_flex_bar", ["sel", "wraps"]],
+  ["relation", "css_container_root", ["kind", "body_sel"]],
+  ["relation", "css_container_body_spaced", ["kind"]],
   ["relation", "css_violation", ["rule", "selector", "message"]],
   ...facts.map((f) => ["fact", f]),
   [
@@ -2622,6 +2702,17 @@ const buildStylesheetDatalogProgram = (facts: readonly unknown[]): unknown => [
     ],
     ["css_theme_tokens", "dark"],
     ["not", ["css_theme_tokens", "light"]],
+  ],
+  [
+    "rule",
+    [
+      "css_violation",
+      "css/missing-container-body-gap",
+      "?body_sel",
+      "Multi-child container body omits display: flex; flex-direction: column; gap (> 0), causing stacked siblings (such as action buttons below form fields) to touch with 0px vertical spacing",
+    ],
+    ["css_container_root", "?kind", "?body_sel"],
+    ["not", ["css_container_body_spaced", "?kind"]],
   ],
 ];
 
