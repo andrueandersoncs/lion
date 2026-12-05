@@ -1,0 +1,276 @@
+Skip to content Google Antigravity Docs
+Search docs... ⌘K
+? ESC Cancel
+All App × CLI × IDE × Extensions × SDK × Blog × Releases ×
+Explore Antigravity
+Getting Started Install & launch your first agent → Remote Control Drive desktop & CLI sessions from any browser → Agent Skills & Rules Reusable workflows & workspace instructions → Subagents & Teamwork Parallel multi-agent orchestration → Antigravity SDK Build custom Python agents & hooks → Permissions & Sandbox File access controls & safe execution →
+Try searching Remote Control Agent skills Custom subagents IDE extensions Sandbox permissions
+↑ ↓ Navigate ↵ Open esc Close
+Open web app Download
+Select theme Dark Light Auto
+EN English (United States) Bahasa Indonesia (Indonesia) Deutsch (Deutschland) English (Canada) English (United Kingdom) Español (España) Español (México) Français (France) Italiano (Italia) Polski (Polska) Português (Brasil) हिन्दी (भारत) ไทย (ประเทศไทย) 日本語 (日本) 简体中文 (中国) 繁體中文 (台灣) 한국어 (대한민국)
+Get Started Features Commands Learn SDK
+Changelog Blog ↗
+New Gemini 4 Neon and Orchestrator now in Google Antigravity Read post
+Overview
+Start here
+Quickstart
+Authenticate
+Choose a model
+Build with Google
+IDE extensions
+Overview
+Visual Studio Code
+Visual Studio
+Eclipse
+JetBrains IDEs
+Android Studio
+Zed
+Xcode
+Other editors (ACP)
+Antigravity CLI
+Settings and tips
+Troubleshooting
+CLI features
+Migrate to Antigravity
+Claude Code
+Codex
+Cursor
+Gemini CLI
+Firebase Studio
+Workflows to skills
+Plans and billing
+Plans
+Enterprise
+Google Workspace accounts
+Pay As You Go
+CLI AI credits
+Resources
+FAQ
+Overview
+Work with agents
+Projects
+Mentions and quoting
+Voice mode
+Search and command palette
+Side panel and Overview panel
+Jupyter notebooks
+Browser Browser use
+Allowlist and denylist
+IDE browser overview
+Browser recordings
+Chrome profile
+Work remotely
+Remote Control
+Connect over SSH
+Remote Agents
+Extend
+Custom subagents
+Customization discovery
+Lifecycle hooks
+Marketplace
+MCP
+MCP Apps
+Plugins
+Rules
+Sidecars
+Skills
+Build plugins
+Security and settings
+Permissions
+Terminal sandbox
+Settings Overview
+Agent settings
+Artifact review
+Review agent work
+Review changes
+Artifacts Overview
+Implementation plan
+Walkthrough
+Visual screenshots
+CLI and editors
+Antigravity CLI Best practices
+Prompting and interaction
+Managing conversations
+Execution modes
+Reviewing artifacts
+Headless mode
+Agent Client Protocol (ACP)
+Status line customization
+Terminal title customization
+Vim editor mode
+IDE extensions Agent side panel
+Agent overview
+Review changes in the editor
+Antigravity IDE Tab completion
+Task groups
+IDE workflows
+Overview
+CLI reference
+Featured
+Planning /plan
+Design interview /grill-me
+Goals /goal
+Deep reasoning /boost
+Swarms /swarm
+Agent teams /teamwork
+Dynamic workflows /run-workflow
+App and CLI
+/agy-customizations
+/antigravity-guide
+/boost
+/browser
+/btw
+/compact
+/goal
+/grill-me
+/learn
+/plan
+/run-workflow
+/schedule
+/swarm
+/teamwork
+App only
+/automation
+/generative_ui
+/mcp-app-development
+CLI only
+/agents
+/changelog
+/codesearch
+/context
+/credits
+/diff
+/effort
+/permissions
+/resume
+/statusline
+/title
+/usage
+/voice
+Overview
+AI foundations
+Prompting and instructions
+Context windows and tokens
+How AI agents work
+Verification and guardrails
+Build guides
+Playable 3D browser world
+ANTIGRAVITY SDK
+Overview and quickstart
+Local models
+Personas
+Tools and skills
+MCP
+Policies
+Subagents
+Structured output
+Lifecycle and hooks
+Select theme Dark Light Auto
+On this page Overview
+The agent loop Example: one bug fix through the loop
+Tools, MCP, and hooks
+Choose an agent pattern
+Where you stay in control
+Next steps
+On this page
+Overview
+The agent loop Example: one bug fix through the loop
+Tools, MCP, and hooks
+Choose an agent pattern
+Where you stay in control
+Next steps
+How AI agents work all All Learn How AI agents work Learn All Antigravity App Antigravity CLI Antigravity IDE IDE Extensions Antigravity SDK
+Learn AI foundations How AI agents work Markdown Copy Markdown View Markdown
+How AI agents work
+Section titled “How AI agents work”
+A plain chat model can only suggest code in a reply. An AI agent pairs a
+reasoning model with tools: reading files, editing code, running terminal
+commands, and inspecting a live browser. That lets the agent observe real
+feedback and iterate until the task passes.
+The agent loop
+Section titled “The agent loop”
+When you give Antigravity a task, the agent works through a repeating loop
+rather than guessing the whole answer at once:
+The agent inspects context. It reads relevant files, searches symbols,
+and checks your workspace rules and prompt constraints.
+The agent plans the next step. It chooses which files to change or which
+diagnostic command to run next.
+The agent calls a tool. It edits a file, runs a test command, queries an
+MCP server, or opens a page in the browser.
+The agent reads the result. It checks compiler diagnostics, test
+assertions, console output, or screenshots from that tool call.
+The agent iterates or finishes. It fixes any failures and repeats until
+verification passes, then summarizes the diff for your review.
+Example: one bug fix through the loop
+Section titled “Example: one bug fix through the loop”
+Here is how a single billing-date bug moves through those five steps:
+Inspect : The agent reads src/billing/renewal.ts and
+tests/renewal.test.ts to trace where renewal dates shift.
+Plan : It spots a local-midnight Date call that breaks across daylight
+saving transitions.
+Call tools : It updates the calculation to UTC and runs
+npm test -- tests/renewal.test.ts .
+Read result : One edge-case test fails on February 29 leap-year rollover.
+Iterate and finish : It clamps month-end dates, re-runs the tests until
+they pass, and hands back the diff.
+Tools, MCP, and hooks
+Section titled “Tools, MCP, and hooks”
+Built-in tools cover local files, code search, terminal commands, and browser
+checks. For external context like issue trackers, databases, or cloud docs, the
+agent connects through the Model Context Protocol (MCP) :
+Standardized external tools : MCP lets agents discover and call external
+tools without custom glue code for each service.
+Global and workspace configs : Configure global MCP servers in
+~/.gemini/config/mcp_config.json or project-scoped servers in
+.agents/mcp_config.json .
+Curated plugin bundles : Install pre-built bundles of skills, MCP servers,
+rules, agents, and hooks from the Marketplace or
+Build with Google .
+Deterministic lifecycle hooks : Configure Hooks in
+.agents/hooks.json or ~/.gemini/config/hooks.json to run shell scripts on
+PreToolUse and PostToolUse . Use them to auto-format files or block risky
+commands.
+Choose an agent pattern
+Section titled “Choose an agent pattern”
+Most everyday tasks run best in a single conversation. Reach for specialized
+orchestrators when work is unusually hard, divides cleanly across files, or
+needs independent review:
+Cards Table
+Pattern How it works Best for Surfaces Plans
+Single agent One conversation reads, edits, and verifies sequentially. Focused bug fixes, single-module edits, and quick prototypes. All surfaces All plans
+Orchestrator Pairs a planner model with a faster executor model inside one conversation. Everyday feature work and multi-file debugging with lower latency. App, CLI Paid Pro, Ultra, Enterprise
+Subagents (built-in & custom) Main agent delegates scoped tasks ( research , browser , or .agents/ agents/ *. md ) to isolated child sessions. Deep codebase research, browser checks, or reusable audit roles. App, CLI, IDE All plans
+Swarm ( /swarm ) A coordinator splits work across named workers and a @verifier on a shared live board. Broad tasks that divide cleanly across separate files or packages. App, CLI All plans (Preview)
+Dynamic workflows ( /run-workflow ) Agent writes and runs a Python script coordinating parallel() and pipeline() agents. Fan-out audits across many files or repeatable staged pipelines. App, CLI All plans
+Boost ( /boost ) Multi-agent pipeline where workers implement, challenge, fix, and re-verify solutions. Hard bugs, race conditions, and complex algorithms. App, CLI Paid plans
+Teamwork ( /teamwork ) Scoping interview followed by milestone orchestration ( Critic , Challenger , Auditor ) in ~/ teamwork_ projects/ . Multi-milestone migrations, simulations, and multi-day projects. App, CLI Paid plans
+Parallel agents and quota
+Each parallel worker runs in its own fresh context window, preventing context
+bloat. Idle /swarm workers sleep on the board without using tokens. Active
+parallel workers still consume model quota faster than a single conversation.
+Compare a focused single-agent prompt with a parallel /swarm prompt you can
+try in any repository:
+Find all TODO and FIXME comments in this repository, group them by directory, and list the top three with the highest bug risk without editing any files.
+/swarm Audit this repository's tests and docs in parallel: have @test-audit list untested edge cases, @docs-audit check README commands against project scripts, and @verifier cross-check both reports on the board.
+Where you stay in control
+Section titled “Where you stay in control”
+Agents do the heavy lifting, while you own the architecture and release bar:
+Define boundaries up front with clear prompts, Rules ,
+Hooks , and Permissions .
+Review plans and diffs before accepting edits or running sensitive
+commands.
+Keep verification objective by anchoring tasks to automated tests and
+visual checks.
+Next steps
+Section titled “Next steps”
+Next in Learn
+Verification and guardrails Learn how to combine tests, live browser checks, hooks, and sandboxing to keep agent edits safe.
+Multi-agent
+Swarm (/swarm) Run parallel named workers and an independent verifier on a shared board.
+Build guide
+Build a playable 3D browser world Watch four parallel swarm workers and /browser build and verify a live Three.js app.
+Previous
+Context windows and tokens Next
+Verification and guardrails
+About Google Google Products Privacy Terms Manage cookies

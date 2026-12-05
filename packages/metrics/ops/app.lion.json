@@ -413,6 +413,8 @@
       ["sel_rr", "show_close"],
       [
         "begin",
+        ["define", "srr_id", ["object/get", "sel_rr", ["quote", "id"], ["quote", ""]]],
+        ["define", "srr_exp", ["=", ["object/get", "sel_rr", ["quote", "explorerAvailable"], false], true]],
         ["define", "srr_ok", ["object/get", "sel_rr", ["quote", "ok"]]],
         ["define", "srr_br", ["object/get", "sel_rr", ["quote", "branchName"]]],
         ["define", "srr_url", ["object/get", "sel_rr", ["quote", "url"]]],
@@ -455,6 +457,11 @@
             "ui/row",
             { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-rr-actions"] },
             ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": "srr_url", "id": ["quote", "ops-rr-src-link"] }, ["quote", "Open Source Paper"]],
+            [
+              "cond",
+              ["srr_exp", ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": ["string/concat", ["quote", "/api/ops/research-explorer/"], "srr_id"], "id": ["quote", "ops-rr-exp-link"] }, ["quote", "Open Interactive Explorer"]]],
+              ["else", null]
+            ],
             [
               "cond",
               ["srr_ok", ["ui/button", { "action": { "branchName": "srr_br", "type": ["quote", "enqueue-research-merge"] }, "id": ["quote", "ops-rr-enqueue-merge"], "label": ["quote", "Enqueue Branch for Merge"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],

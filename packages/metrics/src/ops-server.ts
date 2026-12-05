@@ -15,7 +15,7 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState, OPS_EXTRA_CSS, OPS_INDEX_HTML, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, writeInboxItems } from "./ops-ui.ts";
+import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
@@ -693,38 +693,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           return;
         }
       }
-      if ((req.method === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"))) {
-        {
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(OPS_INDEX_HTML);
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ops-shell.js")) {
-        {
-          if (!(existsSync(shellJsPath))) {
-            {
-              sendJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, origin);
-              return;
-            }
-          }
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "application/javascript; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(readFileSync(shellJsPath, "utf8"));
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ui-styles.css")) {
-        {
-          const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/css; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(`${baseCss}${OPS_EXTRA_CSS}`);
-          return;
-        }
+      if ((req.method === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, origin)) {
+        return;
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/snapshot")) {
         {

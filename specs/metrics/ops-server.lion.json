@@ -49,7 +49,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["OPS_EXTRA_CSS", "OPS_INDEX_HTML", "buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "writeInboxItems"],
+      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -1016,40 +1016,8 @@
                   ],
                   [
                     "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]],
-                    [
-                      "block",
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
-                      [".call", "res", "end", "OPS_INDEX_HTML"],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
-                    [
-                      "block",
-                      ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return"]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
-                    [
-                      "block",
-                      ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
-                      ["return"]
-                    ]
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["tryServeOpsStaticGet", "res", "pathOnly", "repoRoot", "shellJsPath", "uiCssPath", "origin"]],
+                    ["return"]
                   ],
                   [
                     "if",
