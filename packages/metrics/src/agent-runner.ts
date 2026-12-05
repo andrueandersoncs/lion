@@ -1,6 +1,6 @@
 // Generated from specs/metrics/agent-runner.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|claude|cmd, NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.
+ * Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|claude|cmd|lion (dogfooding @lionlang/agent with native ATIF-v1.6 export), NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampWorkerConcurrency always returns an integer inside [1, 16] (proved: true, proof/valid?: true)
@@ -9,6 +9,9 @@
 
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { runLionAgentWorktreeTask } from "../../agent/src/dogfood-runner.ts";
+import type { AtifTrajectoryExport } from "../../agent/src/governance.ts";
+import type { ModelAdapter } from "../../agent/src/runtime.ts";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
 import { cleanGitEnv } from "./git-env.ts";
 
@@ -45,6 +48,7 @@ export interface AgentRunRequest {
   readonly cwd: string;
   readonly effort?: string | undefined;
   readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly lionModelAdapter?: ModelAdapter | undefined;
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
@@ -55,10 +59,12 @@ export interface AgentRunRequest {
   readonly rolloutId?: string | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
+  readonly seedMemoryForms?: readonly unknown[] | undefined;
   readonly settingsJson?: string | undefined;
 }
 
 export interface AgentRunResult {
+  readonly atifTrajectory?: AtifTrajectoryExport | undefined;
   readonly commandLine: string;
   readonly exitCode: number;
   readonly parsed: ParsedAgentTranscript;
@@ -67,7 +73,7 @@ export interface AgentRunResult {
   readonly runner: AgentRunnerKind;
 }
 
-export type AgentRunnerKind = "agy" | "claude" | "cmd";
+export type AgentRunnerKind = "agy" | "claude" | "cmd" | "lion";
 
 export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/Helpers/agy";
 
@@ -106,6 +112,9 @@ export const resolveRunnerKind = (raw: string | undefined): AgentRunnerKind => {
   }
   if (raw === "cmd") {
     return "cmd";
+  }
+  if (raw === "lion") {
+    return "lion";
   }
   return "agy";
 };
@@ -362,8 +371,24 @@ export const runAgentPrompt = (req: AgentRunRequest): AgentRunResult => {
   return { "commandLine": `${inv.bin} ${inv.argv.join(" ")}`, exitCode, parsed, rawStderr, rawStdout, "runner": inv.runner };
 };
 
-/** Executes one headless agent prompt asynchronously via non-blocking child_process.spawn so parallel worker pools and parallel proc-eval worktrees run concurrently without blocking the event loop. */
-export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResult> => {
+/** Executes one headless agent prompt asynchronously via @lionlang/agent (--runner lion) or non-blocking child_process.spawn (agy/claude/cmd) so parallel worker pools and proc-eval worktrees run concurrently. */
+export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRunResult> => {
+  if (resolveRunnerKind(req.runner) === "lion") {
+    {
+      const startedAt = Date.now();
+      const lionRes = await runLionAgentWorktreeTask({ "claudeBin": req.runnerBin, "cwd": req.cwd, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms });
+      const durationSeconds = (Date.now() - startedAt) / 1000;
+      const toolCalls = [] as AgentToolCall[];
+      let stepIdx: number = 0;
+      for (const tName of lionRes.toolCalls) {
+        {
+          stepIdx += 1;
+          toolCalls.push({ "name": tName, "stepIndex": stepIdx });
+        }
+      }
+      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "default"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": 0, "commands": [], "costUsd": lionRes.costUsd, durationSeconds, "events": [], "extractBounces": 0, "finalText": lionRes.finalText, "inputTokens": lionRes.tokens, "lintBounces": 0, "outputTokens": 0, "policyBounces": 0, "queriedBeforeFirstEdit": true, "retries": 0, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": 0, toolCalls, "totalTokens": lionRes.tokens, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": lionRes.finalText, "runner": "lion" };
+    }
+  }
   const inv = prepareAgentInvocation(req);
   return new Promise<AgentRunResult>(((resolvePromise) => {
   const child = spawn(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "env": inv.env, "stdio": ["ignore", "pipe", "pipe"] });

@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { applyJsonPatches, type JsonPatchOp, suggestFixes } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -55,6 +55,10 @@ export interface WorkspaceAdapter {
     path: string
   ) => Effect.Effect<readonly string[], Error>;
   readonly readFile: (path: string) => Effect.Effect<string, Error>;
+  readonly writeFile?: (
+    path: string,
+    content: string
+  ) => Effect.Effect<string, Error>;
 }
 
 export interface CodeletAdapter {
@@ -627,7 +631,12 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
   fs.writeFileSync(resolved, updated);
   return updated;
-}) })), "readDirectory": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readdirSync(resolveConfinedPath(rootDir, path))) })), "readFile": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8")) })) });
+}) })), "readDirectory": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readdirSync(resolveConfinedPath(rootDir, path))) })), "readFile": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8")) })), "writeFile": ((path, content) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const resolved = resolveConfinedPath(rootDir, path);
+  fs.mkdirSync(dirname(resolved), { "recursive": true });
+  fs.writeFileSync(resolved, content, "utf8");
+  return `Wrote ${content.length} bytes to ${path}`;
+}) })) });
 
 export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
   const maxTimeoutS = Math.max(1, Math.floor((options.maxTimeoutS ?? 300)));
@@ -970,6 +979,8 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return Effect.map(options.workspace.readDirectory(String((args.path ?? "."))), ((entries) => capAndSpillOutput("read-directory", entries)));
     case "edit-file":
       return Effect.map(options.workspace.editFile(String((args.path ?? "")), String(((args["old-string"] ?? args.oldString) ?? "")), String(((args["new-string"] ?? args.newString) ?? ""))), ((updated) => capAndSpillOutput("edit-file", updated)));
+    case "write-file":
+      return options.workspace.writeFile === undefined ? Effect.fail(new Error("write-file is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.writeFile(String((args.path ?? "")), String((args.content ?? ""))), ((written) => capAndSpillOutput("write-file", written)));
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
     case "lion-eval":

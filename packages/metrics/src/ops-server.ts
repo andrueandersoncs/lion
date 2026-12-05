@@ -6,9 +6,12 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
+import { Effect } from "effect";
+import { planMemoryApproveForSurface } from "../../cli/src/mcp-memory-tools.ts";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
@@ -141,6 +144,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const requestedPort = options.port === 0 ? 0 : clampOpsPort((options.port ?? 3040));
   const storePath = options.storePath;
   const pollMs = options.pollIntervalMs ?? 2500;
+  const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
@@ -684,6 +688,22 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       latestSnap = await buildCurrentSnapshot();
       return `Sent SIGTERM to ${pidTarget}`;
+    }
+  }
+  if ((type === "approve-proposal") || (type === "reject-proposal")) {
+    {
+      const proposalId = (String((action["proposalId"] ?? ""))).trim();
+      if (proposalId.length === 0) {
+        throw new Error("Missing proposalId for proposal curation.");
+      }
+      const decision = type === "approve-proposal" ? "approved" : "rejected";
+      const note = String((action["note"] ?? "curated in Mission Control"));
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => {
+  const planned = planMemoryApproveForSurface(h.session.database, opsOperatorToken, { decision, note, "operatorToken": opsOperatorToken, proposalId, "reviewer": "mission-control-operator" });
+  return await Effect.runPromise(h.session.commit(planned.program));
+}));
+      latestSnap = await buildCurrentSnapshot();
+      return decision === "approved" ? `Approved proposal ${proposalId}` : `Rejected proposal ${proposalId}`;
     }
   }
   return "OK";

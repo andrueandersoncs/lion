@@ -10,6 +10,10 @@
       "typeNames": ["ChildProcess"]
     },
     {
+      "from": "node:crypto",
+      "names": ["randomBytes"]
+    },
+    {
       "from": "node:fs",
       "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
     },
@@ -21,6 +25,14 @@
     {
       "from": "node:path",
       "names": ["dirname", "join"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "../../cli/src/mcp-memory-tools.ts",
+      "names": ["planMemoryApproveForSurface"]
     },
     {
       "from": "../../ui/src/types.ts",
@@ -285,6 +297,7 @@
         ["define", "requestedPort", ["if", ["=", [".", "options", "port"], 0], 0, ["clampOpsPort", ["??", [".", "options", "port"], 3040]]]],
         ["define", "storePath", [".", "options", "storePath"]],
         ["define", "pollMs", ["??", [".", "options", "pollIntervalMs"], 2500]],
+        ["define", "opsOperatorToken", [".call", ["randomBytes", 16], "toString", ["quote", "hex"]]],
         ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
@@ -1073,6 +1086,36 @@
                   ["if", ["and", ["!=", "found", ["undefined"]], ["!=", [".", "found", "child"], ["null"]]], ["block", ["set!", [".", "found", "status"], ["quote", "stopped"]], [".call", [".", "found", "child"], "kill", ["quote", "SIGTERM"]]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Sent SIGTERM to "], "pidTarget"]]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-proposal"]], ["=", "type", ["quote", "reject-proposal"]]],
+                [
+                  "block",
+                  ["define", "proposalId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "proposalId"]], ["quote", ""]]], "trim"]],
+                  ["if", ["=", [".", "proposalId", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing proposalId for proposal curation."]]]],
+                  ["define", "decision", ["if", ["=", "type", ["quote", "approve-proposal"]], ["quote", "approved"], ["quote", "rejected"]]],
+                  ["define", "note", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "note"]], ["quote", "curated in Mission Control"]]]],
+                  [
+                    "ts/await",
+                    [
+                      "withSharedQueueRetry",
+                      "repoRoot",
+                      "storePath",
+                      [
+                        "ts/async-lambda",
+                        [["h", "SharedQueueSessionHandle"]],
+                        [
+                          "begin",
+                          ["define", "planned", ["planMemoryApproveForSurface", [".", [".", "h", "session"], "database"], "opsOperatorToken", { "decision": "decision", "note": "note", "operatorToken": "opsOperatorToken", "proposalId": "proposalId", "reviewer": ["quote", "mission-control-operator"] }]],
+                          ["ts/await", [".call", "Effect", "runPromise", [".call", [".", "h", "session"], "commit", [".", "planned", "program"]]]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["if", ["=", "decision", ["quote", "approved"]], ["template", ["quote", "Approved proposal "], "proposalId"], ["template", ["quote", "Rejected proposal "], "proposalId"]]]
                 ]
               ],
               ["return", ["quote", "OK"]]

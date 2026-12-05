@@ -15,6 +15,7 @@
         "array/make",
         ["quote", "add-inbox-lead"],
         ["quote", "advance-clock"],
+        ["quote", "approve-proposal"],
         ["quote", "archive-run"],
         ["quote", "autofill-inbox-url"],
         ["quote", "clear-toast"],
@@ -28,6 +29,7 @@
         ["quote", "queue-scout-lead"],
         ["quote", "refresh"],
         ["quote", "refresh-roadmap"],
+        ["quote", "reject-proposal"],
         ["quote", "release-task"],
         ["quote", "remove-inbox-lead"],
         ["quote", "retry-run"],
@@ -198,8 +200,10 @@
       "name": "isAllowedOpsAction accepts known control actions and rejects arbitrary strings",
       "goal": [
         "and",
+        ["=", ["isAllowedOpsAction", ["quote", "approve-proposal"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "enqueue-task"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "promote-candidate"]], true],
+        ["=", ["isAllowedOpsAction", ["quote", "reject-proposal"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "start-worker"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "stop-process"]], true],
         ["=", ["isAllowedOpsAction", ["quote", "exec-shell"]], false]
