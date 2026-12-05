@@ -256,6 +256,14 @@
         ],
         [
           "kv",
+          "!=",
+          [
+            "quote",
+            "FormNotEqual"
+          ]
+        ],
+        [
+          "kv",
           "set!",
           [
             "quote",
@@ -271,7 +279,7 @@
       "runtimeOnly": true,
       "value": [
         ".call",
-        "begin,define,quote,lambda,cond,match,exists,some,was,not,and,or,=,in",
+        "begin,define,quote,lambda,cond,match,exists,some,was,not,and,or,=,!=,in",
         "split",
         ","
       ]
@@ -377,7 +385,8 @@
               "array/make",
               "find",
               "in",
-              "="
+              "=",
+              "!="
             ],
             [
               "array/make",

@@ -461,6 +461,7 @@ packages/rex/src/protocol-kernel.ts merge=lion-generated
 packages/rex/src/shell-adapter.ts merge=lion-generated
 packages/rex/src/vt-kernel.ts merge=lion-generated
 packages/site-runtime/src/barrel.ts merge=lion-generated
+packages/site-runtime/src/capability-atlas-sync.ts merge=lion-generated
 packages/site-runtime/src/doc-probes.ts merge=lion-generated
 packages/site-runtime/src/docs-model.ts merge=lion-generated
 packages/site-runtime/src/evaluate-kernel.ts merge=lion-generated

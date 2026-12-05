@@ -13,6 +13,10 @@ import {
 import { verifyUiProgram, verifyUiStylesheet } from "@lionlang/ui/verify";
 import { Effect } from "effect";
 import {
+  collectLiveCapabilityInventory,
+  syncCapabilityAtlasProgram,
+} from "./src/capability-atlas-sync.ts";
+import {
   buildResearchArtifactOutputs,
   buildResearchViewerProgram,
   loadResearchCorpus,
@@ -613,11 +617,36 @@ const buildPlaygroundHtml = (
 const checkOnly = process.argv.includes("--check");
 const uiCss = readFileSync(UI_STYLES_PATH, "utf8");
 
+// Dynamically synchronize packages/examples/capability-atlas.json with live
+// repository spec counts, special forms, stdlib functions, CLI subcommands,
+// UI primitives/skills, modular policy invariants, and core host boundary.
+const liveCapabilityInventory = collectLiveCapabilityInventory(REPOSITORY);
+const atlasPath = join(EXAMPLES_DIR, "capability-atlas.json");
+const atlasRaw = readFileSync(atlasPath, "utf8");
+const syncedAtlasProgram = syncCapabilityAtlasProgram(
+  JSON.parse(atlasRaw) as readonly unknown[],
+  liveCapabilityInventory
+);
+const syncedAtlasText = `${JSON.stringify(syncedAtlasProgram, null, 2)}\n`;
+if (atlasRaw !== syncedAtlasText) {
+  if (checkOnly) {
+    console.error(
+      `STALE live capability atlas: ${atlasPath}. Run \`bun run --cwd packages/site-runtime artifacts\`.`
+    );
+    process.exit(1);
+  }
+  writeFileSync(atlasPath, syncedAtlasText, "utf8");
+  console.log(
+    `Synced ${atlasPath} (${liveCapabilityInventory.totalSpecs} specs, ${liveCapabilityInventory.totalTheorems} theorems, ${liveCapabilityInventory.stdlibFunctions.length} stdlib fns)`
+  );
+}
+
 const presets = ARTIFACT_SPECS.map((spec) => ({
   ...spec,
-  program: JSON.parse(
-    readFileSync(join(EXAMPLES_DIR, spec.exampleFile), "utf8")
-  ),
+  program:
+    spec.id === "capability-atlas"
+      ? syncedAtlasProgram
+      : JSON.parse(readFileSync(join(EXAMPLES_DIR, spec.exampleFile), "utf8")),
 }));
 
 // Automatically interpret and formally verify every generated Lion UI artifact

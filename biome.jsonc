@@ -457,6 +457,7 @@
       "!packages/rex/src/shell-adapter.ts",
       "!packages/rex/src/vt-kernel.ts",
       "!packages/site-runtime/src/barrel.ts",
+      "!packages/site-runtime/src/capability-atlas-sync.ts",
       "!packages/site-runtime/src/doc-probes.ts",
       "!packages/site-runtime/src/docs-model.ts",
       "!packages/site-runtime/src/evaluate-kernel.ts",
