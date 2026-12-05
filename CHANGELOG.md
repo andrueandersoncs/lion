@@ -11,6 +11,7 @@
 - upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests (`stage9-spec-lift-namespace-and-jsdoc` is `enforced`)
 - eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli (`stage9-zero-handwritten-ts-clones` is `enforced`)
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-control-plane-server-and-ui` is `supported`; `ops-kernel-verified` is `supported`; `ui-live-shell-bundled` is `supported`)
+- The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses. (`live-shell-disconnect-banner-and-rev-guard` is `fixed`)
 
 ### Documentation
 

@@ -143,5 +143,29 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "area": "metrics",
+    "case": "live-shell-disconnect-banner-and-rev-guard",
+    "program": [
+      "begin",
+      [
+        "define",
+        "src",
+        ["repo/read", "packages/ui/src/live-shell.ts"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "src", "data-lion-live-status"],
+            ["string/includes", "src", "lastRev"]
+          ],
+          ["quote", "fixed"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
   }
 ]
