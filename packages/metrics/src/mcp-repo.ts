@@ -280,6 +280,49 @@ export const hasMissingSchemaRelations = (existingRelations: ReadonlyMap<string,
   return false;
 };
 
+/** Recursively removes already-declared (relation <name> ...) forms while preserving new relations, rules, and facts so metadata-only description updates never fail schema refresh on persistent WAL DBs. */
+export const stripDeclaredRelations = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, form: unknown): unknown | undefined => {
+  if (!(Array.isArray(form)) || (form.length === 0)) {
+    return form;
+  }
+  const head = form[0];
+  if ((head === "relation") && ((typeof form[1]) === "string") && existingRelations.has(form[1])) {
+    return undefined;
+  }
+  if (head === "begin") {
+    {
+      const kept = [] as unknown[];
+      for (const item of form.slice(1)) {
+        {
+          const sub = stripDeclaredRelations(existingRelations, item);
+          if (sub !== undefined) {
+            kept.push(sub);
+          }
+        }
+      }
+      if (kept.length === 0) {
+        return undefined;
+      }
+      return ["begin", ...(kept)];
+    }
+  }
+  return form;
+};
+
+/** Filters schemaForms against existingRelations so refreshRepoBrain commits only new relation declarations plus updated rules/facts without re-declaring existing relations. */
+export const filterNewSchemaForms = (existingRelations: ReadonlyMap<string, unknown> | ReadonlySet<string>, schemaForms: readonly unknown[]): unknown[] => {
+  const out = [] as unknown[];
+  for (const form of schemaForms) {
+    {
+      const filtered = stripDeclaredRelations(existingRelations, form);
+      if (filtered !== undefined) {
+        out.push(filtered);
+      }
+    }
+  }
+  return out;
+};
+
 export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string = REPOSITORY, options: RepoBrainOptions = {  }): Effect.Effect<
   { readonly refreshed: boolean; readonly treeKey: string },
   unknown
@@ -311,7 +354,7 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
   const declaredRelations = new Set<string>(session.database.relations.keys());
   const missingRelations = collectMissingAtomRelations(atoms, declaredRelations);
   const needsSchema = (((missingSchema || !(session.database.relations.has("hist/decision"))) || (stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION)) || (stored?.schemaDigest !== schemaDigest)) || (missingRelations.length > 0);
-  const forms = needsSchema ? schemaForms : [];
+  const forms = needsSchema ? filterNewSchemaForms(session.database.relations, schemaForms) : [];
   if (atoms.length > 0) {
     {
       forms.push(["fact", ...(atoms)]);

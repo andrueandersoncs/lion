@@ -6,11 +6,15 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync", "statSync"]
+      "names": ["existsSync", "mkdirSync", "readFileSync", "statSync", "writeFileSync"]
+    },
+    {
+      "from": "node:http",
+      "typeNames": ["IncomingMessage", "ServerResponse"]
     },
     {
       "from": "node:path",
-      "names": ["join"]
+      "names": ["dirname", "join"]
     },
     {
       "from": "@lionlang/core/evaluation/evaluate",
@@ -38,7 +42,7 @@
     },
     {
       "from": "./ops-snapshot.ts",
-      "typeNames": ["OpsManagedProcess", "OpsSnapshot", "OpsTaskItem"]
+      "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot", "OpsTaskItem"]
     },
     {
       "from": "./sources.ts",
@@ -46,8 +50,8 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly lastTriggeredAtMs: number;\n  readonly researchIntervalMin: number;\n}",
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
+    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -64,6 +68,24 @@
       "runtimeOnly": true,
       "type": "Map<string, readonly OpsProofCheckResult[]>",
       "value": ["new", "Map<string, readonly OpsProofCheckResult[]>"]
+    },
+    {
+      "name": "OPS_INDEX_HTML",
+      "export": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n"
+      ]
+    },
+    {
+      "name": "OPS_EXTRA_CSS",
+      "export": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n"
+      ]
     }
   ],
   "functions": [
@@ -106,7 +128,11 @@
       "body": {
         "activeTab": ["quote", "overview"],
         "autonomy": {
+          "autoLandBranches": true,
+          "lastAutoLandAtMs": 0,
+          "lastMergeSweepAtMs": 0,
           "lastTriggeredAtMs": 0,
+          "mergeSweepIntervalMin": 0,
           "researchIntervalMin": 0
         },
         "drafts": {
@@ -115,6 +141,7 @@
           "inboxNotes": ["quote", ""],
           "inboxTitle": ["quote", ""],
           "inboxUrl": ["quote", ""],
+          "mergeSweepScheduleMin": ["quote", "0"],
           "researchModel": ["quote", "gemini-4-neon-high"],
           "researchRunner": ["quote", "agy"],
           "researchScheduleMin": ["quote", "0"],
@@ -319,6 +346,137 @@
           ]
         ],
         ["return", ["as", [".call", "Effect", "runSync", ["run", "fullProg", "env", { "database": "database" }]], "UiNode"]]
+      ]
+    },
+    {
+      "name": "writeInboxItems",
+      "export": true,
+      "doc": "Persists manual human research inbox items to research/inbox.json.",
+      "params": [
+        ["repoRoot", "string"],
+        ["items", "readonly OpsInboxItem[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "inboxPath", ["join", "repoRoot", ["quote", "research/inbox.json"]]],
+        ["mkdirSync", ["dirname", "inboxPath"], { "recursive": true }],
+        [
+          "writeFileSync",
+          "inboxPath",
+          [
+            "template",
+            [
+              ".call",
+              ["global", "JSON"],
+              "stringify",
+              {
+                "description": ["quote", "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."],
+                "items": "items",
+                "version": 1
+              },
+              null,
+              2
+            ],
+            ["quote", "\n"]
+          ],
+          ["quote", "utf8"]
+        ],
+        ["return"]
+      ]
+    },
+    {
+      "name": "parseOpsQueryTab",
+      "export": true,
+      "doc": "Parses and validates the ?tab= query parameter from a Mission Control request URL.",
+      "params": [["rawUrl", "string"]],
+      "returns": "OpsUiState[\"activeTab\"] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "qIdx", [".call", "rawUrl", "indexOf", ["quote", "?"]]],
+          ["if", ["number/lessThan", "qIdx", 0], ["return", ["undefined"]]],
+          ["define", "rawTab", [".call", ["new", "URLSearchParams", [".call", "rawUrl", "slice", ["number/add", "qIdx", 1]]], "get", ["quote", "tab"]]],
+          ["if", ["=", "rawTab", ["null"]], ["return", ["undefined"]]],
+          ["define", "s", [".call", [".call", "rawTab", "trim"], "toLowerCase"]],
+          ["if", ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]], ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]],
+          ["return", ["undefined"]]
+        ],
+        "qErr",
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "readOpsRequestBody",
+      "export": true,
+      "doc": "Reads a bounded (<= 256 KB) UTF-8 request body from an IncomingMessage.",
+      "params": [["req", "IncomingMessage"]],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "new",
+        "Promise",
+        [
+          "lambda",
+          [["resolve", ""], ["reject", ""]],
+          [
+            "begin",
+            ["define", "chunks", ["as", ["array/make"], "Buffer[]"]],
+            ["let", "total", 0, "number"],
+            [
+              ".call",
+              "req",
+              "on",
+              ["quote", "data"],
+              [
+                "lambda",
+                [["chunk", "Buffer"]],
+                [
+                  "begin",
+                  ["set!", "total", ["number/add", "total", [".", "chunk", "length"]]],
+                  ["if", ["number/greaterThan", "total", 262144], ["ts/call", "reject", ["new", "Error", ["quote", "Request body exceeds 256 KB limit"]]]],
+                  [".call", "chunks", "push", "chunk"]
+                ]
+              ]
+            ],
+            [".call", "req", "on", ["quote", "end"], ["lambda", [], ["ts/call", "resolve", [".call", [".call", ["global", "Buffer"], "concat", "chunks"], "toString", ["quote", "utf8"]]]]],
+            [".call", "req", "on", ["quote", "error"], "reject"]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sendOpsJson",
+      "export": true,
+      "doc": "Writes a JSON response with loopback-only CORS headers for Lion Mission Control.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["status", "number"],
+        ["payload", "unknown"],
+        ["origin", "string | undefined = undefined"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set!", [".", "res", "statusCode"], "status"],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/json; charset=utf-8"]],
+        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+        [
+          "if",
+          ["and", ["!=", "origin", ["undefined"]], ["or", [".call", "origin", "startsWith", ["quote", "http://localhost:"]], [".call", "origin", "startsWith", ["quote", "http://127.0.0.1:"]]]],
+          [
+            "block",
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Origin"], "origin"],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Headers"], ["quote", "Content-Type, X-Lion-Ops"]],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Methods"], ["quote", "GET, POST, OPTIONS"]]
+          ]
+        ],
+        [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
+        ["return"]
       ]
     }
   ],

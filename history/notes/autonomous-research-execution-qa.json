@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave Run Research Cycle wired to research-runner stage (stub digest file only)",
+      "rejected": "QA dogfooding on PostHog/coherence proved research-runner stage only drops an uncommitted 30-line digest markdown file in a worktree and exits in 3s without fetching URLs, running lion-research, verifying quotes/proofs/probes, or committing results."
+    },
+    {
+      "option": "Run a single-pass unverified agent prompt without mechanical gates or adversarial review",
+      "rejected": "Single-pass headless agents regularly drop verbatim quote hygiene, skip empirical Lion host audits, omit live capability probes, or miss corroborating external sources compared to careful manual research."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX",
+      "says": {
+        "area": "record",
+        "because": "QA dogfooding proved research-runner stage only created an uncommitted digest stub; real autonomous research matching or exceeding manual runs requires branch-isolated multi-phase execution, deterministic replay/quote/report/policy/Datalog gates, bounded repair/adversarial review passes, and interactive Mission Control inspection",
+        "chose": "verified-autonomous-research-executor-and-ops-ux",
+        "decision": "autonomous-research-execution-qa-design",
+        "over": [
+          "digest-only-stage-stub",
+          "single-pass-unverified-agent"
+        ]
+      }
+    },
+    {
+      "quote": "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX",
+      "says": {
+        "area": "record",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "autonomous-research-executor-kernel",
+            "is": "supported"
+          },
+          {
+            "behavior": "mission-control-real-research-ux",
+            "is": "supported"
+          },
+          {
+            "behavior": "posthog-coherence-autonomous-run",
+            "is": "supported"
+          }
+        ],
+        "rule": "autonomous-research-execution-qa-invariant",
+        "statement": "Autonomous research cycles execute full verified lion-research deep dives on isolated research/auto/* branches with mechanical quality gates, bounded self-healing adversarial review, live Mission Control inspection and HITL merge controls, verified end-to-end by dogfooding PostHog/coherence"
+      }
+    },
+    {
+      "quote": "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX",
+      "says": {
+        "area": "record",
+        "behavior": "autonomous-research-executor-kernel",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX",
+      "says": {
+        "area": "record",
+        "behavior": "mission-control-real-research-ux",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX",
+      "says": {
+        "area": "record",
+        "behavior": "posthog-coherence-autonomous-run",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Upgrades Lion's nonstop autonomous research pipeline from a digest-staging stub to a verified, self-healing, branch-isolated research executor wired directly into Lion Mission Control (bun run ops), dogfooded end-to-end via the browser on https://github.com/PostHog/coherence with full formal proofs, live capability probes, and zero @lionlang/core bloat.",
+  "context": "Dogfooding Lion Mission Control (bun run ops) on https://github.com/PostHog/coherence revealed that clicking Run Research Cycle only invoked research-runner stage (writing an uncommitted digest markdown file and exiting in 3 seconds with zero actual research), alongside UX defects (off-screen non-dismissible toast, missing inbox URL column, missing notes field, ugly numeric inbox branch slugs, tab jumping, no per-lead Research Now action, no Research Run Inspector or Explorer viewer, and read-only branch lists).",
+  "decision": "We will build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX, then dogfood it end-to-end through the browser to research https://github.com/PostHog/coherence and verify its output matches or exceeds manual research quality.",
+  "title": "Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding"
+}

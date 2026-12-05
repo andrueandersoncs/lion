@@ -112,6 +112,45 @@
       ]
     },
     {
+      "name": "clampMaxFollowups",
+      "doc": "Clamps the maximum number of auto-enqueued follow-up tasks per completed worker run into [0, 3] to prevent runaway queue amplification.",
+      "params": [["limit", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "limit", 0], 0],
+        [["number/greaterThan", "limit", 3], 3],
+        ["else", "limit"]
+      ]
+    },
+    {
+      "name": "canEnqueueReconcile",
+      "doc": "Fail-closed guard for automatic merge-queue reconciliation tasks: allows only attempts in [1, min(2, max(0, maxAttempts))] so conflicting branches never cause infinite retry storms.",
+      "params": [
+        ["attempt", "number"],
+        ["maxAttempts", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "cap",
+          [
+            "cond",
+            [["number/lessThanOrEqualTo", "maxAttempts", 0], 0],
+            [["number/greaterThan", "maxAttempts", 2], 2],
+            ["else", "maxAttempts"]
+          ]
+        ],
+        [
+          "and",
+          ["number/greaterThanOrEqualTo", "attempt", 1],
+          ["number/lessThanOrEqualTo", "attempt", "cap"]
+        ]
+      ]
+    },
+    {
       "name": "inferTaskKind",
       "doc": "Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability).",
       "params": [
@@ -208,6 +247,24 @@
         ["number/lessThanOrEqualTo", "maxRepairs", 3],
         ["number/lessThan", "attempt", "maxRepairs"]
       ]
+    },
+    {
+      "name": "shouldRunConflictResolve",
+      "doc": "Returns true iff a merge candidate hit handwritten git conflicts and still has bounded conflict-resolution budget (0 <= attempt < maxResolves <= 2).",
+      "params": [
+        ["hasHandwrittenConflict", "boolean"],
+        ["attempt", "number"],
+        ["maxResolves", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "hasHandwrittenConflict",
+        ["number/greaterThanOrEqualTo", "attempt", 0],
+        ["number/greaterThan", "maxResolves", 0],
+        ["number/lessThanOrEqualTo", "maxResolves", 2],
+        ["number/lessThan", "attempt", "maxResolves"]
+      ]
     }
   ],
   "theorems": [
@@ -279,6 +336,47 @@
       ]
     },
     {
+      "name": "clampMaxFollowups always returns an integer inside [0, 3]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampMaxFollowups", "?n"], 0],
+              ["number/greaterThan", ["clampMaxFollowups", "?n"], 3]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canEnqueueReconcile never allows attempt <= 0 or attempt > 2 or attempt > maxAttempts",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["=", ["canEnqueueReconcile", "?a", "?m"], true],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?a", 0],
+              ["number/greaterThan", "?a", 2],
+              ["number/greaterThan", "?a", "?m"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
       "name": "inferTaskKind classifies code-redundancy and policy-gates tasks as refactor and feature tasks as feature",
       "goal": [
         "and",
@@ -339,6 +437,28 @@
               ["=", ["shouldRunSelfRepair", true, "?a", "?m"], true],
               ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]],
               ["and", ["number/greaterThan", "?m", 3], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldRunConflictResolve never triggers without handwritten conflicts or beyond maxResolves <= 2",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldRunConflictResolve", false, "?a", "?m"], true],
+              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
+              ["and", ["number/greaterThan", "?m", 2], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]],
+              ["and", ["number/lessThan", "?a", 0], ["=", ["shouldRunConflictResolve", true, "?a", "?m"], true]]
             ]
           ]
         ]
