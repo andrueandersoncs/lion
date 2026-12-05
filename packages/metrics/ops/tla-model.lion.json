@@ -1774,6 +1774,75 @@
     ]
   ],
   [
+    "define",
+    "fleet_ops_telemetry_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "wave"], 0],
+            ["=", ["object/get", "s", "allocatedSlots"], 0],
+            ["=", ["object/get", "s", "maxSlots"], 4],
+            ["=", ["object/get", "s", "walFencedByRead"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "wave"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "allocatedSlots"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "allocatedSlots"], ["object/get", "s", "maxSlots"]],
+            ["=", ["object/get", "s", "maxSlots"], 4],
+            ["=", ["object/get", "s", "walFencedByRead"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "wave"], ["number/add", ["object/get", "s", "wave"], 1]],
+              ["number/greaterThanOrEqualTo", ["object/get", "s2", "allocatedSlots"], 0],
+              ["number/lessThanOrEqualTo", ["object/get", "s2", "allocatedSlots"], ["object/get", "s", "maxSlots"]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]],
+              ["=", ["object/get", "s2", "walFencedByRead"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "wave"], ["object/get", "s", "wave"]],
+              ["=", ["object/get", "s2", "allocatedSlots"], ["object/get", "s", "allocatedSlots"]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]],
+              ["=", ["object/get", "s2", "walFencedByRead"], 0]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "allocatedSlots"], ["object/get", "s", "maxSlots"]],
+            ["=", ["object/get", "s", "walFencedByRead"], 0]
+          ]
+        ],
+        "vars": {
+          "allocatedSlots": "value/integer?",
+          "maxSlots": "value/integer?",
+          "walFencedByRead": "value/integer?",
+          "wave": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -1998,6 +2067,13 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "conflict_resolve_refinement"],
       "valid": ["proof/valid?", "conflict_resolve_refines"]
+    },
+    {
+      "detail": ["quote", "Mission Control read-only live fleet telemetry never exceeds compute slot cap and never fences SQLite WAL writers"],
+      "holds": ["=", ["object/get", "fleet_ops_telemetry_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "fleet_ops_telemetry_safety"],
+      "valid": ["proof/valid?", "fleet_ops_telemetry_safety"]
     }
   ]
 ]
