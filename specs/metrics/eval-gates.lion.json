@@ -15,6 +15,18 @@
       "names": [
         "canonicalJson"
       ]
+    },
+    {
+      "from": "./yardstick-fidelity.ts",
+      "names": [
+        "invalidateYardstickOnDrift"
+      ],
+      "typeNames": [
+        "NoiseResolvedKendallOptions",
+        "PooledNoiseEstimate",
+        "YardstickFidelityRecord",
+        "YardstickObservation"
+      ]
     }
   ],
   "interfaces": {
@@ -1485,6 +1497,38 @@
             "unchangedCount": "unchangedCount"
           }
         ]
+      ]
+    },
+    {
+      "name": "invalidateYardstick",
+      "export": true,
+      "doc": "Continuous post-true-eval yardstick drift invalidation gate using pooled log-residual noise sigmaHat and noise-resolved Kendall-tau.",
+      "params": [
+        [
+          "record",
+          "YardstickFidelityRecord"
+        ],
+        [
+          "newObservation",
+          "YardstickObservation"
+        ],
+        [
+          "noiseEstimate",
+          "PooledNoiseEstimate"
+        ],
+        [
+          "options",
+          "NoiseResolvedKendallOptions = {}"
+        ]
+      ],
+      "returns": "YardstickFidelityRecord",
+      "runtimeOnly": true,
+      "body": [
+        "invalidateYardstickOnDrift",
+        "record",
+        "newObservation",
+        "noiseEstimate",
+        "options"
       ]
     }
   ],

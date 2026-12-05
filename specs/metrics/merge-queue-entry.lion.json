@@ -27,26 +27,14 @@
       "type": "readonly string[]",
       "value": [
         "array/make",
-        [
-          "quote",
-          "dry-run"
-        ],
-        [
-          "quote",
-          "help"
-        ],
-        [
-          "quote",
-          "json"
-        ],
-        [
-          "quote",
-          "no-default-validate"
-        ],
-        [
-          "quote",
-          "status"
-        ]
+        ["quote", "auto-resolve-conflicts"],
+        ["quote", "drain-all"],
+        ["quote", "dry-run"],
+        ["quote", "help"],
+        ["quote", "json"],
+        ["quote", "no-default-validate"],
+        ["quote", "no-refresh-probes"],
+        ["quote", "status"]
       ]
     }
   ],
@@ -143,38 +131,19 @@
             "argv",
             [
               "array/make",
-              [
-                "quote",
-                "branches"
-              ],
-              [
-                "quote",
-                "max-window"
-              ],
-              [
-                "quote",
-                "min-epoch"
-              ],
-              [
-                "quote",
-                "regen-cmd"
-              ],
-              [
-                "quote",
-                "store"
-              ],
-              [
-                "quote",
-                "target"
-              ],
-              [
-                "quote",
-                "validate-cmd"
-              ],
-              [
-                "quote",
-                "window"
-              ]
+              ["quote", "branches"],
+              ["quote", "effort"],
+              ["quote", "max-attempts"],
+              ["quote", "max-conflict-resolves"],
+              ["quote", "max-window"],
+              ["quote", "min-epoch"],
+              ["quote", "model"],
+              ["quote", "regen-cmd"],
+              ["quote", "runner"],
+              ["quote", "store"],
+              ["quote", "target"],
+              ["quote", "validate-cmd"],
+              ["quote", "window"]
             ]
           ]
         ],
@@ -242,146 +211,28 @@
         [
           "return",
           {
+            "autoResolveConflicts": [".call", "args", "flag", ["quote", "auto-resolve-conflicts"]],
             "branches": "branches",
-            "dryRun": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "dry-run"
-              ]
-            ],
-            "help": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "help"
-              ]
-            ],
-            "json": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "json"
-              ]
-            ],
-            "maxWindow": [
-              "clampMergeWindow",
-              [
-                "parseIntOr",
-                [
-                  ".call",
-                  "args",
-                  "option",
-                  [
-                    "quote",
-                    "max-window"
-                  ]
-                ],
-                8
-              ]
-            ],
-            "minEpoch": [
-              "parseIntOr",
-              [
-                ".call",
-                "args",
-                "option",
-                [
-                  "quote",
-                  "min-epoch"
-                ]
-              ],
-              1
-            ],
-            "noDefaultValidate": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "no-default-validate"
-              ]
-            ],
-            "regenCmd": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "regen-cmd"
-              ]
-            ],
-            "statusOnly": [
-              ".call",
-              "args",
-              "flag",
-              [
-                "quote",
-                "status"
-              ]
-            ],
-            "storePath": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "store"
-              ]
-            ],
-            "targetBranch": [
-              "??",
-              [
-                ".call",
-                "args",
-                "option",
-                [
-                  "quote",
-                  "target"
-                ]
-              ],
-              [
-                "quote",
-                "main"
-              ]
-            ],
-            "unknownFlags": [
-              ".call",
-              "args",
-              "unknownFlags",
-              "KNOWN_MERGE_QUEUE_FLAGS"
-            ],
-            "validateCmd": [
-              ".call",
-              "args",
-              "option",
-              [
-                "quote",
-                "validate-cmd"
-              ]
-            ],
-            "window": [
-              "clampMergeWindow",
-              [
-                "parseIntOr",
-                [
-                  ".call",
-                  "args",
-                  "option",
-                  [
-                    "quote",
-                    "window"
-                  ]
-                ],
-                4
-              ]
-            ]
+            "conflictEffort": [".call", "args", "option", ["quote", "effort"]],
+            "conflictModel": [".call", "args", "option", ["quote", "model"]],
+            "conflictRunner": ["as", [".call", "args", "option", ["quote", "runner"]], "\"agy\" | \"claude\" | \"cmd\" | undefined"],
+            "drainAll": [".call", "args", "flag", ["quote", "drain-all"]],
+            "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
+            "help": [".call", "args", "flag", ["quote", "help"]],
+            "json": [".call", "args", "flag", ["quote", "json"]],
+            "maxAttempts": ["parseIntOr", [".call", "args", "option", ["quote", "max-attempts"]], 3],
+            "maxConflictResolves": ["parseIntOr", [".call", "args", "option", ["quote", "max-conflict-resolves"]], 1],
+            "maxWindow": ["clampMergeWindow", ["parseIntOr", [".call", "args", "option", ["quote", "max-window"]], 8]],
+            "minEpoch": ["parseIntOr", [".call", "args", "option", ["quote", "min-epoch"]], 1],
+            "noDefaultValidate": [".call", "args", "flag", ["quote", "no-default-validate"]],
+            "noRefreshProbes": [".call", "args", "flag", ["quote", "no-refresh-probes"]],
+            "regenCmd": [".call", "args", "option", ["quote", "regen-cmd"]],
+            "statusOnly": [".call", "args", "flag", ["quote", "status"]],
+            "storePath": [".call", "args", "option", ["quote", "store"]],
+            "targetBranch": ["??", [".call", "args", "option", ["quote", "target"]], ["quote", "main"]],
+            "unknownFlags": [".call", "args", "unknownFlags", "KNOWN_MERGE_QUEUE_FLAGS"],
+            "validateCmd": [".call", "args", "option", ["quote", "validate-cmd"]],
+            "window": ["clampMergeWindow", ["parseIntOr", [".call", "args", "option", ["quote", "window"]], 4]]
           }
         ]
       ]

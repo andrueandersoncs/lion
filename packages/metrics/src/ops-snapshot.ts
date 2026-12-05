@@ -605,15 +605,21 @@ export const collectOpsSnapshot = async (options: {
         leaseByTask.set(String((l["task_id"] ?? "")), { "agent": String((l["agent_id"] ?? "")), "epoch": Number((l["epoch"] ?? 0)) });
       }
       const expiredSet = new Set<string>();
+      const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
       for (const el of qSnap.expiredLeases) {
-        expiredSet.add(String((el["task_id"] ?? "")));
+        {
+          const etid = String((el["task_id"] ?? ""));
+          expiredSet.add(etid);
+          expiredLeaseByTask.set(etid, { "agent": String((el["agent_id"] ?? "")), "epoch": Number((el["epoch"] ?? 0)) });
+        }
       }
       for (const t of qSnap.tasks) {
         {
           const tid = String((t["id"] ?? ""));
           const st = String((t["status"] ?? "open"));
-          const lease = leaseByTask.get(tid);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && (lease !== undefined) && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
+          const liveLease = leaseByTask.get(tid);
+          const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
         }
       }
       tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));

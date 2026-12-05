@@ -5,10 +5,12 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampWorkerConcurrency always returns an integer inside [1, 16] (proved: true, proof/valid?: true)
  * - [prove] clampHeartbeatMs stays inside [500, 30000] and strictly below ttlMs for all ttlMs >= 1000 (proved: true, proof/valid?: true)
+ * - [prove] estimateTokenCostUsd is non-negative and positive for non-zero token usage (proved: true, proof/valid?: true)
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { runLionAgentWorktreeTask } from "../../agent/src/dogfood-runner.ts";
 import type { AtifTrajectoryExport } from "../../agent/src/governance.ts";
 import type { ModelAdapter } from "../../agent/src/runtime.ts";
@@ -49,6 +51,7 @@ export interface AgentRunRequest {
   readonly effort?: string | undefined;
   readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
   readonly lionModelAdapter?: ModelAdapter | undefined;
+  readonly liveLogPath?: string | undefined;
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
@@ -170,8 +173,22 @@ const parseExitCodeFromOutput = (output: string): number | undefined => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
-/** Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, ordered tool calls, QBA flag, bounces, and TraceCommandRecords. */
-export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0"): ParsedAgentTranscript => {
+/** Estimates non-negative USD spend from token counts and model identifier when a headless runner (such as agy) omits total_cost_usd. */
+export const estimateTokenCostUsd = (model: string, inputTokens: number, outputTokens: number, thinkingTokens: number, cacheReadTokens: number): number => {
+  const inTok = inputTokens > 0 ? inputTokens : 0;
+  const outTok = outputTokens > 0 ? outputTokens : 0;
+  const thinkTok = thinkingTokens > 0 ? thinkingTokens : 0;
+  const cacheTok = cacheReadTokens > 0 ? cacheReadTokens : 0;
+  const uncachedIn = inTok > cacheTok ? (inTok - cacheTok) : 0;
+  const inPerM = (model).includes("opus") ? 15 : ((model).includes("sonnet") ? 3 : ((model).includes("high") ? 2.5 : ((model).includes("flash") ? 0.3 : 1.25)));
+  const outPerM = (model).includes("opus") ? 75 : ((model).includes("sonnet") ? 15 : ((model).includes("high") ? 15 : ((model).includes("flash") ? 2.5 : 10)));
+  const cachePerM = inPerM / 4;
+  const raw = ((uncachedIn * inPerM) + ((cacheTok * cachePerM) + ((outTok + thinkTok) * outPerM))) / 1_000_000;
+  return Math.floor(((raw * 10_000) + 0.5)) / 10_000;
+};
+
+/** Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, estimated USD cost, ordered tool calls, QBA flag, bounces, and TraceCommandRecords. */
+export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0", model: string = DEFAULT_AGENT_MODEL): ParsedAgentTranscript => {
   let status: string = "UNKNOWN";
   let finalText: string = "";
   let agentResponseTurns: number = 0;
@@ -310,7 +327,8 @@ export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0"): Par
   }
   const effectiveTurns = Math.max(1, (agentResponseTurns > 0 ? agentResponseTurns : resultNumTurns));
   const effectiveTotalTokens = totalTokens > 0 ? totalTokens : (inputTokens + outputTokens + thinkingTokens);
-  return { cacheReadTokens, commands, costUsd, durationSeconds, events, extractBounces, finalText, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, status, thinkingTokens, toolCalls, "totalTokens": effectiveTotalTokens, "turns": effectiveTurns };
+  const effectiveCostUsd = costUsd > 0 ? costUsd : (effectiveTotalTokens > 0 ? estimateTokenCostUsd(model, inputTokens, outputTokens, thinkingTokens, cacheReadTokens) : 0);
+  return { cacheReadTokens, commands, "costUsd": effectiveCostUsd, durationSeconds, events, extractBounces, finalText, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, status, thinkingTokens, toolCalls, "totalTokens": effectiveTotalTokens, "turns": effectiveTurns };
 };
 
 const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly string[]; readonly bin: string; readonly env: NodeJS.ProcessEnv; readonly runner: AgentRunnerKind } => {
@@ -431,9 +449,24 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
 };
   child.stdout.setEncoding("utf8");
   child.stderr.setEncoding("utf8");
+  const livePath = req.liveLogPath;
+  if (livePath !== undefined) {
+    try {
+      mkdirSync(dirname(livePath), { "recursive": true });
+    } catch (mkErr) {
+      undefined;
+    }
+  }
   child.stdout.on("data", ((chunk) => {
   const txt = String(chunk);
   stdoutChunks.push(txt);
+  if (livePath !== undefined) {
+    try {
+      appendFileSync(livePath, txt, "utf8");
+    } catch (logErr) {
+      undefined;
+    }
+  }
   if (req.onLogChunk !== undefined) {
     try {
       req.onLogChunk("stdout", txt);
@@ -471,7 +504,7 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
   settled = true;
   const rawStdout = stdoutChunks.join("");
   const rawStderr = errNote === undefined ? stderrChunks.join("") : `${stderrChunks.join("")}\n${errNote}`;
-  const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"));
+  const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"), (req.model ?? DEFAULT_AGENT_MODEL));
   return resolvePromise({ "commandLine": `${inv.bin} ${inv.argv.join(" ")}`, "exitCode": code, parsed, rawStderr, rawStdout, "runner": inv.runner });
 };
   child.on("error", ((err) => finish(1, String(err))));

@@ -33,7 +33,7 @@ export const classifyHealthSignalDomain = (category: string, text: string): stri
     return "hci_ux_end_user";
   }
   if ((blob).includes("smt") || (blob).includes("proof") || (blob).includes("theorem") || (blob).includes("verify") || (blob).includes("invariant") || (blob).includes("tla") || (blob).includes("solver")) {
-    return "formal_methods_verification";
+    return "formal_methods";
   }
   if ((blob).includes("datalog") || (blob).includes("ivm") || (blob).includes("prolly") || (blob).includes("lsm") || (blob).includes("spine") || (blob).includes("query") || (blob).includes("database") || (blob).includes("scale") || (blob).includes("bench")) {
     return "databases_ivm";

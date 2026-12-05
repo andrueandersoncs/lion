@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
+import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
 import {
   buildAutonomousResearchPrompt,
   executeAutonomousResearchLead,
@@ -11,6 +12,7 @@ import {
 import {
   deriveResearchSlug,
   deriveShortPrefixFromSlug,
+  estimateResearchRunCostCents,
   evaluateResearchQualityGates,
   extractArxivIdFromUrl,
   extractVerdictExcerpt,
@@ -272,6 +274,164 @@ describe("Autonomous Research Execution Engine & Verified Quality Kernel", () =>
       expect(excerpt).not.toContain("**");
       expect(excerpt).not.toContain("`");
       expect(excerpt.length).toBeLessThanOrEqual(320);
+    }
+  );
+
+  it.prop(
+    "estimateResearchRunCostCents prefers positive costUsd, computes bounded token estimates when agy reports 0, and falls back only when tokens are 0",
+    {
+      fallback: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 100, maximum: 800 }))
+      ),
+      inTok: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({ minimum: 10_000, maximum: 500_000 })
+        )
+      ),
+      outTok: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 5000, maximum: 150_000 }))
+      ),
+      repCents: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ minimum: 10, maximum: 900 }))
+      ),
+    },
+    ({ fallback, inTok, outTok, repCents }) => {
+      expect(
+        estimateResearchRunCostCents(
+          repCents / 100,
+          inTok,
+          outTok,
+          0,
+          inTok + outTok,
+          fallback
+        )
+      ).toBe(repCents);
+      const tokenEst = estimateResearchRunCostCents(
+        0,
+        inTok,
+        outTok,
+        0,
+        inTok + outTok,
+        fallback
+      );
+      expect(tokenEst).toBeGreaterThanOrEqual(1);
+      expect(tokenEst).toBeLessThanOrEqual(fallback * 4);
+      const totalOnlyEst = estimateResearchRunCostCents(
+        0,
+        0,
+        0,
+        0,
+        inTok + outTok,
+        fallback
+      );
+      expect(totalOnlyEst).toBeGreaterThanOrEqual(1);
+      expect(totalOnlyEst).toBeLessThanOrEqual(fallback * 4);
+      expect(estimateResearchRunCostCents(0, 0, 0, 0, 0, fallback)).toBe(
+        fallback
+      );
+    }
+  );
+
+  it.prop(
+    "Mission Control pure-Lion Report Inspector renders markdown pipe tables as ui/table and inline links as ui/link without raw markdown brackets",
+    { colName: slugWordArb, paperSlug: slugWordArb },
+    ({ colName, paperSlug }) => {
+      const md = [
+        `# ${paperSlug} Report`,
+        "",
+        `Primary paper: [${paperSlug} paper](https://arxiv.org/abs/2610.17184) evaluated cleanly.`,
+        "",
+        `| ${colName} | Score |`,
+        "|---|---|",
+        "| alpha | 12/12 |",
+      ].join("\n");
+      const snap = {
+        branches: { researchBranches: [], workerBranches: [] },
+        budget: {
+          dailyCapCents: 1200,
+          dateCompact: "20261205",
+          spentTodayCents: 100,
+          spentWeekCents: 100,
+          weeklyCapCents: 10_000,
+        },
+        claimableCount: 0,
+        frictionEvents: [],
+        frontier: {
+          coveredNiches: 1,
+          domains: ["ai_agents_neurosymbolic"],
+          levels: ["system"],
+          rows: [
+            {
+              counts: { system: 1 },
+              domain: "ai_agents_neurosymbolic",
+              total: 1,
+            },
+          ],
+          totalNiches: 1,
+          uncoveredNiches: 0,
+        },
+        inboxItems: [],
+        liveWorkers: [],
+        mergeItems: [],
+        processes: [],
+        researchRuns: [
+          {
+            branchName: `research/auto/20261205-${paperSlug}`,
+            candidatesCount: 4,
+            changedFiles: [],
+            closedObligationsCount: 3,
+            commitSha: "abc1234",
+            completedAt: "2026-12-05T12:00:00.000Z",
+            costCents: 112,
+            costUsd: 0,
+            domain: "ai_agents_neurosymbolic",
+            error: undefined,
+            externalPublishersCount: 3,
+            failingGates: [],
+            id: `20261205-${paperSlug}`,
+            leadId: "inbox-1",
+            level: "system",
+            liveCapProbesCount: 5,
+            ok: true,
+            passedCount: 12,
+            repairAttempted: false,
+            reportMarkdown: md,
+            slug: paperSlug,
+            title: `${paperSlug} Title`,
+            tokens: 447_455,
+            totalCount: 12,
+            turns: 20,
+            url: "https://arxiv.org/abs/2610.17184",
+            verdictSummary: "Adopt safely.",
+            wipSaved: false,
+          },
+        ],
+        roadmap: [],
+        roadmapLoaded: true,
+        scopeLocks: [],
+        scoutLeads: [],
+        storePath: "/tmp/test.sqlite",
+        tasks: [],
+        telemetry: [],
+        updatedAt: "2026-12-05T12:00:00.000Z",
+        workerRuns: [],
+      };
+      const base = createDefaultOpsUiState();
+      const tree = buildOpsDashboardUi(
+        snap,
+        {
+          ...base,
+          activeTab: "researchers",
+          selectedResearchRunId: `20261205-${paperSlug}`,
+        },
+        []
+      );
+      const json = JSON.stringify(tree);
+      expect(json).toContain(`"$ui":"table"`);
+      expect(json).toContain(`"label":"${colName}"`);
+      expect(json).toContain(`"$ui":"link"`);
+      expect(json).toContain(`"href":"https://arxiv.org/abs/2610.17184"`);
+      expect(json).not.toContain("](https://arxiv.org/abs/2610.17184)");
     }
   );
 });

@@ -8,7 +8,8 @@
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
-import { MEMORY_SURFACE_SCHEMA_FORMS } from "../../cli/src/mcp-memory-tools.ts";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
+import { MEMORY_SURFACE_SCHEMA_FORMS, planMemoryApproveForSurface } from "../../cli/src/mcp-memory-tools.ts";
 import { hybridSearchMemoryRows } from "../../cli/src/memory-vector-index.ts";
 import { clampPromptMemoryLimit, shouldAutoPromoteWorkerGuardrail, shouldStageWorkerProcedureProposal } from "./worker-memory-loop-kernel.ts";
 
@@ -189,4 +190,16 @@ export const buildAutoDistilledWorkerMemoryProgram = (input: WorkerAutoDistillIn
     }
   }
   return { ...(guardrailId !== undefined ? { guardrailId } : {}), "program": ["begin", ...(forms)], ...(proposalId !== undefined ? { proposalId } : {}), "wroteFacts": true };
+};
+
+/** Applies a CSRF-authenticated Mission Control approve-proposal or reject-proposal action via planMemoryApproveForSurface and commits the resulting host-only memory_approval or proposal_rejection program. */
+export const curateOpsProposalOnSession = async (session: LionRuntimeSession, operatorToken: string, decision: "approved" | "rejected", action: Readonly<Record<string, unknown>>): Promise<string> => {
+  const proposalId = (String((action["proposalId"] ?? ""))).trim();
+  if (proposalId.length === 0) {
+    throw new Error("Missing proposalId for proposal curation.");
+  }
+  const note = String((action["note"] ?? "curated in Mission Control"));
+  const planned = planMemoryApproveForSurface(session.database, operatorToken, { decision, note, operatorToken, proposalId, "reviewer": "mission-control-operator" });
+  await Effect.runPromise(session.commit(planned.program));
+  return decision === "approved" ? `Approved proposal ${proposalId}` : `Rejected proposal ${proposalId}`;
 };

@@ -1,0 +1,112 @@
+[
+  {
+    "area": "record",
+    "case": "journal-in-memory-snapshot-rollback",
+    "program": [
+      "begin",
+      ["define", "src", ["repo/read", ["quote", "packages/core/src/logic/journal.ts"]]],
+      [
+        "cond",
+        [
+          ["repo/includes-tokens?", "src", ["quote", ["restoreDatabaseSnapshot", "cloneDatabase", "spines.size === 0"]]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "queue-fence-propagation-compaction-and-prime-isolation",
+    "program": [
+      "begin",
+      ["define", "qcli", ["repo/read", ["quote", "packages/metrics/src/queue-cli.ts"]]],
+      ["define", "mcp", ["repo/read", ["quote", "packages/metrics/src/mcp-repo.ts"]]],
+      ["define", "wq", ["repo/read", ["quote", "policy/work-queue.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "qcli", ["quote", ["isTransientWalFenceError", "compactEvery", "compactSharedQueue"]]],
+            ["repo/includes-tokens?", "mcp", ["quote", ["LION_WORKER_ID", "compactEvery"]]],
+            ["string/includes", "wq", "\"claimed\""]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "worker-single-flight-heartbeat-filtering-quarantine-and-cost",
+    "program": [
+      "begin",
+      ["define", "wcli", ["repo/read", ["quote", "packages/metrics/src/worker-cli.ts"]]],
+      ["define", "ar", ["repo/read", ["quote", "packages/metrics/src/agent-runner.ts"]]],
+      ["define", "wpk", ["repo/read", ["quote", "packages/metrics/src/worker-procedure-kernel.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "wcli", ["quote", ["hbInFlight", "markWorkTaskMerging", "runFilter", "maxAttempts"]]],
+            ["repo/includes-tokens?", "ar", ["quote", ["estimateTokenCostUsd", "liveLogPath"]]],
+            ["repo/includes-tokens?", "wpk", ["quote", ["inferTaskKind", "shouldQuarantineTask"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "merge-queue-derived-regen-and-safe-cas",
+    "program": [
+      "begin",
+      ["define", "ga", ["repo/read", ["quote", "policy/generated-artifacts.json"]]],
+      ["define", "md", ["repo/read", ["quote", "packages/metrics/src/merge-driver.ts"]]],
+      ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue.ts"]]],
+      ["define", "mqc", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "ga", "packages/examples/capability-atlas.json"],
+            ["string/includes", "md", "package-json-exports"],
+            ["repo/includes-tokens?", "mq", ["quote", ["drainAll", "isIgnoredPath"]]],
+            ["repo/includes-tokens?", "mqc", ["quote", ["findCheckedOutBranchWorktree", "completeMergedWorkTask", "reopenOrQuarantineWorkTask"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "autonomy-formal-proofs-tla-and-policy-gates",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", ["quote", "policy/invariants"]]],
+      ["define", "polFiles", ["repo/files", ["quote", "packages/metrics/src/policy"]]],
+      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invFiles", ["quote", "policy/invariants/worker-autonomy-guards.json"]],
+            ["array/includes?", "polFiles", ["quote", "packages/metrics/src/policy/worker-autonomy-guards.ts"]],
+            ["string/includes", "tla", "merging"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

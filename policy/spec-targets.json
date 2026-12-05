@@ -1061,6 +1061,14 @@
       "target": "packages/metrics/src/failure-analysis.ts"
     },
     {
+      "spec": "specs/metrics/fleet-orchestrator-kernel.lion.json",
+      "target": "packages/metrics/src/fleet-orchestrator-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/fleet-orchestrator.lion.json",
+      "target": "packages/metrics/src/fleet-orchestrator.ts"
+    },
+    {
       "spec": "specs/metrics/functions.lion.json",
       "target": "packages/metrics/src/functions.ts"
     },
@@ -1365,6 +1373,10 @@
       "target": "packages/metrics/src/policy/vitest-shared-config.ts"
     },
     {
+      "spec": "specs/metrics/policy-worker-autonomy-guards.lion.json",
+      "target": "packages/metrics/src/policy/worker-autonomy-guards.ts"
+    },
+    {
       "spec": "specs/metrics/probe-ast.lion.json",
       "target": "packages/metrics/src/probe-ast.ts"
     },
@@ -1599,6 +1611,18 @@
     {
       "spec": "specs/metrics/workloads.lion.json",
       "target": "packages/metrics/src/workloads.ts"
+    },
+    {
+      "spec": "specs/metrics/yardstick-codiscovery.lion.json",
+      "target": "packages/metrics/src/yardstick-codiscovery.ts"
+    },
+    {
+      "spec": "specs/metrics/yardstick-fidelity-kernel.lion.json",
+      "target": "packages/metrics/src/yardstick-fidelity-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/yardstick-fidelity.lion.json",
+      "target": "packages/metrics/src/yardstick-fidelity.ts"
     },
     {
       "spec": "specs/metrics/stamp-dist.lion.json",
@@ -2219,6 +2243,8 @@
     "packages/metrics/src/extract-batch.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
     "packages/metrics/src/failure-analysis.ts",
+    "packages/metrics/src/fleet-orchestrator-kernel.ts",
+    "packages/metrics/src/fleet-orchestrator.ts",
     "packages/metrics/src/functions.ts",
     "packages/metrics/src/generated-artifacts-manifest.ts",
     "packages/metrics/src/generated-paths.ts",
@@ -2295,6 +2321,7 @@
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
     "packages/metrics/src/policy/vitest-shared-config.ts",
+    "packages/metrics/src/policy/worker-autonomy-guards.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
@@ -2354,6 +2381,9 @@
     "packages/metrics/src/worker-memory-loop.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
     "packages/metrics/src/workloads.ts",
+    "packages/metrics/src/yardstick-codiscovery.ts",
+    "packages/metrics/src/yardstick-fidelity-kernel.ts",
+    "packages/metrics/src/yardstick-fidelity.ts",
     "packages/metrics/stamp-dist.ts",
     "packages/metrics/worker.ts",
     "packages/repl/src/editor/document.ts",

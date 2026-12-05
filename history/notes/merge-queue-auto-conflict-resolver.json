@@ -1,0 +1,85 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave handwritten merge conflicts as manual HITL rejections and require wiping lion-project.sqlite on schema metadata edits",
+      "rejected": "Leaves verified autonomous worker branches stranded whenever main moves concurrently, forces manual follow-up rebases, and breaks project:prime after any relation description update."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates.",
+      "says": {
+        "area": "metrics",
+        "because": "Closing the autonomous follow-up loop eliminates manual conflict rebases, schema-metadata refresh crashes, and stale roadmap state after merges.",
+        "chose": "bounded-conflict-resolver-and-sweeper",
+        "decision": "merge-queue-auto-conflict-resolver-design",
+        "over": [
+          "manual-conflict-rebase-only"
+        ]
+      }
+    },
+    {
+      "quote": "refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime.",
+      "says": {
+        "area": "metrics",
+        "behavior": "schema-evolution-relation-preservation",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh.",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-bounded-conflict-resolver",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-merge-sweeper-and-auto-resolve-ui",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-conflict-resolve-formal-and-oracle-gates",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "schema-evolution-relation-preservation",
+            "is": "supported"
+          },
+          {
+            "behavior": "merge-queue-bounded-conflict-resolver",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-merge-sweeper-and-auto-resolve-ui",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-conflict-resolve-formal-and-oracle-gates",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-queue-auto-conflict-resolver-invariant",
+        "statement": "Autonomous merge-queue conflict remediation, schema evolution, Mission Control merge sweeping, and formal/UI-oracle gates all hold simultaneously."
+      }
+    }
+  ],
+  "consequences": "Autonomous workers can resolve concurrent handwritten spec conflicts on a fast-moving main branch within bounded attempts (<= 2), refresh research probes post-merge, and keep persistent SQLite WAL databases resilient across relation description changes.",
+  "context": "Live end-to-end dogfooding of Lion's worker queue proved that worker-1 produced verified 54-file commits with 0 self-repairs, yet merge-queue rejected landing because main moved concurrently on two handwritten Lion specs. Separately, updating relation descriptions in policy/work-queue.json caused refreshRepoBrain to re-declare existing relations and fail bun run project:prime.",
+  "decision": "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates. Specifically: refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime. merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh. Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls. Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants.",
+  "title": "Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates"
+}

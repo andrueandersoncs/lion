@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 571 questions have been decided, 329 records explain them, and of what the records assert, 1737 hold when Lion is run, 0 are broken, 743 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 576 questions have been decided, 334 records explain them, and of what the records assert, 1754 hold when Lion is run, 0 are broken, 748 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -575,7 +575,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
 | 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
 | 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
+| 2026-12-05 | [`autonomous-worker-queue-resilience-design`](#autonomous-worker-queue-resilience-design) | `root-cause-autonomous-worker-queue-architecture` | [Autonomous worker queue resilience, WAL compaction, and derived-artifact-aware merge queue](#autonomous-worker-queue-resilience) |
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
+| 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
+| 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
+| 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
+| 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
 
 <a id="program-representation"></a>
@@ -14074,6 +14079,40 @@ Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
 - Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 - Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 
+<a id="autonomous-worker-queue-resilience-design"></a>
+
+## autonomous-worker-queue-resilience-design
+
+Now: `root-cause-autonomous-worker-queue-architecture`.
+
+- 2026-12-05 `autonomous-worker-queue-resilience-design`: `root-cause-autonomous-worker-queue-architecture` over `symptom-retry-patches`: "Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS." (`autonomous-worker-queue-resilience.json`)
+
+<a id="autonomous-worker-queue-resilience"></a>
+
+### Autonomous worker queue resilience, WAL compaction, and derived-artifact-aware merge queue
+
+Recorded 2026-12-05 in `history/notes/autonomous-worker-queue-resilience.json`.
+
+**Context.** Live Wave-1 dogfooding of `bun run worker --concurrency 5 --once --drain-merge-queue --strict-procedure` uncovered 12 systemic autonomy failures across `@lionlang/core` (`journal.ts`) and `@lionlang/metrics` (`queue-cli.ts`, `work-queue.ts`, `mcp-repo.ts`, `worker-cli.ts`, `agent-runner.ts`, `merge-queue.ts`, `merge-queue-cli.ts`, `merge-driver.ts`, `research-promote.ts`, `ops-snapshot.ts`, `ops-server.ts`): 102.65 MiB uncompacted WAL, 17m-49m fenced-WAL livelocks in `claimNextClaimableWork`, `work/clock` reset to 0 by worker `project:prime`, `await inFlightHb` completion deadlocks, `claimed -> done` pre-merge silent drops, and `capability-atlas.json` / `package.json` merge-queue rejections.
+
+**Decision.** Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS. JournaledDatabase rolls back failed persists from an in-memory copyOf snapshot when no out-of-core spines are active instead of replaying the full WAL from disk. Shared queue sessions enable automatic WAL compaction and queue compact CLI, claimNextClaimableWork immediately propagates transient WAL fence errors, worker project:prime runs ephemerally without resetting work/clock, and work/lease_active excludes non-claimed tasks. Workers use single-flight non-blocking heartbeats, async worktree setup, --run/--task/--match/--max-attempts quarantine, agy token cost estimation with live NDJSON log streaming, task-kind-aware oracle validation, and claimed-to-merging transitions. The speculative merge queue tracks packages/examples/capability-atlas.json and semantic package.json exports merges, ignores derived artifacts in disjoint batching, drains deferred batches, runs regenCmd before validateCmd, advances sibling target worktrees safely, and transitions tasks from merging to done or reopens/quarantines them on rejection. Formal Lion proofs, a TLA+ task-merge lifecycle model with injected silent-drop counterexample, and a modular worker-autonomy-guards policy invariant lock in these guarantees permanently.
+
+**Consequences.** Eliminates fenced-WAL replay storms, unbounded WAL bloat, worker heartbeat deadlocks, blind $0 agy cost tracking, and generated-file merge rejections that previously blocked autonomous task landing onto main.
+
+**Alternatives considered.**
+
+- Patch only retry counts and keep uncompacted WAL replay rollback, writer-mode worker project:prime, pre-merge done transitions, and raw git merge without generated-file regeneration. Leaves the 47-minute fenced-WAL livelock, 102 MiB WAL bloat, work/clock resets, heartbeat completion deadlocks, and generated-file merge-queue silent work drops unfixed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-worker-queue-resilience-design`: `root-cause-autonomous-worker-queue-architecture`. "Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS."
+- Holds when Lion is run: `journal-in-memory-snapshot-rollback` is `supported`. "JournaledDatabase rolls back failed persists from an in-memory copyOf snapshot when no out-of-core spines are active instead of replaying the full WAL from disk."
+- Holds when Lion is run: `queue-fence-propagation-compaction-and-prime-isolation` is `supported`. "Shared queue sessions enable automatic WAL compaction and queue compact CLI, claimNextClaimableWork immediately propagates transient WAL fence errors, worker project:prime runs ephemerally without resetting work/clock, and work/lease_active excludes non-claimed tasks."
+- Holds when Lion is run: `worker-single-flight-heartbeat-filtering-quarantine-and-cost` is `supported`. "Workers use single-flight non-blocking heartbeats, async worktree setup, --run/--task/--match/--max-attempts quarantine, agy token cost estimation with live NDJSON log streaming, task-kind-aware oracle validation, and claimed-to-merging transitions."
+- Holds when Lion is run: `merge-queue-derived-regen-and-safe-cas` is `supported`. "The speculative merge queue tracks packages/examples/capability-atlas.json and semantic package.json exports merges, ignores derived artifacts in disjoint batching, drains deferred batches, runs regenCmd before validateCmd, advances sibling target worktrees safely, and transitions tasks from merging to done or reopens/quarantines them on rejection."
+- Holds when Lion is run: `autonomy-formal-proofs-tla-and-policy-gates` is `supported`. "Formal Lion proofs, a TLA+ task-merge lifecycle model with injected silent-drop counterexample, and a modular worker-autonomy-guards policy invariant lock in these guarantees permanently."
+- Holds when Lion is run: rule `autonomous-worker-queue-resilience-invariant` holds. "Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS."
+
 <a id="agent-trace-memory-stage3-architecture"></a>
 
 ## agent-trace-memory-stage3-architecture
@@ -14110,6 +14149,131 @@ Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage3.json`.
 - Holds when Lion is run: `metrics-worker-trace-ingest-and-ops-memory-visibility` is `supported`. "specs/metrics/worker-cli.lion.json automatically ingests completed and failed worker run reports into canonical trace_run/trace_step/trace_screening facts in the shared SQLite Project DB, and specs/metrics/ops-snapshot.lion.json plus packages/metrics/ops/app.lion.json surface read-only trace-memory counts and pending proposals inside Mission Control."
 - Holds when Lion is run: `metrics-jaz-eval-trace-memory-suite` is `supported`. "specs/metrics/jaz-eval-cli.lion.json and packages/metrics/jaz-eval.ts add the paired trace-memory evaluation suite comparing baseline agents against trace-memory plus compiled-workflow agents under harness-stats permutation, bootstrap, Holm-Bonferroni, and TOST gates across both dry-run and live Claude CLI providers."
 - Holds when Lion is run: `metrics-stage3-mutations-and-disk-poem-benchmark` is `supported`. "specs/metrics/mutations.lion.json adds mutation anchors covering workflow-compiler held-out CoW gating, shadow DECIDE demotion, hybrid ANN retrieval, and operator-token MCP approval, and packages/cli/src/tests/memory-mcp.test.ts benchmarks on-disk sqlite:/// and file:/// ObjectStore PoEM durability."
+
+<a id="duodiscover-stage1-yardsticks-design"></a>
+
+## duodiscover-stage1-yardsticks-design
+
+Now: `duodiscover-stage1-yardstick-fidelity-and-codiscovery`.
+
+- 2026-12-05 `duodiscover-stage1-yardsticks-design`: `duodiscover-stage1-yardstick-fidelity-and-codiscovery` over `naive-min3-and-unscreened-true-eval-only`, `in-core-yardstick-orchestrator`: "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model" (`duodiscover-stage1-yardsticks.json`)
+
+<a id="duodiscover-stage1-yardsticks"></a>
+
+### DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery
+
+Recorded 2026-12-05 in `history/notes/duodiscover-stage1-yardsticks.json`.
+
+**Context.** Promoted directly from research/runs/duodiscover/report.md into Lion's shared SQLite WAL CALM work queue (res-noise-resolved-kendall-fidelity-gate and res-sandboxed-per-target-yardstick-codiscovery).
+
+**Decision.** We will implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model.
+
+**Consequences.** Lands DuoDiscover Stage 1A (Global Rank 13) and Stage 1B (Global Rank 11) in @lionlang/metrics with 0 @lionlang/core LOC, automatically flips all 4 Stage-1 live capability probes in research/probes/capabilities/duodiscover.json to true, and unblocks Stage 2 in Lion's CALM work queue.
+
+**Alternatives considered.**
+
+- Keep naive Math.min over 3 benchmark runs and full true-eval-only candidate evaluation without noise-resolved Kendall-tau fidelity testing or sandboxed per-target yardsticks. Leaves Lion exposed to optimistic timing outliers in benchmarks.ts, offers zero protection against proxy Goodhart reward hacking or rank drift, and caps 8-hour evaluation-bottlenecked search at 28 candidates on Lion's measured 1,006 s check loop.
+- Place yardstick synthesis and fleet orchestration inside @lionlang/core. Violates Lion's in-memory purity guarantee and Goal #2 core minimality.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duodiscover-stage1-yardsticks-design`: `duodiscover-stage1-yardstick-fidelity-and-codiscovery`. "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: rule `duodiscover-stage1-yardsticks-invariant` holds. "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: `duodiscover-stage1-yardsticks-ready` is `supported`. "implement DuoDiscover Stage 1A noise-resolved Kendall-tau yardstick fidelity testing, pooled log-residual noise estimation, continuous drift invalidation, and Student-t LCB benchmark selection alongside Stage 1B sandboxed per-target yardstick co-discovery with Amdahl bounds and mandatory true-eval confirmation in @lionlang/metrics with 0 core LOC and formal Lion proofs + TLA+ model"
+
+<a id="research-ops-hardening-design"></a>
+
+## research-ops-hardening-design
+
+Now: `root-hardened-autonomous-research-and-ops-inspector`.
+
+- 2026-12-05 `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector` over `leave-post-dogfood-gaps-unfixed`: "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control" (`research-ops-hardening.json`)
+
+<a id="research-ops-hardening"></a>
+
+### Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links
+
+Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
+
+**Context.** Follow-up hardening tasks enqueued in Lion's CALM work queue after live browser QA dogfooding on DuoDiscover (arXiv:2610.17184).
+
+**Decision.** We will enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control.
+
+**Consequences.** Eliminates post-dogfooding autonomous research lint leaks, improves spend ledger accuracy, unifies domain taxonomy IDs, and upgrades Mission Control Report Inspector tables and links.
+
+**Alternatives considered.**
+
+- Leave autonomous probe linting, flat $4.00 agy cost fallback, charter formal_methods_verification mismatch, and raw pipe/link markdown in Report Inspector unfixed. Allows lint-failing probes to pass autonomous audits, masks real token spend, splits domain IDs between charter and taxonomy, and leaves raw markdown links and tables in Mission Control.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+- Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+- Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+
+<a id="duodiscover-stage2-fleet-and-funnel-design"></a>
+
+## duodiscover-stage2-fleet-and-funnel-design
+
+Now: `duodiscover-stage2-fleet-and-funnel`.
+
+- 2026-12-05 `duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel` over `uncoordinated-fleet-and-single-fidelity-gepa`, `repo-wide-proxy-and-unverified-combine`: "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model" (`duodiscover-stage2-fleet-and-funnel.json`)
+
+<a id="duodiscover-stage2-fleet-and-funnel"></a>
+
+### DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel
+
+Recorded 2026-12-05 in `history/notes/duodiscover-stage2-fleet-and-funnel.json`.
+
+**Context.** Unblocked in Lion's CALM work queue after landing DuoDiscover Stage 1A + 1B (cd808387); tracks res-bottom-up-progress-fleet-orchestrator and res-multi-fidelity-gepa-and-meta-optimize-funnel.
+
+**Decision.** We will implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model.
+
+**Consequences.** Completes 100% of DuoDiscover's adoption roadmap (0 open to_build candidates in research/runs/duodiscover), flips all 3 Stage-2 live capability probes in research/probes/capabilities/duodiscover.json to true while keeping all 3 guardrails false, and preserves 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Leave worker-cli.ts uncoordinated without stall termination, target deduplication, briefing, transfer, or combine, and run GEPA / metaOptimize without multi-fidelity yardstick screening. Leaves parallel fleets exposed to 40%-60% duplicate-target crowding, un-capped stalled worker spend, and full multi-seed true-evaluation cost on every weak GEPA or metaOptimize candidate.
+- Use a single trimmed repo-wide proxy for GEPA and metaOptimize or skip true-eval confirmation after combining worker patches. DuoDiscover research proved task-wide trimmed proxies validate on only 21% of repo tasks due to Amdahl distortion and unverified patch combinations break on semantic conflicts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: rule `duodiscover-stage2-fleet-and-funnel-invariant` holds. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: `duodiscover-stage2-fleet-and-funnel-ready` is `supported`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+
+<a id="merge-queue-auto-conflict-resolver-design"></a>
+
+## merge-queue-auto-conflict-resolver-design
+
+Now: `bounded-conflict-resolver-and-sweeper`.
+
+- 2026-12-05 `merge-queue-auto-conflict-resolver-design`: `bounded-conflict-resolver-and-sweeper` over `manual-conflict-rebase-only`: "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates." (`merge-queue-auto-conflict-resolver.json`)
+
+<a id="merge-queue-auto-conflict-resolver"></a>
+
+### Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates
+
+Recorded 2026-12-05 in `history/notes/merge-queue-auto-conflict-resolver.json`.
+
+**Context.** Live end-to-end dogfooding of Lion's worker queue proved that worker-1 produced verified 54-file commits with 0 self-repairs, yet merge-queue rejected landing because main moved concurrently on two handwritten Lion specs. Separately, updating relation descriptions in policy/work-queue.json caused refreshRepoBrain to re-declare existing relations and fail bun run project:prime.
+
+**Decision.** Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates. Specifically: refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime. merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh. Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls. Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants.
+
+**Consequences.** Autonomous workers can resolve concurrent handwritten spec conflicts on a fast-moving main branch within bounded attempts (<= 2), refresh research probes post-merge, and keep persistent SQLite WAL databases resilient across relation description changes.
+
+**Alternatives considered.**
+
+- Leave handwritten merge conflicts as manual HITL rejections and require wiping lion-project.sqlite on schema metadata edits. Leaves verified autonomous worker branches stranded whenever main moves concurrently, forces manual follow-up rebases, and breaks project:prime after any relation description update.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-auto-conflict-resolver-design`: `bounded-conflict-resolver-and-sweeper`. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
+- Holds when Lion is run: `schema-evolution-relation-preservation` is `supported`. "refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime."
+- Holds when Lion is run: `merge-queue-bounded-conflict-resolver` is `supported`. "merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh."
+- Holds when Lion is run: `ops-merge-sweeper-and-auto-resolve-ui` is `supported`. "Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls."
+- Holds when Lion is run: `ops-conflict-resolve-formal-and-oracle-gates` is `supported`. "Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants."
+- Holds when Lion is run: rule `merge-queue-auto-conflict-resolver-invariant` holds. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
 
 <a id="agent-trace-memory-stage4-operational-activation"></a>
 

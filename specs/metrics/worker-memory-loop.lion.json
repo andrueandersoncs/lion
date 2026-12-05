@@ -17,8 +17,12 @@
       "names": ["Effect"]
     },
     {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": ["LionRuntimeSession"]
+    },
+    {
       "from": "../../cli/src/mcp-memory-tools.ts",
-      "names": ["MEMORY_SURFACE_SCHEMA_FORMS"]
+      "names": ["MEMORY_SURFACE_SCHEMA_FORMS", "planMemoryApproveForSurface"]
     },
     {
       "from": "../../cli/src/memory-vector-index.ts",
@@ -350,6 +354,29 @@
             ["prop", "wroteFacts", true]
           ]
         ]
+      ]
+    },
+    {
+      "name": "curateOpsProposalOnSession",
+      "export": true,
+      "async": true,
+      "doc": "Applies a CSRF-authenticated Mission Control approve-proposal or reject-proposal action via planMemoryApproveForSurface and commits the resulting host-only memory_approval or proposal_rejection program.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["operatorToken", "string"],
+        ["decision", "\"approved\" | \"rejected\""],
+        ["action", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "proposalId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "proposalId"]], ["quote", ""]]], "trim"]],
+        ["if", ["=", [".", "proposalId", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing proposalId for proposal curation."]]]],
+        ["define", "note", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "note"]], ["quote", "curated in Mission Control"]]]],
+        ["define", "planned", ["planMemoryApproveForSurface", [".", "session", "database"], "operatorToken", { "decision": "decision", "note": "note", "operatorToken": "operatorToken", "proposalId": "proposalId", "reviewer": ["quote", "mission-control-operator"] }]],
+        ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", [".", "planned", "program"]]]],
+        ["return", ["if", ["=", "decision", ["quote", "approved"]], ["template", ["quote", "Approved proposal "], "proposalId"], ["template", ["quote", "Rejected proposal "], "proposalId"]]]
       ]
     }
   ],
