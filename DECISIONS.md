@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 563 questions have been decided, 321 records explain them, and of what the records assert, 1695 hold when Lion is run, 0 are broken, 735 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 564 questions have been decided, 322 records explain them, and of what the records assert, 1700 hold when Lion is run, 0 are broken, 736 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -569,6 +569,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
 | 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
 | 2026-12-05 | [`research-comprehensiveness-proof-mandate`](#research-comprehensiveness-proof-mandate) | `mandatory-lion-research-comprehensiveness-proof` | [Require a Lion proof of comprehensiveness for every research run](#research-comprehensiveness-proof) |
+| 2026-12-05 | [`autonomous-research-executor-design`](#autonomous-research-executor-design) | `host-gated-autonomous-research-executor-and-ops-ux` | [End-to-End Autonomous Research Executor & Mission Control Research UX](#autonomous-research-executor) |
 
 <a id="program-representation"></a>
 
@@ -13863,3 +13864,37 @@ Recorded 2026-12-05 in `history/notes/research-comprehensiveness-proof.json`.
 - Stated, not checked by running Lion: decided `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
 - Holds when Lion is run: rule `research-comprehensiveness-proof-mandatory` holds. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
 - Holds when Lion is run: `research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+
+<a id="autonomous-research-executor-design"></a>
+
+## autonomous-research-executor-design
+
+Now: `host-gated-autonomous-research-executor-and-ops-ux`.
+
+- 2026-12-05 `autonomous-research-executor-design`: `host-gated-autonomous-research-executor-and-ops-ux` over `digest-only-stub-runner`, `unverified-auto-merge-researcher`: "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes." (`autonomous-research-executor.json`)
+
+<a id="autonomous-research-executor"></a>
+
+### End-to-End Autonomous Research Executor & Mission Control Research UX
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-executor.json`.
+
+**Context.** Live QA dogfooding of Lion Mission Control on Kolmogorov complexity and physics research links exposed five structural gaps: Run Research Cycle only wrote a digest stub without running an autonomous researcher; Research Inbox only accepted one URL and dropped notes (note vs notes mismatch); Adoption Roadmap hung on Syncing roadmap in fresh worktrees lacking research/model.json; clicking Run Research Cycle jumped off the Researchers tab with no Research Runs viewer; and desktop table badges/identifiers wrapped awkwardly.
+
+**Decision.** Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes.
+
+**Consequences.** Operators submit single or multi-URL research briefs directly from the top Research Inbox card in Lion Mission Control (bun run ops), launch real branch-isolated autonomous deep dives (bun run research-runner execute) with SSRF-safe pre-fetching, live phase pills (Fetch -> Agent -> Gate/Repair -> Staged), live codebase probes, Lion formal proofs, mandatory comprehensiveness proofs, automatic host-side mechanical anti-slop verification + bounded self-repair loops, atomic ledger accounting, charter-gated auto-promotion of verified to_build items into the CALM Work Queue (autoPromoteToQueue: true, wiring Stage-2 builds_on -> blockedBy while refusing unexamined adoptions), and in-tab report/verdict inspection with 1-click Queue Merge ready for human-gated bun run merge-main (allowAutoMergeToMain: false). Updates the earlier manual-only enqueue constraint in research-to-queue-bridge.json via explicit charter toggle with formal and TLA+ fail-closed proofs (27/27 Mission Control proofs + 6 research-execute-kernel theorems).
+
+**Alternatives considered.**
+
+- Keep research-runner stage as a digest-only stub and execute deep research manually in chat. Leaves the Mission Control Run Research Cycle button non-functional for actual investigation, drops companion URLs and notes, never enforces host-side mechanical anti-slop/comprehensiveness gates or auto-repair, and fails to deliver an end-to-end autonomous research workflow.
+- Run autonomous research directly on main without mechanical anti-slop gating or HITL merge review. Violates research/charter.json allowAutoMergeToMain=false governance, OWASP LLM06 excessive-agency safeguards, and Lion's comprehensiveness-proof policy.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-executor-design`: `host-gated-autonomous-research-executor-and-ops-ux`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: rule `autonomous-research-executor-invariant` holds. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-execute-kernel-and-engine` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-mission-control-autonomous-research-ux` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-autonomous-research-formal-and-tla-proofs` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-executor-blog-published` is `supported`. "Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes."

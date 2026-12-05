@@ -30,6 +30,11 @@
       "typeNames": ["SharedQueueSessionHandle"]
     },
     {
+      "from": "./research-execute.ts",
+      "names": ["readAutonomousResearchRuns"],
+      "typeNames": ["AutonomousResearchRunReport"]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": ["defaultResearchLedgerPath", "readResearchLedgerSnapshot"]
     },
@@ -59,13 +64,13 @@
     "OpsFrictionItem": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: string;\n  readonly summary: string;\n  readonly turn: number;\n}",
     "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsManagedProcess": "{\n  readonly command: string;\n  readonly exitCode: number | null;\n  readonly id: string;\n  readonly kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  readonly logLines: readonly string[];\n  readonly pid: number | undefined;\n  readonly startedAt: string;\n  readonly status: \"exited\" | \"running\" | \"stopped\";\n}",
-    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly lastBranch?: string | undefined;\n  readonly lastRunId?: string | undefined;\n  readonly level: string;\n  readonly notes: string;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
     "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weeklyCapCents: number;\n}",
     "OpsBranchSummary": "{\n  readonly researchBranches: readonly string[];\n  readonly workerBranches: readonly string[];\n}",
-    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly AutonomousResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -311,8 +316,12 @@
                     "addedAt": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "addedAt"]], ["quote", ""]]],
                     "domain": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "domain"]], ["quote", "pl_compilers"]]],
                     "id": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "id"]], ["template", ["quote", "inbox-"], "idx"]]],
+                    "lastBranch": ["if", ["=", ["typeof", ["index", "item", ["quote", "lastBranch"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "lastBranch"]], "string"], ["undefined"]],
+                    "lastRunId": ["if", ["=", ["typeof", ["index", "item", ["quote", "lastRunId"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "lastRunId"]], "string"], ["undefined"]],
                     "level": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "level"]], ["quote", "system"]]],
-                    "notes": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "notes"]], ["quote", ""]]],
+                    "notes": ["ts/call", ["global", "String"], ["??", ["??", ["index", "item", ["quote", "notes"]], ["index", "item", ["quote", "note"]]], ["quote", ""]]],
+                    "relatedUrls": ["if", [".call", ["global", "Array"], "isArray", ["index", "item", ["quote", "relatedUrls"]]], [".call", ["as", ["index", "item", ["quote", "relatedUrls"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["array/make"]],
+                    "status": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "status"]], ["quote", "pending"]]],
                     "title": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "title"]], ["index", "item", ["quote", "url"]], ["quote", "Untitled lead"]]],
                     "url": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "url"]], ["quote", ""]]]
                   }
@@ -585,6 +594,7 @@
             "inboxItems": ["readResearchInbox", "repoRoot"],
             "mergeItems": "mergeItems",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
+            "researchRuns": ["readAutonomousResearchRuns", "repoRoot"],
             "roadmap": "roadmap",
             "roadmapLoaded": "roadmapLoaded",
             "scopeLocks": "scopeLocks",

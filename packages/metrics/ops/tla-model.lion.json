@@ -758,6 +758,181 @@
     ]
   ],
   [
+    "define",
+    "autonomous_research_lifecycle_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 0],
+            ["=", ["object/get", "s", "gatePassed"], 0],
+            ["=", ["object/get", "s", "compValid"], 0],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "staged"], 0], ["and", ["=", ["object/get", "s", "gatePassed"], 1], ["=", ["object/get", "s", "compValid"], 1]]],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "staged"], 0],
+              ["=", ["object/get", "s2", "gatePassed"], 1],
+              ["=", ["object/get", "s2", "compValid"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "gatePassed"], 1],
+              ["=", ["object/get", "s", "compValid"], 1],
+              ["=", ["object/get", "s2", "staged"], 1],
+              ["=", ["object/get", "s2", "gatePassed"], 1],
+              ["=", ["object/get", "s2", "compValid"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "staged"], 0],
+              ["=", ["object/get", "s2", "gatePassed"], 0],
+              ["=", ["object/get", "s2", "compValid"], 0],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "autoMerged": "value/integer?",
+          "compValid": "value/integer?",
+          "gatePassed": "value/integer?",
+          "staged": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "autonomous_research_gate_bypass_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 4,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 0],
+            ["=", ["object/get", "s", "compValid"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 0],
+            ["=", ["object/get", "s2", "staged"], 1],
+            ["=", ["object/get", "s2", "compValid"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "staged"], 0], ["=", ["object/get", "s", "compValid"], 1]]
+        ],
+        "vars": {
+          "compValid": "value/integer?",
+          "staged": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "autonomous_research_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "prefetch"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "deep_dive"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "gate_stage"], ["=", "s", 2]], 3],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "autonomous_research_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "prefetch", "deep_dive", "gate_stage"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 3,
+        "step": "autonomous_research_step",
+        "wf": ["array/make", "prefetch", "deep_dive", "gate_stage"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_promote_unexamined_bypass_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 1],
+            ["=", ["object/get", "s", "unexamined"], 1],
+            ["=", ["object/get", "s", "promoted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "promoted"], 0],
+            ["=", ["object/get", "s2", "staged"], 1],
+            ["=", ["object/get", "s2", "unexamined"], 1],
+            ["=", ["object/get", "s2", "promoted"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "promoted"], 0], ["=", ["object/get", "s", "unexamined"], 0]]
+        ],
+        "vars": {
+          "promoted": "value/integer?",
+          "staged": "value/integer?",
+          "unexamined": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -842,6 +1017,34 @@
       "kind": ["quote", "TLA+ proof/liveness"],
       "name": ["quote", "research_pipeline_liveness"],
       "valid": ["proof/valid?", "research_pipeline_liveness"]
+    },
+    {
+      "detail": ["quote", "Autonomous research run never stages a branch unless 12-invariant gate + comprehensiveness pass and autoMerged == 0"],
+      "holds": ["=", ["object/get", "autonomous_research_lifecycle_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "autonomous_research_lifecycle_safety"],
+      "valid": ["proof/valid?", "autonomous_research_lifecycle_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC catches injected bug staging a branch without a valid comprehensiveness proof"],
+      "holds": ["and", ["=", ["object/get", "autonomous_research_gate_bypass_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "autonomous_research_gate_bypass_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "autonomous_research_gate_bypass_caught"],
+      "valid": ["=", ["object/get", "autonomous_research_gate_bypass_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(prefetch, deep_dive, gate_stage), queued inbox research progresses from pending (0) to staged (3)"],
+      "holds": ["=", ["object/get", "autonomous_research_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "autonomous_research_liveness"],
+      "valid": ["proof/valid?", "autonomous_research_liveness"]
+    },
+    {
+      "detail": ["quote", "Negative BMC catches injected bug auto-promoting a research candidate while unexamined_adoption > 0"],
+      "holds": ["and", ["=", ["object/get", "auto_promote_unexamined_bypass_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "auto_promote_unexamined_bypass_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "auto_promote_unexamined_bypass_caught"],
+      "valid": ["=", ["object/get", "auto_promote_unexamined_bypass_bmc", "phase"], ["quote", "property"]]
     }
   ]
 ]

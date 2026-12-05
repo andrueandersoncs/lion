@@ -1,0 +1,86 @@
+[
+  {
+    "area": "metrics",
+    "case": "autonomous-research-execute-kernel-and-engine",
+    "program": [
+      "begin",
+      ["define", "hasKernelSpec", ["array/includes?", ["repo/files", "specs/metrics"], ["quote", "specs/metrics/research-execute-kernel.lion.json"]]],
+      ["define", "hasExecSpec", ["array/includes?", ["repo/files", "specs/metrics"], ["quote", "specs/metrics/research-execute.lion.json"]]],
+      ["define", "hasKernelTs", ["array/includes?", ["repo/files", "packages/metrics/src"], ["quote", "packages/metrics/src/research-execute-kernel.ts"]]],
+      ["define", "hasExecTs", ["array/includes?", ["repo/files", "packages/metrics/src"], ["quote", "packages/metrics/src/research-execute.ts"]]],
+      ["define", "runnerTxt", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+      ["define", "hasExecuteCmd", ["string/includes", "runnerTxt", ["quote", "executeAutonomousResearchRun"]]],
+      [
+        "cond",
+        [
+          ["and", "hasKernelSpec", "hasExecSpec", "hasKernelTs", "hasExecTs", "hasExecuteCmd"],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-mission-control-autonomous-research-ux",
+    "program": [
+      "begin",
+      ["define", "appTxt", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      ["define", "srvTxt", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "cssTxt", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "appTxt", ["quote", "run-research-lead"]],
+            ["string/includes", "appTxt", ["quote", "ops-in-related-urls"]],
+            ["string/includes", "appTxt", ["quote", "ops-res-runs-card"]],
+            ["string/includes", "srvTxt", ["quote", "run-research-lead"]],
+            ["string/includes", "srvTxt", ["quote", "roadmapBootstrapped"]],
+            ["string/includes", "cssTxt", ["quote", "white-space: nowrap"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-autonomous-research-formal-and-tla-proofs",
+    "program": [
+      "begin",
+      ["define", "formalTxt", ["repo/read", "packages/metrics/ops/formal-spec.lion.json"]],
+      ["define", "tlaTxt", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "formalTxt", ["quote", "autonomous_research_gate_fail_closed"]],
+            ["string/includes", "tlaTxt", ["quote", "autonomous_research_lifecycle_safety"]],
+            ["string/includes", "tlaTxt", ["quote", "autonomous_research_gate_bypass_caught"]],
+            ["string/includes", "tlaTxt", ["quote", "autonomous_research_liveness"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "docs",
+    "case": "autonomous-research-executor-blog-published",
+    "program": [
+      "begin",
+      ["define", "hasModel", ["array/includes?", ["repo/files", "docs-model/blog"], ["quote", "docs-model/blog/autonomous-research-executor.json"]]],
+      ["define", "hasHtml", ["array/includes?", ["repo/files", "docs/blog"], ["quote", "docs/blog/autonomous-research-executor.html"]]],
+      [
+        "cond",
+        [["and", "hasModel", "hasHtml"], ["quote", "supported"]],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

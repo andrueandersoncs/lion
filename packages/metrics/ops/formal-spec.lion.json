@@ -241,6 +241,115 @@
     ]
   ],
   [
+    "define",
+    "autonomous_research_gate_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?quotes", "?comp", "?policy", "?prose"],
+          [
+            "and",
+            ["schema/fits?", "?quotes", "value/integer?"],
+            ["schema/fits?", "?comp", "value/integer?"],
+            ["schema/fits?", "?policy", "value/integer?"],
+            ["schema/fits?", "?prose", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?quotes", 1]],
+              ["not", ["=", "?comp", 1]],
+              ["not", ["=", "?policy", 0]],
+              ["not", ["=", "?prose", 1]]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?quotes", 1], ["=", "?comp", 1], ["=", "?policy", 0], ["=", "?prose", 1]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "roadmap_auto_bootstrap_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?hasSteps", "?hasModel", "?bootstrapped"],
+          [
+            "and",
+            ["schema/fits?", "?hasSteps", "value/integer?"],
+            ["schema/fits?", "?hasModel", "value/integer?"],
+            ["schema/fits?", "?bootstrapped", "value/integer?"],
+            ["=", "?hasSteps", 1],
+            ["=", "?hasModel", 0],
+            ["=", "?bootstrapped", 0],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "cond",
+                  [["and", ["=", "?hasSteps", 1], ["or", ["=", "?bootstrapped", 0], ["=", "?hasModel", 0]]], 1],
+                  ["else", 0]
+                ],
+                1
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_promote_gate_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?staged", "?enabled", "?unexamined", "?toBuild"],
+          [
+            "and",
+            ["schema/fits?", "?staged", "value/integer?"],
+            ["schema/fits?", "?enabled", "value/integer?"],
+            ["schema/fits?", "?unexamined", "value/integer?"],
+            ["schema/fits?", "?toBuild", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?staged", 1]],
+              ["not", ["=", "?enabled", 1]],
+              ["not", ["=", "?unexamined", 0]],
+              ["number/lessThanOrEqualTo", "?toBuild", 0]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?staged", 1], ["=", "?enabled", 1], ["=", "?unexamined", 0], ["number/greaterThan", "?toBuild", 0]], 1],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -297,6 +406,27 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "worker_timeout_unlimited_default"],
       "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research staging gate fails closed whenever quotes, comprehensiveness, policy, or prose fails"],
+      "holds": ["=", ["object/get", "autonomous_research_gate_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "autonomous_research_gate_fail_closed"],
+      "valid": ["proof/valid?", "autonomous_research_gate_fail_closed_proof"]
+    },
+    {
+      "detail": ["quote", "Fresh worktree lacking research/model.json triggers automatic Adoption Roadmap bootstrap instead of hanging"],
+      "holds": ["=", ["object/get", "roadmap_auto_bootstrap_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "roadmap_auto_bootstrap_completeness"],
+      "valid": ["proof/valid?", "roadmap_auto_bootstrap_proof"]
+    },
+    {
+      "detail": ["quote", "Charter autoPromoteToQueue fails closed unless run is staged, enabled, unexamined == 0, and toBuild > 0"],
+      "holds": ["=", ["object/get", "auto_promote_gate_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "auto_promote_gate_fail_closed"],
+      "valid": ["proof/valid?", "auto_promote_gate_fail_closed_proof"]
     }
   ]
 ]

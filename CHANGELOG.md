@@ -26,6 +26,7 @@
 - Autonomous workers default to unlimited agy print timeout (0s), always preserve uncommitted edits as wip(worker) checkpoint commits before worktree cleanup (proved by TLA+ invariant + negative BMC), auto-resume prior WIP branches on subsequent epochs, and parse NUL-delimited porcelain paths without stripping leading dots. (`worker-wip-checkpoint-and-unlimited-timeout` is `fixed`)
 - Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (`research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`)
 - Lion Mission Control eliminates manual refresh, clock-advance, roadmap-load, and proof-rerun buttons by running automatic background lease expiry, mtime-based roadmap and proof/TLA+ sync (proved by auto_background_sync_safety, 20/20 checks), auto-clearing dismissible toasts, deduplicating Overview and empty sections, and keeping desktop table action buttons unbroken via @container CSS. (`ops-decluttered-auto-sync` is `supported`)
+- Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes. (`autonomous-research-execute-kernel-and-engine` is `supported`; `ops-autonomous-research-formal-and-tla-proofs` is `supported`; `ops-mission-control-autonomous-research-ux` is `supported`)
 
 ### Documentation
 
@@ -33,6 +34,7 @@
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-mission-control-blog-published` is `supported`)
 - Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page (`site-capability-atlas-published` is `supported`)
 - Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD (`site-capability-atlas-live-sync-ready` is `supported`)
+- Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes. (`autonomous-research-executor-blog-published` is `supported`)
 
 ### Decided
 
@@ -51,6 +53,7 @@
 - publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json (`site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog` over `handwritten-html-page-in-docs`)
 - add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time (`site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes` over `manual-static-capability-atlas-snapshot`)
 - Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (`research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof` over `ad-hoc-prose-comprehensiveness-claims`)
+- Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes. (`autonomous-research-executor-design`: `host-gated-autonomous-research-executor-and-ops-ux` over `digest-only-stub-runner`, `unverified-auto-merge-researcher`)
 
 ### Rules
 
@@ -71,6 +74,7 @@
 - linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json (rule `site-capability-atlas-invariant`)
 - Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav (rule `site-capability-atlas-live-sync-invariant`)
 - Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (rule `research-comprehensiveness-proof-mandatory`)
+- Implement end-to-end autonomous research execution (bun run research-runner execute), multi-URL inbox support, mechanical host-side anti-slop and comprehensiveness verification with auto-repair, and upgraded Lion Mission Control Researchers UX with zero @lionlang/core changes. (rule `autonomous-research-executor-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

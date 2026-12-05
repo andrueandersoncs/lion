@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import { gitExec } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
+import { type AutonomousResearchRunReport, readAutonomousResearchRuns } from "./research-execute.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
@@ -105,8 +106,12 @@ export interface OpsInboxItem {
   readonly addedAt: string;
   readonly domain: string;
   readonly id: string;
+  readonly lastBranch?: string | undefined;
+  readonly lastRunId?: string | undefined;
   readonly level: string;
   readonly notes: string;
+  readonly relatedUrls?: readonly string[] | undefined;
+  readonly status?: string | undefined;
   readonly title: string;
   readonly url: string;
 }
@@ -157,6 +162,7 @@ export interface OpsSnapshot {
   readonly inboxItems: readonly OpsInboxItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly processes: readonly OpsManagedProcess[];
+  readonly researchRuns: readonly AutonomousResearchRunReport[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
@@ -299,7 +305,7 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
       for (const item of rawItems) {
         {
           idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? "")), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
+          out.push({ "addedAt": String((item["addedAt"] ?? "")), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "lastBranch": ((typeof item["lastBranch"]) === "string" ? (item["lastBranch"] as string) : undefined), "lastRunId": ((typeof item["lastRunId"]) === "string" ? (item["lastRunId"] as string) : undefined), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "status": String((item["status"] ?? "pending")), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
         }
       }
       return out;
@@ -454,5 +460,5 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), "researchRuns": readAutonomousResearchRuns(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
 };

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -5,6 +6,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
+import { cleanGitEnv } from "../git-env.ts";
 import {
   ALLOWED_OPS_ACTIONS,
   clampOpsPort,
@@ -95,6 +97,8 @@ const makeSyntheticSnapshot = (
       id: `lead-${taskSlug}`,
       level: "system",
       notes: "Synthetic inbox lead",
+      relatedUrls: ["https://arxiv.org/abs/0704.1147"],
+      status: "pending",
       title: `Lead ${taskSlug}`,
       url: `https://example.org/${taskSlug}`,
     },
@@ -119,6 +123,81 @@ const makeSyntheticSnapshot = (
       pid: 4242,
       startedAt: "2026-12-04T12:00:00.000Z",
       status: "running",
+    },
+  ],
+  researchRuns: [
+    {
+      autoPromotedCount: 1,
+      branchName: `research/auto/20261205-${taskSlug}`,
+      candidates: [
+        {
+          candidateId: `cand-${taskSlug}`,
+          stage: 1,
+          title: `Adopt ${taskSlug}`,
+          toBuild: true,
+          verdict: "worth adopting",
+        },
+      ],
+      claimsCount: 12,
+      completedAt: "2026-12-05T15:00:00.000Z",
+      costCents: 180,
+      costUsd: 1.8,
+      domain: "ai_agents_neurosymbolic",
+      gate: {
+        candidates: [
+          {
+            candidateId: `cand-${taskSlug}`,
+            stage: 1,
+            title: `Adopt ${taskSlug}`,
+            toBuild: true,
+            verdict: "worth adopting",
+          },
+        ],
+        claimsCount: 12,
+        comprehensivenessDetail: "8/8 verified",
+        comprehensivenessValid: true,
+        decision: "stage_branch",
+        failures: [],
+        misquotedCount: 0,
+        openObligationCount: 0,
+        policyViolations: 0,
+        probeContradictionCount: 0,
+        quotesOk: true,
+        quotesSummary: "12/12 quotes verified",
+        replayOk: true,
+        reportExists: true,
+        reportProseOk: true,
+        reportProseProblems: [],
+        sourcesCount: 4,
+        unexaminedCount: 0,
+        unjudgedCount: 0,
+        unquotedCount: 0,
+      },
+      headSha: "abc1234",
+      level: "paradigm",
+      mergeCommand: "bun run merge-main",
+      model: "gemini-4-neon-high",
+      notes: "Synthetic autonomous research run",
+      ok: true,
+      phase: "staged",
+      prefetchedSources: [],
+      promotedTaskIds: [`res-cand-${taskSlug}`],
+      relatedUrls: ["https://arxiv.org/abs/0704.1147"],
+      repairAttempts: 0,
+      reportMarkdown: `# Synthetic Report for ${taskSlug}\n\nVerified findings.`,
+      reportPath: `research/runs/${taskSlug}/report.md`,
+      runId: `20261205-${taskSlug}`,
+      runner: "agy",
+      slug: taskSlug,
+      sourcesCount: 4,
+      startedAt: "2026-12-05T14:50:00.000Z",
+      status: "staged",
+      title: `Research ${taskSlug}`,
+      toBuildCount: 1,
+      tokens: 24_000,
+      turns: 9,
+      url: `https://example.org/${taskSlug}`,
+      wipSaved: false,
     },
   ],
   roadmap: [
@@ -293,9 +372,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 20 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 27 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(20);
+    expect(checks.length).toBeGreaterThanOrEqual(27);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
@@ -303,6 +382,13 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
       "auto_background_sync_safety",
+      "autonomous_research_gate_fail_closed",
+      "roadmap_auto_bootstrap_completeness",
+      "auto_promote_gate_fail_closed",
+      "autonomous_research_lifecycle_safety",
+      "autonomous_research_gate_bypass_caught",
+      "autonomous_research_liveness",
+      "auto_promote_unexamined_bypass_caught",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -349,6 +435,11 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
         const tree = buildOpsDashboardUi(snap, state, sampleProofs);
         const serialized = JSON.stringify(tree);
         expect(serialized).toContain("ops-toast-dismiss");
+        if (tab === "researchers") {
+          expect(serialized).toContain("ops-rr-phase-pills");
+          expect(serialized).toContain("ops-rr-ph-promo");
+          expect(serialized).toContain("ops-rr-queue-merge");
+        }
         for (const removedId of [
           "ops-btn-refresh",
           "ops-updated-badge",
@@ -491,13 +582,30 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
             200
           );
 
-          // Add & remove inbox lead in isolated temp repo
+          // Add & remove multi-URL inbox lead in isolated temp repo
           const leadUrl = `https://example.org/papers/${slug}`;
+          const relUrl = "https://arxiv.org/abs/0704.1147";
           expect(
             (
               await postAction(
                 { field: "inboxUrl", type: "update-draft" },
                 leadUrl
+              )
+            ).status
+          ).toBe(200);
+          expect(
+            (
+              await postAction(
+                { field: "inboxRelatedUrls", type: "update-draft" },
+                `${relUrl}\nhttps://www.giulioruffini.com/kt/`
+              )
+            ).status
+          ).toBe(200);
+          expect(
+            (
+              await postAction(
+                { field: "inboxNotes", type: "update-draft" },
+                `Compare physical machines and AIT for ${slug}`
               )
             ).status
           ).toBe(200);
@@ -518,11 +626,21 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           ) as {
             readonly items: readonly {
               readonly id: string;
+              readonly notes: string;
+              readonly relatedUrls: readonly string[];
+              readonly status: string;
               readonly url: string;
             }[];
           };
           expect(inboxDisk.items).toHaveLength(1);
           expect(inboxDisk.items[0]?.url).toBe(leadUrl);
+          expect(inboxDisk.items[0]?.id).toBe(`paper-${slug}`);
+          expect(inboxDisk.items[0]?.relatedUrls).toEqual([
+            relUrl,
+            "https://www.giulioruffini.com/kt/",
+          ]);
+          expect(inboxDisk.items[0]?.notes).toContain(slug);
+          expect(inboxDisk.items[0]?.status).toBe("pending");
 
           const leadId = inboxDisk.items[0]?.id ?? "";
           expect(
@@ -567,11 +685,47 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           });
           expect(queueLeadRes.status).toBe(200);
 
+          // queue-research-merge refuses non-isolated branches and enqueues research/auto/* branches into mergeItems
+          const badMergeRes = await postAction({
+            branch: "main",
+            headSha: "abc1234",
+            runId: `20261205-${slug}`,
+            type: "queue-research-merge",
+          });
+          expect(badMergeRes.status).toBe(400);
+
+          const gitEnv = {
+            ...cleanGitEnv(),
+            GIT_AUTHOR_EMAIL: "lion-test@example.com",
+            GIT_AUTHOR_NAME: "Lion Test",
+            GIT_COMMITTER_EMAIL: "lion-test@example.com",
+            GIT_COMMITTER_NAME: "Lion Test",
+          };
+          writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");
+          execFileSync("git", ["init", "-q"], { cwd: tmpDir, env: gitEnv });
+          execFileSync("git", ["add", "ok.txt"], { cwd: tmpDir, env: gitEnv });
+          execFileSync("git", ["commit", "-q", "-m", "init"], {
+            cwd: tmpDir,
+            env: gitEnv,
+          });
+          const okMergeRes = await postAction({
+            branch: `research/auto/20261205-${slug}`,
+            headSha: "deadbeef1234",
+            runId: `20261205-${slug}`,
+            type: "queue-research-merge",
+          });
+          expect(okMergeRes.status).toBe(200);
+          const snapAfterMerge = (await (
+            await fetch(`${activeSrv.url}/api/ops/snapshot`)
+          ).json()) as OpsSnapshot;
+          expect(
+            snapAfterMerge.mergeItems.some(
+              (m) => m.branch === `research/auto/20261205-${slug}`
+            )
+          ).toBe(true);
+
           const verifyRes = await postAction({ type: "verify-models" });
           expect(verifyRes.status).toBe(200);
-
-          // Seed a dummy file just to ensure cleanup handles nested artifacts
-          writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");
         } finally {
           if (srv !== undefined) {
             await srv.close();

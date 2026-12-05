@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { assertKnownFlags, readArguments, table } from "./report.ts";
+import { isResearchInboxPending } from "./research-execute-kernel.ts";
 import { computeExploreQuota, computeFrontierPriority, nicheKey, selectFrontierBatch } from "./research-frontier-kernel.ts";
 import { canonicalizeUrl, classifyDomainFromTag, isDuplicateSourceUrl, minIntervalMsForHost } from "./research-scout-kernel.ts";
 import { classifyTriageOutcome, tier0FilterLead } from "./research-triage-kernel.ts";
@@ -24,6 +25,7 @@ export interface ScoutLead {
   readonly noveltyScore: number;
   readonly outOfModelMass: number;
   readonly published: string;
+  readonly relatedUrls?: readonly string[] | undefined;
   readonly summary: string;
   readonly title: string;
   readonly url: string;
@@ -247,8 +249,13 @@ export const loadFrontierLocalData = (repoRoot: string): {
       for (const item of inbox.items || []) {
         {
           inboxCount += 1;
+          const itemStatus = String((item["status"] || "pending"));
+          if (!(isResearchInboxPending(itemStatus))) {
+            continue;
+          }
           const url = canonicalizeUrl(String((item["url"] || "")));
-          leads.push({ "channel": "inbox", "domain": String((item["domain"] || "ai_agents_neurosymbolic")), "id": String((item["id"] || `inbox-${inboxCount}`)), "isInbox": true, "level": String((item["level"] || "system")), "leverageScore": 0.9, "noveltyScore": 0.9, "outOfModelMass": 0.5, "published": "", "summary": String((item["note"] || "")), "title": String((item["title"] || url)), url });
+          const rawRelated = Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((u: unknown) => canonicalizeUrl(String(u)))) : [];
+          leads.push({ "channel": "inbox", "domain": String((item["domain"] || "ai_agents_neurosymbolic")), "id": String((item["id"] || `inbox-${inboxCount}`)), "isInbox": true, "level": String((item["level"] || "system")), "leverageScore": 0.9, "noveltyScore": 0.9, "outOfModelMass": 0.5, "published": "", "relatedUrls": rawRelated, "summary": String(((item["notes"] || item["note"]) || "")), "title": String((item["title"] || url)), url });
         }
       }
     }
