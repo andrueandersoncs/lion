@@ -19,6 +19,7 @@
 - extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings (`stage11-sub20-extraction-wave` is `enforced`)
 - unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360 (`stage11-sub40-message-wording` is `enforced`)
 - Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders. (`ops-app-in-lion` is `supported`; `ops-formal-spec-verified` is `supported`; `ops-tla-model-verified` is `supported`; `ui-select-preserved-across-rerender` is `fixed`)
+- Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (`research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`)
 
 ### Documentation
 
@@ -38,6 +39,7 @@
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane` over `inline-js-react-metrics-app`, `terminal-only-ops-clis`)
 - Execute Stage 10 across three structural pillars: push unextracted-surface-rate below 25% with an 18-module history and metrics extraction wave, push core message-wording-excess-rate below 50%, and add static 1-arg .replace() and satisfies lifting guards (`quality-stage10-sub25-extraction-and-sub50-messages`: `stage10-sub25-extraction-and-sub50-messages` over `leave-history-at-99pct-ceiling`, `couple-standalone-skill-scripts`)
 - Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store (`quality-stage11-sub20-extraction-and-sub40-messages`: `stage11-sub20-extraction-and-sub40-messages` over `keep-prose-regex-fence-matching`, `stop-above-20pct-unextracted-and-40pct-messages`)
+- Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (`research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof` over `ad-hoc-prose-comprehensiveness-claims`)
 
 ### Rules
 
@@ -54,6 +56,7 @@
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (rule `ops-mission-control-dashboard-invariant`)
 - guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests (rule `stage10-spec-grammar-replace-and-satisfies-live`)
 - export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts (rule `stage11-structured-fence-predicate-live`)
+- Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant. (rule `research-comprehensiveness-proof-mandatory`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

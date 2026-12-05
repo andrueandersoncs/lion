@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 559 questions have been decided, 317 records explain them, and of what the records assert, 1682 hold when Lion is run, 0 are broken, 731 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 560 questions have been decided, 318 records explain them, and of what the records assert, 1684 hold when Lion is run, 0 are broken, 732 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -565,6 +565,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
 | 2026-12-04 | [`quality-stage10-sub25-extraction-and-sub50-messages`](#quality-stage10-sub25-extraction-and-sub50-messages) | `stage10-sub25-extraction-and-sub50-messages` | [Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards](#quality-stage10-sub25-extraction-and-sub50-messages) |
 | 2026-12-04 | [`quality-stage11-sub20-extraction-and-sub40-messages`](#quality-stage11-sub20-extraction-and-sub40-messages) | `stage11-sub20-extraction-and-sub40-messages` | [Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate](#quality-stage11-sub20-extraction-and-sub40-messages) |
+| 2026-12-05 | [`research-comprehensiveness-proof-mandate`](#research-comprehensiveness-proof-mandate) | `mandatory-lion-research-comprehensiveness-proof` | [Require a Lion proof of comprehensiveness for every research run](#research-comprehensiveness-proof) |
 
 <a id="program-representation"></a>
 
@@ -13733,3 +13734,33 @@ Recorded 2026-12-04 in `history/notes/quality-stage11-sub20-extraction-and-sub40
 - Holds when Lion is run: `stage11-structured-fence-predicate` is `enforced`. "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts"
 - Holds when Lion is run: `stage11-sub40-message-wording` is `enforced`. "unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360"
 - Holds when Lion is run: `stage11-sub20-extraction-wave` is `enforced`. "extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings"
+
+<a id="research-comprehensiveness-proof-mandate"></a>
+
+## research-comprehensiveness-proof-mandate
+
+Now: `mandatory-lion-research-comprehensiveness-proof`.
+
+- 2026-12-05 `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof` over `ad-hoc-prose-comprehensiveness-claims`: "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant." (`research-comprehensiveness-proof.json`)
+
+<a id="research-comprehensiveness-proof"></a>
+
+### Require a Lion proof of comprehensiveness for every research run
+
+Recorded 2026-12-05 in `history/notes/research-comprehensiveness-proof.json`.
+
+**Context.** When researching where to increase Lion dogfooding across the monorepo, an initial intuitive grouping produced exactly 10 initiatives and missed 5 genuine capability classes (12 structural editing/refactoring CLI subcommands, Ed25519 ProofEnvelope & lion schema constrained decoding, @lionlang/ui browser oracle & SMT/stylesheet checks, evaluator profiler/query-stats/autofix, and unaudited qa/clients/ci/skills surfaces). Relying on manual judgment for research completeness is a structural failure class.
+
+**Decision.** Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant.
+
+**Consequences.** Every future research run documents its grounded scope universe in Lion, proves zero unaccounted items and disjoint coverage with proof/valid? = true plus counterfactual omission sensitivity, registers comprehensiveness_proof in its frame step, and is mechanically checked by bun run policy. Our dogfooding audit also expands from 10 to 15 Stage-1 initiatives across 100% of all 24 top-level directories, 11 packages, 29 CLI subcommands, 15 core stdlib modules, and 50 Lion capabilities.
+
+**Alternatives considered.**
+
+- Rely on ad-hoc prose checklists or intuitive top-N summaries during research runs. Ad-hoc grouping silently drops entire capabilities, CLI subcommands, and repository directories without mechanical detection; our first dogfooding pass stopped at 10 initiatives and missed 5 entire capability classes until the full repo universe was enumerated.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+- Holds when Lion is run: rule `research-comprehensiveness-proof-mandatory` holds. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+- Holds when Lion is run: `research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."

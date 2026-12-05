@@ -34,6 +34,11 @@
     "df-typesafe-ai-understudy-triage-and-rubrics": "Dogfood @lionlang/typesafe-ai + createUnderstudyProxy in research-scout triage, verifyUiUx soft rubrics & agent codelets",
     "df-rex-supervision-and-shell-adapter-fix": "Fix RexShellAdapter 15s timeout & env allowlist, and wire @lionlang/rex OSC 7501/watchable panes across metrics & agent",
     "df-lion-cli-gates-time-quantity-and-sensitivity": "Enforce lion check/fmt/verify repo-wide, retire @utc-* macros onto time/*, and adopt quantity/*, proof/sensitivity & why",
+    "df-structural-lion-editing-merge-and-skills-cli": "Dogfood Lion's 12 structural AST edit/refactor/merge-file/doc/skill CLI subcommands in @lionlang/agent & .gitattributes",
+    "df-proof-envelopes-constrained-schema-and-ingest": "Dogfood Ed25519 ProofEnvelope, lion check-certificate, lionProgramJsonSchema constrained decoding & lion ingest/ossie",
+    "df-ui-oracle-stylesheet-and-smt-verification": "Dogfood @lionlang/ui browser snapshot oracle, verifyGridCellFitSmt, calibrateSkills & verifyUiStylesheet on REPL/ops/docs",
+    "df-profiler-query-stats-and-autofix-dogfooding": "Dogfood profileEvaluation, query(..., { stats: true }) & RFC 6902 suggestFixes across bench, scale, Project DB & fix",
+    "df-skills-qa-python-client-and-ci-dogfooding": "Migrate skills/lion-reasoning to JournaledDatabase, expand qa/ Lion suites, add quality/Python/verify to CI & sync .claude-plugin",
     "df-head-lion-as-improvement-judge": "HEAD Lion self-judging improvement/ eval runs (deferred: breaks isolated judge composability)",
     "df-remove-stage0-seeds-and-native-canvases": "Remove Stage-0 compiler seeds & rewrite 60fps canvases in JSON VDOM (deferred: cycle & high complexity)",
     "df-embed-llm-and-shell-in-core": "Embed LLM HTTP providers & OS shell in @lionlang/core (rejected: breaks in-memory guarantee)"
@@ -92,6 +97,26 @@
                 ],
                 "; workspace cycles: ",
                 ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df dogfood workspace cycles" }, "?n"]]]]
+              ]
+            },
+            {
+              "label": "Grounded universe covered",
+              "value": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?c", ["comprehensiveness_proof", ["quote", "dogfooding"], "?_", "?c", "?_"]]]],
+                " / ",
+                ["words/number", ["words/first", ["find", "?u", ["comprehensiveness_proof", ["quote", "dogfooding"], "?u", "?_", "?_"]]]]
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df live tracked files total" }, "?n"]]]],
+                " tracked files (",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df live tracked files unaccounted" }, "?n"]]]],
+                " unaccounted); ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df standalone proof all 10 valid count" }, "?n"]]]],
+                " standalone + ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "df live all 5 grounded proofs valid count" }, "?n"]]]],
+                " live proofs valid"
               ]
             },
             {

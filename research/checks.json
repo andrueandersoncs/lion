@@ -12,6 +12,15 @@
     "query",
     ["inverted_concern_claim", "?claim", "?feature", "?technique"]
   ],
+  "Which research runs register a kernel-verified comprehensiveness proof?": [
+    "query",
+    ["comprehensiveness_proof", "?run", "?universe_size", "?covered_size", "?probe_id"],
+    { "order": "run" }
+  ],
+  "Which research runs have an incomplete comprehensiveness proof?": [
+    "query",
+    ["incomplete_comprehensiveness", "?run", "?universe_size", "?covered_size"]
+  ],
   "What rests on one publisher's word?": [
     "query",
     ["single_origin", "?question", "?value", "?publisher"]

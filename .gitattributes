@@ -350,6 +350,7 @@ packages/metrics/src/policy/probe-path-existence.ts merge=lion-generated
 packages/metrics/src/policy/probe-strict-boolean-guard.ts merge=lion-generated
 packages/metrics/src/policy/quality-ratchet.ts merge=lion-generated
 packages/metrics/src/policy/repo-probe-ops.ts merge=lion-generated
+packages/metrics/src/policy/research-comprehensiveness-proof.ts merge=lion-generated
 packages/metrics/src/policy/research-core-parity.ts merge=lion-generated
 packages/metrics/src/policy/research-live-probes.ts merge=lion-generated
 packages/metrics/src/policy/site-catalog-sync.ts merge=lion-generated

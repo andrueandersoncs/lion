@@ -300,6 +300,13 @@
   ["rule", ["confirmed", "?a"],
     ["assumption", "?a", "?_"], ["holds", "?a"], ["not", ["unsettled", "?a", "?_"]]],
 
+  ["relation", "comprehensiveness_proof", ["run", "universe_size", "covered_size", "probe_id"], {"key": ["run"]}],
+  ["relation", "incomplete_comprehensiveness", ["run", "universe_size", "covered_size"]],
+  ["rule", ["incomplete_comprehensiveness", "?run", "?u", "?c"],
+    ["comprehensiveness_proof", "?run", "?u", "?c", "?_"],
+    ["or", ["number/lessThanOrEqualTo", "?u", 0], ["number/lessThan", "?c", "?u"]]],
+  ["invariant", ["incomplete_comprehensiveness", "?run", "?u", "?c"], {"assert": "none"}],
+
   ["fact",
     ["guarantee", ["quote", "results independent of rule order"]],
     ["guarantee", ["quote", "every program is valid JSON"]],
