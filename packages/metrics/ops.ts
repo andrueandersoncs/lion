@@ -65,7 +65,7 @@ export const runOpsCli = async (opts: OpsCliOptions): Promise<void> => {
     }
   }
   const handle = await startOpsServer({ "host": opts.host, "includeInitialRoadmap": opts.includeRoadmap, "port": opts.port, "storePath": opts.storePath });
-  process.stdout.write(`Lion Mission Control running at ${handle.url} (API: ${handle.url}/api/ops/snapshot)\nPress Ctrl+C to stop.\n`);
+  process.stdout.write(`Lion Mission Control running at ${handle.launchUrl}\nBearer token (mode 0600): ${handle.tokenPath}\nAPI (Authorization: Bearer): ${handle.url}/api/ops/snapshot\nPress Ctrl+C to stop.\n`);
   const shutdown = async () => {
   await handle.close();
   return process.exit(0);
