@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
-import { dirname, isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { applyJsonPatches, type JsonPatchOp, suggestFixes } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -32,14 +32,14 @@ import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelper
 import { computeL0Context, computeResourceMeter, computeUsageSummary, createAgentProtocol, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./replay.ts";
 import { resolveForkedChildShell } from "./rex-shell-wiring.ts";
-import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, isJournalStore, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
+import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, compileSearchRegExp, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, globPatternToRegExp, grepTextLines, IGNORED_SEARCH_DIRS, isJournalStore, MAX_GREP_FILE_BYTES, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
 import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
 import { cleanupSubagentWorktree, createSubagentWorktree, type SubagentWorktreeCleanupResult, type SubagentWorktreeHandle } from "./subagent-worktree.ts";
 import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
 import { containsHostOnlyRelationWrite, createTraceMemoryFacade, HOST_ONLY_TRACE_RELATIONS, type TraceMemoryFacade } from "./trace-memory.ts";
 import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWorkflowBridge, type DispatchWorkflowResult, type HostDispatchWorkflowRequest } from "./workflow-compiler.ts";
 
-export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText } from "./diagnostics.ts";
+export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText, redactSessionNonce } from "./diagnostics.ts";
 export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
 export type { GroundingAuditOptions, GroundingAuditResult, GroundingTag, SentenceGroundingRecord } from "./grounding.ts";
 export { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentMemorySnapshot, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentModelUsage, type AgentResourceMeter, type AgentToolCall, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ConsolidationVariantScore, type ContextCurationRequest, type ContextCurationResult, type MiddleTruncateOptions, type OsSandboxMode, resolveOsSandboxSpawnArgs, type ShellEnvironmentPolicy, type ShellExecResult } from "./runtime-helpers.ts";
@@ -55,6 +55,16 @@ export interface WorkspaceAdapter {
     path: string,
     oldString: string,
     newString: string
+  ) => Effect.Effect<string, Error>;
+  readonly globFiles?: (
+    pattern: string,
+    path?: string,
+    maxResults?: number
+  ) => Effect.Effect<readonly string[], Error>;
+  readonly grepFiles?: (
+    pattern: string,
+    path?: string,
+    maxMatches?: number
   ) => Effect.Effect<string, Error>;
   readonly readDirectory: (
     path: string
@@ -702,6 +712,56 @@ const resolveConfinedPath = (rootDir: string | undefined, targetPath: string): s
   return absTarget;
 };
 
+const walkConfinedFiles = (baseAbs: string, rootAbs: string, maxFiles: number): readonly { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[] => {
+  const out = [] as { readonly absPath: string; readonly relBase: string; readonly relRoot: string }[];
+  if (!(fs.existsSync(baseAbs))) {
+    return out;
+  }
+  const baseStat = fs.lstatSync(baseAbs);
+  if (baseStat.isFile()) {
+    return [{ "absPath": baseAbs, "relBase": (relative(dirname(baseAbs), baseAbs)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, baseAbs)).replace(/\\/g, "/") }];
+  }
+  const stack = [baseAbs];
+  while ((stack.length > 0) && (out.length < maxFiles)) {
+    {
+      const dir = stack.pop();
+      if (dir === undefined) {
+        break;
+      }
+      let entries = [] as fs.Dirent[];
+      try {
+        entries = fs.readdirSync(dir, { "withFileTypes": true });
+      } catch (_readErr) {
+        continue;
+      }
+      entries.sort(((a, b) => a.name.localeCompare(b.name)));
+      const subdirs = [] as string[];
+      for (const entry of entries) {
+        {
+          if (out.length >= maxFiles) {
+            break;
+          }
+          if (entry.isSymbolicLink()) {
+            continue;
+          }
+          const full = join(dir, entry.name);
+          if (entry.isDirectory()) {
+            if (!(IGNORED_SEARCH_DIRS.has(entry.name))) {
+              subdirs.push(full);
+            }
+          } else if (entry.isFile()) {
+            out.push({ "absPath": full, "relBase": (relative(baseAbs, full)).replace(/\\/g, "/"), "relRoot": (relative(rootAbs, full)).replace(/\\/g, "/") });
+          }
+        }
+      }
+      for (let si = 0; si < subdirs.length; si += 1) {
+        stack.push((subdirs[((subdirs.length - 1) - si)] ?? ""));
+      }
+    }
+  }
+  return out;
+};
+
 export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   ({ "editFile": ((path, oldString, newString) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
   const resolved = resolveConfinedPath(rootDir, path);
@@ -720,6 +780,61 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   fs.mkdirSync(dirname(resolved), { "recursive": true });
   fs.writeFileSync(resolved, content, "utf8");
   return `Wrote ${content.length} bytes to ${path}`;
+}) })), "globFiles": ((pattern: string, path = ".", maxResults = 100) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const rootAbs = resolve((rootDir ?? "."));
+  const baseAbs = resolveConfinedPath(rootDir, path);
+  const re = globPatternToRegExp(pattern);
+  const limit = Math.max(1, Math.min(500, Math.floor(maxResults)));
+  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
+  const matched = [] as string[];
+  for (const item of walked) {
+    {
+      if (matched.length >= limit) {
+        break;
+      }
+      if (re.test(item.relBase)) {
+        matched.push(item.relRoot);
+      }
+    }
+  }
+  return matched;
+}) })), "grepFiles": ((pattern: string, path = ".", maxMatches = 50) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const rootAbs = resolve((rootDir ?? "."));
+  const baseAbs = resolveConfinedPath(rootDir, path);
+  if ((pattern.trim()).length === 0) {
+    return "No matches found.";
+  }
+  const matcher = compileSearchRegExp(pattern);
+  const limit = Math.max(1, Math.min(250, Math.floor(maxMatches)));
+  const walked = walkConfinedFiles(baseAbs, rootAbs, 5000);
+  const allHits = [] as string[];
+  for (const item of walked) {
+    {
+      const remaining = limit - allHits.length;
+      if (remaining <= 0) {
+        break;
+      }
+      try {
+        {
+          const st = fs.statSync(item.absPath);
+          if (st.size > MAX_GREP_FILE_BYTES) {
+            continue;
+          }
+          const text = fs.readFileSync(item.absPath, "utf8");
+          if (text.includes("\u0000")) {
+            continue;
+          }
+          const hits = grepTextLines(item.relRoot, text, matcher, remaining);
+          for (const h of hits) {
+            allHits.push(h);
+          }
+        }
+      } catch (_skipErr) {
+        continue;
+      }
+    }
+  }
+  return allHits.length === 0 ? "No matches found." : allHits.join("\n");
 }) })) });
 
 export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
@@ -1143,6 +1258,10 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return Effect.map(options.workspace.editFile(String((args.path ?? "")), String(((args["old-string"] ?? args.oldString) ?? "")), String(((args["new-string"] ?? args.newString) ?? ""))), ((updated) => capAndSpillOutput("edit-file", updated)));
     case "write-file":
       return options.workspace.writeFile === undefined ? Effect.fail(new Error("write-file is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.writeFile(String((args.path ?? "")), String((args.content ?? ""))), ((written) => capAndSpillOutput("write-file", written)));
+    case "glob-files":
+      return options.workspace.globFiles === undefined ? Effect.fail(new Error("glob-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.globFiles(String((args.pattern ?? "*")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxResults) === "number" ? args.maxResults : 100)), ((matched) => capAndSpillOutput("glob-files", matched)));
+    case "grep-files":
+      return options.workspace.grepFiles === undefined ? Effect.fail(new Error("grep-files is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? "")), ((args.path === undefined) || (args.path === null) ? "." : String(args.path)), ((typeof args.maxMatches) === "number" ? args.maxMatches : 50)), ((hits) => capAndSpillOutput("grep-files", hits)));
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
     case "lion-eval":

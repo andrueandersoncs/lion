@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { Effect } from "effect";
 import { type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool } from "../../agent/src/governance.ts";
-import { createFireworksModelAdapter, createSubqModelAdapter } from "../../agent/src/models.ts";
+import { AGY_NEON_PRICING_PER_MILLION, createAgyModelAdapter, createFireworksModelAdapter, createSubqModelAdapter } from "../../agent/src/models.ts";
 import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, createAgentHost, createMemoryWorkspace, type MetaOptimizeCandidate, type MetaOptimizeTask, type ModelAdapter } from "../../agent/src/runtime.ts";
 import type { CompiledWorkflowGraph } from "../../agent/src/workflow-compiler.ts";
 import { type AgentEvalSuiteResult, evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
@@ -32,7 +32,7 @@ export interface JazEvalCliOptions {
   readonly json: boolean;
   readonly model: string;
   readonly outPath?: string;
-  readonly provider: "claude" | "dry-run" | "fireworks" | "subq";
+  readonly provider: "agy" | "claude" | "dry-run" | "fireworks" | "subq";
   readonly rounds: number;
   readonly seed: number;
   readonly suite: "all" | "far-recall" | "meta-optimize" | "trace-memory";
@@ -270,6 +270,20 @@ const formatRequestForClaude = (req: AgentModelRequest, toolGuide: string): stri
   return lines.join("\n\n");
 };
 
+/** Creates a live Effect-native ModelAdapter backed by local Antigravity (`agy`) and Gemini 4 Neon with call tracking for paired JAZ evaluations. */
+export const createAgyEvalAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
+  const inner = createAgyModelAdapter({ "enableShellExec": false, "modelId": model });
+  return { "generate": ((req: AgentModelRequest) => {
+  const mergedSys = (req.systemPrompt !== undefined) && (toolGuide.length > 0) ? `${req.systemPrompt}\n\n${toolGuide}` : (req.systemPrompt !== undefined ? req.systemPrompt : toolGuide);
+  const mergedReq = { ...(req), "systemPrompt": mergedSys };
+  return Effect.map(inner.generate(mergedReq), ((res: AgentModelResponse) => {
+  (costTracker)["calls"] = (costTracker.calls + 1);
+  (costTracker)["lastCanonicalModel"] = model;
+  return res;
+}));
+}), "summarize": inner.summarize };
+};
+
 /** Creates a live Effect-native ModelAdapter backed by isolated `claude -p --output-format json` calls with real token and USD cost accounting. */
 const createClaudeCliModelAdapter = (model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): ModelAdapter => {
   let seq = 0;
@@ -396,12 +410,24 @@ const createDryRunBillingAdapter = (): ModelAdapter => {
 }))), "summarize": (() => Effect.succeed("summary")) };
 };
 
-const proposeMetaCandidateLive = async (model: string, iteration: number, failedExamples: readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[], costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): Promise<MetaOptimizeCandidate> => {
+const proposeMetaCandidateLive = async (provider: "agy" | "claude" | "dry-run" | "fireworks" | "subq", model: string, iteration: number, failedExamples: readonly { readonly answer: string; readonly feedback?: string; readonly taskId: string }[], costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): Promise<MetaOptimizeCandidate> => {
   const prompt = `You are a meta-optimizer improving a Lion agent's billing solver.\nFailed train runs:\n${JSON.stringify(failedExamples)}\nThe true billing rule is:\n- tier="gold": 20% discount (multiply base by 80, integer-divide by 100 using number/floor)\n- tier="silver": 10% discount (multiply base by 90, integer-divide by 100 using number/floor)\n- tier="bronze": 0% discount\n- if surge=true, add 150 after discount.\n\nReturn ONLY JSON with:\n{"id":"live-meta-v1","prompt":"<concise system prompt telling solver to call lion-eval with [\\"calc_billing_net\\", tier, base, surge] and return the integer>","helperDefinitions":[["define","calc_billing_net",["lambda",["tier","base","surge"],<valid Lion expression using string/equals?, cond, number/multiply, number/divide, number/floor, number/add>],{"persist":true}]]}`;
-  const res = await invokeClaudeOnce(model, prompt, 60_000);
-  (costTracker)["totalCostUsd"] = (costTracker.totalCostUsd + res.costUsd);
-  (costTracker)["calls"] = (costTracker.calls + 1);
-  const trimmed = res.result.trim();
+  let rawReply: string = "";
+  if (provider === "agy") {
+    {
+      const agyAdapter = createAgyEvalAdapter(model, "Return ONLY the requested JSON object.", costTracker);
+      const agyRes = await Effect.runPromise(agyAdapter.generate({ "decisions": [], "messages": [{ "content": prompt, "role": "user", "seq": 1, "tokens": 200 }], "notes": [], "turnSeq": 1 }));
+      rawReply = agyRes.text ?? "";
+    }
+  } else {
+    {
+      const res = await invokeClaudeOnce(model, prompt, 60_000);
+      (costTracker)["totalCostUsd"] = (costTracker.totalCostUsd + res.costUsd);
+      (costTracker)["calls"] = (costTracker.calls + 1);
+      rawReply = res.result;
+    }
+  }
+  const trimmed = rawReply.trim();
   const fence = FENCE_RE.exec(trimmed);
   const candStr = (fence !== null) && (fence[1] !== undefined) ? fence[1].trim() : trimmed;
   const fb = candStr.indexOf("{");
@@ -419,14 +445,17 @@ const proposeMetaCandidateLive = async (model: string, iteration: number, failed
   }
 };
 
-const resolveLiveAdapter = (provider: "claude" | "dry-run" | "fireworks" | "subq", model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): { readonly adapter: ModelAdapter; readonly pricing: AgentModelPricing } => {
+const resolveLiveAdapter = (provider: "agy" | "claude" | "dry-run" | "fireworks" | "subq", model: string, toolGuide: string, costTracker: { totalCostUsd: number; calls: number; lastCanonicalModel: string }): { readonly adapter: ModelAdapter; readonly pricing: AgentModelPricing } => {
   if (provider === "subq") {
     return { "adapter": createSubqModelAdapter({ "modelId": model }), "pricing": SUBQ_DEFAULT_PRICING };
   }
   if (provider === "fireworks") {
     return { "adapter": createFireworksModelAdapter({ "modelId": model }), "pricing": SUBQ_DEFAULT_PRICING };
   }
-  return { "adapter": createClaudeCliModelAdapter(model, toolGuide, costTracker), "pricing": CLAUDE_HAIKU_PRICING };
+  if (provider === "claude") {
+    return { "adapter": createClaudeCliModelAdapter(model, toolGuide, costTracker), "pricing": CLAUDE_HAIKU_PRICING };
+  }
+  return { "adapter": createAgyEvalAdapter(model, toolGuide, costTracker), "pricing": AGY_NEON_PRICING_PER_MILLION };
 };
 
 /** Executes the JAZ Stage-3 paired multi-seed evaluation suite (far-recall, meta-optimize, and ATIF replay) and writes/prints the report. */
@@ -436,7 +465,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   }
   if (options.help) {
     {
-      console.log("Usage: bun run jaz-eval [--provider claude|subq|fireworks|dry-run] [--model haiku] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]");
+      console.log("Usage: bun run jaz-eval [--provider agy|claude|subq|fireworks|dry-run] [--model gemini-4-neon-medium] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]");
       return { "budgetCapUsd": options.budgetUsd, "budgetSnapshot": (createBudgetPool({ "maxCalls": 0, "maxCostUsd": options.budgetUsd })).getSnapshot(), "live": !(options.dryRun), "model": options.model, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": 0 };
     }
   }
@@ -499,7 +528,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
     return { "helperDefinitions": [["define", "broken_billing_helper", ["lambda", ["x"], ["nonexistent/op", "x"]], { "persist": true }]], "id": "static-invalid-helper-probe", "prompt": "Should be rejected statically at $0 before any LLM call." };
   }
   if (isLive) {
-    return await proposeMetaCandidateLive(options.model, ctx.iteration, ctx.failedTrainTrajectories, costTracker);
+    return await proposeMetaCandidateLive(options.provider, options.model, ctx.iteration, ctx.failedTrainTrajectories, costTracker);
   }
   return { "helperDefinitions": [["define", "calc_billing_net", ["lambda", ["tier", "base", "surge"], ["number/add", ["number/floor", ["number/divide", ["number/multiply", "base", ["cond", [["string/equals?", "tier", "gold"], 80], [["string/equals?", "tier", "silver"], 90], ["else", 100]]], 100]], ["cond", ["surge", 150], ["else", 0]]]], { "persist": true }]], "id": "dry-meta-winner", "prompt": "Call lion-eval with [\"calc_billing_net\", tier, base, surge] and return ONLY the resulting integer." };
 }), "requireNonRegressionPerSeed": true, "roundsPerTask": Math.min(2, options.rounds), "solverModel": solverInfo.adapter, "trainTasks": billing.train.map(toMetaTask) });

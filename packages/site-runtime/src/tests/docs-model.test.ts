@@ -567,10 +567,14 @@ const LION_PROGRAM_HEADS = new Set([
 ]);
 
 const BLOG_TS_COMPILER_OPTIONS: ts.CompilerOptions = {
+  allowImportingTsExtensions: true,
   esModuleInterop: true,
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   noEmit: true,
+  paths: {
+    "@lionlang/metrics/*": [join(REPOSITORY, "packages/metrics/src/*.ts")],
+  },
   skipLibCheck: true,
   strict: true,
   target: ts.ScriptTarget.ES2022,

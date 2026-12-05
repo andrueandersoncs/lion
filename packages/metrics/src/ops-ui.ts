@@ -41,7 +41,7 @@ export interface OpsDraftState {
   readonly inboxUrl: string;
   readonly mergeSweepScheduleMin: string;
   readonly researchModel: string;
-  readonly researchRunner: "agy" | "claude";
+  readonly researchRunner: "agy";
   readonly researchScheduleMin: string;
   readonly roadmapRunFilter: string;
   readonly taskBlockedBy: string;
@@ -53,7 +53,7 @@ export interface OpsDraftState {
   readonly workerEffort: string;
   readonly workerModel: string;
   readonly workerOnce: boolean;
-  readonly workerRunner: "agy" | "claude" | "lion";
+  readonly workerRunner: "agy" | "lion";
   readonly workerStrictProcedure: boolean;
   readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
