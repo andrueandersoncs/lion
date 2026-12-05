@@ -29,6 +29,10 @@
         "array/make",
         [
           "quote",
+          "drain-all"
+        ],
+        [
+          "quote",
           "dry-run"
         ],
         [
@@ -145,6 +149,10 @@
               ],
               [
                 "quote",
+                "max-attempts"
+              ],
+              [
+                "quote",
                 "max-window"
               ],
               [
@@ -239,6 +247,15 @@
           "return",
           {
             "branches": "branches",
+            "drainAll": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "drain-all"
+              ]
+            ],
             "dryRun": [
               ".call",
               "args",
@@ -265,6 +282,19 @@
                 "quote",
                 "json"
               ]
+            ],
+            "maxAttempts": [
+              "parseIntOr",
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "max-attempts"
+                ]
+              ],
+              3
             ],
             "maxWindow": [
               "clampMergeWindow",

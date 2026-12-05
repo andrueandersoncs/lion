@@ -39,10 +39,14 @@ export interface DisjointBatchSelection {
 
 export interface MergeCycleOptions {
   readonly currentWindow?: number;
+  readonly drainAll?: boolean;
+  readonly isIgnoredPath?: (path: string) => boolean;
   readonly maxSlots?: number;
   readonly maxWindow?: number;
   readonly minEpoch?: number;
   readonly onBatchMerged?: (batch: readonly MergeQueueCandidate[]) => Promise<void>;
+  readonly onItemRejected?: (item: MergeQueueCandidate, reason: string) => Promise<void>;
+  readonly recordStatusOverride?: (item: MergeQueueCandidate, status: "bisected" | "merged" | "queued" | "rejected" | "testing") => Promise<void>;
   readonly session?: LionRuntimeSession;
   readonly slotDir?: string;
 }
@@ -89,9 +93,15 @@ export const bisectMidpoint = (length: number): number => {
   return 1;
 };
 
-const candidatesOverlap = (a: MergeQueueCandidate, b: MergeQueueCandidate): boolean => {
+const candidatesOverlap = (a: MergeQueueCandidate, b: MergeQueueCandidate, isIgnoredPath?: (path: string) => boolean): boolean => {
   for (const pa of a.touchedPaths) {
+    if ((isIgnoredPath !== undefined) && isIgnoredPath(pa)) {
+      continue;
+    }
     for (const pb of b.touchedPaths) {
+      if ((isIgnoredPath !== undefined) && isIgnoredPath(pb)) {
+        continue;
+      }
       if (pathsOverlap(pa, pb)) {
         return true;
       }
@@ -100,8 +110,8 @@ const candidatesOverlap = (a: MergeQueueCandidate, b: MergeQueueCandidate): bool
   return false;
 };
 
-/** Greedily selects up to windowSize pairwise path-disjoint merge candidates while rejecting zombie items below minEpoch. */
-export const selectDisjointBatch = (candidates: readonly MergeQueueCandidate[], windowSize: number, minEpoch = 1): DisjointBatchSelection => {
+/** Greedily selects up to windowSize pairwise path-disjoint merge candidates while rejecting zombie items below minEpoch and optionally ignoring regenerable/semantically-mergeable paths. */
+export const selectDisjointBatch = (candidates: readonly MergeQueueCandidate[], windowSize: number, minEpoch = 1, isIgnoredPath?: (path: string) => boolean): DisjointBatchSelection => {
   const limit = Math.max(1, Math.floor(windowSize));
   const batch: MergeQueueCandidate[] = [];
   const deferred: MergeQueueCandidate[] = [];
@@ -121,7 +131,7 @@ export const selectDisjointBatch = (candidates: readonly MergeQueueCandidate[], 
     }
     let conflict = false;
     for (const chosen of batch) {
-      if (candidatesOverlap(chosen, item)) {
+      if (candidatesOverlap(chosen, item, isIgnoredPath)) {
         {
           conflict = true;
           break;
@@ -143,32 +153,58 @@ export const bisectBatch = <T>(items: readonly T[]): readonly [readonly T[], rea
   return [items.slice(0, mid), items.slice(mid)] as readonly [readonly T[], readonly T[]];
 };
 
-const recordStatus = async (session: LionRuntimeSession | undefined, item: MergeQueueCandidate, status: "bisected" | "merged" | "queued" | "rejected" | "testing"): Promise<void> => {
-  if (session !== undefined) {
-    await enqueueMergeItem(session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, status });
+const recordStatus = async (options: MergeCycleOptions, item: MergeQueueCandidate, status: "bisected" | "merged" | "queued" | "rejected" | "testing"): Promise<void> => {
+  if (options.recordStatusOverride !== undefined) {
+    {
+      await options.recordStatusOverride(item, status);
+      return;
+    }
+  }
+  if (options.session !== undefined) {
+    await enqueueMergeItem(options.session, { "baseSha": item.baseSha, "branch": item.branch, "epoch": item.epoch, "headSha": item.headSha, "id": item.id, status });
   }
 };
 
-/** Executes one fenced speculative merge-queue cycle with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission. */
+/** Executes one fenced speculative merge-queue cycle (or drains all deferred sub-batches when drainAll is true) with disjoint batching, AIMD windowing, binary bisection, and optional compute-slot admission. */
 export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCandidate[], validator: (batch: readonly MergeQueueCandidate[]) => Promise<MergeBatchValidationResult>, options: MergeCycleOptions = {  }): Promise<MergeCycleResult> => {
   const maxWindow = Math.max(1, (options.maxWindow ?? DEFAULT_MAX_MERGE_WINDOW));
   const minEpoch = options.minEpoch ?? 1;
-  const effectiveWindow = candidates.length <= 1 ? 1 : Math.max(1, Math.min(maxWindow, (options.currentWindow ?? 1)));
-  const selected = selectDisjointBatch(candidates, effectiveWindow, minEpoch);
+  const drainAll = options.drainAll === true;
+  let remaining: readonly MergeQueueCandidate[] = candidates;
+  let currentWindow: number = options.currentWindow ?? 1;
   const merged: MergeQueueCandidate[] = [];
-  const rejected: RejectedMergeItem[] = [...(selected.rejectedStale)];
-  for (const stale of selected.rejectedStale) {
-    await recordStatus(options.session, stale.item, "rejected");
-  }
-  if (selected.batch.length === 0) {
-    return { "batchSize": 0, "bisectionSteps": 0, "deferred": selected.deferred, merged, "nextWindow": 1, rejected, "validationsRun": 0 };
-  }
-  let validationsRun = 0;
-  let bisectionSteps = 0;
-  let topBatchPassed = true;
-  const runSubBatch = async (subBatch: readonly MergeQueueCandidate[], isTop: boolean) => {
+  const rejected: RejectedMergeItem[] = [];
+  let validationsRun: number = 0;
+  let bisectionSteps: number = 0;
+  let totalBatchSize: number = 0;
+  let nextWindow: number = 1;
+  let iterations: number = 0;
+  while ((iterations === 0) || (drainAll && (remaining.length > 0))) {
+    {
+      iterations += 1;
+      const effectiveWindow = remaining.length <= 1 ? 1 : Math.max(1, Math.min(maxWindow, currentWindow));
+      const selected = selectDisjointBatch(remaining, effectiveWindow, minEpoch, options.isIgnoredPath);
+      for (const stale of selected.rejectedStale) {
+        {
+          rejected.push(stale);
+          await recordStatus(options, stale.item, "rejected");
+          if (options.onItemRejected !== undefined) {
+            await options.onItemRejected(stale.item, stale.reason);
+          }
+        }
+      }
+      remaining = selected.deferred;
+      if (selected.batch.length === 0) {
+        {
+          nextWindow = 1;
+          break;
+        }
+      }
+      totalBatchSize += selected.batch.length;
+      let topBatchPassed = true;
+      const runSubBatch = async (subBatch: readonly MergeQueueCandidate[], isTop: boolean) => {
   for (const item of subBatch) {
-    await recordStatus(options.session, item, "testing");
+    await recordStatus(options, item, "testing");
   }
   validationsRun += 1;
   const verdict = await validator(subBatch);
@@ -179,7 +215,7 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
       }
       for (const item of subBatch) {
         merged.push(item);
-        await recordStatus(options.session, item, "merged");
+        await recordStatus(options, item, "merged");
       }
       return;
     }
@@ -192,8 +228,12 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
       const culprit = subBatch[0];
       if (culprit !== undefined) {
         {
-          rejected.push({ "item": culprit, "reason": (verdict.error ?? "validation-failed") });
-          await recordStatus(options.session, culprit, "rejected");
+          const reason = verdict.error ?? "validation-failed";
+          rejected.push({ "item": culprit, reason });
+          await recordStatus(options, culprit, "rejected");
+          if (options.onItemRejected !== undefined) {
+            await options.onItemRejected(culprit, reason);
+          }
         }
       }
       return;
@@ -201,17 +241,20 @@ export const runSpeculativeMergeCycle = async (candidates: readonly MergeQueueCa
   }
   bisectionSteps += 1;
   for (const item of subBatch) {
-    await recordStatus(options.session, item, "bisected");
+    await recordStatus(options, item, "bisected");
   }
   const halves = bisectBatch(subBatch);
   await runSubBatch(halves[0], false);
   return await runSubBatch(halves[1], false);
 };
-  if (options.slotDir === undefined) {
-    await runSubBatch(selected.batch, true);
-  } else {
-    await withComputeSlot(options.slotDir, (async () => await runSubBatch(selected.batch, true)), (options.maxSlots === undefined ? { "label": "merge-queue" } : { "label": "merge-queue", "maxSlots": options.maxSlots }));
+      if (options.slotDir === undefined) {
+        await runSubBatch(selected.batch, true);
+      } else {
+        await withComputeSlot(options.slotDir, (async () => await runSubBatch(selected.batch, true)), (options.maxSlots === undefined ? { "label": "merge-queue" } : { "label": "merge-queue", "maxSlots": options.maxSlots }));
+      }
+      nextWindow = nextAimdWindow(effectiveWindow, topBatchPassed, maxWindow, (selected.deferred.length + selected.batch.length));
+      currentWindow = nextWindow;
+    }
   }
-  const nextWindow = nextAimdWindow(effectiveWindow, topBatchPassed, maxWindow, (selected.deferred.length + selected.batch.length));
-  return { "batchSize": selected.batch.length, bisectionSteps, "deferred": selected.deferred, merged, nextWindow, rejected, validationsRun };
+  return { "batchSize": totalBatchSize, bisectionSteps, "deferred": remaining, merged, nextWindow, rejected, validationsRun };
 };

@@ -22,6 +22,7 @@ docs/view.html merge=lion-generated
 docs/artifacts/*.html merge=lion-generated
 docs/lion-worker.js merge=lion-generated
 docs/lion-artifact-runtime.js merge=lion-generated
+packages/examples/capability-atlas.json merge=lion-generated
 # END LION-GENERATED-ARTIFACTS
 
 # Append-only hand-authored research run index: semantically 3-way union-merged
@@ -48,6 +49,7 @@ packages/metrics/src/affected.json merge=lion-generated
 history/core.json merge=lion-generated
 docs-model/repo/*.json merge=lion-generated
 docs-model/pages/**/*.json merge=lion-generated
+packages/*/package.json merge=lion-generated
 
 # BEGIN LION-SPEC-TARGETS (managed by `bun run extract` from policy/spec-targets.json)
 .gitattributes merge=lion-generated
@@ -373,6 +375,7 @@ packages/metrics/src/policy/unisolated-process-global-test.ts merge=lion-generat
 packages/metrics/src/policy/unsanitized-git-spawn.ts merge=lion-generated
 packages/metrics/src/policy/unscaled-test-timeout.ts merge=lion-generated
 packages/metrics/src/policy/vitest-shared-config.ts merge=lion-generated
+packages/metrics/src/policy/worker-autonomy-guards.ts merge=lion-generated
 packages/metrics/src/probe-ast.ts merge=lion-generated
 packages/metrics/src/proc-eval.ts merge=lion-generated
 packages/metrics/src/project-db-collectors.ts merge=lion-generated

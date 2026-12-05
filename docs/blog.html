@@ -134,6 +134,13 @@
         <p class="blog-lead">Measured releases, runnable Lion proofs, and architecture deep dives — compiled directly from Lion facts in <code>docs-model/blog/</code>.</p>
       </header>
       <section class="blog-index-grid" aria-label="Blog posts">
+<a class="blog-card" href="blog/autonomous-worker-queue-resilience.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Zero-Handholding Autonomous Workers: Fixing Twelve Systemic WAL, Worker, and Merge-Queue Defects at the Root</h2>
+          <p class="blog-card-summary">A full dogfood audit of Lion's autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).</p>
+          <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">storage</span><span class="blog-tag">tla-plus</span><span class="blog-tag">policy</span><span class="blog-tag">calm</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/lion-capability-atlas.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
           <h2 class="blog-card-title">The Lion Capability Atlas: Every Package, Spec, Prover, and Primitive in One Live @lionlang/ui App</h2>

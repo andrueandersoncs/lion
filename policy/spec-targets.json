@@ -1281,6 +1281,10 @@
       "target": "packages/metrics/src/policy/vitest-shared-config.ts"
     },
     {
+      "spec": "specs/metrics/policy-worker-autonomy-guards.lion.json",
+      "target": "packages/metrics/src/policy/worker-autonomy-guards.ts"
+    },
+    {
       "spec": "specs/metrics/probe-ast.lion.json",
       "target": "packages/metrics/src/probe-ast.ts"
     },
@@ -2150,6 +2154,7 @@
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
     "packages/metrics/src/policy/unscaled-test-timeout.ts",
     "packages/metrics/src/policy/vitest-shared-config.ts",
+    "packages/metrics/src/policy/worker-autonomy-guards.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",

@@ -1798,6 +1798,49 @@
         },
         {
           "modifiers": "private",
+          "name": "restoreDatabaseSnapshot",
+          "params": [
+            [
+              "snapshot",
+              "LogicDatabase"
+            ]
+          ],
+          "returns": "void",
+          "body": [
+            "begin",
+            [
+              "define",
+              "prevDb",
+              [
+                ".",
+                "this",
+                "_database"
+              ]
+            ],
+            [
+              "set-prop!",
+              "this",
+              "_database",
+              "snapshot"
+            ],
+            [
+              "transferWatchers",
+              "prevDb",
+              "snapshot"
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "_merkle"
+              ],
+              "invalidate"
+            ]
+          ]
+        },
+        {
+          "modifiers": "private",
           "name": "persistEntries",
           "params": [
             [
@@ -1812,6 +1855,10 @@
               "useBatch",
               "boolean",
               false
+            ],
+            [
+              "rollbackSnapshot?",
+              "LogicDatabase"
             ]
           ],
           "returns": "Effect.Effect<void, EvaluationError>",
@@ -1941,38 +1988,31 @@
                   [
                     "begin",
                     [
-                      "set-prop!",
-                      "this",
-                      "_dirty",
-                      true
-                    ],
-                    [
-                      "define",
-                      "rb",
-                      [
-                        "yield*",
-                        [
-                          ".call",
-                          "Effect",
-                          "exit",
-                          [
-                            ".call",
-                            "this",
-                            "replayWithPending",
-                            [
-                              "array/make"
-                            ]
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
                       "if",
                       [
-                        ".call",
-                        "Exit",
-                        "isSuccess",
-                        "rb"
+                        "not",
+                        [
+                          "=",
+                          "rollbackSnapshot",
+                          [
+                            "undefined"
+                          ]
+                        ]
+                      ],
+                      [
+                        "begin",
+                        [
+                          ".call",
+                          "this",
+                          "restoreDatabaseSnapshot",
+                          "rollbackSnapshot"
+                        ],
+                        [
+                          "set-prop!",
+                          "this",
+                          "_dirty",
+                          false
+                        ]
                       ],
                       [
                         "begin",
@@ -1980,7 +2020,45 @@
                           "set-prop!",
                           "this",
                           "_dirty",
-                          false
+                          true
+                        ],
+                        [
+                          "define",
+                          "rb",
+                          [
+                            "yield*",
+                            [
+                              ".call",
+                              "Effect",
+                              "exit",
+                              [
+                                ".call",
+                                "this",
+                                "replayWithPending",
+                                [
+                                  "array/make"
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            ".call",
+                            "Exit",
+                            "isSuccess",
+                            "rb"
+                          ],
+                          [
+                            "begin",
+                            [
+                              "set-prop!",
+                              "this",
+                              "_dirty",
+                              false
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -2066,6 +2144,46 @@
                         ]
                       ],
                       [
+                        "define",
+                        "rollbackSnapshot",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "this",
+                                    "_database"
+                                  ],
+                                  "spines"
+                                ],
+                                "size"
+                              ],
+                              0
+                            ],
+                            [
+                              "cloneDatabase",
+                              [
+                                ".",
+                                "this",
+                                "_database"
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
                         "define-destr",
                         "{ entry, exit, txReports }",
                         [
@@ -2089,7 +2207,8 @@
                             [
                               "array/make"
                             ],
-                            "pendingIdempotency"
+                            "pendingIdempotency",
+                            "rollbackSnapshot"
                           ]
                         ]
                       ],
@@ -2149,7 +2268,9 @@
                                 ".",
                                 "entry",
                                 "revision"
-                              ]
+                              ],
+                              false,
+                              "rollbackSnapshot"
                             ]
                           ]
                         ]
@@ -2722,6 +2843,10 @@
             [
               "pendingIdempotency",
               "Map<string, IdempotencyRecord>"
+            ],
+            [
+              "rollbackSnapshot?",
+              "LogicDatabase"
             ]
           ],
           "returns": "Effect.Effect<\n    {\n      readonly entry?: JournalEntry;\n      readonly exit: Exit.Exit<CommitResult, EvaluationError>;\n      readonly txReports: readonly TxReport[];\n    },\n    EvaluationError\n  >",
@@ -2993,12 +3118,31 @@
                         ]
                       ],
                       [
-                        "yield*",
+                        "if",
+                        [
+                          "not",
+                          [
+                            "=",
+                            "rollbackSnapshot",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
                         [
                           ".call",
                           "this",
-                          "replayWithPending",
-                          "pendingEntries"
+                          "restoreDatabaseSnapshot",
+                          "rollbackSnapshot"
+                        ],
+                        [
+                          "yield*",
+                          [
+                            ".call",
+                            "this",
+                            "replayWithPending",
+                            "pendingEntries"
+                          ]
                         ]
                       ]
                     ],
@@ -3239,9 +3383,89 @@
                         ]
                       ],
                       [
+                        "define",
+                        "batchRollbackSnapshot",
+                        [
+                          "cond",
+                          [
+                            [
+                              "=",
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "this",
+                                    "_database"
+                                  ],
+                                  "spines"
+                                ],
+                                "size"
+                              ],
+                              0
+                            ],
+                            [
+                              "cloneDatabase",
+                              [
+                                ".",
+                                "this",
+                                "_database"
+                              ]
+                            ]
+                          ],
+                          [
+                            "else",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
                         "for-of",
                         "item",
                         "items",
+                        [
+                          "define",
+                          "itemRollbackSnapshot",
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    [
+                                      ".",
+                                      "this",
+                                      "_database"
+                                    ],
+                                    "spines"
+                                  ],
+                                  "size"
+                                ],
+                                0
+                              ],
+                              [
+                                "cloneDatabase",
+                                [
+                                  ".",
+                                  "this",
+                                  "_database"
+                                ]
+                              ]
+                            ],
+                            [
+                              "else",
+                              [
+                                "undefined"
+                              ]
+                            ]
+                          ]
+                        ],
                         [
                           "define",
                           "res",
@@ -3269,7 +3493,8 @@
                               ],
                               "nextRev",
                               "pendingEntries",
-                              "pendingIdempotency"
+                              "pendingIdempotency",
+                              "itemRollbackSnapshot"
                             ]
                           ]
                         ],
@@ -3363,7 +3588,8 @@
                               "persistEntries",
                               "pendingEntries",
                               "nextRev",
-                              true
+                              true,
+                              "batchRollbackSnapshot"
                             ]
                           ]
                         ]

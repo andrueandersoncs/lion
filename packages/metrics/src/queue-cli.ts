@@ -7,7 +7,7 @@
  * - [prove] clampWatchIntervalMs always stays inside [100, 60000] (proved: true, proof/valid?: true)
  */
 
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import { ObjectStoreJournalStore, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
@@ -16,7 +16,7 @@ import { SqliteObjectStore } from "../../cli/src/storage.ts";
 import { isTransientWalFenceError, openRepoBrain } from "./mcp-repo.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput } from "./work-queue.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, matchesWorkTaskFilter, queryClaimableWork, queryRows as querySimpleRows, recordWorkFriction, releaseWorkLease, renewWorkLease, type WorkClaimableTask, type WorkLeaseReceipt, type WorkScopeLockInput, type WorkTaskFilter } from "./work-queue.ts";
 import { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
 
 export { clampWorkerConcurrency as clampOccRetries } from "./agent-runner.ts";
@@ -73,7 +73,7 @@ export const MIN_LEASE_TTL_MS: number = 1000;
 
 export const MAX_LEASE_TTL_MS: number = 86_400_000;
 
-const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
+const QUEUE_CLI_USAGE: string = "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n";
 
 /** Clamps a requested lease TTL into [1_000, 86_400_000] ms. */
 export const clampLeaseTtlMs = (ttlMs: number): number => {
@@ -154,7 +154,7 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
   try {
     const journal = readOnly ? new ObjectStoreJournalStore(sqlite, "project-db/") : (await Effect.runPromise(openObjectStoreJournal(sqlite, "project-db/")));
-    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "objectStoreJournal": journal, "replica": readOnly, "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
+    const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": (readOnly ? 0 : 20), "objectStoreJournal": journal, "replica": readOnly, "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
     return { "close": (() => sqlite.close()), session, storePath };
   } catch (err) {
     {
@@ -188,12 +188,47 @@ export const withSharedQueueRetry = async <T>(repoRoot: string, overrideStorePat
   throw lastErr;
 };
 
-/** Claims the next unblocked claimable task with OCC retry and automatic fallback to subsequent claimable tasks on contention. */
-export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
+/** Compacts the shared SQLite WAL into a single Prolly checkpoint, garbage-collects superseded WAL and manifest objects, and runs SQLite checkpoint+VACUUM to reclaim disk space. */
+export const compactSharedQueue = async (repoRoot: string = REPOSITORY, overrideStorePath: string | undefined = undefined): Promise<{ readonly afterBytes: number; readonly beforeBytes: number; readonly checkpointRevision: number; readonly deletedBlocks: number; readonly deletedManifests: number; readonly deletedWalObjects: number; readonly storePath: string }> => {
+  const targetPath = resolveSharedProjectDbPath(repoRoot, overrideStorePath);
+  const beforeBytes = existsSync(targetPath) ? (statSync(targetPath)).size : 0;
+  const res = await withSharedQueueRetry(repoRoot, overrideStorePath, (async (handle) => {
+  const j = handle.session.journal;
+  const osj = handle.session.objectStoreJournal;
+  if (j === undefined) {
+    return { "checkpointRevision": handle.session.revision, "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0, "storePath": handle.storePath };
+  }
+  const cp = await Effect.runPromise(j.compact());
+  if (osj === undefined) {
+    return { "checkpointRevision": cp.revision, "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0, "storePath": handle.storePath };
+  }
+  const gcRes = await Effect.runPromise(osj.gc({ "graceMs": 0 }));
+  return { "checkpointRevision": cp.revision, "deletedBlocks": gcRes.deletedBlocks, "deletedManifests": gcRes.deletedManifests, "deletedWalObjects": gcRes.deletedWalObjects, "storePath": handle.storePath };
+}));
+  try {
+    {
+      const vacStore = await Effect.runPromise(SqliteObjectStore.open(res.storePath));
+      try {
+        vacStore.vacuum();
+      } catch (_vErr) {
+        undefined;
+      }
+      vacStore.close();
+    }
+  } catch (_openErr) {
+    undefined;
+  }
+  const afterBytes = existsSync(res.storePath) ? (statSync(res.storePath)).size : 0;
+  return { afterBytes, beforeBytes, "checkpointRevision": res.checkpointRevision, "deletedBlocks": res.deletedBlocks, "deletedManifests": res.deletedManifests, "deletedWalObjects": res.deletedWalObjects, "storePath": res.storePath };
+};
+
+/** Claims the next unblocked claimable task matching optional WorkTaskFilter with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session. */
+export const claimNextClaimableWork = async (session: LionRuntimeSession, req: { readonly agentId: string; readonly filter?: WorkTaskFilter | undefined; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }): Promise<WorkLeaseReceipt | undefined> => {
   const attempts = clampOccRetries((req.maxRetries ?? 4));
   const ttlMs = clampLeaseTtlMs((req.ttlMs ?? DEFAULT_LEASE_TTL_MS));
   for (let attempt = 0; attempt < attempts; attempt += 1) {
-    const claimable = await queryClaimableWork(session);
+    const allClaimable = await queryClaimableWork(session);
+    const claimable = allClaimable.filter(((c) => matchesWorkTaskFilter(c, req.filter)));
     if (claimable.length === 0) {
       return undefined;
     }
@@ -202,6 +237,9 @@ export const claimNextClaimableWork = async (session: LionRuntimeSession, req: {
       try {
         return await claimWorkTask(session, { "agentId": req.agentId, "nowMs": req.nowMs, "scopeLocks": candidateLocks, "taskId": candidate.taskId, ttlMs });
       } catch (err) {
+        if (isTransientWalFenceError(err)) {
+          throw err;
+        }
         continue;
       }
     }
@@ -345,6 +383,17 @@ const dispatchQueueCommand = async (handle: { readonly close: () => void; readon
       const snap = await queryQueueStatus(handle.session, handle.storePath);
       emitOutput(args.json, snap, `Queue (${snap.storePath}): ${snap.tasks.length} tasks | ${snap.claimable.length} claimable | ${snap.liveLeases.length} active leases | ${snap.scopeLocks.length} scope locks | ${snap.mergeItems.length} merge items`);
       return snap;
+    }
+  }
+  if (cmd === "compact") {
+    {
+      const j = handle.session.journal;
+      const osj = handle.session.objectStoreJournal;
+      const cpRev = j !== undefined ? ((await Effect.runPromise(j.compact()))).revision : handle.session.revision;
+      const gcRes = osj !== undefined ? (await Effect.runPromise(osj.gc({ "graceMs": 0 }))) : { "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0 };
+      const out = { "checkpointRevision": cpRev, "deletedBlocks": gcRes.deletedBlocks, "deletedManifests": gcRes.deletedManifests, "deletedWalObjects": gcRes.deletedWalObjects, "storePath": handle.storePath };
+      emitOutput(args.json, out, `Compacted queue (${handle.storePath}) at rev ${cpRev}: deleted ${gcRes.deletedWalObjects} WAL, ${gcRes.deletedManifests} manifests, ${gcRes.deletedBlocks} blocks`);
+      return out;
     }
   }
   throw new Error(`Unknown queue command: ${cmd}`);

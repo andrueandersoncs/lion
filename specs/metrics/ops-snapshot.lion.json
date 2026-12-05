@@ -485,7 +485,18 @@
               [".call", "leaseByTask", "set", ["ts/call", ["global", "String"], ["??", ["index", "l", ["quote", "task_id"]], ["quote", ""]]], { "agent": ["ts/call", ["global", "String"], ["??", ["index", "l", ["quote", "agent_id"]], ["quote", ""]]], "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "l", ["quote", "epoch"]], 0]] }]
             ],
             ["define", "expiredSet", ["new", "Set<string>"]],
-            ["for-of", "el", [".", "qSnap", "expiredLeases"], [".call", "expiredSet", "add", ["ts/call", ["global", "String"], ["??", ["index", "el", ["quote", "task_id"]], ["quote", ""]]]]],
+            ["define", "expiredLeaseByTask", ["new", "Map<string, { readonly agent: string; readonly epoch: number }>"]],
+            [
+              "for-of",
+              "el",
+              [".", "qSnap", "expiredLeases"],
+              [
+                "block",
+                ["define", "etid", ["ts/call", ["global", "String"], ["??", ["index", "el", ["quote", "task_id"]], ["quote", ""]]]],
+                [".call", "expiredSet", "add", "etid"],
+                [".call", "expiredLeaseByTask", "set", "etid", { "agent": ["ts/call", ["global", "String"], ["??", ["index", "el", ["quote", "agent_id"]], ["quote", ""]]], "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "el", ["quote", "epoch"]], 0]] }]
+              ]
+            ],
             [
               "for-of",
               "t",
@@ -494,7 +505,8 @@
                 "block",
                 ["define", "tid", ["ts/call", ["global", "String"], ["??", ["index", "t", ["quote", "id"]], ["quote", ""]]]],
                 ["define", "st", ["ts/call", ["global", "String"], ["??", ["index", "t", ["quote", "status"]], ["quote", "open"]]]],
-                ["define", "lease", [".call", "leaseByTask", "get", "tid"]],
+                ["define", "liveLease", [".call", "leaseByTask", "get", "tid"]],
+                ["define", "lease", ["??", "liveLease", ["if", ["=", "st", ["quote", "claimed"]], [".call", "expiredLeaseByTask", "get", "tid"], ["undefined"]]]],
                 [
                   ".call",
                   "tasks",
@@ -502,7 +514,7 @@
                   {
                     "blockedBy": ["??", [".call", "depsByTask", "get", "tid"], ["array/make"]],
                     "createdAt": ["ts/call", ["global", "Number"], ["??", ["index", "t", ["quote", "created_at"]], 0]],
-                    "hasExpiredLease": ["and", ["=", "st", ["quote", "claimed"]], ["!=", "lease", ["undefined"]], [".call", "expiredSet", "has", "tid"]],
+                    "hasExpiredLease": ["and", ["=", "st", ["quote", "claimed"]], [".call", "expiredSet", "has", "tid"]],
                     "id": "tid",
                     "isBlocked": [".call", "blockedSet", "has", "tid"],
                     "isClaimable": [".call", "claimableSet", "has", "tid"],

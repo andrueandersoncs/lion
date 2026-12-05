@@ -6,7 +6,7 @@
     ["id", "title", "magnitude", "status", "created_at"],
     {
       "certified": true,
-      "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, done, blocked, cancelled)",
+      "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, merging, done, quarantined, blocked, cancelled)",
       "key": ["id"]
     }
   ],
@@ -161,6 +161,7 @@
   [
     "rule",
     ["work/lease_active", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
     ["work/lease", "?t", "?a", "?e", "?exp"],
     ["work/clock", ["quote", "now"], "?now"],
     ["number/greaterThan", "?exp", "?now"]
@@ -177,6 +178,7 @@
   [
     "rule",
     ["work/lease_expired", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
     ["work/lease", "?t", "?a", "?e", "?exp"],
     ["work/clock", ["quote", "now"], "?now"],
     ["number/lessThanOrEqualTo", "?exp", "?now"]

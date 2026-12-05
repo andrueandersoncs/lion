@@ -488,7 +488,14 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
-  private persistEntries(entries: readonly JournalEntry[], nextRev: number, useBatch = false): Effect.Effect<void, EvaluationError> {
+  private restoreDatabaseSnapshot(snapshot: LogicDatabase): void {
+    const prevDb = this._database;
+    this._database = snapshot;
+    transferWatchers(prevDb, snapshot);
+    this._merkle.invalidate();
+  }
+
+  private persistEntries(entries: readonly JournalEntry[], nextRev: number, useBatch = false, rollbackSnapshot?: LogicDatabase): Effect.Effect<void, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
   const flush = useBatch && (this.store.appendBatch !== undefined) ? this.store.appendBatch(entries) : (entries.length === 1 ? this.store.append((entries[0] as JournalEntry)) : Effect.gen({ self: this }, function* () {
   for (const entry of entries) {
@@ -497,10 +504,15 @@ export class JournaledDatabase extends JournalView {
 }));
   const flushExit = yield* Effect.exit(flush);
   if (Exit.isFailure(flushExit)) {
-    this._dirty = true;
-    const rb = yield* Effect.exit(this.replayWithPending([]));
-    if (Exit.isSuccess(rb)) {
+    if (rollbackSnapshot !== undefined) {
+      this.restoreDatabaseSnapshot(rollbackSnapshot);
       this._dirty = false;
+    } else {
+      this._dirty = true;
+      const rb = yield* Effect.exit(this.replayWithPending([]));
+      if (Exit.isSuccess(rb)) {
+        this._dirty = false;
+      }
     }
     return yield* Effect.failCause(flushExit.cause);
   }
@@ -513,12 +525,13 @@ export class JournaledDatabase extends JournalView {
     return Effect.map(this.runSerializedTx(((reports) => Effect.gen({ self: this }, function* () {
   yield* this.ensureClean();
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
-  const { entry, exit, txReports } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency);
+  const rollbackSnapshot = this._database.spines.size === 0 ? cloneDatabase(this._database) : undefined;
+  const { entry, exit, txReports } = yield* this.executeTx(program, options, this._revision, [], pendingIdempotency, rollbackSnapshot);
   if (Exit.isFailure(exit)) {
     return yield* Effect.failCause(exit.cause);
   }
   if (entry !== undefined) {
-    yield* this.persistEntries([entry], entry.revision);
+    yield* this.persistEntries([entry], entry.revision, false, rollbackSnapshot);
   }
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);
@@ -571,7 +584,7 @@ export class JournaledDatabase extends JournalView {
 });
   }
 
-  private executeTx(program: unknown, opts: CommitOptions, baseRev: number, pendingEntries: readonly JournalEntry[], pendingIdempotency: Map<string, IdempotencyRecord>): Effect.Effect<
+  private executeTx(program: unknown, opts: CommitOptions, baseRev: number, pendingEntries: readonly JournalEntry[], pendingIdempotency: Map<string, IdempotencyRecord>, rollbackSnapshot?: LogicDatabase): Effect.Effect<
     {
       readonly entry?: JournalEntry;
       readonly exit: Exit.Exit<CommitResult, EvaluationError>;
@@ -605,7 +618,11 @@ export class JournaledDatabase extends JournalView {
   stopListen();
   if (Exit.isFailure(outcome)) {
     if (this._database.revision !== dbRevBefore) {
-      yield* this.replayWithPending(pendingEntries);
+      if (rollbackSnapshot !== undefined) {
+        this.restoreDatabaseSnapshot(rollbackSnapshot);
+      } else {
+        yield* this.replayWithPending(pendingEntries);
+      }
     }
     return { "exit": Exit.failCause(outcome.cause), "txReports": [] };
   }
@@ -634,8 +651,10 @@ export class JournaledDatabase extends JournalView {
   const pendingEntries: JournalEntry[] = [];
   const pendingIdempotency = new Map<string, IdempotencyRecord>();
   let nextRev = this._revision;
+  const batchRollbackSnapshot = this._database.spines.size === 0 ? cloneDatabase(this._database) : undefined;
   for (const item of items) {
-    const res = yield* this.executeTx(item.program, (item.options ?? {  }), nextRev, pendingEntries, pendingIdempotency);
+    const itemRollbackSnapshot = this._database.spines.size === 0 ? cloneDatabase(this._database) : undefined;
+    const res = yield* this.executeTx(item.program, (item.options ?? {  }), nextRev, pendingEntries, pendingIdempotency, itemRollbackSnapshot);
     outcomes.push(res.exit);
     if (res.entry !== undefined) {
       pendingEntries.push(res.entry);
@@ -646,7 +665,7 @@ export class JournaledDatabase extends JournalView {
     }
   }
   if (pendingEntries.length > 0) {
-    yield* this.persistEntries(pendingEntries, nextRev, true);
+    yield* this.persistEntries(pendingEntries, nextRev, true, batchRollbackSnapshot);
   }
   for (const [key, rec] of pendingIdempotency) {
     (this._idempotency).set(key, rec);

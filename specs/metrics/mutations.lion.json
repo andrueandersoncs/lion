@@ -21590,11 +21590,11 @@
           ],
           "find": [
             "quote",
-            "    const rb = yield* Effect.exit(this.replayWithPending([]));"
+            "    if (rollbackSnapshot !== undefined) {\n      this.restoreDatabaseSnapshot(rollbackSnapshot);\n      this._dirty = false;"
           ],
           "replace": [
             "quote",
-            "    const rb = Exit.void;"
+            "    if (rollbackSnapshot !== undefined) {\n      this._dirty = false;"
           ],
           "tests": [
             "array/make",
