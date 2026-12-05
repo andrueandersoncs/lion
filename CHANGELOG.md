@@ -72,6 +72,7 @@
 - refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime. (`schema-evolution-relation-preservation` is `supported`)
 - build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX (`autonomous-research-executor-kernel` is `supported`; `mission-control-real-research-ux` is `supported`; `posthog-coherence-autonomous-run` is `supported`)
 - activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC (`duodiscover-live-fleet-and-ops-ready` is `supported`)
+- Live browser QA also caught and permanently fixed overflow-x flex-column table collapse in @lionlang/ui via flex-shrink: 0 and the universal css/shrinkable-overflow-scroll-box Datalog verifier rule, plus upgraded Stage 1/2 blog snippets to executable Lion JSON proofs. (`ui-overflow-x-flex-shrink-collapse` is `fixed`)
 
 ### Documentation
 

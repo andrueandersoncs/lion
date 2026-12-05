@@ -32,5 +32,26 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "area": "packages",
+    "case": "ui-overflow-x-flex-shrink-collapse",
+    "program": [
+      "begin",
+      ["define", "uiv", ["repo/read", "packages/ui/src/verify.ts"]],
+      ["define", "uicss", ["repo/read", "packages/ui/src/styles.css"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "uiv", "css/shrinkable-overflow-scroll-box"],
+            ["string/includes", "uicss", "flex-shrink: 0;"]
+          ],
+          ["quote", "fixed"]
+        ],
+        ["else", ["quote", "broken"]]
+      ]
+    ]
   }
 ]
