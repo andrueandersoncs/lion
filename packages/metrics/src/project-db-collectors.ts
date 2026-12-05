@@ -7,9 +7,10 @@
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { cleanGitEnv } from "./git-env.ts";
+import { shouldUseEnvProjectDb } from "./merge-queue-lock-kernel.ts";
 import { readMap } from "./reach.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -478,18 +479,45 @@ export const collectUnifiedImprovementAtoms = (repoRoot: string): unknown[] => {
   return atoms;
 };
 
-/** Resolves the shared multi-worktree SQLite Project DB path: explicit override > LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite. */
+const canonicalPathSafe = (p: string): string => {
+  try {
+    return realpathSync(p);
+  } catch (err1) {
+    try {
+      return join(realpathSync(dirname(p)), basename(p));
+    } catch (err2) {
+      return resolve(p);
+    }
+  }
+};
+
+const resolveGitCommonDirSafe = (dir: string): string => {
+  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { "cwd": dir, "encoding": "utf8", "env": cleanGitEnv() });
+  const rawOut = ((gitRes.stdout ?? "")).trim();
+  if ((gitRes.status === 0) && (rawOut.length > 0)) {
+    return canonicalPathSafe(resolve(dir, rawOut));
+  }
+  return "";
+};
+
+/** Resolves the shared multi-worktree SQLite Project DB path: explicit override > scoped LION_PROJECT_DB > <git-common-dir>/lion-project.sqlite > out/lion-project.sqlite. */
 export const resolveSharedProjectDbPath = (repoRoot: string = REPOSITORY, overridePath: string | undefined = undefined): string => {
   if ((overridePath !== undefined) && ((overridePath.trim()).length > 0)) {
     return resolve(repoRoot, overridePath);
   }
+  const repoCommonDir = resolveGitCommonDirSafe(repoRoot);
   const envPath = process.env.LION_PROJECT_DB;
   if ((envPath !== undefined) && ((envPath.trim()).length > 0)) {
-    return resolve(repoRoot, envPath);
+    {
+      const resolvedEnv = resolve(repoRoot, envPath);
+      const hostCommonDir = resolveGitCommonDirSafe(REPOSITORY);
+      if (shouldUseEnvProjectDb(repoCommonDir, hostCommonDir, canonicalPathSafe(resolvedEnv), canonicalPathSafe(repoRoot))) {
+        return resolvedEnv;
+      }
+    }
   }
-  const gitRes = spawnSync("git", ["rev-parse", "--git-common-dir"], { "cwd": repoRoot, "encoding": "utf8", "env": cleanGitEnv() });
-  if ((gitRes.status === 0) && ((((gitRes.stdout ?? "")).trim()).length > 0)) {
-    return join(resolve(repoRoot, gitRes.stdout.trim()), "lion-project.sqlite");
+  if (repoCommonDir.length > 0) {
+    return join(repoCommonDir, "lion-project.sqlite");
   }
   return join(repoRoot, "out", "lion-project.sqlite");
 };
