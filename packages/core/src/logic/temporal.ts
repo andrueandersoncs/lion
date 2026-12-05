@@ -6,10 +6,10 @@
  */
 
 import { Effect } from "effect";
-import { expects, expectsField, logicError, mustReturn } from "@/errors/evaluation";
+import { logicError, mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
-import { optionsObjectError } from "@/logic/bmc";
+import { optionsObjectError, proofSpecError } from "@/logic/bmc";
 import { compileQuery } from "@/logic/compile";
 import { type LogicDatabase, queryDatabase } from "@/logic/database";
 import { type BfsNode, bfsParents, buildTransitionAdj, checkGeneralLtl, computeEnabledSets, findFairAcceptingScc, isIndexList, isLtlSpec, isNonNegInt, isStringList, type LtlCheckResult, type LtlEdge, parseCertEdge, parseNegatedLtl, reconstructPath, shortestPath } from "@/logic/ltl";
@@ -402,26 +402,29 @@ const readRelationRows = (database: LogicDatabase, relation: RelationInfo) =>
   return records.map(((rec) => vars.map(((v) => rec[v.name]))));
 });
 
+const temporalSpecError = (caller: string, kind: string, detail: string) =>
+  logicError(`${caller} temporal spec error (${kind}): ${detail}.`);
+
 const maxStatesError = (caller: string, maxStates: number) =>
-  logicError(`${caller} exceeded maxStates (${maxStates}) during state-space exploration.`);
+  temporalSpecError(caller, "maxStates", `${maxStates}`);
 
 /** Validates upfront that a Lion lambda passed as a transition `step` function matches the expected parameter count. */
 const validateRefinesStepArity = (caller: string, step: unknown, expected: number, signature: string): Effect.Effect<void, EvaluationError> => {
   const info = lambdaOf(step);
   if ((info !== undefined) && !(info.rest) && (info.parameters.length !== expected)) {
-    return logicError(`${caller} expects a ${expected}-argument ${signature} step function, but found a lambda taking ${info.parameters.length} argument(s).`);
+    return temporalSpecError(caller, "step arity", `${expected}/${info.parameters.length}`);
   }
   return Effect.void;
 };
 
 const stepColumnsError = (caller: string, name: string) =>
-  logicError(`${caller} step relation "${name}" must have 2 (from, to) or 3 (from, action, to) columns.`);
+  temporalSpecError(caller, "step columns", name);
 
 const boolPredicateError = (label: string, value: unknown) =>
   mustReturn(`${label} predicate`, "true or false", value);
 
 const unaryRelationError = (label: string, rel: RelationInfo) =>
-  logicError(`${label} relation "${rel.name}" must have 1 column, but has ${rel.columns.length}.`);
+  temporalSpecError(label, "relation columns", rel.name);
 
 const callBoolPredicate = (fn: unknown, label: string, ...args: unknown[]): Effect.Effect<boolean, EvaluationError> =>
   Effect.flatMap(call(fn, ...(args)), ((out) => (typeof out) === "boolean" ? Effect.succeed(out) : boolPredicateError(label, out)));
@@ -461,7 +464,7 @@ const readInitialStates = (database: LogicDatabase, init: unknown, caller: strin
   if (Array.isArray(init)) {
     return Effect.succeed(init);
   }
-  return expectsField(caller, "init", "an array of initial states or a 1-column relation", init);
+  return temporalSpecError(caller, "init", show(init));
 };
 
 /** Reads `(from, action, to)` triples from a 2- or 3-column step relation. */
@@ -496,7 +499,7 @@ const makeSuccessorFn = (database: LogicDatabase, step: unknown, actions: readon
     return makeRelationSuccessorFn(database, rel, caller);
   }
   if ((typeof step) !== "function") {
-    return expectsField(caller, "step", "a function or a 2/3-column relation", step);
+    return temporalSpecError(caller, "step", show(step));
   }
   if (actions !== undefined) {
     return (validateRefinesStepArity(caller, step, 2, "(state, action)")).pipe(Effect.as(((state: unknown) => Effect.gen(function* () {
@@ -510,7 +513,7 @@ const makeSuccessorFn = (database: LogicDatabase, step: unknown, actions: readon
   return out;
 }))));
   }
-  return Effect.succeed(((state: unknown) => Effect.flatMap(call(step, state), ((raw) => Array.isArray(raw) ? Effect.succeed(raw.map(normalizeTransitionItem)) : mustReturn(`${caller} step function without "actions"`, "an array of transitions", raw)))));
+  return Effect.succeed(((state: unknown) => Effect.flatMap(call(step, state), ((raw) => Array.isArray(raw) ? Effect.succeed(raw.map(normalizeTransitionItem)) : temporalSpecError(caller, "transitions", show(raw))))));
 };
 
 const readStringArrayOption = (obj: Record<string, unknown>, key: string, caller: string): Effect.Effect<readonly string[] | undefined, EvaluationError> => {
@@ -519,7 +522,7 @@ const readStringArrayOption = (obj: Record<string, unknown>, key: string, caller
   }
   const value = obj[key];
   if (!((Array.isArray(value) && value.every(((v) => (typeof v) === "string"))))) {
-    return expectsField(caller, key, "an array of strings", value);
+    return temporalSpecError(caller, key, show(value));
   }
   return Effect.succeed(value);
 };
@@ -583,13 +586,13 @@ const makeSymmetryVerifier = (symmetry: unknown, successors: (state: unknown) =>
   verifiedRaw.add(rawKey);
   const recanon = yield* applySymmetryCanon(symmetry, canonical);
   if (!(sameValue(recanon, canonical))) {
-    return yield* logicError(`${caller} symmetry canonicalizer is not idempotent on ${show(canonical)}.`);
+    return yield* temporalSpecError(caller, "symmetry canonicalizer", `non-idempotent ${show(canonical)}`);
   }
   if (checkProp !== undefined) {
     const rawVal = yield* checkProp(rawState);
     const canVal = yield* checkProp(canonical);
     if (!(sameValue(rawVal, canVal))) {
-      return yield* logicError(`${caller} symmetry canonicalizer does not preserve the checked property for state ${show(rawState)} and canonical ${show(canonical)}.`);
+      return yield* temporalSpecError(caller, "symmetry canonicalizer", `property mismatch ${show(rawState)}`);
     }
   }
   const rawSteps = yield* successors(rawState);
@@ -597,7 +600,7 @@ const makeSymmetryVerifier = (symmetry: unknown, successors: (state: unknown) =>
   const rawSigs = yield* canonicalStepSignatures(rawSteps, symmetry);
   const canSigs = yield* canonicalStepSignatures(canSteps, symmetry);
   if (!(sameStringSet(rawSigs, canSigs))) {
-    return yield* logicError(`${caller} symmetry canonicalizer is not step-equivariant for state ${show(rawState)} and canonical ${show(canonical)}.`);
+    return yield* temporalSpecError(caller, "symmetry canonicalizer", `non-equivariant ${show(rawState)}`);
   }
 });
 };
@@ -771,7 +774,7 @@ export const proveLiveness = (database: LogicDatabase, spec: unknown): Effect.Ef
   const symmetryReduced = ((typeof spec.symmetry) === "function") || isScalarsetSymmetry(spec.symmetry);
   const checksLiveness = ((spec.p !== undefined) || (spec.q !== undefined)) || isLtlSpec(spec);
   if (symmetryReduced && checksLiveness) {
-    return yield* logicError("proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only).");
+    return yield* proofSpecError("proof/liveness", "symmetry", "safety only");
   }
   const wf = (yield* readStringArrayOption(spec, "wf", "proof/liveness")) ?? [];
   const sf = (yield* readStringArrayOption(spec, "sf", "proof/liveness")) ?? [];
@@ -794,7 +797,7 @@ const makeAbstractStepChecker = (database: LogicDatabase, abstractSpec: Record<s
     return (aFrom: unknown, aTo: unknown) => Effect.succeed(allowed.has(`${valueKey(aFrom)}=>${valueKey(aTo)}`));
   }
   if ((typeof step) !== "function") {
-    return yield* expects("proof/refines", "abstract.step to be a predicate/step function or relation", step);
+    return yield* temporalSpecError("proof/refines", "abstract.step", show(step));
   }
   if (actions !== undefined) {
     yield* validateRefinesStepArity("proof/refines abstract", step, 2, "(state, action)");
@@ -893,10 +896,10 @@ export const proveRefinement = (database: LogicDatabase, spec: unknown): Effect.
     return yield* optionsObjectError("proof/refines", spec);
   }
   if (!((isPlainObject(spec.concrete) && isPlainObject(spec.abstract)))) {
-    return yield* logicError("proof/refines expects \"concrete\" and \"abstract\" spec objects.");
+    return yield* temporalSpecError("proof/refines", "spec", "concrete/abstract");
   }
   if ((typeof spec.map) !== "function") {
-    return yield* expectsField("proof/refines", "map", "a refinement mapping function", spec.map);
+    return yield* temporalSpecError("proof/refines", "map", show(spec.map));
   }
   if (("vars" in spec.concrete) && (spec.concrete.vars !== undefined)) {
     return yield* proveSymbolicRefinement(database, spec.concrete, spec.abstract, spec.map);

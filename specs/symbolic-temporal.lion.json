@@ -39,6 +39,7 @@
         "dischargeObligation",
         "evalSymbolicFormula",
         "optionalFunctionField",
+        "proofSpecError",
         "requireFunctionField",
         "validateVarsSpec"
       ]
@@ -198,11 +199,19 @@
               [
                 "yield*",
                 [
-                  "expectsField",
-                  "proof/liveness",
-                  "variant",
-                  "a function or list of ranking functions",
-                  "variantSpec"
+                  "proofSpecError",
+                  [
+                    "quote",
+                    "proof/liveness"
+                  ],
+                  [
+                    "quote",
+                    "variant"
+                  ],
+                  [
+                    "quote",
+                    "ranking function"
+                  ]
                 ]
               ]
             ]

@@ -181,7 +181,7 @@ const resolveColumnIndices = (relation: RelationInfo, requested: readonly string
     {
       const idx = relation.columns.indexOf(colName);
       if (idx < 0) {
-        return logicError(`db/search: relation "${relation.name}" has no column "${colName}".`);
+        return dbApiError("db/search", "missing column", colName);
       }
       indices.push(idx);
     }
@@ -286,8 +286,11 @@ const scoreIndex = (idx: CachedFtsIndex, uniqueTerms: ReadonlySet<string>): { re
   return candidates;
 };
 
+export const dbApiError = (op: string, kind: string, detail: string): Effect.Effect<never, LogicError> =>
+  logicError(`${op} database error (${kind}): ${detail}.`);
+
 const unknownRelationError = (op: string, relationName: string): Effect.Effect<never, LogicError> =>
-  logicError(`${op}: unknown relation "${relationName}".`);
+  dbApiError(op, "unknown relation", relationName);
 
 /** Runs exact-scored, view-aware, excise-clean inverted full-text search over a relation, returning ranked hits with highlighted snippets. */
 export const searchFulltext = (database: LogicDatabase, relationName: string, queryText: string, options: SearchRelationOptions = {  }): Effect.Effect<readonly FtsSearchHit[], LogicError> =>
@@ -297,7 +300,7 @@ export const searchFulltext = (database: LogicDatabase, relationName: string, qu
     return yield* unknownRelationError("db/search", relationName);
   }
   if (database.spines.has(relationName) && (options.allowSpilled !== true)) {
-    return yield* logicError(`db/search: relation "${relationName}" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search.`);
+    return yield* dbApiError("db/search", "spilled relation", relationName);
   }
   if (options.allowSpilled === true) {
     yield* ensureSpinesHydrated(database);

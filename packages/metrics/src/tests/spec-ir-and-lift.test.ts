@@ -648,4 +648,38 @@ export const ${fnName} = (n: number): Box => ({ value: n } satisfies Box);
     },
     OPTIONS
   );
+
+  it.prop(
+    "liftTypeScriptToSpec unwraps string-literal keys inside object spread literals without double-quoting",
+    {
+      fnName: identArb,
+      keyNs: identArb,
+      keyLeaf: identArb,
+      modSlug: identArb,
+    },
+    ({ fnName, keyLeaf, keyNs, modSlug }) => {
+      const key = `${keyNs}/${keyLeaf}?`;
+      const tsSource = `/** Validates spread string-literal property key unwrapping. */
+export const ${fnName} = (base: Record<string, unknown>, v: number): Record<string, unknown> => ({
+  ...base,
+  "${key}": v,
+});
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        moduleName: `spread-key-${modSlug}`,
+        targetPath: `packages/metrics/src/spread-key-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/spread-key-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      const emitted = verified.emitted ?? "";
+      expect(emitted).toContain(`"${key}": v`);
+      expect(emitted).not.toContain(`\\"`);
+    },
+    OPTIONS
+  );
 });

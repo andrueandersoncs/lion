@@ -1,0 +1,70 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep error-fence classification as an ad-hoc regex in packages/metrics/src/mcp-repo.ts",
+      "rejected": "Stage 10 proved that prose-only regexes silently break WAL retry whenever core error templates are unified; exporting a canonical predicate from @lionlang/core/logic/object-store fixes the entire failure class at the root."
+    },
+    {
+      "option": "Stop core message unification at 425 readings (48.71% excess) and unextracted surface at 22.97%",
+      "rejected": "Nine large multi-reading error families still account for over 100 redundant sentences and ~20 clean non-bootstrap modules can be lifted directly via spec-lift to break both the 40% message-excess and 20% unextracted-surface barriers."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store",
+      "says": {
+        "area": "metrics",
+        "because": "Unifying the largest multi-reading core error families slashes message-wording-excess-rate below 40%, lifting ~20 clean non-bootstrap modules pushes self-hosted spec coverage past 80%, and exporting a canonical fence-error predicate closes the Stage 10 prose-regex friction class permanently.",
+        "chose": "stage11-sub20-extraction-and-sub40-messages",
+        "decision": "quality-stage11-sub20-extraction-and-sub40-messages",
+        "over": [
+          "keep-prose-regex-fence-matching",
+          "stop-above-20pct-unextracted-and-40pct-messages"
+        ]
+      }
+    },
+    {
+      "quote": "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts",
+      "says": {
+        "area": "logic",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "stage11-structured-fence-predicate",
+            "is": "enforced"
+          }
+        ],
+        "rule": "stage11-structured-fence-predicate-live",
+        "statement": "packages/core/src/logic/object-store.ts exports canonical isObjectStoreFenceError and packages/metrics/src/mcp-repo.ts delegates transient WAL fence detection to it."
+      }
+    },
+    {
+      "quote": "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts",
+      "says": {
+        "area": "logic",
+        "behavior": "stage11-structured-fence-predicate",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage11-sub40-message-wording",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage11-sub20-extraction-wave",
+        "is": "enforced"
+      }
+    }
+  ],
+  "consequences": "Unified Pareto Health approaches 89%+, unextracted-surface-rate drops below 20% (ratcheted <= 2000 bps), @lionlang/core error readings drop <= 360 (message-wording-excess-rate < 40%, ratcheted <= 360), and transient object-store epoch/CAS fencing is classified via a canonical core predicate rather than brittle downstream regexes.",
+  "context": "After Stage 10 landed at 88.02% Unified Pareto Health (22.97% unextracted surface across 426 specs, 48.71% core message wording excess at 425 readings), three high-leverage improvements remain: (1) nine multi-reading @lionlang/core error families still account for over 100 redundant sentences; (2) ~20 clean non-bootstrap modules across metrics, site-runtime, rex, ui, repl, history, and typesafe-ai can be extracted to cross 80%+ self-hosted spec coverage (< 20% unextracted surface); and (3) Stage 10 revealed that downstream WAL retry classification broke when error wording changed because it matched prose via regex instead of calling a canonical predicate exported by @lionlang/core/logic/object-store.",
+  "decision": "Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store: (1) export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts; (2) unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360; and (3) extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings.",
+  "title": "Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate"
+}

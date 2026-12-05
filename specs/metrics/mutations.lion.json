@@ -15787,7 +15787,7 @@
           ],
           "find": [
             "quote",
-            "      return observe(probe, environment).pipe("
+            "return (observe(probe, environment)).pipe("
           ],
           "replace": [
             "quote",
@@ -15816,7 +15816,7 @@
           ],
           "find": [
             "quote",
-            "  ...repositoryFunctions(repository, readCommands(repository, folder)),"
+            "...(repositoryFunctions(repository, readCommands(repository, folder))),"
           ],
           "replace": [
             "quote",
@@ -15874,7 +15874,7 @@
           ],
           "find": [
             "quote",
-            "  return typeof value === \"boolean\""
+            "return (typeof value) === \"boolean\""
           ],
           "replace": [
             "quote",
@@ -15903,7 +15903,7 @@
           ],
           "find": [
             "quote",
-            "      return fresh;"
+            "return fresh;"
           ],
           "replace": [
             "quote",
@@ -15932,7 +15932,7 @@
           ],
           "find": [
             "quote",
-            "    (SPECIAL_FORM_NAMES as readonly string[]).includes(name)"
+            "((SPECIAL_FORM_NAMES as readonly string[])).includes(name)"
           ],
           "replace": [
             "quote",

@@ -420,7 +420,7 @@ export class CachedBlockStore implements BlockStore {
   }
 }
 
-const prollyOpError = (op: string, detail: string): LogicError =>
+export const prollyOpError = (op: string, detail: string): LogicError =>
   new LogicError({ "message": `Cannot ${op} Prolly data: ${detail}.` });
 
 /** Deterministic multiplicative hash of a key + level for boundary decisions. */
@@ -437,7 +437,7 @@ const isBoundary = (key: string, level: number, chunkLen: number, minChunk: numb
   shouldSplitChunk(chunkLen, minChunk, target, hashKeyAtLevel(key, level));
 
 const missingBlockError = (hash: string): LogicError =>
-  new LogicError({ "message": `Missing Prolly block "${hash}".` });
+  prollyOpError("read", `missing ${hash}`);
 
 const putNode = (node: ProllyNode, store: BlockStore): Effect.Effect<string, LogicError> =>
   Effect.gen(function* () {
@@ -840,7 +840,7 @@ const encodeDatabaseFacts = (database: LogicDatabase, goal: (item: unknown) => u
 export const snapshotDatabaseToProlly = (database: LogicDatabase, store: BlockStore, options: ProllyOptions & SnapshotOptions = {  }): Effect.Effect<ProllyRoot, LogicError> =>
   Effect.gen(function* () {
   const written = snapshotWriter(database, options, (() => {
-  throw new Error("Opaque value cannot be snapshotted into a Prolly tree");
+  throw prollyOpError("encode", "opaque value");
 }));
   const goal = (item: unknown) => write(item, written);
   const out: ProllyEntry[] = [];
@@ -932,7 +932,7 @@ const verifyBlock = (hash: string, node: ProllyNode | undefined): Effect.Effect<
   }
   const actual = yield* sha256Hex(JSON.stringify(node));
   if (actual !== hash) {
-    return yield* Effect.fail(new LogicError({ "message": `Corrupt Prolly block "${hash}": hash mismatch.` }));
+    return yield* Effect.fail(prollyOpError("verify", `Corrupt Prolly ${hash}`));
   }
   return node;
 });

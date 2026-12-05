@@ -60,6 +60,7 @@
         "CachedBlockStore",
         "getProllyEntry",
         "MemoryBlockStore",
+        "prollyOpError",
         "readProllyEntries",
         "scanProllyRange"
       ],
@@ -3406,26 +3407,18 @@
       ],
       "returns": "",
       "body": [
-        "new",
-        "LogicError",
+        "prollyOpError",
         [
-          "object/spread",
+          "quote",
+          "read"
+        ],
+        [
+          "template",
           [
-            "kv",
-            "message",
-            [
-              "template",
-              [
-                "quote",
-                "Corrupt spine row: "
-              ],
-              "detail",
-              [
-                "quote",
-                "."
-              ]
-            ]
-          ]
+            "quote",
+            "spine "
+          ],
+          "detail"
         ]
       ]
     },

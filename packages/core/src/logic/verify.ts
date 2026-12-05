@@ -20,6 +20,9 @@ const SAMPLE_INTS: readonly number[] = [0, 1, -1, 2, -2, 3, -3, 4, 5, -5, 7, 10,
 
 const SAMPLE_STRINGS: readonly string[] = ["", "a", "ab", "test", "0"];
 
+const verifySpecError = (caller: string, detail: string) =>
+  logicError(`${caller} verification error: ${detail}.`);
+
 /** Deterministic pure 64-bit modular hex digest for interface-split proof cache keys and release certificates. */
 export const fnvHash = (text: string): string => {
   let h1 = 2_166_136_261;
@@ -99,12 +102,12 @@ const buildLawGoal = (law: string, op: unknown, domain: unknown): unknown => {
 export const proveLaws = (database: LogicDatabase, spec: unknown) =>
   Effect.gen(function* () {
   if (!(isPlainObject(spec))) {
-    return yield* logicError("proof/laws expects a specification record with op, domain, and optional laws.");
+    return yield* verifySpecError("proof/laws", "spec record");
   }
   const op = spec.op;
   const domain = spec.domain;
   if ((op === undefined) || (domain === undefined)) {
-    return yield* logicError("proof/laws requires both \"op\" and \"domain\".");
+    return yield* verifySpecError("proof/laws", "op/domain");
   }
   const lawList = Array.isArray(spec.laws) ? (spec.laws as readonly string[]) : ["associative", "commutative", "idempotent"];
   const model = new Model(database.facts, database.rules);
@@ -192,7 +195,7 @@ const buildVerifySummary = (name: string, hasFailure: boolean, hasHole: boolean,
 export const verifyFunction = (database: LogicDatabase, spec: unknown) =>
   Effect.gen(function* () {
   if (!(isPlainObject(spec))) {
-    return yield* logicError("proof/verify expects a specification record.");
+    return yield* verifySpecError("proof/verify", "spec record");
   }
   const cfg = parseVerifySpec(spec);
   const skipExec = cfg.hasHole || cfg.hasAssumed;

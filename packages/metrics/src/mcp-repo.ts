@@ -1,30 +1,22 @@
 /**
  * Unified Lion Project Database & Live Workspace MCP Brain.
- *
  * Unifies Lion's internal models under collision-free namespaces (`hist/*`,
  * `res/*`, `pol/*`, `doc/*`, `code/*`, `imp/*`, `work/*`, `eval/*`) while
- * preserving backwards-compatible `session_*` working-memory relations and
- * legacy summary relations (`history_decision`, `research_source`).
- *
- * Key guarantees:
- * - Lossless loading of all history decisions/rules/behaviors/features, all
- *   research candidates/caveats/offers/sources directly from `research/steps/`,
- *   all friction lessons, docs-model guidelines/pages, specs, and reach edges.
- * - Git-tree-SHA keyed refresh (`refreshRepoBrain`): reopened WAL stores
- *   refresh derived repository facts whenever the tree or schema version
- *   changes while preserving live agent `session_*` and `work/*` commits.
- * - Cross-domain `work/preflight` and `work/stale_observation` Datalog queries.
- * - Role-scoped `DatabasePermissions.writableRelations` ACLs (`worker`,
- *   `conductor`, `evaluator`, `admin`).
- * - `improvement/` remains strictly read-only summary (`imp/note`); its
- *   scoring judge stays isolated on a pinned published Lion CLI.
+ * preserving `session_*` working-memory relations and legacy summary views.
+ * Guarantees: lossless history/research/policy/docs/spec/reach loading,
+ * git-tree-SHA keyed WAL refresh (`refreshRepoBrain`), cross-domain
+ * `work/preflight` & `work/stale_observation` Datalog queries, role-scoped
+ * `DatabasePermissions.writableRelations` ACLs, and read-only `imp/note`.
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { DatabasePermissions } from "@lionlang/core/evaluation/sandbox";
-import { openObjectStoreJournal } from "@lionlang/core/logic/object-store";
+import {
+  isObjectStoreFenceError,
+  openObjectStoreJournal,
+} from "@lionlang/core/logic/object-store";
 import { Effect, Result } from "effect";
 import {
   handleMcpRequest,
@@ -347,12 +339,12 @@ export interface RepoBrainOptions {
   readonly skipRefreshIfInitialized?: boolean;
 }
 
-const TRANSIENT_WAL_FENCE_RE =
-  /\bepoch \d+ (?:is )?fenced|ConflictError|manifest.*CAS update failed|SQLITE_BUSY|database is locked/i;
+const SQLITE_BUSY_RE = /SQLITE_BUSY|database is locked/i;
 
 /** Returns true when an error reflects a transient multi-process shared-WAL epoch fence or CAS contention. */
 export const isTransientWalFenceError = (err: unknown): boolean =>
-  TRANSIENT_WAL_FENCE_RE.test(err instanceof Error ? err.message : String(err));
+  isObjectStoreFenceError(err) ||
+  SQLITE_BUSY_RE.test(err instanceof Error ? err.message : String(err));
 
 export interface PreflightFinding {
   readonly detail: string;

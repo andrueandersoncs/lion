@@ -174,6 +174,12 @@ export const writeJsonObject = (store: ObjectStore, path: string, value: unknown
 const fencedError = (epoch: number) =>
   new LogicError({ "message": objectStoreMsg("writer", `epoch ${epoch} fenced`) });
 
+/** Returns true when an error represents a transient object-store writer-epoch fence, ConflictError, or manifest CAS contention. */
+export const isObjectStoreFenceError = (err: unknown): boolean => {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (err instanceof ConflictError) || msg.includes("ConflictError") || (msg.includes("epoch ") && msg.includes("fenced")) || (msg.includes("CAS update failed") && (msg.includes("manifest") || msg.includes("Manifest")));
+};
+
 const normalizePrefix = (prefix: string): string =>
   (prefix === "") || prefix.endsWith("/") ? prefix : `${prefix}/`;
 
@@ -768,7 +774,7 @@ export class ObjectStoreBlockStore implements BlockStore {
   }
   const actual = yield* sha256Hex(JSON.stringify(node));
   if (actual !== hash) {
-    return yield* Effect.fail(new LogicError({ "message": `Corrupt Prolly block "${hash}": content hash mismatch (got ${actual}).` }));
+    return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("Corrupt Prolly block", hash) }));
   }
   this.known.add(hash);
   return node;

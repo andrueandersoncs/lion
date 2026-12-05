@@ -7,7 +7,8 @@
  */
 
 import { Effect } from "effect";
-import { expects, expectsField, type LogicError, logicError } from "@/errors/evaluation";
+import { expects, type LogicError } from "@/errors/evaluation";
+import { proofSpecError } from "@/logic/bmc";
 import { checkCalcCertificate as checkCalcKernel } from "@/logic/calc-kernel";
 import { type CalcOp, composeCalcOp, isValidCalcOp, negateCalcOp } from "@/logic/calc-ops";
 import { runSimplifier } from "@/logic/simp";
@@ -54,7 +55,7 @@ interface ParsedStep {
 export const checkCalcCertificate = checkCalcKernel;
 
 const calcSpecError = (detail: string): Effect.Effect<never, LogicError> =>
-  logicError(`proof/calc invalid spec: ${detail}.`);
+  proofSpecError("proof/calc", "spec", detail);
 
 /** Constructs a canonical `calc` certificate record from verified chain endpoints and steps. */
 const buildCalcCertificate = (start: unknown, end: unknown, op: CalcOp, steps: readonly CalcStepCertificate[]): CalcCertificate =>
@@ -63,12 +64,12 @@ const buildCalcCertificate = (start: unknown, end: unknown, op: CalcOp, steps: r
 /** Parses and validates the `steps` array of a `proof/calc` specification. */
 const parseCalcSteps = (raw: unknown): Effect.Effect<readonly ParsedStep[], EvaluationError> => {
   if (!(Array.isArray(raw)) || ((raw).length === 0)) {
-    return expectsField("proof/calc", "steps", "a non-empty list of step objects", raw);
+    return calcSpecError(show(raw));
   }
   const out: ParsedStep[] = [];
   for (const item of raw) {
     if (!((isPlainObject(item) && ("to" in item)))) {
-      return expectsField("proof/calc", "steps", "a non-empty list of step objects", raw);
+      return calcSpecError(show(raw));
     }
     const op = item.op === undefined ? "=" : item.op;
     if (!(isValidCalcOp(op))) {

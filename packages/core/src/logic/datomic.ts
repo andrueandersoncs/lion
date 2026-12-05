@@ -9,6 +9,7 @@ import { Effect } from "effect";
 import { type LogicError, logicError, producedNonData } from "@/errors/evaluation";
 import type { CompiledQuery } from "@/logic/compile";
 import { ensureSpinesHydrated, LogicDatabase, reading, type TxDatom, type TxRecord } from "@/logic/database";
+import { dbApiError } from "@/logic/fts";
 import { each, type LogicEffect, type Tuple, TupleSet, type Vars } from "@/logic/model";
 import { discoverForeignKeys } from "@/logic/ontology";
 import { clampPullLimit, isReverseRefName, shouldRecursePull } from "@/logic/pull-kernel";
@@ -452,7 +453,7 @@ export const pullFromDatabase = (database: LogicDatabase, relationName: string, 
   const rel = database.relations.get(relationName);
   if (rel === undefined) {
     {
-      return yield* logicError(`db/pull: relation "${relationName}" is not declared.`);
+      return yield* dbApiError("db/pull", "unknown relation", relationName);
     }
   }
   const rows = database.facts.get(relationName);

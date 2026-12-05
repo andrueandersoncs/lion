@@ -522,7 +522,7 @@
                 ],
                 [
                   "quote",
-                  "!existsSync\\(file\\)\\s*\\|\\|\\s*readFileSync\\(file,\\s*\"utf8\"\\)\\s*!==\\s*text"
+                  "!\\(?existsSync\\(file\\)\\)?\\s*\\|\\|\\s*\\(?readFileSync\\(file,\\s*\"utf8\"\\)\\s*!==\\s*text"
                 ]
               ],
               [

@@ -193,6 +193,12 @@ const baseBounds = (lhs: Linear, baseRat: Rational) => {
 const ctxUnsat = (formula: Formula, ctx: Pick<Context, "definitions" | "sorts">) =>
   checkFormulaUnsat(formula, ctx.definitions, ctx.sorts);
 
+const inductionGuardMsg = (fnName: string, detail: string): string =>
+  `Induction guard rejected ${fnName}: ${detail}`;
+
+const inductionFailMsg = (detail: string): string =>
+  `Inductive proof failed: ${detail}`;
+
 const refused = (reason: string): InductionResult =>
   ({ reason, "status": "refused" });
 
@@ -450,7 +456,7 @@ const checkStructuralSort = (target: GuardTarget, paramName: string, fnName: str
     const localSorts = new Map(baseContext.sorts);
     const callArgs = [...(otherArgs)];
     callArgs[paramIndex] = ctor.sym;
-    const inlined = yield* inlineGuarded(target, localSorts, callArgs, ctor.when, ((args) => isStrictlySmaller(args[paramIndex], ctor.sym, subNames) ? undefined : `${fnName} recurses on an argument that is not a strictly smaller sub-part of ${paramName}`), candidateSort, listSchema);
+    const inlined = yield* inlineGuarded(target, localSorts, callArgs, ctor.when, ((args) => isStrictlySmaller(args[paramIndex], ctor.sym, subNames) ? undefined : inductionGuardMsg(fnName, `non-smaller ${paramName}`)), candidateSort, listSchema);
     if (!(inlined.ok)) {
       return { "guardError": inlined.guardError };
     }
@@ -480,7 +486,7 @@ const verifyGuardedFunction = (target: GuardTarget, kind: "structural" | "numeri
   const paramName = params[paramIndex] ?? `arg${paramIndex}`;
   const fnName = fnLabel(fn, info);
   if (!(isPureLambda(fn, info))) {
-    return `${fnName} is not pure and cannot be admitted to induction`;
+    return inductionGuardMsg(fnName, "not pure");
   }
   for (const candidateSort of candidateSorts) {
     const outcome = yield* checkSort(paramName, fnName, candidateSort);
@@ -491,7 +497,7 @@ const verifyGuardedFunction = (target: GuardTarget, kind: "structural" | "numeri
       return { "guard": { "function": fnName, kind, "parameter": paramName }, ...(optionalField("lookahead", lookahead)), paramIndex, "returnSort": candidateSort };
     }
   }
-  return kind === "structural" ? `${fnName} does not return a uniform number, truth, or list sort` : `${fnName} does not return a uniform number or truth sort`;
+  return kind === "structural" ? inductionGuardMsg(fnName, "non-uniform sort") : inductionGuardMsg(fnName, "non-uniform sort");
 });
 
 /** Verifies the CIC structural guard condition and infers return sort for a recursive lambda over constructor shapes (recursive schema or `arrayOf`). */
@@ -544,10 +550,10 @@ const checkNumericCalls = (recorded: readonly RecordedNumericCall[], env: Numeri
   const neverBelowBase = recorded.every((({ guard }) => !(isFormulaSat(guard, definitions, localSorts, [pLtBase]))));
   for (const { arg, guard } of recorded) {
     if (isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(arg, ">=", pLinear)])) {
-      return checkLexicographicCalls(recorded, env) ? undefined : `${fnName} does not strictly decrease ${paramName} on every recursive call`;
+      return checkLexicographicCalls(recorded, env) ? undefined : inductionGuardMsg(fnName, `does not strictly decrease ${paramName} on every recursive call`);
     }
     if (!(neverBelowBase) && isFormulaSat(guard, definitions, localSorts, [pGeBase, cmp(constant(baseRat), ">", arg)])) {
-      return `${fnName} can pass a value below ${base} to a recursive call`;
+      return inductionGuardMsg(fnName, `below ${base}`);
     }
   }
   return undefined;
@@ -574,7 +580,7 @@ const checkNumericSort = (target: GuardTarget, paramName: string, fnName: string
   const inlined = yield* inlineGuarded(target, localSorts, callArgs, and(atom(pGeBase), paramGuard), ((args, guard) => {
   const recArg = args[paramIndex];
   if (!(isLinearIntSym(recArg, localSorts))) {
-    return `${fnName} recurses on an argument that is not a linear integer expression in ${paramName}`;
+    return inductionGuardMsg(fnName, `non-linear ${paramName}`);
   }
   recorded.push({ "allArgs": args, "arg": recArg.linear, guard });
   return undefined;
@@ -600,7 +606,7 @@ const evaluateGoals = (goals: readonly Literal[], defines: Solved["defines"], co
   let formula: Formula = TRUE;
   for (const [name, value, by] of defines) {
     if (isForm(by, "in")) {
-      return yield* Effect.fail(new Error("inductive proof does not support `in` over symbolic lists"));
+      return yield* Effect.fail(new Error(inductionFailMsg("symbolic in")));
     }
     const cases = yield* symbolicTerm(value, context);
     ((context.symbols as Map<string, Cases>)).set(name, cases);
@@ -738,10 +744,10 @@ const disproveOrRefuse = (problem: InductionProblem, domain: BoundedDomain, fall
   Effect.map(findBoundedCounterexample(problem, domain), ((witness) => witness === undefined ? fallback : { "status": "disproved" as const, witness }));
 
 const unfoldFailure = (what: string, error: unknown): InductionResult =>
-  refused(`cannot unfold ${what}: ${errorMessage(error)}`);
+  refused(inductionFailMsg(`unfold ${what}: ${errorMessage(error)}`));
 
 const stepUnproved = (label: string): InductionResult =>
-  refused(`induction step "${label}" could not be proved (the property may need a stronger invariant)`);
+  refused(inductionFailMsg(`step ${label}`));
 
 const makeShapeContext = (baseContext: Context, sorts: Map<string, Sort>): Context =>
   cloneContext(baseContext, { "broad": true, sorts, "symbols": new Map() });
@@ -1344,7 +1350,7 @@ const proveNumeric = (problem: InductionProblem, base: bigint): Effect.Effect<In
   const probeCtx = makeNumericContext(state, kPlus1Sym, makeNumericInterceptor(state, false, undefined, true), { "guard": and(kGeBaseFormula, paramGuard) });
   const probeRes = yield* Effect.result(evaluateGoals(goals, defines, probeCtx));
   if (state.verified.size === 0) {
-    return refused((Result.isFailure(probeRes) ? errorText(probeRes.failure) : "no guarded recursive function found for numeric induction"));
+    return refused((Result.isFailure(probeRes) ? errorText(probeRes.failure) : inductionFailMsg("no numeric guard")));
   }
   const baseCase = yield* checkNumericBaseCase(problem, base);
   if ("status" in baseCase) {
@@ -1602,7 +1608,7 @@ export const proveByInduction = (step: Solved, evaluate: (part: unknown) => Effe
     return yield* proveStructural({ baseContext, "defines": step.defines, goals, otherSymbols, "schema": inductiveVar.schema, "varName": inductiveVar.name }, !(isRecursiveNamedSchema(inductiveVar.schema)));
   }
   const numeric = yield* tryNumericCandidates(typedSchemas, goals, step.defines, baseContext);
-  return numeric ?? refused("no inductive schema or lower-bounded integer variable found");
+  return numeric ?? refused(inductionFailMsg("no induction target"));
 });
 
 /** Special forms that are impure or cannot participate in pure inductive proofs. */

@@ -15,6 +15,7 @@
       "names": [
         "expects",
         "expectsField",
+        "LogicError",
         "logicError",
         "mustReturn"
       ]
@@ -158,6 +159,108 @@
         "caller",
         "an options object",
         "value"
+      ]
+    },
+    {
+      "name": "proofSpecMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "caller",
+        [
+          "quote",
+          " invalid spec ("
+        ],
+        "kind",
+        [
+          "quote",
+          "): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "proofSpecError",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "proofSpecMsg",
+          "caller",
+          "kind",
+          "detail"
+        ]
+      ]
+    },
+    {
+      "name": "proofSpecLogicError",
+      "runtimeOnly": true,
+      "params": [
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "LogicError",
+      "body": [
+        "new",
+        "LogicError",
+        [
+          "object/spread",
+          [
+            "kv",
+            "message",
+            [
+              "proofSpecMsg",
+              "caller",
+              "kind",
+              "detail"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -775,14 +878,15 @@
             [
               "return",
               [
-                "logicError",
+                "proofSpecError",
+                "caller",
                 [
-                  "template",
-                  "caller",
-                  [
-                    "quote",
-                    " expects a \"vars\" schema or record of field schemas."
-                  ]
+                  "quote",
+                  "vars"
+                ],
+                [
+                  "quote",
+                  "missing"
                 ]
               ]
             ]
@@ -827,14 +931,15 @@
             [
               "return",
               [
-                "logicError",
+                "proofSpecError",
+                "caller",
                 [
-                  "template",
-                  "caller",
-                  [
-                    "quote",
-                    " expects \"vars\" to declare at least one state variable."
-                  ]
+                  "quote",
+                  "vars"
+                ],
+                [
+                  "quote",
+                  "empty"
                 ]
               ]
             ]
@@ -2349,23 +2454,26 @@
             [
               "return",
               [
-                "expectsField",
+                "proofSpecError",
                 "caller",
                 "field",
                 [
                   "template",
-                  [
-                    "quote",
-                    "an integer between "
-                  ],
                   "min",
                   [
                     "quote",
-                    " and "
+                    ".."
                   ],
-                  "max"
-                ],
-                "raw"
+                  "max",
+                  [
+                    "quote",
+                    " got "
+                  ],
+                  [
+                    "show",
+                    "raw"
+                  ]
+                ]
               ]
             ]
           ]

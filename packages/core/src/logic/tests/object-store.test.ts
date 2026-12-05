@@ -1,9 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Arbitrary, Effect, Exit, Schema } from "effect";
+import { Arbitrary, Cause, Effect, Exit, Schema } from "effect";
+import { ConflictError, LogicError } from "@/errors/evaluation";
 import { openJournal, openReadReplica } from "@/logic/journal";
 import {
   DurableObjectObjectStore,
   type DurableObjectStorageLike,
+  isObjectStoreFenceError,
   MemoryObjectStore,
   type ObjectStore,
   ObjectStoreBlockStore,
@@ -19,6 +21,7 @@ import { safeStdlib } from "@/modules";
 const smallInt = Arbitrary.schema(
   Schema.Int.check(Schema.isBetween({ minimum: -50, maximum: 50 }))
 );
+const UNRELATED_TOKEN_RE = /^[a-z]{3,10}$/;
 
 describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SWMR ReadReplica", () => {
   it.effect.prop(
@@ -464,6 +467,57 @@ describe("ObjectStoreJournalStore (SlateDB manifest, fencing, GC, clones) and SW
         expect(badRes.supported).toBe(false);
         expect(badRes.mode).toBe("single_writer");
         expect(yield* brokenBacking.list(`${prefix}/`)).toEqual([]);
+      }),
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.effect.prop(
+    "isObjectStoreFenceError classifies live zombie-writer fences, ConflictError, and manifest CAS contention while rejecting unrelated errors",
+    {
+      epoch: Arbitrary.schema(
+        Schema.Int.check(Schema.isBetween({ maximum: 999, minimum: 1 }))
+      ),
+      unrelated: Arbitrary.schema(
+        Schema.String.check(Schema.isPattern(UNRELATED_TOKEN_RE))
+      ),
+    },
+    ({ epoch, unrelated }) =>
+      Effect.gen(function* () {
+        const store = new MemoryObjectStore();
+        const w1 = yield* openObjectStoreJournal(store, "fence-prop/");
+        yield* openObjectStoreJournal(store, "fence-prop/");
+        const exit = yield* Effect.exit(
+          w1.append({
+            baseRevision: 0,
+            program: ["fact", ["k", epoch]],
+            revision: 1,
+            timestampMs: 1,
+          })
+        );
+        expect(Exit.isFailure(exit)).toBe(true);
+        if (Exit.isFailure(exit)) {
+          expect(isObjectStoreFenceError(Cause.squash(exit.cause))).toBe(true);
+        }
+        expect(
+          isObjectStoreFenceError(
+            new ConflictError({
+              actual: epoch + 1,
+              expected: epoch,
+              message: "CAS conflict",
+            })
+          )
+        ).toBe(true);
+        expect(
+          isObjectStoreFenceError(
+            new LogicError({
+              message:
+                "Object store error (manifest): CAS update failed after maximum retries.",
+            })
+          )
+        ).toBe(true);
+        expect(
+          isObjectStoreFenceError(new Error(`unrelated:${unrelated}`))
+        ).toBe(false);
       }),
     { arbitrary: { runs: 20 } }
   );

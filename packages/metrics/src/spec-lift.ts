@@ -336,7 +336,7 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
             } else if (isShorthandPropertyAssignment(prop)) {
               (entries).push(["prop", prop.name.text, prop.name.text]);
             } else if (isPropertyAssignment(prop)) {
-              (entries).push(["prop", prop.name.getText(ctx.sf), liftExpr(prop.initializer, ctx)]);
+              (entries).push(["prop", (isStringLiteral(prop.name) ? prop.name.text : (isIdentifier(prop.name) ? prop.name.text : prop.name.getText(ctx.sf))), liftExpr(prop.initializer, ctx)]);
             }
           }
           return entries;

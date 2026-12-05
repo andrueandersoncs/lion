@@ -4070,21 +4070,12 @@
                                 "kv",
                                 "message",
                                 [
-                                  "template",
+                                  "objectStoreMsg",
                                   [
                                     "quote",
-                                    "Corrupt Prolly block \""
+                                    "Corrupt Prolly block"
                                   ],
-                                  "hash",
-                                  [
-                                    "quote",
-                                    "\": content hash mismatch (got "
-                                  ],
-                                  "actual",
-                                  [
-                                    "quote",
-                                    ")."
-                                  ]
+                                  "hash"
                                 ]
                               ]
                             ]
@@ -5213,6 +5204,123 @@
                 [
                   "quote",
                   " fenced"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isObjectStoreFenceError",
+      "doc": "Returns true when an error represents a transient object-store writer-epoch fence, ConflictError, or manifest CAS contention.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "err",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "msg",
+          [
+            "cond",
+            [
+              [
+                "instanceof",
+                "err",
+                "Error"
+              ],
+              [
+                ".",
+                "err",
+                "message"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "err"
+              ]
+            ]
+          ]
+        ],
+        [
+          "or",
+          [
+            "instanceof",
+            "err",
+            "ConflictError"
+          ],
+          [
+            ".call",
+            "msg",
+            "includes",
+            [
+              "quote",
+              "ConflictError"
+            ]
+          ],
+          [
+            "and",
+            [
+              ".call",
+              "msg",
+              "includes",
+              [
+                "quote",
+                "epoch "
+              ]
+            ],
+            [
+              ".call",
+              "msg",
+              "includes",
+              [
+                "quote",
+                "fenced"
+              ]
+            ]
+          ],
+          [
+            "and",
+            [
+              ".call",
+              "msg",
+              "includes",
+              [
+                "quote",
+                "CAS update failed"
+              ]
+            ],
+            [
+              "or",
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "manifest"
+                ]
+              ],
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "Manifest"
                 ]
               ]
             ]

@@ -197,9 +197,9 @@ describe("ergonomics: query in assuming, mixed-aggregate lint, cross-module sugg
         if (Exit.isFailure(exit)) {
           const msg = String(exit.cause);
           expect(msg).toContain(
-            "expects a 2-argument (state, action) step function"
+            "proof/refines concrete temporal spec error (step arity)"
           );
-          expect(msg).toContain(`taking ${wrongArity} argument(s)`);
+          expect(msg).toContain(`2/${wrongArity}`);
         }
       }),
     { arbitrary: { runs: 10 } }

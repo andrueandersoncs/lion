@@ -948,6 +948,47 @@
   ],
   "functions": [
     {
+      "name": "regexPatternError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "name",
+          [
+            "quote",
+            " regex error ("
+          ],
+          "kind",
+          [
+            "quote",
+            "): "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
       "name": "onTwo",
       "export": false,
       "typeParams": "A",
@@ -1148,14 +1189,14 @@
             [
               "return",
               [
-                "logicError",
+                "regexPatternError",
+                "name",
+                [
+                  "quote",
+                  "unsafe pattern"
+                ],
                 [
                   "template",
-                  "name",
-                  [
-                    "quote",
-                    ": unsafe pattern "
-                  ],
                   [
                     ".call",
                     [
@@ -1169,11 +1210,7 @@
                     "quote",
                     ": "
                   ],
-                  "safetyIssue",
-                  [
-                    "quote",
-                    "."
-                  ]
+                  "safetyIssue"
                 ]
               ]
             ]
@@ -1204,14 +1241,14 @@
             [
               "return",
               [
-                "logicError",
+                "regexPatternError",
+                "name",
+                [
+                  "quote",
+                  "invalid pattern"
+                ],
                 [
                   "template",
-                  "name",
-                  [
-                    "quote",
-                    ": invalid pattern "
-                  ],
                   [
                     ".call",
                     [
@@ -1228,10 +1265,6 @@
                   [
                     "errorMessage",
                     "error"
-                  ],
-                  [
-                    "quote",
-                    "."
                   ]
                 ]
               ]
@@ -1729,27 +1762,20 @@
                     [
                       "return",
                       [
-                        "logicError",
+                        "regexPatternError",
+                        "name",
                         [
-                          "template",
-                          "name",
+                          "quote",
+                          "unknown option"
+                        ],
+                        [
+                          ".call",
                           [
-                            "quote",
-                            ": unknown option "
+                            "global",
+                            "JSON"
                           ],
-                          [
-                            ".call",
-                            [
-                              "global",
-                              "JSON"
-                            ],
-                            "stringify",
-                            "key"
-                          ],
-                          [
-                            "quote",
-                            ". Options are \"maxLength\"."
-                          ]
+                          "stringify",
+                          "key"
                         ]
                       ]
                     ]
@@ -1816,27 +1842,20 @@
                       [
                         "return",
                         [
-                          "logicError",
+                          "regexPatternError",
+                          "name",
                           [
-                            "template",
-                            "name",
+                            "quote",
+                            "invalid maxLength"
+                          ],
+                          [
+                            ".call",
                             [
-                              "quote",
-                              ": maxLength must be a non-negative integer, but found "
+                              "global",
+                              "JSON"
                             ],
-                            [
-                              ".call",
-                              [
-                                "global",
-                                "JSON"
-                              ],
-                              "stringify",
-                              "maxLength"
-                            ],
-                            [
-                              "quote",
-                              "."
-                            ]
+                            "stringify",
+                            "maxLength"
                           ]
                         ]
                       ]
@@ -1858,14 +1877,14 @@
                       [
                         "return",
                         [
-                          "logicError",
+                          "regexPatternError",
+                          "name",
+                          [
+                            "quote",
+                            "exceeds maxLength"
+                          ],
                           [
                             "template",
-                            "name",
-                            [
-                              "quote",
-                              ": input length "
-                            ],
                             [
                               ".",
                               "text",
@@ -1873,13 +1892,9 @@
                             ],
                             [
                               "quote",
-                              " exceeds maxLength "
+                              " > "
                             ],
-                            "maxLength",
-                            [
-                              "quote",
-                              "."
-                            ]
+                            "maxLength"
                           ]
                         ]
                       ]

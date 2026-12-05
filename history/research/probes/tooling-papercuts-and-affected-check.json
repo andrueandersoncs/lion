@@ -76,19 +76,19 @@
           [
             "and",
             [
-              "string/includes",
+              "string/matches?",
               "plan",
               [
                 "quote",
-                "typeof claim.quote !== \"string\""
+                "typeof claim\\.quote\\)?\\s*!==\\s*\"string\""
               ]
             ],
             [
-              "string/includes",
+              "string/matches?",
               "constraints",
               [
                 "quote",
-                "String(quote ??"
+                "String\\(\\(?quote\\s*\\?\\?"
               ]
             ]
           ],

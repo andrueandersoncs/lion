@@ -389,6 +389,55 @@
       ]
     },
     {
+      "name": "inductionGuardMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fnName",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Induction guard rejected "
+        ],
+        "fnName",
+        [
+          "quote",
+          ": "
+        ],
+        "detail"
+      ]
+    },
+    {
+      "name": "inductionFailMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Inductive proof failed: "
+        ],
+        "detail"
+      ]
+    },
+    {
       "name": "refused",
       "export": false,
       "runtimeOnly": true,
@@ -3163,13 +3212,16 @@
                     [
                       "else",
                       [
-                        "template",
+                        "inductionGuardMsg",
                         "fnName",
                         [
-                          "quote",
-                          " recurses on an argument that is not a strictly smaller sub-part of "
-                        ],
-                        "paramName"
+                          "template",
+                          [
+                            "quote",
+                            "non-smaller "
+                          ],
+                          "paramName"
+                        ]
                       ]
                     ]
                   ]
@@ -3437,11 +3489,11 @@
             [
               "return",
               [
-                "template",
+                "inductionGuardMsg",
                 "fnName",
                 [
                   "quote",
-                  " is not pure and cannot be admitted to induction"
+                  "not pure"
                 ]
               ]
             ]
@@ -3561,22 +3613,22 @@
                 "structural"
               ],
               [
-                "template",
+                "inductionGuardMsg",
                 "fnName",
                 [
                   "quote",
-                  " does not return a uniform number, truth, or list sort"
+                  "non-uniform sort"
                 ]
               ]
             ],
             [
               "else",
               [
-                "template",
+                "inductionGuardMsg",
                 "fnName",
                 [
                   "quote",
-                  " does not return a uniform number or truth sort"
+                  "non-uniform sort"
                 ]
               ]
             ]
@@ -4189,16 +4241,19 @@
                   [
                     "else",
                     [
-                      "template",
+                      "inductionGuardMsg",
                       "fnName",
                       [
-                        "quote",
-                        " does not strictly decrease "
-                      ],
-                      "paramName",
-                      [
-                        "quote",
-                        " on every recursive call"
+                        "template",
+                        [
+                          "quote",
+                          "does not strictly decrease "
+                        ],
+                        "paramName",
+                        [
+                          "quote",
+                          " on every recursive call"
+                        ]
                       ]
                     ]
                   ]
@@ -4239,16 +4294,15 @@
               [
                 "return",
                 [
-                  "template",
+                  "inductionGuardMsg",
                   "fnName",
                   [
-                    "quote",
-                    " can pass a value below "
-                  ],
-                  "base",
-                  [
-                    "quote",
-                    " to a recursive call"
+                    "template",
+                    [
+                      "quote",
+                      "below "
+                    ],
+                    "base"
                   ]
                 ]
               ]
@@ -4527,13 +4581,16 @@
                       [
                         "return",
                         [
-                          "template",
+                          "inductionGuardMsg",
                           "fnName",
                           [
-                            "quote",
-                            " recurses on an argument that is not a linear integer expression in "
-                          ],
-                          "paramName"
+                            "template",
+                            [
+                              "quote",
+                              "non-linear "
+                            ],
+                            "paramName"
+                          ]
                         ]
                       ]
                     ]
@@ -4850,7 +4907,13 @@
                     [
                       "new",
                       "Error",
-                      "inductive proof does not support `in` over symbolic lists"
+                      [
+                        "inductionFailMsg",
+                        [
+                          "quote",
+                          "symbolic in"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -6471,19 +6534,22 @@
       "body": [
         "refused",
         [
-          "template",
+          "inductionFailMsg",
           [
-            "quote",
-            "cannot unfold "
-          ],
-          "what",
-          [
-            "quote",
-            ": "
-          ],
-          [
-            "errorMessage",
-            "error"
+            "template",
+            [
+              "quote",
+              "unfold "
+            ],
+            "what",
+            [
+              "quote",
+              ": "
+            ],
+            [
+              "errorMessage",
+              "error"
+            ]
           ]
         ]
       ]
@@ -6502,15 +6568,14 @@
       "body": [
         "refused",
         [
-          "template",
+          "inductionFailMsg",
           [
-            "quote",
-            "induction step \""
-          ],
-          "label",
-          [
-            "quote",
-            "\" could not be proved (the property may need a stronger invariant)"
+            "template",
+            [
+              "quote",
+              "step "
+            ],
+            "label"
           ]
         ]
       ]
@@ -15133,7 +15198,13 @@
                   ],
                   [
                     "else",
-                    "no guarded recursive function found for numeric induction"
+                    [
+                      "inductionFailMsg",
+                      [
+                        "quote",
+                        "no numeric guard"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -18002,7 +18073,13 @@
             "numeric",
             [
               "refused",
-              "no inductive schema or lower-bounded integer variable found"
+              [
+                "inductionFailMsg",
+                [
+                  "quote",
+                  "no induction target"
+                ]
+              ]
             ]
           ]
         ]

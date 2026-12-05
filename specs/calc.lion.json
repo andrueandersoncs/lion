@@ -13,12 +13,16 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "expects",
-        "expectsField",
-        "logicError"
+        "expects"
       ],
       "typeNames": [
         "LogicError"
+      ]
+    },
+    {
+      "from": "@/logic/bmc",
+      "names": [
+        "proofSpecError"
       ]
     },
     {
@@ -99,19 +103,16 @@
       ],
       "returns": "Effect.Effect<never, LogicError>",
       "body": [
-        "logicError",
+        "proofSpecError",
         [
-          "template",
-          [
-            "quote",
-            "proof/calc invalid spec: "
-          ],
-          "detail",
-          [
-            "quote",
-            "."
-          ]
-        ]
+          "quote",
+          "proof/calc"
+        ],
+        [
+          "quote",
+          "spec"
+        ],
+        "detail"
       ]
     },
     {
@@ -182,11 +183,11 @@
           [
             "return",
             [
-              "expectsField",
-              "proof/calc",
-              "steps",
-              "a non-empty list of step objects",
-              "raw"
+              "calcSpecError",
+              [
+                "show",
+                "raw"
+              ]
             ]
           ]
         ],
@@ -222,11 +223,11 @@
             [
               "return",
               [
-                "expectsField",
-                "proof/calc",
-                "steps",
-                "a non-empty list of step objects",
-                "raw"
+                "calcSpecError",
+                [
+                  "show",
+                  "raw"
+                ]
               ]
             ]
           ],

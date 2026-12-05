@@ -150,6 +150,38 @@
   ],
   "functions": [
     {
+      "name": "verifySpecError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "caller",
+          [
+            "quote",
+            " verification error: "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
       "name": "fnvHash",
       "doc": "Deterministic pure 64-bit modular hex digest for interface-split proof cache keys and release certificates.",
       "runtimeOnly": true,
@@ -1066,8 +1098,15 @@
             [
               "yield*",
               [
-                "logicError",
-                "proof/laws expects a specification record with op, domain, and optional laws."
+                "verifySpecError",
+                [
+                  "quote",
+                  "proof/laws"
+                ],
+                [
+                  "quote",
+                  "spec record"
+                ]
               ]
             ]
           ]
@@ -1114,8 +1153,15 @@
             [
               "yield*",
               [
-                "logicError",
-                "proof/laws requires both \"op\" and \"domain\"."
+                "verifySpecError",
+                [
+                  "quote",
+                  "proof/laws"
+                ],
+                [
+                  "quote",
+                  "op/domain"
+                ]
               ]
             ]
           ]
@@ -2327,8 +2373,15 @@
             [
               "yield*",
               [
-                "logicError",
-                "proof/verify expects a specification record."
+                "verifySpecError",
+                [
+                  "quote",
+                  "proof/verify"
+                ],
+                [
+                  "quote",
+                  "spec record"
+                ]
               ]
             ]
           ]

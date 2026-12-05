@@ -2960,17 +2960,61 @@
                               "prop"
                             ],
                             [
-                              ".call",
+                              "cond",
                               [
-                                ".",
-                                "prop",
-                                "name"
+                                [
+                                  "isStringLiteral",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ]
+                                ],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ],
+                                  "text"
+                                ]
                               ],
-                              "getText",
                               [
-                                ".",
-                                "ctx",
-                                "sf"
+                                [
+                                  "isIdentifier",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ]
+                                ],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ],
+                                  "text"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ],
+                                  "getText",
+                                  [
+                                    ".",
+                                    "ctx",
+                                    "sf"
+                                  ]
+                                ]
                               ]
                             ],
                             [

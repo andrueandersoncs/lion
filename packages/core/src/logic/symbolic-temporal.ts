@@ -9,7 +9,7 @@ import { Effect } from "effect";
 import { expectsField, logicError } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
-import { buildSymbolicState, combineForm, decodeWitnessPair, decodeWitnessState, dischargeObligation, evalSymbolicFormula, optionalFunctionField, requireFunctionField, validateVarsSpec } from "@/logic/bmc";
+import { buildSymbolicState, combineForm, decodeWitnessPair, decodeWitnessState, dischargeObligation, evalSymbolicFormula, optionalFunctionField, proofSpecError, requireFunctionField, validateVarsSpec } from "@/logic/bmc";
 import type { LogicDatabase } from "@/logic/database";
 import { Model } from "@/logic/model";
 import { numCall, type PdrOps, resolveNumericOps } from "@/logic/pdr";
@@ -60,7 +60,7 @@ const evalVariantTerms = (variantSpec: unknown, state: unknown): Effect.Effect<r
   Effect.gen(function* () {
   const fns = Array.isArray(variantSpec) ? variantSpec : [variantSpec];
   if ((fns.length === 0) || !(fns.every(((f) => (typeof f) === "function")))) {
-    return yield* expectsField("proof/liveness", "variant", "a function or list of ranking functions", variantSpec);
+    return yield* proofSpecError("proof/liveness", "variant", "ranking function");
   }
   const out: unknown[] = [];
   for (const fn of fns) {

@@ -3267,7 +3267,7 @@
   "functions": [
     {
       "name": "prollyOpError",
-      "export": false,
+      "export": true,
       "runtimeOnly": true,
       "params": [
         [
@@ -3446,26 +3446,18 @@
       ],
       "returns": "LogicError",
       "body": [
-        "new",
-        "LogicError",
+        "prollyOpError",
         [
-          "object/spread",
+          "quote",
+          "read"
+        ],
+        [
+          "template",
           [
-            "kv",
-            "message",
-            [
-              "template",
-              [
-                "quote",
-                "Missing Prolly block \""
-              ],
-              "hash",
-              [
-                "quote",
-                "\"."
-              ]
-            ]
-          ]
+            "quote",
+            "missing "
+          ],
+          "hash"
         ]
       ]
     },
@@ -7606,9 +7598,15 @@
                 [
                   "throw",
                   [
-                    "new",
-                    "Error",
-                    "Opaque value cannot be snapshotted into a Prolly tree"
+                    "prollyOpError",
+                    [
+                      "quote",
+                      "encode"
+                    ],
+                    [
+                      "quote",
+                      "opaque value"
+                    ]
                   ]
                 ]
               ]
@@ -8475,26 +8473,18 @@
                   "Effect",
                   "fail",
                   [
-                    "new",
-                    "LogicError",
+                    "prollyOpError",
                     [
-                      "object/spread",
+                      "quote",
+                      "verify"
+                    ],
+                    [
+                      "template",
                       [
-                        "kv",
-                        "message",
-                        [
-                          "template",
-                          [
-                            "quote",
-                            "Corrupt Prolly block \""
-                          ],
-                          "hash",
-                          [
-                            "quote",
-                            "\": hash mismatch."
-                          ]
-                        ]
-                      ]
+                        "quote",
+                        "Corrupt Prolly "
+                      ],
+                      "hash"
                     ]
                   ]
                 ]

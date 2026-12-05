@@ -8,7 +8,7 @@
  */
 
 import { Effect } from "effect";
-import { LogicError } from "@/errors/evaluation";
+import { proofSpecLogicError } from "@/logic/bmc";
 import { dualOp, dualTemporalOp, isValidProductEdgeIndices } from "@/logic/ltl-kernel";
 import { stronglyConnected } from "@/logic/strata";
 import { addMapSet, isPlainObject, pushMap, show } from "@/logic/terms";
@@ -229,7 +229,7 @@ const parseNnfSync = (raw: unknown, neg: boolean, atoms: unknown[]): NnfFormula 
   if (parsed !== undefined) {
     return parsed;
   }
-  throw new LogicError({ "message": `proof/liveness unsupported temporal formula ${show(raw)}.` });
+  throw proofSpecLogicError("proof/liveness", "formula", show(raw));
 };
 
 /** Parses an LTL formula into its negated NNF and collected atomic predicates. */

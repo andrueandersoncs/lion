@@ -15,9 +15,6 @@
       "from": "@/errors/evaluation",
       "names": [
         "atLeast",
-        "expects",
-        "expectsSuffix",
-        "expectsText",
         "logicError",
         "takes",
         "UnboundNameError",
@@ -6556,6 +6553,35 @@
       ]
     },
     {
+      "name": "schemaSpecProblem",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "invalid schema spec ("
+        ],
+        "subject",
+        [
+          "quote",
+          "): "
+        ],
+        "detail"
+      ]
+    },
+    {
       "name": "refuseScalarset",
       "export": false,
       "runtimeOnly": true,
@@ -6654,9 +6680,15 @@
           [
             "return",
             [
-              "expectsSuffix",
-              "a non-empty domain name string",
-              "domain"
+              "schemaSpecProblem",
+              [
+                "quote",
+                "domain"
+              ],
+              [
+                "show",
+                "domain"
+              ]
             ]
           ]
         ],
@@ -6701,9 +6733,15 @@
           [
             "return",
             [
-              "expectsSuffix",
-              "a whole number size between 0 and 100000",
-              "size"
+              "schemaSpecProblem",
+              [
+                "quote",
+                "size"
+              ],
+              [
+                "show",
+                "size"
+              ]
             ]
           ]
         ],
@@ -6993,12 +7031,18 @@
         [
           "else",
           [
-            "expectsSuffix",
-            "a list of parameter schemas as its first argument",
+            "schemaSpecProblem",
             [
-              "index",
-              "parts",
-              0
+              "quote",
+              "params"
+            ],
+            [
+              "show",
+              [
+                "index",
+                "parts",
+                0
+              ]
             ]
           ]
         ]
@@ -7054,9 +7098,15 @@
           [
             "return",
             [
-              "expectsSuffix",
-              "a non-empty field name string as its first argument",
-              "field"
+              "schemaSpecProblem",
+              [
+                "quote",
+                "field"
+              ],
+              [
+                "show",
+                "field"
+              ]
             ]
           ]
         ],
@@ -7080,12 +7130,18 @@
           [
             "return",
             [
-              "expectsSuffix",
-              "a function computing the dependent rest schema as its third argument",
+              "schemaSpecProblem",
               [
-                "index",
-                "parts",
-                2
+                "quote",
+                "rest"
+              ],
+              [
+                "show",
+                [
+                  "index",
+                  "parts",
+                  2
+                ]
               ]
             ]
           ]
@@ -8222,9 +8278,15 @@
           [
             "return",
             [
-              "expectsSuffix",
-              "a non-empty type name string as its first argument",
-              "name"
+              "schemaSpecProblem",
+              [
+                "quote",
+                "name"
+              ],
+              [
+                "show",
+                "name"
+              ]
             ]
           ]
         ],
@@ -8260,9 +8322,15 @@
           [
             "return",
             [
-              "expectsSuffix",
-              "a non-empty record of constructors as its second argument",
-              "ctors"
+              "schemaSpecProblem",
+              [
+                "quote",
+                "ctors"
+              ],
+              [
+                "show",
+                "ctors"
+              ]
             ]
           ]
         ],
@@ -8299,15 +8367,11 @@
             [
               "return",
               [
-                "template",
-                [
-                  "quote",
-                  "constructor \""
-                ],
+                "schemaSpecProblem",
                 "ctorName",
                 [
                   "quote",
-                  "\" must map field names to schemas"
+                  "field map"
                 ]
               ]
             ]
@@ -8322,20 +8386,11 @@
             [
               "return",
               [
-                "template",
-                [
-                  "quote",
-                  "constructor \""
-                ],
+                "schemaSpecProblem",
                 "ctorName",
                 [
                   "quote",
-                  "\" violates strict positivity for \""
-                ],
-                "name",
-                [
-                  "quote",
-                  "\""
+                  "strict positivity"
                 ]
               ]
             ]
@@ -8366,15 +8421,11 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "\""
-              ],
+              "schemaSpecProblem",
               "name",
               [
                 "quote",
-                "\" must define at least one non-recursive base constructor"
+                "base constructor"
               ]
             ]
           ]
@@ -8933,10 +8984,15 @@
           [
             "return",
             [
-              "expectsText",
-              "schema/elim",
-              "a record of constructor handlers",
-              "handlers"
+              "schemaSpecProblem",
+              [
+                "quote",
+                "schema/elim"
+              ],
+              [
+                "show",
+                "handlers"
+              ]
             ]
           ]
         ],
@@ -8975,21 +9031,12 @@
             [
               "return",
               [
-                "template",
+                "schemaSpecProblem",
                 [
                   "quote",
-                  "schema/elim is missing handler for constructor \""
+                  "missing handler"
                 ],
-                "c",
-                [
-                  "quote",
-                  "\" of \""
-                ],
-                "name",
-                [
-                  "quote",
-                  "\"."
-                ]
+                "c"
               ]
             ]
           ],
@@ -9013,16 +9060,12 @@
             [
               "return",
               [
-                "template",
+                "schemaSpecProblem",
                 [
                   "quote",
-                  "schema/elim handler for \""
+                  "handler function"
                 ],
-                "c",
-                [
-                  "quote",
-                  "\" must be a function."
-                ]
+                "c"
               ]
             ]
           ]
@@ -9057,21 +9100,12 @@
             [
               "return",
               [
-                "template",
+                "schemaSpecProblem",
                 [
                   "quote",
-                  "schema/elim received unknown constructor handler \""
+                  "unknown handler"
                 ],
-                "h",
-                [
-                  "quote",
-                  "\" for \""
-                ],
-                "name",
-                [
-                  "quote",
-                  "\"."
-                ]
+                "h"
               ]
             ]
           ]
@@ -9154,21 +9188,12 @@
               [
                 "logicError",
                 [
-                  "template",
+                  "schemaSpecProblem",
                   [
                     "quote",
-                    "schema/elim encountered unknown constructor tag \""
+                    "unknown tag"
                   ],
-                  "tag",
-                  [
-                    "quote",
-                    "\" for \""
-                  ],
-                  "name",
-                  [
-                    "quote",
-                    "\"."
-                  ]
+                  "tag"
                 ]
               ]
             ]
@@ -9314,10 +9339,18 @@
           [
             "return",
             [
-              "expects",
-              "schema/elim",
-              "a schema/inductive schema as its first argument",
-              "inductiveSchema"
+              "logicError",
+              [
+                "schemaSpecProblem",
+                [
+                  "quote",
+                  "schema/elim"
+                ],
+                [
+                  "show",
+                  "inductiveSchema"
+                ]
+              ]
             ]
           ]
         ],

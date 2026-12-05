@@ -17,6 +17,12 @@
       ]
     },
     {
+      "from": "@/logic/fts",
+      "names": [
+        "dbApiError"
+      ]
+    },
+    {
       "from": "@/logic/search-index-kernel",
       "fromSpec": "specs/search-index-kernel.lion.json",
       "names": [
@@ -1863,37 +1869,16 @@
             [
               "return",
               [
-                ".call",
-                "Effect",
-                "fail",
+                "dbApiError",
                 [
-                  "new",
-                  "LogicError",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "message",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "Column \""
-                        ],
-                        "fieldName",
-                        [
-                          "quote",
-                          "\" does not exist on relation \""
-                        ],
-                        "relationName",
-                        [
-                          "quote",
-                          "\"."
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
+                  "quote",
+                  "db/search"
+                ],
+                [
+                  "quote",
+                  "missing column"
+                ],
+                "fieldName"
               ]
             ]
           ]

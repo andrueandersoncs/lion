@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { expects, expectsField, logicError, mustReturn } from "@/errors/evaluation";
+import { expects, expectsField, LogicError, logicError, mustReturn } from "@/errors/evaluation";
 import { writing } from "@/evaluation/asking";
 import { apply } from "@/evaluation/special-forms/function";
 import { type LogicDatabase, proveWithRegisteredProver } from "@/logic/database";
@@ -165,6 +165,15 @@ type NamedFnMap = Readonly<Record<string, unknown>>;
 export const optionsObjectError = (caller: string, value: unknown) =>
   expects(caller, "an options object", value);
 
+const proofSpecMsg = (caller: string, kind: string, detail: string): string =>
+  `${caller} invalid spec (${kind}): ${detail}.`;
+
+export const proofSpecError = (caller: string, kind: string, detail: string) =>
+  logicError(proofSpecMsg(caller, kind, detail));
+
+export const proofSpecLogicError = (caller: string, kind: string, detail: string): LogicError =>
+  new LogicError({ "message": proofSpecMsg(caller, kind, detail) });
+
 export const buildSymbolicState = (prefix: string, varsSpec: unknown): SymbolicState => {
   if (isPlainObject(varsSpec)) {
     const stateObj: Record<string, LogicVariable> = {  };
@@ -225,10 +234,10 @@ export const optionalFunctionField = (spec: Record<string, unknown>, field: stri
 
 export const validateVarsSpec = (spec: Record<string, unknown>, caller: string): Effect.Effect<unknown, EvaluationError> => {
   if (!(("vars" in spec)) || (spec.vars === undefined)) {
-    return logicError(`${caller} expects a "vars" schema or record of field schemas.`);
+    return proofSpecError(caller, "vars", "missing");
   }
   if (isPlainObject(spec.vars) && ((Object.keys(spec.vars)).length === 0)) {
-    return logicError(`${caller} expects "vars" to declare at least one state variable.`);
+    return proofSpecError(caller, "vars", "empty");
   }
   return Effect.succeed(spec.vars);
 };
@@ -360,7 +369,7 @@ export const readBoundedInt = (spec: Record<string, unknown>, field: string, cal
     return Effect.succeed(fallback);
   }
   if ((!(isNonNegativeInt(raw)) || (raw < min)) || (raw > max)) {
-    return expectsField(caller, field, `an integer between ${min} and ${max}`, raw);
+    return proofSpecError(caller, field, `${min}..${max} got ${show(raw)}`);
   }
   return Effect.succeed(raw);
 };
