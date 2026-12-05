@@ -8,6 +8,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
@@ -17,6 +18,7 @@ import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
 import { queryRows } from "./work-queue.ts";
+import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -84,6 +86,7 @@ export interface OpsWorkerRunReport {
   readonly missingDeliverables: readonly string[];
   readonly ok: boolean;
   readonly resumedFromBranch: string | undefined;
+  readonly selfRepairs?: number | undefined;
   readonly taskId: string;
   readonly taskTitle: string | undefined;
   readonly tokens: number;
@@ -179,8 +182,15 @@ export interface OpsResearchBudget {
   readonly weeklyCapCents: number;
 }
 
+export interface OpsWorkerBranchDetail {
+  readonly ahead: number;
+  readonly branch: string;
+  readonly status: "active-lease" | "orphan" | "queued-merge";
+}
+
 export interface OpsBranchSummary {
   readonly researchBranches: readonly string[];
+  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;
   readonly workerBranches: readonly string[];
 }
 
@@ -195,6 +205,26 @@ export interface OpsLiveWorkerItem {
   readonly source: "heartbeat" | "lease";
   readonly taskId: string;
   readonly updatedAtMs: number;
+}
+
+export interface OpsPendingProposalItem {
+  readonly id: string;
+  readonly kind: string;
+  readonly proposalKey: string;
+  readonly status: string;
+}
+
+export interface OpsTraceMemorySummary {
+  readonly attestationCount: number;
+  readonly cleanPassCount: number;
+  readonly compiledWorkflowCount: number;
+  readonly contaminatedPassCount: number;
+  readonly guardrailCount: number;
+  readonly pendingProposalCount: number;
+  readonly pendingProposals: readonly OpsPendingProposalItem[];
+  readonly proceduralCount: number;
+  readonly semanticCount: number;
+  readonly traceCount: number;
 }
 
 export interface OpsSnapshot {
@@ -215,30 +245,43 @@ export interface OpsSnapshot {
   readonly storePath: string;
   readonly tasks: readonly OpsTaskItem[];
   readonly telemetry: readonly OpsTelemetryItem[];
+  readonly traceMemory?: OpsTraceMemorySummary | undefined;
   readonly updatedAt: string;
   readonly workerRuns: readonly OpsWorkerRunReport[];
 }
 
-const readWorkerRunReports = (repoRoot: string): readonly OpsWorkerRunReport[] => {
-  const dir = join(repoRoot, ".cache/worker-runs");
-  if (!(existsSync(dir))) {
-    return [];
-  }
-  const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsWorkerRunReport[] => {
+  const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
+  const legacyDir = join(repoRoot, ".cache/worker-runs");
+  const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
+  const seenIds = new Set<string>();
   const out = [] as OpsWorkerRunReport[];
-  for (const f of (files.slice(-20)).reverse()) {
-    try {
-      {
-        const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-        const tid = String((raw["taskId"] ?? f));
-        const ep = Number((raw["epoch"] ?? 1));
-        out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": `${tid}-e${ep}`, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true) });
+  for (const dir of dirs) {
+    {
+      if (!(existsSync(dir))) {
+        continue;
       }
-    } catch (parseErr) {
-      undefined;
+      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+      for (const f of (files.slice(-25)).reverse()) {
+        try {
+          {
+            const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
+            const tid = String((raw["taskId"] ?? f));
+            const ep = Number((raw["epoch"] ?? 1));
+            const rid = `${tid}-e${ep}`;
+            if (seenIds.has(rid)) {
+              continue;
+            }
+            seenIds.add(rid);
+            out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": rid, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "selfRepairs": Number((raw["selfRepairs"] ?? 0)), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true) });
+          }
+        } catch (parseErr) {
+          undefined;
+        }
+      }
     }
   }
-  return out;
+  return out.slice(0, 25);
 };
 
 const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
@@ -385,10 +428,23 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
   }
 };
 
-const readOpsBranches = (repoRoot: string): OpsBranchSummary => {
+const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] = [], mergeItems: readonly OpsMergeItem[] = []): OpsBranchSummary => {
   const res = gitExec(repoRoot, ["branch", "--format=%(refname:short)"]);
   const researchBranches = [] as string[];
   const workerBranches = [] as string[];
+  const workerBranchDetails = [] as OpsWorkerBranchDetail[];
+  const activeBranches = new Set<string>();
+  for (const t of tasks) {
+    if ((t.leaseAgent !== undefined) && (t.status !== "done")) {
+      activeBranches.add(`worker/${sanitizeBranchSegment(t.id)}-e${t.leaseEpoch ?? 1}`);
+    }
+  }
+  const queuedBranches = new Set<string>();
+  for (const mi of mergeItems) {
+    if ((mi.status === "queued") || (mi.status === "testing")) {
+      queuedBranches.add(mi.branch);
+    }
+  }
   if (res.ok) {
     for (const line of res.stdout.split("\n")) {
       {
@@ -397,12 +453,19 @@ const readOpsBranches = (repoRoot: string): OpsBranchSummary => {
           researchBranches.push(b);
         }
         if (b.startsWith("worker/")) {
-          workerBranches.push(b);
+          {
+            workerBranches.push(b);
+            const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
+            const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
+            const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
+            const st = (activeBranches.has(b) ? "active-lease" : (queuedBranches.has(b) ? "queued-merge" : "orphan")) as "active-lease" | "orphan" | "queued-merge";
+            workerBranchDetails.push({ ahead, "branch": b, "status": st });
+          }
         }
       }
     }
   }
-  return { researchBranches, workerBranches };
+  return { researchBranches, workerBranchDetails, workerBranches };
 };
 
 const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
@@ -477,6 +540,7 @@ export const collectOpsSnapshot = async (options: {
   const telemetry = [] as OpsTelemetryItem[];
   const frictionEvents = [] as OpsFrictionItem[];
   const hbRows = [] as Record<string, unknown>[];
+  let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
   const handle = options.handle !== undefined ? options.handle : (await openSharedQueueSession(repoRoot, resolvedStore, { "readOnly": true }));
@@ -497,6 +561,23 @@ export const collectOpsSnapshot = async (options: {
             hbRows.push(hbr);
           }
         }
+      }
+      try {
+        {
+          const memAudit = auditMemorySurface(handle.session.database);
+          const pendingProps = [] as OpsPendingProposalItem[];
+          const propRel = handle.session.database.facts.get("curation_proposal");
+          if (propRel !== undefined) {
+            for (const prow of propRel.values()) {
+              if ((prow[5] === "pending") && (pendingProps.length < 8)) {
+                pendingProps.push({ "id": String(prow[0]), "kind": String(prow[2]), "proposalKey": String(prow[1]), "status": "pending" });
+              }
+            }
+          }
+          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)) };
+        }
+      } catch (tmErr) {
+        undefined;
       }
       const depsByTask = new Map<string, string[]>();
       for (const br of blockRows) {
@@ -573,7 +654,7 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  const branches = readOpsBranches(repoRoot);
+  const branches = readOpsBranches(repoRoot, tasks, mergeItems);
   const taskStatusById = new Map<string, string>();
   const taskExpiredById = new Map<string, boolean>();
   for (const ti of tasks) {
@@ -617,5 +698,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

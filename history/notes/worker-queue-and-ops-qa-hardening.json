@@ -1,0 +1,49 @@
+{
+  "alternatives": [
+    {
+      "option": "Keep plain git merge in merge-queue, unverified --no-verify worker commits, hardcoded gemini-4-neon-medium without live streaming, blocking ops startup, and single-column 4234px DAG rendering",
+      "rejected": "Guaranteed generated-file merge conflicts reject concurrent workers, silent 0-diff or failing-test branches can be marked done or merged to main, operators cannot target tasks or pick frontier models/effort, and Mission Control buries forms 4,200px below the fold."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality.",
+      "says": {
+        "area": "process",
+        "because": "Live browser QA and worktree inspection exposed 6 structural classes: generated-file merge-queue rejections, unverified --no-verify commits and empty-diff completion, hardcoded medium model without live progress streaming or shared cross-worktree reports, 30s blocking ops startup, 4234px disconnected-node DAGs with mid-word table button/badge wrapping, and missing Mission Control worker/roadmap/merge controls.",
+        "chose": "hardened-worker-quality-gate-generated-merge-regen-and-ops-ux",
+        "decision": "worker-queue-and-ops-qa-hardening-design",
+        "over": [
+          "unverified-no-verify-workers-and-plain-merge-queue"
+        ]
+      }
+    },
+    {
+      "quote": "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality.",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "worker-queue-and-ops-qa-hardening-ready",
+            "is": "supported"
+          }
+        ],
+        "rule": "worker-queue-and-ops-qa-hardening-invariant",
+        "statement": "Autonomous workers enforce fail-closed verification with self-repair, shared cross-worktree run reports, live stream-json progress, targeted task/model/effort selection, generated-file-aware merge-queue regeneration, non-blocking Mission Control startup, compact multi-column disconnected DAGs, and crisp non-wrapping table controls."
+      }
+    },
+    {
+      "quote": "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality.",
+      "says": {
+        "area": "process",
+        "behavior": "worker-queue-and-ops-qa-hardening-ready",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Every autonomous worker run fails closed on empty diffs or failing verification gates, attempts one automatic self-repair pass on diagnostics, writes shared run reports across worktrees, streams live tool-call progress into Mission Control, and lands concurrently through generated-file-aware merge-queue regeneration. Mission Control binds immediately, displays compact multi-column DAGs and non-wrapping table badges/buttons, exposes task/model/effort/gate controls, filters roadmap candidates with Queued badges, and passes extended formal proofs and TLA+ invariants.",
+  "context": "Live browser QA of Lion Mission Control and worktree inspection of concurrent autonomous workers revealed six structural classes preventing the worker queue system from matching or exceeding manual implementation quality: generated-file conflicts rejecting parallel workers in merge-queue, missing independent verification gates and self-repair in worker-cli, medium-tier model defaults without live tool streaming or shared cross-worktree reports, 30s blocking ops server startup, 4234px disconnected-node DAGs and mid-word wrapped table controls in @lionlang/ui, and missing operator controls in Mission Control.",
+  "decision": "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality.",
+  "title": "Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX"
+}

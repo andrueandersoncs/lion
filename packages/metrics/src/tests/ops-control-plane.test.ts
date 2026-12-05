@@ -47,7 +47,9 @@ import {
 } from "../work-queue.ts";
 import {
   appendWorkerLogLine,
+  buildWorkerRunTraceIngestProgram,
   formatAgentStreamLogLines,
+  recordWorkerRunTrace,
 } from "../worker-cli.ts";
 
 const LOOPBACK_ERR_RE = /loopback/i;
@@ -883,6 +885,57 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           // and no duplicate heartbeat entry exists.
           expect(stoppedSnap.liveWorkers).toHaveLength(1);
           expect(stoppedSnap.liveWorkers[0]?.source).toBe("lease");
+
+          // 4. Worker trace ingestion + Mission Control traceMemory summary & UI card
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            const built = buildWorkerRunTraceIngestProgram({
+              afi: 0,
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              changedFiles: ["packages/metrics/src/ops-snapshot.ts"],
+              epoch: 1,
+              finalText: `Completed ${taskId} with sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456 redacted`,
+              missingDeliverables: [],
+              ok: true,
+              runId: `${taskId}-e1`,
+              taskId,
+              taskTitle: `Trace ${taskId}`,
+              tokens: 900,
+              turns: 3,
+            });
+            expect(JSON.stringify(built.program)).not.toContain(
+              "sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+            );
+            const okTrace = await recordWorkerRunTrace(h.session, {
+              afi: 0,
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              changedFiles: ["packages/metrics/src/ops-snapshot.ts"],
+              epoch: 1,
+              finalText: `Completed ${taskId}`,
+              missingDeliverables: [],
+              ok: true,
+              runId: `${taskId}-e1`,
+              taskId,
+              taskTitle: `Trace ${taskId}`,
+              tokens: 900,
+              turns: 3,
+            });
+            expect(okTrace).toBe(true);
+          });
+          const tmSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(tmSnap.traceMemory?.traceCount).toBeGreaterThanOrEqual(1);
+          expect(tmSnap.traceMemory?.cleanPassCount).toBeGreaterThanOrEqual(1);
+          const tmTree = buildOpsDashboardUi(
+            tmSnap,
+            { ...createDefaultOpsUiState(), activeTab: "overview" },
+            []
+          );
+          expect(JSON.stringify(tmTree)).toContain("ops-ov-trace-memory");
         } finally {
           rmSync(tmpDir, { force: true, recursive: true });
         }

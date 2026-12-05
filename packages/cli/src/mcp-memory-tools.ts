@@ -1,13 +1,15 @@
 // Generated from specs/cli/mcp-memory-tools.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Unified tenant-partitioned trace-to-memory engine powering both `lion memory <distill|consolidate|audit|compile>` CLI subcommands and the 5 strict-schema MCP tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query`, `lion_memory_audit`, `lion_workflow_compile`) with secret redaction, host-only relation guards, proposal-only untrusted staging, bi-temporal queries, and recurrence break-even workflow compilation.
+ * Unified tenant-partitioned trace-to-memory engine powering both `lion memory <distill|consolidate|query|audit|compile>` CLI subcommands and the 6 strict-schema MCP tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query`, `lion_memory_approve`, `lion_memory_audit`, `lion_workflow_compile`) with secret redaction, host-only relation guards, constant-time operator approval gating, proposal-only untrusted staging, bi-temporal + hybrid BM25/RaBitQ ANN queries, and recurrence break-even workflow compilation.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { timingSafeEqual } from "node:crypto";
 import type { LogicDatabase } from "@lionlang/core/logic/database";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
+import { hybridSearchMemoryRows } from "./memory-vector-index.ts";
 import { type CliTraceSourceFormat, type CliTraceTrustTier, ingestTraceText, TRACE_SCHEMA_FORMS } from "./trace-ingest.ts";
 
 export interface MemoryTenantScope {
@@ -21,14 +23,15 @@ export interface MemoryTenantScope {
 export interface MemoryMcpSessionAdapter {
   readonly commit: (program: unknown, options?: { readonly branch?: string }) => Effect.Effect<Record<string, unknown>, unknown>;
   readonly evalReadOnly: (program: unknown, branchName?: string) => Effect.Effect<Record<string, unknown>, unknown>;
+  readonly operatorToken?: string | undefined;
   readonly resolveReadable: (branchName?: string) => { readonly database: LogicDatabase; readonly revision: number } | undefined;
 }
 
-export const MEMORY_MCP_TOOL_NAMES: ReadonlySet<string> = new Set<string>(["lion_trace_ingest", "lion_memory_distill", "lion_memory_query", "lion_memory_audit", "lion_workflow_compile"]);
+export const MEMORY_MCP_TOOL_NAMES: ReadonlySet<string> = new Set<string>(["lion_trace_ingest", "lion_memory_distill", "lion_memory_query", "lion_memory_approve", "lion_memory_audit", "lion_workflow_compile"]);
 
 export const HOST_ONLY_MEMORY_RELATIONS: ReadonlySet<string> = new Set<string>(["execution_attestation", "current_repo_state", "memory_approval"]);
 
-export const MEMORY_SURFACE_SCHEMA_FORMS: readonly unknown[] = [["relation","memory_tenant",["record_id","tenant_key","org","repo","agent"],{"certified":true,"key":["record_id"]}],["relation","semantic_memory",["id","entity","attribute","value","trust_tier","valid_from","valid_to","source_run_id","source_steps"],{"certified":true,"key":["id"]}],["relation","episodic_intent",["id","run_id","intent","outcome","trust_tier","observed_at_ms","source_steps"],{"certified":true,"key":["id"]}],["relation","procedural_memory",["id","topic","kind","trigger_pattern","guidance","trust_tier","valid_from","valid_to","usage_count","last_used_ms","source_run_id","source_steps"],{"certified":true,"key":["id"]}],["relation","failure_guardrail",["id","topic","symptom","avoidance_rule","trust_tier","valid_from","valid_to","usage_count","last_used_ms","source_run_id","source_steps"],{"certified":true,"key":["id"]}],["relation","supersedes_memory",["newer_id","older_id","reason"],{"certified":true,"key":["newer_id","older_id"]}],["relation","memory_approval",["memory_id","status","reviewer","decided_at_ms","note"],{"certified":true,"key":["memory_id"]}],["relation","execution_attestation",["run_id","check_id","subject","tree_sha","attested_at_ms","ttl_ms","prev_hmac","hmac"],{"certified":true,"key":["run_id","check_id"]}],["relation","current_repo_state",["subject","tree_sha","observed_at_ms"],{"certified":true,"key":["subject"]}],["relation","curation_proposal",["id","proposal_key","kind","payload","evidence_tx","status","allow_auto_apply"],{"certified":true,"key":["id"]}],["relation","compiled_workflow",["wf_id","task_family","graph_json","source_runs","compile_cost_micro_usd","min_breakeven_runs","status"],{"certified":true,"key":["wf_id"]}],["relation","l0_entry",["id","topic","content","source_seqs","usage_count","last_used_seq","expires_after_seq"],{"certified":true,"key":["id"]}]];
+export const MEMORY_SURFACE_SCHEMA_FORMS: readonly unknown[] = [["relation","memory_tenant",["record_id","tenant_key","org","repo","agent"],{"certified":true,"key":["record_id"]}],["relation","semantic_memory",["id","entity","attribute","value","trust_tier","valid_from","valid_to","source_run_id","source_steps"],{"certified":true,"key":["id"]}],["relation","episodic_intent",["id","run_id","intent","outcome","trust_tier","observed_at_ms","source_steps"],{"certified":true,"key":["id"]}],["relation","procedural_memory",["id","topic","kind","trigger_pattern","guidance","trust_tier","valid_from","valid_to","usage_count","last_used_ms","source_run_id","source_steps"],{"certified":true,"key":["id"]}],["relation","failure_guardrail",["id","topic","symptom","avoidance_rule","trust_tier","valid_from","valid_to","usage_count","last_used_ms","source_run_id","source_steps"],{"certified":true,"key":["id"]}],["relation","supersedes_memory",["newer_id","older_id","reason"],{"certified":true,"key":["newer_id","older_id"]}],["relation","memory_approval",["memory_id","status","reviewer","decided_at_ms","note"],{"certified":true,"key":["memory_id"]}],["relation","execution_attestation",["run_id","check_id","subject","tree_sha","attested_at_ms","ttl_ms","prev_hmac","hmac"],{"certified":true,"key":["run_id","check_id"]}],["relation","current_repo_state",["subject","tree_sha","observed_at_ms"],{"certified":true,"key":["subject"]}],["relation","curation_proposal",["id","proposal_key","kind","payload","evidence_tx","status","allow_auto_apply"],{"certified":true,"key":["id"]}],["relation","proposal_rejection",["proposal_key","rejected_at_ms","reason"],{"certified":true,"key":["proposal_key"]}],["relation","compiled_workflow",["wf_id","task_family","graph_json","source_runs","compile_cost_micro_usd","min_breakeven_runs","status"],{"certified":true,"key":["wf_id"]}],["relation","l0_entry",["id","topic","content","source_seqs","usage_count","last_used_seq","expires_after_seq"],{"certified":true,"key":["id"]}]];
 
 /** Returns true iff the MCP tool name belongs to the trace-to-memory surface. */
 export const isMemoryMcpToolName = (name: string): boolean => {
@@ -286,8 +289,80 @@ export const queryMemorySurface = (db: LogicDatabase, evalReadOnly: (program: un
   }
   return true;
 }));
-  return { "count": filtered.length, relation, "revision": evalRes.revision, "rows": filtered, tenant };
+  const rawLimit = args.limit;
+  const limit = ((typeof rawLimit) === "number") && (rawLimit > 0) ? Math.floor(rawLimit) : undefined;
+  const rawSemQuery = args.semanticQuery;
+  if (((typeof rawSemQuery) === "string") && ((((rawSemQuery as string)).trim()).length > 0)) {
+    const semQuery = ((rawSemQuery as string)).trim();
+    const hybrid = yield* hybridSearchMemoryRows(db, filtered, { ...(!(((limit) === undefined)) ? { limit } : {}), "queryText": semQuery, relation });
+    return { "bm25HitCount": hybrid.bm25HitCount, "count": hybrid.hits.length, "hybridStats": hybrid.stats, relation, "revision": evalRes.revision, "rows": hybrid.hits.map(((h) => ({ ...(h.row), "_hybridScore": h.score }))), "semanticQuery": semQuery, tenant, "vectorHitCount": hybrid.vectorHitCount };
+  }
+  const sliced = !(((limit) === undefined)) ? filtered.slice(0, limit) : filtered;
+  return { "count": sliced.length, relation, "revision": evalRes.revision, "rows": sliced, tenant };
 });
+};
+
+/** Operator-gated approval/rejection of a staged curation_proposal row: checks operatorToken via constant-time timingSafeEqual, enforces tenant isolation, and emits an atomic host-only memory_approval or proposal_rejection Lion commit program. */
+export const planMemoryApproveForSurface = (db: LogicDatabase, sessionOperatorToken: string | undefined, args: Readonly<Record<string, unknown>>): { readonly decision: "approved" | "rejected"; readonly memoryId: string; readonly program: readonly unknown[]; readonly proposalId: string; readonly reviewer: string; readonly tenant: MemoryTenantScope } => {
+  const tenant = normalizeMemoryTenant(args.tenant);
+  if (((sessionOperatorToken) === undefined) || (sessionOperatorToken.length === 0)) {
+    throw new Error("PermissionError: lion_memory_approve is disabled because no server operatorToken is configured.");
+  }
+  const providedToken = (typeof args.operatorToken) === "string" ? (args.operatorToken as string) : "";
+  const expectedBuf = Buffer.from(sessionOperatorToken, "utf8");
+  const providedBuf = Buffer.from(providedToken, "utf8");
+  if ((expectedBuf.length !== providedBuf.length) || !(timingSafeEqual(expectedBuf, providedBuf))) {
+    throw new Error("PermissionError: invalid operatorToken for lion_memory_approve.");
+  }
+  const proposalId = (typeof args.proposalId) === "string" ? ((args.proposalId as string)).trim() : "";
+  if (proposalId.length === 0) {
+    throw new Error("lion_memory_approve requires a non-empty proposalId.");
+  }
+  const reviewer = (typeof args.reviewer) === "string" ? ((args.reviewer as string)).trim() : "";
+  if (reviewer.length === 0) {
+    throw new Error("lion_memory_approve requires a non-empty reviewer.");
+  }
+  const rawDecision = args.decision;
+  if ((rawDecision !== "approved") && (rawDecision !== "rejected")) {
+    throw new Error("lion_memory_approve decision must be 'approved' or 'rejected'.");
+  }
+  const decision = rawDecision as "approved" | "rejected";
+  const note = (typeof args.note) === "string" ? (args.note as string) : "";
+  const tenantByRecord = tenantMapFromDb(db);
+  const ownerTenant = tenantByRecord.get(proposalId);
+  if (tenant.explicit && !(((ownerTenant) === undefined)) && (ownerTenant !== tenant.key)) {
+    throw new Error(`TenantIsolationError: proposal ${proposalId} belongs to tenant ${ownerTenant}, not ${tenant.key}`);
+  }
+  const propRel = db.facts.get("curation_proposal");
+  let matchedRow = undefined as readonly unknown[] | undefined;
+  if (!(((propRel) === undefined))) {
+    for (const row of propRel.values()) {
+      if (String(row[0]) === proposalId) {
+        matchedRow = row;
+      }
+    }
+  }
+  if ((matchedRow) === undefined) {
+    throw new Error(`Proposal not found: ${proposalId}`);
+  }
+  const propKey = String(matchedRow[1]);
+  const propKind = String(matchedRow[2]);
+  const propPayload = matchedRow[3];
+  const evidenceTx = Number((matchedRow[4] ?? 0));
+  const allowAutoApply = matchedRow[6] === true;
+  const memoryId = ((typeof propPayload) === "object") && !(((propPayload) === null)) && ((typeof ((propPayload as Record<string, unknown>)).memoryId) === "string") ? (((propPayload as Record<string, unknown>)).memoryId as string) : proposalId;
+  const decidedAtMs = Date.now();
+  const forms = [] as unknown[];
+  for (const decl of missingMemorySchemaForms(db)) {
+    (forms).push(decl);
+  }
+  (forms).push(["fact", ["curation_proposal", quoteData(proposalId), quoteData(propKey), quoteData(propKind), quoteData(propPayload), evidenceTx, quoteData(decision), allowAutoApply]]);
+  if (decision === "approved") {
+    (forms).push(["fact", ["memory_approval", quoteData(memoryId), "approved", quoteData(reviewer), decidedAtMs, quoteData(note)]]);
+  } else {
+    (forms).push(["fact", ["proposal_rejection", quoteData(propKey), decidedAtMs, quoteData(note)]]);
+  }
+  return { decision, memoryId, "program": ["begin", ...(forms)], proposalId, reviewer, tenant };
 };
 
 /** Produces a read-only audit of traces, contaminated passes, active/superseded memories, pending human proposals, PoEM execution attestations, compiled workflows, and tenant scope. */
@@ -524,7 +599,7 @@ export const planWorkflowCompileForSurface = (db: LogicDatabase, args: Readonly<
   return { "compiled": true, "errors": [], "graph": graphObj, minBreakevenRuns, "program": ["begin", ...(forms)], "reason": "compiled_and_committed", tenant, "verifiedTraceCount": verifiedUnique.length, "workflowId": resolvedWfId };
 };
 
-/** Dispatches the 5 strict-schema MCP trace-to-memory tools against a LionRuntimeSession adapter (enforcing read-only permissions on mutating tools and tenant isolation across all tools). */
+/** Dispatches the 6 strict-schema MCP trace-to-memory tools against a LionRuntimeSession adapter (enforcing read-only permissions on mutating tools, constant-time operatorToken gating on lion_memory_approve, and tenant isolation across all tools). */
 export const dispatchMemoryMcpTool = (session: MemoryMcpSessionAdapter, name: string, args: Readonly<Record<string, unknown>>): Effect.Effect<unknown, unknown> | undefined => {
   if (!(isMemoryMcpToolName(name))) {
     return undefined;
@@ -548,6 +623,11 @@ export const dispatchMemoryMcpTool = (session: MemoryMcpSessionAdapter, name: st
   }
   if (name === "lion_memory_query") {
     return yield* queryMemorySurface(db, ((prog) => session.evalReadOnly(prog, branch)), args);
+  }
+  if (name === "lion_memory_approve") {
+    const plannedApprove = yield* Effect.try({ "catch": ((e) => e), "try": (() => planMemoryApproveForSurface(db, session.operatorToken, args)) });
+    const approveCommit = yield* session.commit(plannedApprove.program, { ...(!(((branch) === undefined)) ? { branch } : {}) });
+    return { "decision": plannedApprove.decision, "memoryId": plannedApprove.memoryId, "ok": true, "proposalId": plannedApprove.proposalId, "reviewer": plannedApprove.reviewer, "revision": approveCommit.revision, "tenant": plannedApprove.tenant };
   }
   if (name === "lion_memory_audit") {
     return yield* Effect.try({ "catch": ((e) => e), "try": (() => auditMemorySurface(db, args)) });

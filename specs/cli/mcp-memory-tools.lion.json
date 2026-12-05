@@ -2,8 +2,12 @@
   "module": "cli-mcp-memory-tools",
   "target": "packages/cli/src/mcp-memory-tools.ts",
   "tier": "compiled-module",
-  "description": "Unified tenant-partitioned trace-to-memory engine powering both `lion memory <distill|consolidate|audit|compile>` CLI subcommands and the 5 strict-schema MCP tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query`, `lion_memory_audit`, `lion_workflow_compile`) with secret redaction, host-only relation guards, proposal-only untrusted staging, bi-temporal queries, and recurrence break-even workflow compilation.",
+  "description": "Unified tenant-partitioned trace-to-memory engine powering both `lion memory <distill|consolidate|query|audit|compile>` CLI subcommands and the 6 strict-schema MCP tools (`lion_trace_ingest`, `lion_memory_distill`, `lion_memory_query`, `lion_memory_approve`, `lion_memory_audit`, `lion_workflow_compile`) with secret redaction, host-only relation guards, constant-time operator approval gating, proposal-only untrusted staging, bi-temporal + hybrid BM25/RaBitQ ANN queries, and recurrence break-even workflow compilation.",
   "imports": [
+    {
+      "from": "node:crypto",
+      "names": ["timingSafeEqual"]
+    },
     {
       "from": "@lionlang/core/logic/database",
       "typeNames": ["LogicDatabase"]
@@ -17,6 +21,10 @@
       "names": ["Effect"]
     },
     {
+      "from": "./memory-vector-index.ts",
+      "names": ["hybridSearchMemoryRows"]
+    },
+    {
       "from": "./trace-ingest.ts",
       "names": ["ingestTraceText", "TRACE_SCHEMA_FORMS"],
       "typeNames": ["CliTraceSourceFormat", "CliTraceTrustTier"]
@@ -24,7 +32,7 @@
   ],
   "interfaces": {
     "MemoryTenantScope": "{\n  readonly agent: string;\n  readonly explicit: boolean;\n  readonly key: string;\n  readonly org: string;\n  readonly repo: string;\n}",
-    "MemoryMcpSessionAdapter": "{\n  readonly commit: (program: unknown, options?: { readonly branch?: string }) => Effect.Effect<Record<string, unknown>, unknown>;\n  readonly evalReadOnly: (program: unknown, branchName?: string) => Effect.Effect<Record<string, unknown>, unknown>;\n  readonly resolveReadable: (branchName?: string) => { readonly database: LogicDatabase; readonly revision: number } | undefined;\n}"
+    "MemoryMcpSessionAdapter": "{\n  readonly commit: (program: unknown, options?: { readonly branch?: string }) => Effect.Effect<Record<string, unknown>, unknown>;\n  readonly evalReadOnly: (program: unknown, branchName?: string) => Effect.Effect<Record<string, unknown>, unknown>;\n  readonly operatorToken?: string | undefined;\n  readonly resolveReadable: (branchName?: string) => { readonly database: LogicDatabase; readonly revision: number } | undefined;\n}"
   },
   "constants": [
     {
@@ -40,6 +48,7 @@
           ["quote", "lion_trace_ingest"],
           ["quote", "lion_memory_distill"],
           ["quote", "lion_memory_query"],
+          ["quote", "lion_memory_approve"],
           ["quote", "lion_memory_audit"],
           ["quote", "lion_workflow_compile"]
         ]
@@ -79,6 +88,7 @@
           ["relation", "execution_attestation", ["run_id", "check_id", "subject", "tree_sha", "attested_at_ms", "ttl_ms", "prev_hmac", "hmac"], { "certified": true, "key": ["run_id", "check_id"] }],
           ["relation", "current_repo_state", ["subject", "tree_sha", "observed_at_ms"], { "certified": true, "key": ["subject"] }],
           ["relation", "curation_proposal", ["id", "proposal_key", "kind", "payload", "evidence_tx", "status", "allow_auto_apply"], { "certified": true, "key": ["id"] }],
+          ["relation", "proposal_rejection", ["proposal_key", "rejected_at_ms", "reason"], { "certified": true, "key": ["proposal_key"] }],
           ["relation", "compiled_workflow", ["wf_id", "task_family", "graph_json", "source_runs", "compile_cost_micro_usd", "min_breakeven_runs", "status"], { "certified": true, "key": ["wf_id"] }],
           ["relation", "l0_entry", ["id", "topic", "content", "source_seqs", "usage_count", "last_used_seq", "expires_after_seq"], { "certified": true, "key": ["id"] }]
         ]
@@ -616,16 +626,152 @@
               ]
             ]
           ],
+          ["define", "rawLimit", [".", "args", "limit"]],
+          ["define", "limit", ["cond", [["and", ["value/equals?", ["typeof", "rawLimit"], ["quote", "number"]], ["number/greaterThan", "rawLimit", 0]], [".call", ["global", "Math"], "floor", "rawLimit"]], ["else", ["undefined"]]]],
+          ["define", "rawSemQuery", [".", "args", "semanticQuery"]],
+          [
+            "if",
+            ["and", ["value/equals?", ["typeof", "rawSemQuery"], ["quote", "string"]], ["number/greaterThan", [".", [".call", ["as", "rawSemQuery", "string"], "trim"], "length"], 0]],
+            [
+              "begin",
+              ["define", "semQuery", [".call", ["as", "rawSemQuery", "string"], "trim"]],
+              ["define", "hybrid", ["yield*", ["hybridSearchMemoryRows", "db", "filtered", ["object/spread", ["when", ["not", ["value/undefined?", "limit"]], "limit", "limit"], ["prop", "queryText", "semQuery"], ["prop", "relation", "relation"]]]]],
+              [
+                "return",
+                {
+                  "bm25HitCount": [".", "hybrid", "bm25HitCount"],
+                  "count": [".", [".", "hybrid", "hits"], "length"],
+                  "hybridStats": [".", "hybrid", "stats"],
+                  "relation": "relation",
+                  "revision": [".", "evalRes", "revision"],
+                  "rows": [".call", [".", "hybrid", "hits"], "map", ["lambda", ["h"], ["object/spread", ["...", [".", "h", "row"]], ["prop", "_hybridScore", [".", "h", "score"]]]]],
+                  "semanticQuery": "semQuery",
+                  "tenant": "tenant",
+                  "vectorHitCount": [".", "hybrid", "vectorHitCount"]
+                }
+              ]
+            ]
+          ],
+          ["define", "sliced", ["cond", [["not", ["value/undefined?", "limit"]], [".call", "filtered", "slice", 0, "limit"]], ["else", "filtered"]]],
           [
             "return",
             {
-              "count": [".", "filtered", "length"],
+              "count": [".", "sliced", "length"],
               "relation": "relation",
               "revision": [".", "evalRes", "revision"],
-              "rows": "filtered",
+              "rows": "sliced",
               "tenant": "tenant"
             }
           ]
+        ]
+      ]
+    },
+    {
+      "name": "planMemoryApproveForSurface",
+      "export": true,
+      "doc": "Operator-gated approval/rejection of a staged curation_proposal row: checks operatorToken via constant-time timingSafeEqual, enforces tenant isolation, and emits an atomic host-only memory_approval or proposal_rejection Lion commit program.",
+      "params": [
+        ["db", "LogicDatabase"],
+        ["sessionOperatorToken", "string | undefined"],
+        ["args", "Readonly<Record<string, unknown>>"]
+      ],
+      "returns": "{ readonly decision: \"approved\" | \"rejected\"; readonly memoryId: string; readonly program: readonly unknown[]; readonly proposalId: string; readonly reviewer: string; readonly tenant: MemoryTenantScope }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "tenant", ["normalizeMemoryTenant", [".", "args", "tenant"]]],
+        [
+          "if",
+          ["or", ["value/undefined?", "sessionOperatorToken"], ["value/equals?", [".", "sessionOperatorToken", "length"], 0]],
+          ["throw", ["new", "Error", ["quote", "PermissionError: lion_memory_approve is disabled because no server operatorToken is configured."]]]
+        ],
+        ["define", "providedToken", ["cond", [["value/equals?", ["typeof", [".", "args", "operatorToken"]], ["quote", "string"]], ["as", [".", "args", "operatorToken"], "string"]], ["else", ["quote", ""]]]],
+        ["define", "expectedBuf", [".call", ["global", "Buffer"], "from", "sessionOperatorToken", ["quote", "utf8"]]],
+        ["define", "providedBuf", [".call", ["global", "Buffer"], "from", "providedToken", ["quote", "utf8"]]],
+        [
+          "if",
+          ["or", ["not", ["value/equals?", [".", "expectedBuf", "length"], [".", "providedBuf", "length"]]], ["not", ["timingSafeEqual", "expectedBuf", "providedBuf"]]],
+          ["throw", ["new", "Error", ["quote", "PermissionError: invalid operatorToken for lion_memory_approve."]]]
+        ],
+        ["define", "proposalId", ["cond", [["value/equals?", ["typeof", [".", "args", "proposalId"]], ["quote", "string"]], [".call", ["as", [".", "args", "proposalId"], "string"], "trim"]], ["else", ["quote", ""]]]],
+        [
+          "if",
+          ["value/equals?", [".", "proposalId", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "lion_memory_approve requires a non-empty proposalId."]]]
+        ],
+        ["define", "reviewer", ["cond", [["value/equals?", ["typeof", [".", "args", "reviewer"]], ["quote", "string"]], [".call", ["as", [".", "args", "reviewer"], "string"], "trim"]], ["else", ["quote", ""]]]],
+        [
+          "if",
+          ["value/equals?", [".", "reviewer", "length"], 0],
+          ["throw", ["new", "Error", ["quote", "lion_memory_approve requires a non-empty reviewer."]]]
+        ],
+        ["define", "rawDecision", [".", "args", "decision"]],
+        [
+          "if",
+          ["and", ["not", ["value/equals?", "rawDecision", ["quote", "approved"]]], ["not", ["value/equals?", "rawDecision", ["quote", "rejected"]]]],
+          ["throw", ["new", "Error", ["quote", "lion_memory_approve decision must be 'approved' or 'rejected'."]]]
+        ],
+        ["define", "decision", ["as", "rawDecision", "\"approved\" | \"rejected\""]],
+        ["define", "note", ["cond", [["value/equals?", ["typeof", [".", "args", "note"]], ["quote", "string"]], ["as", [".", "args", "note"], "string"]], ["else", ["quote", ""]]]],
+        ["define", "tenantByRecord", ["tenantMapFromDb", "db"]],
+        ["define", "ownerTenant", [".call", "tenantByRecord", "get", "proposalId"]],
+        [
+          "if",
+          ["and", [".", "tenant", "explicit"], ["not", ["value/undefined?", "ownerTenant"]], ["not", ["value/equals?", "ownerTenant", [".", "tenant", "key"]]]],
+          ["throw", ["new", "Error", ["template", ["quote", "TenantIsolationError: proposal "], "proposalId", ["quote", " belongs to tenant "], "ownerTenant", ["quote", ", not "], [".", "tenant", "key"]]]]
+        ],
+        ["define", "propRel", [".call", [".", "db", "facts"], "get", ["quote", "curation_proposal"]]],
+        ["let", "matchedRow", ["as", ["undefined"], "readonly unknown[] | undefined"]],
+        [
+          "if",
+          ["not", ["value/undefined?", "propRel"]],
+          [
+            "for-of",
+            "row",
+            [".call", "propRel", "values"],
+            ["if", ["value/equals?", ["ts/call", ["global", "String"], ["index", "row", 0]], "proposalId"], ["set!", "matchedRow", "row"]]
+          ]
+        ],
+        [
+          "if",
+          ["value/undefined?", "matchedRow"],
+          ["throw", ["new", "Error", ["template", ["quote", "Proposal not found: "], "proposalId"]]]
+        ],
+        ["define", "propKey", ["ts/call", ["global", "String"], ["index", "matchedRow", 1]]],
+        ["define", "propKind", ["ts/call", ["global", "String"], ["index", "matchedRow", 2]]],
+        ["define", "propPayload", ["index", "matchedRow", 3]],
+        ["define", "evidenceTx", ["ts/call", ["global", "Number"], ["??", ["index", "matchedRow", 4], 0]]],
+        ["define", "allowAutoApply", ["value/equals?", ["index", "matchedRow", 6], true]],
+        ["define", "memoryId", ["cond", [["and", ["value/equals?", ["typeof", "propPayload"], ["quote", "object"]], ["not", ["value/null?", "propPayload"]], ["value/equals?", ["typeof", [".", ["as", "propPayload", "Record<string, unknown>"], "memoryId"]], ["quote", "string"]]], ["as", [".", ["as", "propPayload", "Record<string, unknown>"], "memoryId"], "string"]], ["else", "proposalId"]]],
+        ["define", "decidedAtMs", [".call", ["global", "Date"], "now"]],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          ["missingMemorySchemaForms", "db"],
+          ["array/push!", "forms", "decl"]
+        ],
+        [
+          "array/push!",
+          "forms",
+          ["array/make", ["quote", "fact"], ["array/make", ["quote", "curation_proposal"], ["quoteData", "proposalId"], ["quoteData", "propKey"], ["quoteData", "propKind"], ["quoteData", "propPayload"], "evidenceTx", ["quoteData", "decision"], "allowAutoApply"]]
+        ],
+        [
+          "if",
+          ["value/equals?", "decision", ["quote", "approved"]],
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "memory_approval"], ["quoteData", "memoryId"], ["quote", "approved"], ["quoteData", "reviewer"], "decidedAtMs", ["quoteData", "note"]]]],
+          ["array/push!", "forms", ["array/make", ["quote", "fact"], ["array/make", ["quote", "proposal_rejection"], ["quoteData", "propKey"], "decidedAtMs", ["quoteData", "note"]]]]
+        ],
+        [
+          "return",
+          {
+            "decision": "decision",
+            "memoryId": "memoryId",
+            "program": ["array/concat", ["array/make", ["quote", "begin"]], "forms"],
+            "proposalId": "proposalId",
+            "reviewer": "reviewer",
+            "tenant": "tenant"
+          }
         ]
       ]
     },
@@ -1041,7 +1187,7 @@
     {
       "name": "dispatchMemoryMcpTool",
       "export": true,
-      "doc": "Dispatches the 5 strict-schema MCP trace-to-memory tools against a LionRuntimeSession adapter (enforcing read-only permissions on mutating tools and tenant isolation across all tools).",
+      "doc": "Dispatches the 6 strict-schema MCP trace-to-memory tools against a LionRuntimeSession adapter (enforcing read-only permissions on mutating tools, constant-time operatorToken gating on lion_memory_approve, and tenant isolation across all tools).",
       "params": [
         ["session", "MemoryMcpSessionAdapter"],
         ["name", "string"],
@@ -1088,6 +1234,16 @@
               "if",
               ["value/equals?", "name", ["quote", "lion_memory_query"]],
               ["return", ["yield*", ["queryMemorySurface", "db", ["lambda", ["prog"], [".call", "session", "evalReadOnly", "prog", "branch"]], "args"]]]
+            ],
+            [
+              "if",
+              ["value/equals?", "name", ["quote", "lion_memory_approve"]],
+              [
+                "begin",
+                ["define", "plannedApprove", ["yield*", [".call", "Effect", "try", { "catch": ["lambda", ["e"], "e"], "try": ["lambda", [], ["planMemoryApproveForSurface", "db", [".", "session", "operatorToken"], "args"]] }]]],
+                ["define", "approveCommit", ["yield*", [".call", "session", "commit", [".", "plannedApprove", "program"], ["object/spread", ["when", ["not", ["value/undefined?", "branch"]], "branch", "branch"]]]]],
+                ["return", { "decision": [".", "plannedApprove", "decision"], "memoryId": [".", "plannedApprove", "memoryId"], "ok": true, "proposalId": [".", "plannedApprove", "proposalId"], "reviewer": [".", "plannedApprove", "reviewer"], "revision": [".", "approveCommit", "revision"], "tenant": [".", "plannedApprove", "tenant"] }]
+              ]
             ],
             [
               "if",

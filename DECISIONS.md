@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 570 questions have been decided, 328 records explain them, and of what the records assert, 1725 hold when Lion is run, 0 are broken, 742 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 572 questions have been decided, 330 records explain them, and of what the records assert, 1734 hold when Lion is run, 0 are broken, 744 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -574,6 +574,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
 | 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
+| 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
+| 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
 
@@ -14042,6 +14044,73 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.j
 - Stated, not checked by running Lion: decided `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 - Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
 - Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+
+<a id="worker-queue-and-ops-qa-hardening-design"></a>
+
+## worker-queue-and-ops-qa-hardening-design
+
+Now: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`.
+
+- 2026-12-05 `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` over `unverified-no-verify-workers-and-plain-merge-queue`: "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality." (`worker-queue-and-ops-qa-hardening.json`)
+
+<a id="worker-queue-and-ops-qa-hardening"></a>
+
+### Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX
+
+Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
+
+**Context.** Live browser QA of Lion Mission Control and worktree inspection of concurrent autonomous workers revealed six structural classes preventing the worker queue system from matching or exceeding manual implementation quality: generated-file conflicts rejecting parallel workers in merge-queue, missing independent verification gates and self-repair in worker-cli, medium-tier model defaults without live tool streaming or shared cross-worktree reports, 30s blocking ops server startup, 4234px disconnected-node DAGs and mid-word wrapped table controls in @lionlang/ui, and missing operator controls in Mission Control.
+
+**Decision.** Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality.
+
+**Consequences.** Every autonomous worker run fails closed on empty diffs or failing verification gates, attempts one automatic self-repair pass on diagnostics, writes shared run reports across worktrees, streams live tool-call progress into Mission Control, and lands concurrently through generated-file-aware merge-queue regeneration. Mission Control binds immediately, displays compact multi-column DAGs and non-wrapping table badges/buttons, exposes task/model/effort/gate controls, filters roadmap candidates with Queued badges, and passes extended formal proofs and TLA+ invariants.
+
+**Alternatives considered.**
+
+- Keep plain git merge in merge-queue, unverified --no-verify worker commits, hardcoded gemini-4-neon-medium without live streaming, blocking ops startup, and single-column 4234px DAG rendering. Guaranteed generated-file merge conflicts reject concurrent workers, silent 0-diff or failing-test branches can be marked done or merged to main, operators cannot target tasks or pick frontier models/effort, and Mission Control buries forms 4,200px below the fold.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+- Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+
+<a id="agent-trace-memory-stage3-architecture"></a>
+
+## agent-trace-memory-stage3-architecture
+
+Now: `outer-package-agent-trace-memory-stage3-integration`.
+
+- 2026-12-05 `agent-trace-memory-stage3-architecture`: `outer-package-agent-trace-memory-stage3-integration` over `tight-package-coupling-and-mandatory-cloud-keys`, `unauthenticated-mcp-approval-and-unvalidated-workflows`, `isolated-trace-memory-outside-worker-ops-eval-loop`: "Implement all six Stage-3 agent-trace-memory production followups strictly outside @lionlang/core across @lionlang/agent, @lionlang/cli, and @lionlang/metrics: Jev ShadowSystemOneProxy DECIDE graduation, held-out CoW workflow validation, hybrid BM25+ANN semantic memory retrieval, operator-gated lion_memory_approve MCP tool, automatic worker trace ingestion with Mission Control trace-memory visibility, paired jaz-eval trace-memory suite (dry-run and live Claude CLI), and on-disk SQLite/file ObjectStore PoEM durability benchmarks." (`agent-trace-memory-stage3.json`)
+
+<a id="agent-trace-memory-stage3"></a>
+
+### Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)
+
+Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage3.json`.
+
+**Context.** Stages 1 and 2 landed all 15/15 positive live capability probes for agent-trace-memory. Six production-hardening followups remained to integrate trace-to-memory end-to-end into Lion's daily engineering workflow: paired jaz-eval trace-memory grading, ShadowSystemOneProxy DECIDE graduation, held-out CoW workflow validation, hybrid BM25+ANN memory retrieval, operator-gated lion_memory_approve plus worker/Mission Control integration, and real on-disk SQLite/file ObjectStore PoEM durability benchmarks.
+
+**Decision.** Implement all six Stage-3 agent-trace-memory production followups strictly outside @lionlang/core across @lionlang/agent, @lionlang/cli, and @lionlang/metrics: Jev ShadowSystemOneProxy DECIDE graduation, held-out CoW workflow validation, hybrid BM25+ANN semantic memory retrieval, operator-gated lion_memory_approve MCP tool, automatic worker trace ingestion with Mission Control trace-memory visibility, paired jaz-eval trace-memory suite (dry-run and live Claude CLI), and on-disk SQLite/file ObjectStore PoEM durability benchmarks. Specifically: specs/agent/workflow-compiler-kernel.lion.json and specs/agent/workflow-compiler.lion.json add verified workflowHeldOutGateAllows and shadowDecisionRouteIsLocal theorems, isolated CoW fork held-out validation in compileTracesToWorkflow, and createShadowDecideAdapter wiring @lionlang/typesafe-ai ShadowSystemOneProxy into DECIDE nodes. specs/cli/memory-vector-index.lion.json wires @lionlang/cli's ObjectStoreVectorIndex (SPANN/IVF+RaBitQ + BM25 RRF fusion, excise tombstone filtering, and tenant scoping) into lion_memory_query and lion memory query with a deterministic offline embedder and pluggable async embedder interface. packages/cli/src/mcp-tools.json, specs/cli/mcp-memory-tools.lion.json, and packages/cli/src/mcp.ts expose operator-gated lion_memory_approve failing closed unless session.operatorToken matches via timingSafeEqual, updating curation_proposal and committing host-only memory_approval atomically. specs/metrics/worker-cli.lion.json automatically ingests completed and failed worker run reports into canonical trace_run/trace_step/trace_screening facts in the shared SQLite Project DB, and specs/metrics/ops-snapshot.lion.json plus packages/metrics/ops/app.lion.json surface read-only trace-memory counts and pending proposals inside Mission Control. specs/metrics/jaz-eval-cli.lion.json and packages/metrics/jaz-eval.ts add the paired trace-memory evaluation suite comparing baseline agents against trace-memory plus compiled-workflow agents under harness-stats permutation, bootstrap, Holm-Bonferroni, and TOST gates across both dry-run and live Claude CLI providers. specs/metrics/mutations.lion.json adds mutation anchors covering workflow-compiler held-out CoW gating, shadow DECIDE demotion, hybrid ANN retrieval, and operator-token MCP approval, and packages/cli/src/tests/memory-mcp.test.ts benchmarks on-disk sqlite:/// and file:/// ObjectStore PoEM durability.
+
+**Consequences.** Zero changes to @lionlang/core; integrates trace-to-memory directly into Lion's db-first-v3 worker pool, Mission Control dashboard, hybrid BM25+ANN search, ShadowSystemOneProxy DECIDE graduation, held-out CoW workflow validation, operator-scoped MCP approval, paired jaz-eval dry-run + live Claude CLI grading, and real on-disk SQLite/file ObjectStore PoEM durability measurements.
+
+**Alternatives considered.**
+
+- Add @lionlang/typesafe-ai as a direct package dependency of @lionlang/agent or require cloud API keys for hybrid ANN retrieval. Forces unnecessary package graph coupling and lockfile churn; structural ShadowProxyLike adapters compose directly with createUnderstudyProxy offline, and local feature-hash embeddings compose cleanly with ObjectStoreVectorIndex while keeping cloud embedders pluggable.
+- Allow any unauthenticated MCP agent session to call lion_memory_approve or promote compiled workflows without held-out CoW validation. Breaks the PoEM/MINJA human-in-the-loop authority boundary and risks deploying overfit workflows; lion_memory_approve must fail closed via constant-time operatorToken verification, and compileTracesToWorkflow must validate held-out cases on an isolated CoW journal fork.
+- Skip integrating trace-memory into bun run worker, bun run ops, and bun run jaz-eval. Leaves trace memory isolated from Lion's daily db-first-v3 engineering loop instead of automatically harvesting worker runs, surfacing pending proposals in Mission Control, and grading yield statistically.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-trace-memory-stage3-architecture`: `outer-package-agent-trace-memory-stage3-integration`. "Implement all six Stage-3 agent-trace-memory production followups strictly outside @lionlang/core across @lionlang/agent, @lionlang/cli, and @lionlang/metrics: Jev ShadowSystemOneProxy DECIDE graduation, held-out CoW workflow validation, hybrid BM25+ANN semantic memory retrieval, operator-gated lion_memory_approve MCP tool, automatic worker trace ingestion with Mission Control trace-memory visibility, paired jaz-eval trace-memory suite (dry-run and live Claude CLI), and on-disk SQLite/file ObjectStore PoEM durability benchmarks."
+- Holds when Lion is run: rule `agent-workflow-cow-heldout-and-shadow-decide-rule` holds. "specs/agent/workflow-compiler-kernel.lion.json and specs/agent/workflow-compiler.lion.json add verified workflowHeldOutGateAllows and shadowDecisionRouteIsLocal theorems, isolated CoW fork held-out validation in compileTracesToWorkflow, and createShadowDecideAdapter wiring @lionlang/typesafe-ai ShadowSystemOneProxy into DECIDE nodes."
+- Holds when Lion is run: `agent-workflow-cow-heldout-and-shadow-decide` is `supported`. "specs/agent/workflow-compiler-kernel.lion.json and specs/agent/workflow-compiler.lion.json add verified workflowHeldOutGateAllows and shadowDecisionRouteIsLocal theorems, isolated CoW fork held-out validation in compileTracesToWorkflow, and createShadowDecideAdapter wiring @lionlang/typesafe-ai ShadowSystemOneProxy into DECIDE nodes."
+- Holds when Lion is run: `cli-hybrid-bm25-ann-memory-retrieval` is `supported`. "specs/cli/memory-vector-index.lion.json wires @lionlang/cli's ObjectStoreVectorIndex (SPANN/IVF+RaBitQ + BM25 RRF fusion, excise tombstone filtering, and tenant scoping) into lion_memory_query and lion memory query with a deterministic offline embedder and pluggable async embedder interface."
+- Holds when Lion is run: `cli-mcp-operator-memory-approve` is `supported`. "packages/cli/src/mcp-tools.json, specs/cli/mcp-memory-tools.lion.json, and packages/cli/src/mcp.ts expose operator-gated lion_memory_approve failing closed unless session.operatorToken matches via timingSafeEqual, updating curation_proposal and committing host-only memory_approval atomically."
+- Holds when Lion is run: `metrics-worker-trace-ingest-and-ops-memory-visibility` is `supported`. "specs/metrics/worker-cli.lion.json automatically ingests completed and failed worker run reports into canonical trace_run/trace_step/trace_screening facts in the shared SQLite Project DB, and specs/metrics/ops-snapshot.lion.json plus packages/metrics/ops/app.lion.json surface read-only trace-memory counts and pending proposals inside Mission Control."
+- Holds when Lion is run: `metrics-jaz-eval-trace-memory-suite` is `supported`. "specs/metrics/jaz-eval-cli.lion.json and packages/metrics/jaz-eval.ts add the paired trace-memory evaluation suite comparing baseline agents against trace-memory plus compiled-workflow agents under harness-stats permutation, bootstrap, Holm-Bonferroni, and TOST gates across both dry-run and live Claude CLI providers."
+- Holds when Lion is run: `metrics-stage3-mutations-and-disk-poem-benchmark` is `supported`. "specs/metrics/mutations.lion.json adds mutation anchors covering workflow-compiler held-out CoW gating, shadow DECIDE demotion, hybrid ANN retrieval, and operator-token MCP approval, and packages/cli/src/tests/memory-mcp.test.ts benchmarks on-disk sqlite:/// and file:/// ObjectStore PoEM durability."
 
 <a id="duodiscover-stage1-yardsticks-design"></a>
 
