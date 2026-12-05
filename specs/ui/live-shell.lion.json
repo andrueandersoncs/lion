@@ -43,8 +43,48 @@
         "begin",
         ["let", "closed", false, "boolean"],
         ["let", "inFlight", false, "boolean"],
+        ["let", "lastRev", 0, "number"],
         ["let", "eventSource", ["null"], "EventSource | null"],
-        ["let", "applyTree", ["lambda", [["_t", "UiNode | undefined"]], ["undefined"]], "(tree: UiNode | undefined) => void"],
+        ["let", "bannerEl", ["null"], "HTMLElement | null"],
+        [
+          "define",
+          "setDisconnected",
+          [
+            "lambda",
+            [["reason", "string | undefined"]],
+            [
+              "begin",
+              ["if", "closed", ["return"]],
+              [
+                "if",
+                ["=", "reason", ["undefined"]],
+                [
+                  "block",
+                  ["if", ["!=", "bannerEl", ["null"]], [".call", "bannerEl", "remove"]],
+                  ["set!", "bannerEl", ["null"]],
+                  ["return"]
+                ]
+              ],
+              ["define", "doc", [".", "root", "ownerDocument"]],
+              ["if", ["=", "doc", ["null"]], ["return"]],
+              [
+                "if",
+                ["=", "bannerEl", ["null"]],
+                [
+                  "block",
+                  ["set!", "bannerEl", [".call", "doc", "createElement", ["quote", "div"]]],
+                  [".call", "bannerEl", "setAttribute", ["quote", "role"], ["quote", "alert"]],
+                  [".call", "bannerEl", "setAttribute", ["quote", "data-lion-live-status"], ["quote", "disconnected"]],
+                  ["set!", [".", [".", "bannerEl", "style"], "cssText"], ["quote", "position:sticky;top:0;z-index:9999;background:#7f1d1d;color:#fef2f2;padding:10px 16px;font:600 13px/1.4 system-ui,-apple-system,sans-serif;border-bottom:1px solid #991b1b;text-align:center;"]],
+                  ["define", "parent", [".", "root", "parentNode"]],
+                  ["if", ["!=", "parent", ["null"]], [".call", "parent", "insertBefore", "bannerEl", "root"]]
+                ]
+              ],
+              ["set!", [".", "bannerEl", "textContent"], ["template", ["quote", "Disconnected from local server ("], "reason", ["quote", ") — start `bun run ops` to reconnect (auto-reconnecting…)."]]]
+            ]
+          ]
+        ],
+        ["let", "applyTree", ["lambda", [["_t", "UiNode | undefined"], ["_r", "number | undefined"]], ["undefined"]], "(tree: UiNode | undefined, rev?: number) => void"],
         [
           "define",
           "dispatchAction",
@@ -76,10 +116,15 @@
                     ]
                   ],
                   ["define", "payload", ["as", ["ts/await", [".call", "res", "json"]], "LiveUiPayload"]],
-                  ["ts/call", "applyTree", [".", "payload", "tree"]]
+                  ["ts/call", "setDisconnected", ["undefined"]],
+                  ["ts/call", "applyTree", [".", "payload", "tree"], [".", "payload", "rev"]]
                 ],
                 "err",
-                [".call", ["global", "console"], "error", ["quote", "Lion live-shell action failed:"], "err"]
+                [
+                  "block",
+                  ["ts/call", "setDisconnected", ["quote", "server unreachable"]],
+                  [".call", ["global", "console"], "error", ["quote", "Lion live-shell action failed:"], "err"]
+                ]
               ]
             ]
           ]
@@ -89,10 +134,12 @@
           "applyTree",
           [
             "lambda",
-            [["tree", "UiNode | undefined"]],
+            [["tree", "UiNode | undefined"], ["rev", "number | undefined = undefined"]],
             [
               "begin",
               ["if", ["or", "closed", ["=", "tree", ["undefined"]]], ["return"]],
+              ["if", ["and", ["!=", "rev", ["undefined"]], ["number/lessThan", "rev", "lastRev"]], ["return"]],
+              ["if", ["!=", "rev", ["undefined"]], ["set!", "lastRev", "rev"]],
               ["renderUi", "tree", "root", { "onAction": "dispatchAction", "theme": "theme" }]
             ]
           ]
@@ -113,13 +160,15 @@
                   "block",
                   ["define", "res", ["ts/await", ["ts/call", ["global", "fetch"], ["template", "apiBase", ["quote", "/ui"]]]]],
                   ["define", "payload", ["as", ["ts/await", [".call", "res", "json"]], "LiveUiPayload"]],
-                  ["applyTree", [".", "payload", "tree"]],
+                  ["setDisconnected", ["undefined"]],
+                  ["applyTree", [".", "payload", "tree"], [".", "payload", "rev"]],
                   ["set!", "inFlight", false]
                 ],
                 "err",
                 [
                   "block",
                   ["set!", "inFlight", false],
+                  ["setDisconnected", ["quote", "server unreachable"]],
                   [".call", ["global", "console"], "error", ["quote", "Lion live-shell load failed:"], "err"]
                 ]
               ]
@@ -137,6 +186,28 @@
               ".call",
               "eventSource",
               "addEventListener",
+              ["quote", "open"],
+              [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  ["set!", "lastRev", 0],
+                  ["setDisconnected", ["undefined"]]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "eventSource",
+              "addEventListener",
+              ["quote", "error"],
+              ["lambda", [], ["setDisconnected", ["quote", "live stream offline"]]]
+            ],
+            [
+              ".call",
+              "eventSource",
+              "addEventListener",
               ["quote", "ui"],
               [
                 "lambda",
@@ -147,7 +218,8 @@
                     "block",
                     ["define", "msg", ["as", "ev", "MessageEvent"]],
                     ["define", "payload", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", ["global", "String"], [".", "msg", "data"]]], "LiveUiPayload"]],
-                    ["applyTree", [".", "payload", "tree"]]
+                    ["setDisconnected", ["undefined"]],
+                    ["applyTree", [".", "payload", "tree"], [".", "payload", "rev"]]
                   ],
                   "parseErr",
                   ["undefined"]
@@ -164,6 +236,8 @@
             [
               "begin",
               ["set!", "closed", true],
+              ["if", ["!=", "bannerEl", ["null"]], [".call", "bannerEl", "remove"]],
+              ["set!", "bannerEl", ["null"]],
               ["if", ["!=", "eventSource", ["null"]], [".call", "eventSource", "close"]]
             ]
           ]

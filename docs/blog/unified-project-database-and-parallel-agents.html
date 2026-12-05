@@ -132,7 +132,7 @@
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">One Unified Datalog Database for Every Coding Agent</h1>
         <p class="blog-lead">How Lion unified its history, research, policy, docs, specs, and live multi-agent coordination into one shared SQLite WAL Datalog Project DB — cutting live Gemini 4 Neon Medium turns by 54.2% (Holm p = 0.0100) and tokens by 35.5% at 100% pass rate across 72 paired runs, and landing multi-wave parallel swarms with TCP-AIMD binary bisection.</p>
-        <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>5 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">datalog</span><span class="blog-tag">calm</span><span class="blog-tag">merge-queue</span><span class="blog-tag">evals</span><span class="blog-tag">gepa</span></div>
         <div class="blog-share-bar">
           <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=One%20Unified%20Datalog%20Database%20for%20Every%20Coding%20Agent&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Funified-project-database-and-parallel-agents.html" target="_blank" rel="noopener">Share on X →</a>
@@ -151,11 +151,16 @@
 <h2 id="one-query-before-the-first-edit">One query before the first edit</h2>
 <p>Before touching a file, an agent runs <code>bun run project:prime --fast --files &lt;targets&gt;</code> (or queries <code>work/preflight</code> directly over MCP via <code>bun run mcp:repo</code>). In under a second, one declarative Datalog join surfaces every fact governing those files: whether a <code>.ts</code> file is spec-generated, every standing rule and historical friction trap touching it, any active peer <code>work/scope_lock</code>, a direct <code>Quick test cmd</code> derived from cached <code>code/reaches</code>, a compact <code>Spec DSL tip</code>, and a line-numbered <code>Spec outline</code> (<code>constants@L</code>, <code>insertFnBefore=L</code>, <code>theorems@L</code>, <code>fns[N]</code>) so agents jump directly to the exact line in a multi-thousand-line <code>.lion.json</code> spec.</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Cross-domain Datalog preflight query over the Unified Project DB</div><div class="code-block"><pre><code data-highlight="lion">[
-  "query",
-  ["work/preflight", ["quote", "packages/metrics/src/worker-cli.ts"], "?kind", "?ref", "?detail"]
+  "begin",
+  ["relation", "work/preflight", ["file", "kind", "ref", "detail"]],
+  ["fact", ["work/preflight", "packages/metrics/src/worker-cli.ts", "spec-generated", "specs/metrics/worker-cli.lion.json", "Edit spec, never generated TS"]],
+  ["query", ["work/preflight", "packages/metrics/src/worker-cli.ts", "?kind", "?ref", "?detail"]]
 ]</code></pre></div></div>
 <div class="blog-code-wrap"><div class="blog-code-label">Live swarm claimability and mid-flight stale observation detection</div><div class="code-block"><pre><code data-highlight="lion">[
   "begin",
+  ["relation", "work/claimable", ["task_id", "title", "magnitude"]],
+  ["relation", "work/stale_observation", ["agent", "path", "observed_hash", "current_hash"]],
+  ["fact", ["work/claimable", "res-typed-hole", "Typed hole live incomplete eval", "M"]],
   ["query", ["work/claimable", "?task_id", "?title", "?magnitude"]],
   ["query", ["work/stale_observation", "?agent", "?path", "?observed_hash", "?current_hash"]]
 ]</code></pre></div></div>
