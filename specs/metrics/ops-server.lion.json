@@ -49,7 +49,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldTriggerScheduledResearch", "validateInboxUrl"]
+      "names": ["clampOpsPort", "computeAutoDrainSlots", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoDrainWorkers", "shouldAutoLandMergeQueue", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -58,7 +58,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "handleOpsTeamworkAction", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "runOpsFormalVerificationAsync", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
+      "names": ["archiveWorkerRunReportFiles", "broadcastOpsSseClients", "buildOpsAutoDrainCmdArgs", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "handleOpsTeamworkAction", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "runOpsFormalVerificationAsync", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -93,7 +93,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly authToken?: string | undefined;\n  readonly autoDrainWorkers?: boolean | undefined;\n  readonly autoLandBranches?: boolean | undefined;\n  readonly corsOrigins?: readonly string[] | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly storePath?: string | undefined;\n  readonly tokenPath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly authToken: string;\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly launchUrl: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly tokenPath: string;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
@@ -169,6 +169,11 @@
           "if",
           ["=", [".", "options", "autoLandBranches"], false],
           ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoLandBranches": false }] }]]
+        ],
+        [
+          "if",
+          ["=", [".", "options", "autoDrainWorkers"], false],
+          ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoDrainWorkers": false }] }]]
         ],
         ["let", "rev", 1, "number"],
         ["let", "proofChecks", ["as", ["array/make"], "readonly OpsProofCheckResult[]"], "readonly OpsProofCheckResult[]"],
@@ -298,41 +303,29 @@
               [
                 "block",
                 ["define", "rmPath", ["join", "repoRoot", ["quote", "research/model.json"]]],
-                ["define", "stepsPath", ["join", "repoRoot", ["quote", "research/steps"]]],
                 ["define", "hasModel", ["existsSync", "rmPath"]],
                 [
                   "if",
                   ["not", "hasModel"],
                   [
                     "block",
-                    ["if", ["or", ["not", ["existsSync", "stepsPath"]], "roadmapInitStarted", [".", "uiState", "roadmapLoading"]], ["return", false]],
+                    ["if", ["or", ["not", ["existsSync", ["join", "repoRoot", ["quote", "research/steps"]]]], "roadmapInitStarted", [".", "uiState", "roadmapLoading"]], ["return", false]],
                     ["set!", "roadmapInitStarted", true],
-                    ["set!", "uiState", ["object/spread", "uiState", { "roadmapLoading": true }]],
-                    [
-                      "try",
-                      [
-                        "block",
-                        ["define", "rmInit", ["ts/await", ["loadResearchRoadmapAsync", "repoRoot"]]],
-                        ["set!", "cachedRoadmap", [".", "rmInit", "items"]],
-                        ["set!", "cachedRoadmapMtime", ["if", ["existsSync", "rmPath"], [".", ["statSync", "rmPath"], "mtimeMs"], 0]],
-                        ["set!", "uiState", ["object/spread", "uiState", { "roadmapLoading": false }]],
-                        ["return", true]
-                      ],
-                      "rmInitErr",
-                      [
-                        "block",
-                        ["set!", "cachedRoadmap", ["array/make"]],
-                        ["set!", "uiState", ["object/spread", "uiState", { "roadmapLoading": false }]],
-                        ["return", true]
-                      ]
-                    ]
-                  ]
+                    ["set!", "uiState", ["object/spread", "uiState", { "roadmapLoading": true }]]
+                  ],
+                  ["if", ["=", [".", ["statSync", "rmPath"], "mtimeMs"], "cachedRoadmapMtime"], ["return", false]]
                 ],
-                ["define", "mtime", [".", ["statSync", "rmPath"], "mtimeMs"]],
-                ["if", ["=", "mtime", "cachedRoadmapMtime"], ["return", false]],
-                ["define", "rm", ["ts/await", ["loadResearchRoadmapAsync", "repoRoot"]]],
-                ["set!", "cachedRoadmap", [".", "rm", "items"]],
-                ["set!", "cachedRoadmapMtime", "mtime"],
+                [
+                  "try",
+                  [
+                    "block",
+                    ["define", "rm", ["ts/await", ["loadResearchRoadmapAsync", "repoRoot"]]],
+                    ["set!", "cachedRoadmap", [".", "rm", "items"]],
+                    ["set!", "cachedRoadmapMtime", ["if", ["existsSync", "rmPath"], [".", ["statSync", "rmPath"], "mtimeMs"], 0]]
+                  ],
+                  "rmLoadErr",
+                  ["if", ["=", "cachedRoadmap", ["undefined"]], ["set!", "cachedRoadmap", ["array/make"]]]
+                ],
                 ["set!", "uiState", ["object/spread", "uiState", { "roadmapLoading": false }]],
                 ["return", true]
               ],
@@ -352,44 +345,7 @@
               ["set!", "rev", ["number/add", "rev", 1]],
               ["set!", "lastSnapKey", ["ts/call", "snapFingerprint", "latestSnap"]],
               ["define", "targetTab", ["??", "responseTab", [".", "uiState", "activeTab"]]],
-              ["define", "treesByTab", ["new", "Map<OpsUiState[\"activeTab\"], UiNode>"]],
-              ["define", "framesByTab", ["new", "Map<OpsUiState[\"activeTab\"], string>"]],
-              [
-                "define",
-                "getTreeForTab",
-                [
-                  "lambda",
-                  [["tab", "OpsUiState[\"activeTab\"]"]],
-                  [
-                    "begin",
-                    ["define", "existing", [".call", "treesByTab", "get", "tab"]],
-                    ["if", ["!=", "existing", ["undefined"]], ["return", "existing"]],
-                    ["define", "built", ["ts/call", "renderForTab", "tab"]],
-                    [".call", "treesByTab", "set", "tab", "built"],
-                    [".call", "framesByTab", "set", "tab", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "activeTab": "tab", "rev": "rev", "tree": "built" }], ["quote", "\n\n"]]],
-                    ["return", "built"]
-                  ]
-                ]
-              ],
-              [
-                "for-of",
-                "entry",
-                [".call", "sseClients", "entries"],
-                [
-                  "block",
-                  ["define", "client", ["index", "entry", 0]],
-                  ["define", "clientTab", ["index", "entry", 1]],
-                  ["ts/call", "getTreeForTab", "clientTab"],
-                  ["define", "frame", ["??", [".call", "framesByTab", "get", "clientTab"], ["quote", ""]]],
-                  [
-                    "try",
-                    [".call", "client", "write", "frame"],
-                    "writeErr",
-                    [".call", "sseClients", "delete", "client"]
-                  ]
-                ]
-              ],
-              ["return", ["ts/call", "getTreeForTab", "targetTab"]]
+              ["return", ["broadcastOpsSseClients", "sseClients", "rev", "targetTab", "renderForTab"]]
             ]
           ]
         ],
@@ -615,6 +571,16 @@
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"], "selectedRunId": ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["undefined"], [".", "uiState", "selectedRunId"]] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Archived "], "rid", ["quote", " and started retry worker for "], "tid"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "set-auto-drain"]],
+                [
+                  "block",
+                  ["define", "nextAutoDrain", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", [".", "uiState", "autonomy"], "autoDrainWorkers"]]]]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoDrainWorkers": "nextAutoDrain" }] }]],
+                  ["return", ["if", "nextAutoDrain", ["quote", "Enabled automatic queue-draining workers"], ["quote", "Paused automatic queue-draining workers"]]]
                 ]
               ],
               [
@@ -1084,7 +1050,7 @@
                   ["define", "cookieHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "cookie"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "cookie"]], "string"], ["quote", ""]]],
                   ["define", "cookieOk", ["matchesOpsToken", ["parseCookieValue", "cookieHeader", ["quote", "lion_ops_session"]], "authToken"]],
                   ["define", "isDocRoot", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]]],
-                  ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]]]]],
+                  ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]], [".call", "pathOnly", "startsWith", ["quote", "/docs/"]]]]],
                   ["define", "queryOk", ["and", "isDocRoot", ["matchesOpsToken", ["parseOpsQueryToken", "rawUrl"], "authToken"]]],
                   ["define", "requireAuth", ["!=", "reqMethod", ["quote", "OPTIONS"]]],
                   ["define", "tokenOk", ["if", "isDocRoot", ["or", "bearerOk", "cookieOk", "queryOk"], ["if", "isSessionAssetOrSse", ["or", "bearerOk", "cookieOk"], "bearerOk"]]],
@@ -1226,6 +1192,32 @@
         ["let", "closed", false, "boolean"],
         [
           "define",
+          "maybeAutoDrainWorkers",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "autoCfg", [".", "uiState", "autonomy"]],
+              ["if", ["not", [".", "autoCfg", "autoDrainWorkers"]], ["return", false]],
+              ["define", "runningWorkers", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "worker"]]]]], "length"]],
+              ["define", "aliveWorkers", [".", [".call", ["??", [".", "latestSnap", "liveWorkers"], ["array/make"]], "filter", ["lambda", [["w", "OpsSnapshot[\"liveWorkers\"][number]"]], [".", "w", "alive"]]], "length"]],
+              ["define", "rawConc", ["ts/call", ["global", "Number"], [".", [".", "uiState", "drafts"], "workerConcurrency"]]],
+              ["define", "targetConc", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawConc"], ["number/greaterThan", "rawConc", 0]], [".call", ["global", "Math"], "floor", "rawConc"], 1]],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              ["define", "cooldownMs", 30000],
+              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoDrainAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoDrainAtMs"]]]],
+              ["if", ["not", ["shouldAutoDrainWorkers", [".", "autoCfg", "autoDrainWorkers"], [".", "latestSnap", "claimableCount"], "runningWorkers", "aliveWorkers", "targetConc", "elapsedMs", "cooldownMs"]], ["return", false]],
+              ["define", "slots", ["computeAutoDrainSlots", [".", "latestSnap", "claimableCount"], "aliveWorkers", "targetConc"]],
+              ["if", ["number/lessThanOrEqualTo", "slots", 0], ["return", false]],
+              ["ts/call", "spawnManaged", ["quote", "worker"], ["buildOpsAutoDrainCmdArgs", [".", "uiState", "drafts"], "slots", "storePath"]],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoDrainAtMs": "nowMs" }] }]],
+              ["return", true]
+            ]
+          ]
+        ],
+        [
+          "define",
           "maybeAutoLandMergeQueue",
           [
             "lambda",
@@ -1304,6 +1296,7 @@
               ],
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
+              ["if", ["ts/call", "maybeAutoDrainWorkers"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
               ["set!", "latestSnap", "s"],
@@ -1353,7 +1346,7 @@
                 [],
                 [
                   "if",
-                  ["and", ["or", ["number/greaterThan", [".", "sseClients", "size"], 0], [".", [".", "uiState", "autonomy"], "autoLandBranches"], ["number/greaterThan", [".", [".", "uiState", "autonomy"], "researchIntervalMin"], 0]], ["not", "pollInFlight"]],
+                  ["and", ["or", ["number/greaterThan", [".", "sseClients", "size"], 0], [".", [".", "uiState", "autonomy"], "autoDrainWorkers"], [".", [".", "uiState", "autonomy"], "autoLandBranches"], ["number/greaterThan", [".", [".", "uiState", "autonomy"], "researchIntervalMin"], 0]], ["not", "pollInFlight"]],
                   [
                     "block",
                     ["set!", "pollInFlight", true],

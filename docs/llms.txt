@@ -115,6 +115,7 @@ npx skills add andrueandersoncs/lion
 - [Call JavaScript objects and methods](https://lionlang.dev/docs.html#call-host-objects): Read properties, call methods, construct classes, and pass Lion functions to JavaScript callbacks.
 - [Ask AI models with TypeSafe](https://lionlang.dev/docs.html#ask-ai-models): Turn natural language into typed judgments inside a Lion program with the TypeSafe AI and Jev bindings.
 - [Formally verify UI/UX and proof-gate React and HTML compilation](https://lionlang.dev/docs.html#verify-ui-ux): Verify accessibility, WCAG contrast, responsive geometry over [320, 2560], and interaction state-machine safety and liveness in Lion, compose and calibrate UI/UX skills, proof-gate React TSX+CSS and HTML codegen, and drive a generic browser physics oracle with zero manual Playwright tests.
+- [Operate Lion Mission Control](https://lionlang.dev/docs.html#mission-control): Run Lion Mission Control (bun run ops) to automatically drain the CALM work queue with isolated worktree workers, auto-land branches via the speculative merge queue, run 12-gate autonomous research, and inspect live formal/TLA+ proofs.
 
 ### Reference
 

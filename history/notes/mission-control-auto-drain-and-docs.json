@@ -1,0 +1,78 @@
+{
+  "alternatives": [
+    {
+      "option": "Require manual Start Workers clicks in Mission Control and keep Mission Control documentation buried inside blog posts",
+      "rejected": "Operators reasonably expect queued tasks to drain automatically alongside auto-landed merges, and scattered blog posts leave no authoritative Diataxis or guideline manual for Mission Control."
+    },
+    {
+      "option": "Spawn an unbounded --watch daemon on ops boot without slot or overlap guards",
+      "rejected": "A permanent watch subprocess ignores UI pause toggles mid-wave and risks double-spawning on top of external CLI workers; bounded wave auto-drain with formal overlap and slot-cap proofs is strictly safer."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models",
+      "says": {
+        "area": "process",
+        "because": "Mission Control auto-lands queued merges and auto-promotes verified research candidates, so workers should also automatically drain claimable queue tasks under formal non-overlap and slot-cap guarantees while full operator documentation lives in docs-model/",
+        "chose": "mission-control-auto-drain-and-docs",
+        "decision": "mission-control-auto-drain-workers-and-docs",
+        "over": [
+          "manual-worker-launch-only",
+          "unbounded-watch-daemon-on-boot"
+        ]
+      }
+    },
+    {
+      "quote": "Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/.",
+      "says": {
+        "area": "process",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-auto-drain-kernel-and-proofs",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-auto-drain-server-and-ui",
+            "is": "supported"
+          },
+          {
+            "behavior": "ops-mission-control-docs-and-blog",
+            "is": "supported"
+          }
+        ],
+        "rule": "mission-control-auto-drain-and-docs-invariant",
+        "statement": "Mission Control automatically drains claimable work-queue tasks via formally verified bounded worker waves (respecting external workers, concurrency caps, cooldowns, and pause controls) and publishes permanent Diataxis docs, developer guidelines, and a live technical blog post."
+      }
+    },
+    {
+      "quote": "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models",
+      "says": {
+        "area": "process",
+        "behavior": "ops-auto-drain-kernel-and-proofs",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control",
+      "says": {
+        "area": "process",
+        "behavior": "ops-auto-drain-server-and-ui",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json.",
+      "says": {
+        "area": "process",
+        "behavior": "ops-mission-control-docs-and-blog",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/.",
+  "context": "Mission Control previously reclaimed expired leases and auto-landed queued merges on boot, but left claimable work/task items idle until an operator manually launched workers with Watch continuously enabled, and lacked a dedicated Diataxis How-to guide or developer guideline in docs-model/.",
+  "decision": "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models, wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control, and author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json.",
+  "title": "Mission Control Auto-Draining Workers and Operator Documentation"
+}
