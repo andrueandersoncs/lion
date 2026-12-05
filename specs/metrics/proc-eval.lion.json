@@ -170,6 +170,10 @@
               [
                 "quote",
                 "version"
+              ],
+              [
+                "quote",
+                "yardstick-category"
               ]
             ]
           ]
@@ -528,6 +532,15 @@
               "args",
               "unknownFlags",
               "KNOWN_PROC_EVAL_FLAGS"
+            ],
+            "yardstickCategory": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "yardstick-category"
+              ]
             ]
           }
         ]

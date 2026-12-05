@@ -403,9 +403,15 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 34 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 36 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(34);
+    expect(checks.length).toBeGreaterThanOrEqual(36);
+    expect(
+      checks.some((c) => c.name === "fleet_snapshot_slot_conservation")
+    ).toBe(true);
+    expect(checks.some((c) => c.name === "fleet_ops_telemetry_safety")).toBe(
+      true
+    );
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
