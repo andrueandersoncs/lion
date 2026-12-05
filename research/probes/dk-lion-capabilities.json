@@ -1,0 +1,77 @@
+[
+  "begin",
+  [
+    "define",
+    "exact_01_02",
+    ["=", ["number/add", 0.1, 0.2], 0.3]
+  ],
+  [
+    "define",
+    "exact_big_cancel",
+    [
+      "=",
+      [
+        "number/subtract",
+        ["number/add", ["number/add", 10000000000000000, 1], 1],
+        10000000000000000
+      ],
+      2
+    ]
+  ],
+  [
+    "define",
+    "tri_area_2x",
+    [
+      "lambda",
+      ["x1", "y1", "x2", "y2", "x3", "y3"],
+      [
+        "begin",
+        [
+          "define",
+          "signed",
+          [
+            "number/add",
+            ["number/multiply", "x1", ["number/subtract", "y2", "y3"]],
+            [
+              "number/add",
+              ["number/multiply", "x2", ["number/subtract", "y3", "y1"]],
+              ["number/multiply", "x3", ["number/subtract", "y1", "y2"]]
+            ]
+          ]
+        ],
+        ["cond", [["number/lessThan", "signed", 0], ["number/subtract", 0, "signed"]], ["else", "signed"]]
+      ]
+    ]
+  ],
+  ["relation", "edge", ["u", "v", "w"]],
+  ["fact", ["edge", "a", "b", 4], ["edge", "b", "c", 3], ["edge", "a", "c", 10], ["edge", "c", "a", 2]],
+  ["relation", "dist", ["node", "cost"], { "key": "node", "merge": { "cost": "aggregate/min" } }],
+  ["fact", ["dist", "a", 0]],
+  [
+    "rule",
+    ["dist", "?v", ["number/add", "?d", "?w"]],
+    ["dist", "?u", "?d"],
+    ["edge", "?u", "?v", "?w"]
+  ],
+  [
+    "define",
+    "triangles",
+    [
+      "find",
+      ["array/make", "?x", "?y", "?z"],
+      [
+        "and",
+        ["edge", "?x", "?y", "?_"],
+        ["edge", "?y", "?z", "?_"],
+        ["edge", "?z", "?x", "?_"]
+      ]
+    ]
+  ],
+  {
+    "exact_01_plus_02_eq_03": "exact_01_02",
+    "exact_1e16_cancel_eq_2": "exact_big_cancel",
+    "keyed_recursive_dist": ["query", ["dist", "?node", "?cost"], { "order": "node" }],
+    "wcoj_triangle_count": ["array/length", "triangles"],
+    "exact_rational_lttb_area_2x": ["tri_area_2x", 0, 0, ["number/divide", 1, 3], ["number/divide", 1, 2], 1, 0]
+  }
+]

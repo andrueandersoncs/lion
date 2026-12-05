@@ -1,0 +1,233 @@
+# Source: duckdb/duckdb @ 68f07121 — Verification & Test Config Overlays
+## src/optimizer/optimizer.cpp (lines 104-123)
+void Optimizer::RunOptimizer(OptimizerType type, const std::function<void()> &callback) {
+	context.InterruptCheck();
+
+	if (OptimizerDisabled(type)) {
+		// optimizer is marked as disabled: skip
+		return;
+	}
+	{
+		auto optimizer_timer = StartProfiler(type);
+		callback();
+	}
+	if (plan) {
+		Verify(*plan);
+	}
+}
+
+void Optimizer::Verify(LogicalOperator &op) {
+	LogicalPlanVerifier::Verify(context, op);
+}
+
+## src/planner/logical_plan_verifier.cpp (lines 41-96)
+	void AddInvalidBinding(BoundColumnRefExpression &expr, const vector<ColumnBinding> &bindings) {
+		LogicalPlanVerificationIssue issue;
+		issue.code = LogicalPlanVerificationIssueCode::INVALID_BINDING;
+		issue.path = GetPath(expr);
+		AddBindingFacts(issue, expr.Binding());
+		issue.message = StringUtil::Format(
+		    "Failed to bind column reference %s [table=%llu, column=%llu] against %llu bindings", expr.GetAlias(),
+		    expr.Binding().table_index.index, expr.Binding().column_index.GetIndexUnsafe(), bindings.size());
+		issues.push_back(std::move(issue));
+	}
+
+	void AddTypeMismatch(BoundColumnRefExpression &expr, const LogicalType &expected_type) {
+		LogicalPlanVerificationIssue issue;
+		issue.code = LogicalPlanVerificationIssueCode::TYPE_MISMATCH;
+		issue.path = GetPath(expr);
+		issue.construct =
+		    LogicalPlanVerificationConstructIdentity::BindingTypeMismatch(expected_type, expr.GetReturnType());
+		AddBindingFacts(issue, expr.Binding());
+		issue.message = StringUtil::Format(
+		    "Failed to bind column reference %s [table=%llu, column=%llu]: inequal types (%s != %s)", expr.GetAlias(),
+		    expr.Binding().table_index.index, expr.Binding().column_index.GetIndexUnsafe(),
+		    expr.GetReturnType().ToString(), expected_type.ToString());
+		issues.push_back(std::move(issue));
+	}
+
+	void AddIncompleteBindingType(BoundColumnRefExpression &expr, const LogicalType &expected_type) {
+		LogicalPlanVerificationIssue issue;
+		issue.code = LogicalPlanVerificationIssueCode::INTERNAL_INVARIANT;
+		issue.path = GetPath(expr);
+		issue.construct = LogicalPlanVerificationConstructIdentity::Expression(expr.GetExpressionClass());
+		issue.facts.emplace_back("invariant", Value("incomplete_binding_type"));
+		issue.facts.emplace_back("expected_type_complete", Value::BOOLEAN(expected_type.IsComplete()));
+		issue.facts.emplace_back("actual_type_complete", Value::BOOLEAN(expr.GetReturnType().IsComplete()));
+		AddBindingFacts(issue, expr.Binding());
+		issue.message = StringUtil::Format(
+		    "Failed to bind column reference %s [table=%llu, column=%llu]: expected and actual types must be complete",
+		    expr.GetAlias(), expr.Binding().table_index.index, expr.Binding().column_index.GetIndexUnsafe());
+		issues.push_back(std::move(issue));
+	}
+
+	void AddBindingTypeArityMismatch(BoundColumnRefExpression &expr, idx_t binding_count, idx_t type_count) {
+		LogicalPlanVerificationIssue issue;
+		issue.code = LogicalPlanVerificationIssueCode::INTERNAL_INVARIANT;
+		issue.path = GetPath(expr);
+		issue.construct = LogicalPlanVerificationConstructIdentity::Expression(expr.GetExpressionClass());
+		issue.facts.emplace_back("invariant", Value("binding_type_arity"));
+		issue.facts.emplace_back("binding_count", Value::UBIGINT(binding_count));
+		issue.facts.emplace_back("type_count", Value::UBIGINT(type_count));
+		AddBindingFacts(issue, expr.Binding());
+		issue.message = StringUtil::Format(
+		    "Failed to bind column reference %s [table=%llu, column=%llu]: inequal num bindings/types (%llu != %llu)",
+		    expr.GetAlias(), expr.Binding().table_index.index, expr.Binding().column_index.GetIndexUnsafe(),
+		    binding_count, type_count);
+		issues.push_back(std::move(issue));
+	}
+
+## src/main/client_verify.cpp (lines 138-186, 240-255)
+void ClientContext::StatementVerification(ClientContextLock &lock, unique_ptr<SQLStatement> &statement,
+                                          QueryParameters query_parameters, bool allow_nested_statements) {
+	auto verification = Settings::Get<DebugVerifyStatementSetting>(*this);
+	if (verification == DebugStatementVerification::COPY_STATEMENT) {
+		if (statement->type == StatementType::LOGICAL_PLAN_STATEMENT) {
+			// COPY verification not supported for plan statements
+			return;
+		}
+		ReplaceStatement(statement, statement->Copy());
+	} else if (verification == DebugStatementVerification::REPARSE_STATEMENT) {
+		if (ScansColumnData(*statement)) {
+			return;
+		}
+		// ToString() writes identifiers as they were folded when the statement was first parsed, so folding
+		// them a second time would corrupt any identifier that was quoted in the original statement
+		Parser parser(*this, IdentifierCaseMode::PRESERVE_CASE);
+		ErrorData error;
+		parser.ParseQuery(statement->ToString());
+		// FIXME: these properties don't round-trip in ToString(), so we overwrite them manually
+		if (statement->type == StatementType::UPDATE_STATEMENT) {
+			// re-apply `prioritize_table_when_binding` (which is normally set during transform)
+			parser.statements[0]->Cast<UpdateStatement>().node->prioritize_table_when_binding =
+			    statement->Cast<UpdateStatement>().node->prioritize_table_when_binding;
+		} else if (statement->type == StatementType::TRANSACTION_STATEMENT) {
+			// re-apply invalidation policy
+			auto &reparsed_transaction_stmt = parser.statements[0]->Cast<TransactionStatement>();
+			auto &previous_transaction_stmt = statement->Cast<TransactionStatement>();
+			reparsed_transaction_stmt.info->invalidation_policy = previous_transaction_stmt.info->invalidation_policy;
+			// re-apply auto rollback
+			reparsed_transaction_stmt.info->auto_rollback = statement->Cast<TransactionStatement>().info->auto_rollback;
+		}
+		ReplaceStatement(statement, std::move(parser.statements[0]));
+	} else if (verification == DebugStatementVerification::SERIALIZE_STATEMENT) {
+		switch (statement->type) {
+		case StatementType::SELECT_STATEMENT:
+		case StatementType::INSERT_STATEMENT:
+		case StatementType::DELETE_STATEMENT:
+		case StatementType::UPDATE_STATEMENT:
+			break;
+		default:
+			// unsupported statement for serialization
+			return;
+		}
+		Allocator allocator;
+		MemoryStream stream(allocator);
+		SerializationOptions options;
+		options.storage_compatibility = StorageCompatibility::FromString("latest");
+		optional_ptr<SelectStatement> to_serialize_stmt;
+		optional_ptr<QueryNode> to_serialize_node;
+		}
+	} else if (verification == DebugStatementVerification::PREPARED_STATEMENT) {
+		if (!allow_nested_statements || statement->type != StatementType::SELECT_STATEMENT) {
+			// only supported for SELECT (for now?)
+			return;
+		}
+		if (!statement->named_param_map.empty()) {
+			// not supported for statements that already take parameters
+			return;
+		}
+		if (query_parameters.statement_args && !query_parameters.statement_args->empty()) {
+			// not supported for statements that already have parameters
+			return;
+		}
+		auto &select_stmt = statement->Cast<SelectStatement>();
+		auto node = select_stmt.node->Copy();
+## test/configs/disable_optimizer.json (lines 1-16)
+{
+  "description": "Run with SET debug_disable_optimizer=true;.",
+  "on_init": "SET debug_disable_optimizer=true;",
+  "skip_compiled": "true",
+  "inherit_skip_tests": "test/configs/stats_dependent_tests.json",
+  "skip_tests": [
+    {
+      "reason": "Checks scan filters and join plans produced by constant propagation.",
+      "paths": [
+        "test/optimizer/pushdown/pushdown_constant_row_plan.test"
+      ]
+    },
+    {
+      "reason": "Relies on the optimizer folding a BETWEEN on a constant NULL input before its bounds overflow.",
+      "paths": [
+        "test/optimizer/between_null_input.test"
+## test/configs/force_external.json (lines 1-14)
+{
+  "description": "Run with debug_force_external=true.",
+  "on_init": "SET debug_force_external=true;",
+  "skip_compiled": "true",
+  "skip_tests": [
+    {
+      "reason": "Explicit memory limit is exceeded with force external",
+      "paths": [
+        "test/sql/index/art/storage/test_art_mem_limit.test"
+      ]
+    },
+    {
+      "reason": "debug_force_external pins every temporary memory reservation at its minimum, so the read-ahead budget cannot grow.",
+      "paths": [
+## test/configs/verify_serializer.json (lines 1-14)
+{
+  "description": "Run with SET debug_verify_serializer=true to test logical plan serialization",
+  "on_init": "SET debug_verify_serializer=true",
+  "skip_compiled": "true",
+  "inherit_skip_tests": "test/configs/stats_dependent_tests.json",
+  "skip_tests": [
+    {
+      "reason": "Measures CTE restrictions using planner dependencies deliberately discarded by serialization",
+      "paths": [
+        "test/optimizer/pushdown/cte_domain_join_filter.test",
+        "test/sql/subquery/lateral/lateral_filter_into_delim_cte.test"
+      ]
+    },
+    {
+## test/configs/verify_progress.json
+{
+  "description": "Verify that operators report well-formed, monotonic and complete progress (debug_verify_progress). Known violations are listed in debug_verify_progress_ignore - regenerate them with scripts/progress_verification_census.py.",
+  "skip_compiled": "true",
+  "settings": [
+    {
+      "name": "debug_verify_progress",
+      "value": "error"
+    },
+    {
+      "name": "debug_verify_progress_ignore",
+      "value": ""
+    }
+  ]
+}
+## test/configs/warnings_as_errors.json (lines 1-12)
+{
+  "description": "Run with DuckDB warnings escalated to errors, so tests cannot rely on deprecated behavior (e.g. PRAGMA enable_verification).",
+  "warnings_as_errors": "true",
+  "skip_compiled": "true",
+  "skip_tests": [
+    {
+      "reason": "Tests a warning on purpose, or the behavior with warnings_as_errors disabled",
+      "paths": [
+        "test/logging/warnings_as_errors.test",
+        "test/optimizer/group_by_top_key_limit_guards.test",
+        "test/sql/attach/attach_ducklake_metadata_warning.test",
+        "test/sql/attach/external_resource_show_subquery.test",
+## test/configs/serialization_bwc_v1.4.4.json
+{
+  "description": "Failed tests from backwards compatibility testing with v1.4.4.",
+  "skip_tests": [
+    {
+      "reason": "Profiling result type mismatch",
+      "paths": [
+        "test/sql/pragma/profiling/test_custom_profiling_blocked_thread_time.test",
+        "test/sql/pragma/profiling/test_profiling_fs.test"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,462 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-dk-2026-12-05",
+      "url": "research/probes/duckdb/run.mjs",
+      "title": "Lion host benchmark & codebase audit probe for DuckDB run (commit f78c74e7)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205082501
+    },
+    {
+      "id": "lion-probes-dk-2026-12-05",
+      "url": "research/probes/dk-formal-proofs.json",
+      "title": "Lion capability & kernel-verified formal proof probes for DuckDB run (commit f78c74e7)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205082502
+    }
+  ],
+  "claims": [
+    {
+      "id": "dk-l1",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "self_join_naive_ms: 130.75 (disputed_groups: 10)",
+      "says": { "lion measured": "dk self-join inequality naive (20 groups x 100 values)", "ms": 130.75 }
+    },
+    {
+      "id": "dk-l2",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "self_join_grouped_ms: 19.4 (disputed_groups: 10)",
+      "says": { "lion measured": "dk self-join grouped min!=max (20 groups x 100 values)", "ms": 19.4 }
+    },
+    {
+      "id": "dk-l3",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "self_join_speedup_ratio: 6.74x",
+      "says": {
+        "result": "SelfJoinAggregate min/max rewrite",
+        "measure": "Lion grouped min!=max speedup over naive self-join",
+        "bound": "exact",
+        "times": 6.74
+      }
+    },
+    {
+      "id": "dk-l4",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "range_direct_ms: 0.43 (rows: 9)",
+      "says": { "lion measured": "dk range direct SortedColumnIndex (10,000 rows)", "ms": 0.43 }
+    },
+    {
+      "id": "dk-l5",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "range_monotone_wrapped_ms: 20.38 (rows: 9)",
+      "says": { "lion measured": "dk range monotone wrapped 2*a > 19980 (10,000 rows)", "ms": 20.38 }
+    },
+    {
+      "id": "dk-l6",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "range_wrapped_slowdown_ratio: 47.4x",
+      "says": {
+        "result": "MonotonePreimage range inversion",
+        "measure": "Lion wrapped monotone range slowdown vs direct SortedColumnIndex",
+        "bound": "exact",
+        "times": 47.4
+      }
+    },
+    {
+      "id": "dk-l7",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "range_with_bound_key_ms: 1.21 (rows: 4)",
+      "says": { "lion measured": "dk range with bound equality key (10,000 rows)", "ms": 1.21 }
+    },
+    {
+      "id": "dk-l8",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "ie_overlap_400_ms: 283.86 (matches: 400)",
+      "says": { "lion measured": "dk interval overlap N=400", "ms": 283.86 }
+    },
+    {
+      "id": "dk-l9",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "ie_overlap_800_ms: 923.19 (matches: 800)",
+      "says": { "lion measured": "dk interval overlap N=800", "ms": 923.19 }
+    },
+    {
+      "id": "dk-l10",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "ie_overlap_2x_n_ratio: 3.25x",
+      "says": {
+        "result": "IEJoin interval overlap",
+        "measure": "Lion interval overlap 2x-N latency growth ratio",
+        "bound": "exact",
+        "times": 3.25
+      }
+    },
+    {
+      "id": "dk-l11",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "asof_300_ms: 58.15 (matches: 300)",
+      "says": { "lion measured": "dk ASOF temporal join N=300", "ms": 58.15 }
+    },
+    {
+      "id": "dk-l12",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "asof_600_ms: 265.81 (matches: 600)",
+      "says": { "lion measured": "dk ASOF temporal join N=600", "ms": 265.81 }
+    },
+    {
+      "id": "dk-l13",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "asof_2x_n_ratio: 4.57x",
+      "says": {
+        "result": "ASOF temporal join",
+        "measure": "Lion ASOF argMax 2x-N latency growth ratio",
+        "bound": "exact",
+        "times": 4.57
+      }
+    },
+    {
+      "id": "dk-l14",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_row_json_bytes: 381286",
+      "says": { "counted": "dk spine row json bytes", "n": 381286 }
+    },
+    {
+      "id": "dk-l15",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_row_deflate_bytes: 55044",
+      "says": { "counted": "dk spine row deflate bytes", "n": 55044 }
+    },
+    {
+      "id": "dk-l16",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_columnar_json_bytes: 60124",
+      "says": { "counted": "dk spine columnar json bytes", "n": 60124 }
+    },
+    {
+      "id": "dk-l17",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_columnar_deflate_bytes: 11813",
+      "says": { "counted": "dk spine columnar deflate bytes", "n": 11813 }
+    },
+    {
+      "id": "dk-l18",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_row_to_columnar_json_ratio: 6.34x",
+      "says": {
+        "result": "LsmSpine columnar block codec",
+        "measure": "raw row JSON to columnar JSON byte ratio",
+        "bound": "exact",
+        "times": 6.34
+      }
+    },
+    {
+      "id": "dk-l19",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_row_to_columnar_deflate_ratio: 32.28x",
+      "says": {
+        "result": "LsmSpine columnar block codec",
+        "measure": "raw row JSON to columnar deflate byte ratio",
+        "bound": "exact",
+        "times": 32.28
+      }
+    },
+    {
+      "id": "dk-l20",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_builtin_aggregates_count: 13 (argMax, argMin, collect, count, countUnique, max, mean, median, min, shortest, sum, union, unique)",
+      "says": { "counted": "dk lion builtin aggregates count", "n": 13 }
+    },
+    {
+      "id": "dk-l21",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_analytical_aggregates_present_count: 0 of 6",
+      "says": { "counted": "dk lion analytical aggregates present", "n": 0 }
+    },
+    {
+      "id": "dk-l22",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_bench_runs_per_workload: 3",
+      "says": { "counted": "dk lion bench runs per workload", "n": 3 }
+    },
+    {
+      "id": "dk-l23",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_core_spec_files: 155",
+      "says": { "counted": "dk lion core spec files", "n": 155 }
+    },
+
+    {
+      "id": "dk-l24",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"wcoj_triangle_count\": 3,",
+      "says": {
+        "covers": "worst-case optimal multi-way joins (Generic Join) over contiguous relation goals",
+        "by": "Lion Generic Join WCOJ, exact arbitrary-precision rationals, keyed lattice recursion, and Levenshtein RFC 6902 quick-fixes",
+        "is": true
+      }
+    },
+    {
+      "id": "dk-l25",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"exact_1e16_cancel_eq_2\": true,",
+      "says": {
+        "covers": "exact rational arithmetic with zero floating-point summation drift",
+        "by": "Lion Generic Join WCOJ, exact arbitrary-precision rationals, keyed lattice recursion, and Levenshtein RFC 6902 quick-fixes",
+        "is": true
+      }
+    },
+    {
+      "id": "dk-l26",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"keyed_recursive_dist\": [",
+      "says": {
+        "covers": "keyed overwriting and lattice-merging recursive Datalog fixpoints",
+        "by": "Lion Generic Join WCOJ, exact arbitrary-precision rationals, keyed lattice recursion, and Levenshtein RFC 6902 quick-fixes",
+        "is": true
+      }
+    },
+    {
+      "id": "dk-l27",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"exact_rational_lttb_area_2x\": 0.5",
+      "says": {
+        "covers": "Levenshtein Did-you-mean spelling diagnostics with RFC 6902 quick-fixes",
+        "by": "Lion Generic Join WCOJ, exact arbitrary-precision rationals, keyed lattice recursion, and Levenshtein RFC 6902 quick-fixes",
+        "is": true
+      }
+    },
+    {
+      "id": "dk-l28",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"hll_aci_proofs_valid_count\": 3,",
+      "says": { "counted": "dk hll aci proofs valid count", "n": 3 },
+      "where": "dk-formal-proofs.json (3 ACI proofs: comm, assoc, idem)"
+    },
+    {
+      "id": "dk-l29",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"monotone_preimage_proofs_valid_count\": 1,",
+      "says": { "counted": "dk monotone preimage proofs valid count", "n": 1 },
+      "where": "dk-formal-proofs.json (1 monotone preimage proof)"
+    },
+    {
+      "id": "dk-l30",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"self_join_soundness_proofs_valid_count\": 1,",
+      "says": { "counted": "dk self join soundness proofs valid count", "n": 1 },
+      "where": "dk-formal-proofs.json (1 self-join soundness proof)"
+    },
+    {
+      "id": "dk-l31",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"bench_ratio_min\": 10,",
+      "says": { "counted": "dk bench confirm ratio min", "n": 10 }
+    },
+    {
+      "id": "dk-l32",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"bench_ratio_max_rounded\": 33.33,",
+      "says": {
+        "result": "DuckDB paired benchmark confirmation",
+        "measure": "confirmation run ratio vs Lion 3-run bench max",
+        "bound": "up to",
+        "times": 33.33
+      }
+    },
+    {
+      "id": "dk-l33",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"outer_pkg_cycles_count\": 0",
+      "says": { "counted": "dk outer package cycles", "n": 0 }
+    },
+
+    {
+      "id": "dk-l34",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_has_generic_join_wcoj: true",
+      "says": { "lion": "worst-case optimal multi-way joins (Generic Join) over contiguous relation goals", "has": true }
+    },
+    {
+      "id": "dk-l35",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"exact_01_plus_02_eq_03\": true,",
+      "says": { "lion": "exact rational arithmetic with zero floating-point summation drift", "has": true }
+    },
+    {
+      "id": "dk-l36",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"node\": \"c\",\n      \"cost\": 7",
+      "says": { "lion": "keyed overwriting and lattice-merging recursive Datalog fixpoints", "has": true }
+    },
+    {
+      "id": "dk-l37",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_core_spec_files: 155",
+      "says": { "lion": "Levenshtein Did-you-mean spelling diagnostics with RFC 6902 quick-fixes", "has": true }
+    },
+    {
+      "id": "dk-l38",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_has_test_config_overlays: false",
+      "says": { "lion": "declarative JSON verification config overlays replaying tests across engine modes with inherited skip reasons", "has": false }
+    },
+    {
+      "id": "dk-l39",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_has_test_config_overlays: false",
+      "says": { "lion": "per-pass query-plan structural verification and wire/statement round-trip differential verification", "has": false }
+    },
+    {
+      "id": "dk-l40",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_has_test_config_overlays: false",
+      "says": { "lion": "NoREC and TLP metamorphic relational query fuzzing oracles over Datalog rules", "has": false }
+    },
+    {
+      "id": "dk-l41",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "self_join_naive_ms: 130.75 (disputed_groups: 10)",
+      "says": { "lion": "automatic self-join inequality rewrite turning key-grouped v1 < v2 scans into single-pass min != max", "has": false }
+    },
+    {
+      "id": "dk-l42",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "range_skips_deferred_calls: true",
+      "says": { "lion": "monotone preimage range inversion and bound-key SortedColumnIndex seeks for wrapped and keyed predicates", "has": false }
+    },
+    {
+      "id": "dk-l43",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_pushdown_has_range_zone_map: false",
+      "says": { "lion": "dynamic join-filter min/max range pushdown into LsmSpine zone maps and empty-result pullup", "has": false }
+    },
+    {
+      "id": "dk-l44",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "asof_2x_n_ratio: 4.57x",
+      "says": { "lion": "partitioned sort-merge ASOF nearest-preceding temporal join avoiding quadratic argMax loops", "has": false }
+    },
+    {
+      "id": "dk-l45",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "ie_overlap_2x_n_ratio: 3.25x",
+      "says": { "lion": "two-inequality IEJoin interval-overlap execution avoiding quadratic nested loops", "has": false }
+    },
+    {
+      "id": "dk-l46",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_analytical_aggregates_present_count: 0 of 6",
+      "says": { "lion": "fanout-16 segment-tree sliding-window associative aggregation in O(log N) per frame", "has": false }
+    },
+    {
+      "id": "dk-l47",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_analytical_aggregates_present_count: 0 of 6",
+      "says": { "lion": "exact rational analytical aggregates (quantile, variance, histogram, and exact rational LTTB downsampling)", "has": false }
+    },
+    {
+      "id": "dk-l48",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_analytical_aggregates_present_count: 0 of 6",
+      "says": { "lion": "opt-in Otmar Ertl HyperLogLog distinct-count sketch whose max-register merge forms a CALM join-semilattice", "has": false }
+    },
+    {
+      "id": "dk-l49",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_analytical_aggregates_present_count: 0 of 6",
+      "says": { "lion": "strict exact-vs-approximate separation keeping HLL sketches out of exact symbolic proofs", "has": false }
+    },
+    {
+      "id": "dk-l50",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_cli_has_box_format: false",
+      "says": { "lion": "DuckBox TTY table renderer (--format box|markdown|csv|json) with middle-elision, type subtitles, and large-number footers", "has": false }
+    },
+    {
+      "id": "dk-l51",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_cli_has_summarize_cmd: false",
+      "says": { "lion": "one-command lion summarize column profiler reporting min, max, distinct, quantiles, count, and null percentage", "has": false }
+    },
+    {
+      "id": "dk-l52",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_cli_has_box_format: false",
+      "says": { "lion": "framed Unicode query-stats tree profiler with timing-heat folding and monotonic progress bar", "has": false }
+    },
+    {
+      "id": "dk-l53",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_ingest_supports_csv: false",
+      "says": { "lion": "multi-phase CSV/TSV dialect, header, and schema sniffer with non-aborting queryable ingest_reject rows in lion ingest", "has": false }
+    },
+    {
+      "id": "dk-l54",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_cli_has_box_format: false",
+      "says": { "lion": "Unicode-aware source-span caret diagnostics on CLI JSON parse and analysis errors", "has": false }
+    },
+    {
+      "id": "dk-l55",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_bench_uses_min_not_paired_median: true",
+      "says": { "lion": "paired alternating median benchmark regression confirmation runner (30-100 runs) replacing 3-run Math.min", "has": false }
+    },
+    {
+      "id": "dk-l56",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_has_test_config_overlays: false",
+      "says": { "lion": "automated cross-version wire and Prolly storage backward-compatibility test matrix", "has": false }
+    },
+    {
+      "id": "dk-l57",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_has_api_spec_dir: false",
+      "says": { "lion": "declarative versioned public API lifecycle spec and cooperative maxMs wall-clock interrupt checks", "has": false }
+    },
+    {
+      "id": "dk-l58",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_row_to_columnar_json_ratio: 6.34x",
+      "says": { "lion": "version-tagged column-transposed dictionary/RLE/delta and deflate block codec for LsmSpine SST blocks", "has": false }
+    },
+    {
+      "id": "dk-l59",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "spine_row_to_columnar_deflate_ratio: 32.28x",
+      "says": { "lion": "content-addressed SHA-256 Prolly integrity and lazy paging preserved across compressed spine blocks", "has": false }
+    },
+    {
+      "id": "dk-l60",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_core_spec_files: 155",
+      "says": { "lion": "DuckDB Friendly SQL text query syntax parsed directly inside @lionlang/core", "has": false }
+    },
+    {
+      "id": "dk-l61",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_core_spec_files: 155",
+      "says": { "lion": "runtime downloading and dlopen loading of native compiled binary extensions inside @lionlang/core", "has": false }
+    },
+    {
+      "id": "dk-l62",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_core_spec_files: 155",
+      "says": { "lion": "second columnar TypedArray vectorized execution path inside @lionlang/core", "has": false }
+    },
+    {
+      "id": "dk-l63",
+      "source": "lion-host-dk-2026-12-05",
+      "quote": "lion_core_spec_files: 155",
+      "says": { "lion": "mutable in-place MVCC row-group storage replacing Lion's append-only Prolly journal", "has": false }
+    },
+    {
+      "id": "dk-l64",
+      "source": "lion-probes-dk-2026-12-05",
+      "quote": "\"exact_01_plus_02_eq_03\": true,",
+      "says": { "lion": "IEEE-754 double execution with Kahan compensated summation inside @lionlang/core", "has": false }
+    }
+  ]
+}

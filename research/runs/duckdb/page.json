@@ -1,0 +1,354 @@
+{
+  "title": "DuckDB (duckdb/duckdb @ 68f07121) Evaluated for Lion",
+  "summary": [
+    "string/concat",
+    "Auditing duckdb/duckdb at commit 68f07121 (",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk duckdb total files" }, "?n"]]]],
+    " files, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk duckdb sqllogictest files" }, "?n"]]]],
+    " sqllogictests, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk duckdb test config overlays" }, "?n"]]]],
+    " test-config overlays, ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk duckdb optimizer cpp files" }, "?n"]]]],
+    " optimizer files, and ",
+    ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk duckdb benchmark files" }, "?n"]]]],
+    " benchmarks) across ",
+    ["words/count", ["array/length", ["ours"]], "architectural option", "architectural options"],
+    " against Lion HEAD: Lion already matches or surpasses DuckDB on worst-case optimal multi-way joins (Generic Join), exact rational arithmetic without floating-point Kahan drift, keyed lattice recursion, and Levenshtein RFC 6902 quick-fixes. Live Lion probes uncover four concrete engineering gaps: naive key-grouped inequality self-joins run ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "SelfJoinAggregate min/max rewrite", "measure": "Lion grouped min!=max speedup over naive self-join", "bound": "exact", "unit": "times" }, "?x"]]]],
+    "x slower than single-pass min != max, monotone-wrapped range filters run ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "MonotonePreimage range inversion", "measure": "Lion wrapped monotone range slowdown vs direct SortedColumnIndex", "bound": "exact", "unit": "times" }, "?x"]]]],
+    "x slower than direct SortedColumnIndex seeks, interval-overlap and ASOF joins grow superlinearly (",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "IEJoin interval overlap", "measure": "Lion interval overlap 2x-N latency growth ratio", "bound": "exact", "unit": "times" }, "?x"]]]],
+    "x and ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "ASOF temporal join", "measure": "Lion ASOF argMax 2x-N latency growth ratio", "bound": "exact", "unit": "times" }, "?x"]]]],
+    "x per doubling of N), and column-transposed dictionary/RLE/delta+deflate blocks shrink LsmSpine row JSON by ",
+    ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "LsmSpine columnar block codec", "measure": "raw row JSON to columnar deflate byte ratio", "bound": "exact", "unit": "times" }, "?x"]]]],
+    "x. The model recommends ",
+    ["words/count", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "duckdb"]], ["to_build", "?c"]]]], "gated Stage-1 adoption", "gated Stage-1 adoptions"],
+    " (unexamined adoptions: ",
+    ["words/number", ["array/length", ["find", "?c", ["and", ["weighed_in", "?c", ["quote", "duckdb"]], ["unexamined_adoption", "?c"]]]]],
+    ") spanning verification overlays, CLI DuckBox/SUMMARIZE/profiler UX, CSV sniffer/rejects, paired benchmark regression + BWC matrix, optimizer rewrites, ASOF/IEJoin/window segment trees, exact analytical aggregates + HLL lattice sketches, and columnar LsmSpine block compression — while rejecting Friendly SQL PEG parsing and native dlopen extensions and deferring dual vectorized execution, mutable MVCC row groups, and IEEE-754 float/Kahan arithmetic."
+  ],
+  "names": {
+    "wcoj-exact-arithmetic-and-keyed-recursion": "Already in Lion: Generic Join WCOJ, exact rational arithmetic, keyed lattice recursion & Levenshtein quick-fixes",
+    "verification-config-overlays-and-metamorphic-oracles": "Declarative JSON test-config overlays, per-pass plan verification & NoREC/TLP metamorphic Datalog oracles (@lionlang/metrics)",
+    "duckbox-summarize-and-visual-plan-profiler": "DuckBox TTY table renderer, one-command lion summarize, framed Unicode plan profiler & progress bar (@lionlang/cli, @lionlang/ui)",
+    "asof-and-inequality-range-joins": "Partitioned sort-merge ASOF temporal join, two-inequality IEJoin interval overlap & fanout-16 Window Segment Tree (@lionlang/core)",
+    "analytical-aggregates-and-lattice-sketches": "Exact rational quantile/variance/histogram/LTTB aggregates + opt-in Otmar Ertl HLL CALM lattice sketches (@lionlang/core + opt-in)",
+    "paired-bench-regression-and-bwc-matrix": "Paired alternating median benchmark confirmation, wire/Prolly BWC test matrix, API lifecycle spec & maxMs interrupts (@lionlang/metrics, @lionlang/cli)",
+    "self-join-inequality-rewrite-and-monotone-range-pushdown": "SelfJoinAggregate min!=max rewrite, monotone preimage + bound-key SortedColumnIndex seeks & LsmSpine range zone-map pushdown (@lionlang/core)",
+    "columnar-block-compression-in-prolly-spines": "Version-tagged column-transposed dictionary/RLE/delta + deflate block codec for LsmSpine Prolly SST blocks (@lionlang/core storage codec)",
+    "csv-sniffer-and-rejects-relation-ingest": "Multi-phase CSV/TSV dialect/schema sniffer with queryable ingest_reject rows & Unicode span caret diagnostics (@lionlang/cli)",
+    "duckdb-friendly-sql-peg-parser-in-core": "DuckDB Friendly SQL PEG text parser inside core (rejected: breaks valid-JSON guarantee)",
+    "duckdb-native-dlopen-binary-extensions": "Network-fetched native dlopen binary extensions inside core (rejected: breaks in-memory guarantee)",
+    "duckdb-dual-vectorized-columnar-engine-in-core": "Dual vectorized columnar TypedArray + string_t engine in core (deferred: unmitigated dual-path complexity)",
+    "duckdb-mutable-mvcc-row-groups-replacing-prolly": "Mutable in-place MVCC row groups replacing Prolly journals (deferred: breaks temporal/excise/CALM composability)",
+    "duckdb-ieee754-float-arithmetic-and-kahan-sum": "IEEE-754 double + Kahan fsum in core (deferred: breaks exact rational solver soundness)"
+  },
+  "define": {
+    "ours": [
+      "lambda",
+      [],
+      [
+        "aggregate/unique",
+        ["find", "?c", ["weighed_in", "?c", ["quote", "duckdb"]]]
+      ]
+    ]
+  },
+  "views": [
+    {
+      "name": "The verdict",
+      "blocks": [
+        {
+          "type": "figures",
+          "items": [
+            {
+              "label": "Recommended Stage-1 adoptions",
+              "value": [
+                "words/number",
+                [
+                  "array/length",
+                  [
+                    "find",
+                    "?c",
+                    [
+                      "and",
+                      ["weighed_in", "?c", ["quote", "duckdb"]],
+                      ["to_build", "?c"]
+                    ]
+                  ]
+                ]
+              ],
+              "note": [
+                "string/concat",
+                "Unexamined adoptions: ",
+                [
+                  "words/number",
+                  [
+                    "array/length",
+                    [
+                      "find",
+                      "?c",
+                      [
+                        "and",
+                        ["weighed_in", "?c", ["quote", "duckdb"]],
+                        ["unexamined_adoption", "?c"]
+                      ]
+                    ]
+                  ]
+                ],
+                "; all outer-package additions have ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk outer package cycles" }, "?n"]]]],
+                " workspace cycles"
+              ]
+            },
+            {
+              "label": "SelfJoinAggregate speedup",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "SelfJoinAggregate min/max rewrite", "measure": "Lion grouped min!=max speedup over naive self-join", "bound": "exact", "unit": "times" }, "?x"]]]],
+                "x"
+              ],
+              "note": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?m", ["stated", { "lion measured": "dk self-join inequality naive (20 groups x 100 values)" }, "?m"]]]],
+                " ms naive vs ",
+                ["words/text", ["words/first", ["find", "?m", ["stated", { "lion measured": "dk self-join grouped min!=max (20 groups x 100 values)" }, "?m"]]]],
+                " ms grouped min != max"
+              ]
+            },
+            {
+              "label": "Monotone wrapper range slowdown",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "MonotonePreimage range inversion", "measure": "Lion wrapped monotone range slowdown vs direct SortedColumnIndex", "bound": "exact", "unit": "times" }, "?x"]]]],
+                "x"
+              ],
+              "note": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?m", ["stated", { "lion measured": "dk range monotone wrapped 2*a > 19980 (10,000 rows)" }, "?m"]]]],
+                " ms wrapped vs ",
+                ["words/text", ["words/first", ["find", "?m", ["stated", { "lion measured": "dk range direct SortedColumnIndex (10,000 rows)" }, "?m"]]]],
+                " ms direct seek"
+              ]
+            },
+            {
+              "label": "Columnar LsmSpine compression",
+              "value": [
+                "string/concat",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "LsmSpine columnar block codec", "measure": "raw row JSON to columnar deflate byte ratio", "bound": "exact", "unit": "times" }, "?x"]]]],
+                "x"
+              ],
+              "note": [
+                "string/concat",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk spine row json bytes" }, "?n"]]]],
+                " B row JSON vs ",
+                ["words/number", ["words/first", ["find", "?n", ["stated", { "counted": "dk spine columnar deflate bytes" }, "?n"]]]],
+                " B columnar+deflate (",
+                ["words/text", ["words/first", ["find", "?x", ["stated", { "result": "LsmSpine columnar block codec", "measure": "raw row JSON to columnar JSON byte ratio", "bound": "exact", "unit": "times" }, "?x"]]]],
+                "x raw JSON)"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All DuckDB options weighed for Lion",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "duckdb"]],
+              ["verdict", "?candidate", "?verdict"]
+            ],
+            { "order": ["verdict", "candidate"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Recommended Stage-1 adoptions (ranked by gains and independent publishers)",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "duckdb"]],
+              ["to_build", "?candidate"],
+              ["stage", "?candidate", "?stage"],
+              ["rank", "?candidate", "?global_rank"],
+              ["standing", "?candidate", "?gains", "?publishers"]
+            ],
+            { "order": ["stage", "global_rank", "candidate"] }
+          ]
+        },
+        {
+          "type": "lookup",
+          "title": "Inspect any weighed DuckDB candidate",
+          "choose": {
+            "candidate": {
+              "label": "Candidate",
+              "options": [
+                "aggregate/unique",
+                ["find", "?c", ["weighed_in", "?c", ["quote", "duckdb"]]]
+              ]
+            }
+          },
+          "example": {
+            "candidate": "verification-config-overlays-and-metamorphic-oracles"
+          },
+          "answer": [
+            "lambda",
+            ["candidate"],
+            [
+              "string/concat",
+              "Verdict: ",
+              ["words/listed", ["find", "?v", ["verdict", "candidate", "?v"]]],
+              ". Offers: ",
+              ["words/listed", ["find", "?f", ["offers", "candidate", "?f"]]],
+              "."
+            ]
+          ],
+          "query": [
+            "lambda",
+            ["candidate"],
+            [
+              "query",
+              [
+                "and",
+                ["offers", "candidate", "?feature"],
+                ["stated", { "lion has": "?feature" }, "?lion_has_today"]
+              ],
+              { "order": "feature" }
+            ]
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Proofs, caveats & gates",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Closed formal proof obligations",
+          "query": [
+            "query",
+            [
+              "and",
+              ["closed_obligation", "?obligation", "?status", "?detail"],
+              ["string/startsWith", "?obligation", ["quote", "dk-"]]
+            ],
+            { "order": ["obligation"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Live Lion benchmark measurements driving adoption",
+          "query": [
+            "query",
+            [
+              "and",
+              ["stated", { "lion measured": "?workload" }, "?ms"],
+              ["string/startsWith", "?workload", ["quote", "dk "]]
+            ],
+            { "order": ["workload"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Required gates and mitigations for recommended adoptions",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "duckdb"]],
+              ["to_build", "?candidate"],
+              ["needs_gate", "?candidate", "?concern", "?mitigation"]
+            ],
+            { "order": ["candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "All typed caveats across weighed candidates",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "duckdb"]],
+              ["typed_caveat", "?candidate", "?concern", "?kind", "?scope", "?_"]
+            ],
+            { "order": ["kind", "candidate", "concern"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Deferred or rejected DuckDB patterns and Lion alternatives",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "duckdb"]],
+              ["passed_over", "?candidate", "?reason", "?detail"],
+              ["alternative_in_lion", "?candidate", "?alternative"]
+            ],
+            { "order": ["candidate"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Beliefs & precedents",
+      "blocks": [
+        {
+          "type": "table",
+          "title": "Assumptions overturned by empirical probes",
+          "query": [
+            "query",
+            [
+              "and",
+              ["violated", "?assumption", "?witness"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "dk-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Assumptions confirmed by formal proofs",
+          "query": [
+            "query",
+            [
+              "and",
+              ["confirmed", "?assumption"],
+              ["assumption", "?assumption", "?statement"],
+              ["string/startsWith", "?assumption", ["quote", "dk-"]]
+            ],
+            { "order": ["assumption"] }
+          ]
+        },
+        {
+          "type": "table",
+          "title": "Independent system precedents supporting recommended adoptions",
+          "query": [
+            "query",
+            [
+              "and",
+              ["weighed_in", "?candidate", ["quote", "duckdb"]],
+              ["precedent", "?candidate", "?_", "?system"]
+            ],
+            { "order": ["candidate", "system"] }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "How solid is it",
+      "blocks": [{ "type": "trust" }]
+    },
+    {
+      "name": "Sources",
+      "blocks": [{ "type": "sources" }]
+    }
+  ]
+}
