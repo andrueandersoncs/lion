@@ -241,6 +241,37 @@
     ]
   ],
   [
+    "define",
+    "research_quality_gate_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?passed", "?repair"],
+          [
+            "and",
+            ["schema/fits?", "?passed", "value/integer?"],
+            ["schema/fits?", "?repair", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?passed", 0],
+            ["number/lessThan", "?passed", 12],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?passed", 12], 1],
+                [["=", "?repair", 0], 2],
+                ["else", 3]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -297,6 +328,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "worker_timeout_unlimited_default"],
       "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research runs with passed_gates < 12 can never enter commit_staged (fail-closed 12-gate bar)"],
+      "holds": ["=", ["object/get", "research_quality_gate_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_quality_gate_fail_closed"],
+      "valid": ["proof/valid?", "research_quality_gate_fail_closed_proof"]
     }
   ]
 ]

@@ -1,0 +1,510 @@
+{
+  "sources": [
+    {
+      "id": "duo-paper-abs",
+      "url": "https://arxiv.org/abs/2610.17184",
+      "title": "DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck (arXiv Abstract)",
+      "publisher": "Google, UC Berkeley & Stanford (DuoDiscover)",
+      "kind": "primary",
+      "published": 20261012
+    },
+    {
+      "id": "duo-paper-full",
+      "url": "https://arxiv.org/html/2610.17184",
+      "title": "DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck",
+      "publisher": "Google, UC Berkeley & Stanford (DuoDiscover)",
+      "kind": "primary",
+      "published": 20261012
+    },
+    {
+      "id": "duo-skalse-reward-gaming",
+      "url": "https://arxiv.org/abs/2209.13085",
+      "title": "Defining and Characterizing Reward Hacking",
+      "publisher": "Oxford, Mila & Cambridge (Skalse et al.)",
+      "kind": "primary",
+      "published": 20250305
+    },
+    {
+      "id": "duo-gao-overopt",
+      "url": "https://arxiv.org/abs/2210.10760",
+      "title": "Scaling Laws for Reward Model Overoptimization",
+      "publisher": "OpenAI",
+      "kind": "primary",
+      "published": 20221019
+    },
+    {
+      "id": "duo-zero-cost-proxies",
+      "url": "https://arxiv.org/abs/2101.08134",
+      "title": "Zero-Cost Proxies for Lightweight NAS",
+      "publisher": "Samsung AI Center Cambridge",
+      "kind": "primary",
+      "published": 20210319
+    },
+    {
+      "id": "duo-hyperband",
+      "url": "https://arxiv.org/abs/1603.06560",
+      "title": "Hyperband: A Novel Bandit-Based Approach to Hyperparameter Optimization",
+      "publisher": "CMU, UC Berkeley & UW (Hyperband)",
+      "kind": "primary",
+      "published": 20180618
+    },
+    {
+      "id": "duo-bohb-mfo",
+      "url": "https://arxiv.org/abs/1807.01774",
+      "title": "BOHB: Robust and Efficient Hyperparameter Optimization at Scale",
+      "publisher": "University of Freiburg & Bosch (BOHB)",
+      "kind": "primary",
+      "published": 20180704
+    },
+    {
+      "id": "duo-openevolve-readme",
+      "url": "https://raw.githubusercontent.com/algorithmicsuperintelligence/openevolve/main/README.md",
+      "title": "OpenEvolve README",
+      "publisher": "Algorithmic Superintelligence",
+      "kind": "primary",
+      "published": 20250601
+    }
+  ],
+  "claims": [
+    {
+      "id": "duo-s1",
+      "source": "duo-paper-full",
+      "where": "Section 2.4 & Appendix A.1",
+      "quote": "The fidelity test measures whether a yardstick ranks states in the same order as f f , using Kendall’s τ \\tau rank correlation ( Kendall, 1938 ) , a standard tool in nonparametric statistics ( Hollander et al., 2013 ) . We compute the correlation only on pairs of states whose true scores differ by more than the evaluation noise, which avoids giving credit for distinctions that the true evaluation itself cannot resolve.",
+      "says": {
+        "covers": "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation",
+        "by": "noise-resolved rank-correlation proxy fidelity testing",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s2",
+      "source": "duo-paper-full",
+      "where": "Section 3 & Appendix A.1",
+      "quote": "The reported score of a run is the median of several re-evaluations of its final candidate, chosen by lower confidence bound, with a Student- t t interval.",
+      "says": {
+        "covers": "pooled log-residual relative noise estimation and Student-t LCB candidate selection",
+        "by": "noise-resolved rank-correlation proxy fidelity testing",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s3",
+      "source": "duo-paper-full",
+      "where": "Appendix A.1",
+      "quote": "Whenever the same snapshot (identified by a content hash of its source files) has been evaluated more than once, the residuals of log ⁡ f \\log f across those evaluations are pooled over all such snapshots, and σ ^ \\hat{\\sigma} is the 95% upper confidence bound on their standard deviation, so that a lucky low sample cannot understate the noise.",
+      "says": {
+        "adopted": "noise-resolved rank-correlation proxy fidelity testing",
+        "in": "DuoDiscover"
+      }
+    },
+    {
+      "id": "duo-s4",
+      "source": "duo-paper-full",
+      "where": "Section 6, Limitations",
+      "quote": "Second, constructing yardsticks and running initial fidelity tests incurs an upfront warmup overhead, making DuoDiscover less advantageous under extremely short evaluation budgets.",
+      "says": {
+        "covers": "duo-c-fidelity-warmup-and-small-sample-power",
+        "by": "noise-resolved rank-correlation proxy fidelity testing",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s5",
+      "source": "duo-paper-full",
+      "where": "Section 4 & Appendix F.5",
+      "quote": "As code evolves, rank drift invalidates 41% of repository yardsticks and 45% of kernel yardsticks.",
+      "says": {
+        "covers": "duo-c-rank-drift-and-alpha-sensitivity",
+        "by": "noise-resolved rank-correlation proxy fidelity testing",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s6",
+      "source": "duo-paper-full",
+      "where": "Section 2.2",
+      "quote": "Each agent co-discovers a target and a yardstick for it and then climbs the yardstick to find solutions.",
+      "says": {
+        "covers": "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation",
+        "by": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s7",
+      "source": "duo-paper-full",
+      "where": "Section 2.2 & Appendix F.2",
+      "quote": "The yardsticks fall into four kinds (Table 15 ), the same four on both benchmarks with different shares: reduced inputs, a profiling harness, a filtered test subsuite, and a static cost model.",
+      "says": {
+        "covers": "measured yardstick speedup ratio tracking across reduced-input, profiling, filtered-test, and static-cost proxies",
+        "by": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s8",
+      "source": "duo-paper-full",
+      "where": "Section 2.2",
+      "quote": "The orchestrator measures how cheap a yardstick is as the ratio r = c f / c g r=c_{f}/c_{g} of the two costs, and passes it back to the agent, which decides whether to keep it.",
+      "says": {
+        "adopted": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "in": "DuoDiscover"
+      }
+    },
+    {
+      "id": "duo-s9",
+      "source": "duo-paper-full",
+      "where": "Section 6, Limitations",
+      "quote": "First, when no faithful yardstick can be constructed for a target, DuoDiscover falls back to standard search over the expensive true objective.",
+      "says": {
+        "covers": "duo-c-no-faithful-yardstick-fallback",
+        "by": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s10",
+      "source": "duo-paper-full",
+      "where": "Section 2.4",
+      "quote": "Since the search optimizes against its yardstick, it can be rewarded for edits that exploit the gap between the yardstick and f f , a form of reward hacking ( Gao et al., 2023 ; Skalse et al., 2022 ; Karwowski et al., 2024 ) .",
+      "says": {
+        "covers": "duo-c-yardstick-sandbox-and-reward-hacking",
+        "by": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s11",
+      "source": "duo-paper-full",
+      "where": "Section 2.3",
+      "quote": "It terminates agents that are not making progress, spawns new ones on promising or uncovered targets, and briefs running ones with a short message about what the rest of the fleet has found.",
+      "says": {
+        "covers": "bottom-up worker fleet orchestration with stall termination, briefing, cross-worker transfer, and patch combination",
+        "by": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s12",
+      "source": "duo-paper-full",
+      "where": "Appendix B.1",
+      "quote": "The orchestrator also manages the agent and evaluation budget, directing more agents and true evaluations toward the targets that are making progress; the “allocate by progress” ablation in Table 5 removes this.",
+      "says": {
+        "covers": "progress-weighted true-evaluation compute-slot allocation",
+        "by": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s13",
+      "source": "duo-paper-full",
+      "where": "Section 2.3",
+      "quote": "A spawned agent (i) starts fresh, (ii) is seeded with the confirmed state of the best agent (a transfer ), or (iii) re-implements the confirmed changes of several agents in one place, keeping each only if a true evaluation confirms it (a combine ).",
+      "says": {
+        "adopted": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "in": "DuoDiscover"
+      }
+    },
+    {
+      "id": "duo-s14",
+      "source": "duo-paper-full",
+      "where": "Appendix F.3",
+      "quote": "Although a full 8-hour DuoDiscover search accumulates $375 in API charges against $309 for Claude Code, DuoDiscover equals Claude Code’s final 8-hour score in 2.8 hours.",
+      "says": {
+        "covers": "duo-c-fleet-token-and-cache-write-spend",
+        "by": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s15",
+      "source": "duo-paper-full",
+      "where": "Appendix F.4",
+      "quote": "Merging the activation and down-projection edits failed at first. Both reused the same scratch buffers, and the merged kernel returned wrong results.",
+      "says": {
+        "covers": "duo-c-combine-semantic-conflicts",
+        "by": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s16",
+      "source": "duo-paper-full",
+      "where": "Appendix F.2",
+      "quote": "The yardstick screens out 81% of kernel candidates and 84% of repository candidates before any true evaluation.",
+      "says": {
+        "covers": "multi-fidelity yardstick inner-loop screening for gepa-procedure and metaOptimize",
+        "by": "multi-fidelity proxy inner loop gating expensive LLM and benchmark evaluations",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s17",
+      "source": "duo-paper-full",
+      "where": "Appendix E.1",
+      "quote": "A task-wide evaluator cannot be both fast and correlated with the true evaluation. On the repositories it passes the fidelity test on 21% of tasks and, where validated, costs 29% of a true evaluation.",
+      "says": {
+        "covers": "duo-c-task-wide-proxy-amdahl-breakdown",
+        "by": "multi-fidelity proxy inner loop gating expensive LLM and benchmark evaluations",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s18",
+      "source": "duo-paper-full",
+      "where": "Section 4, Component Ablations",
+      "quote": "Untested yardsticks hurt because rank drift misguides search.",
+      "says": {
+        "covers": "duo-c-unvalidated-proxy-goodhart-drift",
+        "by": "unvalidated proxy hill-climbing without fidelity testing or true-eval confirmation",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s19",
+      "source": "duo-paper-full",
+      "where": "Section 4, Table 4",
+      "quote": "A new yardstick has not been tested yet, which does not stop the agent from climbing it.",
+      "says": {
+        "covers": "unvalidated proxy-only candidate promotion skipping true evaluations",
+        "by": "unvalidated proxy hill-climbing without fidelity testing or true-eval confirmation",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s20",
+      "source": "duo-paper-full",
+      "where": "Section 2.2",
+      "quote": "The agent writes this as a script that returns a score and a correctness flag.",
+      "says": {
+        "covers": "unsandboxed agent yardstick scripts with host-environment and judge-file access",
+        "by": "unsandboxed agent-authored yardstick execution with ambient host and judge-surface access",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s21",
+      "source": "duo-paper-full",
+      "where": "Section 3.1, SWE-fficiency",
+      "quote": "DuoDiscover gives a 15.02 × \\times geometric-mean speedup, above the expert patches (6.90 × \\times ) and all baselines: Claude Code (12.81 × \\times ), PerfAgent (12.27 × \\times ), and OpenEvolve (3.76 × \\times ).",
+      "says": {
+        "result": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "measure": "SWE-fficiency 100-task speedup over base code",
+        "bound": "geometric mean",
+        "times": 15.02
+      }
+    },
+    {
+      "id": "duo-s22",
+      "source": "duo-paper-full",
+      "where": "Section 3.1, SOL-Exec",
+      "quote": "DuoDiscover ranks first for 121 of the 235 kernels, second for 61, and third for 30 (Figure 5 , Appendix C.3 ), with an average SOL score of 79.74%, ahead of several proprietary entries.",
+      "says": {
+        "result": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "measure": "SOL-Exec 235-kernel mean speed-of-light score",
+        "bound": "average",
+        "percent": 79.74
+      }
+    },
+    {
+      "id": "duo-s23",
+      "source": "duo-paper-full",
+      "where": "Section 3.2, vLLM",
+      "quote": "DuoDiscover advances all four (Figure 3 (a)) and after 7 true evaluations lands a roughly 500-line, purely system-level solution at 1.92 × \\times geometric mean, with 2.94 × \\times lower p99 decode latency, 3.61 × \\times lower first-token latency, 21% lower power, and unchanged throughput.",
+      "says": {
+        "result": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "measure": "vLLM 4-objective serving gain over tuned baseline",
+        "bound": "geometric mean",
+        "times": 1.92
+      }
+    },
+    {
+      "id": "duo-s24",
+      "source": "duo-paper-abs",
+      "where": "Abstract",
+      "quote": "On the heavily optimized vLLM and SQLite engines, DuoDiscover achieves 1.92$\\times$ and 1.38$\\times$ gains over the base code.",
+      "says": {
+        "result": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "measure": "SQLite speedtest1 gain over base code",
+        "bound": "exact",
+        "times": 1.38
+      }
+    },
+    {
+      "id": "duo-s25",
+      "source": "duo-paper-full",
+      "where": "Section 4, Yardstick Quality",
+      "quote": "Yardsticks score candidate edits 22 × \\times faster on repositories (40 s vs. 15 min) and 53 × \\times faster on kernels (16 s vs. 14 min) than true evaluations (Table 3 ).",
+      "says": {
+        "result": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "measure": "SOL-Exec yardstick speed ratio over true evaluation",
+        "bound": "median",
+        "times": 53
+      }
+    },
+    {
+      "id": "duo-s26",
+      "source": "duo-paper-full",
+      "where": "Section 4, Search Efficiency",
+      "quote": "On kernels, DuoDiscover equals Claude Code’s final 69.12% score in 2.8 hours using 74% fewer tokens (0.93M vs. 3.6M) and 83% fewer true evaluations (13 vs. 76), cutting run cost from $309 to $79.60 (Appendix F.3 ).",
+      "says": {
+        "result": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "measure": "true evaluation reduction to match Claude Code 8h SOL score",
+        "bound": "exact",
+        "percent": 83
+      }
+    },
+    {
+      "id": "duo-s27",
+      "source": "duo-paper-full",
+      "where": "Section 4, Backbone Coding-Agent Generalization",
+      "quote": "As expected for the faster model, Gemini 3.8 Flash generates 32% more tokens, but its 6.7 × \\times lower per-token API cost makes the overall run 5.1 × \\times cheaper than Claude Code/Opus 5 (Appendix F.3 ).",
+      "says": {
+        "result": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "measure": "Gemini 3.8 Flash cost reduction vs Opus 5 under DuoDiscover",
+        "bound": "exact",
+        "times": 5.1
+      }
+    },
+    {
+      "id": "duo-s28",
+      "source": "duo-skalse-reward-gaming",
+      "where": "Abstract",
+      "quote": "We provide the first formal definition of reward hacking, a phenomenon where optimizing an imperfect proxy reward function leads to poor performance according to the true reward function.",
+      "says": {
+        "covers": "duo-c-unvalidated-proxy-goodhart-drift",
+        "by": "unvalidated proxy hill-climbing without fidelity testing or true-eval confirmation",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s29",
+      "source": "duo-skalse-reward-gaming",
+      "where": "Abstract",
+      "quote": "In particular, for the set of all stochastic policies, two reward functions can only be unhackable if one of them is constant.",
+      "says": {
+        "covers": "duo-c-yardstick-sandbox-and-reward-hacking",
+        "by": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s30",
+      "source": "duo-gao-overopt",
+      "where": "Abstract",
+      "quote": "Because the reward model is an imperfect proxy, optimizing its value too much can hinder ground truth performance, in accordance with Goodhart's law.",
+      "says": {
+        "covers": "duo-c-unvalidated-proxy-goodhart-drift",
+        "by": "unvalidated proxy hill-climbing without fidelity testing or true-eval confirmation",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s31",
+      "source": "duo-gao-overopt",
+      "where": "Abstract",
+      "quote": "We study how the gold reward model score changes as we optimize against the proxy reward model using either reinforcement learning or best-of-$n$ sampling.",
+      "says": {
+        "covers": "duo-c-rank-drift-and-alpha-sensitivity",
+        "by": "noise-resolved rank-correlation proxy fidelity testing",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-s32",
+      "source": "duo-zero-cost-proxies",
+      "where": "Abstract",
+      "quote": "In this paper, we evaluate conventional reduced-training proxies and quantify how well they preserve ranking between multiple models during search when compared with the rankings produced by final trained accuracy.",
+      "says": {
+        "covers": "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation",
+        "by": "noise-resolved rank-correlation proxy fidelity testing",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s33",
+      "source": "duo-zero-cost-proxies",
+      "where": "Abstract",
+      "quote": "For all search methodologies and across three different NAS datasets, we are able to significantly improve sample efficiency, and thereby decrease computation, by using our zero-cost proxies. For example on NAS-Bench-101, we achieved the same accuracy 4$\\times$ quicker than the best previous result.",
+      "says": {
+        "covers": "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation",
+        "by": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s34",
+      "source": "duo-zero-cost-proxies",
+      "where": "Abstract",
+      "quote": "For example, Spearman's rank correlation coefficient between final validation accuracy and our best zero-cost proxy on NAS-Bench-201 is 0.82, compared to 0.61 for EcoNAS (a recently proposed reduced-training proxy).",
+      "says": {
+        "adopted": "noise-resolved rank-correlation proxy fidelity testing",
+        "in": "Zero-Cost Proxies NAS"
+      }
+    },
+    {
+      "id": "duo-s35",
+      "source": "duo-hyperband",
+      "where": "Abstract",
+      "quote": "While recent approaches use Bayesian optimization to adaptively select configurations, we focus on speeding up random search through adaptive resource allocation and early-stopping.",
+      "says": {
+        "covers": "bottom-up worker fleet orchestration with stall termination, briefing, cross-worker transfer, and patch combination",
+        "by": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s36",
+      "source": "duo-hyperband",
+      "where": "Abstract",
+      "quote": "We formulate hyperparameter optimization as a pure-exploration non-stochastic infinite-armed bandit problem where a predefined resource like iterations, data samples, or features is allocated to randomly sampled configurations.",
+      "says": {
+        "covers": "progress-weighted true-evaluation compute-slot allocation",
+        "by": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s37",
+      "source": "duo-hyperband",
+      "where": "Abstract",
+      "quote": "We observe that Hyperband can provide over an order-of-magnitude speedup over our competitor set on a variety of deep-learning and kernel-based learning problems.",
+      "says": {
+        "adopted": "progress-driven adaptive resource allocation and bottom-up fleet orchestration",
+        "in": "Hyperband"
+      }
+    },
+    {
+      "id": "duo-s38",
+      "source": "duo-bohb-mfo",
+      "where": "Abstract",
+      "quote": "Here, we propose to combine the benefits of both Bayesian optimization and bandit-based methods, in order to achieve the best of both worlds: strong anytime performance and fast convergence to optimal configurations.",
+      "says": {
+        "covers": "multi-fidelity yardstick inner-loop screening for gepa-procedure and metaOptimize",
+        "by": "multi-fidelity proxy inner loop gating expensive LLM and benchmark evaluations",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-s39",
+      "source": "duo-bohb-mfo",
+      "where": "Abstract",
+      "quote": "We propose a new practical state-of-the-art hyperparameter optimization method, which consistently outperforms both Bayesian optimization and Hyperband on a wide range of problem types",
+      "says": {
+        "adopted": "multi-fidelity proxy inner loop gating expensive LLM and benchmark evaluations",
+        "in": "BOHB"
+      }
+    },
+    {
+      "id": "duo-s40",
+      "source": "duo-openevolve-readme",
+      "where": "Overview",
+      "quote": "It uses LLMs to mutate programs and evolves them with MAP-Elites and island populations, so you can point it at any problem you can score.",
+      "says": {
+        "adopted": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "in": "OpenEvolve"
+      }
+    }
+  ]
+}

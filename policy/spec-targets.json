@@ -1353,6 +1353,10 @@
       "target": "packages/metrics/src/research-budget-kernel.ts"
     },
     {
+      "spec": "specs/metrics/research-execute.lion.json",
+      "target": "packages/metrics/src/research-execute.ts"
+    },
+    {
       "spec": "specs/metrics/research-frontier-kernel.lion.json",
       "target": "packages/metrics/src/research-frontier-kernel.ts"
     },
@@ -1379,6 +1383,10 @@
     {
       "spec": "specs/metrics/research-pull.lion.json",
       "target": "packages/metrics/src/research-pull.ts"
+    },
+    {
+      "spec": "specs/metrics/research-quality-kernel.lion.json",
+      "target": "packages/metrics/src/research-quality-kernel.ts"
     },
     {
       "spec": "specs/metrics/research-runner-kernel.lion.json",
@@ -2160,6 +2168,7 @@
     "packages/metrics/src/repo-helpers.ts",
     "packages/metrics/src/report.ts",
     "packages/metrics/src/research-budget-kernel.ts",
+    "packages/metrics/src/research-execute.ts",
     "packages/metrics/src/research-frontier-kernel.ts",
     "packages/metrics/src/research-ledger-kernel.ts",
     "packages/metrics/src/research-ledger.ts",
@@ -2167,6 +2176,7 @@
     "packages/metrics/src/research-promote.ts",
     "packages/metrics/src/research-pull-kernel.ts",
     "packages/metrics/src/research-pull.ts",
+    "packages/metrics/src/research-quality-kernel.ts",
     "packages/metrics/src/research-runner-kernel.ts",
     "packages/metrics/src/research-runner.ts",
     "packages/metrics/src/research-scout-kernel.ts",

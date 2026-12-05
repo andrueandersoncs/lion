@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 562 questions have been decided, 320 records explain them, and of what the records assert, 1692 hold when Lion is run, 0 are broken, 734 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 563 questions have been decided, 321 records explain them, and of what the records assert, 1694 hold when Lion is run, 0 are broken, 735 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -568,6 +568,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) | `stage12-90pct-pareto-cohesion-and-lifter-roots` | [Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) |
 | 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
 | 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
+| 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
 
 <a id="program-representation"></a>
 
@@ -13831,3 +13832,34 @@ Recorded 2026-12-05 in `history/notes/site-capability-atlas-live-sync.json`.
 - Stated, not checked by running Lion: decided `site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes`. "add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time"
 - Holds when Lion is run: rule `site-capability-atlas-live-sync-invariant` holds. "Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav"
 - Holds when Lion is run: `site-capability-atlas-live-sync-ready` is `supported`. "Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD"
+
+<a id="autonomous-research-execution-and-ops-qa-design"></a>
+
+## autonomous-research-execution-and-ops-qa-design
+
+Now: `autonomous-research-execution-pipeline-with-quality-gates`.
+
+- 2026-12-05 `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates` over `template-only-stage-worktree`: "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection" (`autonomous-research-execution-and-ops-qa.json`)
+
+<a id="autonomous-research-execution-and-ops-qa"></a>
+
+### Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-execution-and-ops-qa.json`.
+
+**Context.** Live browser QA dogfooding of Lion Mission Control (bun run ops) on https://arxiv.org/abs/2610.17184 revealed that Run Research Cycle only staged an empty worktree and 35-line template digest without actually executing research, Load/Refresh Adoption Roadmap blocked the HTTP event loop synchronously, Research Inbox had zero URL metadata auto-fill or Research Now trigger, and Staged Research Branches were read-only dead ends.
+
+**Decision.** We will execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection by implementing specs/metrics/research-quality-kernel.lion.json and specs/metrics/research-execute.lion.json, wiring bun run research-runner execute into Mission Control, adding loadResearchRoadmapAsync, upgrading Mission Control's pure Lion app/formal-spec/tla-model, and dogfooding end-to-end on arXiv:2610.17184.
+
+**Consequences.** Upgrades bun run research-runner and bun run ops to execute end-to-end autonomous deep research with formally verified 12-gate quality checks, automatic self-repair, non-blocking roadmap loading, arXiv/URL auto-fill, inline report inspection, and HITL merge/discard actions.
+
+**Alternatives considered.**
+
+- Leave Run Research Cycle staging template-only digest worktrees without executing deep research or quality audits. Fails to research submitted links (such as arXiv papers), leaves staged branches empty of Lion ontology/probes/reports, and blocks Mission Control event loop on roadmap refresh.
+- Run ad-hoc manual research without upgrading the autonomous research system. Leaves the structural pipeline gap unfixed and fails dogfooding parity with manual Lion research.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-execution-and-ops-qa-design`: `autonomous-research-execution-pipeline-with-quality-gates`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+- Holds when Lion is run: rule `autonomous-research-execution-and-ops-qa-invariant` holds. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"
+- Holds when Lion is run: `autonomous-research-execution-and-ops-qa-ready` is `supported`. "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection"

@@ -121,6 +121,38 @@ const makeSyntheticSnapshot = (
       status: "running",
     },
   ],
+  researchRuns: [
+    {
+      branchName: `research/auto/${taskSlug}`,
+      candidatesCount: 6,
+      changedFiles: [`research/runs/${taskSlug}/report.md`],
+      closedObligationsCount: 3,
+      commitSha: "abc1234",
+      completedAt: "2026-12-05T12:00:00.000Z",
+      costCents: 210,
+      costUsd: 2.1,
+      domain: "ai_agents_neurosymbolic",
+      error: undefined,
+      externalPublishersCount: 4,
+      failingGates: [],
+      id: `20261205-${taskSlug}`,
+      leadId: `lead-${taskSlug}`,
+      level: "system",
+      liveCapProbesCount: 5,
+      ok: true,
+      passedCount: 12,
+      repairAttempted: false,
+      reportMarkdown: `# Autonomous Research on ${taskSlug}\n\n## Verdict\n\nAdopt gated mechanisms with zero core bloat.`,
+      slug: taskSlug,
+      title: `Autonomous Paper ${taskSlug}`,
+      tokens: 18_500,
+      totalCount: 12,
+      turns: 14,
+      url: "https://arxiv.org/abs/2610.17184",
+      verdictSummary: `Adopt gated mechanisms for ${taskSlug} with 12/12 quality gates passed.`,
+      wipSaved: false,
+    },
+  ],
   roadmap: [
     {
       blockedByCandidates: [],
@@ -293,15 +325,20 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 19 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 24 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(19);
+    expect(checks.length).toBeGreaterThanOrEqual(24);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
+      "research_quality_gate_fail_closed",
+      "research_execution_gate_safety",
+      "research_stage_without_exec_bug_caught",
+      "research_execution_liveness",
+      "research_execution_refinement",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -552,6 +589,25 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
             url: `https://arxiv.org/abs/2601.${slug}`,
           });
           expect(queueLeadRes.status).toBe(200);
+
+          // Discard non-research branch must fail closed with 400
+          const badDiscard = await postAction({
+            branchName: "main",
+            type: "discard-research-branch",
+          });
+          expect(badDiscard.status).toBe(400);
+
+          const badMergeEnq = await postAction({
+            branchName: "main",
+            type: "enqueue-research-merge",
+          });
+          expect(badMergeEnq.status).toBe(400);
+
+          const selResearchRes = await postAction({
+            runId: `20261205-${slug}`,
+            type: "select-research-run",
+          });
+          expect(selResearchRes.status).toBe(200);
 
           const verifyRes = await postAction({ type: "verify-models" });
           expect(verifyRes.status).toBe(200);
