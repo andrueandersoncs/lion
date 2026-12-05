@@ -65,7 +65,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "drafts": { "inboxDomain": "pl_compilers", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "1200" }, "selectedProcessId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "drafts": { "inboxDomain": "pl_compilers", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "0" }, "selectedProcessId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {

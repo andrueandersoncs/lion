@@ -57,7 +57,7 @@
     "OpsMergeItem": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status: string;\n}",
     "OpsTelemetryItem": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
     "OpsFrictionItem": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: string;\n  readonly summary: string;\n  readonly turn: number;\n}",
-    "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
+    "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsManagedProcess": "{\n  readonly command: string;\n  readonly exitCode: number | null;\n  readonly id: string;\n  readonly kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  readonly logLines: readonly string[];\n  readonly pid: number | undefined;\n  readonly startedAt: string;\n  readonly status: \"exited\" | \"running\" | \"stopped\";\n}",
     "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
@@ -109,10 +109,12 @@
                   "magnitude": ["ts/call", ["global", "String"], ["??", ["index", "raw", ["quote", "magnitude"]], ["quote", "S"]]],
                   "missingDeliverables": ["if", [".call", ["global", "Array"], "isArray", ["index", "raw", ["quote", "missingDeliverables"]]], [".call", ["as", ["index", "raw", ["quote", "missingDeliverables"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["array/make"]],
                   "ok": ["=", ["index", "raw", ["quote", "ok"]], true],
+                  "resumedFromBranch": ["if", ["=", ["typeof", ["index", "raw", ["quote", "resumedFromBranch"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "resumedFromBranch"]], "string"], ["undefined"]],
                   "taskId": "tid",
                   "taskTitle": ["if", ["=", ["typeof", ["index", "raw", ["quote", "taskTitle"]]], ["quote", "string"]], ["as", ["index", "raw", ["quote", "taskTitle"]], "string"], ["undefined"]],
                   "tokens": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "tokens"]], 0]],
-                  "turns": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "turns"]], 0]]
+                  "turns": ["ts/call", ["global", "Number"], ["??", ["index", "raw", ["quote", "turns"]], 0]],
+                  "wipSaved": ["=", ["index", "raw", ["quote", "wipSaved"]], true]
                 }
               ]
             ],

@@ -308,5 +308,38 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "area": "metrics",
+    "case": "worker-wip-checkpoint-and-unlimited-timeout",
+    "program": [
+      "begin",
+      [
+        "define",
+        "workerSrc",
+        ["repo/read", "packages/metrics/src/worker-cli.ts"]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        ["repo/read", "packages/metrics/ops/tla-model.lion.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "workerSrc", ["quote", "DEFAULT_WORKER_PRINT_TIMEOUT: string = \"0s\""]],
+            ["string/includes", "workerSrc", ["quote", "parsePorcelainZPaths"]],
+            ["string/includes", "workerSrc", ["quote", "wip(worker):"]],
+            ["string/includes", "workerSrc", ["quote", "findPriorWipContext"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_wip_checkpoint_safety"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_wip_discard_bug_caught"]]
+          ],
+          ["quote", "fixed"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
   }
 ]

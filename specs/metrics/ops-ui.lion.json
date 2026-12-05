@@ -119,7 +119,7 @@
           "workerOnce": true,
           "workerRunner": ["quote", "agy"],
           "workerStrictProcedure": true,
-          "workerTimeoutSec": ["quote", "1200"]
+          "workerTimeoutSec": ["quote", "0"]
         },
         "selectedProcessId": ["undefined"],
         "selectedRunId": ["undefined"],

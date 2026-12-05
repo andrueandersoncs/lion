@@ -207,6 +207,40 @@
     ]
   ],
   [
+    "define",
+    "worker_timeout_unlimited_default_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?timeout", "?elapsed"],
+          [
+            "and",
+            ["schema/fits?", "?timeout", "value/integer?"],
+            ["schema/fits?", "?elapsed", "value/integer?"],
+            ["=", "?timeout", 0],
+            ["number/greaterThanOrEqualTo", "?elapsed", 0],
+            [
+              "not",
+              [
+                "=",
+                [
+                  "cond",
+                  [["number/lessThanOrEqualTo", "?timeout", 0], 0],
+                  [["number/greaterThanOrEqualTo", "?elapsed", "?timeout"], 1],
+                  ["else", 0]
+                ],
+                0
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -256,6 +290,13 @@
       "kind": ["quote", "proof/smt"],
       "name": ["quote", "card_sibling_vertical_separation_smt"],
       "valid": ["proof/valid?", ["object/get", "card_sibling_vertical_separation_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Default worker print-timeout 0s never cuts off long-running turns for any elapsed_sec"],
+      "holds": ["=", ["object/get", "worker_timeout_unlimited_default_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "worker_timeout_unlimited_default"],
+      "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
     }
   ]
 ]
