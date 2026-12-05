@@ -1393,8 +1393,9 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   return new Promise<AgentStatus>(((resolvePromise, rejectPromise) => {
   let settled = false;
   let unlisten: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const cleanup = () => {
-  clearTimeout("timer");
+  clearTimeout(timer);
   if (unlisten !== undefined) {
     {
       unlisten();
@@ -1402,7 +1403,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     }
   }
 };
-  const timer = setTimeout((() => {
+  timer = setTimeout((() => {
   if (settled) {
     {
       return;
