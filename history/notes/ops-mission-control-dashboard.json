@@ -138,6 +138,9 @@
       }
     },
     {
+      "commits": [
+        "81a6ea74"
+      ],
       "quote": "All multi-child @lionlang/ui container bodies (.lion-ui-card-body, .lion-ui-tabs-panel, .lion-ui-alert-body, .lion-ui-popover) enforce flex-column vertical gap via verifyUiStylesheet Datalog (css/missing-container-body-gap) and SMT separation proof, while @container table typography keeps desktop headers and badges unbroken.",
       "says": {
         "area": "metrics",
