@@ -12,11 +12,13 @@
  * - [prove] shouldTriggerScheduledResearch never triggers when disabled, overlapping, or at/over budget caps (proved: true, proof/valid?: true)
  * - [prove] shouldAutoLandMergeQueue never triggers when disabled, empty, overlapping, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] shouldRunScheduledMergeSweep never triggers when disabled, overlapping, idle, or before interval elapses (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoDrainWorkers never triggers when disabled, empty, overlapping, saturated by external workers, or inside cooldown (proved: true, proof/valid?: true)
+ * - [prove] computeAutoDrainSlots always yields slots in [0, 16], never exceeds claimableCount or target headroom, and returns 0 when saturated or empty (proved: true, proof/valid?: true)
  */
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-land", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-drain", "set-auto-land", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -87,3 +89,21 @@ export const shouldAutoLandMergeQueue = (enabled: boolean, queuedCount: number, 
 /** Fail-closed guard for autonomous background merge-queue sweeps: returns true iff intervalMin > 0, no overlapping merge-queue subprocess is running, pendingCount > 0, and elapsedMs >= intervalMin * 60000. */
 export const shouldRunScheduledMergeSweep = (intervalMin: number, runningMerges: number, pendingCount: number, elapsedMs: number): boolean =>
   (intervalMin > 0) && (runningMerges <= 0) && (pendingCount > 0) && (elapsedMs >= (intervalMin * 60_000));
+
+/** Fail-closed guard for automatic Mission Control background worker waves: returns true iff auto-drain is enabled, claimableCount > 0, no managed worker process is currently running, targetConcurrency >= 1, alive external/live workers < targetConcurrency, cooldownMs >= 0, and elapsedMs >= cooldownMs. */
+export const shouldAutoDrainWorkers = (enabled: boolean, claimableCount: number, runningWorkerProcs: number, aliveLiveWorkers: number, targetConcurrency: number, elapsedMs: number, cooldownMs: number): boolean =>
+  enabled && (claimableCount > 0) && (runningWorkerProcs <= 0) && (targetConcurrency >= 1) && (aliveLiveWorkers < targetConcurrency) && (cooldownMs >= 0) && (elapsedMs >= cooldownMs);
+
+/** Computes the bounded worker wave slot count in [0, 16], never exceeding claimableCount or remaining concurrency headroom above aliveLiveWorkers. */
+export const computeAutoDrainSlots = (claimableCount: number, aliveLiveWorkers: number, targetConcurrency: number): number => {
+  const cappedTarget = targetConcurrency <= 0 ? 0 : (targetConcurrency > 16 ? 16 : targetConcurrency);
+  const alive = aliveLiveWorkers < 0 ? 0 : aliveLiveWorkers;
+  const headroom = cappedTarget - alive;
+  if ((claimableCount <= 0) || (headroom <= 0)) {
+    return 0;
+  }
+  if (claimableCount < headroom) {
+    return claimableCount;
+  }
+  return headroom;
+};

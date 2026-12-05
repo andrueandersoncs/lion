@@ -93,6 +93,9 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (`shared-ast-walk-and-core-micro-primitives` is `supported`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-all-four-servers-hardened` is `supported`; `loopback-http-live-shell-bearer-auth` is `supported`; `loopback-http-verified-kernel` is `supported`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`hook-composable-runner-and-cli-commands` is `supported`; `hook-multi-host-configs-installed` is `supported`; `hook-verified-kernel-and-tla` is `supported`)
+- Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models (`ops-auto-drain-kernel-and-proofs` is `supported`)
+- wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control (`ops-auto-drain-server-and-ui` is `supported`)
+- author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json. (`ops-mission-control-docs-and-blog` is `supported`)
 
 ### Documentation
 
@@ -145,6 +148,7 @@
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard` over `x-lion-ops-header-only`, `duplicated-ad-hoc-server-checks`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`composable-agent-hook-steering-and-subagent-gates-design`: `verified-composable-multi-host-hook-runner` over `ad-hoc-shell-hook-scripts`, `blocking-pretooluse-with-git-or-tsc`)
+- Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models (`mission-control-auto-drain-workers-and-docs`: `mission-control-auto-drain-and-docs` over `manual-worker-launch-only`, `unbounded-watch-daemon-on-boot`)
 
 ### Rules
 
@@ -195,6 +199,7 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (rule `shared-scope-aware-ast-walker-and-primitives`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (rule `loopback-http-guard-hardening-invariant`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (rule `composable-agent-hook-steering-and-subagent-gates-invariant`)
+- Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/. (rule `mission-control-auto-drain-and-docs-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
