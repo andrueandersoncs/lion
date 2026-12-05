@@ -81,22 +81,17 @@ import {
   type AtifTrajectoryExport,
   type BudgetPool,
   type BudgetPoolSnapshot,
-  type CurationProposal,
   computeUsageCostUsd,
   createWorkloadGovernanceFacade,
   exportAtifTrajectory,
   type HookContext,
   type HookEffect,
   isFatalHarnessError,
-  type ProposalEnqueueDecision,
-  type ProposalStatus,
   RecursionLimitError,
   ReturnValidationError,
   renderStructuredInput,
   runHooksForStage,
-  type WorkloadBudgetStatus,
   type WorkloadDailyCapsUsd,
-  type WorkloadKind,
 } from "./governance.ts";
 import {
   auditSentenceGrounding as auditSentenceGroundingImpl,
@@ -178,6 +173,18 @@ import {
   runSessionsSearchTool,
   runShellExecArgs,
 } from "./tool-and-status-helpers.ts";
+import {
+  containsHostOnlyRelationWrite,
+  createTraceMemoryFacade,
+  type TraceMemoryFacade,
+} from "./trace-memory.ts";
+import {
+  type CompileWorkflowRequest,
+  type CompileWorkflowResult,
+  createHostWorkflowBridge,
+  type DispatchWorkflowResult,
+  type HostDispatchWorkflowRequest,
+} from "./workflow-compiler.ts";
 
 /** Convenience factory constructing a typed `AgentHook` returning one or more `HookEffect`s. */
 export const createAgentHook = (
@@ -729,6 +736,7 @@ export interface MetaOptimizeResult {
 
 export interface AgentHostOptions {
   readonly approvalMode?: AgentApprovalMode;
+  readonly attestationSecretKey?: Buffer;
   readonly autoCompactMode?: AgentAutoCompactMode;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
@@ -797,6 +805,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly compileTraceWorkflow: (
+    req: CompileWorkflowRequest
+  ) => Promise<CompileWorkflowResult>;
   readonly consolidateMemory: (request: {
     readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
@@ -823,6 +834,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly steps: number;
   }>;
+  readonly dispatchCompiledWorkflow: (
+    req: HostDispatchWorkflowRequest
+  ) => Promise<DispatchWorkflowResult>;
   readonly exportAtif: () => AtifTrajectoryExport;
   readonly exportDiagnosticBundle: (
     options?: ExportDiagnosticBundleOptions
@@ -883,37 +897,9 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;
-  readonly proposalQueue: {
-    readonly approve: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly enqueue: (request: {
-      readonly allowAutoApply?: boolean;
-      readonly evidenceTx?: number;
-      readonly id: string;
-      readonly kind: string;
-      readonly payload: Readonly<Record<string, unknown>>;
-      readonly proposalKey: string;
-    }) => Promise<{
-      readonly decision: ProposalEnqueueDecision;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly list: (status?: ProposalStatus) => readonly CurationProposal[];
-    readonly reject: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-  };
+  readonly proposalQueue: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["proposalQueue"];
   readonly queryMemory: (programOrJson: unknown) => {
     readonly error?: string;
     readonly ok: boolean;
@@ -948,6 +934,7 @@ export interface AgentHost {
     text: string,
     options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
   ) => Promise<AgentTurnResult>;
+  readonly traceMemory: TraceMemoryFacade;
   readonly verifyContract: () => AgentContractVerification;
   readonly verifySignedSteer: (framedText: string) => {
     readonly ok: boolean;
@@ -961,26 +948,13 @@ export interface AgentHost {
     readonly status: AgentStatus;
     readonly stop: () => void;
   };
-  readonly workloadBudget: {
-    readonly check: (
-      workload: WorkloadKind,
-      requestedUsd: number,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-    readonly recordSpend: (
-      workload: WorkloadKind,
-      costUsd: number,
-      note?: string,
-      dayKey?: string
-    ) => Promise<WorkloadBudgetStatus>;
-    readonly status: (
-      workload: WorkloadKind,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-  };
+  readonly workloadBudget: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["workloadBudget"];
 }
 
 interface ResolvedHostBuildOptions {
+  readonly attestationSecretKey?: Buffer;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly concurrencySemaphore: Semaphore.Semaphore;
@@ -1155,6 +1129,14 @@ const buildAgentHost = (
   const commitMemory = (programOrJson: unknown, idempotencyKey?: string) => {
     try {
       const program = parseJsonIfString(programOrJson);
+      const forbiddenRelation = containsHostOnlyRelationWrite(program);
+      if (forbiddenRelation !== undefined) {
+        return {
+          error: `Relation "${forbiddenRelation}" is host-only and cannot be mutated via commitMemory/memory-commit.`,
+          ok: false,
+          revision: journal.revision,
+        };
+      }
       const committed = Effect.runSync(
         journal.commit(program, {
           ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
@@ -2437,6 +2419,34 @@ const buildAgentHost = (
     options.dailyUsdCap
   );
 
+  const traceMemory = createTraceMemoryFacade({
+    ...omitUndefined({
+      attestationSecretKey: options.attestationSecretKey,
+      pricingPerMillionTokens: options.pricingPerMillionTokens,
+    }),
+    consolidationCtx: {
+      journal,
+      pricingKnown: options.pricingPerMillionTokens !== undefined,
+      queryLimits: options.queryLimits,
+      tryPromoteWinner,
+    },
+    journal,
+    l0MaxChars: options.l0MaxChars,
+    l0MaxEntries: options.l0MaxEntries,
+    model: options.model,
+    nowMs: options.nowMs,
+    proposalQueue,
+    workloadBudget,
+  });
+
+  const { compileTraceWorkflow, dispatchCompiledWorkflow } =
+    createHostWorkflowBridge({
+      executeTool: (tool, args) =>
+        Effect.runPromise(executeGuardedTool(tool, args)),
+      journal,
+      submitFallback: submitUserMessage,
+    });
+
   const resume = async (
     resumeOptions: {
       readonly maxSteps?: number;
@@ -2606,9 +2616,11 @@ const buildAgentHost = (
     auditSentenceGrounding: auditSentenceGroundingMethod,
     checkLion,
     commitMemory,
+    compileTraceWorkflow,
     consolidateMemory,
     curateContext,
     decideApproval,
+    dispatchCompiledWorkflow,
     exportAtif,
     exportDiagnosticBundle,
     exportReplayTurns,
@@ -2635,6 +2647,7 @@ const buildAgentHost = (
     signUserSteer,
     steer,
     submitUserMessage,
+    traceMemory,
     verifyContract,
     verifySignedSteer,
     waitForAgentEvent,
@@ -2663,6 +2676,7 @@ const resolveHostBuildOptions = (
   opts: AgentHostOptions
 ): ResolvedHostBuildOptions => ({
   ...omitUndefined({
+    attestationSecretKey: opts.attestationSecretKey,
     budgetPool: opts.budgetPool,
     codelet: opts.codelet,
     contextWindow: opts.contextWindow,
@@ -2673,6 +2687,8 @@ const resolveHostBuildOptions = (
       opts.maxToolSteps === undefined
         ? undefined
         : Math.floor(opts.maxToolSteps),
+    osc7501: opts.osc7501,
+    osc7577Resume: opts.osc7577Resume,
     pricingPerMillionTokens: opts.pricingPerMillionTokens,
     returnSchema: opts.returnSchema,
     shell: opts.shell,
@@ -2698,20 +2714,10 @@ const resolveHostBuildOptions = (
   maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
   model: opts.model ?? defaultModelAdapter,
   nowMs: opts.nowMs ?? Date.now,
-  ...(opts.osc7501 === undefined ? {} : { osc7501: opts.osc7501 }),
-  ...(opts.osc7577Resume === undefined
-    ? {}
-    : { osc7577Resume: opts.osc7577Resume }),
-  ...(opts.pricingPerMillionTokens === undefined
-    ? {}
-    : { pricingPerMillionTokens: opts.pricingPerMillionTokens }),
   queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
   rejectFinishOnUnobservedOutput: opts.rejectFinishOnUnobservedOutput === true,
   workspace: opts.workspace ?? createNodeWorkspace(),
 });
-
-const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] =>
-  buildInitialAgentConfigFacts(opts);
 
 /** Creates a declarative, journaled Lion `AgentHost`. */
 export const createAgentHost = (
@@ -2726,7 +2732,7 @@ export const createAgentHost = (
       stdlib
     );
     if (journal.revision === 0) {
-      const configFacts = buildInitialConfigFacts(opts);
+      const configFacts = buildInitialAgentConfigFacts(opts);
       const bootstrapProgram =
         configFacts.length > 0
           ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...configFacts]]

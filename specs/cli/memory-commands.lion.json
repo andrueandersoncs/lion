@@ -1,0 +1,346 @@
+{
+  "module": "cli-memory-commands",
+  "target": "packages/cli/src/memory-commands.ts",
+  "tier": "compiled-module",
+  "description": "Unified `lion memory <distill|consolidate|audit|compile>` CLI subcommands backed by the shared tenant-partitioned trace-to-memory engine.",
+  "imports": [
+    {
+      "from": "node:fs/promises",
+      "names": ["readFile", "writeFile"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/reading",
+      "names": ["writeJson"]
+    },
+    {
+      "from": "@lionlang/core/logic/snapshot",
+      "names": ["saveDatabase"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
+    {
+      "from": "effect",
+      "names": ["Console", "Effect", "Option"]
+    },
+    {
+      "from": "effect/cli",
+      "names": ["Argument", "Command", "Flag"]
+    },
+    {
+      "from": "./ast-commands.ts",
+      "names": ["toUserError"]
+    },
+    {
+      "from": "./mcp-memory-tools.ts",
+      "names": [
+        "auditMemorySurface",
+        "planMemoryConsolidateForSurface",
+        "planMemoryDistillForSurface",
+        "planWorkflowCompileForSurface"
+      ]
+    },
+    {
+      "from": "./runtime-commands.ts",
+      "names": ["readDatabaseOrEmpty"]
+    }
+  ],
+  "functions": [
+    {
+      "name": "buildTenantArgFromFlags",
+      "export": false,
+      "params": [
+        ["org", "Option.Option<string>"],
+        ["repo", "Option.Option<string>"],
+        ["agent", "Option.Option<string>"]
+      ],
+      "returns": "{ readonly agent?: string; readonly org?: string; readonly repo?: string } | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "o", [".call", "Option", "getOrUndefined", "org"]],
+        ["define", "r", [".call", "Option", "getOrUndefined", "repo"]],
+        ["define", "a", [".call", "Option", "getOrUndefined", "agent"]],
+        ["if", ["and", ["value/undefined?", "o"], ["value/undefined?", "r"], ["value/undefined?", "a"]], ["return", ["undefined"]]],
+        ["return", ["object/spread", ["when", ["not", ["value/undefined?", "a"]], "agent", "a"], ["when", ["not", ["value/undefined?", "o"]], "org", "o"], ["when", ["not", ["value/undefined?", "r"]], "repo", "r"]]]
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "name": "memoryDbFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Flag", "String", ["quote", "database"]],
+        "pipe",
+        [".call", "Flag", "withDescription", ["quote", "Path to a saved Lion database JSON file"]]
+      ]
+    },
+    {
+      "name": "tenantOrgFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Flag", "String", ["quote", "org"]],
+        "pipe",
+        [".call", "Flag", "withDescription", ["quote", "Optional tenant organization scope"]],
+        [".", "Flag", "optional"]
+      ]
+    },
+    {
+      "name": "tenantRepoFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Flag", "String", ["quote", "repo"]],
+        "pipe",
+        [".call", "Flag", "withDescription", ["quote", "Optional tenant repository scope"]],
+        [".", "Flag", "optional"]
+      ]
+    },
+    {
+      "name": "tenantAgentFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Flag", "String", ["quote", "agent"]],
+        "pipe",
+        [".call", "Flag", "withDescription", ["quote", "Optional tenant agent scope"]],
+        [".", "Flag", "optional"]
+      ]
+    },
+    {
+      "name": "memoryDistillCommand",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "distill"],
+          {
+            "agent": "tenantAgentFlag",
+            "candidatesFile": [".call", [".call", "Argument", "String", ["quote", "candidates"]], "pipe", [".call", "Argument", "withDescription", ["quote", "Path to JSON array or { candidates } file of extracted trace memory candidates"]]],
+            "database": "memoryDbFlag",
+            "org": "tenantOrgFlag",
+            "printProgram": [".call", [".call", "Flag", "Boolean", ["quote", "program"]], "pipe", [".call", "Flag", "withDefault", false]],
+            "repo": "tenantRepoFlag",
+            "runId": [".call", [".call", "Flag", "String", ["quote", "run-id"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Target trace_run id to distill"]]]
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "rawJson", ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["readFile", [".", "args", "candidatesFile"], ["quote", "utf8"]]] }]]],
+                ["define", "parsed", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], [".call", ["global", "JSON"], "parse", "rawJson"]] }]]],
+                ["define", "candidates", ["cond", [[".call", ["global", "Array"], "isArray", "parsed"], "parsed"], ["else", ["??", [".", ["as", "parsed", "Record<string, unknown>"], "candidates"], ["array/make"]]]]],
+                ["define", "loaded", ["yield*", ["readDatabaseOrEmpty", [".", "args", "database"]]]],
+                ["define", "tenant", ["buildTenantArgFromFlags", [".", "args", "org"], [".", "args", "repo"], [".", "args", "agent"]]],
+                ["define", "planned", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["planMemoryDistillForSurface", [".", "loaded", "store"], ["object/spread", ["prop", "candidates", "candidates"], ["prop", "runId", [".", "args", "runId"]], ["when", ["not", ["value/undefined?", "tenant"]], "tenant", "tenant"]]]] }]]],
+                [
+                  "if",
+                  [".", "args", "printProgram"],
+                  ["begin", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "planned", "program"], null, 2]]], ["return"]]
+                ],
+                ["yield*", ["run", [".", "planned", "program"], "stdlib", { "database": [".", "loaded", "store"] }]],
+                ["define", "saved", ["yield*", ["saveDatabase", [".", "loaded", "store"]]]],
+                ["define", "jsonText", ["yield*", ["writeJson", "saved"]]],
+                ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["writeFile", [".", "args", "database"], ["template", "jsonText", ["quote", "\n"]], ["quote", "utf8"]]] }]],
+                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "acceptedCount": [".", "planned", "acceptedCount"], "acceptedIds": [".", "planned", "acceptedIds"], "contaminatedSkipped": [".", "planned", "contaminatedSkipped"], "database": [".", "args", "database"], "proposalCount": [".", "planned", "proposalCount"], "rejected": [".", "planned", "rejected"], "rejectedCount": [".", "planned", "rejectedCount"], "runId": [".", "planned", "runId"], "tenant": [".", "planned", "tenant"] }, null, 2]]]]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
+        "pipe",
+        [".call", "Command", "withDescription", ["quote", "Distill candidate memories from an ingested trace with DecisionFloors, step-citation attachment, and proposal-only untrusted staging"]]
+      ]
+    },
+    {
+      "name": "memoryConsolidateCommand",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "consolidate"],
+          {
+            "agent": "tenantAgentFlag",
+            "database": "memoryDbFlag",
+            "l0MaxEntries": [".call", [".call", "Flag", "Int", ["quote", "l0-max-entries"]], "pipe", [".call", "Flag", "withDefault", 16]],
+            "org": "tenantOrgFlag",
+            "printProgram": [".call", [".call", "Flag", "Boolean", ["quote", "program"]], "pipe", [".call", "Flag", "withDefault", false]],
+            "repo": "tenantRepoFlag"
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "loaded", ["yield*", ["readDatabaseOrEmpty", [".", "args", "database"]]]],
+                ["define", "tenant", ["buildTenantArgFromFlags", [".", "args", "org"], [".", "args", "repo"], [".", "args", "agent"]]],
+                ["define", "planned", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["planMemoryConsolidateForSurface", [".", "loaded", "store"], ["object/spread", ["prop", "l0MaxEntries", [".", "args", "l0MaxEntries"]], ["when", ["not", ["value/undefined?", "tenant"]], "tenant", "tenant"]]]] }]]],
+                [
+                  "if",
+                  [".", "args", "printProgram"],
+                  ["begin", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "planned", "program"], null, 2]]], ["return"]]
+                ],
+                ["yield*", ["run", [".", "planned", "program"], "stdlib", { "database": [".", "loaded", "store"] }]],
+                ["define", "saved", ["yield*", ["saveDatabase", [".", "loaded", "store"]]]],
+                ["define", "jsonText", ["yield*", ["writeJson", "saved"]]],
+                ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["writeFile", [".", "args", "database"], ["template", "jsonText", ["quote", "\n"]], ["quote", "utf8"]]] }]],
+                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "database": [".", "args", "database"], "projectedCount": [".", [".", "planned", "projectedIds"], "length"], "projectedIds": [".", "planned", "projectedIds"], "tenant": [".", "planned", "tenant"] }, null, 2]]]]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
+        "pipe",
+        [".call", "Command", "withDescription", ["quote", "Consolidate approved procedural and guardrail memories into cache-stable ascending-ID L0 working-memory entries"]]
+      ]
+    },
+    {
+      "name": "memoryAuditCommand",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "audit"],
+          {
+            "agent": "tenantAgentFlag",
+            "database": "memoryDbFlag",
+            "org": "tenantOrgFlag",
+            "repo": "tenantRepoFlag"
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "loaded", ["yield*", ["readDatabaseOrEmpty", [".", "args", "database"]]]],
+                ["define", "tenant", ["buildTenantArgFromFlags", [".", "args", "org"], [".", "args", "repo"], [".", "args", "agent"]]],
+                ["define", "report", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["auditMemorySurface", [".", "loaded", "store"], ["object/spread", ["when", ["not", ["value/undefined?", "tenant"]], "tenant", "tenant"]]]] }]]],
+                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", "report", null, 2]]]]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
+        "pipe",
+        [".call", "Command", "withDescription", ["quote", "Audit trace provenance, contaminated passes, pending human proposals, PoEM attestations, compiled workflows, and tenant scope"]]
+      ]
+    },
+    {
+      "name": "memoryCompileCommand",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Command",
+          "make",
+          ["quote", "compile"],
+          {
+            "agent": "tenantAgentFlag",
+            "agentCost": [".call", [".call", "Flag", "Int", ["quote", "agent-cost"]], "pipe", [".call", "Flag", "withDefault", 50000]],
+            "compileCost": [".call", [".call", "Flag", "Int", ["quote", "compile-cost"]], "pipe", [".call", "Flag", "withDefault", 200000]],
+            "database": "memoryDbFlag",
+            "expectedRuns": [".call", [".call", "Flag", "Int", ["quote", "expected-runs"]], "pipe", [".call", "Flag", "withDefault", 10]],
+            "minTraces": [".call", [".call", "Flag", "Int", ["quote", "min-traces"]], "pipe", [".call", "Flag", "withDefault", 3]],
+            "org": "tenantOrgFlag",
+            "printProgram": [".call", [".call", "Flag", "Boolean", ["quote", "program"]], "pipe", [".call", "Flag", "withDefault", false]],
+            "repo": "tenantRepoFlag",
+            "taskFamily": [".call", [".call", "Flag", "String", ["quote", "task-family"]], "pipe", [".call", "Flag", "withDescription", ["quote", "Task family name for the compiled workflow"]]],
+            "workflowCost": [".call", [".call", "Flag", "Int", ["quote", "workflow-cost"]], "pipe", [".call", "Flag", "withDefault", 1000]]
+          },
+          [
+            "lambda",
+            ["args"],
+            [
+              ".call",
+              [
+                "effect/gen",
+                ["define", "loaded", ["yield*", ["readDatabaseOrEmpty", [".", "args", "database"]]]],
+                ["define", "tenant", ["buildTenantArgFromFlags", [".", "args", "org"], [".", "args", "repo"], [".", "args", "agent"]]],
+                ["define", "planned", ["yield*", [".call", "Effect", "try", { "catch": "toUserError", "try": ["lambda", [], ["planWorkflowCompileForSurface", [".", "loaded", "store"], ["object/spread", ["prop", "agentRunCostMicroUsd", [".", "args", "agentCost"]], ["prop", "compileCostMicroUsd", [".", "args", "compileCost"]], ["prop", "expectedRuns", [".", "args", "expectedRuns"]], ["prop", "minTraces", [".", "args", "minTraces"]], ["prop", "taskFamily", [".", "args", "taskFamily"]], ["when", ["not", ["value/undefined?", "tenant"]], "tenant", "tenant"], ["prop", "workflowRunCostMicroUsd", [".", "args", "workflowCost"]]]]] }]]],
+                [
+                  "if",
+                  [".", "args", "printProgram"],
+                  ["begin", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", [".", "planned", "program"], null, 2]]], ["return"]]
+                ],
+                [
+                  "if",
+                  [".", "planned", "compiled"],
+                  [
+                    "begin",
+                    ["yield*", ["run", [".", "planned", "program"], "stdlib", { "database": [".", "loaded", "store"] }]],
+                    ["define", "saved", ["yield*", ["saveDatabase", [".", "loaded", "store"]]]],
+                    ["define", "jsonText", ["yield*", ["writeJson", "saved"]]],
+                    ["yield*", [".call", "Effect", "tryPromise", { "catch": "toUserError", "try": ["lambda", [], ["writeFile", [".", "args", "database"], ["template", "jsonText", ["quote", "\n"]], ["quote", "utf8"]]] }]]
+                  ]
+                ],
+                ["return", ["yield*", [".call", "Console", "log", [".call", ["global", "JSON"], "stringify", { "compiled": [".", "planned", "compiled"], "database": [".", "args", "database"], "errors": [".", "planned", "errors"], "minBreakevenRuns": [".", "planned", "minBreakevenRuns"], "reason": [".", "planned", "reason"], "tenant": [".", "planned", "tenant"], "verifiedTraceCount": [".", "planned", "verifiedTraceCount"], "workflowId": [".", "planned", "workflowId"] }, null, 2]]]]
+              ],
+              "pipe",
+              [".call", "Effect", "mapError", "toUserError"]
+            ]
+          ]
+        ],
+        "pipe",
+        [".call", "Command", "withDescription", ["quote", "Compile k >= 3 diverse verified traces into a deterministic typed Lion workflow gated by recurrence break-even"]]
+      ]
+    },
+    {
+      "name": "memoryCommand",
+      "export": true,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [".call", "Command", "make", ["quote", "memory"]],
+        "pipe",
+        [".call", "Command", "withSubcommands", ["array/make", "memoryDistillCommand", "memoryConsolidateCommand", "memoryAuditCommand", "memoryCompileCommand"]],
+        [".call", "Command", "withDescription", ["quote", "Distill, consolidate, audit, and compile agent execution trace memories"]]
+      ]
+    }
+  ],
+  "theorems": []
+}
