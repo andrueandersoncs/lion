@@ -62,6 +62,7 @@
   },
   "interfaces": {
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
+    "AtifBounceTelemetry": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
     "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly settingsJson?: string | undefined;\n}",
     "AgentRunResult": "{\n  readonly atifTrajectory?: AtifTrajectoryExport | undefined;\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
@@ -105,6 +106,214 @@
     }
   ],
   "functions": [
+    {
+      "name": "parseAtifShellExitCode",
+      "doc": "Extracts a numeric exit code from an @lionlang/agent shell-exec ATIF step content (structured JSON exitCode, formatShellCloseResult [exit N, Xs] / [killed after Xs timeout] footer, or legacy Command exited with code N).",
+      "params": [
+        ["content", "string"],
+        ["fallback", "number"]
+      ],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["let", "rawText", "content", "string"],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "content"], "unknown"]],
+            [
+              "if",
+              ["=", ["typeof", "parsed"], ["quote", "string"]],
+              ["set!", "rawText", "parsed"],
+              [
+                "if",
+                ["and", ["=", ["typeof", "parsed"], ["quote", "object"]], ["!=", "parsed", ["null"]]],
+                [
+                  "block",
+                  ["define", "obj", ["as", "parsed", "Record<string, unknown>"]],
+                  ["if", ["=", ["typeof", [".", "obj", "exitCode"]], ["quote", "number"]], ["return", ["as", [".", "obj", "exitCode"], "number"]]],
+                  ["if", ["=", ["typeof", [".", "obj", "output"]], ["quote", "string"]], ["set!", "rawText", ["as", [".", "obj", "output"], "string"]]]
+                ]
+              ]
+            ]
+          ],
+          "_jsonErr",
+          ["undefined"]
+        ],
+        ["define", "footerMatch", [".call", "rawText", "match", ["regex", "\\[exit\\s+(-?\\d+),\\s*[0-9.]+s\\]\\s*$"]]],
+        [
+          "if",
+          ["and", ["!=", "footerMatch", ["null"]], ["!=", ["index", "footerMatch", 1], ["undefined"]]],
+          [
+            "block",
+            ["define", "codeVal", [".call", ["global", "Number"], "parseInt", ["index", "footerMatch", 1], 10]],
+            ["if", [".call", ["global", "Number"], "isFinite", "codeVal"], ["return", "codeVal"]]
+          ]
+        ],
+        ["if", [".call", ["regex", "\\[killed after \\d+s timeout\\]\\s*$"], "test", "rawText"], ["return", 124]],
+        ["define", "legacyMatch", [".call", "rawText", "match", ["regex", "Command exited with code\\s+(-?\\d+)"]]],
+        [
+          "if",
+          ["and", ["!=", "legacyMatch", ["null"]], ["!=", ["index", "legacyMatch", 1], ["undefined"]]],
+          [
+            "block",
+            ["define", "legacyCode", [".call", ["global", "Number"], "parseInt", ["index", "legacyMatch", 1], 10]],
+            ["if", [".call", ["global", "Number"], "isFinite", "legacyCode"], ["return", "legacyCode"]]
+          ]
+        ],
+        ["return", "fallback"]
+      ]
+    },
+    {
+      "name": "extractAtifBounceTelemetry",
+      "export": true,
+      "doc": "Derives real extract/policy/lint bounces, queriedBeforeFirstEdit, TraceCommandRecord[], TraceEventRecord[], and token breakdowns from a lossless @lionlang/agent ATIF-v1.6 trajectory.",
+      "params": [
+        ["atif", "AtifTrajectoryExport"],
+        ["rolloutId", "string", ["quote", "rollout#0"]]
+      ],
+      "returns": "AtifBounceTelemetry",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cmdByCallId", ["new", "Map<string, string>"]],
+        ["define", "commands", ["as", ["array/make"], "TraceCommandRecord[]"]],
+        ["define", "events", ["as", ["array/make"], "TraceEventRecord[]"]],
+        ["define", "toolCalls", ["as", ["array/make"], "AgentToolCall[]"]],
+        ["let", "extractBounces", 0, "number"],
+        ["let", "policyBounces", 0, "number"],
+        ["let", "lintBounces", 0, "number"],
+        ["let", "retries", 0, "number"],
+        ["let", "sawEdit", false, "boolean"],
+        ["let", "queriedBeforeFirstEdit", false, "boolean"],
+        ["let", "stepIdx", 0, "number"],
+        [
+          "for-of",
+          "step",
+          [".", "atif", "steps"],
+          [
+            "block",
+            [
+              "if",
+              ["!=", [".", "step", "toolCalls"], ["undefined"]],
+              [
+                "for-of",
+                "tc",
+                [".", "step", "toolCalls"],
+                [
+                  "block",
+                  ["set!", "stepIdx", ["number/add", "stepIdx", 1]],
+                  ["define", "tName", [".", "tc", "tool"]],
+                  ["define", "cmdStr", ["cond", [["=", "tName", ["quote", "shell-exec"]], ["ts/call", ["global", "String"], ["??", [".", [".", "tc", "args"], "command"], ["quote", ""]]]], ["else", ["quote", ""]]]],
+                  ["if", ["number/greaterThan", [".", "cmdStr", "length"], 0], [".call", "cmdByCallId", "set", [".", "tc", "id"], "cmdStr"]],
+                  [
+                    "if",
+                    ["or", ["=", "tName", ["quote", "edit-file"]], ["=", "tName", ["quote", "write-file"]]],
+                    ["set!", "sawEdit", true],
+                    [
+                      "if",
+                      [
+                        "and",
+                        ["not", "sawEdit"],
+                        [
+                          "or",
+                          ["or", ["=", "tName", ["quote", "read-file"]], ["=", "tName", ["quote", "read-directory"]]],
+                          ["or", ["=", "tName", ["quote", "glob-files"]], ["=", "tName", ["quote", "grep-files"]]],
+                          ["or", ["=", "tName", ["quote", "memory-query"]], ["=", "tName", ["quote", "lion-eval"]]],
+                          ["or", ["=", "tName", ["quote", "log-search"]], ["=", "tName", ["quote", "log-read"]]],
+                          [".call", "cmdStr", "includes", ["quote", "project:prime"]],
+                          [".call", "cmdStr", "includes", ["quote", "preflight"]]
+                        ]
+                      ],
+                      ["set!", "queriedBeforeFirstEdit", true]
+                    ]
+                  ],
+                  [".call", "toolCalls", "push", ["object/spread", ["when", ["number/greaterThan", [".", "cmdStr", "length"], 0], "command", "cmdStr"], ["prop", "name", "tName"], ["prop", "stepIndex", "stepIdx"]]]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["!=", [".", "step", "toolResult"], ["undefined"]],
+              [
+                "block",
+                ["define", "tr", [".", "step", "toolResult"]],
+                ["define", "resOk", ["=", [".", "tr", "status"], ["quote", "ok"]]],
+                [
+                  "if",
+                  ["=", [".", "tr", "tool"], ["quote", "shell-exec"]],
+                  [
+                    "block",
+                    ["define", "cmdLine", ["??", [".call", "cmdByCallId", "get", [".", "tr", "callId"]], ["quote", ""]]],
+                    ["define", "exitCode", ["parseAtifShellExitCode", [".", "step", "content"], ["cond", ["resOk", 0], ["else", 1]]]],
+                    ["define", "passed", ["and", "resOk", ["=", "exitCode", 0]]],
+                    [".call", "commands", "push", { "passed": "passed", "rollout": "rolloutId", "scope": ["quote", "command"], "step": [".", "step", "seq"], "text": ["cond", [["number/greaterThan", [".", "cmdLine", "length"], 0], "cmdLine"], ["else", ["quote", "shell-exec"]]] }],
+                    [
+                      "if",
+                      ["not", "passed"],
+                      [
+                        "if",
+                        ["or", [".call", "cmdLine", "includes", ["quote", "bun run check"]], [".call", "cmdLine", "includes", ["quote", "ultracite"]], [".call", "cmdLine", "includes", ["quote", "biome"]]],
+                        ["block", ["set!", "lintBounces", ["number/add", "lintBounces", 1]], [".call", "events", "push", { "mode": ["quote", "lint-bounce"], "recovered": true, "rollout": "rolloutId", "step": [".", "step", "seq"] }]],
+                        [
+                          "if",
+                          [".call", "cmdLine", "includes", ["quote", "bun run policy"]],
+                          ["block", ["set!", "policyBounces", ["number/add", "policyBounces", 1]], [".call", "events", "push", { "mode": ["quote", "policy-bounce"], "recovered": true, "rollout": "rolloutId", "step": [".", "step", "seq"] }]],
+                          [
+                            "if",
+                            [".call", "cmdLine", "includes", ["quote", "bun run extract"]],
+                            ["block", ["set!", "extractBounces", ["number/add", "extractBounces", 1]], [".call", "events", "push", { "mode": ["quote", "extract-bounce"], "recovered": true, "rollout": "rolloutId", "step": [".", "step", "seq"] }]],
+                            ["set!", "retries", ["number/add", "retries", 1]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  ["if", ["not", "resOk"], ["set!", "retries", ["number/add", "retries", 1]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["if", ["not", "sawEdit"], ["set!", "queriedBeforeFirstEdit", true]],
+        ["let", "inputTokens", 0, "number"],
+        ["let", "outputTokens", 0, "number"],
+        ["let", "cacheReadTokens", 0, "number"],
+        ["let", "thinkingTokens", 0, "number"],
+        [
+          "for-of",
+          "u",
+          [".", "atif", "usage"],
+          [
+            "block",
+            ["set!", "inputTokens", ["number/add", "inputTokens", [".", "u", "promptTokens"]]],
+            ["set!", "outputTokens", ["number/add", "outputTokens", [".", "u", "completionTokens"]]],
+            ["set!", "cacheReadTokens", ["number/add", "cacheReadTokens", [".", "u", "cachedTokens"]]],
+            ["set!", "thinkingTokens", ["number/add", "thinkingTokens", [".", "u", "reasoningTokens"]]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "cacheReadTokens": "cacheReadTokens",
+            "commands": "commands",
+            "events": "events",
+            "extractBounces": "extractBounces",
+            "inputTokens": "inputTokens",
+            "lintBounces": "lintBounces",
+            "outputTokens": "outputTokens",
+            "policyBounces": "policyBounces",
+            "queriedBeforeFirstEdit": "queriedBeforeFirstEdit",
+            "retries": "retries",
+            "thinkingTokens": "thinkingTokens",
+            "toolCalls": "toolCalls",
+            "totalTokens": ["number/add", "inputTokens", "outputTokens", "cacheReadTokens"]
+          }
+        ]
+      ]
+    },
     {
       "name": "clampWorkerConcurrency",
       "doc": "Clamps parallel worker pool concurrency into [1, 16].",
@@ -2720,11 +2929,22 @@
                 ["number/greaterThan", [".", [".call", [".", "req", "effort"], "trim"], "length"], 0]
               ],
               [
-                ".call",
-                "argv",
-                "push",
-                ["quote", "--effort"],
-                [".call", [".", "req", "effort"], "trim"]
+                "block",
+                ["define", "effStr", [".call", [".", "req", "effort"], "trim"]],
+                ["define", "agyModel", ["??", [".", "req", "model"], "DEFAULT_AGENT_MODEL"]],
+                ["define", "hasSuffix", [".call", ["regex", "-(?:low|medium|high|xhigh|max)$", "i"], "test", "agyModel"]],
+                ["define", "matchesSuffix", [".call", [".call", "agyModel", "toLowerCase"], "endsWith", ["template", ["quote", "-"], [".call", "effStr", "toLowerCase"]]]],
+                [
+                  "if",
+                  ["or", ["not", "hasSuffix"], "matchesSuffix"],
+                  [
+                    ".call",
+                    "argv",
+                    "push",
+                    ["quote", "--effort"],
+                    "effStr"
+                  ]
+                ]
               ]
             ],
             [
@@ -3178,8 +3398,9 @@
                 [
                   "runLionAgentWorktreeTask",
                   {
-                    "claudeBin": [".", "req", "runnerBin"],
+                    "agyBin": [".", "req", "runnerBin"],
                     "cwd": [".", "req", "cwd"],
+                    "effort": [".", "req", "effort"],
                     "maxBudgetUsd": [".", "req", "maxBudgetUsd"],
                     "maxTurns": [".", "req", "maxTurns"],
                     "modelAdapter": [".", "req", "lionModelAdapter"],
@@ -3192,42 +3413,33 @@
               ]
             ],
             ["define", "durationSeconds", ["number/divide", ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"], 1000]],
-            ["define", "toolCalls", ["as", ["array/make"], "AgentToolCall[]"]],
-            ["let", "stepIdx", 0, "number"],
-            [
-              "for-of",
-              "tName",
-              [".", "lionRes", "toolCalls"],
-              [
-                "block",
-                ["set!", "stepIdx", ["number/add", "stepIdx", 1]],
-                [".call", "toolCalls", "push", { "name": "tName", "stepIndex": "stepIdx" }]
-              ]
-            ],
+            ["define", "tele", ["extractAtifBounceTelemetry", [".", "lionRes", "atif"], ["??", [".", "req", "rolloutId"], ["quote", "rollout#0"]]]],
+            ["define", "totalTok", ["cond", [["number/greaterThan", [".", "tele", "totalTokens"], 0], [".", "tele", "totalTokens"]], ["else", [".", "lionRes", "tokens"]]]],
+            ["define", "inTok", ["cond", [["number/greaterThan", [".", "tele", "inputTokens"], 0], [".", "tele", "inputTokens"]], ["else", [".", "lionRes", "tokens"]]]],
             [
               "return",
               {
                 "atifTrajectory": [".", "lionRes", "atif"],
-                "commandLine": ["template", ["quote", "@lionlang/agent (model="], ["??", [".", "req", "model"], ["quote", "default"]], ["quote", ")"]],
+                "commandLine": ["template", ["quote", "@lionlang/agent (model="], ["??", [".", "req", "model"], ["quote", "gemini-4-neon-medium"]], ["quote", ")"]],
                 "exitCode": ["if", [".", "lionRes", "ok"], 0, 1],
                 "parsed": {
-                  "cacheReadTokens": 0,
-                  "commands": ["array/make"],
+                  "cacheReadTokens": [".", "tele", "cacheReadTokens"],
+                  "commands": [".", "tele", "commands"],
                   "costUsd": [".", "lionRes", "costUsd"],
                   "durationSeconds": "durationSeconds",
-                  "events": ["array/make"],
-                  "extractBounces": 0,
+                  "events": [".", "tele", "events"],
+                  "extractBounces": [".", "tele", "extractBounces"],
                   "finalText": [".", "lionRes", "finalText"],
-                  "inputTokens": [".", "lionRes", "tokens"],
-                  "lintBounces": 0,
-                  "outputTokens": 0,
-                  "policyBounces": 0,
-                  "queriedBeforeFirstEdit": true,
-                  "retries": 0,
+                  "inputTokens": "inTok",
+                  "lintBounces": [".", "tele", "lintBounces"],
+                  "outputTokens": [".", "tele", "outputTokens"],
+                  "policyBounces": [".", "tele", "policyBounces"],
+                  "queriedBeforeFirstEdit": [".", "tele", "queriedBeforeFirstEdit"],
+                  "retries": [".", "tele", "retries"],
                   "status": ["if", [".", "lionRes", "ok"], ["quote", "ok"], ["quote", "error"]],
-                  "thinkingTokens": 0,
-                  "toolCalls": "toolCalls",
-                  "totalTokens": [".", "lionRes", "tokens"],
+                  "thinkingTokens": [".", "tele", "thinkingTokens"],
+                  "toolCalls": [".", "tele", "toolCalls"],
+                  "totalTokens": "totalTok",
                   "turns": [".", "lionRes", "turns"]
                 },
                 "rawStderr": ["??", [".", "lionRes", "error"], ["quote", ""]],

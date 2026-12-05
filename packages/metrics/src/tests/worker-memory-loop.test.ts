@@ -8,7 +8,12 @@ import type { ModelAdapter } from "../../../agent/src/runtime.ts";
 import { LionRuntimeSession } from "../../../cli/src/mcp.ts";
 import { MEMORY_SURFACE_SCHEMA_FORMS } from "../../../cli/src/mcp-memory-tools.ts";
 import { TRACE_SCHEMA_FORMS } from "../../../cli/src/trace-ingest.ts";
-import { resolveRunnerKind, runAgentPromptAsync } from "../agent-runner.ts";
+import { parseJazEvalArgs } from "../../jaz-eval.ts";
+import {
+  extractAtifBounceTelemetry,
+  resolveRunnerKind,
+  runAgentPromptAsync,
+} from "../agent-runner.ts";
 import { isAllowedOpsAction } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
@@ -506,5 +511,167 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
         }
       }),
     { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "Stage-5: extractAtifBounceTelemetry derives real extract/policy/lint bounces from --runner lion ATIF trajectories, defaults jaz-eval to agy, and keeps Mission Control Gemini 4 Neon-only",
+    {
+      slug: safeToken,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmpRoot = mkdtempSync(join(tmpdir(), "lion-atif-bounce-"));
+        try {
+          let turn = 0;
+          const adapter: ModelAdapter = {
+            generate: () =>
+              Effect.sync(() => {
+                turn += 1;
+                if (turn === 1) {
+                  return {
+                    text: "search first then write",
+                    toolCalls: [
+                      {
+                        args: { pattern: "*.txt" },
+                        id: "c1",
+                        tool: "glob-files",
+                      },
+                      {
+                        args: { content: `${slug}\n`, path: `${slug}.txt` },
+                        id: "c2",
+                        tool: "write-file",
+                      },
+                    ],
+                    usage: {
+                      cachedTokens: 10,
+                      completionTokens: 25,
+                      promptTokens: 50,
+                      reasoningTokens: 5,
+                    },
+                  };
+                }
+                if (turn === 2) {
+                  return {
+                    text: "run failing verification gates",
+                    toolCalls: [
+                      {
+                        args: {
+                          command: "echo bun run extract --changed && exit 1",
+                        },
+                        id: "c3",
+                        tool: "shell-exec",
+                      },
+                      {
+                        args: {
+                          command: "echo bun run policy && exit 1",
+                        },
+                        id: "c4",
+                        tool: "shell-exec",
+                      },
+                      {
+                        args: {
+                          command: "echo bun run check && exit 1",
+                        },
+                        id: "c5",
+                        tool: "shell-exec",
+                      },
+                    ],
+                    usage: {
+                      cachedTokens: 20,
+                      completionTokens: 30,
+                      promptTokens: 70,
+                      reasoningTokens: 8,
+                    },
+                  };
+                }
+                return {
+                  text: `done-${slug}`,
+                  usage: {
+                    cachedTokens: 5,
+                    completionTokens: 15,
+                    promptTokens: 40,
+                    reasoningTokens: 2,
+                  },
+                };
+              }),
+            summarize: () => Effect.succeed("summary"),
+          };
+
+          const runRes = await runAgentPromptAsync({
+            cwd: tmpRoot,
+            lionModelAdapter: adapter,
+            maxTurns: 5,
+            prompt: `Verify ${slug}`,
+            rolloutId: `rollout-${slug}`,
+            runner: "lion",
+          });
+
+          expect(runRes.exitCode).toBe(0);
+          expect(runRes.parsed.queriedBeforeFirstEdit).toBe(true);
+          expect(runRes.parsed.extractBounces).toBe(1);
+          expect(runRes.parsed.policyBounces).toBe(1);
+          expect(runRes.parsed.lintBounces).toBe(1);
+          expect(runRes.parsed.commands.length).toBe(3);
+          expect(runRes.parsed.events.map((e) => e.mode).sort()).toEqual([
+            "extract-bounce",
+            "lint-bounce",
+            "policy-bounce",
+          ]);
+          expect(runRes.parsed.inputTokens).toBe(160);
+          expect(runRes.parsed.outputTokens).toBe(70);
+          expect(runRes.parsed.cacheReadTokens).toBe(35);
+          expect(runRes.parsed.thinkingTokens).toBe(15);
+
+          expect(runRes.atifTrajectory).toBeDefined();
+          if (runRes.atifTrajectory !== undefined) {
+            const direct = extractAtifBounceTelemetry(
+              runRes.atifTrajectory,
+              `direct-${slug}`
+            );
+            expect(direct.policyBounces).toBe(1);
+            expect(direct.extractBounces).toBe(1);
+            expect(direct.lintBounces).toBe(1);
+          }
+
+          // Verify real bounce counts trigger failure_guardrail distillation even when ok=true
+          const totalBounces =
+            runRes.parsed.extractBounces +
+            runRes.parsed.policyBounces +
+            runRes.parsed.lintBounces;
+          const distilled = buildAutoDistilledWorkerMemoryProgram({
+            afi: totalBounces,
+            agentId: "lion-worker-1",
+            branch: `worker/${slug}-e1`,
+            changedFiles: [`${slug}.txt`],
+            extractBounces: runRes.parsed.extractBounces,
+            lintBounces: runRes.parsed.lintBounces,
+            missingDeliverables: [],
+            ok: true,
+            policyBounces: runRes.parsed.policyBounces,
+            runId: `lion-bounce-${slug}`,
+            taskId: `task-${slug}`,
+          });
+          expect(distilled.wroteFacts).toBe(true);
+          expect(distilled.guardrailId).toBe(`fg:worker:lion-bounce-${slug}`);
+
+          // Verify jaz-eval defaults to agy + gemini-4-neon-medium
+          const defaultJaz = parseJazEvalArgs([]);
+          expect(defaultJaz.provider).toBe("agy");
+          expect(defaultJaz.model).toBe("gemini-4-neon-medium");
+
+          // Verify Mission Control ops/app.lion.json is strictly Gemini 4 Neon (zero Claude models)
+          const appJson = readFileSync(
+            join(import.meta.dirname, "../../ops/app.lion.json"),
+            "utf8"
+          );
+          expect(appJson).toContain("gemini-4-neon-high");
+          expect(appJson).toContain("gemini-4-neon-medium");
+          expect(appJson).not.toContain("claude-opus-5-5-high");
+          expect(appJson).not.toContain("claude-sonnet-5-5-high");
+        } finally {
+          rmSync(tmpRoot, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });
