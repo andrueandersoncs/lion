@@ -18,6 +18,7 @@ export interface LedgerEntry {
   readonly level: string;
   readonly outcome: string;
   readonly promoted: boolean;
+  readonly tokens?: number | undefined;
   readonly weekKey: string;
 }
 
@@ -37,6 +38,26 @@ export const summarizeSpendForWeek = (entries: readonly LedgerEntry[], targetWee
   const c = (e).costCents;
   if (c > 0) {
     return acc + c;
+  }
+  return acc;
+}), 0);
+
+/** Sums non-negative tokens across all ledger entries recorded on targetDate (YYYYMMDD). */
+export const summarizeTokensForDay = (entries: readonly LedgerEntry[], targetDate: string): number =>
+  ((entries).filter(((e) => (e).dateCompact === targetDate))).reduce(((acc, e) => {
+  const t = Object.hasOwn(e, "tokens") ? (e).tokens : 0;
+  if ((typeof (t) === "number" && Number.isFinite(t)) && (t > 0)) {
+    return acc + t;
+  }
+  return acc;
+}), 0);
+
+/** Sums non-negative tokens across all ledger entries recorded in targetWeek (YYYY-WNN). */
+export const summarizeTokensForWeek = (entries: readonly LedgerEntry[], targetWeek: string): number =>
+  ((entries).filter(((e) => (e).weekKey === targetWeek))).reduce(((acc, e) => {
+  const t = Object.hasOwn(e, "tokens") ? (e).tokens : 0;
+  if ((typeof (t) === "number" && Number.isFinite(t)) && (t > 0)) {
+    return acc + t;
   }
   return acc;
 }), 0);
