@@ -41,7 +41,7 @@ export const auditWorkerAutonomyGuards = (repoRoot: string): readonly WorkerAuto
   checkRequiredTokens(repoRoot, "packages/metrics/src/work-queue.ts", ["settleMergeItemAndTaskAtomic"], "work-queue must provide atomic merge-item and task settlement in one transaction", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/merge-queue.ts", ["classifyStuckMergeItem", "classifyOrphanMergingTask", "reconcileStuckMergeStates"], "merge-queue must export verified stuck-state classifiers and reconcileStuckMergeStates", findings);
   checkRequiredTokens(repoRoot, "packages/metrics/src/merge-queue-cli.ts", ["settleMergeItemAndTaskAtomic", "findCheckedOutBranchWorktree", "reconcileMergeQueueInRepo"], "merge-queue-cli must advance checked-out worktrees safely, reconcile stuck states, and settle work/merge_item + work/task atomically", findings);
-  checkRequiredTokens(repoRoot, "packages/metrics/src/ops-server.ts", ["reconcileMergeQueueInRepo", "shouldSpawnAutoWorkers"], "ops-server must reconcile stuck merge states and guard auto-worker supervision with shouldSpawnAutoWorkers", findings);
+  checkRequiredTokens(repoRoot, "packages/metrics/src/ops-server.ts", ["reconcileMergeQueueInRepo", "shouldAutoDrainWorkers", "computeAutoDrainSlots"], "ops-server must reconcile stuck merge states and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots", findings);
   checkRequiredTokens(repoRoot, "policy/generated-artifacts.json", ["packages/examples/capability-atlas.json", "packages/*/package.json"], "policy/generated-artifacts.json must cover capability-atlas.json and package.json semantic merge", findings);
   return findings;
 };

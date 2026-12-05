@@ -21,6 +21,9 @@
       "from": "@/logic/fit",
       "names": [
         "fits",
+        "includesCycleMsg",
+        "includesStepLimitMsg",
+        "includesUndecidedMsg",
         "isDependentReturnLambda"
       ]
     },
@@ -1121,7 +1124,9 @@
                   "new",
                   "LogicError",
                   {
-                    "message": "recursive schemas cycled without descending into a sub-value"
+                    "message": [
+                      "includesCycleMsg"
+                    ]
                   }
                 ]
               ]
@@ -1147,10 +1152,8 @@
                 "LogicError",
                 {
                   "message": [
-                    "template",
-                    "recursive schemas did not settle within ",
-                    "MAX_INDUCTIVE_PAIRS",
-                    " steps"
+                    "includesStepLimitMsg",
+                    "MAX_INDUCTIVE_PAIRS"
                   ]
                 }
               ]
@@ -2122,18 +2125,15 @@
               "LogicError",
               {
                 "message": [
-                  "template",
-                  "schema/includes? cannot say whether every value ",
+                  "includesUndecidedMsg",
                   [
                     "show",
                     "inner"
                   ],
-                  " allows fits ",
                   [
                     "show",
                     "outer"
                   ],
-                  ": ",
                   [
                     ".",
                     [

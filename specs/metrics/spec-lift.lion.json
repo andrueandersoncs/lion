@@ -7526,6 +7526,17 @@
         ],
         [
           "define",
+          "statements",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ]
+        ],
+        [
+          "define",
           "interfaces",
           [
             "as",
@@ -8990,6 +9001,43 @@
                   [
                     "block",
                     [
+                      "if",
+                      [
+                        "not",
+                        [
+                          "isIdentifier",
+                          [
+                            ".",
+                            "d",
+                            "name"
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          "array/push!",
+                          "warnings",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "Skipped top-level destructuring declaration: "
+                            ],
+                            [
+                              ".call",
+                              "d",
+                              "getText",
+                              "sf"
+                            ]
+                          ]
+                        ],
+                        [
+                          "continue"
+                        ]
+                      ]
+                    ],
+                    [
                       "define",
                       "dName",
                       [
@@ -9367,6 +9415,55 @@
               ]
             ],
             [
+              "if",
+              [
+                "or",
+                [
+                  "isExpressionStatement",
+                  "stmt"
+                ],
+                [
+                  "isIfStatement",
+                  "stmt"
+                ],
+                [
+                  "isForStatement",
+                  "stmt"
+                ],
+                [
+                  "isForOfStatement",
+                  "stmt"
+                ],
+                [
+                  "isTryStatement",
+                  "stmt"
+                ],
+                [
+                  "isWhileStatement",
+                  "stmt"
+                ],
+                [
+                  "isSwitchStatement",
+                  "stmt"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "array/push!",
+                  "statements",
+                  [
+                    "liftStatement",
+                    "stmt",
+                    "ctx"
+                  ]
+                ],
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
               "array/push!",
               "warnings",
               [
@@ -9718,6 +9815,23 @@
             "specObj",
             "constants",
             "constants"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              "array/length",
+              "statements"
+            ],
+            0
+          ],
+          [
+            "set-prop!",
+            "specObj",
+            "statements",
+            "statements"
           ]
         ],
         [

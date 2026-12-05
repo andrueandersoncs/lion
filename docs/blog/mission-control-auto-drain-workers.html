@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto-Draining Workers &amp; Full Operator Docs in Lion Mission Control — Lion Blog</title>
+    <meta name="description" content="Lion Mission Control (bun run ops) now automatically drains open CALM work-queue tasks via formally verified bounded worker waves (11 ops-kernel theorems + 63 formal/TLA+ checks including negative-BMC storm prevention and WF liveness), respects live external CLI workers, adds 1-click pause/resume + --no-auto-drain, and ships permanent Diataxis + guideline documentation served offline right from Mission Control.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/mission-control-auto-drain-workers.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/mission-control-auto-drain-workers.html">
+    <meta property="og:title" content="Auto-Draining Workers &amp; Full Operator Docs in Lion Mission Control">
+    <meta property="og:description" content="Lion Mission Control (bun run ops) now automatically drains open CALM work-queue tasks via formally verified bounded worker waves (11 ops-kernel theorems + 63 formal/TLA+ checks including negative-BMC storm prevention and WF liveness), respects live external CLI workers, adds 1-click pause/resume + --no-auto-drain, and ships permanent Diataxis + guideline documentation served offline right from Mission Control.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Auto-Draining Workers &amp; Full Operator Docs in Lion Mission Control">
+    <meta name="twitter:description" content="Lion Mission Control (bun run ops) now automatically drains open CALM work-queue tasks via formally verified bounded worker waves (11 ops-kernel theorems + 63 formal/TLA+ checks including negative-BMC storm prevention and WF liveness), respects live external CLI workers, adds 1-click pause/resume + --no-auto-drain, and ships permanent Diataxis + guideline documentation served offline right from Mission Control.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=ce2a3c0ada">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=ce2a3c0ada"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/mission-control-auto-drain-workers.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Auto-Draining Workers &amp; Full Operator Docs in Lion Mission Control</h1>
+        <p class="blog-lead">Lion Mission Control (bun run ops) now automatically drains open CALM work-queue tasks via formally verified bounded worker waves (11 ops-kernel theorems + 63 formal/TLA+ checks including negative-BMC storm prevention and WF liveness), respects live external CLI workers, adds 1-click pause/resume + --no-auto-drain, and ships permanent Diataxis + guideline documentation served offline right from Mission Control.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">workers</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">documentation</span><span class="blog-tag">autonomy</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Auto-Draining%20Workers%20%26%20Full%20Operator%20Docs%20in%20Lion%20Mission%20Control&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fmission-control-auto-drain-workers.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/mission-control-auto-drain-workers.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>Until today, Lion Mission Control (<code>bun run ops</code>) had an asymmetry that surprised operators: expired leases were reclaimed automatically, verified research runs auto-promoted candidates into <code>work/task</code>, and queued branches auto-landed onto <code>main</code> (<code>autoLandBranches: true</code>), yet open tasks in the work queue sat idle until someone manually clicked <strong>Start Workers</strong> with <strong>Watch continuously</strong> enabled.</p>
+<p>Today we close that loop end-to-end with <strong>formally verified auto-draining worker waves</strong> (<code>autoDrainWorkers: true</code> by default) and publish permanent, discoverable Mission Control documentation both in the main Diátaxis docs (<code>docs/docs.html#mission-control</code>, reachable offline via the new <strong>Docs</strong> button in Mission Control's top bar) and in <code>guidelines/mission-control.md</code> — adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Kernel guards, server loop, UI, proofs, and docs live outside core</div></div>
+<div class="blog-metric"><div class="blog-metric-value">11 proved</div><div class="blog-metric-label">Ops Kernel Theorems</div><div class="blog-metric-note">Added shouldAutoDrainWorkers + computeAutoDrainSlots proofs</div></div>
+<div class="blog-metric"><div class="blog-metric-value">63/63 ok</div><div class="blog-metric-label">Formal &amp; TLA+ Checks</div><div class="blog-metric-note">Added guard, slot-bounds, safety invariant, neg-BMC storm, WF liveness</div></div>
+<div class="blog-metric"><div class="blog-metric-value">1-click Docs</div><div class="blog-metric-label">Offline Operator Docs</div><div class="blog-metric-note">Diataxis How-to (docs.html#mission-control) + guidelines/mission-control.md</div></div>
+</div>
+<h2 id="1-bounded-auto-drain-waves-instead-of-uncontrolled-background-daemons">1. Bounded Auto-Drain Waves Instead of Uncontrolled Background Daemons</h2>
+<p>Rather than spawning a permanent unbounded <code>--watch</code> daemon on boot (which ignores pause toggles mid-wave and risks double-spawning alongside external CLI workers), Mission Control's 2.5-second <code>runBackgroundTick()</code> calls two kernel-verified functions from <code>specs/metrics/ops-kernel.lion.json</code>:</p>
+<p>- <strong><code>shouldAutoDrainWorkers(enabled, claimableCount, runningWorkerProcs, aliveLiveWorkers, targetConcurrency, elapsedMs, cooldownMs)</code></strong>: Fails closed unless auto-drain is enabled, <code>claimableCount &gt; 0</code>, no Mission Control worker subprocess is already running (<code>runningWorkerProcs &lt;= 0</code>), <code>aliveLiveWorkers &lt; targetConcurrency</code> (external CLI workers detected via SQLite heartbeats count toward the cap), and the 30-second cooldown has elapsed.</p>
+<p>- <strong><code>computeAutoDrainSlots(claimableCount, aliveLiveWorkers, targetConcurrency)</code></strong>: Proved unconditionally to lie inside <code>[0, 16]</code>, never exceed <code>claimableCount</code>, and never push <code>aliveLiveWorkers + slots</code> above <code>targetConcurrency</code>.</p>
+<p>Each auto-drain trigger spawns one bounded <code>--concurrency &lt;slots&gt; --once</code> wave honoring your current <strong>Workers</strong> tab configuration (runner, model, effort, strict procedure, verify gate, auto-merge). Pausing <strong>Auto-drain open queue</strong> (or passing <code>--no-auto-drain</code>) stops future waves immediately while letting in-flight work finish cleanly.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Verified external-worker-aware auto-drain slot guard in @lionlang/metrics/ops-kernel</div><div class="code-block"><pre><code>import { computeAutoDrainSlots, shouldAutoDrainWorkers } from "@lionlang/metrics/ops-kernel";
+
+// External CLI worker already occupies 1 of 2 configured slots; 6 open tasks waiting
+const trigger = shouldAutoDrainWorkers(true, 6, 0, 1, 2, 30_000, 30_000);
+const slots = computeAutoDrainSlots(6, 1, 2);
+// trigger === true, slots === 1 (never oversubscribes targetConcurrency = 2)
+void trigger;
+void slots;</code></pre></div></div>
+<h2 id="2-five-new-formal-tla-guarantees-plus-permanent-docs">2. Five New Formal &amp; TLA+ Guarantees Plus Permanent Docs</h2>
+<p>Both <code>packages/metrics/ops/formal-spec.lion.json</code> and <code>packages/metrics/ops/tla-model.lion.json</code> now machine-check auto-drain behavior alongside the existing Mission Control proofs: <code>auto_drain_workers_guard</code> and <code>auto_drain_slot_bounds</code> (<code>proof/prove</code>), <code>auto_drain_workers_safety</code> (<code>proof/invariant</code>), <code>auto_drain_overlap_storm_caught</code> (negative <code>proof/bmc</code> catching an injected overlap/over-cap spawn storm), and <code>auto_drain_workers_liveness</code> (<code>proof/liveness</code> under weak fairness <code>wf</code>).</p>
+<p>Finally, Mission Control now has first-class documentation generated from <code>docs-model/</code>: read the full interactive guide in <code>docs/docs.html#mission-control</code> (also served offline via the <strong>Docs</strong> link in Mission Control's top bar under the existing authenticated session cookie) or <code>guidelines/mission-control.md</code>.</p>
+<aside class="blog-callout"><div class="blog-callout-title">Try Auto-Drain Workers &amp; Offline Docs</div><p>Start Mission Control from main with <code>bun run ops --port 3040 --with-roadmap</code>, open the printed <code>?token=</code> launch URL once, and click <strong>Docs</strong> in the top bar or toggle <strong>Auto-drain open queue</strong> in the <strong>Workers</strong> tab.</p></aside>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Auto-Draining%20Workers%20%26%20Full%20Operator%20Docs%20in%20Lion%20Mission%20Control&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fmission-control-auto-drain-workers.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

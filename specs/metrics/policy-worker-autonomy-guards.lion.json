@@ -151,8 +151,8 @@
           "checkRequiredTokens",
           "repoRoot",
           ["quote", "packages/metrics/src/ops-server.ts"],
-          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "shouldSpawnAutoWorkers"]],
-          ["quote", "ops-server must reconcile stuck merge states and guard auto-worker supervision with shouldSpawnAutoWorkers"],
+          ["array/make", ["quote", "reconcileMergeQueueInRepo"], ["quote", "shouldAutoDrainWorkers"], ["quote", "computeAutoDrainSlots"]],
+          ["quote", "ops-server must reconcile stuck merge states and guard auto-drain worker waves with shouldAutoDrainWorkers + computeAutoDrainSlots"],
           "findings"
         ],
         [

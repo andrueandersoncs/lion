@@ -231,9 +231,9 @@
             "parametersJson": "{\"query\":\"string\",\"limit\":\"int|null\"}"
           },
           {
-            "description": "Spawn an isolated recursive CoW subagent fork with shared BudgetPool, depth/concurrency caps, optional returnSchemaJson, and lossless trajectory capture.",
+            "description": "Spawn an isolated recursive CoW subagent fork with shared BudgetPool, depth/concurrency caps, optional workspaceMode (inherit vs git worktree with WIP-safe cleanup), returnSchemaJson, and lossless trajectory capture.",
             "name": "subagent-invoke",
-            "parametersJson": "{\"task\":\"string\",\"instructions\":\"string|null\",\"inputsJson\":\"string|null\",\"returnSchemaJson\":\"string|null\",\"includeTrajectory\":\"boolean|null\",\"maxSteps\":\"int|null\",\"helperDefinitionsJson\":\"string|null\"}"
+            "parametersJson": "{\"task\":\"string\",\"instructions\":\"string|null\",\"inputsJson\":\"string|null\",\"returnSchemaJson\":\"string|null\",\"includeTrajectory\":\"boolean|null\",\"maxSteps\":\"int|null\",\"helperDefinitionsJson\":\"string|null\",\"workspaceMode\":\"inherit|worktree|null\"}"
           }
         ]
       ]

@@ -1957,6 +1957,465 @@
   ],
   [
     "define",
+    "verified_queue_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "writers"], 0],
+            ["=", ["object/get", "s", "epoch"], 0],
+            ["=", ["object/get", "s", "minFenced"], 0],
+            ["=", ["object/get", "s", "verifiedEpoch"], 0],
+            ["=", ["object/get", "s", "cheatingFlags"], 0],
+            ["=", ["object/get", "s", "merged"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "writers"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "writers"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "minFenced"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], ["object/get", "s", "minFenced"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "verifiedEpoch"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "verifiedEpoch"], ["object/get", "s", "epoch"]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "cheatingFlags"], 0],
+            ["or", ["=", ["object/get", "s", "merged"], 0], ["=", ["object/get", "s", "merged"], 1]],
+            [
+              "or",
+              ["=", ["object/get", "s", "merged"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "verifiedEpoch"], ["object/get", "s", "epoch"]],
+                ["=", ["object/get", "s", "cheatingFlags"], 0],
+                ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 1]
+              ]
+            ]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "writers"], 0],
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s2", "writers"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]],
+              ["=", ["object/get", "s2", "minFenced"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "verifiedEpoch"], ["object/get", "s", "verifiedEpoch"]],
+              ["=", ["object/get", "s2", "cheatingFlags"], 0],
+              ["=", ["object/get", "s2", "merged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "writers"], 1],
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s2", "writers"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "minFenced"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "verifiedEpoch"], ["object/get", "s", "verifiedEpoch"]],
+              ["=", ["object/get", "s2", "cheatingFlags"], 0],
+              ["=", ["object/get", "s2", "merged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "writers"], 1],
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s", "cheatingFlags"], 0],
+              ["=", ["object/get", "s2", "writers"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "minFenced"], ["object/get", "s", "minFenced"]],
+              ["=", ["object/get", "s2", "verifiedEpoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "cheatingFlags"], 0],
+              ["=", ["object/get", "s2", "merged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "writers"], 1],
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s", "verifiedEpoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s", "cheatingFlags"], 0],
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], 1],
+              ["=", ["object/get", "s2", "writers"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "minFenced"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "verifiedEpoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "cheatingFlags"], 0],
+              ["=", ["object/get", "s2", "merged"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "writers"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "epoch"], ["object/get", "s", "minFenced"]],
+            [
+              "or",
+              ["=", ["object/get", "s", "merged"], 0],
+              [
+                "and",
+                ["=", ["object/get", "s", "verifiedEpoch"], ["object/get", "s", "epoch"]],
+                ["=", ["object/get", "s", "cheatingFlags"], 0]
+              ]
+            ]
+          ]
+        ],
+        "vars": {
+          "cheatingFlags": "value/integer?",
+          "epoch": "value/integer?",
+          "merged": "value/integer?",
+          "minFenced": "value/integer?",
+          "verifiedEpoch": "value/integer?",
+          "writers": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "unfenced_prompt_only_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "writers"], 0],
+            ["=", ["object/get", "s", "verifierPassed"], 0],
+            ["=", ["object/get", "s", "merged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "writers"], ["number/add", ["object/get", "s", "writers"], 1]],
+              ["=", ["object/get", "s2", "verifierPassed"], ["object/get", "s", "verifierPassed"]],
+              ["=", ["object/get", "s2", "merged"], ["object/get", "s", "merged"]]
+            ],
+            [
+              "and",
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "writers"], 1],
+              ["=", ["object/get", "s2", "writers"], 0],
+              ["=", ["object/get", "s2", "verifierPassed"], 0],
+              ["=", ["object/get", "s2", "merged"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "writers"], 1],
+            ["or", ["=", ["object/get", "s", "merged"], 0], ["=", ["object/get", "s", "verifierPassed"], 1]]
+          ]
+        ],
+        "vars": {
+          "merged": "value/integer?",
+          "verifierPassed": "value/integer?",
+          "writers": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "stale_verifier_epoch_bypass_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 2,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "epoch"], 1],
+            ["=", ["object/get", "s", "verifiedEpoch"], 1],
+            ["=", ["object/get", "s", "merged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s2", "epoch"], ["number/add", ["object/get", "s", "epoch"], 1]],
+              ["=", ["object/get", "s2", "verifiedEpoch"], ["object/get", "s", "verifiedEpoch"]],
+              ["=", ["object/get", "s2", "merged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "merged"], 0],
+              ["number/greaterThanOrEqualTo", ["object/get", "s", "verifiedEpoch"], 1],
+              ["=", ["object/get", "s2", "epoch"], ["object/get", "s", "epoch"]],
+              ["=", ["object/get", "s2", "verifiedEpoch"], ["object/get", "s", "verifiedEpoch"]],
+              ["=", ["object/get", "s2", "merged"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "or",
+            ["=", ["object/get", "s", "merged"], 0],
+            ["=", ["object/get", "s", "verifiedEpoch"], ["object/get", "s", "epoch"]]
+          ]
+        ],
+        "vars": {
+          "epoch": "value/integer?",
+          "merged": "value/integer?",
+          "verifiedEpoch": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "gated_task_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "claim"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "expire"], ["=", "s", 1]], 0],
+        [["and", ["=", "act", "submit_audit"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "audit_reject"], ["=", "s", 2]], 1],
+        [["and", ["=", "act", "audit_pass"], ["=", "s", 2]], 3],
+        [["and", ["=", "act", "merge_land"], ["=", "s", 3]], 4],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "gated_task_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "claim", "expire", "submit_audit", "audit_reject", "audit_pass", "merge_land"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 4,
+        "sf": ["array/make", "submit_audit", "audit_pass"],
+        "step": "gated_task_step",
+        "wf": ["array/make", "claim", "merge_land"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "gated_task_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["and", ["=", "a1", 0], ["=", "a2", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "claim", "expire", "submit_audit", "audit_reject", "audit_pass", "merge_land"],
+          "init": ["array/make", 0],
+          "step": "gated_task_step"
+        },
+        "map": ["lambda", ["s"], ["cond", [["=", "s", 4], 1], ["else", 0]]],
+        "maxStates": 50
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_workers_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "enabled"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "claimable"], 0],
+            ["=", ["object/get", "s", "running"], 0],
+            ["=", ["object/get", "s", "alive"], 0],
+            ["=", ["object/get", "s", "maxSlots"], 4]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "enabled"], 0], ["=", ["object/get", "s", "enabled"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "claimable"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "alive"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]],
+            ["=", ["object/get", "s", "maxSlots"], 4]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "enabled"], 1],
+              ["number/greaterThan", ["object/get", "s", "claimable"], 0],
+              ["=", ["object/get", "s", "running"], 0],
+              ["number/lessThan", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]],
+              ["=", ["object/get", "s2", "enabled"], 1],
+              ["=", ["object/get", "s2", "claimable"], ["number/subtract", ["object/get", "s", "claimable"], 1]],
+              ["=", ["object/get", "s2", "running"], 1],
+              ["=", ["object/get", "s2", "alive"], ["number/add", ["object/get", "s", "alive"], 1]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "running"], 1],
+              ["number/greaterThan", ["object/get", "s", "alive"], 0],
+              ["=", ["object/get", "s2", "enabled"], ["object/get", "s", "enabled"]],
+              ["=", ["object/get", "s2", "claimable"], ["object/get", "s", "claimable"]],
+              ["=", ["object/get", "s2", "running"], 0],
+              ["=", ["object/get", "s2", "alive"], ["number/subtract", ["object/get", "s", "alive"], 1]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "enabled"], ["number/subtract", 1, ["object/get", "s", "enabled"]]],
+              ["=", ["object/get", "s2", "claimable"], ["object/get", "s", "claimable"]],
+              ["=", ["object/get", "s2", "running"], ["object/get", "s", "running"]],
+              ["=", ["object/get", "s2", "alive"], ["object/get", "s", "alive"]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]]
+          ]
+        ],
+        "vars": {
+          "alive": "value/integer?",
+          "claimable": "value/integer?",
+          "enabled": "value/integer?",
+          "maxSlots": "value/integer?",
+          "running": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_overlap_storm_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "running"], 1],
+            ["=", ["object/get", "s", "alive"], 4],
+            ["=", ["object/get", "s", "maxSlots"], 4]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
+            ["=", ["object/get", "s2", "alive"], ["number/add", ["object/get", "s", "alive"], 1]],
+            ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]]
+          ]
+        ],
+        "vars": {
+          "alive": "value/integer?",
+          "maxSlots": "value/integer?",
+          "running": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "spawn_wave"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "complete_wave"], ["=", "s", 1]], 2],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_workers_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "spawn_wave", "complete_wave"],
+        "init": ["array/make", 0],
+        "p": ["lambda", ["s"], ["=", "s", 0]],
+        "q": ["lambda", ["s"], ["=", "s", 2]],
+        "step": "auto_drain_step",
+        "wf": ["array/make", "spawn_wave", "complete_wave"]
+      }
+    ]
+  ],
+  [
+    "define",
     "merge_crash_recovery_safety",
     [
       "proof/invariant",
@@ -2411,6 +2870,62 @@
       "kind": ["quote", "TLA+ proof/invariant"],
       "name": ["quote", "fleet_ops_telemetry_safety"],
       "valid": ["proof/valid?", "fleet_ops_telemetry_safety"]
+    },
+    {
+      "detail": ["quote", "Epoch-fenced work/verification_gate keeps <= 1 active writer, monotonic epoch >= minFenced, and merged => verifiedEpoch == epoch && cheatingFlags == 0"],
+      "holds": ["=", ["object/get", "verified_queue_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "verified_queue_safety"],
+      "valid": ["proof/valid?", "verified_queue_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches unfenced prompt-only concurrent writers or unverified merges with counterexample trace"],
+      "holds": ["and", ["=", ["object/get", "unfenced_prompt_only_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "unfenced_prompt_only_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "unfenced_prompt_only_bug_caught"],
+      "valid": ["=", ["object/get", "unfenced_prompt_only_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches stale verifier epoch bypass when a newer lease epoch overwrites a previously verified branch"],
+      "holds": ["and", ["=", ["object/get", "stale_verifier_epoch_bypass_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "stale_verifier_epoch_bypass_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "stale_verifier_epoch_bypass_caught"],
+      "valid": ["=", ["object/get", "stale_verifier_epoch_bypass_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(claim, merge_land) and SF(submit_audit, audit_pass), every open verification-gated task eventually passes audit and lands"],
+      "holds": ["=", ["object/get", "gated_task_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "gated_task_liveness"],
+      "valid": ["proof/valid?", "gated_task_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete 5-state epoch-and-audit-gated task pipeline stuttering-refines abstract 2-state open -> settled spec"],
+      "holds": ["=", ["object/get", "gated_task_refines", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "gated_task_refinement"],
+      "valid": ["proof/valid?", "gated_task_refines"]
+    },
+    {
+      "detail": ["quote", "Auto-drain worker waves maintain <= 1 managed worker subprocess and total alive slots <= maxSlots across enable/pause toggles"],
+      "holds": ["=", ["object/get", "auto_drain_workers_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "auto_drain_workers_safety"],
+      "valid": ["proof/valid?", "auto_drain_workers_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC catches injected overlap/storm bug spawning an extra worker wave while slots are already saturated"],
+      "holds": ["and", ["=", ["object/get", "auto_drain_overlap_storm_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "auto_drain_overlap_storm_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "auto_drain_overlap_storm_caught"],
+      "valid": ["=", ["object/get", "auto_drain_overlap_storm_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(spawn_wave, complete_wave), enabled auto-drain always advances open queue items to drained state ([] (p => <> q))"],
+      "holds": ["=", ["object/get", "auto_drain_workers_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "auto_drain_workers_liveness"],
+      "valid": ["proof/valid?", "auto_drain_workers_liveness"]
     },
     {
       "detail": ["quote", "Atomic merge settlement + reconciler prevents split-brain rejection stranding and never marks unlanded tasks done"],

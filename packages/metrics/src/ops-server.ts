@@ -15,9 +15,9 @@ import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, reconcileMergeQueueInRepo, resolveGitSha } from "./merge-queue-cli.ts";
-import { clampAutoWorkerCount, clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldSpawnAutoWorkers, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, computeAutoDrainSlots, isAllowedOpsAction, isLoopbackHost, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsAutoWorkerCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { applyOpsAutonomyAction, applyOpsInitialAutonomy, archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
@@ -28,6 +28,7 @@ import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
+  readonly autoDrainWorkers?: boolean | undefined;
   readonly autoLandBranches?: boolean | undefined;
   readonly autoWorkers?: number | undefined;
   readonly corsOrigins?: readonly string[] | undefined;
@@ -106,18 +107,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let pollInFlight: boolean = false;
-  let uiState: OpsUiState = createDefaultOpsUiState();
-  if (options.autoLandBranches === false) {
-    uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": false } };
-  }
-  if ((options.autoWorkers !== undefined) || (options.researchIntervalMin !== undefined) || (options.workerRunFilter !== undefined)) {
-    {
-      const initAutoWorkers = clampAutoWorkerCount((options.autoWorkers ?? 0));
-      const initResIv = (options.researchIntervalMin ?? 0) > 0 ? Math.floor((options.researchIntervalMin ?? 0)) : 0;
-      const initRunFilter = options.workerRunFilter ?? "";
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoWorkers": initAutoWorkers, "researchIntervalMin": initResIv, "workerRunFilter": initRunFilter }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(initResIv) } };
-    }
-  }
+  let uiState: OpsUiState = applyOpsInitialAutonomy(createDefaultOpsUiState(), options.autoDrainWorkers, options.autoLandBranches, options.autoWorkers, options.researchIntervalMin, options.workerRunFilter);
   let rev: number = 1;
   let proofChecks: readonly OpsProofCheckResult[] = [] as readonly OpsProofCheckResult[];
   let cachedRoadmap: readonly RoadmapCandidateItem[] | undefined = undefined;
@@ -305,36 +295,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Archived ${rid} and started retry worker for ${tid}`;
     }
   }
-  if (type === "set-auto-land") {
+  if ((type === "set-auto-drain") || (type === "set-auto-land") || (type === "set-autonomy")) {
     {
-      const nextAutoLand = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(uiState.autonomy.autoLandBranches));
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": nextAutoLand } };
-      return nextAutoLand ? "Enabled automatic branch landing on main" : "Paused automatic branch landing";
-    }
-  }
-  if (type === "set-autonomy") {
-    {
-      const isAutoWorkers = (action["target"] === "autoWorkers") || (action["autoWorkers"] !== undefined);
-      if (isAutoWorkers) {
-        {
-          const rawAw = Number(((action["autoWorkers"] ?? value) ?? 0));
-          const aw = clampAutoWorkerCount((Number.isFinite(rawAw) ? Math.floor(rawAw) : 0));
-          const nextRf = (typeof action["workerRunFilter"]) === "string" ? (action["workerRunFilter"] as string) : uiState.autonomy.workerRunFilter;
-          uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoWorkers": aw, "workerRunFilter": nextRf } };
-          return aw > 0 ? `Enabled 24/7 auto-worker pool (concurrency=${aw})` : "Disabled background auto-worker pool";
-        }
-      }
-      const isMerge = (action["target"] === "mergeSweepIntervalMin") || (action["mergeSweepIntervalMin"] !== undefined);
-      const rawMin = Number((((action["mergeSweepIntervalMin"] ?? action["intervalMin"]) ?? value) ?? 0));
-      const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
-      if (isMerge) {
-        {
-          uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "mergeSweepIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "mergeSweepScheduleMin": String(ivMin) } };
-          return ivMin > 0 ? `Scheduled merge-queue sweeper every ${ivMin}m (with bounded auto-resolve)` : "Disabled background merge-queue sweeper";
-        }
-      }
-      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
-      return ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
+      const autoRes = applyOpsAutonomyAction(uiState, type, action, value);
+      uiState = autoRes.state;
+      return autoRes.message;
     }
   }
   if (type === "select-process") {
@@ -643,6 +608,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return msg;
     }
   }
+  if ((type === "approve-brief") || (type === "post-board")) {
+    {
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsTeamworkAction(h.session, type, action, uiState.drafts)));
+      if (type === "post-board") {
+        uiState = { ...(uiState), "drafts": { ...(uiState.drafts), "boardDraftBody": "" } };
+      }
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
+    }
+  }
   return "OK";
 };
   const localShellJs = join(repoRoot, "packages/ui/dist/live-shell.js");
@@ -666,7 +641,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
       const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
       const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
-      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
+      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/") || pathOnly.startsWith("/docs/"));
       const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
       const requireAuth = reqMethod !== "OPTIONS";
       const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
@@ -784,6 +759,31 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
   return true;
 };
+  const maybeAutoDrainWorkers = () => {
+  const autoCfg = uiState.autonomy;
+  if (!(autoCfg.autoDrainWorkers)) {
+    return false;
+  }
+  const rf = autoCfg.workerRunFilter.trim();
+  const claimableCount = rf.length === 0 ? latestSnap.claimableCount : (latestSnap.tasks.filter(((t: OpsSnapshot["tasks"][number]) => t.isClaimable && (t.title.startsWith(`[${rf}]`) || t.title.includes(`research/runs/${rf}/`))))).length;
+  const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
+  const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
+  const rawConc = Number(uiState.drafts.workerConcurrency);
+  const targetConc = Number.isFinite(rawConc) && (rawConc > 0) ? Math.floor(rawConc) : 1;
+  const nowMs = Date.now();
+  const cooldownMs = 30_000;
+  const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
+  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
+    return false;
+  }
+  const slots = computeAutoDrainSlots(claimableCount, aliveWorkers, targetConc);
+  if (slots <= 0) {
+    return false;
+  }
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath, rf));
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
+  return true;
+};
   const maybeAutoLandMergeQueue = () => {
   for (const b of latestSnap.branches.workerBranchDetails ?? []) {
     if ((b.status === "orphan") && (b.ahead === 0)) {
@@ -808,24 +808,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   spawnManaged("merge-queue", mqArgs);
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoLandAtMs": nowMs } };
-  return true;
-};
-  const maybeSpawnAutoWorkers = () => {
-  const autoCfg = uiState.autonomy;
-  if (autoCfg.autoWorkers <= 0) {
-    return false;
-  }
-  const rf = autoCfg.workerRunFilter.trim();
-  const claimableCount = (latestSnap.tasks.filter(((t: OpsSnapshot["tasks"][number]) => t.isClaimable && ((rf.length === 0) || t.title.startsWith(`[${rf}]`) || t.title.includes(`research/runs/${rf}/`))))).length;
-  const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
-  const nowMs = Date.now();
-  const cooldownMs = 15_000;
-  const elapsedMs = autoCfg.lastAutoWorkersAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoWorkersAtMs);
-  if (!(shouldSpawnAutoWorkers(autoCfg.autoWorkers, claimableCount, runningWorkers, elapsedMs, cooldownMs))) {
-    return false;
-  }
-  spawnManaged("worker", buildOpsAutoWorkerCmdArgs(autoCfg.autoWorkers, rf, storePath));
-  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoWorkersAtMs": nowMs } };
   return true;
 };
   const runBackgroundTick = async () => {
@@ -876,10 +858,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (maybeTriggerScheduledResearch()) {
     uiDirty = true;
   }
-  if (maybeAutoLandMergeQueue()) {
+  if (maybeAutoDrainWorkers()) {
     uiDirty = true;
   }
-  if (maybeSpawnAutoWorkers()) {
+  if (maybeAutoLandMergeQueue()) {
     uiDirty = true;
   }
   const s = await buildCurrentSnapshot();
@@ -900,7 +882,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 }), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
-  if (((sseClients.size > 0) || uiState.autonomy.autoLandBranches || (uiState.autonomy.autoWorkers > 0) || (uiState.autonomy.researchIntervalMin > 0)) && !(pollInFlight)) {
+  if (((sseClients.size > 0) || uiState.autonomy.autoDrainWorkers || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0)) && !(pollInFlight)) {
     {
       pollInFlight = true;
       ((runBackgroundTick()).catch((() => undefined))).finally((() => {

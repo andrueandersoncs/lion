@@ -2078,14 +2078,6 @@
       "reads",
       [
         "quote",
-        "… by an unknown"
-      ],
-      "solver-decides-linear"
-    ],
-    [
-      "reads",
-      [
-        "quote",
         "… calls …, since an array is always a call. To match a list, write [\"array/make\",…]."
       ],
       "array-is-call"
@@ -2337,14 +2329,6 @@
         "… of a function no goal binds"
       ],
       "solver-unbound-function"
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "… of two unknowns"
-      ],
-      "solver-decides-linear"
     ],
     [
       "reads",
@@ -3895,14 +3879,6 @@
     ],
     [
       "kept",
-      "solver-decides-linear",
-      [
-        "quote",
-        "the message and the cases it cannot decide"
-      ]
-    ],
-    [
-      "kept",
       "solver-finite-answers",
       [
         "quote",
@@ -4131,14 +4107,6 @@
       ]
     ],
     [
-      "reads",
-      [
-        "quote",
-        "… of a ratio"
-      ],
-      "solver-decides-linear"
-    ],
-    [
       "stated",
       "sandbox-limit",
       "limits",
@@ -4216,14 +4184,6 @@
         "quote",
         "JSON Schema export describes relation fact tuples"
       ]
-    ],
-    [
-      "reads",
-      [
-        "quote",
-        "wrap multiple goals in [\"and\", ...]"
-      ],
-      "lint-warning"
     ],
     [
       "stated",

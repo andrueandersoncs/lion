@@ -26,7 +26,11 @@ import {
   reconcileMergeQueueInRepo,
   runGitSpeculativeMergeCycle,
 } from "../merge-queue-cli.ts";
-import { clampAutoWorkerCount, shouldSpawnAutoWorkers } from "../ops-kernel.ts";
+import {
+  clampAutoWorkerCount,
+  computeAutoDrainSlots,
+  shouldAutoDrainWorkers,
+} from "../ops-kernel.ts";
 import { collectOpsSnapshot } from "../ops-snapshot.ts";
 import { runOpsFormalVerification } from "../ops-ui.ts";
 import {
@@ -586,7 +590,7 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
   );
 
   it.prop(
-    "classifyStuckMergeItem, classifyOrphanMergingTask, clampAutoWorkerCount, shouldSpawnAutoWorkers, and parseOpsArgs satisfy autonomy laws",
+    "classifyStuckMergeItem, classifyOrphanMergingTask, clampAutoWorkerCount, shouldAutoDrainWorkers, computeAutoDrainSlots, and parseOpsArgs satisfy autonomy laws",
     {
       activeRunner: Schema.Boolean,
       alreadyOnTarget: Schema.Boolean,
@@ -646,10 +650,25 @@ describe("autonomous worker, WAL, and merge-queue resilience", () => {
       const clamped = clampAutoWorkerCount(rawWorkers);
       expect(clamped).toBeGreaterThanOrEqual(0);
       expect(clamped).toBeLessThanOrEqual(16);
-      expect(shouldSpawnAutoWorkers(0, 5, 0, 60_000, 15_000)).toBe(false);
-      expect(shouldSpawnAutoWorkers(2, 5, 1, 60_000, 15_000)).toBe(false);
-      expect(shouldSpawnAutoWorkers(2, 0, 0, 60_000, 15_000)).toBe(false);
-      expect(shouldSpawnAutoWorkers(2, 5, 0, 60_000, 15_000)).toBe(true);
+      expect(shouldAutoDrainWorkers(false, 5, 0, 0, 2, 60_000, 30_000)).toBe(
+        false
+      );
+      expect(shouldAutoDrainWorkers(true, 5, 1, 0, 2, 60_000, 30_000)).toBe(
+        false
+      );
+      expect(shouldAutoDrainWorkers(true, 0, 0, 0, 2, 60_000, 30_000)).toBe(
+        false
+      );
+      expect(shouldAutoDrainWorkers(true, 5, 0, 2, 2, 60_000, 30_000)).toBe(
+        false
+      );
+      expect(shouldAutoDrainWorkers(true, 5, 0, 1, 2, 60_000, 30_000)).toBe(
+        true
+      );
+      expect(computeAutoDrainSlots(5, 1, 2)).toBe(1);
+      expect(computeAutoDrainSlots(5, 0, rawWorkers)).toBe(
+        Math.min(5, clamped)
+      );
 
       const autoOpts = parseOpsArgs([
         "--autonomy",

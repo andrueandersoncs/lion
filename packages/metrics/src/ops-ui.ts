@@ -12,16 +12,19 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
+import { clampAutoWorkerCount } from "./ops-kernel.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
+import { approveWorkBrief, postBoardMessage } from "./work-queue.ts";
 
 export interface OpsAutonomyState {
+  readonly autoDrainWorkers: boolean;
   readonly autoLandBranches: boolean;
-  readonly autoWorkers: number;
+  readonly lastAutoDrainAtMs: number;
   readonly lastAutoLandAtMs: number;
-  readonly lastAutoWorkersAtMs: number;
   readonly lastMergeSweepAtMs: number;
   readonly lastTriggeredAtMs: number;
   readonly mergeSweepIntervalMin: number;
@@ -30,6 +33,8 @@ export interface OpsAutonomyState {
 }
 
 export interface OpsDraftState {
+  readonly boardDraftBody?: string | undefined;
+  readonly boardDraftTaskId?: string | undefined;
   readonly inboxDomain: string;
   readonly inboxLevel: string;
   readonly inboxNotes: string;
@@ -97,7 +102,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "autoWorkers": 0, "lastAutoLandAtMs": 0, "lastAutoWorkersAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0, "workerRunFilter": "" }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoDrainWorkers": true, "autoLandBranches": true, "lastAutoDrainAtMs": 0, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0, "workerRunFilter": "" }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "2", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -255,6 +260,9 @@ export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repo
       return true;
     }
   }
+  if (pathOnly.startsWith("/docs/")) {
+    return serveOpsDocsAsset(res, repoRoot, pathOnly.slice(6), allowedCorsOrigin);
+  }
   return false;
 };
 
@@ -289,6 +297,29 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
   }
   res.end(JSON.stringify(payload));
   return;
+};
+
+/** Handles Mission Control HITL approve-brief and post-board mutations against the shared SQLite Project DB session. */
+export const handleOpsTeamworkAction = async (session: LionRuntimeSession, type: string, action: Record<string, unknown>, drafts: OpsDraftState): Promise<string> => {
+  if (type === "approve-brief") {
+    {
+      const briefId = (String((action["briefId"] ?? ""))).trim();
+      if (briefId.length === 0) {
+        throw new Error("Missing briefId for approve-brief.");
+      }
+      const dec = action["decision"] === "rejected" ? "rejected" : "approved";
+      await approveWorkBrief(session, briefId, "human-ops", dec);
+      return `Brief ${briefId} ${dec}`;
+    }
+  }
+  const taskId = (String((action["taskId"] ?? (drafts.boardDraftTaskId ?? "general")))).trim();
+  const body = (String((action["body"] ?? (drafts.boardDraftBody ?? "")))).trim();
+  if (body.length === 0) {
+    throw new Error("Board post body cannot be empty.");
+  }
+  const pid = `human-${Date.now()}`;
+  await postBoardMessage(session, { "author": "human-ops", body, "kind": "human", "postId": pid, "taskId": (taskId.length > 0 ? taskId : "general") });
+  return `Posted to board (${pid})`;
 };
 
 /** Applies defense-in-depth browser security headers to Mission Control HTML/JS/CSS/SSE responses. */
@@ -490,15 +521,88 @@ export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unkn
   return mqArgs;
 };
 
-/** Builds CLI arguments for Mission Control's 24/7 supervised background worker --watch pool. */
-export const buildOpsAutoWorkerCmdArgs = (concurrency: number, workerRunFilter: string, storePath: string | undefined): string[] => {
-  const cmdArgs = ["run", "worker", "--watch", "--concurrency", String(concurrency), "--drain-merge-queue", "--strict-procedure", "--print-timeout", "0s"];
+/** Builds bounded single-wave CLI arguments for Mission Control's automatic background worker drain loop. */
+export const buildOpsAutoDrainCmdArgs = (d: OpsDraftState, slots: number, storePath: string | undefined, workerRunFilter: string = ""): string[] => {
+  const explicitTask = ((d.workerTaskFilter ?? "")).trim();
+  const rf = workerRunFilter.trim();
+  const cmdArgs = ["run", "worker", "--concurrency", String(slots), "--once", "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
   if (storePath !== undefined) {
     cmdArgs.push("--store", storePath);
   }
-  const rf = workerRunFilter.trim();
   if (rf.length > 0) {
     cmdArgs.push("--run", rf);
   }
+  if (explicitTask.length > 0) {
+    cmdArgs.push("--task", explicitTask);
+  }
+  if (d.workerStrictProcedure) {
+    cmdArgs.push("--strict-procedure");
+  }
+  if (d.workerVerifyGate === false) {
+    cmdArgs.push("--no-default-validate");
+  }
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
+  }
   return cmdArgs;
+};
+
+/** Serves an allowlisted static file from docs/ under /docs/<file> with security headers so operators can open Mission Control documentation offline. */
+export const serveOpsDocsAsset = (res: ServerResponse, repoRoot: string, fileName: string, allowedCorsOrigin: string | undefined): boolean => {
+  const contentType = (fileName === "docs.html") || (fileName === "index.html") ? "text/html; charset=utf-8" : (fileName === "styles.css" ? "text/css; charset=utf-8" : ((fileName === "docs.js") || (fileName === "script.js") || (fileName === "playground.js") || (fileName === "highlight.js") || (fileName === "pure.js") || (fileName === "lion-worker.js") || (fileName === "lion-artifact-runtime.js") ? "application/javascript; charset=utf-8" : ""));
+  if (contentType.length === 0) {
+    return false;
+  }
+  const fullPath = resolveLionProgramPath(repoRoot, `docs/${fileName}`);
+  if (!(existsSync(fullPath))) {
+    {
+      sendOpsJson(res, 404, { "error": `Docs asset not found: docs/${fileName}` }, allowedCorsOrigin);
+      return true;
+    }
+  }
+  sendOpsStaticAsset(res, contentType, readFileSync(fullPath, "utf8"));
+  return true;
+};
+
+/** Applies startup autonomy CLI/server options (autoDrainWorkers, autoLandBranches, autoWorkers, researchIntervalMin, workerRunFilter) to initial OpsUiState. */
+export const applyOpsInitialAutonomy = (state: OpsUiState, autoDrainWorkers: boolean | undefined, autoLandBranches: boolean | undefined, autoWorkers: number | undefined, researchIntervalMin: number | undefined, workerRunFilter: string | undefined): OpsUiState => {
+  const initAutoWorkers = clampAutoWorkerCount((autoWorkers ?? 0));
+  const initResIv = (researchIntervalMin ?? 0) > 0 ? Math.floor((researchIntervalMin ?? 0)) : state.autonomy.researchIntervalMin;
+  const initRunFilter = workerRunFilter ?? state.autonomy.workerRunFilter;
+  const initConc = initAutoWorkers > 0 ? String(initAutoWorkers) : state.drafts.workerConcurrency;
+  const nextDrain = !(autoDrainWorkers === false) && state.autonomy.autoDrainWorkers;
+  const nextLand = !(autoLandBranches === false) && state.autonomy.autoLandBranches;
+  return { ...(state), "autonomy": { ...(state.autonomy), "autoDrainWorkers": nextDrain, "autoLandBranches": nextLand, "researchIntervalMin": initResIv, "workerRunFilter": initRunFilter }, "drafts": { ...(state.drafts), "researchScheduleMin": String(initResIv), "workerConcurrency": initConc } };
+};
+
+/** Applies set-auto-drain, set-auto-land, or set-autonomy UI/API actions to OpsUiState and returns the updated state plus toast message. */
+export const applyOpsAutonomyAction = (state: OpsUiState, type: string, action: Record<string, unknown>, value: unknown): { readonly message: string; readonly state: OpsUiState } => {
+  if (type === "set-auto-drain") {
+    {
+      const nextAutoDrain = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(state.autonomy.autoDrainWorkers));
+      return { "message": (nextAutoDrain ? "Enabled automatic queue-draining workers" : "Paused automatic queue-draining workers"), "state": { ...(state), "autonomy": { ...(state.autonomy), "autoDrainWorkers": nextAutoDrain } } };
+    }
+  }
+  if (type === "set-auto-land") {
+    {
+      const nextAutoLand = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(state.autonomy.autoLandBranches));
+      return { "message": (nextAutoLand ? "Enabled automatic branch landing on main" : "Paused automatic branch landing"), "state": { ...(state), "autonomy": { ...(state.autonomy), "autoLandBranches": nextAutoLand } } };
+    }
+  }
+  const isAutoWorkers = (action["target"] === "autoWorkers") || (action["autoWorkers"] !== undefined);
+  if (isAutoWorkers) {
+    {
+      const rawAw = Number(((action["autoWorkers"] ?? value) ?? 0));
+      const aw = clampAutoWorkerCount((Number.isFinite(rawAw) ? Math.floor(rawAw) : 0));
+      const nextRf = (typeof action["workerRunFilter"]) === "string" ? (action["workerRunFilter"] as string) : state.autonomy.workerRunFilter;
+      return { "message": (aw > 0 ? `Enabled auto-drain worker waves (concurrency=${aw})` : "Paused auto-drain worker waves"), "state": { ...(state), "autonomy": { ...(state.autonomy), "autoDrainWorkers": aw > 0, "workerRunFilter": nextRf }, "drafts": { ...(state.drafts), "workerConcurrency": aw > 0 ? String(aw) : state.drafts.workerConcurrency } } };
+    }
+  }
+  const isMerge = (action["target"] === "mergeSweepIntervalMin") || (action["mergeSweepIntervalMin"] !== undefined);
+  const rawMin = Number((((action["mergeSweepIntervalMin"] ?? action["intervalMin"]) ?? value) ?? 0));
+  const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
+  if (isMerge) {
+    return { "message": (ivMin > 0 ? `Scheduled merge-queue sweeper every ${ivMin}m (with bounded auto-resolve)` : "Disabled background merge-queue sweeper"), "state": { ...(state), "autonomy": { ...(state.autonomy), "mergeSweepIntervalMin": ivMin }, "drafts": { ...(state.drafts), "mergeSweepScheduleMin": String(ivMin) } } };
+  }
+  return { "message": (ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule"), "state": { ...(state), "autonomy": { ...(state.autonomy), "researchIntervalMin": ivMin }, "drafts": { ...(state.drafts), "researchScheduleMin": String(ivMin) } } };
 };

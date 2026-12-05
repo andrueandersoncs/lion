@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=ab99a7a2f6">
+    <link rel="stylesheet" href="../styles.css?v=ce2a3c0ada">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -67,6 +67,8 @@
 .blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
 .blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
 .blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-article :not(pre) > code { overflow-wrap: anywhere; }
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
@@ -84,7 +86,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=ab99a7a2f6"></script>
+    <script type="module" src="../script.js?v=ce2a3c0ada"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/merge-reconciler-and-unattended-ops.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -162,7 +164,7 @@
 <p>- <strong>Orphaned <code>"merging"</code> task recovery</strong>: Any task left in <code>"merging"</code> with no active <code>"queued"</code>/<code>"testing"</code>/<code>"bisected"</code> merge item is automatically settled <code>done</code> (if landed) or reopened/quarantined (if unlanded).</p>
 <p><code>reconcileMergeQueueInRepo</code> runs automatically at the start of <code>bun run merge-queue</code> and on every idle <code>bun run ops</code> background tick (fast read-only skip when clean).</p>
 <h2 id="3-single-command-24-7-autonomy-in-mission-control">3. Single-Command 24/7 Autonomy in Mission Control</h2>
-<p><code>bun run ops</code> now accepts <code>--autonomy</code>, <code>--auto-workers &lt;N&gt;</code>, <code>--worker-run &lt;slug&gt;</code>, and <code>--research-interval &lt;min&gt;</code>, governed by two kernel-proved functions in <code>specs/metrics/ops-kernel.lion.json</code> (<code>clampAutoWorkerCount</code> bounding concurrency to <code>[0, 16]</code> and <code>shouldSpawnAutoWorkers</code> enforcing single-flight worker supervision with a 15-second spawn cooldown).</p>
+<p><code>bun run ops</code> now accepts <code>--autonomy</code>, <code>--auto-workers &lt;N&gt;</code>, <code>--worker-run &lt;slug&gt;</code>, and <code>--research-interval &lt;min&gt;</code>, unified directly onto Mission Control's single bounded auto-drain wave engine (<code>clampAutoWorkerCount</code>, <code>shouldAutoDrainWorkers</code>, and <code>computeAutoDrainSlots</code> in <code>specs/metrics/ops-kernel.lion.json</code>, respecting live external CLI workers and 30-second wave cooldowns).</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Single-command 24/7 autonomy via Lion Mission Control</div><div class="code-block terminal"><pre><code># One command for full 24/7 unattended autonomy (research + workers + reconciler + merge queue)
 bun run ops --autonomy
 
@@ -176,7 +178,7 @@ bun run merge-queue --drain-all --auto-resolve-conflicts --json</code></pre></di
 <ul class="blog-list">
 <li><strong>Compute-slot liveness horizon</strong>: <code>countActiveLabeledComputeSlots</code> relies on OS PID liveness (<code>process.kill(pid, 0)</code>) and the slot stale TTL (<code>staleMs</code>); a dead merge runner recovers immediately once its PID exits.</li>
 <li><strong>Branch naming convention for orphan matching</strong>: <code>reconcileStuckMergeStates</code> links tasks to merge items by <code>worker/&lt;taskId&gt;-e&lt;epoch&gt;</code> branch prefix (matching <code>worker-cli.ts</code>), so manually created ad-hoc branches outside that convention remain untouched unless explicitly passed via <code>--branches</code>.</li>
-<li><strong>Supervised worker spawn cooldown</strong>: <code>shouldSpawnAutoWorkers</code> enforces a 15-second cooldown between supervised <code>worker --watch</code> launches to prevent rapid respawn loops if a worker fails immediately on misconfiguration.</li>
+<li><strong>Bounded wave cooldown &amp; external worker awareness</strong>: <code>shouldAutoDrainWorkers</code> and <code>computeAutoDrainSlots</code> enforce a 30-second cooldown between bounded <code>--once</code> worker waves and count live external CLI workers toward concurrency headroom so Mission Control never spawns overlapping storms.</li>
 <li><strong>Zero <code>@lionlang/core</code> footprint</strong>: All reconciliation, settlement, and supervision primitives live strictly in <code>@lionlang/metrics</code> specs above the existing CALM SQLite WAL engine.</li>
 </ul>
       </article>

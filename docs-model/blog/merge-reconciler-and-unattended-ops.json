@@ -84,7 +84,7 @@
           {
             "kind": "prose",
             "text": [
-              "`bun run ops` now accepts `--autonomy`, `--auto-workers <N>`, `--worker-run <slug>`, and `--research-interval <min>`, governed by two kernel-proved functions in `specs/metrics/ops-kernel.lion.json` (`clampAutoWorkerCount` bounding concurrency to `[0, 16]` and `shouldSpawnAutoWorkers` enforcing single-flight worker supervision with a 15-second spawn cooldown)."
+              "`bun run ops` now accepts `--autonomy`, `--auto-workers <N>`, `--worker-run <slug>`, and `--research-interval <min>`, unified directly onto Mission Control's single bounded auto-drain wave engine (`clampAutoWorkerCount`, `shouldAutoDrainWorkers`, and `computeAutoDrainSlots` in `specs/metrics/ops-kernel.lion.json`, respecting live external CLI workers and 30-second wave cooldowns)."
             ]
           },
           {
@@ -108,7 +108,7 @@
             "items": [
               "**Compute-slot liveness horizon**: `countActiveLabeledComputeSlots` relies on OS PID liveness (`process.kill(pid, 0)`) and the slot stale TTL (`staleMs`); a dead merge runner recovers immediately once its PID exits.",
               "**Branch naming convention for orphan matching**: `reconcileStuckMergeStates` links tasks to merge items by `worker/<taskId>-e<epoch>` branch prefix (matching `worker-cli.ts`), so manually created ad-hoc branches outside that convention remain untouched unless explicitly passed via `--branches`.",
-              "**Supervised worker spawn cooldown**: `shouldSpawnAutoWorkers` enforces a 15-second cooldown between supervised `worker --watch` launches to prevent rapid respawn loops if a worker fails immediately on misconfiguration.",
+              "**Bounded wave cooldown & external worker awareness**: `shouldAutoDrainWorkers` and `computeAutoDrainSlots` enforce a 30-second cooldown between bounded `--once` worker waves and count live external CLI workers toward concurrency headroom so Mission Control never spawns overlapping storms.",
               "**Zero `@lionlang/core` footprint**: All reconciliation, settlement, and supervision primitives live strictly in `@lionlang/metrics` specs above the existing CALM SQLite WAL engine."
             ],
             "kind": "list",

@@ -15,6 +15,7 @@ import {
   measureQuality,
 } from "../quality.ts";
 import {
+  analyzeConceptualCorpus,
   analyzeSpecCorpus,
   connectedComponentsCount,
   normalizeSpecExpr,
@@ -357,6 +358,41 @@ describe("AST normalization and functional cohesion graph properties", () => {
       }
     },
     { arbitrary: { runs: 18 } }
+  );
+
+  it.prop(
+    "analyzeConceptualCorpus ignores JSDoc and line comments when measuring topic-to-file locality",
+    {
+      commentStyle: element(["jsdoc", "line"]),
+      extraCommentFiles: between(1, 5),
+    },
+    ({ commentStyle, extraCommentFiles }) => {
+      const anchor = "does not fit";
+      const realEmitter = {
+        path: "packages/core/src/logic/fit.ts",
+        text: `export const msg = (v: string) => \`\${v} ${anchor} schema\`;`,
+      };
+      const commentNoise = Array.from(
+        { length: extraCommentFiles },
+        (_, i) => ({
+          path: `packages/core/src/logic/doc-${i}.ts`,
+          text:
+            commentStyle === "jsdoc"
+              ? `/** Explains when a value ${anchor} a schema. */\nexport const ok${i} = ${i};`
+              : `// Explains when a value ${anchor} a schema.\nexport const ok${i} = ${i};`,
+        })
+      );
+      const res = analyzeConceptualCorpus(
+        REPOSITORY,
+        [realEmitter, ...commentNoise],
+        {},
+        []
+      );
+      const fitting = res.topicScattering.find((t) => t.topic === "fitting");
+      expect(fitting?.fileCount).toBe(1);
+      expect(fitting?.locality).toBe(1);
+    },
+    { arbitrary: { runs: 20 } }
   );
 });
 
