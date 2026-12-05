@@ -195,19 +195,14 @@ export const resolveGeneratedMergeConflicts = (wtDir: string, branch: string): {
     }
   }
   const sem = resolveFrictionConflictsInRepo(wtDir, conflicted, mergeFrictionJson);
-  if (sem.failed.length > 0) {
-    {
-      gitExec(wtDir, ["merge", "--abort"]);
-      return { "error": `semantic-merge-conflict:${branch}:${(sem.failed.map(((f: { readonly path: string }) => f.path))).join(",")}`, "ok": false, "resolvedGenerated": 0 };
-    }
-  }
   const wtGenSet = new Set<string>(generatedPathsOf(wtDir));
   wtGenSet.add("packages/examples/capability-atlas.json");
   const classified = classifyConflicts(sem.remaining, wtGenSet);
-  if (classified.handwritten.length > 0) {
+  const allHandwritten = [...(classified.handwritten), ...(sem.failed.map(((f: { readonly path: string }) => f.path)))];
+  if (allHandwritten.length > 0) {
     {
       gitExec(wtDir, ["merge", "--abort"]);
-      return { "error": `git-merge-conflict:${branch} (${(classified.handwritten.slice(0, 4)).join(",")})`, "handwritten": classified.handwritten, "ok": false, "resolvedGenerated": 0 };
+      return { "error": `git-merge-conflict:${branch} (${(allHandwritten.slice(0, 4)).join(",")})`, "handwritten": allHandwritten, "ok": false, "resolvedGenerated": 0 };
     }
   }
   for (const genPath of classified.generated) {
@@ -491,8 +486,35 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
   const entry = validatedShas.get(batchKey(batch));
   if (entry !== undefined) {
     {
-      advanceTargetRefCas(repoRoot, targetBranch, entry.mergedSha, entry.expectedBase);
-      currentTargetSha = entry.mergedSha;
+      let shaToLand: string = entry.mergedSha;
+      let expectedBase: string = entry.expectedBase;
+      const liveTargetSha = resolveGitSha(repoRoot, targetBranch);
+      if (liveTargetSha !== expectedBase) {
+        {
+          const retryWt = mkdtempSync(join(tmpdir(), "lion-mq-cas-"));
+          try {
+            const retryRes = await validateBatchInWorktree(repoRoot, retryWt, liveTargetSha, batch, options, validatedShas, resolveStats);
+            cleanupDetachedWorktree(repoRoot, retryWt);
+            if (!(retryRes.ok)) {
+              throw new Error(`CAS-race re-validation failed for ${targetBranch}: ${retryRes.error ?? "unknown"}`);
+            }
+            const nextEntry = validatedShas.get(batchKey(batch));
+            if (nextEntry !== undefined) {
+              {
+                shaToLand = nextEntry.mergedSha;
+                expectedBase = nextEntry.expectedBase;
+              }
+            }
+          } catch (casErr) {
+            {
+              cleanupDetachedWorktree(repoRoot, retryWt);
+              throw casErr;
+            }
+          }
+        }
+      }
+      advanceTargetRefCas(repoRoot, targetBranch, shaToLand, expectedBase);
+      currentTargetSha = shaToLand;
     }
   }
   if (useDb) {
