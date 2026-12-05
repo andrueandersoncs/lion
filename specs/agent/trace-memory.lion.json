@@ -139,7 +139,14 @@
           "array/make",
           ["quote", "execution_attestation"],
           ["quote", "current_repo_state"],
-          ["quote", "memory_approval"]
+          ["quote", "memory_approval"],
+          ["quote", "approval_decision"],
+          ["quote", "approval_mode"],
+          ["quote", "permission_deny"],
+          ["quote", "permission_ask"],
+          ["quote", "permission_allow"],
+          ["quote", "policy_shell_substitution_token"],
+          ["quote", "child_pending_approval"]
         ]
       ]
     },

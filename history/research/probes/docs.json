@@ -340,7 +340,7 @@
               ],
               [
                 "quote",
-                "expectMode\\s*!==\\s*\"error\"\\s*&&\\s*!response\\.ok"
+                "expectMode\\s*!==\\s*\"error\"\\)?\\s*&&\\s*!\\(?response\\.ok"
               ]
             ]
           ],
@@ -401,7 +401,7 @@
                 ],
                 [
                   "quote",
-                  "!ids\\.has\\("
+                  "!\\(?ids\\.has\\("
                 ]
               ]
             ],

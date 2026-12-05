@@ -2837,6 +2837,10 @@
           ],
           [
             "quote",
+            "specs/metrics/spec-grammar-helpers.lion.json"
+          ],
+          [
+            "quote",
             "specs/metrics/spec-grammar-rules.lion.json"
           ],
           [
@@ -2862,6 +2866,10 @@
           [
             "quote",
             "packages/metrics/src/lion.ts"
+          ],
+          [
+            "quote",
+            "packages/metrics/src/spec-grammar-helpers.ts"
           ],
           [
             "quote",

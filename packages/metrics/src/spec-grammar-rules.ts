@@ -7,6 +7,9 @@
 
 import { nearestNameInSorted } from "@lionlang/core/evaluation/edit-distance-kernel";
 import { type LionModuleSpec, STATEMENT_ONLY_FORMS, SUPPORTED_SPEC_OPERATORS } from "./extract-ts-core.ts";
+import { bindingsFromDecl, extractBoundNames, findBareUndefinedOrNullStrings, findConstReassignments, SKIP_SPEC_HEADS } from "./spec-grammar-helpers.ts";
+
+export { bindingsFromDecl, extractBoundNames, findBareUndefinedOrNullStrings, findConstReassignments } from "./spec-grammar-helpers.ts";
 
 interface WalkContext {
   readonly arities: ReadonlyMap<string, ArityRange>;
@@ -28,12 +31,6 @@ export const BARE_GLOBAL_HINTS: Readonly<Record<string, string>> = { "Array": "u
 export const JS_RESERVED_KEYWORD_HINTS: Readonly<Record<string, string>> = { "await": "use [\"ts/await\", expr] inside an async spec function", "case": "use [\"switch\", expr, [caseVal, body], [\"default\", fallback]]", "catch": "use [\"try\", body, \"err\", handler]", "class": "declare classes via the spec's top-level \"classes\" array", "const": "use [\"define\", name, value]", "debugger": "not supported in Lion specs", "default": "use [\"default\", body] inside a [\"switch\", ...] branch", "delete": "use [\"object/remove\", obj, key] or [\"map/delete!\", m, k]", "do": "use [\"while\", cond, body]", "else": "use [\"else\", value] inside [\"cond\", ...] or 4-arg [\"if\", test, then, else]", "enum": "declare union types via the spec's top-level \"types\" map", "export": "set \"export\": true on the spec function/constant entry", "extends": "declare inheritance in the spec's top-level \"classes\" or \"interfaces\" metadata", "false": "use boolean literal false rather than calling [\"false\", ...]", "finally": "use [\"try\", body, \"err\", handler]", "function": "use [\"lambda\", [params...], body] or [\"ts/fn\", [params...], body]", "implements": "declare interface conformance in the spec's top-level \"classes\" metadata", "import": "declare imports in the spec's top-level \"imports\" array", "in": "use [\"object/has?\", obj, key] or [\"for-of\", ...] instead of JS in", "interface": "declare interfaces in the spec's top-level \"interfaces\" map", "package": "not a valid Lion spec operator", "private": "set \"export\": false on the spec function/constant entry", "protected": "not a valid Lion spec operator", "public": "set \"export\": true on the spec function/constant entry", "static": "declare static members via the spec's top-level \"classes\" metadata", "this": "reference \"this\" as an identifier or property target ([ \".\", \"this\", ... ]), not a call head", "true": "use boolean literal true rather than calling [\"true\", ...]", "var": "use [\"let\", name, value] for mutable bindings or [\"define\", name, value] for const", "void": "use [\"undefined\"] instead of void", "with": "not supported in strict TypeScript" };
 
 export const EXTRA_SLASH_OPERATORS: readonly string[] = ["array/pop!", "array/push!", "array/set!", "array/sort-by", "bigint/from", "effect/fail", "effect/flatMap", "effect/forEach", "effect/gen", "effect/gen-self", "effect/map", "effect/succeed", "effect/suspend", "effect/sync", "effect/try", "effect/void", "func/raise", "map/clear!", "map/delete!", "map/entries", "map/from", "map/get", "map/has?", "map/keys", "map/new", "map/set!", "map/size", "map/values", "number/fromBigint", "number/isFinite", "number/isSafeInteger", "object/spread", "set/add!", "set/delete!", "set/from", "set/has?", "set/new", "set/size", "set/values", "ts/async-lambda", "ts/await", "ts/bigint", "ts/call", "ts/call-t", "ts/fn", "ts/gen", "ts/inst", "ts/opt-call", "ts/opt-index", "ts/opt-mcall", "ts/satisfies", "weakmap/new"];
-
-const IDENT_TOKEN_REGEX = /[A-Za-z_$][A-Za-z0-9_$]*/g;
-
-const LEADING_DOTS_REGEX = /^\.\.\./;
-
-const TRAILING_OPT_REGEX = /\?$/;
 
 export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "block": "use [\"begin\", ...] when an expression value is needed, or place [\"block\", ...] in statement position", "define": "place [\"define\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]", "if": "2-argument if without an else branch is statement-only (provide an else expression [\"if\", test, thenExpr, elseExpr])", "let": "place [\"let\", name, value] directly as a statement inside [\"begin\", ...] or [\"block\", ...]" };
 
@@ -59,8 +56,6 @@ const IMPORT_ALIAS_SPLIT_REGEX: RegExp = /\s+as\s+/;
 
 const DOTTED_IDENT_REGEX: RegExp = /^([A-Za-z_$][A-Za-z0-9_$]*)\.([A-Za-z_$][A-Za-z0-9_$]*)$/;
 
-const SKIP_SPEC_HEADS: ReadonlySet<string> = new Set(["global", "null", "quote", "raw", "regex", "ts/bigint", "undefined"]);
-
 const FUNCTION_BOUNDARY_HEADS: ReadonlySet<string> = new Set(["effect/gen", "effect/gen-self", "lambda", "ts/async-lambda", "ts/fn", "ts/gen"]);
 
 export const HYPHENATED_SPEC_HEADS: readonly string[] = ["define-destr", "for-of", "for-await", "for-range", "in-op", "let-decl", "let-destr", "set-index!", "set-prop!"];
@@ -70,39 +65,6 @@ const HYPHENATED_SPEC_HEAD_SET: ReadonlySet<string> = new Set(HYPHENATED_SPEC_HE
 const CONSTANT_BUILTIN_HEADS: ReadonlySet<string> = new Set([...(SUPPORTED_SPEC_OPERATORS), ".", "?. ", "?.", ".call", "?.call", "index", "as", "typeof", "instanceof", "void", "delete", "spread", "...", "??", "?", "and", "or", "not", "+", "-", "*", "/", "%", "=", "<", "<=", ">", ">=", "in-op", "kv", "prop", "obj", "record", "template", "global", "new", "cond", "else", "begin", "quote", "regex", "undefined", "null", "lambda", "ts/fn", "ts/gen", "ts/async-lambda", "yield", "yield*", "await", "return"]);
 
 const CONTROL_FLOW_HEADS: ReadonlySet<string> = new Set(["break", "continue", "return"]);
-
-export const extractBoundNames = (raw: unknown): readonly string[] => {
-  if ((typeof raw) === "string") {
-    {
-      const cleaned = (raw.replace(LEADING_DOTS_REGEX, "")).replace(TRAILING_OPT_REGEX, "");
-      return cleaned.match(IDENT_TOKEN_REGEX) ?? [];
-    }
-  }
-  if (Array.isArray(raw) && (raw.length > 0)) {
-    {
-      if ((raw[0] === "destr") && Array.isArray(raw[2])) {
-        return raw[2].flatMap(extractBoundNames);
-      }
-      if ((typeof raw[0]) === "string") {
-        return extractBoundNames(raw[0]);
-      }
-    }
-  }
-  return [];
-};
-
-export const bindingsFromDecl = (item: unknown): readonly string[] => {
-  if (!(Array.isArray(item)) || (item.length < 2)) {
-    return [];
-  }
-  if ((item[0] === "define") || (item[0] === "let")) {
-    return extractBoundNames(item[1]);
-  }
-  if (((item[0] === "define-destr") || (item[0] === "let-destr")) && Array.isArray(item[2])) {
-    return item[2].flatMap(extractBoundNames);
-  }
-  return [];
-};
 
 export const formatArityRange = (range: readonly [number, number]): string => {
   const min = range[0];
@@ -741,184 +703,6 @@ const walkReturnForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>,
     checkBareNullishLiteral(expr[1], ctx);
   }
   walkSlice(expr, 1, shadowed, ctx, false);
-};
-
-const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, where: string, errors: string[]): void => {
-  if (!(Array.isArray(expr))) {
-    {
-      if ((expr !== null) && ((typeof expr) === "object")) {
-        for (const v of Object.values(expr)) {
-          walkConstReassignments(v, constSet, where, errors);
-        }
-      }
-      return;
-    }
-  }
-  if (expr.length === 0) {
-    return;
-  }
-  const head = expr[0];
-  if (((typeof head) === "string") && SKIP_SPEC_HEADS.has(head)) {
-    return;
-  }
-  if ((head === "begin") || (head === "block") || (head === "effect/gen")) {
-    {
-      const scoped = new Set<string>(constSet);
-      for (let i = 1; i < expr.length; i += 1) {
-        {
-          const st = expr[i];
-          walkConstReassignments(st, scoped, where, errors);
-          if (Array.isArray(st)) {
-            {
-              const sh = st[0];
-              if ((sh === "define") || (sh === "define-destr")) {
-                for (const bn of bindingsFromDecl(st)) {
-                  scoped.add(bn);
-                }
-              } else if ((sh === "let") || (sh === "let-decl") || (sh === "let-destr")) {
-                for (const bn of sh === "let-decl" ? extractBoundNames(st[1]) : bindingsFromDecl(st)) {
-                  scoped.delete(bn);
-                }
-              }
-            }
-          }
-        }
-      }
-      return;
-    }
-  }
-  if ((head === "set!") && ((typeof expr[1]) === "string")) {
-    {
-      const target = expr[1] as string;
-      if (constSet.has(target)) {
-        errors.push(`${where}: cannot reassign immutable const "${target}" via ["set!", "${target}", ...] (declare with ["let", "${target}", ...] instead of ["define", "${target}", ...])`);
-      }
-      if (expr.length > 2) {
-        walkConstReassignments(expr[2], constSet, where, errors);
-      }
-      return;
-    }
-  }
-  if ((head === "lambda") || (head === "ts/async-lambda") || (head === "ts/fn") || (head === "ts/gen")) {
-    {
-      const scoped = new Set<string>(constSet);
-      const ps = Array.isArray(expr[1]) ? ((expr[1] as readonly unknown[])).flatMap(extractBoundNames) : [];
-      for (const p of ps) {
-        scoped.delete(p);
-      }
-      walkConstReassignments(expr[2], scoped, where, errors);
-      return;
-    }
-  }
-  if (((head === "for-of") || (head === "for-await")) || (head === "for-range")) {
-    {
-      const startIdx = (head === "for-of") || (head === "for-await") ? 3 : 4;
-      walkConstReassignments(expr[2], constSet, where, errors);
-      if (head === "for-range") {
-        walkConstReassignments(expr[3], constSet, where, errors);
-      }
-      const scoped = new Set<string>(constSet);
-      for (const bn of extractBoundNames(expr[1])) {
-        scoped.delete(bn);
-      }
-      for (let i = startIdx; i < expr.length; i += 1) {
-        walkConstReassignments(expr[i], scoped, where, errors);
-      }
-      return;
-    }
-  }
-  if (head === "try") {
-    {
-      walkConstReassignments(expr[1], constSet, where, errors);
-      const scoped = new Set<string>(constSet);
-      for (const bn of extractBoundNames(expr[2])) {
-        scoped.delete(bn);
-      }
-      walkConstReassignments(expr[3], scoped, where, errors);
-      return;
-    }
-  }
-  for (let i = 1; i < expr.length; i += 1) {
-    walkConstReassignments(expr[i], constSet, where, errors);
-  }
-};
-
-/** Statically analyzes a Lion spec AST expression/block and reports any ["set!", name, ...] mutation targeting an immutable ["define", name, ...] binding before TypeScript emission. */
-export const findConstReassignments = (expr: unknown, where: string, initialConstNames: ReadonlySet<string> = new Set<string>()): readonly string[] => {
-  const errors = [] as string[];
-  walkConstReassignments(expr, initialConstNames, where, errors);
-  return errors;
-};
-
-/** Reports any unquoted bare "undefined" or "null" string appearing in expression position outside ["quote", ...], catching accidental string emission where ["undefined"] or ["null"] was intended. */
-export const findBareUndefinedOrNullStrings = (expr: unknown, where: string): readonly string[] => {
-  const errors = [] as string[];
-  const visit = (node: unknown) => {
-  if ((node === "undefined") || (node === "null")) {
-    {
-      errors.push(`${where}: bare string "${node as string}" compiles as a string literal (use ["${node as string}"] or ["quote", "${node as string}"])`);
-      return;
-    }
-  }
-  if (!(Array.isArray(node))) {
-    {
-      if ((node !== null) && ((typeof node) === "object")) {
-        for (const v of Object.values(node)) {
-          visit(v);
-        }
-      }
-      return;
-    }
-  }
-  if (node.length === 0) {
-    return;
-  }
-  const h = node[0];
-  if (((typeof h) === "string") && SKIP_SPEC_HEADS.has(h)) {
-    return;
-  }
-  if ((h === ".") || (h === "?.") || (h === ".call") || (h === "ts/opt-mcall")) {
-    {
-      visit(node[1]);
-      for (let i = 3; i < node.length; i += 1) {
-        visit(node[i]);
-      }
-      return;
-    }
-  }
-  if (h === "set-prop!") {
-    {
-      visit(node[1]);
-      visit(node[3]);
-      return;
-    }
-  }
-  if ((h === "as") || (h === "ts/satisfies")) {
-    {
-      visit(node[1]);
-      return;
-    }
-  }
-  if (h === "new") {
-    {
-      for (let i = 2; i < node.length; i += 1) {
-        visit(node[i]);
-      }
-      return;
-    }
-  }
-  if ((h === "define") || (h === "let") || (h === "set!") || (h === "lambda") || (h === "ts/async-lambda") || (h === "ts/fn") || (h === "ts/gen")) {
-    {
-      visit(node[2]);
-      return;
-    }
-  }
-  for (let i = 1; i < node.length; i += 1) {
-    visit(node[i]);
-  }
-};
-  visit(expr);
-  return errors;
 };
 
 /** Synthesizes a canonical Draft 2020-12 JSON Schema for specs/**\/*.lion.json directly from SPEC_SCHEMA_ALLOWED_KEYS, SPEC_SCHEMA_ALLOWED_ENUMS, SUPPORTED_SPEC_OPERATORS, and STATEMENT_ONLY_FORMS. */

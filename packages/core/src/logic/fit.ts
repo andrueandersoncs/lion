@@ -746,6 +746,34 @@ export const checkOf = (goal: unknown) => {
   return isSchema && (goal.args.length === 1) ? { "schema": goal.fn, "value": goal.args[0] } : undefined;
 };
 
+/** Canonical summary when a value fails to fit a schema. */
+export const doesNotFitMsg = (shownValue: string, writtenSchema: string): string =>
+  `${shownValue} does not fit ${writtenSchema}`;
+
+/** Canonical message when a schema shape queries the database during declaration. */
+export const schemaShapeNoQuestionMsg = (name: string, shownQuestion: string): string =>
+  `The shape of schema "${name}" asks ${shownQuestion} while it is declared, so it would depend on the facts of the moment. Ask inside a lambda, or use the relation itself as a schema.`;
+
+/** Canonical message when a schema shape waits for a logic variable at declaration time. */
+export const schemaShapeKnownMsg = (name: string, shownShape: string): string =>
+  `The shape of schema "${name}" must be known when it is declared, but ${shownShape} waits for a logic variable.`;
+
+/** Canonical message when recursive schema inclusion cycles without descending. */
+export const includesCycleMsg = (): string =>
+  "recursive schemas cycled without descending into a sub-value";
+
+/** Canonical message when recursive schema inclusion exceeds step budget. */
+export const includesStepLimitMsg = (maxSteps: number): string =>
+  `recursive schemas did not settle within ${maxSteps} steps`;
+
+/** Canonical wrapper message when schema/includes? cannot decide inclusion. */
+export const includesUndecidedMsg = (shownInner: string, shownOuter: string, detail: string): string =>
+  `schema/includes? cannot say whether every value ${shownInner} allows fits ${shownOuter}: ${detail}`;
+
+/** Canonical message when a schema part has no value in inclusion checking. */
+export const inclusionNoValueMsg = (shownPart: string): string =>
+  `${shownPart} has no value here.`;
+
 const NOT_OPEN: ReadonlySet<SchemaInfo> = new Set();
 
 const NO_VARS: Vars = new Map();
