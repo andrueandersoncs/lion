@@ -81,7 +81,7 @@
       ["define", "hasRunner", ["array/includes?", "rFiles", "research/probes/safe-runner.mjs"]],
       ["define", "invs", ["repo/files", "policy/invariants"]],
       ["define", "hasPolicy", ["array/includes?", "invs", "policy/invariants/immutable-research-sources.json"]],
-      ["define", "aff", ["repo/read", "packages/metrics/src/affected.ts"]],
+      ["define", "aff", ["repo/read-closure", "packages/metrics/src/affected-cli.ts"]],
       ["define", "hasScoped", ["string/includes", "aff", "--changed-packages"]],
       [
         "cond",

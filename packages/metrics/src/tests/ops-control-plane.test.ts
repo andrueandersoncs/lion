@@ -48,7 +48,9 @@ import {
 } from "../work-queue.ts";
 import {
   appendWorkerLogLine,
+  buildWorkerRunTraceIngestProgram,
   formatAgentStreamLogLines,
+  recordWorkerRunTrace,
 } from "../worker-cli.ts";
 
 const LOOPBACK_ERR_RE = /loopback/i;
@@ -162,6 +164,38 @@ const makeSyntheticSnapshot = (
       pid: 4242,
       startedAt: "2026-12-04T12:00:00.000Z",
       status: "running",
+    },
+  ],
+  researchRuns: [
+    {
+      branchName: `research/auto/${taskSlug}`,
+      candidatesCount: 6,
+      changedFiles: [`research/runs/${taskSlug}/report.md`],
+      closedObligationsCount: 3,
+      commitSha: "abc1234",
+      completedAt: "2026-12-05T12:00:00.000Z",
+      costCents: 210,
+      costUsd: 2.1,
+      domain: "ai_agents_neurosymbolic",
+      error: undefined,
+      externalPublishersCount: 4,
+      failingGates: [],
+      id: `20261205-${taskSlug}`,
+      leadId: `lead-${taskSlug}`,
+      level: "system",
+      liveCapProbesCount: 5,
+      ok: true,
+      passedCount: 12,
+      repairAttempted: false,
+      reportMarkdown: `# Autonomous Research on ${taskSlug}\n\n## Verdict\n\nAdopt gated mechanisms with zero core bloat.`,
+      slug: taskSlug,
+      title: `Autonomous Paper ${taskSlug}`,
+      tokens: 18_500,
+      totalCount: 12,
+      turns: 14,
+      url: "https://arxiv.org/abs/2610.17184",
+      verdictSummary: `Adopt gated mechanisms for ${taskSlug} with 12/12 quality gates passed.`,
+      wipSaved: false,
     },
   ],
   roadmap: [
@@ -376,9 +410,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 33 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 42 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(33);
+    expect(checks.length).toBeGreaterThanOrEqual(42);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     expect(createDefaultOpsUiState().autonomy.autoLandBranches).toBe(true);
     for (const reqName of [
@@ -391,6 +425,11 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "followup_enqueue_bounded_no_storm",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
+      "research_quality_gate_fail_closed",
+      "research_execution_gate_safety",
+      "research_stage_without_exec_bug_caught",
+      "research_execution_liveness",
+      "research_execution_refinement",
       "auto_background_sync_safety",
       "worker_restart_visibility_safety",
       "worker_restart_blind_spot_bug_caught",
@@ -664,6 +703,25 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           });
           expect(queueLeadRes.status).toBe(200);
 
+          // Discard non-research branch must fail closed with 400
+          const badDiscard = await postAction({
+            branchName: "main",
+            type: "discard-research-branch",
+          });
+          expect(badDiscard.status).toBe(400);
+
+          const badMergeEnq = await postAction({
+            branchName: "main",
+            type: "enqueue-research-merge",
+          });
+          expect(badMergeEnq.status).toBe(400);
+
+          const selResearchRes = await postAction({
+            runId: `20261205-${slug}`,
+            type: "select-research-run",
+          });
+          expect(selResearchRes.status).toBe(200);
+
           const verifyRes = await postAction({ type: "verify-models" });
           expect(verifyRes.status).toBe(200);
 
@@ -847,6 +905,57 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           // and no duplicate heartbeat entry exists.
           expect(stoppedSnap.liveWorkers).toHaveLength(1);
           expect(stoppedSnap.liveWorkers[0]?.source).toBe("lease");
+
+          // 4. Worker trace ingestion + Mission Control traceMemory summary & UI card
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            const built = buildWorkerRunTraceIngestProgram({
+              afi: 0,
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              changedFiles: ["packages/metrics/src/ops-snapshot.ts"],
+              epoch: 1,
+              finalText: `Completed ${taskId} with sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456 redacted`,
+              missingDeliverables: [],
+              ok: true,
+              runId: `${taskId}-e1`,
+              taskId,
+              taskTitle: `Trace ${taskId}`,
+              tokens: 900,
+              turns: 3,
+            });
+            expect(JSON.stringify(built.program)).not.toContain(
+              "sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+            );
+            const okTrace = await recordWorkerRunTrace(h.session, {
+              afi: 0,
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              changedFiles: ["packages/metrics/src/ops-snapshot.ts"],
+              epoch: 1,
+              finalText: `Completed ${taskId}`,
+              missingDeliverables: [],
+              ok: true,
+              runId: `${taskId}-e1`,
+              taskId,
+              taskTitle: `Trace ${taskId}`,
+              tokens: 900,
+              turns: 3,
+            });
+            expect(okTrace).toBe(true);
+          });
+          const tmSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(tmSnap.traceMemory?.traceCount).toBeGreaterThanOrEqual(1);
+          expect(tmSnap.traceMemory?.cleanPassCount).toBeGreaterThanOrEqual(1);
+          const tmTree = buildOpsDashboardUi(
+            tmSnap,
+            { ...createDefaultOpsUiState(), activeTab: "overview" },
+            []
+          );
+          expect(JSON.stringify(tmTree)).toContain("ops-ov-trace-memory");
         } finally {
           rmSync(tmpDir, { force: true, recursive: true });
         }

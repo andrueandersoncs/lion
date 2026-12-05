@@ -18,10 +18,10 @@ import { enqueueWorkTask, queryRows } from "../work-queue.ts";
 import {
   buildWorkerPrompt,
   DEFAULT_WORKER_PRINT_TIMEOUT,
-  extractFollowupTasks,
   parsePorcelainZPaths,
   runWorkerPool,
 } from "../worker-cli.ts";
+import { extractFollowupTasks } from "../worker-followups.ts";
 import {
   canEnqueueReconcile,
   clampMaxFollowups,

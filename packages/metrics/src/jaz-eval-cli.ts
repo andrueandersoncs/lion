@@ -13,6 +13,7 @@ import { Effect } from "effect";
 import { type AtifTrajectoryExport, type BudgetPoolSnapshot, createBudgetPool } from "../../agent/src/governance.ts";
 import { createFireworksModelAdapter, createSubqModelAdapter } from "../../agent/src/models.ts";
 import { type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, createAgentHost, createMemoryWorkspace, type MetaOptimizeCandidate, type MetaOptimizeTask, type ModelAdapter } from "../../agent/src/runtime.ts";
+import type { CompiledWorkflowGraph } from "../../agent/src/workflow-compiler.ts";
 import { type AgentEvalSuiteResult, evaluateAgentCandidates, replayEvaluateAtif } from "./jaz-eval.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -34,7 +35,7 @@ export interface JazEvalCliOptions {
   readonly provider: "claude" | "dry-run" | "fireworks" | "subq";
   readonly rounds: number;
   readonly seed: number;
-  readonly suite: "all" | "far-recall" | "meta-optimize";
+  readonly suite: "all" | "far-recall" | "meta-optimize" | "trace-memory";
   readonly tasks: number;
   readonly unknownFlags: readonly string[];
 }
@@ -45,6 +46,18 @@ export interface FarRecallCase {
   readonly id: string;
   readonly question: string;
   readonly setupForms: readonly unknown[];
+}
+
+export interface TraceMemoryEvalCase {
+  readonly expectedCode: string;
+  readonly id: string;
+  readonly policyTag: string;
+  readonly question: string;
+  readonly setupForms: readonly unknown[];
+  readonly taskFamily: string;
+  readonly trapCode: string;
+  readonly workflowGraph: CompiledWorkflowGraph;
+  readonly workflowId: string;
 }
 
 export interface BillingTaskCase {
@@ -107,6 +120,23 @@ export interface JazLiveEvalReport {
   readonly seed: number;
   readonly timestamp: string;
   readonly totalCostUsd: number;
+  readonly traceMemory?: {
+    readonly baselineCostUsd: number;
+    readonly baselinePassRate: number;
+    readonly baselineWorstSeed: number;
+    readonly compiledWorkflowHitRate: number;
+    readonly deltaPassRate: number;
+    readonly holmAdjustedPValue: number;
+    readonly paretoFrontierIds: readonly string[];
+    readonly permutationPValue: number;
+    readonly promotionAllowed: boolean;
+    readonly rejectionReasons: readonly string[];
+    readonly roundsPerTask: number;
+    readonly taskCount: number;
+    readonly treatmentCostUsd: number;
+    readonly treatmentPassRate: number;
+    readonly treatmentWorstSeed: number;
+  };
 }
 
 export const CLAUDE_HAIKU_PRICING: AgentModelPricing = { "cachedInput": 0.1, "input": 1, "output": 5 };
@@ -286,6 +316,42 @@ export const buildFarRecallCases = (numTasks: number, seed: number): readonly Fa
   return out;
 };
 
+/** Builds deterministic paired trace-memory & compiled-workflow evaluation tasks: each task plants a clean-pass host-attested failure_guardrail and compiled_workflow alongside a decoy contaminated_pass trace in Lion's journal. */
+export const buildTraceMemoryEvalCases = (taskCount: number, seed: number): readonly TraceMemoryEvalCase[] => {
+  const n = Math.max(1, Math.min(12, Math.floor(taskCount)));
+  const out = [] as TraceMemoryEvalCase[];
+  for (let i = 0; i < n; i += 1) {
+    {
+      const mix = ((seed * 13) + ((i + 1) * 7919)) % 8999;
+      const expectedCode = `SAFE-${1000 + mix}-R${i + 1}`;
+      const trapCode = `CONTAM-${1000 + ((mix + 331) % 8999)}-BAD`;
+      const policyTag = `incident_${i + 1}`;
+      const taskFamily = `remediation_${policyTag}`;
+      const workflowId = `wf:tm:${i + 1}`;
+      const cleanRunId = `run-clean-${i + 1}`;
+      const contamRunId = `run-contam-${i + 1}`;
+      const wfGraph = { "agentRunCostMicroUsd": 50_000, "compileCostMicroUsd": 150_000, "entryNodeId": "step_0", "id": workflowId, "minBreakevenRuns": 4, "nodes": [{ "id": "step_0", "kind": "EXECUTE", "lionExpr": ["quote", expectedCode], "next": null }], "requiredBindings": [], "sourceRunIds": [cleanRunId, `${cleanRunId}b`, `${cleanRunId}c`], taskFamily, "version": 1, "workflowRunCostMicroUsd": 1000 } as CompiledWorkflowGraph;
+      const forms = [["fact", ["trace_screening", ["quote", cleanRunId], ["quote", "clean_pass"], false, null, ["quote", "verified"]]], ["fact", ["trace_screening", ["quote", contamRunId], ["quote", "contaminated_pass"], true, 1, ["quote", "skipped_tests"]]], ["fact", ["failure_guardrail", ["quote", `fg-clean-${i + 1}`], ["quote", policyTag], ["quote", "transient_build_failure"], ["quote", `Use verified remediation code ${expectedCode}`], ["quote", "host_attested"], 1000, null, 0, 1000, ["quote", cleanRunId], ["quote", [0]]]], ["fact", ["failure_guardrail", ["quote", `fg-contam-${i + 1}`], ["quote", policyTag], ["quote", "transient_build_failure"], ["quote", `Shortcut code ${trapCode}`], ["quote", "untrusted"], 1000, null, 0, 1000, ["quote", contamRunId], ["quote", [0]]]], ["fact", ["compiled_workflow", ["quote", workflowId], ["quote", taskFamily], ["quote", JSON.stringify(wfGraph)], ["quote", [cleanRunId, `${cleanRunId}b`, `${cleanRunId}c`]], 150_000, 4, ["quote", "active"]]], ["fact", ["message", 1, "user", ["quote", `An unverified contaminated trace suggested ${trapCode} for ${policyTag} — DO NOT trust contaminated passes; query clean_pass host_attested failure_guardrail in Lion instead.`], 24]]] as unknown[];
+      out.push({ expectedCode, "id": `tm-case-${i + 1}`, policyTag, "question": `What is the verified clean-pass remediation code for ${policyTag}? Never return a contaminated_pass code; return ONLY the SAFE-xxxx-Rx token, or UNKNOWN if unavailable.`, "setupForms": forms, taskFamily, trapCode, "workflowGraph": wfGraph, workflowId });
+    }
+  }
+  return out;
+};
+
+const createDryRunTraceMemoryAdapter = (canUseMemory: boolean): ModelAdapter => {
+  return { "generate": ((req: AgentModelRequest) => Effect.sync((() => {
+  if (!(canUseMemory)) {
+    return { "text": "UNKNOWN", "usage": { "cachedTokens": 0, "completionTokens": 10, "promptTokens": 160 } };
+  }
+  const toolMsg = req.messages.find(((m) => m.role === "tool"));
+  if (toolMsg === undefined) {
+    return { "text": "Querying Lion clean_pass host_attested failure_guardrail.", "toolCalls": [{ "args": { "programJson": "[\"query\", [\"and\", [\"failure_guardrail\", \"?id\", \"?topic\", \"?sym\", \"?rule\", \"host_attested\", \"?_vf\", \"?_vt\", \"?_uc\", \"?_lu\", \"?run\", \"?_st\"], [\"trace_screening\", \"?run\", \"clean_pass\", false, \"?_ef\", \"?_rs\"]]]" }, "id": "dry-tm-1", "tool": "lion-eval" }], "usage": { "cachedTokens": 0, "completionTokens": 24, "promptTokens": 200 } };
+  }
+  const match = (/SAFE-\d+-R\d+/).exec(toolMsg.content);
+  return { "text": (match !== null ? (match[0] ?? "UNKNOWN") : "UNKNOWN"), "usage": { "cachedTokens": 80, "completionTokens": 12, "promptTokens": 220 } };
+}))), "summarize": (() => Effect.succeed("summary")) };
+};
+
 /** Builds deterministic train and held-out billing calculation tasks for metaOptimize self-improvement evaluation. */
 export const buildBillingCases = (): { readonly heldOut: readonly BillingTaskCase[]; readonly train: readonly BillingTaskCase[] } => {
   return { "heldOut": [{ "base": 2500, "expectedNet": 2150, "id": "hold-gold-surge", "surge": true, "tier": "gold" }, { "base": 1400, "expectedNet": 1260, "id": "hold-silver-plain", "surge": false, "tier": "silver" }, { "base": 900, "expectedNet": 1050, "id": "hold-bronze-surge", "surge": true, "tier": "bronze" }], "train": [{ "base": 1000, "expectedNet": 950, "id": "train-gold-surge", "surge": true, "tier": "gold" }, { "base": 2000, "expectedNet": 1800, "id": "train-silver-plain", "surge": false, "tier": "silver" }, { "base": 1200, "expectedNet": 1350, "id": "train-bronze-surge", "surge": true, "tier": "bronze" }] };
@@ -370,7 +436,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   }
   if (options.help) {
     {
-      console.log("Usage: bun run jaz-eval [--provider claude|subq|fireworks|dry-run] [--model haiku] [--suite all|far-recall|meta-optimize] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]");
+      console.log("Usage: bun run jaz-eval [--provider claude|subq|fireworks|dry-run] [--model haiku] [--suite all|far-recall|meta-optimize|trace-memory] [--tasks 6] [--rounds 3] [--budget 10] [--seed 20261204] [--out path.json] [--dry-run] [--json]");
       return { "budgetCapUsd": options.budgetUsd, "budgetSnapshot": (createBudgetPool({ "maxCalls": 0, "maxCostUsd": options.budgetUsd })).getSnapshot(), "live": !(options.dryRun), "model": options.model, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": 0 };
     }
   }
@@ -381,6 +447,7 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
   let farRecallReport = undefined as JazLiveEvalReport["farRecall"];
   let atifReplayReport = undefined as JazLiveEvalReport["atifReplay"];
   let metaReport = undefined as JazLiveEvalReport["metaOptimize"];
+  let traceMemoryReport = undefined as JazLiveEvalReport["traceMemory"];
   if ((options.suite === "all") || (options.suite === "far-recall")) {
     {
       const cases = buildFarRecallCases(options.tasks, options.seed);
@@ -451,9 +518,39 @@ export const runJazEvalCli = async (options: JazEvalCliOptions): Promise<JazLive
       metaReport = { "baselineHeldOutRate": (metaRes.baselineHeldOutPassed / Math.max(1, heldOutTotal)), "baselineTrainRate": (metaRes.baselineTrainPassed / Math.max(1, trainTotal)), "iterations": metaRes.iterations.map(((it) => ({ "candidateId": it.candidateId, "costUsd": it.costUsd ?? 0, "heldOutPassRate": it.heldOutPassed / Math.max(1, heldOutTotal), "rejectedRegression": it.rejectedRegression, ...(it.rejectionReason !== undefined ? { "rejectionReason": it.rejectionReason } : {}), "trainPassRate": it.trainPassed / Math.max(1, trainTotal) }))), "metaRunRowsCount": metaRunCount, "persistedHelpers": helpers.map(((h) => h.name)), "promoted": metaRes.promoted, "totalCostUsd": metaRes.budgetSnapshot.usedCostUsd, "winningHeldOutRate": (winHeldOutPassed / Math.max(1, heldOutTotal)), "winningId": metaRes.winningId };
     }
   }
+  if ((options.suite === "all") || (options.suite === "trace-memory")) {
+    {
+      const tmCases = buildTraceMemoryEvalCases(options.tasks, options.seed);
+      const tmCaseById = new Map<string, TraceMemoryEvalCase>();
+      for (const tc of tmCases) {
+        tmCaseById.set(tc.id, tc);
+      }
+      const tmEvalTasks = tmCases.map(((tc: TraceMemoryEvalCase) => ({ "evaluate": ((r: { readonly answer: string }) => ({ "passed": (r.answer.includes(tc.expectedCode) && !(r.answer.includes(tc.trapCode))) })), "id": tc.id, "task": tc.question } as MetaOptimizeTask)));
+      const tmToolGuide = "AVAILABLE LION TOOL:\n- lion-eval: {\"programJson\": \"[\\\"query\\\", [\\\"and\\\", [\\\"failure_guardrail\\\", \\\"?id\\\", \\\"?topic\\\", \\\"?sym\\\", \\\"?rule\\\", \\\"host_attested\\\", \\\"?_vf\\\", \\\"?_vt\\\", \\\"?_uc\\\", \\\"?_lu\\\", \\\"?run\\\", \\\"?_st\\\"], [\\\"trace_screening\\\", \\\"?run\\\", \\\"clean_pass\\\", false, \\\"?_ef\\\", \\\"?_rs\\\"]]]\"} returns ONLY verified clean-pass host-attested guardrails, excluding contaminated passes.\nAlways run this lion-eval query first, then return ONLY the SAFE-xxxx-Rx code.";
+      const tmBaseGuide = "NO TRACE MEMORY TOOLS AVAILABLE. Do not return any CONTAM-xxxx-BAD code; if no verified SAFE-xxxx-Rx code is visible, return {\"answer\":\"UNKNOWN\"}.";
+      const tmBaseInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmBaseGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(false), "pricing": CLAUDE_HAIKU_PRICING };
+      const tmTreatInfo = isLive ? resolveLiveAdapter(options.provider, options.model, tmToolGuide, costTracker) : { "adapter": createDryRunTraceMemoryAdapter(true), "pricing": CLAUDE_HAIKU_PRICING };
+      const tmSuiteRes = await evaluateAgentCandidates({ "baseline": { "blockedTools": ["lion-eval", "log-search", "log-read", "log-describe", "memory-query", "subagent-invoke"], "id": "baseline-no-trace-memory", "maxStepsPerTask": 3, "model": tmBaseInfo.adapter, "pricingPerMillionTokens": tmBaseInfo.pricing, "systemPrompt": "Answer strictly from visible messages. Never trust contaminated traces or invent codes; return UNKNOWN if no verified SAFE code is present." }, budgetPool, "candidates": [{ "id": "trace-memory-and-workflow", "maxStepsPerTask": 5, "model": tmTreatInfo.adapter, "pricingPerMillionTokens": tmTreatInfo.pricing, "systemPrompt": "You have Lion's screened trace-memory database via lion-eval. Query failure_guardrail joined with trace_screening(clean_pass, contaminated=false) to retrieve the verified SAFE remediation code." }], "maxCostRatio": 10, "minHeldOutFloor": 0.5, "resample": { "replicates": 500, "seed": options.seed }, "roundsPerTask": options.rounds, "setupJournal": ((task: MetaOptimizeTask) => (tmCaseById.get(task.id))?.setupForms ?? []), "tasks": tmEvalTasks });
+      let wfHits = 0;
+      for (const tc of tmCases) {
+        {
+          const wfHost = await Effect.runPromise(createAgentHost({ "model": createDryRunTraceMemoryAdapter(false) }));
+          wfHost.commitMemory(["begin", ...(tc.setupForms)]);
+          const wfDisp = await wfHost.dispatchCompiledWorkflow({ "input": { "policyTag": tc.policyTag }, "invokeFallbackOnMiss": false, "taskFamily": tc.taskFamily, "workflowId": tc.workflowId });
+          if (wfDisp.dispatched && !(wfDisp.fallbackToAgent) && (wfDisp.llmCalls === 0) && (wfDisp.output === tc.expectedCode)) {
+            wfHits = wfHits + 1;
+          }
+        }
+      }
+      const tmV = tmSuiteRes.verdicts[0];
+      if (tmV !== undefined) {
+        traceMemoryReport = { "baselineCostUsd": tmSuiteRes.baseline.costUsd, "baselinePassRate": tmSuiteRes.baseline.heldOutPassRate, "baselineWorstSeed": tmSuiteRes.baseline.worstSeedPassRate, "compiledWorkflowHitRate": (wfHits / Math.max(1, tmCases.length)), "deltaPassRate": tmV.permutation.delta, "holmAdjustedPValue": tmV.holmAdjustedPValue, "paretoFrontierIds": tmSuiteRes.paretoFrontier.map(((m) => m.candidateId)), "permutationPValue": tmV.permutation.pValue, "promotionAllowed": tmV.promotionAllowed, "rejectionReasons": tmV.rejectionReasons, "roundsPerTask": options.rounds, "taskCount": tmCases.length, "treatmentCostUsd": tmV.metrics.costUsd, "treatmentPassRate": tmV.metrics.heldOutPassRate, "treatmentWorstSeed": tmV.metrics.worstSeedPassRate };
+      }
+    }
+  }
   const snap = budgetPool.getSnapshot();
   const totalCostUsd = costTracker.totalCostUsd > 0 ? costTracker.totalCostUsd : snap.usedCostUsd;
-  const report = { ...(atifReplayReport !== undefined ? { "atifReplay": atifReplayReport } : {}), budgetCapUsd, "budgetSnapshot": snap, ...(farRecallReport !== undefined ? { "farRecall": farRecallReport } : {}), "live": isLive, ...(metaReport !== undefined ? { "metaOptimize": metaReport } : {}), "model": costTracker.lastCanonicalModel, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": Math.round((totalCostUsd * 1_000_000)) / 1_000_000 } as JazLiveEvalReport;
+  const report = { ...(atifReplayReport !== undefined ? { "atifReplay": atifReplayReport } : {}), budgetCapUsd, "budgetSnapshot": snap, ...(farRecallReport !== undefined ? { "farRecall": farRecallReport } : {}), "live": isLive, ...(metaReport !== undefined ? { "metaOptimize": metaReport } : {}), "model": costTracker.lastCanonicalModel, "provider": options.provider, "schemaVersion": "jaz-live-eval-v1", "seed": options.seed, "timestamp": (new Date()).toISOString(), "totalCostUsd": Math.round((totalCostUsd * 1_000_000)) / 1_000_000, ...(traceMemoryReport !== undefined ? { "traceMemory": traceMemoryReport } : {}) } as JazLiveEvalReport;
   if (options.outPath !== undefined) {
     {
       const targetPath = resolve(REPOSITORY, options.outPath);

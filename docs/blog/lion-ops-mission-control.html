@@ -4,22 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues — Lion Blog</title>
-    <meta name="description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 33 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.">
+    <meta name="description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 42 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.">
     <meta name="theme-color" content="#09090b">
     <link rel="canonical" href="https://lionlang.dev/blog/lion-ops-mission-control.html">
     <meta property="og:type" content="article">
     <meta property="og:site_name" content="Lion">
     <meta property="og:url" content="https://lionlang.dev/blog/lion-ops-mission-control.html">
     <meta property="og:title" content="Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues">
-    <meta property="og:description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 33 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.">
+    <meta property="og:description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 42 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.">
     <meta property="article:published_time" content="2026-12-04">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues">
-    <meta name="twitter:description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 33 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.">
+    <meta name="twitter:description" content="A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 42 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../styles.css?v=edcb27ede0">
+    <link rel="stylesheet" href="../styles.css?v=014ca26247">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -84,7 +84,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="../script.js?v=edcb27ede0"></script>
+    <script type="module" src="../script.js?v=014ca26247"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/lion-ops-mission-control.json by `bun run docs`. Edit the Lion source, not this file. -->
@@ -133,7 +133,7 @@
       <header class="blog-hero">
         <span class="blog-kicker">Lion Engineering</span>
         <h1 class="blog-title">Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues</h1>
-        <p class="blog-lead">A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 33 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.</p>
+        <p class="blog-lead">A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 42 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), automatic worker follow-up enqueueing, automatic branch landing with generated-conflict auto-regen and bounded auto-reconcile, live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.</p>
         <div class="blog-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>5 min read</span></div>
         <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">workers</span><span class="blog-tag">research</span><span class="blog-tag">ui</span><span class="blog-tag">formal-verification</span></div>
         <div class="blog-share-bar">
@@ -143,10 +143,10 @@
       </header>
       <article class="blog-article">
 <p>Once Lion's autonomous research scout (<code>bun run research-scout</code>), adoption roadmap bridge (<code>bun run research-runner promote</code>), shared SQLite WAL CALM work queue (<code>bun run queue</code>), full-procedure worker pool (<code>bun run worker</code>), and speculative merge queue (<code>bun run merge-queue</code>) all started running together, inspecting and steering them from half a dozen terminal commands became the obvious bottleneck.</p>
-<p>Today we are shipping <strong>Lion Mission Control</strong> (<code>bun run ops</code>): a loopback-only (<code>127.0.0.1:3040</code>) local web app and JSON/SSE control plane built directly <strong>in Lion</strong> (<code>packages/metrics/ops/app.lion.json</code>) alongside 33 verified formal proofs (<code>formal-spec.lion.json</code>) and TLA+ models (<code>tla-model.lion.json</code>), adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
+<p>Today we are shipping <strong>Lion Mission Control</strong> (<code>bun run ops</code>): a loopback-only (<code>127.0.0.1:3040</code>) local web app and JSON/SSE control plane built directly <strong>in Lion</strong> (<code>packages/metrics/ops/app.lion.json</code>) alongside 42 verified formal proofs (<code>formal-spec.lion.json</code>) and TLA+ models (<code>tla-model.lion.json</code>), adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
 <div class="blog-metrics">
 <div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">App, proofs, TLA+ model, and host live outside core</div></div>
-<div class="blog-metric"><div class="blog-metric-value">33/33 ok</div><div class="blog-metric-label">Proofs &amp; TLA+</div><div class="blog-metric-note">proof/prove, proof/smt, invariant, bmc, liveness, refines</div></div>
+<div class="blog-metric"><div class="blog-metric-value">42/42 ok</div><div class="blog-metric-label">Proofs &amp; TLA+</div><div class="blog-metric-note">proof/prove, proof/smt, invariant, bmc, liveness, refines</div></div>
 <div class="blog-metric"><div class="blog-metric-value">3 ms</div><div class="blog-metric-label">SWMR Replica Sync</div><div class="blog-metric-note">Incremental read-only WAL sync vs 4.7s cold reopen</div></div>
 <div class="blog-metric"><div class="blog-metric-value">0 issues</div><div class="blog-metric-label">Formal UI Audit</div><div class="blog-metric-note">All 6 Lion-rendered tabs pass verifyUiTree with 0 waivers</div></div>
 </div>
@@ -157,7 +157,7 @@
 <p>- <strong>Workers</strong>: Inspect live active worker slots across local, external, and surviving pools (via shared SQLite <code>work/worker_heartbeat</code> + live lease synthesis with dead-PID filtering and live <code>.cache/worker-runs/*.log</code> tailing), toggle <strong>Watch continuously</strong> (<code>--watch</code>), automatically parse and enqueue up to 3 discovered <code>FOLLOWUP:</code> tasks per completed run directly into <code>work/task</code> (bounded by <code>clampMaxFollowups</code>), configure concurrency (<code>1..4</code>), agent (<code>agy</code> / <code>claude</code>), timeout (default <code>No timeout (0s)</code> plus unconditional <code>wip(worker)</code> checkpoint commits and automatic epoch <code>e+1</code> resume), strict procedure, single-task mode, and auto-merge; and use 1-click <strong>Retry Task</strong> (<code>--task &lt;id&gt;</code>) or non-destructive <strong>Archive Run</strong> directly from <code>Run Detail</code>.</p>
 <p>- <strong>Researchers</strong>: Daily/weekly budget bars, 1-click <strong>Run Research Cycle</strong>, <strong>Harvest Feeds</strong>, and <strong>Generate Digest</strong>, a charter-budget-guarded <strong>Autonomous Schedule</strong> selector (<code>Off</code> / <code>30m</code> / <code>60m</code> / <code>6h</code>), <code>9 × 6</code> frontier coverage matrix, automatically synced <strong>Adoption Roadmap</strong> candidates with 1-click <code>Promote</code>, and <strong>Research Inbox</strong> CRUD.</p>
 <p>- <strong>Merge</strong>: Active merge queue with <strong>Auto-land queued branches</strong> (ON by default under <code>shouldAutoLandMergeQueue</code>), automatic semantic-union and generated-artifact conflict regeneration (<code>regen.ts</code>), bounded automatic <code>reconcile-*</code> task enqueueing (<code>&lt;= 2</code> attempts via <code>canEnqueueReconcile</code>) on handwritten rejections, <strong>Dry Run</strong> / <strong>Drain Queue</strong> controls, and staged worker/research branch lists.</p>
-<p>- <strong>Proofs</strong>: Live status of all 33 automatically verified Lion formal proofs and TLA+ models (enforced repo-wide for every <code>app.lion.json</code> by the <code>lion-app-formal-artifacts</code> modular Lion policy invariant).</p>
+<p>- <strong>Proofs</strong>: Live status of all 42 automatically verified Lion formal proofs and TLA+ models (enforced repo-wide for every <code>app.lion.json</code> by the <code>lion-app-formal-artifacts</code> modular Lion policy invariant).</p>
 <div class="blog-code-wrap"><div class="blog-code-label">Starting Lion Mission Control or querying a live snapshot</div><div class="code-block terminal"><pre><code># Launch Lion Mission Control on http://127.0.0.1:3040
 bun run ops
 
@@ -172,7 +172,7 @@ bun run ops --once-snapshot | jq '{claimable: .claimableCount, frontier: .fronti
 <h2 id="3-caveats-tradeoffs">3. Caveats &amp; Tradeoffs</h2>
 <ul class="blog-list">
 <li><strong>Loopback-only &amp; CSRF-gated mutations</strong>: Refuses non-loopback hosts (<code>0.0.0.0</code> etc.) before binding, allowlists actions in <code>ops-kernel.ts</code> (8 verified theorems), and rejects <code>POST /api/ops/action</code> without <code>X-Lion-Ops: 1</code> (<code>403</code>).</li>
-<li><strong>Cold boot cost</strong>: Initial startup opens the SWMR SQLite replica (~4.5s) and evaluates all 33 Lion formal proofs &amp; TLA+ checks once (~1.9s) before incremental <code>syncReplica()</code> polls drop to ~3–5 ms and pure-Lion UI renders take <code>4–28 ms</code>.</li>
+<li><strong>Cold boot cost</strong>: Initial startup opens the SWMR SQLite replica (~4.5s) and evaluates all 42 Lion formal proofs &amp; TLA+ checks in background warmup before incremental <code>syncReplica()</code> polls drop to ~3–5 ms and pure-Lion UI renders take <code>4–28 ms</code>.</li>
 <li><strong>Background roadmap hydration</strong>: Querying <code>research/model.json</code> starts automatically 50 ms after server boot (and reloads whenever <code>research/model.json</code> mtime changes), so the first ~15–25s after boot shows a loading placeholder on the Researchers tab until hydration completes.</li>
 <li><strong>Per-tab view isolation with shared drafts</strong>: Tab navigation (<code>#overview</code>..<code>#proofs</code>) and SSE subscriptions are isolated per browser tab, while form drafts and operator notices remain shared across the single local loopback instance.</li>
 </ul>

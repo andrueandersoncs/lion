@@ -7,7 +7,9 @@
     {
       "from": "node:fs",
       "names": [
-        "mkdirSync"
+        "existsSync",
+        "mkdirSync",
+        "statSync"
       ]
     },
     {
@@ -69,6 +71,7 @@
         "DEFAULT_LEASE_TTL_MS",
         "enqueueMergeItem",
         "enqueueWorkTask",
+        "matchesWorkTaskFilter",
         "queryClaimableWork",
         "recordWorkFriction",
         "releaseWorkLease",
@@ -78,7 +81,8 @@
       "typeNames": [
         "WorkClaimableTask",
         "WorkLeaseReceipt",
-        "WorkScopeLockInput"
+        "WorkScopeLockInput",
+        "WorkTaskFilter"
       ]
     },
     {
@@ -113,7 +117,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n"
+        "Usage: bun run queue <command> [id] [options]\n\nCommands:\n  enqueue <id>         --title <text> [--mag XS|S|M|L|P-N] [--blocked-by a,b]\n  claim [id|--next]    --agent <id> [--scope write:path,read:path] [--ttl <ms>]\n  renew <id>           --agent <id> --epoch <n> [--ttl <ms>]\n  complete <id>        --agent <id> --epoch <n>\n  release <id>         --agent <id> --epoch <n>\n  clock                [--now <ms>]\n  compact              Compact shared SQLite WAL into a Prolly checkpoint and GC superseded WAL/manifests\n  status               Show tasks, claimable queue, leases, scope locks, merge items\n  watch                [--interval <ms>] [--iterations <n>] Live swarm dashboard\n  friction <id>        --agent <id> --category <cat> --summary <text> [--source agent|human] [--turn <n>]\n  enqueue-merge <id>   --branch <name> --base <sha> --head <sha> --epoch <n>\n\nGlobal options:\n  --store <path>       Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --json               Emit structured JSON output\n  --help               Show this help message\n"
       ]
     }
   ],
@@ -628,6 +632,11 @@
                       "includeReach": false,
                       "includeResearch": false,
                       "mcpOptions": {
+                        "compactEvery": [
+                          "cond",
+                          ["readOnly", 0],
+                          ["else", 20]
+                        ],
                         "objectStoreJournal": "journal",
                         "replica": "readOnly",
                         "store": "journal"
@@ -841,8 +850,92 @@
       ]
     },
     {
+      "name": "compactSharedQueue",
+      "doc": "Compacts the shared SQLite WAL into a single Prolly checkpoint, garbage-collects superseded WAL and manifest objects, and runs SQLite checkpoint+VACUUM to reclaim disk space.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["repoRoot", "string", "REPOSITORY"],
+        ["overrideStorePath", "string | undefined", ["undefined"]]
+      ],
+      "returns": "Promise<{ readonly afterBytes: number; readonly beforeBytes: number; readonly checkpointRevision: number; readonly deletedBlocks: number; readonly deletedManifests: number; readonly deletedWalObjects: number; readonly storePath: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "targetPath", ["resolveSharedProjectDbPath", "repoRoot", "overrideStorePath"]],
+        ["define", "beforeBytes", ["cond", [["existsSync", "targetPath"], [".", ["statSync", "targetPath"], "size"]], ["else", 0]]],
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              "overrideStorePath",
+              [
+                "ts/async-lambda",
+                ["handle"],
+                [
+                  "begin",
+                  ["define", "j", [".", [".", "handle", "session"], "journal"]],
+                  ["define", "osj", [".", [".", "handle", "session"], "objectStoreJournal"]],
+                  [
+                    "if",
+                    ["=", "j", ["undefined"]],
+                    ["return", { "checkpointRevision": [".", [".", "handle", "session"], "revision"], "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0, "storePath": [".", "handle", "storePath"] }]
+                  ],
+                  ["define", "cp", ["ts/await", [".call", "Effect", "runPromise", [".call", "j", "compact"]]]],
+                  [
+                    "if",
+                    ["=", "osj", ["undefined"]],
+                    ["return", { "checkpointRevision": [".", "cp", "revision"], "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0, "storePath": [".", "handle", "storePath"] }]
+                  ],
+                  ["define", "gcRes", ["ts/await", [".call", "Effect", "runPromise", [".call", "osj", "gc", { "graceMs": 0 }]]]],
+                  [
+                    "return",
+                    {
+                      "checkpointRevision": [".", "cp", "revision"],
+                      "deletedBlocks": [".", "gcRes", "deletedBlocks"],
+                      "deletedManifests": [".", "gcRes", "deletedManifests"],
+                      "deletedWalObjects": [".", "gcRes", "deletedWalObjects"],
+                      "storePath": [".", "handle", "storePath"]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            ["define", "vacStore", ["ts/await", [".call", "Effect", "runPromise", [".call", "SqliteObjectStore", "open", [".", "res", "storePath"]]]]],
+            ["try", [".call", "vacStore", "vacuum"], "_vErr", ["undefined"]],
+            [".call", "vacStore", "close"]
+          ],
+          "_openErr",
+          ["undefined"]
+        ],
+        ["define", "afterBytes", ["cond", [["existsSync", [".", "res", "storePath"]], [".", ["statSync", [".", "res", "storePath"]], "size"]], ["else", 0]]],
+        [
+          "return",
+          {
+            "afterBytes": "afterBytes",
+            "beforeBytes": "beforeBytes",
+            "checkpointRevision": [".", "res", "checkpointRevision"],
+            "deletedBlocks": [".", "res", "deletedBlocks"],
+            "deletedManifests": [".", "res", "deletedManifests"],
+            "deletedWalObjects": [".", "res", "deletedWalObjects"],
+            "storePath": [".", "res", "storePath"]
+          }
+        ]
+      ]
+    },
+    {
       "name": "claimNextClaimableWork",
-      "doc": "Claims the next unblocked claimable task with OCC retry and automatic fallback to subsequent claimable tasks on contention.",
+      "doc": "Claims the next unblocked claimable task matching optional WorkTaskFilter with OCC retry, immediately propagating transient WAL fence errors to withSharedQueueRetry instead of spinning on a fenced session.",
       "export": true,
       "async": true,
       "params": [
@@ -852,7 +945,7 @@
         ],
         [
           "req",
-          "{ readonly agentId: string; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly ttlMs?: number }"
+          "{ readonly agentId: string; readonly filter?: WorkTaskFilter | undefined; readonly maxRetries?: number; readonly nowMs: number; readonly scopeLocks?: readonly WorkScopeLockInput[]; readonly taskFilter?: string | undefined; readonly ttlMs?: number }"
         ]
       ],
       "returns": "Promise<WorkLeaseReceipt | undefined>",
@@ -866,11 +959,7 @@
             "clampOccRetries",
             [
               "??",
-              [
-                ".",
-                "req",
-                "maxRetries"
-              ],
+              [".", "req", "maxRetries"],
               4
             ]
           ]
@@ -882,11 +971,7 @@
             "clampLeaseTtlMs",
             [
               "??",
-              [
-                ".",
-                "req",
-                "ttlMs"
-              ],
+              [".", "req", "ttlMs"],
               "DEFAULT_LEASE_TTL_MS"
             ]
           ]
@@ -898,70 +983,65 @@
           "attempts",
           [
             "define",
+            "allClaimable",
+            ["ts/await", ["queryClaimableWork", "session"]]
+          ],
+          [
+            "define",
             "claimable",
+            [".call", "allClaimable", "filter", ["lambda", ["c"], ["matchesWorkTaskFilter", "c", [".", "req", "filter"]]]]
+          ],
+          [
+            "if",
+            ["=", [".", "claimable", "length"], 0],
+            ["return", ["undefined"]]
+          ],
+          [
+            "define",
+            "rawFilter",
+            ["if", ["=", ["typeof", [".", "req", "taskFilter"]], ["quote", "string"]], [".call", [".", "req", "taskFilter"], "trim"], ["quote", ""]]
+          ],
+          [
+            "define",
+            "filteredClaimable",
             [
-              "ts/await",
+              "if",
+              ["number/greaterThan", [".", "rawFilter", "length"], 0],
               [
-                "queryClaimableWork",
-                "session"
-              ]
+                ".call",
+                "claimable",
+                "filter",
+                [
+                  "lambda",
+                  ["c"],
+                  [
+                    "or",
+                    ["=", [".", "c", "taskId"], "rawFilter"],
+                    [".call", [".", "c", "taskId"], "startsWith", "rawFilter"],
+                    [".call", [".", "c", "taskId"], "includes", "rawFilter"],
+                    [".call", [".", "c", "title"], "includes", "rawFilter"]
+                  ]
+                ]
+              ],
+              "claimable"
             ]
           ],
           [
             "if",
-            [
-              "=",
-              [
-                ".",
-                "claimable",
-                "length"
-              ],
-              0
-            ],
-            [
-              "return",
-              [
-                "undefined"
-              ]
-            ]
+            ["=", [".", "filteredClaimable", "length"], 0],
+            ["return", ["undefined"]]
           ],
           [
             "for-of",
             "candidate",
-            "claimable",
+            "filteredClaimable",
             [
               "define",
               "candidateLocks",
               [
                 "array/make",
-                [
-                  "spread",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "req",
-                      "scopeLocks"
-                    ],
-                    [
-                      "array/make"
-                    ]
-                  ]
-                ],
-                [
-                  "spread",
-                  [
-                    "parseScopeSpecs",
-                    [
-                      "extractTaskScopeSpecs",
-                      [
-                        ".",
-                        "candidate",
-                        "title"
-                      ]
-                    ]
-                  ]
-                ]
+                ["spread", ["??", [".", "req", "scopeLocks"], ["array/make"]]],
+                ["spread", ["parseScopeSpecs", ["extractTaskScopeSpecs", [".", "candidate", "title"]]]]
               ]
             ],
             [
@@ -974,22 +1054,10 @@
                     "claimWorkTask",
                     "session",
                     {
-                      "agentId": [
-                        ".",
-                        "req",
-                        "agentId"
-                      ],
-                      "nowMs": [
-                        ".",
-                        "req",
-                        "nowMs"
-                      ],
+                      "agentId": [".", "req", "agentId"],
+                      "nowMs": [".", "req", "nowMs"],
                       "scopeLocks": "candidateLocks",
-                      "taskId": [
-                        ".",
-                        "candidate",
-                        "taskId"
-                      ],
+                      "taskId": [".", "candidate", "taskId"],
                       "ttlMs": "ttlMs"
                     }
                   ]
@@ -997,17 +1065,18 @@
               ],
               "err",
               [
-                "continue"
+                "begin",
+                [
+                  "if",
+                  ["isTransientWalFenceError", "err"],
+                  ["throw", "err"]
+                ],
+                ["continue"]
               ]
             ]
           ]
         ],
-        [
-          "return",
-          [
-            "undefined"
-          ]
-        ]
+        ["return", ["undefined"]]
       ]
     },
     {
@@ -3222,6 +3291,25 @@
               "return",
               "snap"
             ]
+          ]
+        ],
+        [
+          "if",
+          ["=", "cmd", ["quote", "compact"]],
+          [
+            "block",
+            ["define", "j", [".", [".", "handle", "session"], "journal"]],
+            ["define", "osj", [".", [".", "handle", "session"], "objectStoreJournal"]],
+            ["define", "cpRev", ["cond", [["not", ["=", "j", ["undefined"]]], [".", ["ts/await", [".call", "Effect", "runPromise", [".call", "j", "compact"]]], "revision"]], ["else", [".", [".", "handle", "session"], "revision"]]]],
+            ["define", "gcRes", ["cond", [["not", ["=", "osj", ["undefined"]]], ["ts/await", [".call", "Effect", "runPromise", [".call", "osj", "gc", { "graceMs": 0 }]]]], ["else", { "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0 }]]],
+            ["define", "out", { "checkpointRevision": "cpRev", "deletedBlocks": [".", "gcRes", "deletedBlocks"], "deletedManifests": [".", "gcRes", "deletedManifests"], "deletedWalObjects": [".", "gcRes", "deletedWalObjects"], "storePath": [".", "handle", "storePath"] }],
+            [
+              "emitOutput",
+              [".", "args", "json"],
+              "out",
+              ["template", ["quote", "Compacted queue ("], [".", "handle", "storePath"], ["quote", ") at rev "], "cpRev", ["quote", ": deleted "], [".", "gcRes", "deletedWalObjects"], ["quote", " WAL, "], [".", "gcRes", "deletedManifests"], ["quote", " manifests, "], [".", "gcRes", "deletedBlocks"], ["quote", " blocks"]]
+            ],
+            ["return", "out"]
           ]
         ],
         [

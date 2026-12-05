@@ -7,8 +7,8 @@
  */
 
 import { Effect, Result } from "effect";
-import { ArithmeticError, computesWithUnknown, errorMessage, expectsFor, LogicError, logicError, notAFunction, notList, notTruth, producedNonData, steers } from "@/errors/evaluation";
-import { aggregator } from "@/logic/aggregates";
+import { ArithmeticError, computesWithUnknown, conditionGoalMsg, errorMessage, expectsFor, LogicError, logicError, notAFunction, notList, notTruth, producedNonData, steers } from "@/errors/evaluation";
+import { aggregateWholeArgHint, aggregator } from "@/logic/aggregates";
 import { type ProofCertificate, refuteCases } from "@/logic/certificate";
 import { compilable, type CompiledRule, compiling, headsOf, isPlainRule, isWhereRetract, type Literal, planLiterals, questionPlans, Solved } from "@/logic/compile";
 import { matching } from "@/logic/fit";
@@ -16,9 +16,10 @@ import { type InductionProof, proveByInduction } from "@/logic/induction";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { factsOf, originalName } from "@/logic/magic-kernel";
 import { numberSym } from "@/logic/polynomial";
+import { relationNotDeclaredMsg } from "@/logic/query-options";
 import { extractRangeBounds, type RangeBounds, SortedColumnIndex } from "@/logic/range-index";
 import { type Constraint, enumerate, fixAll, solve as solveConstraints, solverLimitMsg, type Sort, sortsFor, variable } from "@/logic/solver";
-import { mentioned, reads, strataOf, type Stratum } from "@/logic/strata";
+import { mentioned, questionWhileDerivingMsg, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { and, type Cases, concrete as concreteOf, equal, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, not, or, product, type Sym, TRUE } from "@/logic/symbols";
 import { answerKey as termAnswerKey, Atom, callsOf, compareValues, DeferredCall, getOrSet, type Goal, instantiate, invoke, isData, isForm, isGroundValue, isQuestion, isRelational, type LionFunction, LogicForm, LogicValue, LogicVariable, memoWeak, type MergeKind, mergeLabel, patternParts, projectKey, type RelationInfo, replaceVariables, rewriteUnknowns, sameValue, show, termVariables, Unknown, valueChildren, valueKey } from "@/logic/terms";
@@ -514,7 +515,7 @@ const expectBoolean = (effect: LogicEffect<unknown>, onNonBool: (value: unknown)
   Effect.flatMap(effect, ((value) => (typeof value) === "boolean" ? Effect.succeed(value) : logicError(onNonBool(value))));
 
 const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>
-  expectBoolean(assumed(model, goal, vars), ((value) => `As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in ["=", "?found", ["assuming", ...]].`));
+  expectBoolean(assumed(model, goal, vars), ((value) => conditionGoalMsg(show(instantiate(goal, vars)), show(value))));
 
 const holdsTruthTerm = (model: Model, goal: Goal, vars: Vars): LogicEffect<boolean> =>
   expectBoolean(term(model, goal, vars), ((value) => notTruth(instantiate(goal, vars), value)));
@@ -811,7 +812,7 @@ const fallbackInduction = (model: Model, step: Solved, vars: Vars, enabled: bool
   if (message.includes("a function that calls itself")) {
     return runInduction(model, step, vars, keepWitness);
   }
-  if (message.includes("number/remainder by an unknown")) {
+  if (message.includes("number/remainder") && message.includes("by an unknown")) {
     return runInduction(model, step, vars, keepWitness, failure);
   }
   return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
@@ -1727,7 +1728,7 @@ export const aggregateProblem = (rule: CompiledRule, kind: MergeKind, values: re
     return;
   }
   const label = mergeLabel(kind);
-  const hint = ((typeof kind) === "string") && values.some(Array.isArray) ? ` As a whole argument of a rule head, aggregate/${kind} combines one value from every match. To combine each match's own list, do it in the body, as in ["=", "?result", ["aggregate/${kind}", "?list"]].` : "";
+  const hint = ((typeof kind) === "string") && values.some(Array.isArray) ? aggregateWholeArgHint(kind) : "";
   return `Rule ${show(rule.source)}: ${label} ${problem}.${hint}`;
 };
 
@@ -1744,7 +1745,7 @@ const compute = (model: Model, relation: RelationInfo): LogicEffect<void> =>
   }
   for (const dependency of computed.dependencies) {
     if (!(model.facts.has(dependency))) {
-      return yield* logicError(`Relation "${dependency}" is not declared here.`);
+      return yield* logicError(relationNotDeclaredMsg(dependency));
     }
     yield* (deriving(model, dependency) ?? Effect.void);
   }
@@ -1929,7 +1930,7 @@ const deriving = (model: Model, name: string): LogicEffect<void> | undefined => 
   if (state === "done") {
     return failsOn(model, name);
   }
-  return state === "running" ? logicError(`"${originalName(name)}" was asked about while its own rows were being derived. A question, such as a find or a goal used as a value, cannot go through recursion.`) : Effect.andThen(derive(model, stratum), (() => failsOn(model, name) ?? Effect.void));
+  return state === "running" ? logicError(questionWhileDerivingMsg(originalName(name))) : Effect.andThen(derive(model, stratum), (() => failsOn(model, name) ?? Effect.void));
 };
 
 /** Makes a declared relation's rows complete, by its name. */

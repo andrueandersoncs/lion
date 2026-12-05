@@ -848,9 +848,7 @@ describe("a rule that asks a question", () => {
           )
         );
         if (relation === "out") {
-          expect(outcome).toContain(
-            '"out" was asked about while its own rows were being derived'
-          );
+          expect(outcome).toContain('"out" cannot be queried recursively');
           return;
         }
         const members = relation === "q" ? facts.q : facts.p;

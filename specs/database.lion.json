@@ -18,7 +18,8 @@
         "inventsIntoAggregate",
         "logicError",
         "producedNonData",
-        "takes"
+        "takes",
+        "whyGroundMsg"
       ],
       "typeNames": [
         "LogicError",
@@ -130,14 +131,20 @@
     {
       "from": "@/logic/query-options",
       "names": [
+        "alreadyDeclaredWithMsg",
         "applyQueryOptions",
         "assertionProblem",
+        "backfillUnknownColumnMsg",
         "changeBreaksInvariantMsg",
+        "declareBeforeNamingMsg",
         "exampleOf",
         "invariantRejectedMsg",
         "mergeRuleAggregateMismatchMsg",
         "mergeRuleColumnMismatchMsg",
+        "nameAlreadyKindMsg",
         "parseQueryOptions",
+        "relationEvolutionErrorMsg",
+        "relationNotDeclaredMsg",
         "validateRelationParts"
       ],
       "typeNames": [
@@ -162,7 +169,13 @@
         "isOpaque",
         "mentioned",
         "reachableFrom",
-        "stronglyConnected"
+        "stronglyConnected",
+        "aggregateThroughRecursionMsg",
+        "aggregateCycleMsg",
+        "computedNotRecursiveMsg",
+        "questionThroughRecursionMsg",
+        "newValueInRecursionMsg",
+        "makingRecursionActionLabel"
       ],
       "typeNames": [
         "Flow"
@@ -682,21 +695,9 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "Relation evolution error (\""
-        ],
+        "relationEvolutionErrorMsg",
         "relation",
-        [
-          "quote",
-          "\"): "
-        ],
-        "detail",
-        [
-          "quote",
-          "."
-        ]
+        "detail"
       ]
     },
     {
@@ -1151,26 +1152,10 @@
       ],
       "returns": "",
       "body": [
-        "template",
-        [
-          "quote",
-          "\""
-        ],
+        "nameAlreadyKindMsg",
         "name",
-        [
-          "quote",
-          "\" is a "
-        ],
         "kind",
-        [
-          "quote",
-          " here, so it cannot also name a "
-        ],
-        "other",
-        [
-          "quote",
-          "."
-        ]
+        "other"
       ]
     },
     {
@@ -1194,22 +1179,10 @@
       ],
       "returns": "",
       "body": [
-        "template",
+        "alreadyDeclaredWithMsg",
         "kind",
-        [
-          "quote",
-          " \""
-        ],
         "name",
-        [
-          "quote",
-          "\" is already declared with "
-        ],
-        "declared",
-        [
-          "quote",
-          "."
-        ]
+        "declared"
       ]
     },
     {
@@ -3007,25 +2980,13 @@
             [
               "logicError",
               [
-                "template",
-                [
-                  "quote",
-                  "Backfill for \""
-                ],
+                "backfillUnknownColumnMsg",
                 [
                   ".",
                   "existing",
                   "name"
                 ],
-                [
-                  "quote",
-                  "\" names column \""
-                ],
                 "unknownCol",
-                [
-                  "quote",
-                  "\", which is not among the newly added columns "
-                ],
                 [
                   ".call",
                   [
@@ -3034,10 +2995,6 @@
                   ],
                   "stringify",
                   "addedCols"
-                ],
-                [
-                  "quote",
-                  "."
                 ]
               ]
             ]
@@ -3882,84 +3839,12 @@
             [
               "begin",
               [
-                "define",
-                "together",
-                [
-                  "cond",
-                  [
-                    [
-                      "=",
-                      "kind",
-                      "Schema"
-                    ],
-                    [
-                      "template",
-                      [
-                        "quote",
-                        ", or when the two name each other, declare them in one form: [\"schema\", \""
-                      ],
-                      "user",
-                      [
-                        "quote",
-                        "\", shape, \""
-                      ],
-                      "name",
-                      [
-                        "quote",
-                        "\", shape]"
-                      ]
-                    ]
-                  ],
-                  [
-                    "else",
-                    ""
-                  ]
-                ]
-              ],
-              [
                 "return",
                 [
-                  "template",
+                  "declareBeforeNamingMsg",
                   "kind",
-                  [
-                    "quote",
-                    " \""
-                  ],
                   "name",
-                  [
-                    "quote",
-                    "\" cannot be declared: schema \""
-                  ],
-                  "user",
-                  [
-                    "quote",
-                    "\" was declared with \""
-                  ],
-                  "name",
-                  [
-                    "quote",
-                    "\" as a plain string, since nothing had that name then. Declare \""
-                  ],
-                  "name",
-                  [
-                    "quote",
-                    "\" before \""
-                  ],
-                  "user",
-                  [
-                    "quote",
-                    "\""
-                  ],
-                  "together",
-                  [
-                    "quote",
-                    ". To keep the string, write [\"quote\", \""
-                  ],
-                  "name",
-                  [
-                    "quote",
-                    "\"] in the shape."
-                  ]
+                  "user"
                 ]
               ]
             ]
@@ -4883,11 +4768,7 @@
               [
                 "logicError",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "Relation \""
-                  ],
+                  "relationNotDeclaredMsg",
                   [
                     ".",
                     [
@@ -4896,10 +4777,6 @@
                       "relation"
                     ],
                     "name"
-                  ],
-                  [
-                    "quote",
-                    "\" is not declared here."
                   ]
                 ]
               ]
@@ -10527,11 +10404,7 @@
                     "string"
                   ],
                   [
-                    "template",
-                    [
-                      "quote",
-                      "Rule "
-                    ],
+                    "aggregateThroughRecursionMsg",
                     [
                       "show",
                       [
@@ -10540,40 +10413,17 @@
                         "source"
                       ]
                     ],
-                    [
-                      "quote",
-                      " aggregates with aggregate/"
-                    ],
                     "other",
-                    [
-                      "quote",
-                      " over \""
-                    ],
                     "dependency",
-                    [
-                      "quote",
-                      "\", which depends on \""
-                    ],
                     "head",
-                    [
-                      "quote",
-                      "\". Only "
-                    ],
                     "LATTICE_NAMES",
-                    [
-                      "quote",
-                      " can go through recursion."
-                    ]
+                    false
                   ]
                 ],
                 [
                   "else",
                   [
-                    "template",
-                    [
-                      "quote",
-                      "Rule "
-                    ],
+                    "aggregateThroughRecursionMsg",
                     [
                       "show",
                       [
@@ -10583,32 +10433,13 @@
                       ]
                     ],
                     [
-                      "quote",
-                      " aggregates with "
-                    ],
-                    [
                       "mergeLabel",
                       "other"
                     ],
-                    [
-                      "quote",
-                      " over \""
-                    ],
                     "dependency",
-                    [
-                      "quote",
-                      "\", which depends on \""
-                    ],
                     "head",
-                    [
-                      "quote",
-                      "\". Only "
-                    ],
                     "LATTICE_NAMES",
-                    [
-                      "quote",
-                      ", or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion."
-                    ]
+                    true
                   ]
                 ]
               ]
@@ -10661,31 +10492,10 @@
             [
               "return",
               [
-                "template",
-                [
-                  "quote",
-                  "\""
-                ],
+                "aggregateCycleMsg",
                 "plain",
-                [
-                  "quote",
-                  "\" and \""
-                ],
                 "head",
-                [
-                  "quote",
-                  "\" depend on each other, so \""
-                ],
-                "plain",
-                [
-                  "quote",
-                  "\" must aggregate too. Every relation in a recursive cycle through an aggregate must aggregate with "
-                ],
-                "LATTICE_NAMES",
-                [
-                  "quote",
-                  "."
-                ]
+                "LATTICE_NAMES"
               ]
             ]
           ]
@@ -10835,7 +10645,7 @@
                 [
                   "return",
                   [
-                    "template",
+                    "computedNotRecursiveMsg",
                     [
                       "computedCall",
                       [
@@ -10843,10 +10653,6 @@
                         "goal",
                         "Atom"
                       ]
-                    ],
-                    [
-                      "quote",
-                      " reads relations that depend on its own results, through "
                     ],
                     [
                       ".call",
@@ -10874,11 +10680,10 @@
                         ]
                       ],
                       "join",
-                      ", "
-                    ],
-                    [
-                      "quote",
-                      ". A computed relation cannot be part of a recursive cycle."
+                      [
+                        "quote",
+                        ", "
+                      ]
                     ]
                   ]
                 ]
@@ -11026,11 +10831,8 @@
             [
               "return",
               [
-                "template",
-                [
-                  "quote",
-                  "invents a value for "
-                ],
+                "makingRecursionActionLabel",
+                true,
                 [
                   "show",
                   [
@@ -11079,11 +10881,8 @@
         [
           "return",
           [
-            "template",
-            [
-              "quote",
-              "computes a new value"
-            ],
+            "makingRecursionActionLabel",
+            false,
             "what"
           ]
         ]
@@ -11250,24 +11049,13 @@
                   "some"
                 ]
               ],
-              "Invent the value in a rule that does not recurse."
+              ""
             ],
             [
               "else",
               [
-                "template",
-                [
-                  "quote",
-                  "Compute the value in a non-recursive rule, or aggregate it with "
-                ],
-                [
-                  "latticeNames",
-                  "or"
-                ],
-                [
-                  "quote",
-                  "."
-                ]
+                "quote",
+                ""
               ]
             ]
           ]
@@ -11275,11 +11063,7 @@
         [
           "return",
           [
-            "template",
-            [
-              "quote",
-              "Rule "
-            ],
+            "newValueInRecursionMsg",
             [
               "show",
               [
@@ -11293,10 +11077,6 @@
               ]
             ],
             [
-              "quote",
-              " "
-            ],
-            [
               "making",
               [
                 ".",
@@ -11305,10 +11085,24 @@
               ]
             ],
             [
-              "quote",
-              " in its head while recursing, which may never finish. "
+              "isForm",
+              [
+                ".",
+                "cycle",
+                "arg"
+              ],
+              [
+                "quote",
+                "some"
+              ]
             ],
-            "advice"
+            [
+              "latticeNames",
+              [
+                "quote",
+                "or"
+              ]
+            ]
           ]
         ]
       ]
@@ -11333,29 +11127,13 @@
       ],
       "returns": "",
       "body": [
-        "template",
-        [
-          "quote",
-          "Rule "
-        ],
+        "questionThroughRecursionMsg",
         [
           "show",
           "source"
         ],
-        [
-          "quote",
-          " asks about \""
-        ],
         "askedName",
-        [
-          "quote",
-          "\", which depends on \""
-        ],
-        "owner",
-        [
-          "quote",
-          "\". A question, such as a find or a goal used as a value, cannot go through recursion."
-        ]
+        "owner"
       ]
     },
     {
@@ -17853,18 +17631,10 @@
                     [
                       "logicError",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "why expects a fact without variables: "
-                        ],
+                        "whyGroundMsg",
                         [
                           "show",
                           "atom"
-                        ],
-                        [
-                          "quote",
-                          "."
                         ]
                       ]
                     ]

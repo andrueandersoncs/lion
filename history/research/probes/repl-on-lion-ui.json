@@ -86,7 +86,12 @@
             ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 8]"],
             ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 7]"],
             ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 6]"],
-            ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 5]"]
+            ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 5]"],
+            ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 4]"],
+            ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 3]"],
+            ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 2]"],
+            ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 1]"],
+            ["string/includes", "policyText", "[\"package_host_ceiling\", \"repl\", 0]"]
           ],
           ["quote", "supported"]
         ],

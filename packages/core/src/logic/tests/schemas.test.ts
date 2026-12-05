@@ -439,7 +439,7 @@ describe("schemas", () => {
         if (asksEven(schema)) {
           expect(outcome).toMatchObject({
             ok: false,
-            message: expect.stringContaining('asks about "even"'),
+            message: expect.stringContaining('"even (in rule '),
           });
         } else if (!JSON.stringify(lion(schema)).includes('"even"')) {
           // A shape that holds the string "even" only as data may still
@@ -1226,7 +1226,7 @@ describe("a schema used or declared wrongly", () => {
     },
     "an option that is not one": {
       options: { shape: "Tree" },
-      says: 'Unknown relation option "shape". Relation options are "key", "schema", "merge", "backfill", "description", "fulltext", "synonyms", "certified", "history", "references".',
+      says: 'Unknown relation option "shape"; allowed: "key", "schema", "merge", "backfill", "description", "fulltext", "synonyms", "certified", "history", "references".',
     },
   };
 

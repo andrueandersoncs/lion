@@ -149,6 +149,104 @@
           ["number/lessThanOrEqualTo", "attempt", "cap"]
         ]
       ]
+    },
+    {
+      "name": "inferTaskKind",
+      "doc": "Classifies a queued task as refactor (internal deduplication, hygiene, or policy-gate consolidation) versus feature (user-facing capability).",
+      "params": [
+        ["taskId", "string"],
+        ["taskTitle", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "or",
+            ["string/includes", "taskTitle", ["quote", "[code-redundancy]"]],
+            ["string/includes", "taskId", ["quote", "dedup"]],
+            ["string/includes", "taskId", ["quote", "policy-gates"]],
+            ["string/includes", "taskId", ["quote", "hygiene"]],
+            ["string/includes", "taskId", ["quote", "refactor"]]
+          ],
+          ["quote", "refactor"]
+        ],
+        ["else", ["quote", "feature"]]
+      ]
+    },
+    {
+      "name": "shouldQuarantineTask",
+      "doc": "Returns true iff a task's current attempt epoch has reached or exceeded the bounded maxAttempts threshold (>= 1).",
+      "params": [
+        ["epoch", "number"],
+        ["maxAttempts", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "cap", ["cond", [["number/greaterThan", "maxAttempts", 0], "maxAttempts"], ["else", 1]]],
+        ["number/greaterThanOrEqualTo", "epoch", "cap"]
+      ]
+    },
+    {
+      "name": "collectMissingProcedureDeliverablesForKind",
+      "doc": "Returns missing Lion Procedure deliverables tailored by taskKind: refactor tasks require history-note and property-tests (blog-post optional), whereas feature tasks require history-note, blog-post, and property-tests.",
+      "params": [
+        ["magnitude", "string"],
+        ["isResearchTask", "boolean"],
+        ["taskKind", "string"],
+        ["hasHistoryNote", "boolean"],
+        ["hasBlogPost", "boolean"],
+        ["hasTestFile", "boolean"]
+      ],
+      "returns": "readonly string[]",
+      "body": [
+        "cond",
+        [
+          ["and", ["not", ["isFeatureMagnitude", "magnitude"]], ["not", "isResearchTask"]],
+          ["array/make"]
+        ],
+        [
+          "else",
+          [
+            "array/concat",
+            ["cond", ["hasHistoryNote", ["array/make"]], ["else", ["array/make", ["quote", "history-note"]]]],
+            [
+              "array/concat",
+              ["cond", [["or", "hasBlogPost", ["=", "taskKind", ["quote", "refactor"]]], ["array/make"]], ["else", ["array/make", ["quote", "blog-post"]]]],
+              ["cond", ["hasTestFile", ["array/make"]], ["else", ["array/make", ["quote", "property-tests"]]]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAllowWorkerCompletion",
+      "doc": "Fail-closed completion predicate: an autonomous worker may only mark a task complete when execution/verification succeeded AND at least one commit was produced (empty-diff no-ops never complete).",
+      "params": [
+        ["ok", "boolean"],
+        ["hasCommits", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "ok", "hasCommits"]
+    },
+    {
+      "name": "shouldRunSelfRepair",
+      "doc": "Returns true iff a worker failed validation/deliverables and still has remaining bounded self-repair budget (0 <= attempt < maxRepairs <= 3).",
+      "params": [
+        ["ok", "boolean"],
+        ["attempt", "number"],
+        ["maxRepairs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", "ok"],
+        ["number/greaterThanOrEqualTo", "attempt", 0],
+        ["number/greaterThan", "maxRepairs", 0],
+        ["number/lessThanOrEqualTo", "maxRepairs", 3],
+        ["number/lessThan", "attempt", "maxRepairs"]
+      ]
     }
   ],
   "theorems": [
@@ -255,6 +353,72 @@
               ["number/lessThanOrEqualTo", "?a", 0],
               ["number/greaterThan", "?a", 2],
               ["number/greaterThan", "?a", "?m"]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "inferTaskKind classifies code-redundancy and policy-gates tasks as refactor and feature tasks as feature",
+      "goal": [
+        "and",
+        ["=", ["inferTaskKind", ["quote", "res-skills-dedup"], ["quote", "[code-redundancy] Dedup"]], ["quote", "refactor"]],
+        ["=", ["inferTaskKind", ["quote", "res-asof-joins"], ["quote", "[duckdb] ASOF joins"]], ["quote", "feature"]]
+      ]
+    },
+    {
+      "name": "shouldQuarantineTask triggers iff epoch reaches max(1, maxAttempts)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?e", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?e", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?m", 1],
+            ["number/greaterThanOrEqualTo", "?e", "?m"],
+            ["=", ["shouldQuarantineTask", "?e", "?m"], false]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "collectMissingProcedureDeliverablesForKind makes blog-post optional for refactor tasks while enforcing history-note and property-tests",
+      "goal": [
+        "and",
+        ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "refactor"], true, false, true], ["array/make"]],
+        ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "refactor"], false, false, true], ["array/make", ["quote", "history-note"]]],
+        ["=", ["collectMissingProcedureDeliverablesForKind", ["quote", "M"], true, ["quote", "feature"], true, false, true], ["array/make", ["quote", "blog-post"]]]
+      ]
+    },
+    {
+      "name": "shouldAllowWorkerCompletion rejects empty diffs and failed runs across all boolean combinations",
+      "goal": [
+        "and",
+        ["=", ["shouldAllowWorkerCompletion", true, false], false],
+        ["=", ["shouldAllowWorkerCompletion", false, true], false],
+        ["=", ["shouldAllowWorkerCompletion", false, false], false],
+        ["=", ["shouldAllowWorkerCompletion", true, true], true]
+      ]
+    },
+    {
+      "name": "shouldRunSelfRepair never retries passing runs or exceeds maxRepairs <= 3",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?a", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldRunSelfRepair", true, "?a", "?m"], true],
+              ["and", ["number/greaterThanOrEqualTo", "?a", "?m"], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]],
+              ["and", ["number/greaterThan", "?m", 3], ["=", ["shouldRunSelfRepair", false, "?a", "?m"], true]]
             ]
           ]
         ]

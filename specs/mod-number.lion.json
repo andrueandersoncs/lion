@@ -49,7 +49,9 @@
         "quotient",
         "remainder",
         "roundTo",
-        "sum"
+        "sum",
+        "noFiniteResultReason",
+        "powerOperatorLabel"
       ],
       "typeNames": [
         "LionNumber"
@@ -300,20 +302,14 @@
               "quote",
               "power"
             ],
-            "to the power of",
+            [
+              "powerOperatorLabel"
+            ],
             "power",
             2,
             [
-              "template",
-              [
-                "quote",
-                "has no finite result, or would have more than "
-              ],
-              "DIGITS",
-              [
-                "quote",
-                " digits"
-              ]
+              "noFiniteResultReason",
+              "DIGITS"
             ]
           ]
         ],
@@ -534,7 +530,9 @@
         [
           "why",
           "",
-          "has no finite result"
+          [
+            "noFiniteResultReason"
+          ]
         ],
         [
           "none?",

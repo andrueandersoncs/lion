@@ -928,7 +928,7 @@ describe("an equality rule that reads relations derived from the rows a rule inv
         );
         if (equated === "mother") {
           expect(outcome.ok ? "" : outcome.message).toContain(
-            'asks about "private"'
+            '"private (in rule '
           );
         } else {
           expect(succeeded(outcome)).toEqual(
@@ -1376,7 +1376,9 @@ describe("the check that a program finishes", () => {
         );
         expect(outcome.ok).toBe(false);
         expect(outcome.ok ? "" : outcome.message).toContain(
-          invent ? 'invents a value for "?y"' : "computes a new value"
+          invent
+            ? 'introduces a new value (some "?y")'
+            : "introduces a new value (computed"
         );
       })
   );

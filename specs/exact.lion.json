@@ -4468,6 +4468,160 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "notJsonMsg",
+      "doc": "Canonical [numbers] message when JSON text cannot be parsed.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "The text is not JSON: "
+        ],
+        "detail"
+      ]
+    },
+    {
+      "name": "readingPlaceMsg",
+      "doc": "Canonical [numbers] source location label (line N, column M).",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "line",
+          "number"
+        ],
+        [
+          "col",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "line "
+        ],
+        "line",
+        [
+          "quote",
+          ", column "
+        ],
+        "col"
+      ]
+    },
+    {
+      "name": "divByZeroMsg",
+      "doc": "Canonical [numbers] message for symbolic division/remainder by zero.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "noFiniteResultReason",
+        [
+          "undefined"
+        ],
+        [
+          "string/concat",
+          "name",
+          [
+            "quote",
+            " by zero "
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "noFiniteResultReason",
+      "doc": "Canonical [numbers] reason suffix for non-finite arithmetic or power digit overflow.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "maxDigits",
+          "number | undefined",
+          [
+            "undefined"
+          ]
+        ],
+        [
+          "prefix",
+          "string",
+          [
+            "quote",
+            ""
+          ]
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "prefix",
+        [
+          "quote",
+          "has no finite result"
+        ],
+        [
+          "cond",
+          [
+            [
+              "value/undefined?",
+              "maxDigits"
+            ],
+            [
+              "quote",
+              ""
+            ]
+          ],
+          [
+            "else",
+            [
+              "template",
+              [
+                "quote",
+                " (max "
+              ],
+              "maxDigits",
+              [
+                "quote",
+                " digits)"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "powerOperatorLabel",
+      "doc": "Canonical [numbers] operator label for exponentiation.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "string",
+      "body": [
+        "quote",
+        "power"
+      ]
     }
   ],
   "theorems": []

@@ -297,6 +297,17 @@ export const refreshRepoBrain = (session: LionRuntimeSession, repoRoot: string =
     }
   }
   const atoms = [...((yield* collectDerivedFactAtoms(repoRoot, options, treeKey))), ["code/snapshot", q("schema_digest"), q(schemaDigest), PROJECT_DB_SCHEMA_VERSION, Date.now()]] as unknown[];
+  const existingClockMs = yield* Effect.gen(function* () {
+  if (!(session.database.relations.has("work/clock"))) {
+    return 0;
+  }
+  const cRes = yield* (session.evalReadOnly(["query", ["work/clock", q("now"), "?now"]])).pipe(Effect.orElseSucceed((() => undefined)));
+  const cRows = (cRes?.value ?? []) as readonly Record<string, unknown>[];
+  return Number((cRows[0]?.now ?? 0));
+});
+  if (existingClockMs > 0) {
+    atoms.push(["work/clock", q("now"), existingClockMs]);
+  }
   const declaredRelations = new Set<string>(session.database.relations.keys());
   const missingRelations = collectMissingAtomRelations(atoms, declaredRelations);
   const needsSchema = (((missingSchema || !(session.database.relations.has("hist/decision"))) || (stored?.schemaVersion !== PROJECT_DB_SCHEMA_VERSION)) || (stored?.schemaDigest !== schemaDigest)) || (missingRelations.length > 0);
@@ -469,12 +480,13 @@ export const runProjectPrimeCli = async (args: ProjectPrimeCliOptions): Promise<
   let sqliteStore: SqliteObjectStore | undefined;
   try {
     {
-      const storePath = args.ephemeral === true ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
+      const isWorkerEnv = ((process.env.LION_WORKER_ID ?? "")).length > 0;
+      const storePath = (args.ephemeral === true) || (isWorkerEnv && (args.storePath === undefined)) ? undefined : resolveSharedProjectDbPath(REPOSITORY, args.storePath);
       const mcpOptions = storePath === undefined ? {  } : (yield* Effect.gen(function* () {
   mkdirSync(dirname(storePath), { "recursive": true });
   sqliteStore = yield* SqliteObjectStore.open(storePath);
   const journal = yield* openObjectStoreJournal(sqliteStore, "project-db/");
-  return { "objectStoreJournal": journal, "store": journal };
+  return { "compactEvery": 20, "objectStoreJournal": journal, "store": journal };
 }));
       const targetFiles = args.files.length > 0 ? args.files : detectDirtyRepoFiles(REPOSITORY);
       const session = yield* openRepoBrain({ "fast": args.fast, "hashPaths": targetFiles, mcpOptions, "repoRoot": REPOSITORY });

@@ -23,6 +23,12 @@
       ]
     },
     {
+      "from": "@/logic/query-options",
+      "names": [
+        "relationNotDeclaredMsg"
+      ]
+    },
+    {
       "from": "@/logic/search-index-kernel",
       "fromSpec": "specs/search-index-kernel.lion.json",
       "names": [
@@ -1825,16 +1831,8 @@
                       "kv",
                       "message",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "Relation \""
-                        ],
-                        "relationName",
-                        [
-                          "quote",
-                          "\" is not declared here."
-                        ]
+                        "relationNotDeclaredMsg",
+                        "relationName"
                       ]
                     ]
                   ]

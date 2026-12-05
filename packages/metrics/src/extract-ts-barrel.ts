@@ -56,6 +56,7 @@ export interface LionRegisterInSpec extends Omit<LionBarrelEntrySpec, "from"> {
 }
 
 export interface LionImportSpec {
+  readonly defaultName?: string;
   readonly from: string;
   readonly fromSpec?: string;
   readonly lionAliases?: Readonly<Record<string, string>>;
@@ -220,9 +221,14 @@ const emitImportOrExportLine = (
   keyword: "import" | "export",
   imp: LionImportSpec | LionReExportSpec
 ): string => {
+  const defaultName =
+    keyword === "import" ? (imp as LionImportSpec).defaultName : undefined;
   const valueNames = imp.names ?? [];
   const typeNames = imp.typeNames ?? [];
-  if (valueNames.length === 0 && typeNames.length > 0) {
+  if (defaultName && valueNames.length === 0 && typeNames.length === 0) {
+    return `${keyword} ${defaultName} from ${JSON.stringify(imp.from)};`;
+  }
+  if (!defaultName && valueNames.length === 0 && typeNames.length > 0) {
     const sortedTypes = [...typeNames].sort(compareImportKey);
     return `${keyword} type { ${sortedTypes.join(", ")} } from ${JSON.stringify(imp.from)};`;
   }
@@ -230,7 +236,8 @@ const emitImportOrExportLine = (
     ...valueNames.map((n) => ({ key: n, text: n })),
     ...typeNames.map((t) => ({ key: t, text: `type ${t}` })),
   ].sort((a, b) => compareImportKey(a.key, b.key));
-  return `${keyword} { ${entries.map((e) => e.text).join(", ")} } from ${JSON.stringify(imp.from)};`;
+  const prefix = defaultName ? `${defaultName}, ` : "";
+  return `${keyword} ${prefix}{ ${entries.map((e) => e.text).join(", ")} } from ${JSON.stringify(imp.from)};`;
 };
 
 export const emitImportLine = (imp: LionImportSpec): string =>
@@ -244,6 +251,9 @@ export const collectImportedSet = (
 ): ReadonlySet<string> => {
   const imported = new Set<string>();
   for (const imp of imports ?? []) {
+    if (imp.defaultName) {
+      imported.add(imp.defaultName);
+    }
     for (const name of imp.names ?? []) {
       imported.add(importLocalName(name));
     }
@@ -421,6 +431,7 @@ export const STATEMENT_FORMS: ReadonlySet<string> = new Set([
   "while",
   "for",
   "for-of",
+  "for-await",
   "for-range",
   "switch",
   "try",

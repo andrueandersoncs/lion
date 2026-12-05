@@ -8,14 +8,17 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { auditMemorySurface } from "../../cli/src/mcp-memory-tools.ts";
 import { gitExec } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
+import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
 import { queryRows } from "./work-queue.ts";
+import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -83,6 +86,7 @@ export interface OpsWorkerRunReport {
   readonly missingDeliverables: readonly string[];
   readonly ok: boolean;
   readonly resumedFromBranch: string | undefined;
+  readonly selfRepairs?: number | undefined;
   readonly taskId: string;
   readonly taskTitle: string | undefined;
   readonly tokens: number;
@@ -103,12 +107,47 @@ export interface OpsManagedProcess {
 
 export interface OpsInboxItem {
   readonly addedAt: string;
+  readonly branchName?: string | undefined;
   readonly domain: string;
   readonly id: string;
   readonly level: string;
   readonly notes: string;
+  readonly qualityScore?: string | undefined;
+  readonly runId?: string | undefined;
+  readonly status?: string | undefined;
   readonly title: string;
   readonly url: string;
+}
+
+export interface OpsResearchRunReport {
+  readonly branchName: string;
+  readonly candidatesCount: number;
+  readonly changedFiles: readonly string[];
+  readonly closedObligationsCount: number;
+  readonly commitSha: string;
+  readonly completedAt: string;
+  readonly costCents: number;
+  readonly costUsd: number;
+  readonly domain: string;
+  readonly error: string | undefined;
+  readonly externalPublishersCount: number;
+  readonly failingGates: readonly string[];
+  readonly id: string;
+  readonly leadId: string;
+  readonly level: string;
+  readonly liveCapProbesCount: number;
+  readonly ok: boolean;
+  readonly passedCount: number;
+  readonly repairAttempted: boolean;
+  readonly reportMarkdown: string;
+  readonly slug: string;
+  readonly title: string;
+  readonly tokens: number;
+  readonly totalCount: number;
+  readonly turns: number;
+  readonly url: string;
+  readonly verdictSummary: string;
+  readonly wipSaved: boolean;
 }
 
 export interface OpsScoutLeadItem {
@@ -143,8 +182,15 @@ export interface OpsResearchBudget {
   readonly weeklyCapCents: number;
 }
 
+export interface OpsWorkerBranchDetail {
+  readonly ahead: number;
+  readonly branch: string;
+  readonly status: "active-lease" | "orphan" | "queued-merge";
+}
+
 export interface OpsBranchSummary {
   readonly researchBranches: readonly string[];
+  readonly workerBranchDetails?: readonly OpsWorkerBranchDetail[] | undefined;
   readonly workerBranches: readonly string[];
 }
 
@@ -161,6 +207,26 @@ export interface OpsLiveWorkerItem {
   readonly updatedAtMs: number;
 }
 
+export interface OpsPendingProposalItem {
+  readonly id: string;
+  readonly kind: string;
+  readonly proposalKey: string;
+  readonly status: string;
+}
+
+export interface OpsTraceMemorySummary {
+  readonly attestationCount: number;
+  readonly cleanPassCount: number;
+  readonly compiledWorkflowCount: number;
+  readonly contaminatedPassCount: number;
+  readonly guardrailCount: number;
+  readonly pendingProposalCount: number;
+  readonly pendingProposals: readonly OpsPendingProposalItem[];
+  readonly proceduralCount: number;
+  readonly semanticCount: number;
+  readonly traceCount: number;
+}
+
 export interface OpsSnapshot {
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
@@ -171,6 +237,7 @@ export interface OpsSnapshot {
   readonly liveWorkers: readonly OpsLiveWorkerItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly processes: readonly OpsManagedProcess[];
+  readonly researchRuns: readonly OpsResearchRunReport[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
@@ -178,24 +245,62 @@ export interface OpsSnapshot {
   readonly storePath: string;
   readonly tasks: readonly OpsTaskItem[];
   readonly telemetry: readonly OpsTelemetryItem[];
+  readonly traceMemory?: OpsTraceMemorySummary | undefined;
   readonly updatedAt: string;
   readonly workerRuns: readonly OpsWorkerRunReport[];
 }
 
-const readWorkerRunReports = (repoRoot: string): readonly OpsWorkerRunReport[] => {
-  const dir = join(repoRoot, ".cache/worker-runs");
+const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = undefined): readonly OpsWorkerRunReport[] => {
+  const sharedDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
+  const legacyDir = join(repoRoot, ".cache/worker-runs");
+  const dirs = sharedDir === legacyDir ? [sharedDir] : [sharedDir, legacyDir];
+  const seenIds = new Set<string>();
+  const out = [] as OpsWorkerRunReport[];
+  for (const dir of dirs) {
+    {
+      if (!(existsSync(dir))) {
+        continue;
+      }
+      const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+      for (const f of (files.slice(-25)).reverse()) {
+        try {
+          {
+            const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
+            const tid = String((raw["taskId"] ?? f));
+            const ep = Number((raw["epoch"] ?? 1));
+            const rid = `${tid}-e${ep}`;
+            if (seenIds.has(rid)) {
+              continue;
+            }
+            seenIds.add(rid);
+            out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": rid, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "selfRepairs": Number((raw["selfRepairs"] ?? 0)), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true) });
+          }
+        } catch (parseErr) {
+          undefined;
+        }
+      }
+    }
+  }
+  return out.slice(0, 25);
+};
+
+const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
+  const dir = join(repoRoot, ".cache/research-runs");
   if (!(existsSync(dir))) {
     return [];
   }
   const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
-  const out = [] as OpsWorkerRunReport[];
+  const out = [] as OpsResearchRunReport[];
   for (const f of (files.slice(-20)).reverse()) {
     try {
       {
         const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as Record<string, unknown>;
-        const tid = String((raw["taskId"] ?? f));
-        const ep = Number((raw["epoch"] ?? 1));
-        out.push({ "afi": Number((raw["afi"] ?? 0)), "agentId": String((raw["agentId"] ?? "worker")), "blogUrls": (Array.isArray(raw["blogUrls"]) ? ((raw["blogUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "branch": String((raw["branch"] ?? "")), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "costUsd": Number((raw["costUsd"] ?? 0)), "epoch": ep, "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "finalText": String((raw["finalText"] ?? "")), "id": `${tid}-e${ep}`, "magnitude": String((raw["magnitude"] ?? "S")), "missingDeliverables": (Array.isArray(raw["missingDeliverables"]) ? ((raw["missingDeliverables"] as unknown[])).map(((x: unknown) => String(x))) : []), "ok": (raw["ok"] === true), "resumedFromBranch": ((typeof raw["resumedFromBranch"]) === "string" ? (raw["resumedFromBranch"] as string) : undefined), "taskId": tid, "taskTitle": ((typeof raw["taskTitle"]) === "string" ? (raw["taskTitle"] as string) : undefined), "tokens": Number((raw["tokens"] ?? 0)), "turns": Number((raw["turns"] ?? 0)), "wipSaved": (raw["wipSaved"] === true) });
+        const audit = (raw["audit"] ?? {  }) as Record<string, unknown>;
+        const sc = (audit["scorecard"] ?? {  }) as Record<string, unknown>;
+        const repMd = String((raw["reportMarkdown"] ?? ""));
+        const rawVerdict = String((raw["verdictSummary"] ?? ""));
+        const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
+        out.push({ "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? 0)), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? 0)), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? "")), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? 0)), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : []), "id": String((raw["id"] ?? f)), "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? 0)), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? 0)), "repairAttempted": (raw["repairAttempted"] === true), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? 12)), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
       }
     } catch (parseErr) {
       undefined;
@@ -313,7 +418,7 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
       for (const item of rawItems) {
         {
           idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? "")), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
+          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? item["note"])), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
         }
       }
       return out;
@@ -323,10 +428,23 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
   }
 };
 
-const readOpsBranches = (repoRoot: string): OpsBranchSummary => {
+const readOpsBranches = (repoRoot: string, tasks: readonly OpsTaskItem[] = [], mergeItems: readonly OpsMergeItem[] = []): OpsBranchSummary => {
   const res = gitExec(repoRoot, ["branch", "--format=%(refname:short)"]);
   const researchBranches = [] as string[];
   const workerBranches = [] as string[];
+  const workerBranchDetails = [] as OpsWorkerBranchDetail[];
+  const activeBranches = new Set<string>();
+  for (const t of tasks) {
+    if ((t.leaseAgent !== undefined) && (t.status !== "done")) {
+      activeBranches.add(`worker/${sanitizeBranchSegment(t.id)}-e${t.leaseEpoch ?? 1}`);
+    }
+  }
+  const queuedBranches = new Set<string>();
+  for (const mi of mergeItems) {
+    if ((mi.status === "queued") || (mi.status === "testing")) {
+      queuedBranches.add(mi.branch);
+    }
+  }
   if (res.ok) {
     for (const line of res.stdout.split("\n")) {
       {
@@ -335,12 +453,19 @@ const readOpsBranches = (repoRoot: string): OpsBranchSummary => {
           researchBranches.push(b);
         }
         if (b.startsWith("worker/")) {
-          workerBranches.push(b);
+          {
+            workerBranches.push(b);
+            const cntRes = gitExec(repoRoot, ["rev-list", "--count", `main..${b}`]);
+            const parsedAhead = cntRes.ok ? Number.parseInt(cntRes.stdout.trim(), 10) : 0;
+            const ahead = Number.isFinite(parsedAhead) && (parsedAhead > 0) ? parsedAhead : 0;
+            const st = (activeBranches.has(b) ? "active-lease" : (queuedBranches.has(b) ? "queued-merge" : "orphan")) as "active-lease" | "orphan" | "queued-merge";
+            workerBranchDetails.push({ ahead, "branch": b, "status": st });
+          }
         }
       }
     }
   }
-  return { researchBranches, workerBranches };
+  return { researchBranches, workerBranchDetails, workerBranches };
 };
 
 const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
@@ -415,6 +540,7 @@ export const collectOpsSnapshot = async (options: {
   const telemetry = [] as OpsTelemetryItem[];
   const frictionEvents = [] as OpsFrictionItem[];
   const hbRows = [] as Record<string, unknown>[];
+  let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
   const ownedHandle = options.handle === undefined;
   const handle = options.handle !== undefined ? options.handle : (await openSharedQueueSession(repoRoot, resolvedStore, { "readOnly": true }));
@@ -435,6 +561,23 @@ export const collectOpsSnapshot = async (options: {
             hbRows.push(hbr);
           }
         }
+      }
+      try {
+        {
+          const memAudit = auditMemorySurface(handle.session.database);
+          const pendingProps = [] as OpsPendingProposalItem[];
+          const propRel = handle.session.database.facts.get("curation_proposal");
+          if (propRel !== undefined) {
+            for (const prow of propRel.values()) {
+              if ((prow[5] === "pending") && (pendingProps.length < 8)) {
+                pendingProps.push({ "id": String(prow[0]), "kind": String(prow[2]), "proposalKey": String(prow[1]), "status": "pending" });
+              }
+            }
+          }
+          traceMemory = { "attestationCount": Number((memAudit["attestationCount"] ?? 0)), "cleanPassCount": Number((memAudit["cleanPassCount"] ?? 0)), "compiledWorkflowCount": Number((memAudit["compiledWorkflowCount"] ?? 0)), "contaminatedPassCount": Number((memAudit["contaminatedPassCount"] ?? 0)), "guardrailCount": Number((memAudit["guardrailCount"] ?? 0)), "pendingProposalCount": Number((memAudit["pendingProposalCount"] ?? 0)), "pendingProposals": pendingProps, "proceduralCount": Number((memAudit["proceduralCount"] ?? 0)), "semanticCount": Number((memAudit["semanticCount"] ?? 0)), "traceCount": Number((memAudit["traceCount"] ?? 0)) };
+        }
+      } catch (tmErr) {
+        undefined;
       }
       const depsByTask = new Map<string, string[]>();
       for (const br of blockRows) {
@@ -462,15 +605,21 @@ export const collectOpsSnapshot = async (options: {
         leaseByTask.set(String((l["task_id"] ?? "")), { "agent": String((l["agent_id"] ?? "")), "epoch": Number((l["epoch"] ?? 0)) });
       }
       const expiredSet = new Set<string>();
+      const expiredLeaseByTask = new Map<string, { readonly agent: string; readonly epoch: number }>();
       for (const el of qSnap.expiredLeases) {
-        expiredSet.add(String((el["task_id"] ?? "")));
+        {
+          const etid = String((el["task_id"] ?? ""));
+          expiredSet.add(etid);
+          expiredLeaseByTask.set(etid, { "agent": String((el["agent_id"] ?? "")), "epoch": Number((el["epoch"] ?? 0)) });
+        }
       }
       for (const t of qSnap.tasks) {
         {
           const tid = String((t["id"] ?? ""));
           const st = String((t["status"] ?? "open"));
-          const lease = leaseByTask.get(tid);
-          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && (lease !== undefined) && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
+          const liveLease = leaseByTask.get(tid);
+          const lease = liveLease ?? (st === "claimed" ? expiredLeaseByTask.get(tid) : undefined);
+          tasks.push({ "blockedBy": (depsByTask.get(tid) ?? []), "createdAt": Number((t["created_at"] ?? 0)), "hasExpiredLease": ((st === "claimed") && expiredSet.has(tid)), "id": tid, "isBlocked": blockedSet.has(tid), "isClaimable": claimableSet.has(tid), "leaseAgent": (lease !== undefined ? lease.agent : undefined), "leaseEpoch": (lease !== undefined ? lease.epoch : undefined), "magnitude": String((t["magnitude"] ?? "S")), "status": st, "title": String((t["title"] ?? tid)) });
         }
       }
       tasks.sort(((a: OpsTaskItem, b: OpsTaskItem) => a.id.localeCompare(b.id)));
@@ -511,7 +660,7 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  const branches = readOpsBranches(repoRoot);
+  const branches = readOpsBranches(repoRoot, tasks, mergeItems);
   const taskStatusById = new Map<string, string>();
   const taskExpiredById = new Map<string, boolean>();
   for (const ti of tasks) {
@@ -555,5 +704,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

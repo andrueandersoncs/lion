@@ -1,0 +1,145 @@
+[
+  {
+    "area": "ai",
+    "case": "agent-workflow-cow-heldout-and-shadow-decide",
+    "program": [
+      "begin",
+      ["define", "wk", ["repo/read", "packages/agent/src/workflow-compiler-kernel.ts"]],
+      ["define", "wc", ["repo/read", "packages/agent/src/workflow-compiler.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "wk", ["quote", "workflowHeldOutGateAllows"]],
+            ["string/includes", "wk", ["quote", "shadowDecisionRouteIsLocal"]],
+            ["string/includes", "wc", ["quote", "createShadowDecideAdapter"]],
+            ["string/includes", "wc", ["quote", "heldOutCases"]],
+            ["string/includes", "wc", ["quote", "held_out_validation_failed"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-hybrid-bm25-ann-memory-retrieval",
+    "program": [
+      "begin",
+      ["define", "cliSpecs", ["repo/files", "specs/cli"]],
+      ["define", "cliSrc", ["repo/files", "packages/cli/src"]],
+      ["define", "tools", ["repo/read", "packages/cli/src/mcp-tools.json"]],
+      ["define", "cmd", ["repo/read", "packages/cli/src/memory-commands.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "cliSpecs", ["quote", "specs/cli/memory-vector-index.lion.json"]],
+            ["array/includes?", "cliSrc", ["quote", "packages/cli/src/memory-vector-index.ts"]],
+            ["string/includes", "tools", ["quote", "semanticQuery"]],
+            ["string/includes", "cmd", ["quote", "memoryQueryCommand"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-mcp-operator-memory-approve",
+    "program": [
+      "begin",
+      ["define", "tools", ["repo/read", "packages/cli/src/mcp-tools.json"]],
+      ["define", "mm", ["repo/read", "packages/cli/src/mcp-memory-tools.ts"]],
+      ["define", "mcp", ["repo/read", "packages/cli/src/mcp.ts"]],
+      ["define", "docsCli", ["repo/read", "docs-model/pages/reference/cli.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "tools", ["quote", "lion_memory_approve"]],
+            ["string/includes", "mm", ["quote", "lion_memory_approve"]],
+            ["string/includes", "mm", ["quote", "timingSafeEqual"]],
+            ["string/includes", "mcp", ["quote", "operatorToken"]],
+            ["string/includes", "docsCli", ["quote", "lion_memory_approve"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-worker-trace-ingest-and-ops-memory-visibility",
+    "program": [
+      "begin",
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      ["define", "os", ["repo/read", "packages/metrics/src/ops-snapshot.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "wc", ["quote", "buildWorkerRunTraceIngestProgram"]],
+            ["string/includes", "os", ["quote", "traceMemory"]],
+            ["string/includes", "app", ["quote", "traceMemory"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-jaz-eval-trace-memory-suite",
+    "program": [
+      "begin",
+      ["define", "jc", ["repo/read", "packages/metrics/src/jaz-eval-cli.ts"]],
+      ["define", "je", ["repo/read", "packages/metrics/jaz-eval.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "jc", ["quote", "trace-memory"]],
+            ["string/includes", "jc", ["quote", "buildTraceMemoryEvalCases"]],
+            ["string/includes", "je", ["quote", "trace-memory"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "metrics-stage3-mutations-and-disk-poem-benchmark",
+    "program": [
+      "begin",
+      ["define", "mut", ["repo/read", "specs/metrics/mutations.lion.json"]],
+      ["define", "t", ["repo/read", "packages/cli/src/tests/memory-mcp.test.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mut", ["quote", "workflowHeldOutGateAllows"]],
+            ["string/includes", "mut", ["quote", "lion_memory_approve"]],
+            ["string/includes", "t", ["quote", "sqlite:///"]],
+            ["string/includes", "t", ["quote", "file:///"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

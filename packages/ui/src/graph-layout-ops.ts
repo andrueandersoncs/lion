@@ -120,7 +120,7 @@ export const unionGraphForDiff = (baseNodes: readonly DiffGraphNode[], baseEdges
 
 /** Shortens dot-qualified node labels to their minimal unique trailing suffix across the graph while preserving fullLabel. */
 export const shortenDottedLabels = (nodes: readonly DiffGraphNode[]): readonly DiffGraphNode[] => {
-  const dotted = nodes.filter(((n) => n.label.includes(".")));
+  const dotted = nodes.filter(((n) => n.label.includes(".") && !(n.label.includes("..")) && !(n.label.endsWith("."))));
   if ((dotted).length === 0) {
     return nodes;
   }
@@ -132,7 +132,7 @@ export const shortenDottedLabels = (nodes: readonly DiffGraphNode[]): readonly D
   for (const n of nodes) {
     {
       const lbl = n.label;
-      if (!(lbl.includes("."))) {
+      if (!(lbl.includes(".")) || lbl.includes("..") || lbl.endsWith(".")) {
         (chosen).set(n.id, lbl);
       } else {
         {

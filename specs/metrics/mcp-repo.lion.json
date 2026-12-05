@@ -1817,9 +1817,62 @@
             "unknown[]"
           ]
         ],
-        [
-          "define",
-          "declaredRelations",
+                  [
+                    "define",
+                    "existingClockMs",
+                    [
+                      "yield*",
+                      [
+                        "effect/gen",
+                        [
+                          "if",
+                          [
+                            "not",
+                            [
+                              ".call",
+                              [".", [".", "session", "database"], "relations"],
+                              "has",
+                              ["quote", "work/clock"]
+                            ]
+                          ],
+                          ["return", 0]
+                        ],
+                        [
+                          "define",
+                          "cRes",
+                          [
+                            "yield*",
+                            [
+                              ".call",
+                              [
+                                ".call",
+                                "session",
+                                "evalReadOnly",
+                                ["array/make", ["quote", "query"], ["array/make", ["quote", "work/clock"], ["q", ["quote", "now"]], ["quote", "?now"]]]
+                              ],
+                              "pipe",
+                              [".call", "Effect", "orElseSucceed", ["lambda", [], ["undefined"]]]
+                            ]
+                          ]
+                        ],
+                        ["define", "cRows", ["as", ["??", ["?.", "cRes", "value"], ["array/make"]], "readonly Record<string, unknown>[]"]],
+                        ["return", ["ts/call", ["global", "Number"], ["??", ["?.", ["index", "cRows", 0], "now"], 0]]]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["number/greaterThan", "existingClockMs", 0],
+                    [
+                      ".call",
+                      "atoms",
+                      "push",
+                      ["array/make", ["quote", "work/clock"], ["q", ["quote", "now"]], "existingClockMs"]
+                    ]
+                  ],
+                  [
+                    "define",
+                    "declaredRelations",
           [
             "new",
             "Set<string>",
@@ -3749,18 +3802,55 @@
                   "block",
                   [
                     "define",
+                    "isWorkerEnv",
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        [
+                          "??",
+                          [
+                            ".",
+                            [
+                              ".",
+                              ["global", "process"],
+                              "env"
+                            ],
+                            "LION_WORKER_ID"
+                          ],
+                          ["quote", ""]
+                        ],
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "define",
                     "storePath",
                     [
                       "cond",
                       [
                         [
-                          "=",
+                          "or",
                           [
-                            ".",
-                            "args",
-                            "ephemeral"
+                            "=",
+                            [
+                              ".",
+                              "args",
+                              "ephemeral"
+                            ],
+                            true
                           ],
-                          true
+                          [
+                            "and",
+                            "isWorkerEnv",
+                            [
+                              "=",
+                              [".", "args", "storePath"],
+                              ["undefined"]
+                            ]
+                          ]
                         ],
                         [
                           "undefined"
@@ -3842,6 +3932,7 @@
                             [
                               "return",
                               {
+                                "compactEvery": 20,
                                 "objectStoreJournal": "journal",
                                 "store": "journal"
                               }

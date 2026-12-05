@@ -6,6 +6,7 @@
  */
 
 import { isTostEquivalent } from "./harness-stats-kernel.ts";
+import { computeNoiseResolvedKendallTau, estimatePooledLogResidualNoise, type NoiseResolvedKendallOptions, type NoiseResolvedKendallResult, type PooledNoiseEstimate, type YardstickObservation } from "./yardstick-fidelity.ts";
 
 export interface TaskObservation {
   readonly baselineRounds: readonly number[];
@@ -469,4 +470,12 @@ export const stratifiedCompare = (settings: readonly StratifiedSetting[], option
   const perms = runStratifiedPermutations(summaries, totalTasks, Math.abs(macroDelta), Math.abs(microDelta), replicates, seed);
   const boots = runStratifiedBootstrap(summaries, totalTasks, replicates, (seed + 31));
   return { "macroCi95": boots.macroCi95, macroDelta, "macroPValue": perms.macroPValue, "microCi95": boots.microCi95, microDelta, "microPValue": perms.microPValue, "settingCount": summaries.length, totalTasks };
+};
+
+/** Combines pooled log-residual noise estimation (sigmaHat 95% UCB) with DuoDiscover noise-resolved Kendall-tau fidelity verification. */
+export const evaluateYardstickFidelity = (observations: readonly YardstickObservation[], repeatedSnapshotGroups: readonly (readonly number[])[], options: NoiseResolvedKendallOptions = {}): { readonly kendall: NoiseResolvedKendallResult; readonly noise: PooledNoiseEstimate; readonly sigmaHat: number } => {
+  const noise = estimatePooledLogResidualNoise(repeatedSnapshotGroups);
+  const sigmaHat = noise.sigmaHat;
+  const kendall = computeNoiseResolvedKendallTau(observations, sigmaHat, options);
+  return { kendall, noise, sigmaHat };
 };

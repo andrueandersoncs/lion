@@ -6,7 +6,7 @@
  */
 
 import { Effect, flow, Record, Schema } from "effect";
-import { ArithmeticError, asNamedString, atLeast, KeyNotFoundError, type LogicError, logicError, takes } from "@/errors/evaluation";
+import { ArithmeticError, asNamedString, atLeast, KeyNotFoundError, type LogicError, logicError, missingKeyMsg, takes } from "@/errors/evaluation";
 import { readJson } from "@/evaluation/reading";
 import { show as written } from "@/logic/terms";
 import { combining, over, overEffect } from "@/modules/lib/shared";
@@ -46,7 +46,7 @@ const invalidPath = (path: unknown) =>
   failObjError("InvalidPathError", { path }, `A path must be a string such as "a.b.0", but found ${nonString(path)}`);
 
 const pathTraversal = (path: string, key: string, current: unknown) =>
-  failObjError("PathTraversalError", { current, key, path }, `Cannot follow "${path}" at "${key}": ${show(current)} has no such key.`);
+  failObjError("PathTraversalError", { current, key, path }, missingKeyMsg(key, `${" in "}${show(current)}${" (path \""}${path}${"\")"}`));
 
 const isNumericKey = (key: string): boolean =>
   NUMERIC_KEY_REGEX.test(key);

@@ -3569,7 +3569,7 @@
           ],
           "find": [
             "quote",
-            "  if (proved && met.length > 0) {"
+            "if (proved && (met.length > 0)) {"
           ],
           "replace": [
             "quote",
@@ -4263,11 +4263,11 @@
           ],
           "find": [
             "quote",
-            "  } catch {\n    return false;\n  }\n};"
+            "  } catch (_err) {\n    {\n      return false;\n    }\n  }\n};"
           ],
           "replace": [
             "quote",
-            "  } catch {\n    return true;\n  }\n};"
+            "  } catch (_err) {\n    {\n      return true;\n    }\n  }\n};"
           ],
           "package": [
             "quote",
@@ -4696,7 +4696,7 @@
           ],
           "find": [
             "quote",
-            "const variable = form.startsWith(\"?\") && form !== X && form !== \"?_\";"
+            "const variable = (form.startsWith(\"?\") && (form !== X)) && (form !== \"?_\");"
           ],
           "replace": [
             "quote",
@@ -4725,7 +4725,7 @@
           ],
           "find": [
             "quote",
-            "return verdict === \"same\" || verdict === \"skipped\";"
+            "return (verdict === \"same\") || (verdict === \"skipped\");"
           ],
           "replace": [
             "quote",
@@ -6456,11 +6456,11 @@
           ],
           "find": [
             "quote",
-            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  expectBoolean(assumed(model, goal, vars), ((value) => `As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]].`));"
+            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  expectBoolean(assumed(model, goal, vars), ((value) => conditionGoalMsg(show(instantiate(goal, vars)), show(value))));"
           ],
           "replace": [
             "quote",
-            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  Effect.flatMap(assumed(model, goal, vars), ((value) => (typeof value) === \"boolean\" ? Effect.succeed(true) : logicError(`As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]].`)));"
+            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  Effect.map(assumed(model, goal, vars), (() => true));"
           ],
           "tests": "ASSUMING_TESTS"
         },
@@ -14309,25 +14309,35 @@
             "scripts/check-quotes.mjs"
           ]
         ],
-        [
-          "research",
-          [
+        {
+          "name": [
             "quote",
             "spacing at the start of a saved text counts when a quote is looked for"
           ],
-          [
+          "file": [
             "quote",
-            "    .trim();"
+            "skills/lion-reasoning/scripts/lib.mjs"
           ],
-          [
+          "find": [
             "quote",
-            "    .trimEnd();"
+            "    .replace(WHITESPACE, \" \")\n    .trim();"
           ],
-          [
+          "replace": [
             "quote",
-            "scripts/check-quotes.mjs"
+            "    .replace(WHITESPACE, \" \")\n    .trimEnd();"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/research-skill.test.ts"
+            ]
           ]
-        ],
+        },
         [
           "research",
           [
@@ -15729,7 +15739,7 @@
           ],
           "find": [
             "quote",
-            "          ran.set(name, res.ran);"
+            "ran.set(name, res.ran);"
           ],
           "replace": [
             "quote",
@@ -15758,7 +15768,7 @@
           ],
           "find": [
             "quote",
-            "        ran: { exit: code, output:"
+            "\"ran\": { \"exit\": code, \"output\":"
           ],
           "replace": [
             "quote",
@@ -15845,7 +15855,7 @@
           ],
           "find": [
             "quote",
-            "    .filter((entry) => !SKIPPED.has(entry.name))"
+            ".filter(((entry) => !(SKIPPED.has(entry.name))))"
           ],
           "replace": [
             "quote",
@@ -21590,11 +21600,11 @@
           ],
           "find": [
             "quote",
-            "    const rb = yield* Effect.exit(this.replayWithPending([]));"
+            "    if (rollbackSnapshot !== undefined) {\n      this.restoreDatabaseSnapshot(rollbackSnapshot);\n      this._dirty = false;"
           ],
           "replace": [
             "quote",
-            "    const rb = Exit.void;"
+            "    if (rollbackSnapshot !== undefined) {\n      this._dirty = false;"
           ],
           "tests": [
             "array/make",
@@ -22355,6 +22365,151 @@
             [
               "quote",
               "src/tests/memory-mcp.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler-kernel: workflowHeldOutGateAllows ignores held-out failure rate"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  !(hasHeldOut) || ((totalCases > 0) && (passedCases >= 0) && (passedCases <= totalCases) && (minPassRatePermille >= 0) && (minPassRatePermille <= 1000) && ((passedCases * 1000) >= (totalCases * minPassRatePermille)));"
+          ],
+          "replace": [
+            "quote",
+            "  !(hasHeldOut) || (totalCases >= 0);"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler-kernel: shadowDecisionRouteIsLocal treats abstained or demoted route as local"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler-kernel.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "  isGraduated && !(isAbstained) && !(isDemoted);"
+          ],
+          "replace": [
+            "quote",
+            "  isGraduated;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-workflow-compiler: compileTracesToWorkflow skips held-out CoW validation rejection"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/workflow-compiler.ts"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "find": [
+            "quote",
+            "    if (!(workflowHeldOutGateAllows(true, passedCount, totalCases, minPermille))) {"
+          ],
+          "replace": [
+            "quote",
+            "    if (false && !(workflowHeldOutGateAllows(true, passedCount, totalCases, minPermille))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/workflow-compiler.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-mcp-memory-tools: lion_memory_approve bypasses timingSafeEqual operatorToken verification"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/mcp-memory-tools.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  if ((expectedBuf.length !== providedBuf.length) || !(timingSafeEqual(expectedBuf, providedBuf))) {"
+          ],
+          "replace": [
+            "quote",
+            "  if (false && ((expectedBuf.length !== providedBuf.length) || !(timingSafeEqual(expectedBuf, providedBuf)))) {"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/memory-stage3.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "cli-memory-vector-index: hybridSearchMemoryRows omits database excise tombstone check"
+          ],
+          "file": [
+            "quote",
+            "packages/cli/src/memory-vector-index.ts"
+          ],
+          "package": [
+            "quote",
+            "cli"
+          ],
+          "find": [
+            "quote",
+            "  const res = (yield* index.hybridSearch(qVec, options.queryText, { \"database\": db, ...(!(((options.excisedIds) === undefined)) ? { \"excisedIds\": options.excisedIds } : {}), \"idColumn\": idCol, limit, \"relationName\": options.relation })) as HybridSearchResult;"
+          ],
+          "replace": [
+            "quote",
+            "  const res = (yield* index.hybridSearch(qVec, options.queryText, { \"idColumn\": idCol, limit, \"relationName\": options.relation })) as HybridSearchResult;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/memory-stage3.test.ts"
             ]
           ]
         }

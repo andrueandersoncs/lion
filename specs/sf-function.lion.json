@@ -15,6 +15,7 @@
       "names": [
         "InvalidFunctionCallError",
         "logicError",
+        "notAFunction",
         "WaitingError"
       ]
     },
@@ -502,15 +503,8 @@
                     [
                       "logicError",
                       [
-                        "template",
-                        [
-                          "show",
-                          "fn"
-                        ],
-                        [
-                          "quote",
-                          " is not a function, so it cannot be called."
-                        ]
+                        "notAFunction",
+                        "fn"
                       ]
                     ]
                   ]

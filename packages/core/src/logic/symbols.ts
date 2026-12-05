@@ -10,7 +10,7 @@ import { LogicError } from "@/errors/evaluation";
 import { Delayed } from "@/evaluation/special-forms/delay";
 import { type NumberSym, numberSym, numeratorOf, type PolyComparison, polyMul, polySub, polySubstitute, polyTrySub, solveUnivariateQuadratic } from "@/logic/polynomial";
 import { flipOp } from "@/logic/polynomial-ops";
-import { isPredicate, listWithoutMost, namesItself, notAShape, openWithoutRest } from "@/logic/reasons";
+import { allOfNoKindMsg, dependentConcreteFieldMsg, isPredicate, leavesNoNumberOpenMsg, listWithoutMost, namesItself, notAShape, openWithoutRest, schemaBeingDeclaredMsg, schemaFnNoValuesMsg, schemaNoKindMsg } from "@/logic/reasons";
 import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, solverLimitMsg, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
 import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, sameValue, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
 import { add, compare, divide, isNumber, multiply, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
@@ -933,7 +933,7 @@ const shapeNamed = (named: SchemaInfo, schema: unknown, path: string, ctx: Shape
     return shapeInner(named.shape, path, { ...(ctx), "unfold": { ...(ctx.unfold), "depthLeft": ctx.unfold.depthLeft - 1 } });
   }
   if (named.definition === undefined) {
-    return new Shapeless(`"${named.name}" is still being declared`);
+    return new Shapeless(schemaBeingDeclaredMsg(named.name));
   }
   if (ctx.broad && isStructurallyUninhabited(schema)) {
     return EMPTY_SHAPED;
@@ -1062,7 +1062,7 @@ const shapeAll = (parts: readonly unknown[], path: string, ctx: ShapeCtx): Shape
       }
     }
   }
-  return ctx.unfold === undefined ? new Shapeless("no part of schema/allOf says what kind its values are") : EMPTY_SHAPED;
+  return ctx.unfold === undefined ? new Shapeless(allOfNoKindMsg()) : EMPTY_SHAPED;
 };
 
 const shapeOpen = (schema: unknown, [shape, ...rest]: readonly unknown[], path: string, ctx: ShapeCtx): Shaped | Shapeless => {
@@ -1163,10 +1163,10 @@ const shapeInductive = (schema: unknown, args: readonly unknown[], path: string,
 
 const shapeExtraBuilt = (schema: unknown, name: string | undefined, args: readonly unknown[], path: string, ctx: ShapeCtx): Shaped | Shapeless | undefined => {
   if (name === "schema/fn") {
-    return ctx.broad ? opaqueShape("function", path, ctx.sorts) : new Shapeless("schema/fn does not say which function values it accepts");
+    return ctx.broad ? opaqueShape("function", path, ctx.sorts) : new Shapeless(schemaFnNoValuesMsg());
   }
   if (name === "schema/dependent") {
-    return ctx.broad ? unknownShape({ "fields": new Map<string, Sym>(), "kind": "record" }) : new Shapeless("schema/dependent requires a concrete field value to determine the rest schema");
+    return ctx.broad ? unknownShape({ "fields": new Map<string, Sym>(), "kind": "record" }) : new Shapeless(dependentConcreteFieldMsg());
   }
   if (name === "schema/inductive") {
     return shapeInductive(schema, args, path, ctx);
@@ -1188,7 +1188,7 @@ const shapeBuilt = (name: string | undefined, schema: unknown, args: readonly un
       if (ctx.unfold !== undefined) {
         return EMPTY_SHAPED;
       }
-      return ctx.broad ? unknownShape({ "fields": new Map(), "kind": "record", "rest": args[0] }) : new Shapeless(`${name} does not say what kind its values are`);
+      return ctx.broad ? unknownShape({ "fields": new Map(), "kind": "record", "rest": args[0] }) : new Shapeless(schemaNoKindMsg(name));
     case "schema/open":
       return ctx.unfold === undefined ? shapeOpen(schema, args, path, ctx) : EMPTY_SHAPED;
     case "schema/scalarset":
@@ -1199,7 +1199,7 @@ const shapeBuilt = (name: string | undefined, schema: unknown, args: readonly un
       if (extra !== undefined) {
         return extra;
       }
-      return ctx.unfold === undefined ? new Shapeless(`${name ?? "this schema"} does not say what kind its values are`) : EMPTY_SHAPED;
+      return ctx.unfold === undefined ? new Shapeless(schemaNoKindMsg((name ?? "this schema"))) : EMPTY_SHAPED;
   }
 };
 
@@ -1226,7 +1226,7 @@ export const symbolic = (schema: unknown): string | undefined => {
     if (shaped instanceof Shapeless) {
       return shaped.why;
     }
-    return shaped.unknown ? undefined : "it leaves no number open";
+    return shaped.unknown ? undefined : leavesNoNumberOpenMsg();
   } catch (error) {
     return error instanceof LogicError ? error.message : String(error);
   }

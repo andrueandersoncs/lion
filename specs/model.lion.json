@@ -24,13 +24,15 @@
         "notList",
         "notTruth",
         "producedNonData",
-        "steers"
+        "steers",
+        "conditionGoalMsg"
       ]
     },
     {
       "from": "@/logic/aggregates",
       "names": [
-        "aggregator"
+        "aggregator",
+        "aggregateWholeArgHint"
       ]
     },
     {
@@ -95,6 +97,12 @@
       ]
     },
     {
+      "from": "@/logic/query-options",
+      "names": [
+        "relationNotDeclaredMsg"
+      ]
+    },
+    {
       "from": "@/logic/range-index",
       "names": [
         "extractRangeBounds",
@@ -124,7 +132,8 @@
       "names": [
         "mentioned",
         "reads",
-        "strataOf"
+        "strataOf",
+        "questionWhileDerivingMsg"
       ],
       "typeNames": [
         "Stratum"
@@ -9019,11 +9028,7 @@
             "value"
           ],
           [
-            "template",
-            [
-              "quote",
-              "As a goal, "
-            ],
+            "conditionGoalMsg",
             [
               "show",
               [
@@ -9033,16 +9038,8 @@
               ]
             ],
             [
-              "quote",
-              " must be true or false, but its expression gives "
-            ],
-            [
               "show",
               "value"
-            ],
-            [
-              "quote",
-              ". Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]]."
             ]
           ]
         ]
@@ -13041,10 +13038,19 @@
         [
           "if",
           [
-            ".call",
-            "message",
-            "includes",
-            "number/remainder by an unknown"
+            "and",
+            [
+              ".call",
+              "message",
+              "includes",
+              "number/remainder"
+            ],
+            [
+              ".call",
+              "message",
+              "includes",
+              "by an unknown"
+            ]
           ],
           [
             "begin",
@@ -22866,21 +22872,8 @@
                 ]
               ],
               [
-                "template",
-                [
-                  "quote",
-                  " As a whole argument of a rule head, aggregate/"
-                ],
-                "kind",
-                [
-                  "quote",
-                  " combines one value from every match. To combine each match's own list, do it in the body, as in [\"=\", \"?result\", [\"aggregate/"
-                ],
-                "kind",
-                [
-                  "quote",
-                  "\", \"?list\"]]."
-                ]
+                "aggregateWholeArgHint",
+                "kind"
               ]
             ],
             [
@@ -23089,16 +23082,8 @@
                   [
                     "logicError",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "Relation \""
-                      ],
-                      "dependency",
-                      [
-                        "quote",
-                        "\" is not declared here."
-                      ]
+                      "relationNotDeclaredMsg",
+                      "dependency"
                     ]
                   ]
                 ]
@@ -24911,18 +24896,10 @@
               [
                 "logicError",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "\""
-                  ],
+                  "questionWhileDerivingMsg",
                   [
                     "originalName",
                     "name"
-                  ],
-                  [
-                    "quote",
-                    "\" was asked about while its own rows were being derived. A question, such as a find or a goal used as a value, cannot go through recursion."
                   ]
                 ]
               ]
