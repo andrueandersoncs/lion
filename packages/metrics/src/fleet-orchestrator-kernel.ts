@@ -19,11 +19,9 @@ export const DEFAULT_MAX_WORKERS_PER_TARGET: number = 1;
 export const shouldTerminateStalledWorker = (roundsWithoutConfirmedGain: number, maxStallRounds: number, spentUsd: number, maxSpendUsd: number): boolean =>
   ((maxStallRounds > 0) && (roundsWithoutConfirmedGain >= maxStallRounds)) || ((maxSpendUsd > 0) && (spentUsd >= maxSpendUsd));
 
-/** Prevents duplicate-target crowding: returns true when activeWorkersOnTarget >= maxWorkersPerTarget (with cap clamped >= 1). */
-export const shouldDeduplicateTarget = (activeWorkersOnTarget: number, maxWorkersPerTarget: number): boolean => {
-  const cap = maxWorkersPerTarget > 0 ? maxWorkersPerTarget : 1;
-  return activeWorkersOnTarget >= cap;
-};
+/** Prevents duplicate-target crowding: returns true when activeWorkersOnTarget >= max(DEFAULT_MAX_WORKERS_PER_TARGET, maxWorkersPerTarget). */
+export const shouldDeduplicateTarget = (activeWorkersOnTarget: number, maxWorkersPerTarget: number): boolean =>
+  activeWorkersOnTarget >= Math.max(DEFAULT_MAX_WORKERS_PER_TARGET, maxWorkersPerTarget);
 
 /** Computes positive monotonic progress weight (>= 1) for compute-slot allocation: stalled workers drop to floor 1; progressing workers scale strictly with confirmedGainBps plus an active-confirmation bonus. */
 export const computeProgressWeight = (confirmedGainBps: number, recentTrueEvals: number, stalled: boolean): number => {

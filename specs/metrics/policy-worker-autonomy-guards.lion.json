@@ -1,0 +1,195 @@
+{
+  "module": "metrics-policy-worker-autonomy-guards",
+  "target": "packages/metrics/src/policy/worker-autonomy-guards.ts",
+  "tier": "compiled-module",
+  "description": "Modular policy extension enforcing structural anti-regression guards for autonomous WAL rollback, fence propagation, worker ephemeral prime isolation, pre-merge merging handoff, and generated artifact coverage.",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": ["existsSync", "readFileSync"]
+    },
+    {
+      "from": "node:path",
+      "names": ["join"]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": ["PolicyExtensionSpec", "PolicyViolationHintInput"]
+    }
+  ],
+  "interfaces": {
+    "WorkerAutonomyGuardFinding": "{\n  readonly detail: string;\n  readonly subject: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "workerAutonomyGuardsExtension",
+      "export": true,
+      "type": "PolicyExtensionSpec",
+      "runtimeOnly": true,
+      "afterFunctions": true,
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          ["repoRoot"],
+          ["collectWorkerAutonomyGuardAtoms", "repoRoot"]
+        ],
+        "formatHint": "formatWorkerAutonomyGuardHint",
+        "name": ["quote", "worker-autonomy-guards"]
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "checkRequiredTokens",
+      "export": false,
+      "params": [
+        ["repoRoot", "string"],
+        ["relPath", "string"],
+        ["tokens", "readonly string[]"],
+        ["detail", "string"],
+        ["findings", "WorkerAutonomyGuardFinding[]"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "fullPath", ["join", "repoRoot", "relPath"]],
+        ["if", ["not", ["existsSync", "fullPath"]], ["return"]],
+        ["define", "text", ["readFileSync", "fullPath", ["quote", "utf8"]]],
+        [
+          "for-of",
+          "tok",
+          "tokens",
+          [
+            "if",
+            ["not", [".call", "text", "includes", "tok"]],
+            [
+              "block",
+              [
+                ".call",
+                "findings",
+                "push",
+                {
+                  "detail": ["template", "detail", ["quote", " (missing: "], "tok", ["quote", ")"]],
+                  "subject": "relPath"
+                }
+              ],
+              ["return"]
+            ]
+          ]
+        ],
+        ["return"]
+      ]
+    },
+    {
+      "name": "auditWorkerAutonomyGuards",
+      "export": true,
+      "doc": "Audits core journal rollback, queue fence propagation, worker ephemeral prime isolation, merging handoff, and generated artifact coverage against autonomous worker regressions.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly WorkerAutonomyGuardFinding[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "findings", ["as", ["array/make"], "WorkerAutonomyGuardFinding[]"]],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/core/src/logic/journal.ts"],
+          ["array/make", ["quote", "restoreDatabaseSnapshot"], ["quote", "cloneDatabase"], ["quote", "spines.size === 0"]],
+          ["quote", "JournaledDatabase must restore in-memory snapshots on rollback instead of replaying the full WAL"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/queue-cli.ts"],
+          ["array/make", ["quote", "isTransientWalFenceError"], ["quote", "compactEvery"], ["quote", "compactSharedQueue"]],
+          ["quote", "queue-cli must propagate WAL fencing errors immediately and enable periodic WAL compaction"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/mcp-repo.ts"],
+          ["array/make", ["quote", "LION_WORKER_ID"], ["quote", "compactEvery"]],
+          ["quote", "mcp-repo must isolate worker project:prime into ephemeral mode and preserve work/clock"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/worker-cli.ts"],
+          ["array/make", ["quote", "markWorkTaskMerging"], ["quote", "reopenOrQuarantineWorkTask"], ["quote", "hbInFlight"]],
+          ["quote", "worker-cli must transition committed branches to merging (never done pre-merge) with single-flight heartbeats and quarantine"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "packages/metrics/src/merge-queue-cli.ts"],
+          ["array/make", ["quote", "completeMergedWorkTask"], ["quote", "findCheckedOutBranchWorktree"], ["quote", "reopenOrQuarantineWorkTask"]],
+          ["quote", "merge-queue-cli must advance checked-out worktrees safely and settle work/task status on merge or rejection"],
+          "findings"
+        ],
+        [
+          "checkRequiredTokens",
+          "repoRoot",
+          ["quote", "policy/generated-artifacts.json"],
+          ["array/make", ["quote", "packages/examples/capability-atlas.json"], ["quote", "packages/*/package.json"]],
+          ["quote", "policy/generated-artifacts.json must cover capability-atlas.json and package.json semantic merge"],
+          "findings"
+        ],
+        ["return", "findings"]
+      ]
+    },
+    {
+      "name": "collectWorkerAutonomyGuardAtoms",
+      "export": true,
+      "doc": "Collects worker_autonomy_guard_violation Datalog atoms for Lion's modular repository policy engine.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          ".call",
+          ["auditWorkerAutonomyGuards", "repoRoot"],
+          "map",
+          [
+            "lambda",
+            ["finding"],
+            [
+              "array/make",
+              ["quote", "worker_autonomy_guard_violation"],
+              ["array/make", ["quote", "quote"], [".", "finding", "subject"]],
+              ["array/make", ["quote", "quote"], [".", "finding", "detail"]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "formatWorkerAutonomyGuardHint",
+      "export": true,
+      "params": [["violation", "PolicyViolationHintInput"]],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [
+          ["value/equals?", [".", "violation", "kind"], ["quote", "worker-autonomy-guard-violation"]],
+          [
+            "template",
+            ["quote", "restore autonomous worker-queue resilience guard in "],
+            [".", "violation", "subject"],
+            ["quote", " ("],
+            [".", "violation", "detail"],
+            ["quote", ")"]
+          ]
+        ],
+        ["else", ["undefined"]]
+      ]
+    }
+  ],
+  "theorems": []
+}

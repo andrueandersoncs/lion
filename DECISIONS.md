@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 573 questions have been decided, 331 records explain them, and of what the records assert, 1736 hold when Lion is run, 0 are broken, 745 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 574 questions have been decided, 332 records explain them, and of what the records assert, 1742 hold when Lion is run, 0 are broken, 746 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -575,6 +575,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
 | 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
 | 2026-12-05 | [`worker-queue-and-ops-qa-hardening-design`](#worker-queue-and-ops-qa-hardening-design) | `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux` | [Harden autonomous worker quality gate, generated-file merge queue, and Mission Control QA UX](#worker-queue-and-ops-qa-hardening) |
+| 2026-12-05 | [`autonomous-worker-queue-resilience-design`](#autonomous-worker-queue-resilience-design) | `root-cause-autonomous-worker-queue-architecture` | [Autonomous worker queue resilience, WAL compaction, and derived-artifact-aware merge queue](#autonomous-worker-queue-resilience) |
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
@@ -14075,6 +14076,40 @@ Recorded 2026-12-05 in `history/notes/worker-queue-and-ops-qa-hardening.json`.
 - Stated, not checked by running Lion: decided `worker-queue-and-ops-qa-hardening-design`: `hardened-worker-quality-gate-generated-merge-regen-and-ops-ux`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 - Holds when Lion is run: rule `worker-queue-and-ops-qa-hardening-invariant` holds. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
 - Holds when Lion is run: `worker-queue-and-ops-qa-hardening-ready` is `supported`. "Harden the Lion worker queue, speculative merge queue, Mission Control web app, and @lionlang/ui graph/table layout so autonomous workers match or beat manual implementation quality."
+
+<a id="autonomous-worker-queue-resilience-design"></a>
+
+## autonomous-worker-queue-resilience-design
+
+Now: `root-cause-autonomous-worker-queue-architecture`.
+
+- 2026-12-05 `autonomous-worker-queue-resilience-design`: `root-cause-autonomous-worker-queue-architecture` over `symptom-retry-patches`: "Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS." (`autonomous-worker-queue-resilience.json`)
+
+<a id="autonomous-worker-queue-resilience"></a>
+
+### Autonomous worker queue resilience, WAL compaction, and derived-artifact-aware merge queue
+
+Recorded 2026-12-05 in `history/notes/autonomous-worker-queue-resilience.json`.
+
+**Context.** Live Wave-1 dogfooding of `bun run worker --concurrency 5 --once --drain-merge-queue --strict-procedure` uncovered 12 systemic autonomy failures across `@lionlang/core` (`journal.ts`) and `@lionlang/metrics` (`queue-cli.ts`, `work-queue.ts`, `mcp-repo.ts`, `worker-cli.ts`, `agent-runner.ts`, `merge-queue.ts`, `merge-queue-cli.ts`, `merge-driver.ts`, `research-promote.ts`, `ops-snapshot.ts`, `ops-server.ts`): 102.65 MiB uncompacted WAL, 17m-49m fenced-WAL livelocks in `claimNextClaimableWork`, `work/clock` reset to 0 by worker `project:prime`, `await inFlightHb` completion deadlocks, `claimed -> done` pre-merge silent drops, and `capability-atlas.json` / `package.json` merge-queue rejections.
+
+**Decision.** Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS. JournaledDatabase rolls back failed persists from an in-memory copyOf snapshot when no out-of-core spines are active instead of replaying the full WAL from disk. Shared queue sessions enable automatic WAL compaction and queue compact CLI, claimNextClaimableWork immediately propagates transient WAL fence errors, worker project:prime runs ephemerally without resetting work/clock, and work/lease_active excludes non-claimed tasks. Workers use single-flight non-blocking heartbeats, async worktree setup, --run/--task/--match/--max-attempts quarantine, agy token cost estimation with live NDJSON log streaming, task-kind-aware oracle validation, and claimed-to-merging transitions. The speculative merge queue tracks packages/examples/capability-atlas.json and semantic package.json exports merges, ignores derived artifacts in disjoint batching, drains deferred batches, runs regenCmd before validateCmd, advances sibling target worktrees safely, and transitions tasks from merging to done or reopens/quarantines them on rejection. Formal Lion proofs, a TLA+ task-merge lifecycle model with injected silent-drop counterexample, and a modular worker-autonomy-guards policy invariant lock in these guarantees permanently.
+
+**Consequences.** Eliminates fenced-WAL replay storms, unbounded WAL bloat, worker heartbeat deadlocks, blind $0 agy cost tracking, and generated-file merge rejections that previously blocked autonomous task landing onto main.
+
+**Alternatives considered.**
+
+- Patch only retry counts and keep uncompacted WAL replay rollback, writer-mode worker project:prime, pre-merge done transitions, and raw git merge without generated-file regeneration. Leaves the 47-minute fenced-WAL livelock, 102 MiB WAL bloat, work/clock resets, heartbeat completion deadlocks, and generated-file merge-queue silent work drops unfixed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-worker-queue-resilience-design`: `root-cause-autonomous-worker-queue-architecture`. "Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS."
+- Holds when Lion is run: `journal-in-memory-snapshot-rollback` is `supported`. "JournaledDatabase rolls back failed persists from an in-memory copyOf snapshot when no out-of-core spines are active instead of replaying the full WAL from disk."
+- Holds when Lion is run: `queue-fence-propagation-compaction-and-prime-isolation` is `supported`. "Shared queue sessions enable automatic WAL compaction and queue compact CLI, claimNextClaimableWork immediately propagates transient WAL fence errors, worker project:prime runs ephemerally without resetting work/clock, and work/lease_active excludes non-claimed tasks."
+- Holds when Lion is run: `worker-single-flight-heartbeat-filtering-quarantine-and-cost` is `supported`. "Workers use single-flight non-blocking heartbeats, async worktree setup, --run/--task/--match/--max-attempts quarantine, agy token cost estimation with live NDJSON log streaming, task-kind-aware oracle validation, and claimed-to-merging transitions."
+- Holds when Lion is run: `merge-queue-derived-regen-and-safe-cas` is `supported`. "The speculative merge queue tracks packages/examples/capability-atlas.json and semantic package.json exports merges, ignores derived artifacts in disjoint batching, drains deferred batches, runs regenCmd before validateCmd, advances sibling target worktrees safely, and transitions tasks from merging to done or reopens/quarantines them on rejection."
+- Holds when Lion is run: `autonomy-formal-proofs-tla-and-policy-gates` is `supported`. "Formal Lion proofs, a TLA+ task-merge lifecycle model with injected silent-drop counterexample, and a modular worker-autonomy-guards policy invariant lock in these guarantees permanently."
+- Holds when Lion is run: rule `autonomous-worker-queue-resilience-invariant` holds. "Eliminate every P0/P1/P2 autonomous worker-queue failure class at the root: in-memory snapshot rollback in JournaledDatabase, WAL auto-compaction and worker-isolated project:prime with fence-error propagation, single-flight async workers with filtering/quarantine/cost/oracle validation, and derived-artifact-aware speculative merge-queue draining with merging-to-done task transitions and sibling-worktree-safe CAS."
 
 <a id="agent-trace-memory-stage3-architecture"></a>
 

@@ -13,7 +13,7 @@ import { isDocsModelRepoPath, mergeDocsModelRepoJson } from "./docs-model-merge.
 import { GENERATED_PREFIXES, HISTORY_OUTPUT_FILES, STATIC_GENERATED_FILES } from "./generated-paths.ts";
 import { gitEnvForCwd } from "./git-env.ts";
 import { mergeBiomeSpecBlock, mergeGitattributesSpecBlock } from "./marker-block-merge.ts";
-import { formatCompactLionJson as formatCompactLionJsonImpl, mergeDocsModelPageJson as mergeDocsModelPageJsonImpl, mergeFrictionJson as mergeFrictionJsonImpl, mergeFrictionJsonTexts as mergeFrictionJsonTextsImpl, mergeFrictionLessonsJson as mergeFrictionLessonsJsonImpl, mergeLatticeRatchet as mergeLatticeRatchetImpl, mergeLionFactDocJson as mergeLionFactDocJsonImpl, mergeLionProgramJson as mergeLionProgramJsonImpl, mergeMessageRulesJson as mergeMessageRulesJsonImpl, mergePolicyInvariantsJson as mergePolicyInvariantsJsonImpl, mergeResearchReadmeMarkdown as mergeResearchReadmeMarkdownImpl, type SemanticMergeResult } from "./semantic-merge-engines.ts";
+import { formatCompactLionJson as formatCompactLionJsonImpl, mergeDocsModelPageJson as mergeDocsModelPageJsonImpl, mergeFrictionJson as mergeFrictionJsonImpl, mergeFrictionJsonTexts as mergeFrictionJsonTextsImpl, mergeFrictionLessonsJson as mergeFrictionLessonsJsonImpl, mergeLatticeRatchet as mergeLatticeRatchetImpl, mergeLionFactDocJson as mergeLionFactDocJsonImpl, mergeLionProgramJson as mergeLionProgramJsonImpl, mergeMessageRulesJson as mergeMessageRulesJsonImpl, mergePackageJsonExports as mergePackageJsonExportsImpl, mergePolicyInvariantsJson as mergePolicyInvariantsJsonImpl, mergeResearchReadmeMarkdown as mergeResearchReadmeMarkdownImpl, type SemanticMergeResult } from "./semantic-merge-engines.ts";
 
 export type { FrictionMergeResult, LionFactDocMergeSpec, LionProgramMergeOptions, MessageRulesMergeResult, PolicyInvariantsMergeResult, SemanticMergeResult } from "./semantic-merge-engines.ts";
 
@@ -89,6 +89,8 @@ export const mergeResearchReadmeMarkdown = mergeResearchReadmeMarkdownImpl;
 export const mergeLionProgramJson = mergeLionProgramJsonImpl;
 
 export const mergePolicyInvariantsJson = mergePolicyInvariantsJsonImpl;
+
+export const mergePackageJsonExports = mergePackageJsonExportsImpl;
 
 export const RESEARCH_README_PATH = "research/README.md";
 
@@ -193,6 +195,14 @@ export const regenActionsFor = (paths: readonly string[]): RegenActions =>
 
 export const isDocsModelPagePath = (repoPath: string): boolean =>
   repoPath.startsWith("docs-model/pages/") && repoPath.endsWith(".json");
+
+export const isPackageJsonPath = (repoPath: string): boolean => {
+  if (!((repoPath.startsWith("packages/") && repoPath.endsWith("/package.json")))) {
+    return false;
+  }
+  const middle = repoPath.slice(9, -13);
+  return (middle.length > 0) && !(middle.includes("/"));
+};
 
 export const resolveFrictionMerge = (options: {
   readonly basePath: string;
@@ -321,6 +331,6 @@ export const shouldRegenerateAfterMerge = (input: {
 }): boolean =>
   (input.kind !== "merge") || (input.parentCount >= 2);
 
-export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [{ "gitattributesPatterns": [FRICTION_LEDGER_PATH, `${FRICTION_LEDGER_PREFIX}*.json`], "match": isFrictionLedgerPath, "merge": mergeFrictionJson, "name": "friction-ledger", "preferOursInGeneratedFallback": true }, { "gitattributesPatterns": [MESSAGE_RULES_PATH], "match": isMessageRulesPath, "merge": mergeMessageRulesJson, "name": "message-rules" }, { "gitattributesPatterns": [RESEARCH_README_PATH], "match": isResearchReadmePath, "merge": mergeResearchReadmeMarkdown, "name": "research-readme" }, { "gitattributesPatterns": [POLICY_INVARIANTS_PATH, `${POLICY_INVARIANTS_PREFIX}*.json`], "match": isPolicyInvariantsPath, "merge": mergePolicyInvariantsJson, "name": "policy-invariants" }, { "gitattributesPatterns": [AFFECTED_RULES_PATH], "match": ((repoPath) => repoPath === AFFECTED_RULES_PATH), "merge": ((base, ours, theirs, opts) => mergeLionProgramJson(base, ours, theirs, { "label": "affected-rules", "preferOursOnConflict": opts?.preferOursOnConflict })), "name": "affected-rules" }, { "gitattributesPatterns": [HISTORY_CORE_PATH], "match": ((repoPath) => repoPath === HISTORY_CORE_PATH), "merge": ((base, ours, theirs, opts) => mergeLionProgramJson(base, ours, theirs, { "label": "history-core", "preferOursOnConflict": opts?.preferOursOnConflict })), "name": "history-core" }, { "gitattributesPatterns": [".gitattributes"], "match": ((repoPath) => repoPath === ".gitattributes"), "merge": ((base, ours, theirs) => mergeGitattributesSpecBlock(base, ours, theirs)), "name": "gitattributes-spec-targets" }, { "gitattributesPatterns": ["biome.jsonc"], "match": ((repoPath) => repoPath === "biome.jsonc"), "merge": ((base, ours, theirs) => mergeBiomeSpecBlock(base, ours, theirs)), "name": "biome-spec-targets" }, { "gitattributesPatterns": ["docs-model/repo/*.json"], "match": isDocsModelRepoPath, "merge": ((base, ours, theirs) => mergeDocsModelRepoJson(base, ours, theirs)), "name": "docs-model-repo" }, { "gitattributesPatterns": ["docs-model/pages/**/*.json"], "match": isDocsModelPagePath, "merge": ((base, ours, theirs, opts) => mergeDocsModelPageJson(base, ours, theirs, opts)), "name": "docs-model-pages" }];
+export const SEMANTIC_MERGE_RULES: readonly SemanticMergeRule[] = [{ "gitattributesPatterns": [FRICTION_LEDGER_PATH, `${FRICTION_LEDGER_PREFIX}*.json`], "match": isFrictionLedgerPath, "merge": mergeFrictionJson, "name": "friction-ledger", "preferOursInGeneratedFallback": true }, { "gitattributesPatterns": [MESSAGE_RULES_PATH], "match": isMessageRulesPath, "merge": mergeMessageRulesJson, "name": "message-rules" }, { "gitattributesPatterns": [RESEARCH_README_PATH], "match": isResearchReadmePath, "merge": mergeResearchReadmeMarkdown, "name": "research-readme" }, { "gitattributesPatterns": [POLICY_INVARIANTS_PATH, `${POLICY_INVARIANTS_PREFIX}*.json`], "match": isPolicyInvariantsPath, "merge": mergePolicyInvariantsJson, "name": "policy-invariants" }, { "gitattributesPatterns": [AFFECTED_RULES_PATH], "match": ((repoPath) => repoPath === AFFECTED_RULES_PATH), "merge": ((base, ours, theirs, opts) => mergeLionProgramJson(base, ours, theirs, { "label": "affected-rules", "preferOursOnConflict": opts?.preferOursOnConflict })), "name": "affected-rules" }, { "gitattributesPatterns": [HISTORY_CORE_PATH], "match": ((repoPath) => repoPath === HISTORY_CORE_PATH), "merge": ((base, ours, theirs, opts) => mergeLionProgramJson(base, ours, theirs, { "label": "history-core", "preferOursOnConflict": opts?.preferOursOnConflict })), "name": "history-core" }, { "gitattributesPatterns": [".gitattributes"], "match": ((repoPath) => repoPath === ".gitattributes"), "merge": ((base, ours, theirs) => mergeGitattributesSpecBlock(base, ours, theirs)), "name": "gitattributes-spec-targets" }, { "gitattributesPatterns": ["biome.jsonc"], "match": ((repoPath) => repoPath === "biome.jsonc"), "merge": ((base, ours, theirs) => mergeBiomeSpecBlock(base, ours, theirs)), "name": "biome-spec-targets" }, { "gitattributesPatterns": ["docs-model/repo/*.json"], "match": isDocsModelRepoPath, "merge": ((base, ours, theirs) => mergeDocsModelRepoJson(base, ours, theirs)), "name": "docs-model-repo" }, { "gitattributesPatterns": ["docs-model/pages/**/*.json"], "match": isDocsModelPagePath, "merge": ((base, ours, theirs, opts) => mergeDocsModelPageJson(base, ours, theirs, opts)), "name": "docs-model-pages" }, { "gitattributesPatterns": ["packages/*/package.json"], "match": isPackageJsonPath, "merge": ((base, ours, theirs, opts) => mergePackageJsonExports(base, ours, theirs, opts)), "name": "package-json-exports" }];
 
 export const SEMANTIC_UNION_MERGERS: readonly SemanticUnionMerger[] = SEMANTIC_MERGE_RULES.map(((rule) => ({ "gitattributePatterns": rule.gitattributesPatterns, "id": rule.name, "match": rule.match, "merge": ((baseText, oursText, theirsText) => rule.merge(baseText, oursText, theirsText)) })));

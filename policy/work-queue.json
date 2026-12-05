@@ -6,7 +6,7 @@
     ["id", "title", "magnitude", "status", "created_at"],
     {
       "certified": true,
-      "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, done, blocked, cancelled)",
+      "description": "Tracked unit of engineering work in the CALM-partitioned multi-agent queue (status: open, claimed, merging, done, quarantined, blocked, cancelled)",
       "key": ["id"]
     }
   ],

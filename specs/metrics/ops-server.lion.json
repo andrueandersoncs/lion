@@ -1054,7 +1054,7 @@
                 ["=", "type", ["quote", "run-merge-queue"]],
                 [
                   "block",
-                  ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"]]],
+                  ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"]]],
                   ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
                   ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"]],

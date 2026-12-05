@@ -36,16 +36,16 @@
     },
     {
       "name": "shouldDeduplicateTarget",
-      "doc": "Prevents duplicate-target crowding: returns true when activeWorkersOnTarget >= maxWorkersPerTarget (with cap clamped >= 1).",
+      "doc": "Prevents duplicate-target crowding: returns true when activeWorkersOnTarget >= max(DEFAULT_MAX_WORKERS_PER_TARGET, maxWorkersPerTarget).",
       "params": [
         ["activeWorkersOnTarget", "number"],
         ["maxWorkersPerTarget", "number"]
       ],
       "returns": "boolean",
       "body": [
-        "begin",
-        ["define", "cap", ["cond", [["number/greaterThan", "maxWorkersPerTarget", 0], "maxWorkersPerTarget"], ["else", 1]]],
-        ["number/greaterThanOrEqualTo", "activeWorkersOnTarget", "cap"]
+        "number/greaterThanOrEqualTo",
+        "activeWorkersOnTarget",
+        ["number/max", "DEFAULT_MAX_WORKERS_PER_TARGET", "maxWorkersPerTarget"]
       ]
     },
     {

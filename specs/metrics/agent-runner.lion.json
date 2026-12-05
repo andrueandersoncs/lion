@@ -14,7 +14,15 @@
     {
       "from": "node:fs",
       "names": [
-        "existsSync"
+        "appendFileSync",
+        "existsSync",
+        "mkdirSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "dirname"
       ]
     },
     {
@@ -37,7 +45,7 @@
   "interfaces": {
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
-    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly settingsJson?: string | undefined;\n}",
+    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly settingsJson?: string | undefined;\n}",
     "AgentRunResult": "{\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
   },
   "constants": [
@@ -890,8 +898,68 @@
       ]
     },
     {
+      "name": "estimateTokenCostUsd",
+      "doc": "Estimates non-negative USD spend from token counts and model identifier when a headless runner (such as agy) omits total_cost_usd.",
+      "export": true,
+      "params": [
+        ["model", "string"],
+        ["inputTokens", "number"],
+        ["outputTokens", "number"],
+        ["thinkingTokens", "number"],
+        ["cacheReadTokens", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "begin",
+        ["define", "inTok", ["cond", [["number/greaterThan", "inputTokens", 0], "inputTokens"], ["else", 0]]],
+        ["define", "outTok", ["cond", [["number/greaterThan", "outputTokens", 0], "outputTokens"], ["else", 0]]],
+        ["define", "thinkTok", ["cond", [["number/greaterThan", "thinkingTokens", 0], "thinkingTokens"], ["else", 0]]],
+        ["define", "cacheTok", ["cond", [["number/greaterThan", "cacheReadTokens", 0], "cacheReadTokens"], ["else", 0]]],
+        ["define", "uncachedIn", ["cond", [["number/greaterThan", "inTok", "cacheTok"], ["number/subtract", "inTok", "cacheTok"]], ["else", 0]]],
+        [
+          "define",
+          "inPerM",
+          [
+            "cond",
+            [["string/includes", "model", ["quote", "opus"]], 15],
+            [["string/includes", "model", ["quote", "sonnet"]], 3],
+            [["string/includes", "model", ["quote", "high"]], 2.5],
+            [["string/includes", "model", ["quote", "flash"]], 0.3],
+            ["else", 1.25]
+          ]
+        ],
+        [
+          "define",
+          "outPerM",
+          [
+            "cond",
+            [["string/includes", "model", ["quote", "opus"]], 75],
+            [["string/includes", "model", ["quote", "sonnet"]], 15],
+            [["string/includes", "model", ["quote", "high"]], 15],
+            [["string/includes", "model", ["quote", "flash"]], 2.5],
+            ["else", 10]
+          ]
+        ],
+        ["define", "cachePerM", ["number/divide", "inPerM", 4]],
+        [
+          "define",
+          "raw",
+          [
+            "number/divide",
+            [
+              "number/add",
+              ["number/multiply", "uncachedIn", "inPerM"],
+              ["number/add", ["number/multiply", "cacheTok", "cachePerM"], ["number/multiply", ["number/add", "outTok", "thinkTok"], "outPerM"]]
+            ],
+            1000000
+          ]
+        ],
+        ["number/divide", ["number/floor", ["number/add", ["number/multiply", "raw", 10000], 0.5]], 10000]
+      ]
+    },
+    {
       "name": "parseAgyStreamJson",
-      "doc": "Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, ordered tool calls, QBA flag, bounces, and TraceCommandRecords.",
+      "doc": "Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, estimated USD cost, ordered tool calls, QBA flag, bounces, and TraceCommandRecords.",
       "export": true,
       "params": [
         [
@@ -905,6 +973,11 @@
             "quote",
             "rollout#0"
           ]
+        ],
+        [
+          "model",
+          "string",
+          "DEFAULT_AGENT_MODEL"
         ]
       ],
       "returns": "ParsedAgentTranscript",
@@ -2354,11 +2427,30 @@
           ]
         ],
         [
+          "define",
+          "effectiveCostUsd",
+          [
+            "cond",
+            [
+              ["number/greaterThan", "costUsd", 0],
+              "costUsd"
+            ],
+            [
+              ["number/greaterThan", "effectiveTotalTokens", 0],
+              ["estimateTokenCostUsd", "model", "inputTokens", "outputTokens", "thinkingTokens", "cacheReadTokens"]
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ],
+        [
           "return",
           {
             "cacheReadTokens": "cacheReadTokens",
             "commands": "commands",
-            "costUsd": "costUsd",
+            "costUsd": "effectiveCostUsd",
             "durationSeconds": "durationSeconds",
             "events": "events",
             "extractBounces": "extractBounces",
@@ -3505,26 +3597,42 @@
                   ]
                 ],
                 [
+                  "define",
+                  "livePath",
+                  [".", "req", "liveLogPath"]
+                ],
+                [
+                  "if",
+                  ["not", ["=", "livePath", ["undefined"]]],
+                  [
+                    "try",
+                    ["mkdirSync", ["dirname", "livePath"], { "recursive": true }],
+                    "mkErr",
+                    ["undefined"]
+                  ]
+                ],
+                [
                   ".call",
-                  [
-                    ".",
-                    "child",
-                    "stdout"
-                  ],
+                  [".", "child", "stdout"],
                   "on",
-                  [
-                    "quote",
-                    "data"
-                  ],
+                  ["quote", "data"],
                   [
                     "lambda",
-                    [
-                      "chunk"
-                    ],
+                    ["chunk"],
                     [
                       "begin",
                       ["define", "txt", ["ts/call", ["global", "String"], "chunk"]],
                       [".call", "stdoutChunks", "push", "txt"],
+                      [
+                        "if",
+                        ["not", ["=", "livePath", ["undefined"]]],
+                        [
+                          "try",
+                          ["appendFileSync", "livePath", "txt", ["quote", "utf8"]],
+                          "logErr",
+                          ["undefined"]
+                        ]
+                      ],
                       ["if", ["!=", [".", "req", "onLogChunk"], ["undefined"]], ["try", ["ts/call", [".", "req", "onLogChunk"], ["quote", "stdout"], "txt"], "cbErr", ["undefined"]]],
                       [
                         "if",
@@ -3717,15 +3825,13 @@
                           "rawStdout",
                           [
                             "??",
-                            [
-                              ".",
-                              "req",
-                              "rolloutId"
-                            ],
-                            [
-                              "quote",
-                              "rollout#0"
-                            ]
+                            [".", "req", "rolloutId"],
+                            ["quote", "rollout#0"]
+                          ],
+                          [
+                            "??",
+                            [".", "req", "model"],
+                            "DEFAULT_AGENT_MODEL"
                           ]
                         ]
                       ],
@@ -3927,6 +4033,16 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "estimateTokenCostUsd is non-negative and positive for non-zero token usage",
+      "kind": "prove",
+      "goal": [
+        "and",
+        ["=", ["estimateTokenCostUsd", ["quote", "gemini-4-neon-medium"], 0, 0, 0, 0], 0],
+        ["number/greaterThan", ["estimateTokenCostUsd", ["quote", "gemini-4-neon-medium"], 1000000, 100000, 0, 0], 0],
+        ["number/greaterThanOrEqualTo", ["estimateTokenCostUsd", ["quote", "gemini-4-neon-medium"], -50, -10, -5, -1], 0]
       ]
     }
   ]

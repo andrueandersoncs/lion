@@ -659,7 +659,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "run-merge-queue") {
     {
-      const mqArgs = ["run", "merge-queue"];
+      const mqArgs = ["run", "merge-queue", "--drain-all"];
       if (storePath !== undefined) {
         mqArgs.push("--store", storePath);
       }
