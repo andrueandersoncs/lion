@@ -1,0 +1,32 @@
+[
+  {
+    "area": "metrics",
+    "case": "autonomous-research-execution-and-ops-qa-ready",
+    "program": [
+      "begin",
+      ["define", "qk", ["repo/files", "specs/metrics/research-quality-kernel.lion.json"]],
+      ["define", "ex", ["repo/files", "specs/metrics/research-execute.lion.json"]],
+      ["define", "prom", ["repo/read", "packages/metrics/src/research-promote.ts"]],
+      ["define", "srv", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "qk"], 0],
+            ["number/greaterThan", ["array/length", "ex"], 0],
+            ["string/includes", "prom", "loadResearchRoadmapAsync"],
+            ["string/includes", "srv", "run-inbox-research"],
+            ["string/includes", "srv", "autofill-inbox-url"],
+            ["string/includes", "app", "ops-research-runs-card"],
+            ["string/includes", "tla", "research_execution_gate_safety"]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

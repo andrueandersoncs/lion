@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isAsExpression, isIdentifier, isObjectLiteralExpression, isPropertyAssignment, isStringLiteral, isVariableDeclaration, type Node, ScriptKind, ScriptTarget } from "typescript";
+import { createSourceFile, type Expression, forEachChild, isArrayLiteralExpression, isAsExpression, isIdentifier, isObjectLiteralExpression, isParenthesizedExpression, isPropertyAssignment, isStringLiteral, isVariableDeclaration, type Node, ScriptKind, ScriptTarget } from "typescript";
 import type { PolicyExtensionSpec, PolicyViolationHintInput } from "./types.ts";
 
 export interface CliSubcommandParity {
@@ -29,14 +29,14 @@ export const extractRegisteredCliSubcommands = (sourceText: string): readonly st
       if (isVariableDeclaration(node) && isIdentifier(node.name) && (node.name.text === "CLI_SUBCOMMAND_REGISTRY") && !(((node.initializer) === undefined))) {
         {
           let init = node.initializer as Expression;
-          while (isAsExpression(init)) {
+          while (isAsExpression(init) || isParenthesizedExpression(init)) {
             init = init.expression;
           }
           if (isArrayLiteralExpression(init)) {
             for (const el of init.elements) {
               if (isObjectLiteralExpression(el)) {
                 for (const prop of el.properties) {
-                  if (isPropertyAssignment(prop) && isIdentifier(prop.name) && (prop.name.text === "name") && isStringLiteral(prop.initializer)) {
+                  if (isPropertyAssignment(prop) && (isIdentifier(prop.name) || isStringLiteral(prop.name)) && (prop.name.text === "name") && isStringLiteral(prop.initializer)) {
                     (names).add(prop.initializer.text);
                   }
                 }

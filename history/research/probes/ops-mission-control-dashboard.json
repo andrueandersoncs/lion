@@ -385,5 +385,59 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-external-worker-visibility",
+    "program": [
+      "begin",
+      [
+        "define",
+        "wqOntology",
+        ["repo/read", "policy/work-queue.json"]
+      ],
+      [
+        "define",
+        "wqSrc",
+        ["repo/read", "packages/metrics/src/work-queue.ts"]
+      ],
+      [
+        "define",
+        "snapSrc",
+        ["repo/read", "packages/metrics/src/ops-snapshot.ts"]
+      ],
+      [
+        "define",
+        "appSrc",
+        ["repo/read", "packages/metrics/ops/app.lion.json"]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        ["repo/read", "packages/metrics/ops/tla-model.lion.json"]
+      ],
+      [
+        "define",
+        "polInv",
+        ["repo/read", "policy/invariants/lion-app-formal-artifacts.json"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "wqOntology", ["quote", "work/worker_heartbeat"]],
+            ["string/includes", "wqSrc", ["quote", "recordWorkerHeartbeat"]],
+            ["string/includes", "snapSrc", ["quote", "isLocalPidAlive"]],
+            ["string/includes", "appSrc", ["quote", "ops/active_worker"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_restart_visibility_safety"]],
+            ["string/includes", "tlaSrc", ["quote", "worker_restart_blind_spot_bug_caught"]],
+            ["string/includes", "polInv", ["quote", "lion-app-missing-formal-spec"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
   }
 ]

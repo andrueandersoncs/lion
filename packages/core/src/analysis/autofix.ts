@@ -13,6 +13,7 @@ import { applyJsonPatches as applyJsonPatchesKernel, type JsonPatchOp as Autofix
 import { lint } from "@/analysis/lint";
 import { stdlib } from "@/modules";
 import type { LionExpressionType } from "@/schemas/lion-expression";
+import { BARE_CALL_SUGGESTION_REGEX, DID_YOU_MEAN_REGEX } from "@/errors/evaluation";
 
 export type { JsonPatchOp } from "@/analysis/autofix-patch";
 
@@ -32,9 +33,9 @@ export interface SuggestFixesOptions {
 
 type JsonPatchOp = AutofixJsonPatchOp;
 
-const DID_YOU_MEAN = /Did you mean "([^"]+)"\?/;
+const DID_YOU_MEAN = DID_YOU_MEAN_REGEX;
 
-const BARE_CALL_SUGGESTION = /Did you mean "([^"]+)"/;
+const BARE_CALL_SUGGESTION = BARE_CALL_SUGGESTION_REGEX;
 
 /** Pure immutable RFC 6902 patch applier for Lion JSON programs (verified & extracted from specs/autofix-patch.lion.json). */
 export const applyJsonPatches = applyJsonPatchesKernel;

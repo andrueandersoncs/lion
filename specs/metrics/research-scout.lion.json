@@ -21,10 +21,6 @@
       "names": ["assertKnownFlags", "readArguments", "table"]
     },
     {
-      "from": "./research-execute-kernel.ts",
-      "names": ["isResearchInboxPending"]
-    },
-    {
       "from": "./research-frontier-kernel.ts",
       "names": ["computeExploreQuota", "computeFrontierPriority", "nicheKey", "selectFrontierBatch"]
     },
@@ -42,7 +38,7 @@
     }
   ],
   "interfaces": {
-    "ScoutLead": "{\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isInbox: boolean;\n  readonly level: string;\n  readonly leverageScore: number;\n  readonly noveltyScore: number;\n  readonly outOfModelMass: number;\n  readonly published: string;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly summary: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "ScoutLead": "{\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isInbox: boolean;\n  readonly level: string;\n  readonly leverageScore: number;\n  readonly noveltyScore: number;\n  readonly outOfModelMass: number;\n  readonly published: string;\n  readonly summary: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "ScoutHarvestOptions": "{\n  readonly cacheDir?: string;\n  readonly channels?: readonly string[];\n  readonly dryRun?: boolean;\n  readonly fetchFn?: typeof fetch;\n  readonly limitPerChannel?: number;\n  readonly repoRoot?: string;\n  readonly sleepFn?: (ms: number) => Promise<void>;\n}",
     "ScoutHarvestReport": "{\n  readonly channelErrors: Readonly<Record<string, string>>;\n  readonly leads: readonly ScoutLead[];\n  readonly skippedDuplicates: number;\n}",
     "ScoutCliOptions": "{\n  readonly channels: readonly string[];\n  readonly command: \"frontier\" | \"harvest\" | \"status\";\n  readonly dryRun: boolean;\n  readonly explorePct: number;\n  readonly json: boolean;\n  readonly limit: number;\n  readonly slots: number;\n}",
@@ -451,10 +447,7 @@
               [
                 "block",
                 ["set!", "inboxCount", ["number/add", "inboxCount", 1]],
-                ["define", "itemStatus", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "status"]], ["quote", "pending"]]]],
-                ["if", ["not", ["isResearchInboxPending", "itemStatus"]], ["continue"]],
                 ["define", "url", ["canonicalizeUrl", ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "url"]], ["quote", ""]]]]],
-                ["define", "rawRelated", ["if", [".call", ["global", "Array"], "isArray", ["index", "item", ["quote", "relatedUrls"]]], [".call", ["as", ["index", "item", ["quote", "relatedUrls"]], "unknown[]"], "map", ["lambda", [["u", "unknown"]], ["canonicalizeUrl", ["ts/call", ["global", "String"], "u"]]]], ["array/make"]]],
                 [
                   ".call",
                   "leads",
@@ -469,8 +462,7 @@
                     "noveltyScore": 0.9,
                     "outOfModelMass": 0.5,
                     "published": ["quote", ""],
-                    "relatedUrls": "rawRelated",
-                    "summary": ["ts/call", ["global", "String"], ["or", ["or", ["index", "item", ["quote", "notes"]], ["index", "item", ["quote", "note"]]], ["quote", ""]]],
+                    "summary": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "notes"]], ["index", "item", ["quote", "note"]], ["quote", ""]]],
                     "title": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "title"]], "url"]],
                     "url": "url"
                   }

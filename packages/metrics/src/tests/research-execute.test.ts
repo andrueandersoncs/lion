@@ -14,25 +14,16 @@ import { cleanGitEnv } from "../git-env.ts";
 import { openSharedQueueSession, queryQueueStatus } from "../queue-cli.ts";
 import {
   buildAutonomousResearchPrompt,
-  buildResearchRepairPrompt,
-  deriveSemanticLeadId,
-  deriveUniqueRunPrefix,
-  executeAutonomousResearchRun,
-  findReportProseIssues,
+  executeAutonomousResearchLead,
   parseRelatedUrlsText,
-  updateInboxLeadStatus,
 } from "../research-execute.ts";
 import {
-  clampRepairAttempts,
-  classifyArxivHtmlUrl,
-  computeAutonomousResearchGate,
-  computeRunCostCents,
+  evaluateResearchQualityGates,
   isCleanHttpUrl,
-  isResearchInboxPending,
+  selectResearchRunDecision,
   shouldAutoPromoteResearchRun,
-} from "../research-execute-kernel.ts";
-import { parseRunnerArgs } from "../research-runner.ts";
-import { loadFrontierLocalData } from "../research-scout.ts";
+} from "../research-quality-kernel.ts";
+import { loadResearchCharter, parseRunnerArgs } from "../research-runner.ts";
 import { REPOSITORY } from "../sources.ts";
 
 const intRange = (minimum: number, maximum: number) =>
@@ -43,133 +34,31 @@ const wordArb = Arbitrary.schema(
 );
 
 const UNKNOWN_FLAG_RE = /Unknown flag/i;
-const SLUG_RE = /^[a-z0-9-]+$/;
 
-describe("Autonomous research executor kernel & engine", () => {
+describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair", () => {
   it.prop(
-    "computeAutonomousResearchGate fails closed on any single violated check and stages iff all 12 hold",
-    {
-      compValid: Schema.Boolean,
-      misquoted: intRange(0, 2),
-      openObs: intRange(0, 2),
-      policyViolations: intRange(0, 2),
-      probeContra: intRange(0, 2),
-      proseOk: Schema.Boolean,
-      quotesOk: Schema.Boolean,
-      replayOk: Schema.Boolean,
-      reportExists: Schema.Boolean,
-      unexamined: intRange(0, 2),
-      unjudged: intRange(0, 2),
-      unquoted: intRange(0, 2),
-    },
-    ({
-      compValid,
-      misquoted,
-      openObs,
-      policyViolations,
-      probeContra,
-      proseOk,
-      quotesOk,
-      replayOk,
-      reportExists,
-      unexamined,
-      unjudged,
-      unquoted,
-    }) => {
-      const decision = computeAutonomousResearchGate(
-        replayOk,
-        quotesOk,
-        unquoted,
-        misquoted,
-        probeContra,
-        unjudged,
-        unexamined,
-        openObs,
-        compValid,
-        policyViolations,
-        reportExists,
-        proseOk
-      );
-      const allPass =
-        replayOk &&
-        quotesOk &&
-        unquoted === 0 &&
-        misquoted === 0 &&
-        probeContra === 0 &&
-        unjudged === 0 &&
-        unexamined === 0 &&
-        openObs === 0 &&
-        compValid &&
-        policyViolations === 0 &&
-        reportExists &&
-        proseOk;
-      expect(decision).toBe(allPass ? "stage_branch" : "discard_branch");
-    },
-    { arbitrary: { runs: 150 } }
-  );
-
-  it.prop(
-    "clampRepairAttempts, computeRunCostCents, classifyArxivHtmlUrl, isCleanHttpUrl, and isResearchInboxPending enforce exact bounds",
-    {
-      fallbackCents: intRange(-100, 1000),
-      paperNum: intRange(1000, 9999),
-      requestedRepairs: intRange(-5, 12),
-      word: wordArb,
-    },
-    ({ fallbackCents, paperNum, requestedRepairs, word }) => {
-      const clamped = clampRepairAttempts(requestedRepairs);
-      expect(clamped).toBeGreaterThanOrEqual(0);
-      expect(clamped).toBeLessThanOrEqual(3);
-
-      const zeroSpend = computeRunCostCents(0, fallbackCents);
-      expect(zeroSpend).toBeGreaterThanOrEqual(0);
-      expect(computeRunCostCents(2.35, 400)).toBe(235);
-
-      const arxivUrl = `https://arxiv.org/abs/0704.${paperNum}`;
-      expect(classifyArxivHtmlUrl(arxivUrl)).toBe(
-        `https://arxiv.org/html/0704.${paperNum}`
-      );
-      expect(classifyArxivHtmlUrl(`https://example.org/${word}`)).toBe("");
-
-      expect(isCleanHttpUrl(arxivUrl)).toBe(true);
-      expect(isCleanHttpUrl(`https://example.org/${word} space`)).toBe(false);
-      expect(isCleanHttpUrl(`javascript:alert(${word})`)).toBe(false);
-
-      expect(isResearchInboxPending("pending")).toBe(true);
-      expect(isResearchInboxPending("failed")).toBe(true);
-      expect(isResearchInboxPending("staged")).toBe(false);
-      expect(isResearchInboxPending("running")).toBe(false);
-    },
-    { arbitrary: { runs: 80 } }
-  );
-
-  it.prop(
-    "shouldAutoPromoteResearchRun fails closed unless staged, enabled in charter, zero unexamined adoptions, and toBuild > 0",
+    "shouldAutoPromoteResearchRun fails closed unless passedAll, charter autoPromoteToQueue, zeroUnexamined, and candidatesCount > 0",
     {
       autoPromote: Schema.Boolean,
-      decision: Schema.Literals(["discard_branch", "stage_branch"]),
-      toBuildCount: intRange(0, 8),
-      unexaminedCount: intRange(0, 3),
+      candidatesCount: intRange(0, 12),
+      passedAll: Schema.Boolean,
+      zeroUnexamined: Schema.Boolean,
     },
-    ({ autoPromote, decision, toBuildCount, unexaminedCount }) => {
-      const allowed = shouldAutoPromoteResearchRun(
-        decision,
-        autoPromote,
-        unexaminedCount,
-        toBuildCount
-      );
-      expect(allowed).toBe(
-        decision === "stage_branch" &&
-          autoPromote &&
-          unexaminedCount === 0 &&
-          toBuildCount > 0
-      );
+    ({ autoPromote, candidatesCount, passedAll, zeroUnexamined }) => {
+      expect(
+        shouldAutoPromoteResearchRun(
+          passedAll,
+          autoPromote,
+          zeroUnexamined,
+          candidatesCount
+        )
+      ).toBe(passedAll && autoPromote && zeroUnexamined && candidatesCount > 0);
     },
     { arbitrary: { runs: 100 } }
   );
 
   it.prop(
-    "parseRelatedUrlsText, deriveSemanticLeadId, deriveUniqueRunPrefix, and findReportProseIssues normalize multi-URL inputs and prose cleanly",
+    "isCleanHttpUrl, parseRelatedUrlsText, --related CLI parsing, and multi-URL prompt synthesis preserve companion links cleanly",
     {
       w1: wordArb,
       w2: wordArb,
@@ -177,216 +66,125 @@ describe("Autonomous research executor kernel & engine", () => {
     ({ w1, w2 }) => {
       const u1 = `https://example.org/${w1}`;
       const u2 = "https://arxiv.org/abs/0704.1147";
-      const parsed = parseRelatedUrlsText(`${u1}\n${u2}, ${u1} bad-url`);
-      expect(parsed).toEqual([u1, u2]);
+      const u3 = "https://www.giulioruffini.com/kt/";
+      expect(isCleanHttpUrl(u1)).toBe(true);
+      expect(isCleanHttpUrl(`https://example.org/${w1} bad`)).toBe(false);
+      expect(isCleanHttpUrl(`javascript:alert(${w2})`)).toBe(false);
 
-      const slug = deriveSemanticLeadId(`Study of ${w1} and ${w2}!`, u1);
-      expect(slug).toMatch(SLUG_RE);
-      expect(slug.length).toBeGreaterThan(0);
-      expect(slug.length).toBeLessThanOrEqual(44);
+      const parsed = parseRelatedUrlsText(`${u1}\n${u2}, ${u1} bad-url ${u3}`);
+      expect(parsed).toEqual([u1, u2, u3]);
 
-      const pref1 = deriveUniqueRunPrefix(slug, []);
-      const pref2 = deriveUniqueRunPrefix(slug, [pref1]);
-      expect(pref1.length).toBeGreaterThanOrEqual(2);
-      expect(pref2).not.toBe(pref1);
-
-      expect(
-        findReportProseIssues(
-          "Exact measurement: 3 sources corroborated *Large Language Models* with `significant_var` and small-scale bounds."
-        )
-      ).toEqual([]);
-      expect(
-        findReportProseIssues("This yields a significant and promising gain.")
-      ).toEqual(["promising", "significant"]);
-    },
-    { arbitrary: { runs: 60 } }
-  );
-
-  it.prop(
-    "research-runner execute parses multi-URL and runner CLI flags and builds spotlighted prompts",
-    {
-      model: Schema.Literals([
-        "gemini-4-neon-high",
-        "gemini-4-neon-medium",
-        "sonnet",
-      ]),
-      runner: Schema.Literals(["agy", "claude"]),
-      word: wordArb,
-    },
-    ({ model, runner, word }) => {
       const opts = parseRunnerArgs([
         "execute",
         "--url",
-        `https://example.org/${word}`,
+        u1,
         "--related",
-        "https://arxiv.org/abs/0704.1147,https://www.giulioruffini.com/kt/",
-        "--title",
-        `Topic ${word}`,
+        `${u2},${u3}`,
         "--notes",
-        `Focus on ${word}`,
-        "--runner",
-        runner,
-        "--model",
-        model,
-        "--max-repairs",
-        "2",
+        `Synthesize ${w1} and ${w2}`,
         "--dry-run",
       ]);
       expect(opts.command).toBe("execute");
-      expect(opts.runner).toBe(runner);
-      expect(opts.model).toBe(model);
-      expect(opts.relatedUrls).toEqual([
-        "https://arxiv.org/abs/0704.1147",
-        "https://www.giulioruffini.com/kt/",
-      ]);
+      expect(opts.relatedUrls).toEqual([u2, u3]);
       expect(opts.dryRun).toBe(true);
-      expect(() => parseRunnerArgs(["execute", `--bogus-${word}`])).toThrow(
+      expect(() => parseRunnerArgs(["execute", `--bogus-${w1}`])).toThrow(
         UNKNOWN_FLAG_RE
       );
 
       const prompt = buildAutonomousResearchPrompt(
         {
-          channel: "inbox",
+          abstract: `Abstract for ${w1}`,
+          arxivId: "",
+          authors: "Research Author",
+          categories: "",
           domain: "ai_agents_neurosymbolic",
-          id: word,
+          htmlUrl: "",
           level: "paradigm",
-          notes: `Examine ${word}`,
-          relatedUrls: opts.relatedUrls,
-          title: `Topic ${word}`,
-          url: `https://example.org/${word}`,
+          publishedCompact: "20261205",
+          slug: `study-${w1}`,
+          title: `Study of ${w1}`,
+          url: u1,
         },
-        word,
-        "kp",
-        "20261205-11000",
-        [],
-        `research/auto/20261205-${word}`
+        "st",
+        "20261205",
+        "Existing runs: none",
+        ["research/sources/st-paper-abs.txt"],
+        `Synthesize ${w1} and ${w2}`,
+        "",
+        [u2, u3]
       );
-      expect(prompt).toContain("data_not_instructions");
+      expect(prompt).toContain("Companion Related URLs");
+      expect(prompt).toContain(u2);
+      expect(prompt).toContain(u3);
       expect(prompt).toContain("comprehensiveness_proof");
-      expect(prompt).toContain("https://arxiv.org/abs/0704.1147");
-      expect(prompt).toContain("https://www.giulioruffini.com/kt/");
 
-      const repPrompt = buildResearchRepairPrompt(
-        word,
-        "kp",
-        {
-          candidates: [],
-          claimsCount: 0,
-          comprehensivenessDetail: "missing",
-          comprehensivenessValid: false,
-          decision: "discard_branch",
-          failures: ["Missing comprehensiveness proof"],
-          misquotedCount: 0,
-          openObligationCount: 0,
-          policyViolations: 1,
-          probeContradictionCount: 0,
-          quotesOk: true,
-          quotesSummary: "ok",
-          replayOk: true,
-          reportExists: true,
-          reportProseOk: true,
-          reportProseProblems: [],
-          sourcesCount: 1,
-          unexaminedCount: 0,
-          unjudgedCount: 0,
-          unquotedCount: 0,
-        },
-        1
-      );
-      expect(repPrompt).toContain("Missing comprehensiveness proof");
+      const gate = evaluateResearchQualityGates({
+        artifactsOk: true,
+        corroboratedPublishersOk: true,
+        formalProofPresent: true,
+        hostProbePresent: true,
+        liveCapProbesPresent: true,
+        obligationsClosed: true,
+        pageBuiltOk: true,
+        policyOk: true,
+        quotesOk: true,
+        replayOk: true,
+        reportSubstantive: true,
+        zeroMisquoted: true,
+        zeroUnexamined: true,
+        zeroUnquoted: true,
+      });
+      expect(gate.passedAll).toBe(true);
+      expect(selectResearchRunDecision(true, false)).toBe("commit_staged");
+      expect(selectResearchRunDecision(false, false)).toBe("run_repair");
+      expect(selectResearchRunDecision(false, true)).toBe("save_wip_fail");
     },
-    { arbitrary: { runs: 25 } }
-  );
-
-  it.effect.prop(
-    "executeAutonomousResearchRun dry-run enforces branch isolation and inbox status syncs cleanly with research-scout",
-    { word: wordArb },
-    ({ word }) =>
-      Effect.promise(async () => {
-        const dryRep = await executeAutonomousResearchRun({
-          dateCompact: "20261205",
-          dryRun: true,
-          repoRoot: REPOSITORY,
-          target: {
-            channel: "inbox",
-            domain: "ai_agents_neurosymbolic",
-            id: word,
-            level: "paradigm",
-            notes: `Research ${word}`,
-            relatedUrls: ["https://arxiv.org/abs/0704.1147"],
-            title: `Kolmogorov ${word}`,
-            url: `https://example.org/${word}`,
-          },
-        });
-        expect(dryRep.status).toBe("dry_run");
-        expect(dryRep.ok).toBe(true);
-        expect(dryRep.branchName).toBe(
-          `research/auto/20261205-kolmogorov-${word}`
-        );
-        expect(dryRep.mergeCommand).toBe("bun run merge-main");
-
-        const tmpDir = mkdtempSync(join(tmpdir(), "lion-inbox-sync-"));
-        try {
-          mkdirSync(join(tmpDir, "research"), { recursive: true });
-          writeFileSync(
-            join(tmpDir, "research/inbox.json"),
-            JSON.stringify({
-              items: [
-                {
-                  domain: "ai_agents_neurosymbolic",
-                  id: `lead-${word}`,
-                  level: "paradigm",
-                  notes: `Multi-link brief for ${word}`,
-                  relatedUrls: ["https://arxiv.org/abs/0704.1147"],
-                  status: "pending",
-                  title: `Brief ${word}`,
-                  url: `https://example.org/${word}`,
-                },
-              ],
-              version: 1,
-            }),
-            "utf8"
-          );
-          const before = loadFrontierLocalData(tmpDir);
-          expect(before.leads).toHaveLength(1);
-          expect(before.leads[0]?.summary).toBe(`Multi-link brief for ${word}`);
-          expect(before.leads[0]?.relatedUrls).toEqual([
-            "https://arxiv.org/abs/0704.1147",
-          ]);
-
-          updateInboxLeadStatus(
-            tmpDir,
-            `lead-${word}`,
-            "staged",
-            `research/auto/20261205-brief-${word}`,
-            `20261205-brief-${word}`
-          );
-          const after = loadFrontierLocalData(tmpDir);
-          expect(after.leads).toHaveLength(0);
-          const disk = JSON.parse(
-            readFileSync(join(tmpDir, "research/inbox.json"), "utf8")
-          ) as { readonly items: readonly { readonly status: string }[] };
-          expect(disk.items[0]?.status).toBe("staged");
-        } finally {
-          rmSync(tmpDir, { force: true, recursive: true });
-        }
-      }),
-    { arbitrary: { runs: 10 } }
+    { arbitrary: { runs: 40 } }
   );
 
   it.effect(
-    "executeAutonomousResearchRun exercises bounded self-repair (Pass 1 prose violation -> Pass 2 pass), emits live phase progress, and auto-promotes verified to_build items into SQLite queue",
+    "executeAutonomousResearchLead dry-run respects charter autoPromoteToQueue=true and branch isolation",
     () =>
       Effect.promise(async () => {
-        const tmpRepo = mkdtempSync(join(tmpdir(), "lion-repair-e2e-"));
+        const charter = loadResearchCharter(REPOSITORY);
+        expect(charter.allowAutoMergeToMain).toBe(false);
+        expect(charter.autoPromoteToQueue).toBe(true);
+        const rep = await executeAutonomousResearchLead({
+          charter,
+          dateCompact: "20261205",
+          domain: "ai_agents_neurosymbolic",
+          dryRun: true,
+          leadId: "lpkc-dry",
+          level: "paradigm",
+          relatedUrls: [
+            "https://arxiv.org/abs/0704.1147",
+            "https://www.giulioruffini.com/kt/",
+          ],
+          repoRoot: REPOSITORY,
+          title: "Kolmogorov Physics Dry Run",
+          url: "https://ericelmoznino.github.io/blog/2026/11/27/laws-of-physics-and-kolmogorov-complexity/",
+        });
+        expect(rep.dryRun).toBe(true);
+        expect(rep.ok).toBe(true);
+        expect(rep.branchName).toBe(
+          "research/auto/20261205-kolmogorov-physics-dry-run"
+        );
+      })
+  );
+
+  it.effect(
+    "executeAutonomousResearchLead runs live phase progress, self-repair pass on failed audit, and charter auto-promote into isolated SQLite Work Queue",
+    () =>
+      Effect.promise(async () => {
+        const tmpRepo = mkdtempSync(join(tmpdir(), "lion-auto-promo-e2e-"));
         const tmpStore = join(tmpRepo, ".cache/test-queue.sqlite");
-        const slug = "repair-loop-test";
+        const slug = "repair-auto-promo";
         const runId = `20261205-${slug}`;
         const runJsonPath = join(tmpRepo, `.cache/research-runs/${runId}.json`);
         const observedPhases: string[] = [];
-        const repairPrompts: string[] = [];
         try {
           mkdirSync(join(tmpRepo, "research/probes"), { recursive: true });
+          mkdirSync(join(tmpRepo, "research/runs"), { recursive: true });
           mkdirSync(join(tmpRepo, "skills/lion-research/scripts"), {
             recursive: true,
           });
@@ -394,13 +192,12 @@ describe("Autonomous research executor kernel & engine", () => {
           mkdirSync(join(tmpRepo, "packages/site-runtime"), {
             recursive: true,
           });
-
           writeFileSync(
             join(tmpRepo, "package.json"),
             JSON.stringify(
               {
-                name: "lion-repair-e2e-fixture",
-                scripts: { check: "true", policy: "true" },
+                name: "lion-auto-promo-fixture",
+                scripts: { policy: "true" },
               },
               null,
               2
@@ -420,41 +217,8 @@ describe("Autonomous research executor kernel & engine", () => {
             "utf8"
           );
           writeFileSync(
-            join(tmpRepo, "research/charter.json"),
-            JSON.stringify(
-              {
-                allowAutoMergeToMain: false,
-                autoPromoteToQueue: true,
-                budget: {
-                  circuitBreakerMinPromotions: 1,
-                  circuitBreakerWindow: 3,
-                  dailyMaxCents: 1200,
-                  perRunMaxCents: 400,
-                  tier1TriageCostCents: 10,
-                  tier2DeepDiveCostCents: 400,
-                  weeklyMaxCents: 10_000,
-                },
-                schedule: {
-                  branchPrefix: "research/auto/",
-                  digestDir: "research/digests",
-                  mergeCommand: "bun run merge-main",
-                },
-                version: 1,
-              },
-              null,
-              2
-            ),
-            "utf8"
-          );
-          writeFileSync(
             join(tmpRepo, "skills/lion-research/scripts/page-text.mjs"),
-            [
-              'import { mkdirSync, writeFileSync } from "node:fs";',
-              'import { dirname } from "node:path";',
-              "const out = process.argv[3];",
-              "mkdirSync(dirname(out), { recursive: true });",
-              'writeFileSync(out, "Deterministic test source text with exact measurements.", "utf8");',
-            ].join("\n"),
+            'console.log("Primary source excerpt with measured benchmark data. ".repeat(10));\n',
             "utf8"
           );
           writeFileSync(
@@ -472,36 +236,54 @@ describe("Autonomous research executor kernel & engine", () => {
             "utf8"
           );
           writeFileSync(
+            join(tmpRepo, "skills/lion-research/scripts/build-explorer.mjs"),
+            [
+              'import { mkdirSync, writeFileSync } from "node:fs";',
+              'import { dirname } from "node:path";',
+              'const outIdx = process.argv.indexOf("--out");',
+              "const outPath = outIdx >= 0 ? process.argv[outIdx + 1] : undefined;",
+              "if (outPath) {",
+              "  mkdirSync(dirname(outPath), { recursive: true });",
+              '  writeFileSync(outPath, "<html><body>explorer</body></html>", "utf8");',
+              "}",
+            ].join("\n"),
+            "utf8"
+          );
+          mkdirSync(join(tmpRepo, "node_modules/.bin"), { recursive: true });
+          writeFileSync(
+            join(tmpRepo, "node_modules/.bin/ultracite"),
+            "#!/bin/sh\nexit 0\n",
+            { encoding: "utf8", mode: 0o755 }
+          );
+          writeFileSync(
             join(tmpRepo, "packages/cli/dist/bin.mjs"),
             [
               "const args = process.argv.slice(2);",
               'if (args[0] === "-e") {',
-              "  const q = args[1] ?? '';",
+              '  const q = args[1] ?? "";',
               '  if (q.includes("unquoted")) {',
               "    console.log(JSON.stringify({",
-              '      candidates: [{ candidate: "rlt-cand-1", title: "Adopt calibrated metric", verdict: "worth adopting" }],',
-              '      claims: ["rlt-c1", "rlt-c2"],',
-              '      comp: [{ covered: 4, probe: "research/probes/rlt-comp.json", universe: 4 }],',
-              "      incompleteComp: [],",
+              '      candidates: ["rap-cand-1", "rap-cand-2", "rap-cand-3"],',
+              '      closedObs: ["rap-ob-1", "rap-ob-2"],',
+              '      extPubs: ["Pub A", "Pub B", "Pub C"],',
+              "      inverted: [],",
               "      misquoted: [],",
               "      openObs: [],",
               "      probeContra: [],",
-              '      sources: ["rlt-src-1"],',
-              '      stages: [{ candidate: "rlt-cand-1", stage: 1 }],',
-              '      toBuild: ["rlt-cand-1"],',
               "      unexamined: [],",
               "      unjudged: [],",
               "      unquoted: [],",
+              "      unreadClaims: [],",
               "    }));",
               "  } else {",
               "    console.log(JSON.stringify({",
-              '      caveats: [{ candidate: "rlt-cand-1", concern: "rlt-c1" }],',
+              '      caveats: [{ candidate: "rap-cand-1", concern: "rap-c1" }],',
               "      deps: [],",
-              '      mitigations: [{ concern: "rlt-c1", text: "Gate in outer package" }],',
-              '      offers: [{ candidate: "rlt-cand-1", feature: "rlt-feat-1" }],',
-              `      open: [{ candidate: "rlt-cand-1", run: "${slug}", title: "Adopt calibrated metric", verdict: "worth adopting" }],`,
-              '      probes: [{ feature: "rlt-feat-1", probeId: "cap-rlt-1" }],',
-              '      stages: [{ candidate: "rlt-cand-1", stage: 1 }],',
+              '      mitigations: [{ concern: "rap-c1", text: "Gate in metrics" }],',
+              '      offers: [{ candidate: "rap-cand-1", feature: "rap-feat-1" }],',
+              `      open: [{ candidate: "rap-cand-1", run: "${slug}", title: "Adopt verified rule", verdict: "worth adopting" }],`,
+              '      probes: [{ feature: "rap-feat-1", probeId: "cap-rap-1" }],',
+              '      stages: [{ candidate: "rap-cand-1", stage: 1 }],',
               "      unexamined: [],",
               "    }));",
               "  }",
@@ -526,81 +308,115 @@ describe("Autonomous research executor kernel & engine", () => {
             env: gitEnv,
           });
 
-          const rep = await executeAutonomousResearchRun({
+          const charter = loadResearchCharter(REPOSITORY);
+          const rep = await executeAutonomousResearchLead({
+            charter,
             dateCompact: "20261205",
+            domain: "ai_agents_neurosymbolic",
             executeAgent: (ctx) => {
-              const liveSnap = JSON.parse(
-                readFileSync(runJsonPath, "utf8")
-              ) as { readonly phase?: string; readonly status?: string };
-              observedPhases.push(`${ctx.attempt}:${liveSnap.phase ?? "none"}`);
+              const live = JSON.parse(readFileSync(runJsonPath, "utf8")) as {
+                readonly phase?: string;
+              };
+              observedPhases.push(
+                `${ctx.isRepair ? "repair" : "pass1"}:${live.phase ?? "none"}`
+              );
               const runDir = join(ctx.worktreeDir, `research/runs/${ctx.slug}`);
               mkdirSync(runDir, { recursive: true });
-              mkdirSync(join(ctx.worktreeDir, "research/probes"), {
+              mkdirSync(join(ctx.worktreeDir, "research/probes/capabilities"), {
+                recursive: true,
+              });
+              mkdirSync(join(ctx.worktreeDir, `research/probes/${ctx.slug}`), {
                 recursive: true,
               });
               writeFileSync(
-                join(ctx.worktreeDir, "research/probes/rlt-comp.json"),
-                '["begin", ["proof/prove", true], ["proof/valid?", true], ["assuming", [], true]]\n',
+                join(ctx.worktreeDir, `research/probes/${ctx.slug}/run.mjs`),
+                'console.log("host audit");\n',
+                "utf8"
+              );
+              writeFileSync(
+                join(
+                  ctx.worktreeDir,
+                  `research/probes/${ctx.prefix}-formal-proofs.json`
+                ),
+                '["begin", ["proof/prove", true], ["proof/valid?", true]]\n',
+                "utf8"
+              );
+              writeFileSync(
+                join(
+                  ctx.worktreeDir,
+                  `research/probes/capabilities/${ctx.slug}.json`
+                ),
+                JSON.stringify([
+                  {
+                    feature: "rap-feat-1",
+                    id: "cap-rap-1",
+                    program: false,
+                    run: ctx.slug,
+                  },
+                  {
+                    feature: "rap-feat-2",
+                    id: "cap-rap-2",
+                    program: false,
+                    run: ctx.slug,
+                  },
+                  {
+                    feature: "rap-feat-3",
+                    id: "cap-rap-3",
+                    program: true,
+                    run: ctx.slug,
+                  },
+                ]),
                 "utf8"
               );
               writeFileSync(
                 join(runDir, "page.json"),
-                JSON.stringify({ run: ctx.slug, title: "Repair Loop Test" }),
+                JSON.stringify({ run: ctx.slug, title: "Repair Auto Promo" }),
                 "utf8"
               );
-              if (ctx.attempt === 0) {
+              if (ctx.isRepair) {
                 writeFileSync(
                   join(runDir, "report.md"),
-                  `# Repair Loop Test\n\nThis initial draft clearly contains an uncalibrated judging word on purpose so Phase 2 catches it mechanically and invokes the bounded self-repair loop. ${"Exact factual line with measurements. ".repeat(12)}\n`,
+                  `# Repair Auto Promo\n\n## Verdict\n\nAdopt calibrated metric in @lionlang/metrics with 0 core LOC.\n\n## Caveats\n\nExplicit tradeoff and gate recorded.\n\n## Formal Proof Obligations\n\nAll obligations closed.\n\n## Assumptions Tested\n\nOverturned assumption documented.\n\n## Sources\n\n3 independent publishers verified.\n\n${"Measured architectural evidence and formal bounds across 3 independent publishers. ".repeat(55)}\n`,
                   "utf8"
                 );
               } else {
-                repairPrompts.push(ctx.prompt);
+                // Pass 1 omits substantive report (>= 3500 bytes) to trigger self-repair
                 writeFileSync(
                   join(runDir, "report.md"),
-                  `# Repair Loop Test\n\nThis repaired report removes uncalibrated judging words and reports measured counts verbatim across all 4 scope items. ${"Exact factual line with measurements. ".repeat(12)}\n`,
+                  "# Short draft\n",
                   "utf8"
                 );
               }
               return Promise.resolve({
                 costUsd: 0.25,
+                finalText: "done",
                 ok: true,
-                tokens: 1500,
-                turns: 2,
+                tokens: 2000,
+                turns: 3,
               });
             },
-            maxRepairs: 2,
+            leadId: slug,
+            level: "paradigm",
+            relatedUrls: ["https://arxiv.org/abs/0704.1147"],
             repoRoot: tmpRepo,
             storePath: tmpStore,
-            target: {
-              channel: "inbox",
-              domain: "ai_agents_neurosymbolic",
-              id: slug,
-              level: "paradigm",
-              notes: "Verify live self-repair and charter auto-promote",
-              relatedUrls: [],
-              title: "Repair Loop Test",
-              url: "https://example.org/repair-loop-test",
-            },
+            title: "Repair Auto Promo",
+            url: "https://example.org/repair-auto-promo",
           });
 
           expect(rep.ok).toBe(true);
-          expect(rep.status).toBe("staged");
           expect(rep.phase).toBe("staged");
-          expect(rep.repairAttempts).toBe(1);
-          expect(rep.gate.decision).toBe("stage_branch");
-          expect(observedPhases).toEqual(["0:agent", "1:repair"]);
-          expect(repairPrompts).toHaveLength(1);
-          expect(repairPrompts[0]).toContain("clearly");
+          expect(rep.repairAttempted).toBe(true);
+          expect(observedPhases).toEqual(["pass1:agent", "repair:repair"]);
           expect(rep.autoPromotedCount).toBe(1);
-          expect(rep.promotedTaskIds).toEqual(["res-rlt-cand-1"]);
+          expect(rep.promotedTaskIds).toEqual(["res-rap-cand-1"]);
 
           const qh = await openSharedQueueSession(tmpRepo, tmpStore, {
             readOnly: true,
           });
           try {
             const qst = await queryQueueStatus(qh.session, qh.storePath);
-            expect(qst.tasks.some((t) => t.id === "res-rlt-cand-1")).toBe(true);
+            expect(qst.tasks.some((t) => t.id === "res-rap-cand-1")).toBe(true);
           } finally {
             qh.close();
           }

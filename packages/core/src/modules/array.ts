@@ -6,11 +6,12 @@
  */
 
 import { Array as Arr, Effect, Schema } from "effect";
-import { atLeast, logicError } from "@/errors/evaluation";
+import { atLeast, filterBooleanMsg, logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
 import { compareValues, containsScalarset, listMaker, sameValue, show } from "@/logic/terms";
 import { combining, over, overEffect, slicing } from "@/modules/lib/shared";
 import { IndexOutOfBoundsError } from "@/modules/object";
+import { rangeLimitMsg } from "@/logic/solver";
 
 const MAX_RANGE = 1_000_000;
 
@@ -23,7 +24,7 @@ const keyResult = (input: string, value: unknown) =>
   ((typeof value) === "string") && (value !== "__proto__") ? Effect.succeed(value) : logicError(`array/group-by needs its function to give a record key, but for ${input} it gives ${show(value)}.`);
 
 const booleanResult = (name: string, input: string, value: unknown) =>
-  (typeof value) === "boolean" ? Effect.succeed(value) : logicError(`${name} needs its function to give true or false, but for ${input} it gives ${show(value)}.`);
+  (typeof value) === "boolean" ? Effect.succeed(value) : logicError(filterBooleanMsg(name, input, show(value)));
 
 const findMatching = (name: string, list: readonly unknown[], fn: unknown, want: boolean) =>
   Effect.gen(function* () {
@@ -100,7 +101,7 @@ export const module = { "symbol": Symbol("array"), "make": listMaker(((...args: 
     return Effect.succeed(([...(list)]).sort(compareValues));
   }
   return mergeSort(list, before);
-}), 1), "range": overEffect([Schema.Int, Schema.Int], ((start, end) => (end - start) > MAX_RANGE ? logicError(`array/range can make at most ${MAX_RANGE} numbers, but was asked for ${end - start}.`) : Effect.succeed(Array.from({ "length": Math.max(0, (end - start)) }, ((_, index) => start + index))))), "group-by": overEffect([List, Schema.Any], ((list, fn) => Effect.gen(function* () {
+}), 1), "range": overEffect([Schema.Int, Schema.Int], ((start, end) => (end - start) > MAX_RANGE ? logicError(rangeLimitMsg(MAX_RANGE, (end - start))) : Effect.succeed(Array.from({ "length": Math.max(0, (end - start)) }, ((_, index) => start + index))))), "group-by": overEffect([List, Schema.Any], ((list, fn) => Effect.gen(function* () {
   const out: Record<string, unknown[]> = {  };
   for (const item of list) {
     const key = yield* keyResult(show(item), (yield* call(fn, item)));

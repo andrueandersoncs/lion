@@ -99,9 +99,10 @@
               "cond",
               [["=", "rawSuite", ["quote", "far-recall"]], ["quote", "far-recall"]],
               [["=", "rawSuite", ["quote", "meta-optimize"]], ["quote", "meta-optimize"]],
+              [["=", "rawSuite", ["quote", "trace-memory"]], ["quote", "trace-memory"]],
               ["else", ["quote", "all"]]
             ],
-            "\"all\" | \"far-recall\" | \"meta-optimize\""
+            "\"all\" | \"far-recall\" | \"meta-optimize\" | \"trace-memory\""
           ]
         ],
         ["define", "outPath", [".call", "args", "option", ["quote", "out"]]],

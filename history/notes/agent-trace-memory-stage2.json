@@ -1,0 +1,91 @@
+{
+  "alternatives": [
+    {
+      "option": "Allow GENERATE workflow nodes to pick control-flow branches or compile workflows from a single trace without recurrence break-even verification",
+      "rejected": "Permitting generative nodes to route execution breaks deterministic workflow guarantees and invites prompt-injection redirection; compiling single-run traces wastes compilation spend without amortizing above R >= C / (a - r)."
+    },
+    {
+      "option": "Expose unvalidated free-form MCP memory write tools without additionalProperties: false, tenant namespaces, or proposal gating",
+      "rejected": "Free-form MCP schemas permit typo bypasses and cross-tenant memory leakage; strict schemas, tenant partitioning (org, repo, agent), host-only relation guards, and proposal-only untrusted staging enforce security by construction."
+    },
+    {
+      "option": "Leave PoEM HMAC tail state process-local to GENESIS_HMAC and keep HITL proposal approval split across manual journal writes",
+      "rejected": "Resetting tailHmac to GENESIS_HMAC on restart breaks cross-process HMAC chain continuity on shared persistent stores, and splitting proposal approval from memory_approval invites drift."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement Stage 2 and all five Stage-1 followups for agent-trace-memory strictly outside @lionlang/core across @lionlang/agent, @lionlang/cli, and @lionlang/metrics: a verified typed workflow compiler and engine-owned fallback dispatcher, unified lion memory CLI and strict-schema tenant-isolated MCP memory tools, default ModelAdapter trace distillation, one-call HITL proposal approval, cross-process PoEM tailHmac durability and excise scrubbing verification, targeted mutation anchors, and paired empirical benchmarks.",
+      "says": {
+        "area": "ai",
+        "because": "Stage 2 amortizes recurring verified execution traces into deterministic zero-LLM Lion workflows while exposing trace-to-memory through strict CLI and MCP surfaces, closing every Stage-1 operational followup with zero @lionlang/core growth",
+        "chose": "outer-package-agent-trace-memory-stage2",
+        "decision": "agent-trace-memory-stage2-architecture",
+        "over": [
+          "generative-routing-and-unamortized-workflow-compile",
+          "untyped-unpartitioned-mcp-memory-tools",
+          "ephemeral-poem-tail-and-manual-hitl-bridge"
+        ]
+      }
+    },
+    {
+      "quote": "specs/agent/workflow-compiler-kernel.lion.json and specs/agent/workflow-compiler.lion.json compile k >= 3 diverse verified traces into Lion JSON workflow graphs (EXECUTE, DECIDE, non-routing schema-checked GENERATE) gated by recurrence break-even R >= C / (a - r), persisted via compiled_workflow in packages/agent/src/harness.json and wired onto AgentHost.dispatchCompiledWorkflow with automatic fallback to @lionlang/agent.",
+      "says": {
+        "area": "ai",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "agent-typed-workflow-compiler-and-dispatcher",
+            "is": "supported"
+          }
+        ],
+        "rule": "agent-workflow-compiler-non-routing-and-breakeven",
+        "statement": "Typed workflow compilation proves recurrence break-even, minimum k >= 3 diverse traces, strict prohibition of GENERATE control-flow routing, and engine-owned fallback dispatch on AgentHost"
+      }
+    },
+    {
+      "quote": "specs/agent/workflow-compiler-kernel.lion.json and specs/agent/workflow-compiler.lion.json compile k >= 3 diverse verified traces into Lion JSON workflow graphs (EXECUTE, DECIDE, non-routing schema-checked GENERATE) gated by recurrence break-even R >= C / (a - r), persisted via compiled_workflow in packages/agent/src/harness.json and wired onto AgentHost.dispatchCompiledWorkflow with automatic fallback to @lionlang/agent.",
+      "says": {
+        "area": "ai",
+        "behavior": "agent-typed-workflow-compiler-and-dispatcher",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/agent/trace-memory.lion.json adds createModelTraceExtractor wiring @lionlang/agent's ModelAdapter into Phase-1 distillation, one-call approveMemoryProposal committing both proposal approval and host-only memory_approval atomically, and persisted tailHmac recovery on createExecutionAttestationLedger reopen for cross-process PoEM durability.",
+      "says": {
+        "area": "ai",
+        "behavior": "agent-stage1-followups-extractor-hitl-poem",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/cli/memory-commands.lion.json adds lion memory distill, consolidate, audit, and compile subcommands wired into packages/cli/src/index.ts and documented in docs-model/pages/reference/cli.json.",
+      "says": {
+        "area": "cli",
+        "behavior": "cli-memory-subcommands",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "packages/cli/src/mcp-tools.json and specs/cli/mcp-memory-tools.lion.json expose five strict-schema (additionalProperties: false) tenant-partitioned MCP tools — lion_trace_ingest, lion_memory_distill, lion_memory_query, lion_memory_audit, and lion_workflow_compile — wired into packages/cli/src/mcp.ts with read-only permission enforcement, host-only relation guards, and proposal-only untrusted staging.",
+      "says": {
+        "area": "cli",
+        "behavior": "cli-mcp-trace-memory-tools",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "specs/metrics/mutations.lion.json adds targeted mutation anchors covering trace-memory-kernel.ts, trace-memory.ts, workflow-compiler-kernel.ts, workflow-compiler.ts, and trace-ingest.ts so security and temporal invariants remain protected against silent regression.",
+      "says": {
+        "area": "metrics",
+        "behavior": "metrics-trace-memory-mutations",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Zero changes to @lionlang/core; flips all 3 remaining Stage-2 live capability probes in research/probes/capabilities/agent-trace-memory.json to true (15/15 total positive probes); resolves all 5 Stage-1 followups including default ModelAdapter extraction, atomic HITL approval, cross-process PoEM tail recovery, mutation kill verification, and empirical workflow speedup benchmarks.",
+  "context": "Stage 1 landed the core outer-package execution trace-to-memory foundation (10/10 Stage-1 live research probes passing). Three Stage-2 capabilities (typed workflow compiler, engine-owned fallback dispatcher, unified lion memory CLI and strict-schema MCP memory tools) plus five Stage-1 operational followups (default ModelAdapter extractor, one-call HITL approval bridge, cross-process PoEM durability and excise verification, targeted mutation anchors, and paired empirical benchmarks) remained.",
+  "decision": "Implement Stage 2 and all five Stage-1 followups for agent-trace-memory strictly outside @lionlang/core across @lionlang/agent, @lionlang/cli, and @lionlang/metrics: a verified typed workflow compiler and engine-owned fallback dispatcher, unified lion memory CLI and strict-schema tenant-isolated MCP memory tools, default ModelAdapter trace distillation, one-call HITL proposal approval, cross-process PoEM tailHmac durability and excise scrubbing verification, targeted mutation anchors, and paired empirical benchmarks. Specifically: specs/agent/workflow-compiler-kernel.lion.json and specs/agent/workflow-compiler.lion.json compile k >= 3 diverse verified traces into Lion JSON workflow graphs (EXECUTE, DECIDE, non-routing schema-checked GENERATE) gated by recurrence break-even R >= C / (a - r), persisted via compiled_workflow in packages/agent/src/harness.json and wired onto AgentHost.dispatchCompiledWorkflow with automatic fallback to @lionlang/agent. specs/agent/trace-memory.lion.json adds createModelTraceExtractor wiring @lionlang/agent's ModelAdapter into Phase-1 distillation, one-call approveMemoryProposal committing both proposal approval and host-only memory_approval atomically, and persisted tailHmac recovery on createExecutionAttestationLedger reopen for cross-process PoEM durability. specs/cli/memory-commands.lion.json adds lion memory distill, consolidate, audit, and compile subcommands wired into packages/cli/src/index.ts and documented in docs-model/pages/reference/cli.json. packages/cli/src/mcp-tools.json and specs/cli/mcp-memory-tools.lion.json expose five strict-schema (additionalProperties: false) tenant-partitioned MCP tools — lion_trace_ingest, lion_memory_distill, lion_memory_query, lion_memory_audit, and lion_workflow_compile — wired into packages/cli/src/mcp.ts with read-only permission enforcement, host-only relation guards, and proposal-only untrusted staging. specs/metrics/mutations.lion.json adds targeted mutation anchors covering trace-memory-kernel.ts, trace-memory.ts, workflow-compiler-kernel.ts, workflow-compiler.ts, and trace-ingest.ts so security and temporal invariants remain protected against silent regression.",
+  "title": "Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)"
+}

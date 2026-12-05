@@ -4,9 +4,10 @@
 // package. The replay builds the model with it, and the page runs the Lion it
 // gives with `lion worker`, so a page's check and the page run the same Lion.
 import { spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isMain as isMainModule } from "../../lion-reasoning/scripts/lib.mjs";
 
 /** What separates the words of a command. */
 const SPACES = /\s+/;
@@ -94,16 +95,7 @@ export const lion = (args, encoding = "utf8") => {
 
 // True when `metaUrl` is the program that was started, by whatever path
 // (including symlinks when a skill is installed as a link).
-export const isMain = (metaUrl = import.meta.url) => {
-  try {
-    return (
-      realpathSync(process.argv[1] ?? "") ===
-      realpathSync(fileURLToPath(metaUrl))
-    );
-  } catch {
-    return false;
-  }
-};
+export const isMain = (metaUrl = import.meta.url) => isMainModule(metaUrl);
 
 if (isMain(import.meta.url)) {
   const ran = lion(process.argv.slice(2));

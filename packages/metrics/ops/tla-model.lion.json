@@ -759,7 +759,7 @@
   ],
   [
     "define",
-    "autonomous_research_lifecycle_safety",
+    "worker_restart_visibility_safety",
     [
       "proof/invariant",
       {
@@ -768,9 +768,512 @@
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "staged"], 0],
-            ["=", ["object/get", "s", "gatePassed"], 0],
-            ["=", ["object/get", "s", "compValid"], 0],
+            ["=", ["object/get", "s", "workerAlive"], 0],
+            ["=", ["object/get", "s", "managedProcs"], 0],
+            ["=", ["object/get", "s", "dbHeartbeats"], 0],
+            ["=", ["object/get", "s", "displayedWorkers"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "workerAlive"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "displayedWorkers"], 1]],
+            ["or", ["=", ["object/get", "s", "workerAlive"], 1], ["=", ["object/get", "s", "managedProcs"], 1], ["=", ["object/get", "s", "displayedWorkers"], 0]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "managedProcs"], 0],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 1],
+              ["=", ["object/get", "s2", "displayedWorkers"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "managedProcs"], 1],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 1],
+              ["=", ["object/get", "s2", "displayedWorkers"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "managedProcs"], 0],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 1],
+              ["=", ["object/get", "s2", "displayedWorkers"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "workerAlive"], 0],
+              ["=", ["object/get", "s2", "managedProcs"], 0],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 0],
+              ["=", ["object/get", "s2", "displayedWorkers"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "dbHeartbeats": "value/integer?",
+          "displayedWorkers": "value/integer?",
+          "managedProcs": "value/integer?",
+          "workerAlive": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_restart_blind_spot_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "workerAlive"], 1],
+            ["=", ["object/get", "s", "managedProcs"], 1],
+            ["=", ["object/get", "s", "displayedWorkers"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "workerAlive"], 1],
+            ["=", ["object/get", "s2", "workerAlive"], 1],
+            ["=", ["object/get", "s2", "managedProcs"], 0],
+            ["=", ["object/get", "s2", "displayedWorkers"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "workerAlive"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "displayedWorkers"], 1]]
+        ],
+        "vars": {
+          "displayedWorkers": "value/integer?",
+          "managedProcs": "value/integer?",
+          "workerAlive": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "multitab_view_isolation_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "tabA"], 0],
+            ["=", ["object/get", "s", "tabB"], 2],
+            ["=", ["object/get", "s", "bClobbered"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "bClobbered"], 0],
+            ["=", ["object/get", "s", "tabB"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "tabA"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "tabA"], 5]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "tabA"], 5],
+              ["=", ["object/get", "s2", "tabA"], ["number/add", ["object/get", "s", "tabA"], 1]],
+              ["=", ["object/get", "s2", "tabB"], ["object/get", "s", "tabB"]],
+              ["=", ["object/get", "s2", "bClobbered"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "tabA"], 0],
+              ["=", ["object/get", "s2", "tabB"], ["object/get", "s", "tabB"]],
+              ["=", ["object/get", "s2", "bClobbered"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "bClobbered": "value/integer?",
+          "tabA": "value/integer?",
+          "tabB": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "multitab_shared_clobber_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "tabA"], 0],
+            ["=", ["object/get", "s", "tabB"], 2]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "tabA"], 1],
+            ["=", ["object/get", "s2", "tabB"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "tabB"], 2]
+        ],
+        "vars": {
+          "tabA": "value/integer?",
+          "tabB": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "run_archive_non_destructive_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "active"], 2],
+            ["=", ["object/get", "s", "archived"], 0],
+            ["=", ["object/get", "s", "total"], 2]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "active"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "archived"], 0],
+            ["=", ["number/add", ["object/get", "s", "active"], ["object/get", "s", "archived"]], ["object/get", "s", "total"]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "active"], 0],
+              ["=", ["object/get", "s2", "active"], ["number/subtract", ["object/get", "s", "active"], 1]],
+              ["=", ["object/get", "s2", "archived"], ["number/add", ["object/get", "s", "archived"], 1]],
+              ["=", ["object/get", "s2", "total"], ["object/get", "s", "total"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "active"], ["number/add", ["object/get", "s", "active"], 1]],
+              ["=", ["object/get", "s2", "archived"], ["object/get", "s", "archived"]],
+              ["=", ["object/get", "s2", "total"], ["number/add", ["object/get", "s", "total"], 1]]
+            ]
+          ]
+        ],
+        "vars": {
+          "active": "value/integer?",
+          "archived": "value/integer?",
+          "total": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "ext_log_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [
+          ["and", ["=", "act", "append_log"], ["number/lessThan", ["object/get", "s", "written"], 2]],
+          { "tailed": ["object/get", "s", "tailed"], "written": ["number/add", ["object/get", "s", "written"], 1] }
+        ],
+        [
+          ["and", ["=", "act", "tail_poll"], ["number/lessThan", ["object/get", "s", "tailed"], ["object/get", "s", "written"]]],
+          { "tailed": ["object/get", "s", "written"], "written": ["object/get", "s", "written"] }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "external_worker_log_tail_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "append_log", "tail_poll"],
+        "init": ["array/make", { "tailed": 0, "written": 0 }],
+        "p": ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "tailed"], ["object/get", "s", "written"]]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "tailed"], ["object/get", "s", "written"]]],
+        "step": "ext_log_step",
+        "wf": ["array/make", "tail_poll"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_lifecycle_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "taskStatus"], 0],
+            ["=", ["object/get", "s", "mergeMerged"], 0],
+            ["=", ["object/get", "s", "attempts"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "taskStatus"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "taskStatus"], 4],
+            ["or", ["=", ["object/get", "s", "mergeMerged"], 0], ["=", ["object/get", "s", "mergeMerged"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "attempts"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "attempts"], 3],
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 3]], ["=", ["object/get", "s", "mergeMerged"], 1]],
+            ["or", ["not", ["=", ["object/get", "s", "attempts"], 3]], ["=", ["object/get", "s", "taskStatus"], 4]],
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 0]], ["number/lessThan", ["object/get", "s", "attempts"], 3]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 0],
+              ["number/lessThan", ["object/get", "s", "attempts"], 3],
+              ["=", ["object/get", "s2", "taskStatus"], 1],
+              ["=", ["object/get", "s2", "mergeMerged"], ["object/get", "s", "mergeMerged"]],
+              ["=", ["object/get", "s2", "attempts"], ["object/get", "s", "attempts"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 1],
+              ["=", ["object/get", "s2", "taskStatus"], 2],
+              ["=", ["object/get", "s2", "mergeMerged"], 0],
+              ["=", ["object/get", "s2", "attempts"], ["object/get", "s", "attempts"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "taskStatus"], 2],
+              ["=", ["object/get", "s2", "taskStatus"], 3],
+              ["=", ["object/get", "s2", "mergeMerged"], 1],
+              ["=", ["object/get", "s2", "attempts"], ["object/get", "s", "attempts"]]
+            ],
+            [
+              "and",
+              ["or", ["=", ["object/get", "s", "taskStatus"], 1], ["=", ["object/get", "s", "taskStatus"], 2]],
+              ["number/lessThan", ["number/add", ["object/get", "s", "attempts"], 1], 3],
+              ["=", ["object/get", "s2", "taskStatus"], 0],
+              ["=", ["object/get", "s2", "mergeMerged"], 0],
+              ["=", ["object/get", "s2", "attempts"], ["number/add", ["object/get", "s", "attempts"], 1]]
+            ],
+            [
+              "and",
+              ["or", ["=", ["object/get", "s", "taskStatus"], 1], ["=", ["object/get", "s", "taskStatus"], 2]],
+              ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", "attempts"], 1], 3],
+              ["=", ["object/get", "s2", "taskStatus"], 4],
+              ["=", ["object/get", "s2", "mergeMerged"], 0],
+              ["=", ["object/get", "s2", "attempts"], 3]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 3]], ["=", ["object/get", "s", "mergeMerged"], 1]],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "attempts"], 3],
+            ["or", ["not", ["=", ["object/get", "s", "attempts"], 3]], ["=", ["object/get", "s", "taskStatus"], 4]]
+          ]
+        ],
+        "vars": {
+          "attempts": "value/integer?",
+          "mergeMerged": "value/integer?",
+          "taskStatus": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "pre_merge_done_silent_drop_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "taskStatus"], 1],
+            ["=", ["object/get", "s", "mergeMerged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "taskStatus"], 1],
+            ["=", ["object/get", "s2", "taskStatus"], 3],
+            ["=", ["object/get", "s2", "mergeMerged"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["not", ["=", ["object/get", "s", "taskStatus"], 3]], ["=", ["object/get", "s", "mergeMerged"], 1]]
+        ],
+        "vars": {
+          "mergeMerged": "value/integer?",
+          "taskStatus": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_lifecycle_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [
+          ["and", ["=", "act", "claim"], ["=", ["object/get", "s", "status"], 0], ["number/lessThan", ["object/get", "s", "attempts"], 3]],
+          { "attempts": ["object/get", "s", "attempts"], "status": 1 }
+        ],
+        [
+          ["and", ["=", "act", "enqueue_merge"], ["=", ["object/get", "s", "status"], 1]],
+          { "attempts": ["object/get", "s", "attempts"], "status": 2 }
+        ],
+        [
+          ["and", ["=", "act", "land_merge"], ["=", ["object/get", "s", "status"], 2]],
+          { "attempts": ["object/get", "s", "attempts"], "status": 3 }
+        ],
+        [
+          ["and", ["=", "act", "reject_retry"], ["=", ["object/get", "s", "status"], 2], ["number/lessThan", ["number/add", ["object/get", "s", "attempts"], 1], 3]],
+          { "attempts": ["number/add", ["object/get", "s", "attempts"], 1], "status": 0 }
+        ],
+        [
+          ["and", ["=", "act", "reject_quarantine"], ["=", ["object/get", "s", "status"], 2], ["number/greaterThanOrEqualTo", ["number/add", ["object/get", "s", "attempts"], 1], 3]],
+          { "attempts": 3, "status": 4 }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_lifecycle_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "claim", "enqueue_merge", "land_merge", "reject_retry", "reject_quarantine"],
+        "init": ["array/make", { "attempts": 0, "status": 0 }],
+        "p": ["lambda", ["s"], ["=", ["object/get", "s", "status"], 0]],
+        "q": ["lambda", ["s"], ["or", ["=", ["object/get", "s", "status"], 3], ["=", ["object/get", "s", "status"], 4]]],
+        "step": "merge_lifecycle_step",
+        "wf": ["array/make", "claim", "enqueue_merge", "land_merge", "reject_retry", "reject_quarantine"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "merge_lifecycle_refines_settlement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["and", ["=", "a1", 0], ["=", "a2", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "claim", "enqueue_merge", "land_merge", "reject_retry", "reject_quarantine"],
+          "init": ["array/make", { "attempts": 0, "status": 0 }],
+          "step": "merge_lifecycle_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["or", ["=", ["object/get", "s", "status"], 3], ["=", ["object/get", "s", "status"], 4]], 1], ["else", 0]]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_execution_gate_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "executed"], 0],
+            ["=", ["object/get", "s", "gatesPassed"], 0],
+            ["=", ["object/get", "s", "repairAttempted"], 0],
+            ["=", ["object/get", "s", "committedStaged"], 0],
             ["=", ["object/get", "s", "autoMerged"], 0]
           ]
         ],
@@ -779,7 +1282,11 @@
           ["s"],
           [
             "and",
-            ["or", ["=", ["object/get", "s", "staged"], 0], ["and", ["=", ["object/get", "s", "gatePassed"], 1], ["=", ["object/get", "s", "compValid"], 1]]],
+            ["or", ["=", ["object/get", "s", "executed"], 0], ["=", ["object/get", "s", "executed"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "gatesPassed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "gatesPassed"], 12],
+            ["or", ["=", ["object/get", "s", "repairAttempted"], 0], ["=", ["object/get", "s", "repairAttempted"], 1]],
+            ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]],
             ["=", ["object/get", "s", "autoMerged"], 0]
           ]
         ],
@@ -790,41 +1297,266 @@
             "or",
             [
               "and",
-              ["=", ["object/get", "s2", "staged"], 0],
-              ["=", ["object/get", "s2", "gatePassed"], 1],
-              ["=", ["object/get", "s2", "compValid"], 1],
+              ["=", ["object/get", "s", "executed"], 0],
+              ["=", ["object/get", "s2", "executed"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 10],
+              ["=", ["object/get", "s2", "repairAttempted"], 0],
+              ["=", ["object/get", "s2", "committedStaged"], 0],
               ["=", ["object/get", "s2", "autoMerged"], 0]
             ],
             [
               "and",
-              ["=", ["object/get", "s", "gatePassed"], 1],
-              ["=", ["object/get", "s", "compValid"], 1],
-              ["=", ["object/get", "s2", "staged"], 1],
-              ["=", ["object/get", "s2", "gatePassed"], 1],
-              ["=", ["object/get", "s2", "compValid"], 1],
+              ["=", ["object/get", "s", "executed"], 1],
+              ["=", ["object/get", "s", "repairAttempted"], 0],
+              ["=", ["object/get", "s2", "executed"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 12],
+              ["=", ["object/get", "s2", "repairAttempted"], 1],
+              ["=", ["object/get", "s2", "committedStaged"], 0],
               ["=", ["object/get", "s2", "autoMerged"], 0]
             ],
             [
               "and",
-              ["=", ["object/get", "s2", "staged"], 0],
-              ["=", ["object/get", "s2", "gatePassed"], 0],
-              ["=", ["object/get", "s2", "compValid"], 0],
+              ["=", ["object/get", "s", "executed"], 1],
+              ["=", ["object/get", "s", "gatesPassed"], 12],
+              ["=", ["object/get", "s2", "executed"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 12],
+              ["=", ["object/get", "s2", "repairAttempted"], ["object/get", "s", "repairAttempted"]],
+              ["=", ["object/get", "s2", "committedStaged"], 1],
               ["=", ["object/get", "s2", "autoMerged"], 0]
             ]
           ]
         ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
         "vars": {
           "autoMerged": "value/integer?",
-          "compValid": "value/integer?",
-          "gatePassed": "value/integer?",
-          "staged": "value/integer?"
+          "committedStaged": "value/integer?",
+          "executed": "value/integer?",
+          "gatesPassed": "value/integer?",
+          "repairAttempted": "value/integer?"
         }
       }
     ]
   ],
   [
     "define",
-    "autonomous_research_gate_bypass_bmc",
+    "research_stage_without_exec_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "executed"], 0],
+            ["=", ["object/get", "s", "gatesPassed"], 0],
+            ["=", ["object/get", "s", "committedStaged"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "committedStaged"], 0],
+            ["=", ["object/get", "s2", "executed"], 0],
+            ["=", ["object/get", "s2", "gatesPassed"], 0],
+            ["=", ["object/get", "s2", "committedStaged"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "committedStaged"], 0], ["and", ["=", ["object/get", "s", "executed"], 1], ["=", ["object/get", "s", "gatesPassed"], 12]]]
+        ],
+        "vars": {
+          "committedStaged": "value/integer?",
+          "executed": "value/integer?",
+          "gatesPassed": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_exec_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "hydrate"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "execute_agent"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "audit_gates"], ["=", "s", 2]], 3],
+        [["and", ["=", "act", "repair_and_reaudit"], ["=", "s", 3]], 4],
+        [["and", ["=", "act", "commit_staged"], ["or", ["=", "s", 3], ["=", "s", 4]]], 5],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "research_execution_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "hydrate", "execute_agent", "audit_gates", "repair_and_reaudit", "commit_staged"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 5,
+        "step": "research_exec_step",
+        "wf": ["array/make", "hydrate", "execute_agent", "audit_gates", "commit_staged"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "research_execution_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["=", "a2", ["number/add", "a1", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "hydrate", "execute_agent", "audit_gates", "repair_and_reaudit", "commit_staged"],
+          "init": ["array/make", 0],
+          "step": "research_exec_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", 0], 0],
+            [["=", "s", 5], 2],
+            ["else", 1]
+          ]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
+    "define",
+    "conflict_resolve_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "attempts"], 0],
+            ["=", ["object/get", "s", "cleanMarkers"], 0],
+            ["=", ["object/get", "s", "validated"], 0],
+            ["=", ["object/get", "s", "merged"], 0],
+            ["=", ["object/get", "s", "quarantined"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "attempts"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "attempts"], 2],
+            ["or", ["=", ["object/get", "s", "cleanMarkers"], 0], ["=", ["object/get", "s", "cleanMarkers"], 1]],
+            ["or", ["=", ["object/get", "s", "validated"], 0], ["=", ["object/get", "s", "validated"], 1]],
+            ["or", ["=", ["object/get", "s", "merged"], 0], ["=", ["object/get", "s", "merged"], 1]],
+            ["or", ["=", ["object/get", "s", "quarantined"], 0], ["=", ["object/get", "s", "quarantined"], 1]],
+            ["or", ["=", ["object/get", "s", "merged"], 0], ["and", ["=", ["object/get", "s", "cleanMarkers"], 1], ["=", ["object/get", "s", "validated"], 1], ["=", ["object/get", "s", "quarantined"], 0]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s", "quarantined"], 0],
+              ["number/lessThan", ["object/get", "s", "attempts"], 2],
+              ["=", ["object/get", "s2", "attempts"], ["number/add", ["object/get", "s", "attempts"], 1]],
+              ["=", ["object/get", "s2", "cleanMarkers"], 1],
+              ["=", ["object/get", "s2", "validated"], 0],
+              ["=", ["object/get", "s2", "merged"], 0],
+              ["=", ["object/get", "s2", "quarantined"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s", "quarantined"], 0],
+              ["number/lessThan", ["object/get", "s", "attempts"], 2],
+              ["=", ["object/get", "s2", "attempts"], ["number/add", ["object/get", "s", "attempts"], 1]],
+              ["=", ["object/get", "s2", "cleanMarkers"], 0],
+              ["=", ["object/get", "s2", "validated"], 0],
+              ["=", ["object/get", "s2", "merged"], 0],
+              ["=", ["object/get", "s2", "quarantined"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s", "quarantined"], 0],
+              ["=", ["object/get", "s", "cleanMarkers"], 1],
+              ["=", ["object/get", "s2", "attempts"], ["object/get", "s", "attempts"]],
+              ["=", ["object/get", "s2", "cleanMarkers"], 1],
+              ["=", ["object/get", "s2", "validated"], 1],
+              ["=", ["object/get", "s2", "merged"], 1],
+              ["=", ["object/get", "s2", "quarantined"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "merged"], 0],
+              ["=", ["object/get", "s", "quarantined"], 0],
+              ["=", ["object/get", "s", "attempts"], 2],
+              ["=", ["object/get", "s2", "attempts"], 2],
+              ["=", ["object/get", "s2", "cleanMarkers"], ["object/get", "s", "cleanMarkers"]],
+              ["=", ["object/get", "s2", "validated"], 0],
+              ["=", ["object/get", "s2", "merged"], 0],
+              ["=", ["object/get", "s2", "quarantined"], 1]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "attempts"], 2],
+            ["or", ["=", ["object/get", "s", "merged"], 0], ["and", ["=", ["object/get", "s", "cleanMarkers"], 1], ["=", ["object/get", "s", "validated"], 1]]]
+          ]
+        ],
+        "vars": {
+          "attempts": "value/integer?",
+          "cleanMarkers": "value/integer?",
+          "merged": "value/integer?",
+          "quarantined": "value/integer?",
+          "validated": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "unbounded_conflict_resolve_bug_bmc",
     [
       "proof/bmc",
       {
@@ -834,8 +1566,8 @@
           ["s"],
           [
             "and",
-            ["=", ["object/get", "s", "staged"], 0],
-            ["=", ["object/get", "s", "compValid"], 0]
+            ["=", ["object/get", "s", "attempts"], 0],
+            ["=", ["object/get", "s", "merged"], 0]
           ]
         ],
         "next": [
@@ -843,51 +1575,83 @@
           ["s", "s2"],
           [
             "and",
-            ["=", ["object/get", "s", "staged"], 0],
-            ["=", ["object/get", "s2", "staged"], 1],
-            ["=", ["object/get", "s2", "compValid"], 0]
+            ["=", ["object/get", "s2", "attempts"], ["number/add", ["object/get", "s", "attempts"], 1]],
+            ["=", ["object/get", "s2", "merged"], 0]
           ]
         ],
         "property": [
           "lambda",
           ["s"],
-          ["or", ["=", ["object/get", "s", "staged"], 0], ["=", ["object/get", "s", "compValid"], 1]]
+          ["number/lessThanOrEqualTo", ["object/get", "s", "attempts"], 2]
         ],
         "vars": {
-          "compValid": "value/integer?",
-          "staged": "value/integer?"
+          "attempts": "value/integer?",
+          "merged": "value/integer?"
         }
       }
     ]
   ],
   [
     "define",
-    "autonomous_research_step",
+    "conflict_resolve_step",
     [
       "lambda",
       ["s", "act"],
       [
         "cond",
         [["=", "act", "stutter"], "s"],
-        [["and", ["=", "act", "prefetch"], ["=", "s", 0]], 1],
-        [["and", ["=", "act", "deep_dive"], ["=", "s", 1]], 2],
-        [["and", ["=", "act", "gate_stage"], ["=", "s", 2]], 3],
+        [["and", ["=", "act", "resolve_clean"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "resolve_fail"], ["=", "s", 0]], 2],
+        [["and", ["=", "act", "validate_land"], ["=", "s", 1]], 3],
+        [["and", ["=", "act", "quarantine"], ["or", ["=", "s", 1], ["=", "s", 2]]], 4],
         ["else", null]
       ]
     ]
   ],
   [
     "define",
-    "autonomous_research_liveness",
+    "conflict_resolve_liveness",
     [
       "proof/liveness",
       {
-        "actions": ["array/make", "stutter", "prefetch", "deep_dive", "gate_stage"],
+        "actions": ["array/make", "stutter", "resolve_clean", "resolve_fail", "validate_land", "quarantine"],
         "init": ["array/make", 0],
-        "p": 0,
-        "q": 3,
-        "step": "autonomous_research_step",
-        "wf": ["array/make", "prefetch", "deep_dive", "gate_stage"]
+        "p": ["lambda", ["s"], ["=", "s", 0]],
+        "q": ["lambda", ["s"], ["or", ["=", "s", 3], ["=", "s", 4]]],
+        "step": "conflict_resolve_step",
+        "wf": ["array/make", "resolve_clean", "resolve_fail", "validate_land", "quarantine"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "conflict_resolve_refines",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["=", "a2", ["number/add", "a1", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "resolve_clean", "resolve_fail", "validate_land", "quarantine"],
+          "init": ["array/make", 0],
+          "step": "conflict_resolve_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["or", ["=", "s", 3], ["=", "s", 4]], 1],
+            ["else", 0]
+          ]
+        ],
+        "maxStates": 100
       }
     ]
   ],
@@ -1005,6 +1769,48 @@
       "valid": ["proof/valid?", "auto_background_sync_safety"]
     },
     {
+      "detail": ["quote", "Live external and surviving workers remain visible across ops server restarts while dead/stopped workers clear to 0"],
+      "holds": ["=", ["object/get", "worker_restart_visibility_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "worker_restart_visibility_safety"],
+      "valid": ["proof/valid?", "worker_restart_visibility_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches old managedProcs-only blind spot showing 0 workers after ops restart while external workers run"],
+      "holds": ["and", ["=", ["object/get", "worker_restart_blind_spot_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "worker_restart_blind_spot_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "worker_restart_blind_spot_bug_caught"],
+      "valid": ["=", ["object/get", "worker_restart_blind_spot_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "URL-hash per-client tab subscriptions keep browser Tab A navigation completely isolated from Tab B"],
+      "holds": ["=", ["object/get", "multitab_view_isolation_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "multitab_view_isolation_safety"],
+      "valid": ["proof/valid?", "multitab_view_isolation_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches old shared-server activeTab bug where switching Tab A clobbered Tab B"],
+      "holds": ["and", ["=", ["object/get", "multitab_shared_clobber_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "multitab_shared_clobber_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "multitab_shared_clobber_bug_caught"],
+      "valid": ["=", ["object/get", "multitab_shared_clobber_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Archiving or retrying worker runs preserves conservation active + archived == total (zero destructive history loss)"],
+      "holds": ["=", ["object/get", "run_archive_non_destructive_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "run_archive_non_destructive_safety"],
+      "valid": ["proof/valid?", "run_archive_non_destructive_safety"]
+    },
+    {
+      "detail": ["quote", "Under WF(tail_poll), external worker progress lines written to .cache/worker-runs/*.log always surface in Mission Control"],
+      "holds": ["=", ["object/get", "external_worker_log_tail_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "external_worker_log_tail_liveness"],
+      "valid": ["proof/valid?", "external_worker_log_tail_liveness"]
+    },
+    {
       "detail": ["quote", "Scout persists all harvested leads, promotions stay <= roadmap, autoMerged == 0"],
       "holds": ["=", ["object/get", "research_pipeline_safety", "proved"], true],
       "kind": ["quote", "TLA+ proof/invariant"],
@@ -1019,25 +1825,88 @@
       "valid": ["proof/valid?", "research_pipeline_liveness"]
     },
     {
-      "detail": ["quote", "Autonomous research run never stages a branch unless 12-invariant gate + comprehensiveness pass and autoMerged == 0"],
-      "holds": ["=", ["object/get", "autonomous_research_lifecycle_safety", "proved"], true],
+      "detail": ["quote", "Tasks reach done iff merge item merged, attempts stay <= maxAttempts, and maxAttempts without merge quarantines"],
+      "holds": ["=", ["object/get", "merge_lifecycle_safety", "proved"], true],
       "kind": ["quote", "TLA+ proof/invariant"],
-      "name": ["quote", "autonomous_research_lifecycle_safety"],
-      "valid": ["proof/valid?", "autonomous_research_lifecycle_safety"]
+      "name": ["quote", "merge_lifecycle_safety"],
+      "valid": ["proof/valid?", "merge_lifecycle_safety"]
     },
     {
-      "detail": ["quote", "Negative BMC catches injected bug staging a branch without a valid comprehensiveness proof"],
-      "holds": ["and", ["=", ["object/get", "autonomous_research_gate_bypass_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "autonomous_research_gate_bypass_bmc", "trace"]], 0]],
+      "detail": ["quote", "Negative BMC check catches pre-merge claimed->done silent-work-drop bug with counterexample trace"],
+      "holds": ["and", ["=", ["object/get", "pre_merge_done_silent_drop_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "pre_merge_done_silent_drop_bug_bmc", "trace"]], 0]],
       "kind": ["quote", "TLA+ proof/bmc (neg)"],
-      "name": ["quote", "autonomous_research_gate_bypass_caught"],
-      "valid": ["=", ["object/get", "autonomous_research_gate_bypass_bmc", "phase"], ["quote", "property"]]
+      "name": ["quote", "pre_merge_done_silent_drop_bug_caught"],
+      "valid": ["=", ["object/get", "pre_merge_done_silent_drop_bug_bmc", "phase"], ["quote", "property"]]
     },
     {
-      "detail": ["quote", "Under WF(prefetch, deep_dive, gate_stage), queued inbox research progresses from pending (0) to staged (3)"],
-      "holds": ["=", ["object/get", "autonomous_research_liveness", "holds"], true],
+      "detail": ["quote", "Under WF(claim, enqueue_merge, land_merge, reject_retry, reject_quarantine), every open task reaches done or quarantined"],
+      "holds": ["=", ["object/get", "merge_lifecycle_liveness", "holds"], true],
       "kind": ["quote", "TLA+ proof/liveness"],
-      "name": ["quote", "autonomous_research_liveness"],
-      "valid": ["proof/valid?", "autonomous_research_liveness"]
+      "name": ["quote", "merge_lifecycle_liveness"],
+      "valid": ["proof/valid?", "merge_lifecycle_liveness"]
+    },
+    {
+      "detail": ["quote", "Concrete 5-state worker+merge-queue lifecycle (open->claimed->merging->done|quarantined) refines abstract 2-state settlement spec"],
+      "holds": ["=", ["object/get", "merge_lifecycle_refines_settlement", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "merge_lifecycle_refinement"],
+      "valid": ["proof/valid?", "merge_lifecycle_refines_settlement"]
+    },
+    {
+      "detail": ["quote", "Autonomous research branches only commit as staged after execution and 12/12 quality gates pass (autoMerged == 0)"],
+      "holds": ["=", ["object/get", "research_execution_gate_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "research_execution_gate_safety"],
+      "valid": ["proof/valid?", "research_execution_gate_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches legacy stage-only bug committing staged branch with executed=0, gatesPassed=0"],
+      "holds": ["and", ["=", ["object/get", "research_stage_without_exec_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "research_stage_without_exec_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "research_stage_without_exec_bug_caught"],
+      "valid": ["=", ["object/get", "research_stage_without_exec_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(hydrate, execute_agent, audit_gates, commit_staged), queued research leads resolve to staged"],
+      "holds": ["=", ["object/get", "research_execution_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "research_execution_liveness"],
+      "valid": ["proof/valid?", "research_execution_liveness"]
+    },
+    {
+      "detail": ["quote", "6-state concrete autonomous research executor stuttering-refines abstract idle -> running -> done spec"],
+      "holds": ["=", ["object/get", "research_execution_refinement", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "research_execution_refinement"],
+      "valid": ["proof/valid?", "research_execution_refinement"]
+    },
+    {
+      "detail": ["quote", "Bounded conflict resolver enforces attempts <= 2 and requires clean conflict markers + full validation before CAS landing"],
+      "holds": ["=", ["object/get", "conflict_resolve_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "conflict_resolve_safety"],
+      "valid": ["proof/valid?", "conflict_resolve_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches injected unbounded conflict-resolver loop exceeding maxResolves = 2 at depth 3"],
+      "holds": ["and", ["=", ["object/get", "unbounded_conflict_resolve_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "unbounded_conflict_resolve_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "unbounded_conflict_resolve_bug_caught"],
+      "valid": ["=", ["object/get", "unbounded_conflict_resolve_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(resolve_clean, resolve_fail, validate_land, quarantine), every conflicting branch settles into merged or quarantined"],
+      "holds": ["=", ["object/get", "conflict_resolve_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "conflict_resolve_liveness"],
+      "valid": ["proof/valid?", "conflict_resolve_liveness"]
+    },
+    {
+      "detail": ["quote", "5-state concrete conflict-resolution pipeline stuttering-refines abstract 2-state pending -> settled spec"],
+      "holds": ["=", ["object/get", "conflict_resolve_refines", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "conflict_resolve_refinement"],
+      "valid": ["proof/valid?", "conflict_resolve_refines"]
     },
     {
       "detail": ["quote", "Negative BMC catches injected bug auto-promoting a research candidate while unexamined_adoption > 0"],

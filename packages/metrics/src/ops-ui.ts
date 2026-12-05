@@ -5,16 +5,23 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
-import type { OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "./ops-snapshot.ts";
+import type { OpsInboxItem, OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
+
+export interface OpsAutonomyState {
+  readonly lastMergeSweepAtMs: number;
+  readonly lastTriggeredAtMs: number;
+  readonly mergeSweepIntervalMin: number;
+  readonly researchIntervalMin: number;
+}
 
 export interface OpsDraftState {
   readonly inboxDomain: string;
@@ -23,18 +30,26 @@ export interface OpsDraftState {
   readonly inboxRelatedUrls: string;
   readonly inboxTitle: string;
   readonly inboxUrl: string;
+  readonly mergeSweepScheduleMin: string;
   readonly researchModel: string;
   readonly researchRunner: "agy" | "claude";
+  readonly researchScheduleMin: string;
+  readonly roadmapRunFilter: string;
   readonly taskBlockedBy: string;
   readonly taskId: string;
   readonly taskMagnitude: "XS" | "S" | "M" | "L" | "P-N";
   readonly taskTitle: string;
   readonly workerConcurrency: string;
   readonly workerDrainMerge: boolean;
+  readonly workerEffort: string;
+  readonly workerModel: string;
   readonly workerOnce: boolean;
   readonly workerRunner: "agy" | "claude";
   readonly workerStrictProcedure: boolean;
+  readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
+  readonly workerVerifyGate: boolean;
+  readonly workerWatch: boolean;
 }
 
 export interface OpsProofCheckResult {
@@ -47,7 +62,10 @@ export interface OpsProofCheckResult {
 
 export interface OpsUiState {
   readonly activeTab: "merge" | "overview" | "proofs" | "queue" | "researchers" | "workers";
+  readonly autonomy: OpsAutonomyState;
   readonly drafts: OpsDraftState;
+  readonly roadmapLoading: boolean;
+  readonly selectedLiveWorkerId: string | undefined;
   readonly selectedProcessId: string | undefined;
   readonly selectedResearchRunId: string | undefined;
   readonly selectedRunId: string | undefined;
@@ -57,6 +75,10 @@ export interface OpsUiState {
 const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
 const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Map<string, readonly OpsProofCheckResult[]>();
+
+export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
+
+export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n";
 
 const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   const localPath = join(repoRoot, relPath);
@@ -69,7 +91,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "paradigm", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "0" }, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -101,6 +123,9 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   for (const p of snap.processes) {
     factStmts.push(["fact", ["ops/process", ["quote", p.id], ["quote", p.status], (p.exitCode ?? 0)]]);
   }
+  for (const w of snap.liveWorkers ?? []) {
+    factStmts.push(["fact", ["ops/live_worker", ["quote", w.agentId], ["quote", w.taskId], w.epoch, (w.pid ?? 0), ["quote", w.branch], ["quote", w.phase], w.alive, ["quote", w.source]]]);
+  }
   for (const pr of proofChecks) {
     factStmts.push(["fact", ["ops/proof_check", ["quote", pr.name], ["quote", pr.kind], pr.holds, pr.valid, ["quote", pr.detail]]]);
   }
@@ -111,4 +136,35 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   const database = new LogicDatabase();
   const env = { ...(stdlib), ...({ ...(UI_BINDINGS), "ops/proof_checks": proofChecks, "ops/snapshot": JSON.parse(JSON.stringify(snap)), "ops/ui_state": JSON.parse(JSON.stringify(state)) }) };
   return Effect.runSync(run(fullProg, env, { database })) as UiNode;
+};
+
+/** Persists manual human research inbox items to research/inbox.json. */
+export const writeInboxItems = (repoRoot: string, items: readonly OpsInboxItem[]): void => {
+  const inboxPath = join(repoRoot, "research/inbox.json");
+  mkdirSync(dirname(inboxPath), { "recursive": true });
+  writeFileSync(inboxPath, `${JSON.stringify({ "description": "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`.", items, "version": 1 }, null, 2)}\n`, "utf8");
+  return;
+};
+
+/** Parses and validates the ?tab= query parameter from a Mission Control request URL. */
+export const parseOpsQueryTab = (rawUrl: string): OpsUiState["activeTab"] | undefined => {
+  try {
+    {
+      const qIdx = rawUrl.indexOf("?");
+      if (qIdx < 0) {
+        return undefined;
+      }
+      const rawTab = (new URLSearchParams(rawUrl.slice((qIdx + 1)))).get("tab");
+      if (rawTab === null) {
+        return undefined;
+      }
+      const s = (rawTab.trim()).toLowerCase();
+      if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
+        return s as OpsUiState["activeTab"];
+      }
+      return undefined;
+    }
+  } catch (qErr) {
+    return undefined;
+  }
 };

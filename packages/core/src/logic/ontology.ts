@@ -11,6 +11,7 @@ import type { LogicDatabase } from "@/logic/database";
 import type { TupleSet } from "@/logic/model";
 import { answerabilityCoverage, containmentRatio, distinctRatio, fkConfidence, flipFilterOp, isColumnUnique, isSmallDenseValue, scoreRelationParts, shouldSkipSelfRef } from "@/logic/ontology-kernel";
 import { pushMap, type RelationInfo, render, valueKey } from "@/logic/terms";
+import { emptyFilterProbeMsg } from "@/errors/evaluation";
 
 export interface ColumnUniqueness {
   readonly column: string;
@@ -574,7 +575,7 @@ const matchesOperator = (actual: unknown, operator: FilterOp, expected: unknown)
 };
 
 const emptyFilterHint = (relation: string, column: string, op: string, val: string, kind: string, detail: string): string =>
-  `Filter on ${relation}.${column} (${op} ${val}) ${kind}: ${detail}.`;
+  emptyFilterProbeMsg(relation, column, op, val, kind, detail);
 
 const buildFilterHint = (filter: ExtractedFilter, summary: FilterSummary): string => {
   const v = JSON.stringify(render(filter.value));

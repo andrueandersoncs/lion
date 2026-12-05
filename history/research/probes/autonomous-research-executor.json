@@ -4,16 +4,25 @@
     "case": "autonomous-research-execute-kernel-and-engine",
     "program": [
       "begin",
-      ["define", "hasKernelSpec", ["array/includes?", ["repo/files", "specs/metrics"], ["quote", "specs/metrics/research-execute-kernel.lion.json"]]],
+      ["define", "hasQualSpec", ["array/includes?", ["repo/files", "specs/metrics"], ["quote", "specs/metrics/research-quality-kernel.lion.json"]]],
       ["define", "hasExecSpec", ["array/includes?", ["repo/files", "specs/metrics"], ["quote", "specs/metrics/research-execute.lion.json"]]],
-      ["define", "hasKernelTs", ["array/includes?", ["repo/files", "packages/metrics/src"], ["quote", "packages/metrics/src/research-execute-kernel.ts"]]],
-      ["define", "hasExecTs", ["array/includes?", ["repo/files", "packages/metrics/src"], ["quote", "packages/metrics/src/research-execute.ts"]]],
+      ["define", "qualTxt", ["repo/read", "packages/metrics/src/research-quality-kernel.ts"]],
+      ["define", "execTxt", ["repo/read", "packages/metrics/src/research-execute.ts"]],
       ["define", "runnerTxt", ["repo/read", "packages/metrics/src/research-runner.ts"]],
-      ["define", "hasExecuteCmd", ["string/includes", "runnerTxt", ["quote", "executeAutonomousResearchRun"]]],
+      ["define", "charterTxt", ["repo/read", "research/charter.json"]],
       [
         "cond",
         [
-          ["and", "hasKernelSpec", "hasExecSpec", "hasKernelTs", "hasExecTs", "hasExecuteCmd"],
+          [
+            "and",
+            "hasQualSpec",
+            "hasExecSpec",
+            ["string/includes", "qualTxt", ["quote", "shouldAutoPromoteResearchRun"]],
+            ["string/includes", "execTxt", ["quote", "parseRelatedUrlsText"]],
+            ["string/includes", "execTxt", ["quote", "promoteRoadmapCandidatesToQueue"]],
+            ["string/includes", "runnerTxt", ["quote", "executeAutonomousResearchLead"]],
+            ["string/includes", "charterTxt", ["quote", "\"autoPromoteToQueue\": true"]]
+          ],
           ["quote", "supported"]
         ],
         ["else", ["quote", "missing"]]
@@ -33,11 +42,10 @@
         [
           [
             "and",
-            ["string/includes", "appTxt", ["quote", "run-research-lead"]],
             ["string/includes", "appTxt", ["quote", "ops-in-related-urls"]],
-            ["string/includes", "appTxt", ["quote", "ops-res-runs-card"]],
-            ["string/includes", "srvTxt", ["quote", "run-research-lead"]],
-            ["string/includes", "srvTxt", ["quote", "roadmapBootstrapped"]],
+            ["string/includes", "appTxt", ["quote", "ops-rr-phase-pills"]],
+            ["string/includes", "appTxt", ["quote", "ops-rr-ph-promo"]],
+            ["string/includes", "srvTxt", ["quote", "parseRelatedUrlsText"]],
             ["string/includes", "cssTxt", ["quote", "white-space: nowrap"]]
           ],
           ["quote", "supported"]
@@ -58,10 +66,10 @@
         [
           [
             "and",
-            ["string/includes", "formalTxt", ["quote", "autonomous_research_gate_fail_closed"]],
-            ["string/includes", "tlaTxt", ["quote", "autonomous_research_lifecycle_safety"]],
-            ["string/includes", "tlaTxt", ["quote", "autonomous_research_gate_bypass_caught"]],
-            ["string/includes", "tlaTxt", ["quote", "autonomous_research_liveness"]]
+            ["string/includes", "formalTxt", ["quote", "auto_promote_gate_fail_closed"]],
+            ["string/includes", "tlaTxt", ["quote", "auto_promote_unexamined_bypass_caught"]],
+            ["string/includes", "tlaTxt", ["quote", "research_execution_gate_safety"]],
+            ["string/includes", "tlaTxt", ["quote", "research_execution_liveness"]]
           ],
           ["quote", "supported"]
         ],

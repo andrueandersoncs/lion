@@ -14,6 +14,7 @@ import type { LogicDatabase } from "@/logic/database";
 import { keyColumns } from "@/logic/model";
 import { valueKey } from "@/logic/terms";
 import { stdlib } from "@/modules";
+import { aggregateJoinFanoutMsg, aggregateMixedRelationMsg } from "@/logic/aggregates";
 
 export interface Linted {
   readonly at: string;
@@ -192,7 +193,7 @@ const formatFanoutWarnings = (rows: readonly FanoutRow[]): Linted[] => {
     }
     emitted.add(dedupKey);
     const colList = (sortedCols.map(((c) => `"${c}"`))).join(", ");
-    out.push({ "at": entry.at, "warning": `${entry.agg} over "${measuredName}" may be inflated by joining "${entry.detail}" on non-unique column ${colList}: each "${measuredName}" row is counted once per matching "${entry.detail}" row. Pre-aggregate "${entry.detail}" in a separate rule grouped by ${colList} before joining, or use aggregate/countUnique.` });
+    out.push({ "at": entry.at, "warning": aggregateJoinFanoutMsg(entry.agg, measuredName, entry.detail, colList) });
   }
   return out;
 };
@@ -218,8 +219,12 @@ export const lint = (program: unknown, declared: readonly string[] = [], databas
   return ([...(pairWarnings(found.listAsCall, ((at, variable) => {
   const items = valueAtPointer(program, at) as unknown[];
   return listWrittenAsCall(JSON.stringify(items), JSON.stringify(variable), items.map(((item) => JSON.stringify(item))));
-}))), ...(pairWarnings(found.multiGoal, ((_at, form) => `${form} takes one goal, not multiple goals directly; wrap multiple goals in ["and", ...].`))), ...(pairWarnings(found.bareVarFact, ((_at, variable) => `Fact argument ${JSON.stringify(variable)} is an unquoted logic variable; to mean the string itself, write ["quote", ${JSON.stringify(variable)}].`))), ...(pairWarnings(found.mixedAgg, ((_at, rel) => `Relation "${rel}" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation.`))), ...(formatFanoutWarnings(found.joinFanout)), ...(pairWarnings(found.proxyLength, ((_at, op) => `proxy-length-rule: rule classifies solely via ${op} on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?.`))), ...((options?.claims === true ? pairWarnings(found.proseClaim, ((_at, text) => `prose-claim: informal invariant in prose (${JSON.stringify(text)}); express it as a checked schema, invariant, or proof/prove.`)) : [])), ...(pairWarnings(found.unclosedResource, ((_at, name) => `unclosed-resource: resource binding "${name}" is closed on another branch but left unclosed on this path.`))), ...(pairWarnings(found.sharedRace, ((_at, op) => `shared-toctou-race: shared interface block performs a read-then-write or multiple writes (${op}); keep shared mutations to a single atomic step.`))), ...(pairWarnings(found.strictBooleanGuard, ((_at, op) => `strict-boolean-guard: ${op} evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting "and"/"or" instead.`))), ...(pairWarnings(found.markovCopyRisk, ((_at, op) => `markov-copy-risk: non-deterministic/Markov call "${op}" inside a Datalog rule body breaks copy-naturality under backtracking and re-evaluation; sample it outside the rule and pass the value as a fact.`))), ...(pairWarnings(found.linearDropInRule, ((_at, op) => `linear-drop-in-rule: side-channel drop or mutation "${op}" inside a Datalog rule body breaks discardability and order independence; move side effects outside the rule.`)))]).sort(((a, b) => Number((a.at > b.at)) - Number((a.at < b.at))));
+}))), ...(pairWarnings(found.multiGoal, ((_at, form) => lintWarningMsg("multi-goal", `${form} takes one goal; wrap multiple goals in ["and", ...]`)))), ...(pairWarnings(found.bareVarFact, ((_at, variable) => lintWarningMsg("bare-var-fact", `fact argument ${JSON.stringify(variable)} is unquoted; write ["quote", ${JSON.stringify(variable)}]`)))), ...(pairWarnings(found.mixedAgg, ((_at, rel) => aggregateMixedRelationMsg(rel)))), ...(formatFanoutWarnings(found.joinFanout)), ...(pairWarnings(found.proxyLength, ((_at, op) => lintWarningMsg("proxy-length-rule", `classifies via ${op} on string/length (>= 100) without content check`)))), ...((options?.claims === true ? pairWarnings(found.proseClaim, ((_at, text) => lintWarningMsg("prose-claim", `informal invariant in prose (${JSON.stringify(text)}); use a schema, invariant, or proof/prove`))) : [])), ...(pairWarnings(found.unclosedResource, ((_at, name) => lintWarningMsg("unclosed-resource", `resource binding "${name}" is closed on another branch but not here`)))), ...(pairWarnings(found.sharedRace, ((_at, op) => lintWarningMsg("shared-toctou-race", `shared block performs read-then-write or multiple writes (${op})`)))), ...(pairWarnings(found.strictBooleanGuard, ((_at, op) => lintWarningMsg("strict-boolean-guard", `${op} evaluates eagerly alongside guard and repo/read; use "and"/"or"`)))), ...(pairWarnings(found.markovCopyRisk, ((_at, op) => lintWarningMsg("markov-copy-risk", `non-deterministic call "${op}" inside rule body breaks copy-naturality`)))), ...(pairWarnings(found.linearDropInRule, ((_at, op) => lintWarningMsg("linear-drop-in-rule", `side-channel drop or mutation "${op}" inside rule body breaks discardability`))))]).sort(((a, b) => Number((a.at > b.at)) - Number((a.at < b.at))));
 })), Effect.orDie);
+
+/** Canonical lint warning formatter (`<code>: <detail>.`). */
+const lintWarningMsg = (code: string, detail: string): string =>
+  `${code}: ${detail}.`;
 
 const SCOPES = ["rule", "find", "query", "invariant", "exists"];
 

@@ -19,22 +19,6 @@
     },
     {
       "body": [
-        "findStaleDistBuiltPackageNames",
-        "repoRoot"
-      ],
-      "export": true,
-      "name": "findStaleBuiltPackages",
-      "params": [
-        [
-          "repoRoot",
-          "string"
-        ]
-      ],
-      "returns": "readonly string[]",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         "begin",
         [
           "define",
@@ -1232,6 +1216,13 @@
           ]
         }
       ]
+    },
+    {
+      "export": true,
+      "name": "findStaleBuiltPackages",
+      "runtimeOnly": true,
+      "type": "(repoRoot: string) => readonly string[]",
+      "value": "findStaleDistBuiltPackageNames"
     }
   ]
 }

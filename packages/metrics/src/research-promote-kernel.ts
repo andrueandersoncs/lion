@@ -6,6 +6,7 @@
  * - [prove] isCandidatePromotable fails closed on alreadyQueued, isUnexamined, non-toBuild, or deferred/built verdicts (proved: true, proof/valid?: true)
  * - [prove] deriveTaskIdForCandidate is idempotent and prefixes res- cleanly (proved: true, proof/valid?: true)
  * - [prove] inferCandidateMagnitude escalates cleanly across S, M, and L complexity bands (proved: true, proof/valid?: true)
+ * - [prove] inferScopeTagsForCandidate extracts unambiguous package write scopes without false positives (proved: true, proof/valid?: true)
  */
 
 /** Fail-closed promotion guard: returns true iff candidate is open to_build, not already queued, has zero unexamined adoptions, and has an adopting verdict. */
@@ -35,6 +36,21 @@ export const inferCandidateMagnitude = (stage: number, depCount: number, caveatC
   return "S";
 };
 
-/** Constructs a concise, structured work-queue task title citing the run, candidate, stage, caveats, and live capability probes. */
+/** Infers explicit [scope:write:<prefix>] tags whenever a candidate ID or title unambiguously names a workspace package or skills/ directory, enabling automatic CALM scope-lock serialization across parallel workers. */
+export const inferScopeTagsForCandidate = (candidateId: string, summary: string): string => {
+  const text = `${candidateId}${" "}${summary}`;
+  const s1 = (text).includes("packages/core") ? " [scope:write:packages/core]" : "";
+  const s2 = (text).includes("packages/cli") ? " [scope:write:packages/cli]" : "";
+  const s3 = (text).includes("packages/metrics") ? " [scope:write:packages/metrics]" : "";
+  const s4 = (text).includes("packages/ui") ? " [scope:write:packages/ui]" : "";
+  const s5 = (text).includes("packages/repl") ? " [scope:write:packages/repl]" : "";
+  const s6 = (text).includes("packages/rex") ? " [scope:write:packages/rex]" : "";
+  const s7 = (text).includes("packages/agent") ? " [scope:write:packages/agent]" : "";
+  const s8 = (text).includes("packages/site-runtime") ? " [scope:write:packages/site-runtime]" : "";
+  const s9 = (text).includes("skills/") ? " [scope:write:skills]" : "";
+  return `${s1}${s2}${s3}${s4}${s5}${s6}${s7}${s8}${s9}`;
+};
+
+/** Constructs a concise, structured work-queue task title citing the run, candidate, stage, caveats, live capability probes, and inferred [scope:...] tags. */
 export const buildPromotionTaskTitle = (runId: string, candidateId: string, summary: string, caveatCount: number, probeCount: number): string =>
-  `${"["}${runId}${"] Implement "}${candidateId}${" — "}${summary}${" (caveats: "}${String(caveatCount)}${", live probes: "}${String(probeCount)}${"; see research/runs/"}${runId}${"/report.md)"}`;
+  `${"["}${runId}${"] Implement "}${candidateId}${" — "}${summary}${" (caveats: "}${String(caveatCount)}${", live probes: "}${String(probeCount)}${"; see research/runs/"}${runId}${"/report.md)"}${inferScopeTagsForCandidate(candidateId, summary)}`;

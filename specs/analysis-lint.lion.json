@@ -60,6 +60,13 @@
       "names": [
         "stdlib"
       ]
+    },
+    {
+      "from": "@/logic/aggregates",
+      "names": [
+        "aggregateMixedRelationMsg",
+        "aggregateJoinFanoutMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -200,7 +207,10 @@
       "runtimeOnly": true,
       "value": [
         "array/make",
-        ["quote", "set!"],
+        [
+          "quote",
+          "set!"
+        ],
         "console/log",
         "console/warn",
         "console/error"
@@ -2938,123 +2948,874 @@
             ]
           ]
         ],
-        ["rel", "prose_claim", "at", "phrase"],
         [
-          "rule",
-          ["array/make", "prose_claim", "?val", "?w"],
-          ["array/make", ["quote", "item"], "?obj", "?k", "?val"],
-          ["array/make", ["quote", "in"], "?k", ["q", ["array/make", ["quote", "description"], ["quote", "doc"]]]],
-          ["array/make", ["quote", "text"], "?val", "?w"],
-          ["array/make", ["quote", "or"],
-            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "always"]]],
-            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "never"]]],
-            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "every caller"]]],
-            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "guarantees"]]],
-            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "holds for all"]]],
-            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "cannot fail"]]],
-            ["array/make", ["quote", "string/includes"], "?w", ["q", ["quote", "invariant:"]]]
-          ]
+          "rel",
+          "prose_claim",
+          "at",
+          "phrase"
         ],
-        ["rel", "opened_resource", "scope", "name"],
         [
           "rule",
-          ["array/make", "opened_resource", "?b", "?name"],
-          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
-          ["notQuoted", "?b"],
-          ["array/make", ["quote", "item"], "?b", "?_", "?def"],
-          ["array/make", ["quote", "head"], "?def", ["q", ["quote", "define"]]],
-          ["array/make", ["quote", "item"], "?def", 1, "?n_at"],
-          ["array/make", ["quote", "text"], "?n_at", "?name"],
-          ["array/make", ["quote", "item"], "?def", 2, "?init"],
-          ["array/make", ["quote", "head"], "?init", "?op"],
-          ["array/make", ["quote", "or"],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "open"]]],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "acquire"]]]
-          ]
-        ],
-        ["rel", "branch_closes", "branch", "name"],
-        [
-          "rule",
-          ["array/make", "branch_closes", "?br", "?name"],
-          ["array/make", ["quote", "inside"], "?cl", "?br"],
-          ["array/make", ["quote", "head"], "?cl", "?op"],
-          ["array/make", ["quote", "or"],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "close"]]],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "release"]]]
+          [
+            "array/make",
+            "prose_claim",
+            "?val",
+            "?w"
           ],
-          ["array/make", ["quote", "item"], "?cl", 1, "?arg"],
-          ["array/make", ["quote", "text"], "?arg", "?name"]
-        ],
-        ["rel", "unclosed_resource", "at", "name"],
-        [
-          "rule",
-          ["array/make", "unclosed_resource", "?b2", "?name"],
-          ["array/make", "opened_resource", "?b", "?name"],
-          ["array/make", ["quote", "item"], "?b", "?_", "?c"],
-          ["array/make", ["quote", "head"], "?c", ["q", ["quote", "cond"]]],
-          ["array/make", ["quote", "item"], "?c", "?i1", "?b1"],
-          ["array/make", ["quote", "number/greaterThan"], "?i1", 0],
-          ["array/make", "branch_closes", "?b1", "?name"],
-          ["array/make", ["quote", "item"], "?c", "?i2", "?b2"],
-          ["array/make", ["quote", "number/greaterThan"], "?i2", 0],
-          ["array/make", ["quote", "not"], ["array/make", "branch_closes", "?b2", "?name"]]
-        ],
-        ["rel", "shared_write", "scope", "idx", "target"],
-        [
-          "rule",
-          ["array/make", "shared_write", "?b", "?idx", "?op"],
-          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
-          ["notQuoted", "?b"],
-          ["array/make", ["quote", "item"], "?b", "?idx", "?st"],
-          ["array/make", ["quote", "number/greaterThan"], "?idx", 0],
-          ["array/make", ["quote", "head"], "?st", "?op"],
-          ["array/make", ["quote", "or"],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/write"]]],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/update"]]]
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?obj",
+            "?k",
+            "?val"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?k",
+            [
+              "q",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "description"
+                ],
+                [
+                  "quote",
+                  "doc"
+                ]
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "text"
+            ],
+            "?val",
+            "?w"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "or"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/includes"
+              ],
+              "?w",
+              [
+                "q",
+                [
+                  "quote",
+                  "always"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/includes"
+              ],
+              "?w",
+              [
+                "q",
+                [
+                  "quote",
+                  "never"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/includes"
+              ],
+              "?w",
+              [
+                "q",
+                [
+                  "quote",
+                  "every caller"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/includes"
+              ],
+              "?w",
+              [
+                "q",
+                [
+                  "quote",
+                  "guarantees"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/includes"
+              ],
+              "?w",
+              [
+                "q",
+                [
+                  "quote",
+                  "holds for all"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/includes"
+              ],
+              "?w",
+              [
+                "q",
+                [
+                  "quote",
+                  "cannot fail"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/includes"
+              ],
+              "?w",
+              [
+                "q",
+                [
+                  "quote",
+                  "invariant:"
+                ]
+              ]
+            ]
           ]
         ],
-        ["rel", "shared_read", "scope", "idx", "target"],
+        [
+          "rel",
+          "opened_resource",
+          "scope",
+          "name"
+        ],
         [
           "rule",
-          ["array/make", "shared_read", "?b", "?idx", "?op"],
-          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
-          ["notQuoted", "?b"],
-          ["array/make", ["quote", "item"], "?b", "?idx", "?st"],
-          ["array/make", ["quote", "number/greaterThan"], "?idx", 0],
-          ["array/make", ["quote", "head"], "?st", "?op"],
-          ["array/make", ["quote", "or"],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/read"]]],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/select"]]]
+          [
+            "array/make",
+            "opened_resource",
+            "?b",
+            "?name"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?b",
+            [
+              "q",
+              [
+                "quote",
+                "begin"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?b",
+            "?_",
+            "?def"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?def",
+            [
+              "q",
+              [
+                "quote",
+                "define"
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?def",
+            1,
+            "?n_at"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "text"
+            ],
+            "?n_at",
+            "?name"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?def",
+            2,
+            "?init"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?init",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "or"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "open"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "acquire"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "branch_closes",
+          "branch",
+          "name"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "branch_closes",
+            "?br",
+            "?name"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "inside"
+            ],
+            "?cl",
+            "?br"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?cl",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "or"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "close"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "release"
+                ]
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?cl",
+            1,
+            "?arg"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "text"
+            ],
+            "?arg",
+            "?name"
+          ]
+        ],
+        [
+          "rel",
+          "unclosed_resource",
+          "at",
+          "name"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "unclosed_resource",
+            "?b2",
+            "?name"
+          ],
+          [
+            "array/make",
+            "opened_resource",
+            "?b",
+            "?name"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?b",
+            "?_",
+            "?c"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?c",
+            [
+              "q",
+              [
+                "quote",
+                "cond"
+              ]
+            ]
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?c",
+            "?i1",
+            "?b1"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "number/greaterThan"
+            ],
+            "?i1",
+            0
+          ],
+          [
+            "array/make",
+            "branch_closes",
+            "?b1",
+            "?name"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?c",
+            "?i2",
+            "?b2"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "number/greaterThan"
+            ],
+            "?i2",
+            0
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "not"
+            ],
+            [
+              "array/make",
+              "branch_closes",
+              "?b2",
+              "?name"
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "shared_write",
+          "scope",
+          "idx",
+          "target"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "shared_write",
+            "?b",
+            "?idx",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?b",
+            [
+              "q",
+              [
+                "quote",
+                "begin"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?b",
+            "?idx",
+            "?st"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "number/greaterThan"
+            ],
+            "?idx",
+            0
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?st",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "or"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "shared/write"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "shared/update"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "shared_read",
+          "scope",
+          "idx",
+          "target"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "shared_read",
+            "?b",
+            "?idx",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?b",
+            [
+              "q",
+              [
+                "quote",
+                "begin"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?b",
+            "?idx",
+            "?st"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "number/greaterThan"
+            ],
+            "?idx",
+            0
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?st",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "or"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "shared/read"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "shared/select"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "rule",
-          ["array/make", "shared_read", "?b", "?idx", "?op"],
-          ["array/make", ["quote", "head"], "?b", ["q", ["quote", "begin"]]],
-          ["notQuoted", "?b"],
-          ["array/make", ["quote", "item"], "?b", "?idx", "?st"],
-          ["array/make", ["quote", "number/greaterThan"], "?idx", 0],
-          ["array/make", ["quote", "inside"], "?rd", "?st"],
-          ["array/make", ["quote", "head"], "?rd", "?op"],
-          ["array/make", ["quote", "or"],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/read"]]],
-            ["array/make", ["quote", "string/startsWith"], "?op", ["q", ["quote", "shared/select"]]]
+          [
+            "array/make",
+            "shared_read",
+            "?b",
+            "?idx",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?b",
+            [
+              "q",
+              [
+                "quote",
+                "begin"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?b"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "item"
+            ],
+            "?b",
+            "?idx",
+            "?st"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "number/greaterThan"
+            ],
+            "?idx",
+            0
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "inside"
+            ],
+            "?rd",
+            "?st"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?rd",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "or"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "shared/read"
+                ]
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "string/startsWith"
+              ],
+              "?op",
+              [
+                "q",
+                [
+                  "quote",
+                  "shared/select"
+                ]
+              ]
+            ]
           ]
         ],
-        ["rel", "shared_toctou_race", "at", "op"],
         [
-          "rule",
-          ["array/make", "shared_toctou_race", "?b", "?wop"],
-          ["array/make", "shared_read", "?b", "?i1", "?_"],
-          ["array/make", "shared_write", "?b", "?i2", "?wop"],
-          ["array/make", ["quote", "number/lessThan"], "?i1", "?i2"]
+          "rel",
+          "shared_toctou_race",
+          "at",
+          "op"
         ],
         [
           "rule",
-          ["array/make", "shared_toctou_race", "?b", "?wop"],
-          ["array/make", "shared_write", "?b", "?i1", "?_"],
-          ["array/make", "shared_write", "?b", "?i2", "?wop"],
-          ["array/make", ["quote", "number/lessThan"], "?i1", "?i2"]
+          [
+            "array/make",
+            "shared_toctou_race",
+            "?b",
+            "?wop"
+          ],
+          [
+            "array/make",
+            "shared_read",
+            "?b",
+            "?i1",
+            "?_"
+          ],
+          [
+            "array/make",
+            "shared_write",
+            "?b",
+            "?i2",
+            "?wop"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "number/lessThan"
+            ],
+            "?i1",
+            "?i2"
+          ]
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "shared_toctou_race",
+            "?b",
+            "?wop"
+          ],
+          [
+            "array/make",
+            "shared_write",
+            "?b",
+            "?i1",
+            "?_"
+          ],
+          [
+            "array/make",
+            "shared_write",
+            "?b",
+            "?i2",
+            "?wop"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "number/lessThan"
+            ],
+            "?i1",
+            "?i2"
+          ]
         ],
         [
           "rel",
@@ -3150,27 +3911,135 @@
             ]
           ]
         ],
-        ["rel", "markov_copy_risk", "at", "op"],
         [
-          "rule",
-          ["array/make", "markov_copy_risk", "?call", "?op"],
-          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
-          ["notQuoted", "?r"],
-          ["array/make", "inside", "?call", "?r"],
-          ["notQuoted", "?call"],
-          ["array/make", ["quote", "head"], "?call", "?op"],
-          ["array/make", ["quote", "in"], "?op", ["q", "MARKOV_STOCHASTIC_OPS"]]
+          "rel",
+          "markov_copy_risk",
+          "at",
+          "op"
         ],
-        ["rel", "linear_drop_in_rule", "at", "op"],
         [
           "rule",
-          ["array/make", "linear_drop_in_rule", "?call", "?op"],
-          ["array/make", ["quote", "head"], "?r", ["q", ["quote", "rule"]]],
-          ["notQuoted", "?r"],
-          ["array/make", "inside", "?call", "?r"],
-          ["notQuoted", "?call"],
-          ["array/make", ["quote", "head"], "?call", "?op"],
-          ["array/make", ["quote", "in"], "?op", ["q", "LINEAR_DROP_OPS"]]
+          [
+            "array/make",
+            "markov_copy_risk",
+            "?call",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?r"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?call",
+            "?r"
+          ],
+          [
+            "notQuoted",
+            "?call"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?call",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?op",
+            [
+              "q",
+              "MARKOV_STOCHASTIC_OPS"
+            ]
+          ]
+        ],
+        [
+          "rel",
+          "linear_drop_in_rule",
+          "at",
+          "op"
+        ],
+        [
+          "rule",
+          [
+            "array/make",
+            "linear_drop_in_rule",
+            "?call",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?r",
+            [
+              "q",
+              [
+                "quote",
+                "rule"
+              ]
+            ]
+          ],
+          [
+            "notQuoted",
+            "?r"
+          ],
+          [
+            "array/make",
+            "inside",
+            "?call",
+            "?r"
+          ],
+          [
+            "notQuoted",
+            "?call"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "head"
+            ],
+            "?call",
+            "?op"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "in"
+            ],
+            "?op",
+            [
+              "q",
+              "LINEAR_DROP_OPS"
+            ]
+          ]
         ]
       ]
     }
@@ -4323,8 +5192,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?w"],
-                  ["array/make", "prose_claim", "?p", "?w"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?w"
+                  ],
+                  [
+                    "array/make",
+                    "prose_claim",
+                    "?p",
+                    "?w"
+                  ]
                 ]
               ],
               [
@@ -4333,8 +5212,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?name"],
-                  ["array/make", "unclosed_resource", "?p", "?name"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?name"
+                  ],
+                  [
+                    "array/make",
+                    "unclosed_resource",
+                    "?p",
+                    "?name"
+                  ]
                 ]
               ],
               [
@@ -4343,8 +5232,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?op"],
-                  ["array/make", "shared_toctou_race", "?p", "?op"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?op"
+                  ],
+                  [
+                    "array/make",
+                    "shared_toctou_race",
+                    "?p",
+                    "?op"
+                  ]
                 ]
               ],
               [
@@ -4373,8 +5272,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?op"],
-                  ["array/make", "markov_copy_risk", "?p", "?op"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?op"
+                  ],
+                  [
+                    "array/make",
+                    "markov_copy_risk",
+                    "?p",
+                    "?op"
+                  ]
                 ]
               ],
               [
@@ -4383,8 +5292,18 @@
                 [
                   "array/make",
                   "find",
-                  ["array/make", "array/make", "?p", "?op"],
-                  ["array/make", "linear_drop_in_rule", "?p", "?op"]
+                  [
+                    "array/make",
+                    "array/make",
+                    "?p",
+                    "?op"
+                  ],
+                  [
+                    "array/make",
+                    "linear_drop_in_rule",
+                    "?p",
+                    "?op"
+                  ]
                 ]
               ]
             ]
@@ -4397,52 +5316,327 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["node", "unknown"],
-        ["path", "StructuralPath"],
-        ["holes", "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"]
+        [
+          "node",
+          "unknown"
+        ],
+        [
+          "path",
+          "StructuralPath"
+        ],
+        [
+          "holes",
+          "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
         [
           "if",
-          [".call", ["global", "Array"], "isArray", "node"],
+          [
+            ".call",
+            [
+              "global",
+              "Array"
+            ],
+            "isArray",
+            "node"
+          ],
           [
             "begin",
             [
               "if",
-              ["=", ["index", "node", 0], ["quote", "quote"]],
-              ["return"]
+              [
+                "=",
+                [
+                  "index",
+                  "node",
+                  0
+                ],
+                [
+                  "quote",
+                  "quote"
+                ]
+              ],
+              [
+                "return"
+              ]
             ],
             [
               "if",
-              ["and", ["=", ["index", "node", 0], ["quote", "func/hole"]], ["number/greaterThanOrEqualTo", [".", "node", "length"], 2]],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "index",
+                    "node",
+                    0
+                  ],
+                  [
+                    "quote",
+                    "func/hole"
+                  ]
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  [
+                    ".",
+                    "node",
+                    "length"
+                  ],
+                  2
+                ]
+              ],
               [
                 "begin",
-                ["define", "hName", ["cond", [["=", ["typeof", ["index", "node", 1]], "string"], ["index", "node", 1]], ["else", [".call", ["global", "JSON"], "stringify", ["index", "node", 1]]]]],
-                ["define", "hKind", ["as", ["cond", [[".call", "hName", "startsWith", ["quote", "pending_"]], ["quote", "pending"]], [[".call", "hName", "startsWith", ["quote", "conflict_"]], ["quote", "conflict"]], ["else", ["quote", "hole"]]], "\"hole\" | \"pending\" | \"conflict\""]],
-                [".call", "holes", "push", ["object/spread", ["kv", "kind", "hKind"], ["kv", "meta", ["??", ["index", "node", 3], null]], ["kv", "name", "hName"], ["kv", "pointer", ["pathToPointer", "path"]], ["kv", "schema", ["??", ["index", "node", 2], null]]]],
-                ["return"]
+                [
+                  "define",
+                  "hName",
+                  [
+                    "cond",
+                    [
+                      [
+                        "=",
+                        [
+                          "typeof",
+                          [
+                            "index",
+                            "node",
+                            1
+                          ]
+                        ],
+                        "string"
+                      ],
+                      [
+                        "index",
+                        "node",
+                        1
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        ".call",
+                        [
+                          "global",
+                          "JSON"
+                        ],
+                        "stringify",
+                        [
+                          "index",
+                          "node",
+                          1
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "hKind",
+                  [
+                    "as",
+                    [
+                      "cond",
+                      [
+                        [
+                          ".call",
+                          "hName",
+                          "startsWith",
+                          [
+                            "quote",
+                            "pending_"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "pending"
+                        ]
+                      ],
+                      [
+                        [
+                          ".call",
+                          "hName",
+                          "startsWith",
+                          [
+                            "quote",
+                            "conflict_"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "conflict"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "hole"
+                        ]
+                      ]
+                    ],
+                    "\"hole\" | \"pending\" | \"conflict\""
+                  ]
+                ],
+                [
+                  ".call",
+                  "holes",
+                  "push",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "kind",
+                      "hKind"
+                    ],
+                    [
+                      "kv",
+                      "meta",
+                      [
+                        "??",
+                        [
+                          "index",
+                          "node",
+                          3
+                        ],
+                        null
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "name",
+                      "hName"
+                    ],
+                    [
+                      "kv",
+                      "pointer",
+                      [
+                        "pathToPointer",
+                        "path"
+                      ]
+                    ],
+                    [
+                      "kv",
+                      "schema",
+                      [
+                        "??",
+                        [
+                          "index",
+                          "node",
+                          2
+                        ],
+                        null
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return"
+                ]
               ]
             ],
             [
               "for",
-              ["let", "i", 0],
-              ["number/lessThan", "i", [".", "node", "length"]],
-              ["assign", "i", "+=", 1],
-              ["walkHoles", ["index", "node", "i"], ["array/make", ["spread", "path"], "i"], "holes"]
+              [
+                "let",
+                "i",
+                0
+              ],
+              [
+                "number/lessThan",
+                "i",
+                [
+                  ".",
+                  "node",
+                  "length"
+                ]
+              ],
+              [
+                "assign",
+                "i",
+                "+=",
+                1
+              ],
+              [
+                "walkHoles",
+                [
+                  "index",
+                  "node",
+                  "i"
+                ],
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "path"
+                  ],
+                  "i"
+                ],
+                "holes"
+              ]
             ],
-            ["return"]
+            [
+              "return"
+            ]
           ]
         ],
         [
           "if",
-          ["and", ["not", ["=", "node", null]], ["=", ["typeof", "node"], "object"]],
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "node",
+                null
+              ]
+            ],
+            [
+              "=",
+              [
+                "typeof",
+                "node"
+              ],
+              "object"
+            ]
+          ],
           [
             "for-of",
             "entry",
-            [".call", ["global", "Object"], "entries", "node"],
-            ["walkHoles", ["index", "entry", 1], ["array/make", ["spread", "path"], ["index", "entry", 0]], "holes"]
+            [
+              ".call",
+              [
+                "global",
+                "Object"
+              ],
+              "entries",
+              "node"
+            ],
+            [
+              "walkHoles",
+              [
+                "index",
+                "entry",
+                1
+              ],
+              [
+                "array/make",
+                [
+                  "spread",
+                  "path"
+                ],
+                [
+                  "index",
+                  "entry",
+                  0
+                ]
+              ],
+              "holes"
+            ]
           ]
         ]
       ]
@@ -4451,13 +5645,38 @@
       "name": "extractHoles",
       "doc": "Extracts every unfilled typed, pending-change, or merge-conflict func/hole call from a Lion JSON program with its JSON pointer, expected schema, and metadata.",
       "runtimeOnly": true,
-      "params": [["program", "unknown"]],
+      "params": [
+        [
+          "program",
+          "unknown"
+        ]
+      ],
       "returns": "readonly { readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }[]",
       "body": [
         "begin",
-        ["define", "holes", ["as", ["array/make"], "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"]],
-        ["walkHoles", "program", ["array/make"], "holes"],
-        ["return", "holes"]
+        [
+          "define",
+          "holes",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "Array<{ readonly kind: \"hole\" | \"pending\" | \"conflict\"; readonly meta: unknown; readonly name: string; readonly pointer: string; readonly schema: unknown }>"
+          ]
+        ],
+        [
+          "walkHoles",
+          "program",
+          [
+            "array/make"
+          ],
+          "holes"
+        ],
+        [
+          "return",
+          "holes"
+        ]
       ]
     },
     {
@@ -4770,63 +5989,19 @@
                 "kv",
                 "warning",
                 [
-                  "template",
+                  "aggregateJoinFanoutMsg",
                   [
                     ".",
                     "entry",
                     "agg"
                   ],
-                  [
-                    "quote",
-                    " over \""
-                  ],
                   "measuredName",
                   [
-                    "quote",
-                    "\" may be inflated by joining \""
-                  ],
-                  [
                     ".",
                     "entry",
                     "detail"
                   ],
-                  [
-                    "quote",
-                    "\" on non-unique column "
-                  ],
-                  "colList",
-                  [
-                    "quote",
-                    ": each \""
-                  ],
-                  "measuredName",
-                  [
-                    "quote",
-                    "\" row is counted once per matching \""
-                  ],
-                  [
-                    ".",
-                    "entry",
-                    "detail"
-                  ],
-                  [
-                    "quote",
-                    "\" row. Pre-aggregate \""
-                  ],
-                  [
-                    ".",
-                    "entry",
-                    "detail"
-                  ],
-                  [
-                    "quote",
-                    "\" in a separate rule grouped by "
-                  ],
-                  "colList",
-                  [
-                    "quote",
-                    " before joining, or use aggregate/countUnique."
-                  ]
+                  "colList"
                 ]
               ]
             ]
@@ -5058,11 +6233,22 @@
                             "form"
                           ],
                           [
-                            "template",
-                            "form",
+                            "lintWarningMsg",
                             [
                               "quote",
-                              " takes one goal, not multiple goals directly; wrap multiple goals in [\"and\", ...]."
+                              "multi-goal"
+                            ],
+                            [
+                              "template",
+                              [
+                                "quote",
+                                ""
+                              ],
+                              "form",
+                              [
+                                "quote",
+                                " takes one goal; wrap multiple goals in [\"and\", ...]"
+                              ]
                             ]
                           ]
                         ]
@@ -5084,36 +6270,43 @@
                             "variable"
                           ],
                           [
-                            "template",
+                            "lintWarningMsg",
                             [
                               "quote",
-                              "Fact argument "
+                              "bare-var-fact"
                             ],
                             [
-                              ".call",
+                              "template",
                               [
-                                "global",
-                                "JSON"
+                                "quote",
+                                "fact argument "
                               ],
-                              "stringify",
-                              "variable"
-                            ],
-                            [
-                              "quote",
-                              " is an unquoted logic variable; to mean the string itself, write [\"quote\", "
-                            ],
-                            [
-                              ".call",
                               [
-                                "global",
-                                "JSON"
+                                ".call",
+                                [
+                                  "global",
+                                  "JSON"
+                                ],
+                                "stringify",
+                                "variable"
                               ],
-                              "stringify",
-                              "variable"
-                            ],
-                            [
-                              "quote",
-                              "]."
+                              [
+                                "quote",
+                                " is unquoted; write [\"quote\", "
+                              ],
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "JSON"
+                                ],
+                                "stringify",
+                                "variable"
+                              ],
+                              [
+                                "quote",
+                                "]"
+                              ]
                             ]
                           ]
                         ]
@@ -5135,16 +6328,8 @@
                             "rel"
                           ],
                           [
-                            "template",
-                            [
-                              "quote",
-                              "Relation \""
-                            ],
-                            "rel",
-                            [
-                              "quote",
-                              "\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."
-                            ]
+                            "aggregateMixedRelationMsg",
+                            "rel"
                           ]
                         ]
                       ]
@@ -5176,15 +6361,22 @@
                             "op"
                           ],
                           [
-                            "template",
+                            "lintWarningMsg",
                             [
                               "quote",
-                              "proxy-length-rule: rule classifies solely via "
+                              "proxy-length-rule"
                             ],
-                            "op",
                             [
-                              "quote",
-                              " on string/length (>= 100) without checking string content; pair with a behavioral content predicate such as string/includes or string/matches?."
+                              "template",
+                              [
+                                "quote",
+                                "classifies via "
+                              ],
+                              "op",
+                              [
+                                "quote",
+                                " on string/length (>= 100) without content check"
+                              ]
                             ]
                           ]
                         ]
@@ -5195,29 +6387,63 @@
                       [
                         "cond",
                         [
-                          ["=", ["?.", "options", "claims"], true],
+                          [
+                            "=",
+                            [
+                              "?.",
+                              "options",
+                              "claims"
+                            ],
+                            true
+                          ],
                           [
                             "pairWarnings",
-                            [".", "found", "proseClaim"],
+                            [
+                              ".",
+                              "found",
+                              "proseClaim"
+                            ],
                             [
                               "lambda",
-                              ["_at", "text"],
-                              ["template", ["quote", "prose-claim: informal invariant in prose ("], [".call", ["global", "JSON"], "stringify", "text"], ["quote", "); express it as a checked schema, invariant, or proof/prove."]]
+                              [
+                                "_at",
+                                "text"
+                              ],
+                              [
+                                "lintWarningMsg",
+                                [
+                                  "quote",
+                                  "prose-claim"
+                                ],
+                                [
+                                  "template",
+                                  [
+                                    "quote",
+                                    "informal invariant in prose ("
+                                  ],
+                                  [
+                                    ".call",
+                                    [
+                                      "global",
+                                      "JSON"
+                                    ],
+                                    "stringify",
+                                    "text"
+                                  ],
+                                  [
+                                    "quote",
+                                    "); use a schema, invariant, or proof/prove"
+                                  ]
+                                ]
+                              ]
                             ]
                           ]
                         ],
-                        ["else", ["array/make"]]
-                      ]
-                    ],
-                    [
-                      "spread",
-                      [
-                        "pairWarnings",
-                        [".", "found", "unclosedResource"],
                         [
-                          "lambda",
-                          ["_at", "name"],
-                          ["template", ["quote", "unclosed-resource: resource binding \""], "name", ["quote", "\" is closed on another branch but left unclosed on this path."]]
+                          "else",
+                          [
+                            "array/make"
+                          ]
                         ]
                       ]
                     ],
@@ -5225,11 +6451,73 @@
                       "spread",
                       [
                         "pairWarnings",
-                        [".", "found", "sharedRace"],
+                        [
+                          ".",
+                          "found",
+                          "unclosedResource"
+                        ],
                         [
                           "lambda",
-                          ["_at", "op"],
-                          ["template", ["quote", "shared-toctou-race: shared interface block performs a read-then-write or multiple writes ("], "op", ["quote", "); keep shared mutations to a single atomic step."]]
+                          [
+                            "_at",
+                            "name"
+                          ],
+                          [
+                            "lintWarningMsg",
+                            [
+                              "quote",
+                              "unclosed-resource"
+                            ],
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "resource binding \""
+                              ],
+                              "name",
+                              [
+                                "quote",
+                                "\" is closed on another branch but not here"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "spread",
+                      [
+                        "pairWarnings",
+                        [
+                          ".",
+                          "found",
+                          "sharedRace"
+                        ],
+                        [
+                          "lambda",
+                          [
+                            "_at",
+                            "op"
+                          ],
+                          [
+                            "lintWarningMsg",
+                            [
+                              "quote",
+                              "shared-toctou-race"
+                            ],
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "shared block performs read-then-write or multiple writes ("
+                              ],
+                              "op",
+                              [
+                                "quote",
+                                ")"
+                              ]
+                            ]
+                          ]
                         ]
                       ]
                     ],
@@ -5249,15 +6537,22 @@
                             "op"
                           ],
                           [
-                            "template",
+                            "lintWarningMsg",
                             [
                               "quote",
-                              "strict-boolean-guard: "
+                              "strict-boolean-guard"
                             ],
-                            "op",
                             [
-                              "quote",
-                              " evaluates all arguments eagerly alongside a file/collection guard and repo/read; use short-circuiting \"and\"/\"or\" instead."
+                              "template",
+                              [
+                                "quote",
+                                ""
+                              ],
+                              "op",
+                              [
+                                "quote",
+                                " evaluates eagerly alongside guard and repo/read; use \"and\"/\"or\""
+                              ]
                             ]
                           ]
                         ]
@@ -5267,15 +6562,35 @@
                       "spread",
                       [
                         "pairWarnings",
-                        [".", "found", "markovCopyRisk"],
+                        [
+                          ".",
+                          "found",
+                          "markovCopyRisk"
+                        ],
                         [
                           "lambda",
-                          ["_at", "op"],
                           [
-                            "template",
-                            ["quote", "markov-copy-risk: non-deterministic/Markov call \""],
-                            "op",
-                            ["quote", "\" inside a Datalog rule body breaks copy-naturality under backtracking and re-evaluation; sample it outside the rule and pass the value as a fact."]
+                            "_at",
+                            "op"
+                          ],
+                          [
+                            "lintWarningMsg",
+                            [
+                              "quote",
+                              "markov-copy-risk"
+                            ],
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "non-deterministic call \""
+                              ],
+                              "op",
+                              [
+                                "quote",
+                                "\" inside rule body breaks copy-naturality"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -5284,15 +6599,35 @@
                       "spread",
                       [
                         "pairWarnings",
-                        [".", "found", "linearDropInRule"],
+                        [
+                          ".",
+                          "found",
+                          "linearDropInRule"
+                        ],
                         [
                           "lambda",
-                          ["_at", "op"],
                           [
-                            "template",
-                            ["quote", "linear-drop-in-rule: side-channel drop or mutation \""],
-                            "op",
-                            ["quote", "\" inside a Datalog rule body breaks discardability and order independence; move side effects outside the rule."]
+                            "_at",
+                            "op"
+                          ],
+                          [
+                            "lintWarningMsg",
+                            [
+                              "quote",
+                              "linear-drop-in-rule"
+                            ],
+                            [
+                              "template",
+                              [
+                                "quote",
+                                "side-channel drop or mutation \""
+                              ],
+                              "op",
+                              [
+                                "quote",
+                                "\" inside rule body breaks discardability"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -5358,6 +6693,40 @@
           ".",
           "Effect",
           "orDie"
+        ]
+      ]
+    },
+    {
+      "name": "lintWarningMsg",
+      "doc": "Canonical lint warning formatter (`<code>: <detail>.`).",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "code",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "code",
+        [
+          "quote",
+          ": "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
         ]
       ]
     }

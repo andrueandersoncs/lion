@@ -85,7 +85,8 @@
         "Atom",
         "DeferredCall",
         "LogicForm",
-        "addMapSet"
+        "addMapSet",
+        "calmCoordinationMsg"
       ],
       "typeNames": [
         "RelationInfo"
@@ -123,21 +124,9 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "Rule for \""
-        ],
+        "calmCoordinationMsg",
         "headName",
-        [
-          "quote",
-          "\" "
-        ],
-        "reason",
-        [
-          "quote",
-          "."
-        ]
+        "reason"
       ]
     },
     {
@@ -156,21 +145,9 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "CALM coordination required ("
-        ],
+        "calmCoordinationMsg",
         "subject",
-        [
-          "quote",
-          "): "
-        ],
-        "detail",
-        [
-          "quote",
-          "."
-        ]
+        "detail"
       ]
     },
     {
@@ -525,16 +502,64 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["tiers", "Map<string, EffectTier>"],
-        ["headName", "string"],
-        ["tier", "EffectTier"]
+        [
+          "tiers",
+          "Map<string, EffectTier>"
+        ],
+        [
+          "headName",
+          "string"
+        ],
+        [
+          "tier",
+          "EffectTier"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["define", "prev", ["??", ["map/get", "tiers", "headName"], ["quote", "cartesian"]]],
-        ["define", "next", ["joinEffectTiers", "prev", "tier"]],
-        ["if", ["not", ["=", "next", "prev"]], ["map/set!", "tiers", "headName", "next"]]
+        [
+          "define",
+          "prev",
+          [
+            "??",
+            [
+              "map/get",
+              "tiers",
+              "headName"
+            ],
+            [
+              "quote",
+              "cartesian"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "next",
+          [
+            "joinEffectTiers",
+            "prev",
+            "tier"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "next",
+              "prev"
+            ]
+          ],
+          [
+            "map/set!",
+            "tiers",
+            "headName",
+            "next"
+          ]
+        ]
       ]
     },
     {
@@ -543,25 +568,76 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["term", "unknown"],
-        ["headName", "string"],
-        ["points", "CoordinationPoint[]"],
-        ["seen", "Set<string>"],
-        ["tiers", "Map<string, EffectTier>"]
+        [
+          "term",
+          "unknown"
+        ],
+        [
+          "headName",
+          "string"
+        ],
+        [
+          "points",
+          "CoordinationPoint[]"
+        ],
+        [
+          "seen",
+          "Set<string>"
+        ],
+        [
+          "tiers",
+          "Map<string, EffectTier>"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
         [
           "if",
-          ["instanceof", "term", "LogicForm"],
+          [
+            "instanceof",
+            "term",
+            "LogicForm"
+          ],
           [
             "begin",
-            ["bumpEffectTier", "tiers", "headName", ["classifyEffectTier", [".", "term", "form"]]],
-            ["define", "nonMono", ["classifyNonMonotonicForm", [".", "term", "form"]]],
+            [
+              "bumpEffectTier",
+              "tiers",
+              "headName",
+              [
+                "classifyEffectTier",
+                [
+                  ".",
+                  "term",
+                  "form"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "nonMono",
+              [
+                "classifyNonMonotonicForm",
+                [
+                  ".",
+                  "term",
+                  "form"
+                ]
+              ]
+            ],
             [
               "if",
-              ["not", ["=", "nonMono", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "nonMono",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
                 [
@@ -575,18 +651,47 @@
                     "headName",
                     [
                       "cond",
-                      [["=", "nonMono", "negation"], ["quote", "uses negation"]],
-                      ["else", ["quote", "uses counterfactual assuming"]]
+                      [
+                        [
+                          "=",
+                          "nonMono",
+                          "negation"
+                        ],
+                        [
+                          "quote",
+                          "uses negation"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "uses counterfactual assuming"
+                        ]
+                      ]
                     ]
                   ]
                 ],
-                ["return"]
+                [
+                  "return"
+                ]
               ]
             ]
           ],
           [
             "if",
-            ["and", ["instanceof", "term", "DeferredCall"], ["isOpaque", "term"]],
+            [
+              "and",
+              [
+                "instanceof",
+                "term",
+                "DeferredCall"
+              ],
+              [
+                "isOpaque",
+                "term"
+              ]
+            ],
             [
               "begin",
               [
@@ -594,19 +699,57 @@
                 "calleeName",
                 [
                   "cond",
-                  [["=", ["typeof", [".", "term", "callee"]], "string"], [".", "term", "callee"]],
-                  ["else", "opaque-host"]
+                  [
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          ".",
+                          "term",
+                          "callee"
+                        ]
+                      ],
+                      "string"
+                    ],
+                    [
+                      ".",
+                      "term",
+                      "callee"
+                    ]
+                  ],
+                  [
+                    "else",
+                    "opaque-host"
+                  ]
                 ]
               ],
-              ["define", "callTier", ["classifyEffectTier", "calleeName"]],
+              [
+                "define",
+                "callTier",
+                [
+                  "classifyEffectTier",
+                  "calleeName"
+                ]
+              ],
               [
                 "bumpEffectTier",
                 "tiers",
                 "headName",
                 [
                   "cond",
-                  [["=", "callTier", "cartesian"], "markov"],
-                  ["else", "callTier"]
+                  [
+                    [
+                      "=",
+                      "callTier",
+                      "cartesian"
+                    ],
+                    "markov"
+                  ],
+                  [
+                    "else",
+                    "callTier"
+                  ]
                 ]
               ],
               [
@@ -615,27 +758,80 @@
                 "seen",
                 "headName",
                 "opaque-host",
-                ["calmRuleReason", "headName", ["quote", "calls opaque host"]]
+                [
+                  "calmRuleReason",
+                  "headName",
+                  [
+                    "quote",
+                    "calls opaque host"
+                  ]
+                ]
               ]
             ]
           ]
         ],
-        ["let", "children", ["array/make"], "readonly unknown[]"],
+        [
+          "let",
+          "children",
+          [
+            "array/make"
+          ],
+          "readonly unknown[]"
+        ],
         [
           "if",
-          ["instanceof", "term", "LogicForm"],
-          ["set!", "children", [".", "term", "parts"]],
+          [
+            "instanceof",
+            "term",
+            "LogicForm"
+          ],
+          [
+            "set!",
+            "children",
+            [
+              ".",
+              "term",
+              "parts"
+            ]
+          ],
           [
             "if",
-            ["or", ["instanceof", "term", "DeferredCall"], ["instanceof", "term", "Atom"]],
-            ["set!", "children", [".", "term", "args"]]
+            [
+              "or",
+              [
+                "instanceof",
+                "term",
+                "DeferredCall"
+              ],
+              [
+                "instanceof",
+                "term",
+                "Atom"
+              ]
+            ],
+            [
+              "set!",
+              "children",
+              [
+                ".",
+                "term",
+                "args"
+              ]
+            ]
           ]
         ],
         [
           "for-of",
           "child",
           "children",
-          ["scanLiteralForNonMonotonicity", "child", "headName", "points", "seen", "tiers"]
+          [
+            "scanLiteralForNonMonotonicity",
+            "child",
+            "headName",
+            "points",
+            "seen",
+            "tiers"
+          ]
         ]
       ]
     },
@@ -953,22 +1149,45 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["deps", "ReadonlyMap<string, ReadonlySet<string>>"],
-        ["coordinated", "Set<string>"],
-        ["points", "CoordinationPoint[]"],
-        ["tiers", "Map<string, EffectTier>"]
+        [
+          "deps",
+          "ReadonlyMap<string, ReadonlySet<string>>"
+        ],
+        [
+          "coordinated",
+          "Set<string>"
+        ],
+        [
+          "points",
+          "CoordinationPoint[]"
+        ],
+        [
+          "tiers",
+          "Map<string, EffectTier>"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["let", "changed", true],
+        [
+          "let",
+          "changed",
+          true
+        ],
         [
           "while",
           "changed",
-          ["set!", "changed", false],
+          [
+            "set!",
+            "changed",
+            false
+          ],
           [
             "for-of",
-            ["headName", "bodyDeps"],
+            [
+              "headName",
+              "bodyDeps"
+            ],
             "deps",
             [
               "for-of",
@@ -976,42 +1195,151 @@
               "bodyDeps",
               [
                 "begin",
-                ["define", "prev", ["??", ["map/get", "tiers", "headName"], ["quote", "cartesian"]]],
-                ["define", "depTier", ["??", ["map/get", "tiers", "d"], ["quote", "cartesian"]]],
-                ["define", "joined", ["joinEffectTiers", "prev", "depTier"]],
+                [
+                  "define",
+                  "prev",
+                  [
+                    "??",
+                    [
+                      "map/get",
+                      "tiers",
+                      "headName"
+                    ],
+                    [
+                      "quote",
+                      "cartesian"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "depTier",
+                  [
+                    "??",
+                    [
+                      "map/get",
+                      "tiers",
+                      "d"
+                    ],
+                    [
+                      "quote",
+                      "cartesian"
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "joined",
+                  [
+                    "joinEffectTiers",
+                    "prev",
+                    "depTier"
+                  ]
+                ],
                 [
                   "if",
-                  ["not", ["=", "joined", "prev"]],
-                  ["begin", ["map/set!", "tiers", "headName", "joined"], ["set!", "changed", true]]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "joined",
+                      "prev"
+                    ]
+                  ],
+                  [
+                    "begin",
+                    [
+                      "map/set!",
+                      "tiers",
+                      "headName",
+                      "joined"
+                    ],
+                    [
+                      "set!",
+                      "changed",
+                      true
+                    ]
+                  ]
                 ]
               ]
             ],
-            ["if", ["set/has?", "coordinated", "headName"], ["continue"]],
+            [
+              "if",
+              [
+                "set/has?",
+                "coordinated",
+                "headName"
+              ],
+              [
+                "continue"
+              ]
+            ],
             [
               "define",
               "dep",
               [
                 "array/find",
-                ["array/make", ["spread", "bodyDeps"]],
-                ["lambda", ["d"], ["set/has?", "coordinated", "d"]]
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "bodyDeps"
+                  ]
+                ],
+                [
+                  "lambda",
+                  [
+                    "d"
+                  ],
+                  [
+                    "set/has?",
+                    "coordinated",
+                    "d"
+                  ]
+                ]
               ]
             ],
             [
               "if",
-              ["not", ["=", "dep", ["undefined"]]],
+              [
+                "not",
+                [
+                  "=",
+                  "dep",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
               [
                 "begin",
-                ["set/add!", "coordinated", "headName"],
+                [
+                  "set/add!",
+                  "coordinated",
+                  "headName"
+                ],
                 [
                   "array/push!",
                   "points",
                   {
                     "kind": "dependency",
-                    "reason": ["calmCoordMsg", "headName", ["template", "depends on ", "dep"]],
+                    "reason": [
+                      "calmCoordMsg",
+                      "headName",
+                      [
+                        "template",
+                        "depends on ",
+                        "dep"
+                      ]
+                    ],
                     "target": "headName"
                   }
                 ],
-                ["set!", "changed", true]
+                [
+                  "set!",
+                  "changed",
+                  true
+                ]
               ]
             ]
           ]
@@ -1344,8 +1672,25 @@
               "allRelations",
               [
                 "lambda",
-                ["name"],
-                ["array/make", "name", ["??", ["map/get", "tiers", "name"], ["quote", "cartesian"]]]
+                [
+                  "name"
+                ],
+                [
+                  "array/make",
+                  "name",
+                  [
+                    "??",
+                    [
+                      "map/get",
+                      "tiers",
+                      "name"
+                    ],
+                    [
+                      "quote",
+                      "cartesian"
+                    ]
+                  ]
+                ]
               ]
             ]
           ],

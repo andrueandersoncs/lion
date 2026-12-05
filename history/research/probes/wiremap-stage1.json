@@ -20,7 +20,7 @@
     "case": "cli-anchor-and-reflexion-check",
     "program": [
       "begin",
-      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "c", ["repo/read-closure", "packages/cli/src/index.ts"]],
       ["define", "fs", ["repo/files", "specs/cli"]],
       [
         "cond",
@@ -63,7 +63,7 @@
     "case": "cli-canonical-fmt",
     "program": [
       "begin",
-      ["define", "c", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "c", ["repo/read-closure", "packages/cli/src/index.ts"]],
       [
         "cond",
         [

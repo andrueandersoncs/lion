@@ -1,279 +1,49 @@
+// Generated from specs/agent/runtime.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Declarative reactive runtime for `@lionlang/agent`:
- * - Durable `JournaledDatabase` initialized with `harness.json` (append-only
- *   conversation log, compaction checkpoints, safety policy, and structured
- *   memory ontology: `agent_note`, `agent_decision`, `supersedes`, `active_decision`)
- * - Pure-to-effectful reconciliation loop (`reconcileUntilIdle`, `previewActs`)
- *   driven by Lion-derived `want_act` proposals (`compact`, `tool`, `infer`)
- * - Effect-native injectable `ModelAdapter` and `WorkspaceAdapter` (real `fs`
- *   or virtual in-memory workspace)
- * - Bounded sliding-window context projection (`order: "-seq", limit`)
- * - CoW subagent branching (`forkSubagent` / `mergeSubagent`)
- * - Formal `proof/refines` verification proving the reactive phase graph
- *   refines the external `ready <-> busy` agent contract
+ * Declarative reactive runtime for `@lionlang/agent`: - Durable `JournaledDatabase` initialized with `harness.json` (append-only conversation log, compaction checkpoints, safety policy, and structured memory ontology: `agent_note`, `agent_decision`, `supersedes`, `active_decision`) - Pure-to-effectful reconciliation loop (`reconcileUntilIdle`, `previewActs`) driven by Lion-derived `want_act` proposals (`compact`, `tool`, `infer`) - Effect-native injectable `ModelAdapter` and `WorkspaceAdapter` (real `fs` or virtual in-memory workspace) - Bounded sliding-window context projection (`order: "-seq", limit`) - CoW subagent branching (`forkSubagent` / `mergeSubagent`) - Formal `proof/refines` verification proving the reactive phase graph refines the external `ready <-> busy` agent contract
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
  */
+
 import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
-import {
-  applyJsonPatches,
-  type JsonPatchOp,
-  suggestFixes,
-} from "@lionlang/core/analysis/autofix";
+import { applyJsonPatches, type JsonPatchOp, suggestFixes } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import type { ExecutionLimits } from "@lionlang/core/evaluation/sandbox";
-import {
-  listenDatabase,
-  relationBindings,
-} from "@lionlang/core/logic/database";
-import {
-  type Branch,
-  type JournaledDatabase,
-  type JournalStore,
-  MemoryJournalStore,
-  openJournal,
-} from "@lionlang/core/logic/journal";
-import {
-  type ActHandlers,
-  type ActOutcome,
-  type ActPreview,
-  type ProposedAct,
-  previewActs,
-  quoteData,
-  reconcileUntilIdle,
-} from "@lionlang/core/logic/reconcile";
+import { listenDatabase, relationBindings } from "@lionlang/core/logic/database";
+import { type Branch, type JournaledDatabase, type JournalStore, MemoryJournalStore, openJournal } from "@lionlang/core/logic/journal";
+import { type ActHandlers, type ActOutcome, type ActPreview, previewActs, type ProposedAct, quoteData, reconcileUntilIdle } from "@lionlang/core/logic/reconcile";
 import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
-import {
-  createOsc7501Reporter,
-  createOsc7577Reporter,
-} from "@lionlang/rex/osc";
-import {
-  createRexShellAdapter,
-  type RexShellAdapter,
-  type RexShellAdapterOptions,
-} from "@lionlang/rex/shell-adapter";
+import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
+import { createRexShellAdapter, type RexShellAdapter, type RexShellAdapterOptions } from "@lionlang/rex/shell-adapter";
 import { Effect, Semaphore } from "effect";
-import {
-  computeEpochMemory,
-  enrichContextMessages,
-  type FrozenMemoryEpoch,
-  formatShellCloseResult,
-  makeAgentBindings as makeAgentBindingsImpl,
-  makeAgentModule as makeAgentModuleImpl,
-  omitUndefined,
-  parseJsonIfString,
-  type StoredReasoningRow,
-  type StoredToolRequestRow,
-  type StoredToolResultRow,
-  tryParseJsonValue,
-} from "./context-helpers.ts";
-import contractRefinementProgram from "./contract-refinement.json" with {
-  type: "json",
-};
+import { computeEpochMemory, enrichContextMessages, formatShellCloseResult, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
+import contractRefinementProgram from "./contract-refinement.json";
 import type { DiagnosticBundle } from "./diagnostics.ts";
-import {
-  type AgentHook,
-  type AtifTrajectoryExport,
-  type BudgetPool,
-  type BudgetPoolSnapshot,
-  type CurationProposal,
-  computeUsageCostUsd,
-  createWorkloadGovernanceFacade,
-  exportAtifTrajectory,
-  type HookContext,
-  type HookEffect,
-  isFatalHarnessError,
-  type ProposalEnqueueDecision,
-  type ProposalStatus,
-  RecursionLimitError,
-  ReturnValidationError,
-  renderStructuredInput,
-  runHooksForStage,
-  type WorkloadBudgetStatus,
-  type WorkloadDailyCapsUsd,
-  type WorkloadKind,
-} from "./governance.ts";
-import {
-  auditSentenceGrounding as auditSentenceGroundingImpl,
-  DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL,
-  type GroundingAuditOptions,
-  type GroundingAuditResult,
-} from "./grounding.ts";
-import harnessProgram from "./harness.json" with { type: "json" };
-import {
-  captureChildTrajectory,
-  computeBlockedToolsForFork,
-  listPersistedHelpers,
-  type PersistedHelperInfo,
-  parseSubagentInvokeArgs,
-  readLatestSystemPromptEpoch,
-  resolveActiveSystemPrompt,
-  runMetaOptimize,
-  runSubagentsParallel,
-} from "./meta-optimize.ts";
-import {
-  computeL0Context,
-  computeResourceMeter,
-  computeUsageSummary,
-  createAgentProtocol,
-  runConsolidateMemory,
-} from "./protocol-and-consolidation.ts";
-import {
-  extractRecordedTurnsFromJournal,
-  type RecordedModelTurn,
-} from "./replay.ts";
-import {
-  type AgentAutoCompactMode,
-  type AgentCodeletFact,
-  type AgentContextMessage,
-  type AgentL0Entry,
-  type AgentMemoryDecision,
-  type AgentMemoryNote,
-  type AgentModelPricing,
-  type AgentModelRequest,
-  type AgentModelResponse,
-  type AgentResourceMeter,
-  type AgentUsageSummary,
-  type CodeletReflexRequest,
-  type CodeletReflexResponse,
-  type ConsolidationCheckpoint,
-  type ConsolidationResult,
-  type ConsolidationVariant,
-  type ContextCurationRequest,
-  type ContextCurationResult,
-  DEFAULT_QUERY_LIMITS,
-  filterShellEnv as filterShellEnvImpl,
-  isJournalStore,
-  type ShellEnvironmentPolicy,
-  type ShellExecResult,
-  truncateMiddleWithSpill as truncateMiddleWithSpillImpl,
-} from "./runtime-helpers.ts";
-import {
-  canSpawnSubagentDepth,
-  estimateTokenCountFromLength,
-  isToolStepLimitExceeded,
-} from "./runtime-kernel.ts";
-import {
-  applyAgentReturnGuards,
-  assembleAgentDiagnosticBundle,
-  buildApprovalCommitForms,
-  buildInitialAgentConfigFacts,
-  buildMemoryWorkspace,
-  collectAgentTailWarnings,
-  readAgentContext,
-  readAgentStatus,
-  runBoundedLogRead,
-  runBoundedSessionsRead,
-  runContextCurateArgs,
-  runCurateContext,
-  runLogDescribeTool,
-  runLogSearchTool,
-  runOverflowCompaction,
-  runSessionsListTool,
-  runSessionsSearchTool,
-  runShellExecArgs,
-} from "./tool-and-status-helpers.ts";
+import { type AgentHook, type AtifTrajectoryExport, type BudgetPool, type BudgetPoolSnapshot, computeUsageCostUsd, createWorkloadGovernanceFacade, exportAtifTrajectory, type HookContext, type HookEffect, isFatalHarnessError, RecursionLimitError, renderStructuredInput, ReturnValidationError, runHooksForStage, type WorkloadDailyCapsUsd } from "./governance.ts";
+import { auditSentenceGrounding, DEFAULT_MIN_GROUNDING as DEFAULT_MIN_GROUNDING_IMPL, type GroundingAuditOptions, type GroundingAuditResult } from "./grounding.ts";
+import harnessProgram from "./harness.json";
+import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelpers, parseSubagentInvokeArgs, type PersistedHelperInfo, readLatestSystemPromptEpoch, resolveActiveSystemPrompt, runMetaOptimize, runSubagentsParallel } from "./meta-optimize.ts";
+import { computeL0Context, computeResourceMeter, computeUsageSummary, createAgentProtocol, runConsolidateMemory } from "./protocol-and-consolidation.ts";
+import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./replay.ts";
+import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, isJournalStore, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
+import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
+import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
+import { containsHostOnlyRelationWrite, createTraceMemoryFacade, type TraceMemoryFacade } from "./trace-memory.ts";
+import { type CompileWorkflowRequest, type CompileWorkflowResult, createHostWorkflowBridge, type DispatchWorkflowResult, type HostDispatchWorkflowRequest } from "./workflow-compiler.ts";
 
-/** Convenience factory constructing a typed `AgentHook` returning one or more `HookEffect`s. */
-export const createAgentHook = (
-  name: string,
-  onEvent: (
-    ctx: HookContext
-  ) =>
-    | Effect.Effect<readonly HookEffect[] | HookEffect | undefined, Error>
-    | Promise<readonly HookEffect[] | HookEffect | undefined>
-    | readonly HookEffect[]
-    | HookEffect
-    | undefined
-): AgentHook => ({ name, onEvent });
-
-// biome-ignore lint/performance/noBarrelFile: preserve backward-compatible runtime.ts re-exports for spec-extracted diagnostics
-export {
-  buildDiagnosticBundle,
-  collectRedactionSecrets,
-  DIAGNOSTIC_PRIVACY_WARNING,
-  DIAGNOSTIC_REDACTED,
-  type DiagnosticBundle,
-  type DiagnosticBundleInput,
-  redactDiagnosticText,
-} from "./diagnostics.ts";
-export type {
-  CurationProposal,
-  ProposalEnqueueDecision,
-  ProposalStatus,
-  WorkloadBudgetStatus,
-  WorkloadDailyCapsUsd,
-  WorkloadKind,
-} from "./governance.ts";
-export type {
-  GroundingAuditOptions,
-  GroundingAuditResult,
-  GroundingTag,
-  SentenceGroundingRecord,
-} from "./grounding.ts";
-export type {
-  AgentAutoCompactMode,
-  AgentCodeletFact,
-  AgentContextMessage,
-  AgentL0Entry,
-  AgentMemoryDecision,
-  AgentMemoryNote,
-  AgentMemorySnapshot,
-  AgentModelPricing,
-  AgentModelRequest,
-  AgentModelResponse,
-  AgentModelUsage,
-  AgentResourceMeter,
-  AgentToolCall,
-  AgentUsageSummary,
-  CodeletReflexRequest,
-  CodeletReflexResponse,
-  ConsolidationCheckpoint,
-  ConsolidationResult,
-  ConsolidationVariant,
-  ConsolidationVariantScore,
-  ContextCurationRequest,
-  ContextCurationResult,
-  MiddleTruncateOptions,
-  ShellEnvironmentPolicy,
-  ShellExecResult,
-} from "./runtime-helpers.ts";
-
-export const filterShellEnv = filterShellEnvImpl;
-export const truncateMiddleWithSpill = truncateMiddleWithSpillImpl;
-
-export const DEFAULT_MIN_GROUNDING: number = DEFAULT_MIN_GROUNDING_IMPL;
-
-/**
- * Post-write sentence-level entailment grounding audit against `minGrounding`,
- * tagging ungrounded sentences explicitly with `[^unsupported]` or `[^unscored-*]`.
- */
-export const auditSentenceGrounding = (
-  journal: JournaledDatabase,
-  markdown: string,
-  options?: GroundingAuditOptions
-): Effect.Effect<GroundingAuditResult, Error> =>
-  auditSentenceGroundingImpl(journal, markdown, options);
-
-const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
-
-/** Creates a watchable, human-interruptible Rex ShellAdapter bound to `@lionlang/agent`. */
-export const createAgentRexShellAdapter = (
-  options?: RexShellAdapterOptions
-): RexShellAdapter => createRexShellAdapter(options);
-
-export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
-export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] =
-  contractRefinementProgram;
-
-/** Rough deterministic token estimator (4 chars ≈ 1 token, minimum 1). */
-export const estimateTokens = (text: string): number =>
-  estimateTokenCountFromLength(text.length);
+export { buildDiagnosticBundle, collectRedactionSecrets, DIAGNOSTIC_PRIVACY_WARNING, DIAGNOSTIC_REDACTED, type DiagnosticBundle, type DiagnosticBundleInput, redactDiagnosticText } from "./diagnostics.ts";
+export type { CurationProposal, ProposalEnqueueDecision, ProposalStatus, WorkloadBudgetStatus, WorkloadDailyCapsUsd, WorkloadKind } from "./governance.ts";
+export type { GroundingAuditOptions, GroundingAuditResult, GroundingTag, SentenceGroundingRecord } from "./grounding.ts";
+export type { AgentAutoCompactMode, AgentCodeletFact, AgentContextMessage, AgentL0Entry, AgentMemoryDecision, AgentMemoryNote, AgentMemorySnapshot, AgentModelPricing, AgentModelRequest, AgentModelResponse, AgentModelUsage, AgentResourceMeter, AgentToolCall, AgentUsageSummary, CodeletReflexRequest, CodeletReflexResponse, ConsolidationCheckpoint, ConsolidationResult, ConsolidationVariant, ConsolidationVariantScore, ContextCurationRequest, ContextCurationResult, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult } from "./runtime-helpers.ts";
+export { makeAgentBindings, makeAgentModule } from "./context-helpers.ts";
+export { auditSentenceGrounding } from "./grounding.ts";
 
 export interface WorkspaceAdapter {
   readonly editFile: (
@@ -312,55 +82,6 @@ export interface ModelAdapter {
   ) => Effect.Effect<string, Error>;
 }
 
-const resolveConfinedPath = (
-  rootDir: string | undefined,
-  targetPath: string
-): string => {
-  if (rootDir === undefined) {
-    return targetPath;
-  }
-  const absRoot = resolve(rootDir);
-  const absTarget = resolve(absRoot, targetPath);
-  const rel = relative(absRoot, absTarget);
-  if (rel === ".." || rel.startsWith("../") || isAbsolute(rel)) {
-    throw new Error(
-      `Workspace path "${targetPath}" escapes isolated root "${absRoot}".`
-    );
-  }
-  return absTarget;
-};
-
-/** Real Node.js filesystem workspace adapter, optionally confined to an isolated worktree rootDir. */
-export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter => ({
-  editFile: (path, oldString, newString) =>
-    Effect.try({
-      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: () => {
-        const resolved = resolveConfinedPath(rootDir, path);
-        const contents = fs.readFileSync(resolved, "utf8");
-        const parts = contents.split(oldString);
-        if (parts.length - 1 !== 1) {
-          throw new Error(
-            `Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`
-          );
-        }
-        const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
-        fs.writeFileSync(resolved, updated);
-        return updated;
-      },
-    }),
-  readDirectory: (path) =>
-    Effect.try({
-      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: () => fs.readdirSync(resolveConfinedPath(rootDir, path)),
-    }),
-  readFile: (path) =>
-    Effect.try({
-      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: () => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8"),
-    }),
-});
-
 export interface NodeShellAdapterOptions {
   readonly cwd?: string;
   readonly defaultTimeoutS?: number;
@@ -370,151 +91,6 @@ export interface NodeShellAdapterOptions {
   readonly preExec?: (command: string) => string | undefined;
   readonly shell?: string;
 }
-
-/**
- * Strictly opt-in Node.js POSIX shell adapter for `@lionlang/agent`:
- * - Scrubs sensitive `*KEY*`/`*SECRET*`/`*TOKEN*` environment variables by default
- * - Enforces an optional `preExec` policy hook before spawning
- * - Bounds every command's `timeout_s` to `[1, maxTimeoutS]` and kills the entire
- *   process group on timeout so no orphan background processes survive
- */
-export const createNodeShellAdapter = (
-  options: NodeShellAdapterOptions = {}
-): ShellAdapter => {
-  const maxTimeoutS = Math.max(1, Math.floor(options.maxTimeoutS ?? 300));
-  const defaultTimeoutS = Math.min(
-    maxTimeoutS,
-    Math.max(1, Math.floor(options.defaultTimeoutS ?? 120))
-  );
-  const maxCaptureBytes = Math.max(
-    4096,
-    Math.floor(options.maxCaptureBytes ?? 1_048_576)
-  );
-  const shellBin = options.shell ?? "/bin/bash";
-  const cwd = options.cwd ?? process.cwd();
-
-  return {
-    defaultTimeoutS,
-    exec: (command, timeoutS) =>
-      Effect.tryPromise({
-        catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-        try: () =>
-          runSpawnedShellCommand({
-            clampedTimeoutS: Math.min(
-              maxTimeoutS,
-              Math.max(1, Math.floor(timeoutS))
-            ),
-            command,
-            cwd,
-            env: filterShellEnv(process.env, options.envPolicy),
-            maxCaptureBytes,
-            shellBin,
-          }),
-      }),
-    maxTimeoutS,
-    ...(options.preExec === undefined ? {} : { preExec: options.preExec }),
-  };
-};
-
-const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
-  try {
-    if (child.pid !== undefined) {
-      process.kill(-child.pid, "SIGKILL");
-      return;
-    }
-  } catch {
-    // Fall back to direct child kill.
-  }
-  try {
-    child.kill("SIGKILL");
-  } catch {
-    // Process already exited.
-  }
-};
-
-const runSpawnedShellCommand = (params: {
-  readonly clampedTimeoutS: number;
-  readonly command: string;
-  readonly cwd: string;
-  readonly env: Record<string, string>;
-  readonly maxCaptureBytes: number;
-  readonly shellBin: string;
-}): Promise<ShellExecResult> =>
-  new Promise<ShellExecResult>((resolvePromise, rejectPromise) => {
-    const startedAt = Date.now();
-    const child = spawn(params.shellBin, ["-lc", params.command], {
-      cwd: params.cwd,
-      detached: true,
-      env: params.env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const chunks: Buffer[] = [];
-    let totalBytes = 0;
-    let overflowed = false;
-    const collect = (chunk: Buffer) => {
-      const remaining = params.maxCaptureBytes - totalBytes;
-      if (remaining <= 0) {
-        overflowed = true;
-        return;
-      }
-      const slice =
-        chunk.length <= remaining ? chunk : chunk.subarray(0, remaining);
-      chunks.push(slice);
-      totalBytes += slice.length;
-      if (chunk.length > remaining) {
-        overflowed = true;
-      }
-    };
-    child.stdout.on("data", collect);
-    child.stderr.on("data", collect);
-
-    let killed = false;
-    const timer = setTimeout(() => {
-      killed = true;
-      killShellProcessGroup(child);
-    }, params.clampedTimeoutS * 1000);
-
-    child.on("error", (err) => {
-      clearTimeout(timer);
-      rejectPromise(err);
-    });
-    child.on("close", (code) => {
-      clearTimeout(timer);
-      resolvePromise(
-        formatShellCloseResult({
-          chunks,
-          clampedTimeoutS: params.clampedTimeoutS,
-          code,
-          durationMs: Math.max(0, Date.now() - startedAt),
-          killed,
-          maxCaptureBytes: params.maxCaptureBytes,
-          overflowed,
-        })
-      );
-    });
-  });
-
-/** Virtual in-memory workspace adapter (for sandboxes, edge runtimes, and tests). */
-export const createMemoryWorkspace = (
-  initialFiles: Readonly<Record<string, string>> = {}
-): WorkspaceAdapter & { readonly files: Map<string, string> } =>
-  buildMemoryWorkspace(initialFiles);
-
-const defaultModelAdapter: ModelAdapter = {
-  generate: () =>
-    Effect.fail(
-      new Error(
-        "No ModelAdapter configured on AgentHost; supply `model` in createAgentHost options."
-      )
-    ),
-  summarize: (messages) =>
-    Effect.succeed(
-      `Summary of ${messages.length} turns: ${messages
-        .slice(-3)
-        .map((m) => `${m.role}: ${m.content.slice(0, 80)}`)
-        .join(" | ")}`
-    ),
-};
 
 export interface AgentCheckResult {
   readonly diagnostics: readonly {
@@ -526,10 +102,6 @@ export interface AgentCheckResult {
   readonly patched?: unknown;
   readonly patches: readonly JsonPatchOp[];
 }
-
-export type AgentApprovalMode = "all" | "mutating" | "none";
-
-export type AgentApprovalAction = "approve" | "edit" | "skip";
 
 export interface AgentPendingApproval {
   readonly args: Readonly<Record<string, unknown>>;
@@ -672,6 +244,14 @@ export interface MetaOptimizeCandidate {
   readonly prompt: string;
 }
 
+export interface MetaOptimizeYardstickConfig {
+  readonly budgetTrueEvalEquivalents?: number;
+  readonly fidelityStatus: "invalidated" | "untested" | "validated";
+  readonly minPassRate: number;
+  readonly targetCategory?: string;
+  readonly tasks: readonly MetaOptimizeTask[];
+}
+
 export interface MetaOptimizeIterationScore {
   readonly candidateId: string;
   readonly costUsd?: number;
@@ -684,6 +264,7 @@ export interface MetaOptimizeIterationScore {
   readonly roundHeldOutPassed?: readonly number[];
   readonly trainPassed: number;
   readonly trainTotal: number;
+  readonly yardstickPruned?: boolean;
 }
 
 export interface MetaOptimizeRequest {
@@ -712,6 +293,7 @@ export interface MetaOptimizeRequest {
   readonly solverModel?: ModelAdapter;
   readonly trainTasks: readonly MetaOptimizeTask[];
   readonly validateHelpers?: boolean;
+  readonly yardstick?: MetaOptimizeYardstickConfig;
 }
 
 export interface MetaOptimizeResult {
@@ -729,6 +311,7 @@ export interface MetaOptimizeResult {
 
 export interface AgentHostOptions {
   readonly approvalMode?: AgentApprovalMode;
+  readonly attestationSecretKey?: Buffer;
   readonly autoCompactMode?: AgentAutoCompactMode;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
@@ -797,6 +380,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly compileTraceWorkflow: (
+    req: CompileWorkflowRequest
+  ) => Promise<CompileWorkflowResult>;
   readonly consolidateMemory: (request: {
     readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
@@ -823,6 +409,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly steps: number;
   }>;
+  readonly dispatchCompiledWorkflow: (
+    req: HostDispatchWorkflowRequest
+  ) => Promise<DispatchWorkflowResult>;
   readonly exportAtif: () => AtifTrajectoryExport;
   readonly exportDiagnosticBundle: (
     options?: ExportDiagnosticBundleOptions
@@ -883,37 +472,9 @@ export interface AgentHost {
     readonly value?: unknown;
   };
   readonly previewNextActs: (candidateProgram: unknown) => Promise<ActPreview>;
-  readonly proposalQueue: {
-    readonly approve: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly enqueue: (request: {
-      readonly allowAutoApply?: boolean;
-      readonly evidenceTx?: number;
-      readonly id: string;
-      readonly kind: string;
-      readonly payload: Readonly<Record<string, unknown>>;
-      readonly proposalKey: string;
-    }) => Promise<{
-      readonly decision: ProposalEnqueueDecision;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-    readonly list: (status?: ProposalStatus) => readonly CurationProposal[];
-    readonly reject: (
-      id: string,
-      reason?: string
-    ) => Promise<{
-      readonly ok: boolean;
-      readonly proposal?: CurationProposal;
-      readonly revision: number;
-    }>;
-  };
+  readonly proposalQueue: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["proposalQueue"];
   readonly queryMemory: (programOrJson: unknown) => {
     readonly error?: string;
     readonly ok: boolean;
@@ -948,6 +509,7 @@ export interface AgentHost {
     text: string,
     options?: { readonly idempotencyKey?: string; readonly maxSteps?: number }
   ) => Promise<AgentTurnResult>;
+  readonly traceMemory: TraceMemoryFacade;
   readonly verifyContract: () => AgentContractVerification;
   readonly verifySignedSteer: (framedText: string) => {
     readonly ok: boolean;
@@ -961,26 +523,13 @@ export interface AgentHost {
     readonly status: AgentStatus;
     readonly stop: () => void;
   };
-  readonly workloadBudget: {
-    readonly check: (
-      workload: WorkloadKind,
-      requestedUsd: number,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-    readonly recordSpend: (
-      workload: WorkloadKind,
-      costUsd: number,
-      note?: string,
-      dayKey?: string
-    ) => Promise<WorkloadBudgetStatus>;
-    readonly status: (
-      workload: WorkloadKind,
-      dayKey?: string
-    ) => WorkloadBudgetStatus;
-  };
+  readonly workloadBudget: ReturnType<
+    typeof createWorkloadGovernanceFacade
+  >["workloadBudget"];
 }
 
 interface ResolvedHostBuildOptions {
+  readonly attestationSecretKey?: Buffer;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly concurrencySemaphore: Semaphore.Semaphore;
@@ -1024,344 +573,318 @@ interface InferHandlerResult extends AgentModelResponse {
   readonly __returnValidationRetryFeedback?: string;
 }
 
-const buildAgentHost = (
-  journal: JournaledDatabase,
-  options: ResolvedHostBuildOptions
-): AgentHost => {
+export type AgentApprovalMode = "all" | "mutating" | "none";
+
+export type AgentApprovalAction = "approve" | "edit" | "skip";
+
+export const filterShellEnv = filterShellEnvImpl;
+
+export const truncateMiddleWithSpill = truncateMiddleWithSpillImpl;
+
+export const DEFAULT_MIN_GROUNDING: number = DEFAULT_MIN_GROUNDING_IMPL;
+
+const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
+
+export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
+
+export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] = contractRefinementProgram;
+
+const defaultModelAdapter: ModelAdapter = { "generate": (() => Effect.fail(new Error("No ModelAdapter configured on AgentHost; supply `model` in createAgentHost options."))), "summarize": ((messages) => Effect.succeed(`Summary of ${messages.length} turns: ${((messages.slice(-3)).map(((m) => `${m.role}: ${m.content.slice(0, 80)}`))).join(" | ")}`)) };
+
+export const createAgentHook = (name: string, onEvent: (
+    ctx: HookContext
+  ) =>
+    | Effect.Effect<readonly HookEffect[] | HookEffect | undefined, Error>
+    | Promise<readonly HookEffect[] | HookEffect | undefined>
+    | readonly HookEffect[]
+    | HookEffect
+    | undefined): AgentHook =>
+  ({ name, onEvent });
+
+export const createAgentRexShellAdapter = (options?: RexShellAdapterOptions): RexShellAdapter =>
+  createRexShellAdapter(options);
+
+export const estimateTokens = (text: string): number =>
+  estimateTokenCountFromLength(text.length);
+
+const resolveConfinedPath = (rootDir: string | undefined, targetPath: string): string => {
+  if (rootDir === undefined) {
+    {
+      return targetPath;
+    }
+  }
+  const absRoot = resolve(rootDir);
+  const absTarget = resolve(absRoot, targetPath);
+  const rel = relative(absRoot, absTarget);
+  if (((rel === "..") || rel.startsWith("../")) || isAbsolute(rel)) {
+    {
+      throw new Error(`Workspace path "${targetPath}" escapes isolated root "${absRoot}".`);
+    }
+  }
+  return absTarget;
+};
+
+export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
+  ({ "editFile": ((path, oldString, newString) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const resolved = resolveConfinedPath(rootDir, path);
+  const contents = fs.readFileSync(resolved, "utf8");
+  const parts = contents.split(oldString);
+  if ((parts.length - 1) !== 1) {
+    {
+      throw new Error(`Expected exactly one match for old-string in ${path}, found ${parts.length - 1}.`);
+    }
+  }
+  const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
+  fs.writeFileSync(resolved, updated);
+  return updated;
+}) })), "readDirectory": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readdirSync(resolveConfinedPath(rootDir, path))) })), "readFile": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8")) })) });
+
+export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
+  const maxTimeoutS = Math.max(1, Math.floor((options.maxTimeoutS ?? 300)));
+  const defaultTimeoutS = Math.min(maxTimeoutS, Math.max(1, Math.floor((options.defaultTimeoutS ?? 120))));
+  const maxCaptureBytes = Math.max(4096, Math.floor((options.maxCaptureBytes ?? 1_048_576)));
+  const shellBin = options.shell ?? "/bin/bash";
+  const cwd = options.cwd ?? process.cwd();
+  return { defaultTimeoutS, "exec": (command, timeoutS) => Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => runSpawnedShellCommand({ "clampedTimeoutS": Math.min(maxTimeoutS, Math.max(1, Math.floor(timeoutS))), command, cwd, "env": filterShellEnv(process.env, options.envPolicy), maxCaptureBytes, shellBin })) }), maxTimeoutS, ...((options.preExec === undefined ? {  } : { "preExec": options.preExec })) };
+};
+
+const killShellProcessGroup = (child: ReturnType<typeof spawn>): void => {
+  try {
+    {
+      if (child.pid !== undefined) {
+        {
+          process.kill((0 - child.pid), "SIGKILL");
+          return;
+        }
+      }
+    }
+  } catch (_err) {
+    {
+
+    }
+  }
+  try {
+    {
+      child.kill("SIGKILL");
+    }
+  } catch (_err) {
+    {
+
+    }
+  }
+};
+
+const runSpawnedShellCommand = (params: {
+  readonly clampedTimeoutS: number;
+  readonly command: string;
+  readonly cwd: string;
+  readonly env: Record<string, string>;
+  readonly maxCaptureBytes: number;
+  readonly shellBin: string;
+}): Promise<ShellExecResult> =>
+  new Promise<ShellExecResult>(((resolvePromise, rejectPromise) => {
+  const startedAt = Date.now();
+  const child = spawn(params.shellBin, ["-lc", params.command], { "cwd": params.cwd, "detached": true, "env": params.env, "stdio": ["ignore", "pipe", "pipe"] });
+  const chunks: Buffer[] = [] as Buffer[];
+  let totalBytes = 0;
+  let overflowed = false;
+  const collect = (chunk: Buffer) => {
+  const remaining = params.maxCaptureBytes - totalBytes;
+  if (remaining <= 0) {
+    {
+      overflowed = true;
+      return;
+    }
+  }
+  const slice = chunk.length <= remaining ? chunk : chunk.subarray(0, remaining);
+  chunks.push(slice);
+  totalBytes += slice.length;
+  if (chunk.length > remaining) {
+    {
+      overflowed = true;
+    }
+  }
+};
+  child.stdout.on("data", collect);
+  child.stderr.on("data", collect);
+  let killed = false;
+  const timer = setTimeout((() => {
+  killed = true;
+  return killShellProcessGroup(child);
+}), (params.clampedTimeoutS * 1000));
+  child.on("error", ((err) => {
+  clearTimeout(timer);
+  return rejectPromise(err);
+}));
+  return child.on("close", ((code) => {
+  clearTimeout(timer);
+  return resolvePromise(formatShellCloseResult({ chunks, "clampedTimeoutS": params.clampedTimeoutS, code, "durationMs": Math.max(0, (Date.now() - startedAt)), killed, "maxCaptureBytes": params.maxCaptureBytes, overflowed }));
+}));
+}));
+
+export const createMemoryWorkspace = (initialFiles: Readonly<Record<string, string>> = {  }): WorkspaceAdapter & { readonly files: Map<string, string> } =>
+  buildMemoryWorkspace(initialFiles);
+
+const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOptions): AgentHost => {
   const startedAtMs = options.nowMs();
   const hookBlackboard = new Map<string, unknown>();
   let pendingFatalError: Error | undefined;
   let returnValidationAttempts = 0;
   let subagentCounter = 0;
-  const steeringNonce = randomBytes(8).toString("hex");
+  const steeringNonce = (randomBytes(8)).toString("hex");
   const steeringPrefix = `[user-steer:${steeringNonce}] `;
   let spillCounter = 0;
-  const spillOrder: { readonly bytes: number; readonly id: string }[] = [];
+  const spillOrder: { readonly bytes: number; readonly id: string }[] = [] as { readonly bytes: number; readonly id: string }[];
   let totalSpillBytes = 0;
-
-  const recordToolSpill = (
-    toolName: string,
-    spillId: string,
-    fullText: string
-  ): void => {
-    const clipped =
-      fullText.length > options.maxSpillBytes
-        ? fullText.slice(0, options.maxSpillBytes)
-        : fullText;
-    const forms: unknown[] = [];
-    while (
-      spillOrder.length >= options.maxSpillEntries ||
-      (spillOrder.length > 0 &&
-        totalSpillBytes + clipped.length > options.maxSpillBytes)
-    ) {
+  const recordToolSpill = (toolName: string, spillId: string, fullText: string): void => {
+  const clipped = fullText.length > options.maxSpillBytes ? fullText.slice(0, options.maxSpillBytes) : fullText;
+  const forms: unknown[] = [] as unknown[];
+  while ((spillOrder.length >= options.maxSpillEntries) || ((spillOrder.length > 0) && ((totalSpillBytes + clipped.length) > options.maxSpillBytes))) {
+    {
       const oldest = spillOrder.shift();
       if (oldest === undefined) {
-        break;
+        {
+          break;
+        }
       }
-      totalSpillBytes = Math.max(0, totalSpillBytes - oldest.bytes);
-      forms.push([
-        "retract",
-        ["tool_output_spill", oldest.id, "?t", "?n", "?c"],
-        { where: ["tool_output_spill", oldest.id, "?t", "?n", "?c"] },
-      ]);
+      totalSpillBytes = Math.max(0, (totalSpillBytes - oldest.bytes));
+      forms.push(["retract", ["tool_output_spill", oldest.id, "?t", "?n", "?c"], { "where": ["tool_output_spill", oldest.id, "?t", "?n", "?c"] }]);
     }
-    forms.push([
-      "fact",
-      [
-        "tool_output_spill",
-        spillId,
-        quoteData(toolName),
-        fullText.length,
-        quoteData(clipped),
-      ],
-    ]);
-    try {
-      Effect.runSync(journal.commit(["begin", ...forms]));
-      spillOrder.push({ bytes: clipped.length, id: spillId });
+  }
+  forms.push(["fact", ["tool_output_spill", spillId, quoteData(toolName), fullText.length, quoteData(clipped)]]);
+  try {
+    {
+      Effect.runSync(journal.commit(["begin", ...(forms)]));
+      spillOrder.push({ "bytes": clipped.length, "id": spillId });
       totalSpillBytes += clipped.length;
-    } catch {
-      // Spill persistence is best-effort and must never fail the primary tool act.
     }
-  };
+  } catch (_err) {
+    {
 
+    }
+  }
+};
   const capAndSpillOutput = (toolName: string, value: unknown): unknown => {
-    spillCounter += 1;
-    const spillId = `spill:${toolName}:${journal.revision}:${spillCounter}`;
-    return truncateMiddleWithSpill(value, {
-      maxChars: options.maxToolOutputChars,
-      onSpill: (id, fullText) => {
-        recordToolSpill(toolName, id, fullText);
-      },
-      spillId,
-    });
-  };
+  spillCounter += 1;
+  const spillId = `spill:${toolName}:${journal.revision}:${spillCounter}`;
+  return truncateMiddleWithSpill(value, { "maxChars": options.maxToolOutputChars, "onSpill": ((id, fullText) => {
+  return recordToolSpill(toolName, id, fullText);
+}), spillId });
+};
   const nextMessageSeq = (): number => {
-    const rows = Effect.runSync(
-      journal.read(["find", "?s", ["latest_msg_seq", "?s"]])
-    ) as readonly number[];
-    return (rows[0] ?? 0) + 1;
-  };
-
+  const rows = Effect.runSync(journal.read(["find", "?s", ["latest_msg_seq", "?s"]])) as readonly number[];
+  return (rows[0] ?? 0) + 1;
+};
   const nextCompactionSeq = (): number => {
-    const rows = Effect.runSync(
-      journal.read([
-        "query",
-        ["compaction", "?seq", "?_u", "?_s", "?_t"],
-        { limit: 1, order: "-seq" },
-      ])
-    ) as readonly { readonly seq?: number }[];
-    return (rows[0]?.seq ?? 0) + 1;
-  };
-
-  const checkLion = (
-    programOrJson: unknown,
-    applyFixes = false
-  ): AgentCheckResult => {
-    const program = parseJsonIfString(programOrJson);
-    const declared = [...journal.database.relations.keys()];
-    const env = { ...stdlib, ...relationBindings(journal.database) };
-    const analyzed = flattenAnalysis(
-      analyze(program as LionExpressionType, env)
-    ).filter(
-      (node) => node.diagnostic !== undefined || node.warning !== undefined
-    );
-    const linted = Effect.runSync(lint(program, declared, journal.database));
-    const diagnostics = [
-      ...analyzed.map((d) => ({
-        at: d.pointer,
-        message: d.diagnostic ?? d.warning ?? "Analysis diagnostic",
-        source: "analyze" as const,
-      })),
-      ...linted.map((w) => ({
-        at: w.at,
-        message: w.warning,
-        source: "lint" as const,
-      })),
-    ];
-    const fixes = Effect.runSync(
-      suggestFixes(program, { declared, environment: env })
-    );
-    const patches = fixes.flatMap((fix) => fix.patch);
-    return {
-      diagnostics,
-      ok: diagnostics.length === 0,
-      ...(applyFixes && patches.length > 0
-        ? { patched: applyJsonPatches(program, patches) }
-        : {}),
-      patches,
-    };
-  };
-
+  const rows = Effect.runSync(journal.read(["query", ["compaction", "?seq", "?_u", "?_s", "?_t"], { "limit": 1, "order": "-seq" }])) as readonly { readonly seq?: number }[];
+  return (rows[0]?.seq ?? 0) + 1;
+};
+  const checkLion = (programOrJson: unknown, applyFixes = false): AgentCheckResult => {
+  const program = parseJsonIfString(programOrJson);
+  const declared = [...(journal.database.relations.keys())];
+  const env = { ...(stdlib), ...(relationBindings(journal.database)) };
+  const analyzed = (flattenAnalysis(analyze((program as LionExpressionType), env))).filter(((node) => (node.diagnostic !== undefined) || (node.warning !== undefined)));
+  const linted = Effect.runSync(lint(program, declared, journal.database));
+  const diagnostics = [...(analyzed.map(((d) => ({ "at": d.pointer, "message": ((d.diagnostic ?? d.warning) ?? "Analysis diagnostic"), "source": ("analyze" as const) })))), ...(linted.map(((w) => ({ "at": w.at, "message": w.warning, "source": ("lint" as const) }))))];
+  const fixes = Effect.runSync(suggestFixes(program, { declared, "environment": env }));
+  const patches = fixes.flatMap(((fix) => fix.patch));
+  return { diagnostics, "ok": diagnostics.length === 0, ...((applyFixes && (patches.length > 0) ? { "patched": applyJsonPatches(program, patches) } : {  })), patches };
+};
   const commitMemory = (programOrJson: unknown, idempotencyKey?: string) => {
-    try {
+  try {
+    {
       const program = parseJsonIfString(programOrJson);
-      const committed = Effect.runSync(
-        journal.commit(program, {
-          ...(idempotencyKey === undefined ? {} : { idempotencyKey }),
-        })
-      );
-      return {
-        ...(committed.deduplicated === true ? { deduplicated: true } : {}),
-        ok: true,
-        revision: committed.revision,
-        value: committed.value,
-      };
-    } catch (err) {
-      return {
-        error: err instanceof Error ? err.message : String(err),
-        ok: false,
-        revision: journal.revision,
-      };
+      const forbiddenRelation = containsHostOnlyRelationWrite(program);
+      if (forbiddenRelation !== undefined) {
+        {
+          return { "error": `Relation "${forbiddenRelation}" is host-only and cannot be mutated via commitMemory/memory-commit.`, "ok": false, "revision": journal.revision };
+        }
+      }
+      const committed = Effect.runSync(journal.commit(program, { ...((idempotencyKey === undefined ? {  } : { idempotencyKey })) }));
+      return { ...((committed.deduplicated === true ? { "deduplicated": true } : {  })), "ok": true, "revision": committed.revision, "value": committed.value };
     }
-  };
-
+  } catch (err) {
+    {
+      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
+    }
+  }
+};
   const queryMemory = (programOrJson: unknown) => {
-    try {
+  try {
+    {
       const program = parseJsonIfString(programOrJson);
-      const value = Effect.runSync(
-        run(program, safeStdlib, {
-          database: journal.database,
-          limits: options.queryLimits,
-          permissions: { readOnly: true },
-        })
-      );
-      return {
-        ok: true,
-        revision: journal.revision,
-        value,
-      };
-    } catch (err) {
-      return {
-        error: err instanceof Error ? err.message : String(err),
-        ok: false,
-        revision: journal.revision,
-      };
+      const value = Effect.runSync(run(program, safeStdlib, { "database": journal.database, "limits": options.queryLimits, "permissions": { "readOnly": true } }));
+      return { "ok": true, "revision": journal.revision, value };
     }
-  };
-
+  } catch (err) {
+    {
+      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
+    }
+  }
+};
   const getL0Context = (): {
     readonly entries: readonly AgentL0Entry[];
     readonly evictedCount: number;
   } => computeL0Context(journal, options.l0MaxEntries, options.l0MaxChars);
-
   const previewAssuming = (changesOrJson: unknown, goalOrJson: unknown) => {
-    try {
+  try {
+    {
       const rawChanges = parseJsonIfString(changesOrJson);
       const changes = Array.isArray(rawChanges) ? rawChanges : [rawChanges];
       const goal = parseJsonIfString(goalOrJson);
-      const value = Effect.runSync(
-        journal.read(["assuming", ...changes, goal])
-      );
-      return {
-        ok: true,
-        revision: journal.revision,
-        value,
-      };
-    } catch (err) {
-      return {
-        error: err instanceof Error ? err.message : String(err),
-        ok: false,
-        revision: journal.revision,
-      };
+      const value = Effect.runSync(journal.read(["assuming", ...(changes), goal]));
+      return { "ok": true, "revision": journal.revision, value };
     }
-  };
-
-  const getContext = (limit = options.contextLimit) =>
-    readAgentContext(journal, limit);
-
+  } catch (err) {
+    {
+      return { "error": (err instanceof Error ? err.message : String(err)), "ok": false, "revision": journal.revision };
+    }
+  }
+};
+  const getContext = (limit = options.contextLimit) => readAgentContext(journal, limit);
   let frozenEpoch: FrozenMemoryEpoch | undefined;
-
   const getUsageSummary = (): AgentUsageSummary => computeUsageSummary(journal);
-
   const getStatus = (): AgentStatus => readAgentStatus(journal);
-
-  const getResourceMeter = (): AgentResourceMeter =>
-    computeResourceMeter({
-      ...omitUndefined({
-        contextWindow: options.contextWindow,
-        pricingPerMillionTokens: options.pricingPerMillionTokens,
-      }),
-      journal,
-      nowMs: options.nowMs,
-      startedAtMs,
-      usage: getUsageSummary(),
-    });
-
-  const curateContext = (
-    request: ContextCurationRequest
-  ): ContextCurationResult =>
-    runCurateContext(
-      journal,
-      commitMemory,
-      () => getStatus().activeTokens,
-      request
-    );
-
-  const requestOverflowCompaction = (upTo?: number) =>
-    runOverflowCompaction(journal, commitMemory, upTo);
-
-  const buildChildHostOptions = (
-    forkOpts: SubagentForkOptions
-  ): ResolvedHostBuildOptions => {
-    const inheritedBudget =
-      forkOpts.budgetPool ??
-      (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
-    const isolatedWorkspace =
-      forkOpts.workspace ??
-      (forkOpts.workspaceRoot === undefined
-        ? options.workspace
-        : createNodeWorkspace(forkOpts.workspaceRoot));
-    const isolatedShell =
-      forkOpts.shell ??
-      (forkOpts.workspaceRoot !== undefined && options.shell !== undefined
-        ? createNodeShellAdapter({ cwd: forkOpts.workspaceRoot })
-        : options.shell);
-    return {
-      ...options,
-      ...omitUndefined({
-        budgetPool: inheritedBudget,
-        maxToolSteps: forkOpts.maxToolSteps ?? options.maxToolSteps,
-        pricingPerMillionTokens:
-          forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens,
-        returnSchema: forkOpts.returnSchema ?? options.returnSchema,
-        shell: isolatedShell,
-        systemPrompt: forkOpts.systemPrompt ?? options.systemPrompt,
-        validateReturn: forkOpts.validateReturn ?? options.validateReturn,
-      }),
-      depth: options.depth + 1,
-      hooks: forkOpts.hooks ?? options.hooks,
-      maxDepth: forkOpts.maxDepth ?? options.maxDepth,
-      maxReturnValidationRetries:
-        forkOpts.maxReturnValidationRetries ??
-        options.maxReturnValidationRetries,
-      model: forkOpts.model ?? options.model,
-      rejectFinishOnUnobservedOutput:
-        forkOpts.rejectFinishOnUnobservedOutput ??
-        options.rejectFinishOnUnobservedOutput,
-      workspace: isolatedWorkspace,
-    };
-  };
-
-  const applyForkBootstrapFacts = async (
-    childJournal: JournaledDatabase,
-    forkOpts: SubagentForkOptions
-  ): Promise<void> => {
-    if (forkOpts.systemPrompt !== undefined) {
+  const getResourceMeter = (): AgentResourceMeter => computeResourceMeter({ ...(omitUndefined({ "contextWindow": options.contextWindow, "pricingPerMillionTokens": options.pricingPerMillionTokens })), journal, "nowMs": options.nowMs, startedAtMs, "usage": getUsageSummary() });
+  const curateContext = (request: ContextCurationRequest): ContextCurationResult => runCurateContext(journal, commitMemory, (() => (getStatus()).activeTokens), request);
+  const requestOverflowCompaction = (upTo?: number) => runOverflowCompaction(journal, commitMemory, upTo);
+  const buildChildHostOptions = (forkOpts: SubagentForkOptions): ResolvedHostBuildOptions => {
+  const inheritedBudget = forkOpts.budgetPool ?? (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
+  const isolatedWorkspace = forkOpts.workspace ?? (forkOpts.workspaceRoot === undefined ? options.workspace : createNodeWorkspace(forkOpts.workspaceRoot));
+  const isolatedShell = forkOpts.shell ?? ((forkOpts.workspaceRoot !== undefined) && (options.shell !== undefined) ? createNodeShellAdapter({ "cwd": forkOpts.workspaceRoot }) : options.shell);
+  return { ...(options), ...(omitUndefined({ "budgetPool": inheritedBudget, "maxToolSteps": (forkOpts.maxToolSteps ?? options.maxToolSteps), "pricingPerMillionTokens": (forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens), "returnSchema": (forkOpts.returnSchema ?? options.returnSchema), "shell": isolatedShell, "systemPrompt": (forkOpts.systemPrompt ?? options.systemPrompt), "validateReturn": (forkOpts.validateReturn ?? options.validateReturn) })), "depth": options.depth + 1, "hooks": forkOpts.hooks ?? options.hooks, "maxDepth": forkOpts.maxDepth ?? options.maxDepth, "maxReturnValidationRetries": forkOpts.maxReturnValidationRetries ?? options.maxReturnValidationRetries, "model": forkOpts.model ?? options.model, "rejectFinishOnUnobservedOutput": forkOpts.rejectFinishOnUnobservedOutput ?? options.rejectFinishOnUnobservedOutput, "workspace": isolatedWorkspace };
+};
+  const applyForkBootstrapFacts = async (childJournal: JournaledDatabase, forkOpts: SubagentForkOptions): Promise<void> => {
+  if (forkOpts.systemPrompt !== undefined) {
+    {
       const nextEpoch = readLatestSystemPromptEpoch(childJournal) + 1;
-      await Effect.runPromise(
-        childJournal.commit([
-          "fact",
-          ["system_prompt", nextEpoch, quoteData(forkOpts.systemPrompt)],
-        ])
-      );
+      await Effect.runPromise(childJournal.commit(["fact", ["system_prompt", nextEpoch, quoteData(forkOpts.systemPrompt)]]));
     }
-    if (forkOpts.maxToolSteps !== undefined) {
-      await Effect.runPromise(
-        childJournal.commit([
-          "fact",
-          ["config", "max_tool_steps", forkOpts.maxToolSteps],
-        ])
-      );
+  }
+  if (forkOpts.maxToolSteps !== undefined) {
+    {
+      await Effect.runPromise(childJournal.commit(["fact", ["config", "max_tool_steps", forkOpts.maxToolSteps]]));
     }
-    const blockedTools = computeBlockedToolsForFork(
-      forkOpts.allowedTools,
-      forkOpts.blockedTools
-    );
-    if (blockedTools.length > 0) {
-      await Effect.runPromise(
-        childJournal.commit([
-          "fact",
-          ...blockedTools.map((toolName) => [
-            "policy_blocked_tool",
-            quoteData(toolName),
-          ]),
-        ])
-      );
+  }
+  const blockedTools = computeBlockedToolsForFork(forkOpts.allowedTools, forkOpts.blockedTools);
+  if (blockedTools.length > 0) {
+    {
+      await Effect.runPromise(childJournal.commit(["fact", ...(blockedTools.map(((toolName) => ["policy_blocked_tool", quoteData(toolName)])))]));
     }
-    for (const defForm of forkOpts.scopedDefinitions ?? []) {
+  }
+  for (const defForm of forkOpts.scopedDefinitions ?? []) {
+    {
       await Effect.runPromise(childJournal.commit(parseJsonIfString(defForm)));
     }
-  };
-
-  const forkSubagent = async (
-    nameOrOptions: string | SubagentForkOptions = "subagent",
-    extraForkOptions?: ForkSubagentOptions
-  ): Promise<{ readonly branch: Branch; readonly host: AgentHost }> => {
-    const forkOpts: SubagentForkOptions =
-      typeof nameOrOptions === "string"
-        ? { ...extraForkOptions, name: nameOrOptions }
-        : { ...extraForkOptions, ...nameOrOptions };
-    const branch = await Effect.runPromise(
-      journal.fork(forkOpts.name ?? "subagent")
-    );
-    osc7501.reportSubagent(branch.name, "inferring", `Subagent ${branch.name}`);
-    await applyForkBootstrapFacts(branch.journal, forkOpts);
-    return {
-      branch,
-      host: buildAgentHost(branch.journal, buildChildHostOptions(forkOpts)),
-    };
-  };
-
+  }
+};
+  const forkSubagent = async (nameOrOptions: string | SubagentForkOptions = "subagent", extraForkOptions?: ForkSubagentOptions): Promise<{ readonly branch: Branch; readonly host: AgentHost }> => {
+  const forkOpts: SubagentForkOptions = (typeof nameOrOptions) === "string" ? { ...(extraForkOptions), "name": nameOrOptions } : { ...(extraForkOptions), ...(nameOrOptions) };
+  const branch = await Effect.runPromise(journal.fork((forkOpts.name ?? "subagent")));
+  osc7501.reportSubagent(branch.name, "inferring", `Subagent ${branch.name}`);
+  await applyForkBootstrapFacts(branch.journal, forkOpts);
+  return { branch, "host": buildAgentHost(branch.journal, buildChildHostOptions(forkOpts)) };
+};
   const recordSubagentRunFact = (params: {
     readonly depth: number;
     readonly modelLabel: string;
@@ -1371,1367 +894,549 @@ const buildAgentHost = (
     readonly summary: string;
     readonly trajectoryJson: string;
   }): void => {
-    try {
-      Effect.runSync(
-        journal.commit([
-          "fact",
-          [
-            "subagent_run",
-            params.runId,
-            params.parentSeq,
-            params.depth,
-            params.status,
-            quoteData(params.modelLabel),
-            quoteData(params.summary),
-            quoteData(params.trajectoryJson),
-          ],
-        ])
-      );
-    } catch {
-      // Best-effort durable audit record.
+  try {
+    {
+      Effect.runSync(journal.commit(["fact", ["subagent_run", params.runId, params.parentSeq, params.depth, params.status, quoteData(params.modelLabel), quoteData(params.summary), quoteData(params.trajectoryJson)]]));
     }
-  };
+  } catch (_err) {
+    {
 
-  const executeSubagentFork = async (
-    runId: string,
-    parentSeq: number,
-    request: SubagentInvokeRequest
-  ): Promise<SubagentInvokeResult> => {
-    const childDepth = options.depth + 1;
-    const { host: childHost } = await forkSubagent({
-      ...omitUndefined({
-        allowedTools: request.allowedTools,
-        blockedTools: request.blockedTools,
-        model: request.model,
-        pricingPerMillionTokens: request.pricingPerMillionTokens,
-        returnSchema: request.returnSchema,
-        scopedDefinitions: request.helperDefinitions,
-        systemPrompt: request.instructions,
-        validateReturn: request.validateReturn,
-      }),
-      name: request.name ?? runId,
-    });
-
-    const promptText =
-      request.inputs === undefined
-        ? request.task
-        : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
-
-    const sendEffects = await Effect.runPromise(
-      runHooksForStage(
-        options.hooks,
-        {
-          blackboard: hookBlackboard,
-          depth: childDepth,
-          stage: "SubagentInvokeSend",
-          subagentInput: { runId, task: request.task },
-        },
-        hookBlackboard
-      )
-    );
-    if (sendEffects.suppliedSubagentResult !== undefined) {
+    }
+  }
+};
+  const executeSubagentFork = async (runId: string, parentSeq: number, request: SubagentInvokeRequest): Promise<SubagentInvokeResult> => {
+  const childDepth = options.depth + 1;
+  const __d0 = await forkSubagent({ ...(omitUndefined({ "allowedTools": request.allowedTools, "blockedTools": request.blockedTools, "model": request.model, "pricingPerMillionTokens": request.pricingPerMillionTokens, "returnSchema": request.returnSchema, "scopedDefinitions": request.helperDefinitions, "systemPrompt": request.instructions, "validateReturn": request.validateReturn })), "name": request.name ?? runId });
+  const childHost = __d0.host;
+  const promptText = request.inputs === undefined ? request.task : `${request.task}\n\n<structured_inputs>\n${renderStructuredInput(request.inputs)}\n</structured_inputs>`;
+  const sendEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": childDepth, "stage": "SubagentInvokeSend", "subagentInput": { runId, "task": request.task } }, hookBlackboard));
+  if (sendEffects.suppliedSubagentResult !== undefined) {
+    {
       return sendEffects.suppliedSubagentResult;
     }
-
-    if (parentSeq > 0 && request.inheritConversation !== true) {
-      const compRows = Effect.runSync(
-        childHost.journal.read([
-          "query",
-          ["compaction", "?seq", "?_u", "?_s", "?_t"],
-          { limit: 1, order: "-seq" },
-        ])
-      ) as readonly { readonly seq?: number }[];
+  }
+  if ((parentSeq > 0) && (request.inheritConversation !== true)) {
+    {
+      const compRows = Effect.runSync(childHost.journal.read(["query", ["compaction", "?seq", "?_u", "?_s", "?_t"], { "limit": 1, "order": "-seq" }])) as readonly { readonly seq?: number }[];
       const nextCompSeq = (compRows[0]?.seq ?? 0) + 1;
-      await Effect.runPromise(
-        childHost.journal.commit([
-          "fact",
-          [
-            "compaction",
-            nextCompSeq,
-            parentSeq,
-            quoteData(
-              "Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."
-            ),
-            1,
-          ],
-        ])
-      );
+      await Effect.runPromise(childHost.journal.commit(["fact", ["compaction", nextCompSeq, parentSeq, quoteData("Isolated subagent context boundary (parent L2 history remains queryable via lion-eval)."), 1]]));
     }
-
-    const turn = await childHost.submitUserMessage(
-      promptText,
-      omitUndefined({ maxSteps: request.maxSteps })
-    );
-    const finalReply = turn.assistantMessages.at(-1)?.content ?? "";
-    const trajectory = captureChildTrajectory(
-      childHost.journal,
-      request.inheritConversation === true ? 0 : parentSeq
-    );
-    recordSubagentRunFact({
-      depth: childDepth,
-      modelLabel: request.name ?? "subagent",
-      parentSeq,
-      runId,
-      status: turn.status,
-      summary: finalReply.slice(0, 500),
-      trajectoryJson: JSON.stringify(trajectory).slice(0, 16_000),
-    });
-    return {
-      answer: finalReply,
-      depth: childDepth,
-      ok: true,
-      parsed: tryParseJsonValue(finalReply),
-      runId,
-      status: turn.status,
-      ...(request.includeTrajectory === true ? { trajectory } : {}),
-      usage: childHost.getUsageSummary(),
-    };
-  };
-
-  const invokeSubagent = async (
-    request: SubagentInvokeRequest
-  ): Promise<SubagentInvokeResult> => {
-    if (!canSpawnSubagentDepth(options.depth, options.maxDepth)) {
-      throw new RecursionLimitError(options.depth + 1, options.maxDepth);
+  }
+  const turn = await childHost.submitUserMessage(promptText, omitUndefined({ "maxSteps": request.maxSteps }));
+  const finalReply = (turn.assistantMessages.at(-1))?.content ?? "";
+  const trajectory = captureChildTrajectory(childHost.journal, (request.inheritConversation === true ? 0 : parentSeq));
+  recordSubagentRunFact({ "depth": childDepth, "modelLabel": (request.name ?? "subagent"), parentSeq, runId, "status": turn.status, "summary": finalReply.slice(0, 500), "trajectoryJson": (JSON.stringify(trajectory)).slice(0, 16_000) });
+  return { "answer": finalReply, "depth": childDepth, "ok": true, "parsed": tryParseJsonValue(finalReply), runId, "status": turn.status, ...((request.includeTrajectory === true ? { trajectory } : {  })), "usage": childHost.getUsageSummary() };
+};
+  const invokeSubagent = async (request: SubagentInvokeRequest): Promise<SubagentInvokeResult> => {
+  if (!(canSpawnSubagentDepth(options.depth, options.maxDepth))) {
+    {
+      throw new RecursionLimitError((options.depth + 1), options.maxDepth);
     }
-    subagentCounter += 1;
-    const runId = `subagent:${options.depth + 1}:${journal.revision}:${subagentCounter}`;
-    const parentSeq = Math.max(0, nextMessageSeq() - 1);
-    const subagentInput = {
-      includeTrajectory: request.includeTrajectory === true,
-      runId,
-      task: request.task,
-    };
-
-    const enterEffects = await Effect.runPromise(
-      runHooksForStage(
-        options.hooks,
-        {
-          blackboard: hookBlackboard,
-          depth: options.depth + 1,
-          stage: "SubagentInvokeEnter",
-          subagentInput,
-        },
-        hookBlackboard
-      )
-    );
-
-    let result: SubagentInvokeResult;
-    try {
+  }
+  subagentCounter += 1;
+  const runId = `subagent:${options.depth + 1}:${journal.revision}:${subagentCounter}`;
+  const parentSeq = Math.max(0, (nextMessageSeq() - 1));
+  const subagentInput = { "includeTrajectory": (request.includeTrajectory === true), runId, "task": request.task };
+  const enterEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeEnter", subagentInput }, hookBlackboard));
+  let result: SubagentInvokeResult;
+  try {
+    {
       if (enterEffects.suppliedSubagentResult === undefined) {
-        result = await Effect.runPromise(
-          options.concurrencySemaphore.withPermits(1)(
-            Effect.tryPromise({
-              catch: (err) =>
-                err instanceof Error ? err : new Error(String(err)),
-              try: () => executeSubagentFork(runId, parentSeq, request),
-            })
-          )
-        );
-      } else {
-        result = enterEffects.suppliedSubagentResult;
-      }
-
-      const completeEffects = await Effect.runPromise(
-        runHooksForStage(
-          options.hooks,
-          {
-            blackboard: hookBlackboard,
-            depth: options.depth + 1,
-            stage: "SubagentInvokeComplete",
-            subagentInput,
-            subagentResult: result,
-          },
-          hookBlackboard
-        )
-      );
-      if (completeEffects.subagentResultPatch !== undefined) {
-        result = { ...result, ...completeEffects.subagentResultPatch };
-      }
-
-      await Effect.runPromise(
-        runHooksForStage(
-          options.hooks,
-          {
-            blackboard: hookBlackboard,
-            depth: options.depth + 1,
-            stage: "SubagentInvokeExit",
-            subagentInput,
-            subagentResult: result,
-          },
-          hookBlackboard
-        )
-      );
-      return result;
-    } catch (err) {
-      const errorObj = err instanceof Error ? err : new Error(String(err));
-      await Effect.runPromise(
-        runHooksForStage(
-          options.hooks,
-          {
-            blackboard: hookBlackboard,
-            depth: options.depth + 1,
-            error: errorObj,
-            stage: "SubagentInvokeExit",
-            subagentInput,
-          },
-          hookBlackboard
-        )
-      ).catch(() => undefined);
-      throw errorObj;
-    }
-  };
-
-  const runSubagentInvokeTool = (
-    args: Readonly<Record<string, unknown>>
-  ): Effect.Effect<unknown, Error> =>
-    Effect.tryPromise({
-      catch: (err) => (err instanceof Error ? err : new Error(String(err))),
-      try: async () => {
-        const res = await invokeSubagent(parseSubagentInvokeArgs(args));
-        return capAndSpillOutput("subagent-invoke", res);
-      },
-    });
-
-  const runTool = (
-    tool: string,
-    args: Readonly<Record<string, unknown>>
-  ): Effect.Effect<unknown, Error> => {
-    switch (tool) {
-      case "read-file":
-        return Effect.map(
-          options.workspace.readFile(String(args.path ?? "")),
-          (content) => capAndSpillOutput("read-file", content)
-        );
-      case "read-directory":
-        return Effect.map(
-          options.workspace.readDirectory(String(args.path ?? ".")),
-          (entries) => capAndSpillOutput("read-directory", entries)
-        );
-      case "edit-file":
-        return Effect.map(
-          options.workspace.editFile(
-            String(args.path ?? ""),
-            String(args["old-string"] ?? args.oldString ?? ""),
-            String(args["new-string"] ?? args.newString ?? "")
-          ),
-          (updated) => capAndSpillOutput("edit-file", updated)
-        );
-      case "lion-check":
-        return Effect.succeed(
-          capAndSpillOutput(
-            "lion-check",
-            checkLion(args.programJson, args.applyFixes === true)
-          )
-        );
-      case "lion-eval":
-        return Effect.succeed(
-          capAndSpillOutput(
-            "lion-eval",
-            queryMemory(args.programJson ?? args.program)
-          )
-        );
-      case "context-curate":
-        return Effect.succeed(
-          runContextCurateArgs(
-            args,
-            journal.revision,
-            () => getStatus().activeTokens,
-            curateContext
-          )
-        );
-      case "shell-exec":
-        return runShellExecArgs(args, options.shell, capAndSpillOutput);
-      case "memory-commit":
-        return Effect.succeed(
-          capAndSpillOutput("memory-commit", commitMemory(args.programJson))
-        );
-      case "memory-preview":
-        return Effect.succeed(
-          capAndSpillOutput(
-            "memory-preview",
-            previewAssuming(args.changesJson, args.goalJson)
-          )
-        );
-      case "memory-query":
-        return Effect.succeed(
-          capAndSpillOutput(
-            "memory-query",
-            queryMemory(args.programJson ?? args.program)
-          )
-        );
-      case "log-search":
-        return Effect.succeed(
-          runLogSearchTool(
-            args,
-            options.maxRetrievalRows,
-            queryMemory,
-            capAndSpillOutput
-          )
-        );
-      case "log-read":
-        return Effect.succeed(
-          runBoundedLogRead(
-            args,
-            options.maxRetrievalRows,
-            queryMemory,
-            capAndSpillOutput
-          )
-        );
-      case "log-describe":
-        return Effect.succeed(
-          runLogDescribeTool(
-            args,
-            options.maxRetrievalRows,
-            queryMemory,
-            capAndSpillOutput
-          )
-        );
-      case "sessions-list":
-        return Effect.succeed(
-          runSessionsListTool(
-            args,
-            options.maxRetrievalRows,
-            queryMemory,
-            capAndSpillOutput
-          )
-        );
-      case "sessions-search":
-        return Effect.succeed(
-          runSessionsSearchTool(
-            args,
-            options.maxRetrievalRows,
-            queryMemory,
-            capAndSpillOutput
-          )
-        );
-      case "sessions-read":
-        return Effect.succeed(
-          runBoundedSessionsRead(
-            args,
-            options.maxRetrievalRows,
-            queryMemory,
-            capAndSpillOutput
-          )
-        );
-      case "subagent-invoke":
-        return runSubagentInvokeTool(args);
-      default:
-        return Effect.fail(new Error(`Unknown tool "${tool}".`));
-    }
-  };
-
-  const recordFatalIfUncatchable = (err: unknown): Error => {
-    const errorObj = err instanceof Error ? err : new Error(String(err));
-    if (
-      isFatalHarnessError(errorObj) ||
-      errorObj instanceof ReturnValidationError
-    ) {
-      pendingFatalError = errorObj;
-    }
-    return errorObj;
-  };
-
-  const collectTailWarnings = (
-    resourceMeter: AgentResourceMeter
-  ): Effect.Effect<string[], Error> =>
-    Effect.try({
-      catch: recordFatalIfUncatchable,
-      try: () =>
-        collectAgentTailWarnings({
-          ...omitUndefined({
-            budgetPool: options.budgetPool,
-            contextWindow: options.contextWindow,
-            contextWindowWarnFraction: options.contextWindowWarnFraction,
-            contextWindowWarningText: options.contextWindowWarningText,
-            pricingPerMillionTokens: options.pricingPerMillionTokens,
-          }),
-          resourceMeter,
-        }),
-    });
-
-  const applyReturnAndOutputGuards = (
-    res: AgentModelResponse
-  ): Effect.Effect<InferHandlerResult, Error> =>
-    Effect.suspend(() => {
-      const outcome = applyAgentReturnGuards({
-        ...omitUndefined({
-          returnSchema: options.returnSchema,
-          validateReturn: options.validateReturn,
-        }),
-        attempts: returnValidationAttempts,
-        database: journal.database,
-        limits: options.queryLimits,
-        maxReturnValidationRetries: options.maxReturnValidationRetries,
-        rejectFinishOnUnobservedOutput: options.rejectFinishOnUnobservedOutput,
-        res,
-      });
-      returnValidationAttempts = outcome.attempts;
-      if (outcome.fatalError !== undefined) {
-        pendingFatalError = outcome.fatalError;
-        return Effect.fail(outcome.fatalError);
-      }
-      return Effect.succeed(outcome.result ?? res);
-    });
-
-  const dispatchModelWithBudget = (
-    llmRequest: AgentModelRequest
-  ): Effect.Effect<AgentModelResponse, Error> =>
-    Effect.gen(function* () {
-      const response = yield* options.model.generate(llmRequest).pipe(
-        Effect.tapError((err) =>
-          runHooksForStage(
-            options.hooks,
-            {
-              blackboard: hookBlackboard,
-              depth: options.depth,
-              error: err,
-              llmRequest,
-              stage: "LLMQueryExit",
-            },
-            hookBlackboard
-          ).pipe(Effect.ignore)
-        ),
-        Effect.mapError(recordFatalIfUncatchable)
-      );
-      if (options.budgetPool !== undefined) {
-        const callCost = computeUsageCostUsd(
-          response.usage,
-          options.pricingPerMillionTokens
-        );
-        options.budgetPool.recordCall(
-          omitUndefined({ costUsd: callCost, usage: response.usage })
-        );
-      }
-      return response;
-    });
-
-  const executeGuardedInfer = (
-    baseRequest: AgentModelRequest
-  ): Effect.Effect<InferHandlerResult, Error> =>
-    Effect.gen(function* () {
-      const tailWarnings = yield* collectTailWarnings(
-        baseRequest.resourceMeter ?? getResourceMeter()
-      );
-      const withTail = (): AgentModelRequest =>
-        tailWarnings.length > 0
-          ? { ...baseRequest, tailWarnings }
-          : baseRequest;
-
-      const enterEffects = yield* runHooksForStage(
-        options.hooks,
         {
-          blackboard: hookBlackboard,
-          depth: options.depth,
-          llmRequest: withTail(),
-          stage: "LLMQueryEnter",
-        },
-        hookBlackboard
-      ).pipe(Effect.mapError(recordFatalIfUncatchable));
-      tailWarnings.push(...enterEffects.tailMessages);
-
-      let response: AgentModelResponse;
-      if (enterEffects.suppliedLlmResponse === undefined) {
-        const sendEffects = yield* runHooksForStage(
-          options.hooks,
-          {
-            blackboard: hookBlackboard,
-            depth: options.depth,
-            llmRequest: withTail(),
-            stage: "LLMQuerySend",
-          },
-          hookBlackboard
-        ).pipe(Effect.mapError(recordFatalIfUncatchable));
-        tailWarnings.push(...sendEffects.tailMessages);
-        response =
-          sendEffects.suppliedLlmResponse ??
-          (yield* dispatchModelWithBudget(withTail()));
-      } else {
-        response = enterEffects.suppliedLlmResponse;
-      }
-
-      const finalReq = withTail();
-      const completeEffects = yield* runHooksForStage(
-        options.hooks,
-        {
-          blackboard: hookBlackboard,
-          depth: options.depth,
-          llmRequest: finalReq,
-          llmResponse: response,
-          stage: "LLMQueryComplete",
-        },
-        hookBlackboard
-      ).pipe(Effect.mapError(recordFatalIfUncatchable));
-      if (completeEffects.llmResponsePatch !== undefined) {
-        response = { ...response, ...completeEffects.llmResponsePatch };
-      }
-
-      yield* runHooksForStage(
-        options.hooks,
-        {
-          blackboard: hookBlackboard,
-          depth: options.depth,
-          llmRequest: finalReq,
-          llmResponse: response,
-          stage: "LLMQueryExit",
-        },
-        hookBlackboard
-      ).pipe(Effect.mapError(recordFatalIfUncatchable));
-
-      return yield* applyReturnAndOutputGuards(response);
-    });
-
-  const executeGuardedTool = (
-    toolName: string,
-    toolArgs: Readonly<Record<string, unknown>>
-  ): Effect.Effect<unknown, Error> =>
-    Effect.gen(function* () {
-      if (pendingFatalError !== undefined) {
-        return yield* Effect.fail(pendingFatalError);
-      }
-      const stepRows = (yield* journal
-        .read(["find", "?c", ["turn_tool_step_count", "?c"]])
-        .pipe(
-          Effect.mapError((e) => new Error(String(e)))
-        )) as readonly number[];
-      const maxRows = (yield* journal
-        .read(["find", "?m", ["config", "max_tool_steps", "?m"]])
-        .pipe(
-          Effect.mapError((e) => new Error(String(e)))
-        )) as readonly number[];
-      const completedSteps = stepRows[0] ?? 0;
-      const maxStepsCfg = maxRows[0] ?? 0;
-      if (isToolStepLimitExceeded(completedSteps, maxStepsCfg)) {
-        return yield* Effect.fail(
-          new Error(`Tool step limit exceeded (max_tool_steps=${maxStepsCfg}).`)
-        );
-      }
-
-      const enterEffects = yield* runHooksForStage(
-        options.hooks,
-        {
-          blackboard: hookBlackboard,
-          depth: options.depth,
-          stage: "ToolExecEnter",
-          toolArgs,
-          toolName,
-        },
-        hookBlackboard
-      ).pipe(Effect.mapError(recordFatalIfUncatchable));
-
-      let result: unknown;
-      if (enterEffects.suppliedToolResult === undefined) {
-        const sendEffects = yield* runHooksForStage(
-          options.hooks,
-          {
-            blackboard: hookBlackboard,
-            depth: options.depth,
-            stage: "ToolExecSend",
-            toolArgs,
-            toolName,
-          },
-          hookBlackboard
-        ).pipe(Effect.mapError(recordFatalIfUncatchable));
-
-        if (sendEffects.suppliedToolResult === undefined) {
-          result = yield* runTool(toolName, toolArgs).pipe(
-            Effect.tapError((err) =>
-              runHooksForStage(
-                options.hooks,
-                {
-                  blackboard: hookBlackboard,
-                  depth: options.depth,
-                  error: err,
-                  stage: "ToolExecExit",
-                  toolArgs,
-                  toolName,
-                },
-                hookBlackboard
-              ).pipe(Effect.ignore)
-            ),
-            Effect.mapError(recordFatalIfUncatchable)
-          );
-        } else {
-          result = sendEffects.suppliedToolResult.value;
+          result = await Effect.runPromise((options.concurrencySemaphore.withPermits(1))(Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => executeSubagentFork(runId, parentSeq, request)) })));
         }
       } else {
-        result = enterEffects.suppliedToolResult.value;
-      }
-
-      const completeEffects = yield* runHooksForStage(
-        options.hooks,
         {
-          blackboard: hookBlackboard,
-          depth: options.depth,
-          stage: "ToolExecComplete",
-          toolArgs,
-          toolName,
-          toolResult: result,
-        },
-        hookBlackboard
-      ).pipe(Effect.mapError(recordFatalIfUncatchable));
-
-      if (completeEffects.toolResultOverride !== undefined) {
-        result = completeEffects.toolResultOverride.value;
+          result = enterEffects.suppliedSubagentResult;
+        }
       }
-
-      yield* runHooksForStage(
-        options.hooks,
+      const completeEffects = await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeComplete", subagentInput, "subagentResult": result }, hookBlackboard));
+      if (completeEffects.subagentResultPatch !== undefined) {
         {
-          blackboard: hookBlackboard,
-          depth: options.depth,
-          stage: "ToolExecExit",
-          toolArgs,
-          toolName,
-          toolResult: result,
-        },
-        hookBlackboard
-      ).pipe(Effect.mapError(recordFatalIfUncatchable));
-
+          result = { ...(result), ...(completeEffects.subagentResultPatch) };
+        }
+      }
+      await Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "stage": "SubagentInvokeExit", subagentInput, "subagentResult": result }, hookBlackboard));
       return result;
-    });
-
-  const handlers: ActHandlers = {
-    codelet: (payload) => {
-      if (pendingFatalError !== undefined) {
-        return Effect.fail(pendingFatalError);
+    }
+  } catch (err) {
+    {
+      const errorObj = err instanceof Error ? err : new Error(String(err));
+      await (Effect.runPromise(runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": (options.depth + 1), "error": errorObj, "stage": "SubagentInvokeExit", subagentInput }, hookBlackboard))).catch((() => undefined));
+      throw errorObj;
+    }
+  }
+};
+  const runSubagentInvokeTool = (args: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => Effect.tryPromise({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (async () => {
+  const res = await invokeSubagent(parseSubagentInvokeArgs(args));
+  return capAndSpillOutput("subagent-invoke", res);
+}) });
+  const runTool = (tool: string, args: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => {
+  switch (tool) {
+    case "read-file":
+      return Effect.map(options.workspace.readFile(String((args.path ?? ""))), ((content) => capAndSpillOutput("read-file", content)));
+    case "read-directory":
+      return Effect.map(options.workspace.readDirectory(String((args.path ?? "."))), ((entries) => capAndSpillOutput("read-directory", entries)));
+    case "edit-file":
+      return Effect.map(options.workspace.editFile(String((args.path ?? "")), String(((args["old-string"] ?? args.oldString) ?? "")), String(((args["new-string"] ?? args.newString) ?? ""))), ((updated) => capAndSpillOutput("edit-file", updated)));
+    case "lion-check":
+      return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
+    case "lion-eval":
+      return Effect.succeed(capAndSpillOutput("lion-eval", queryMemory((args.programJson ?? args.program))));
+    case "context-curate":
+      return Effect.succeed(runContextCurateArgs(args, journal.revision, (() => (getStatus()).activeTokens), curateContext));
+    case "shell-exec":
+      return runShellExecArgs(args, options.shell, capAndSpillOutput);
+    case "memory-commit":
+      return Effect.succeed(capAndSpillOutput("memory-commit", commitMemory(args.programJson)));
+    case "memory-preview":
+      return Effect.succeed(capAndSpillOutput("memory-preview", previewAssuming(args.changesJson, args.goalJson)));
+    case "memory-query":
+      return Effect.succeed(capAndSpillOutput("memory-query", queryMemory((args.programJson ?? args.program))));
+    case "log-search":
+      return Effect.succeed(runLogSearchTool(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
+    case "log-read":
+      return Effect.succeed(runBoundedLogRead(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
+    case "log-describe":
+      return Effect.succeed(runLogDescribeTool(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
+    case "sessions-list":
+      return Effect.succeed(runSessionsListTool(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
+    case "sessions-search":
+      return Effect.succeed(runSessionsSearchTool(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
+    case "sessions-read":
+      return Effect.succeed(runBoundedSessionsRead(args, options.maxRetrievalRows, queryMemory, capAndSpillOutput));
+    case "subagent-invoke":
+      return runSubagentInvokeTool(args);
+    default:
+      return Effect.fail(new Error(`Unknown tool "${tool}".`));
+  }
+};
+  const recordFatalIfUncatchable = (err: unknown): Error => {
+  const errorObj = err instanceof Error ? err : new Error(String(err));
+  if (isFatalHarnessError(errorObj) || (errorObj instanceof ReturnValidationError)) {
+    {
+      pendingFatalError = errorObj;
+    }
+  }
+  return errorObj;
+};
+  const collectTailWarnings = (resourceMeter: AgentResourceMeter): Effect.Effect<string[], Error> => Effect.try({ "catch": recordFatalIfUncatchable, "try": (() => collectAgentTailWarnings({ ...(omitUndefined({ "budgetPool": options.budgetPool, "contextWindow": options.contextWindow, "contextWindowWarnFraction": options.contextWindowWarnFraction, "contextWindowWarningText": options.contextWindowWarningText, "pricingPerMillionTokens": options.pricingPerMillionTokens })), resourceMeter })) });
+  const applyReturnAndOutputGuards = (res: AgentModelResponse): Effect.Effect<InferHandlerResult, Error> => Effect.suspend((() => {
+  const outcome = applyAgentReturnGuards({ ...(omitUndefined({ "returnSchema": options.returnSchema, "validateReturn": options.validateReturn })), "attempts": returnValidationAttempts, "database": journal.database, "limits": options.queryLimits, "maxReturnValidationRetries": options.maxReturnValidationRetries, "rejectFinishOnUnobservedOutput": options.rejectFinishOnUnobservedOutput, res });
+  returnValidationAttempts = outcome.attempts;
+  if (outcome.fatalError !== undefined) {
+    {
+      pendingFatalError = outcome.fatalError;
+      return Effect.fail(outcome.fatalError);
+    }
+  }
+  return Effect.succeed((outcome.result ?? res));
+}));
+  const dispatchModelWithBudget = (llmRequest: AgentModelRequest): Effect.Effect<AgentModelResponse, Error> => Effect.gen(function* () {
+  const response = yield* (options.model.generate(llmRequest)).pipe(Effect.tapError(((err) => (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "error": err, llmRequest, "stage": "LLMQueryExit" }, hookBlackboard)).pipe(Effect.ignore))), Effect.mapError(recordFatalIfUncatchable));
+  if (options.budgetPool !== undefined) {
+    {
+      const callCost = computeUsageCostUsd(response.usage, options.pricingPerMillionTokens);
+      options.budgetPool.recordCall(omitUndefined({ "costUsd": callCost, "usage": response.usage }));
+    }
+  }
+  return response;
+});
+  const executeGuardedInfer = (baseRequest: AgentModelRequest): Effect.Effect<InferHandlerResult, Error> => Effect.gen(function* () {
+  const tailWarnings = yield* collectTailWarnings((baseRequest.resourceMeter ?? getResourceMeter()));
+  const withTail = (): AgentModelRequest => tailWarnings.length > 0 ? { ...(baseRequest), tailWarnings } : baseRequest;
+  const enterEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": withTail(), "stage": "LLMQueryEnter" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+  tailWarnings.push(...(enterEffects.tailMessages));
+  let response: AgentModelResponse;
+  if (enterEffects.suppliedLlmResponse === undefined) {
+    {
+      const sendEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": withTail(), "stage": "LLMQuerySend" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+      tailWarnings.push(...(sendEffects.tailMessages));
+      response = sendEffects.suppliedLlmResponse ?? (yield* dispatchModelWithBudget(withTail()));
+    }
+  } else {
+    {
+      response = enterEffects.suppliedLlmResponse;
+    }
+  }
+  const finalReq = withTail();
+  const completeEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": finalReq, "llmResponse": response, "stage": "LLMQueryComplete" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+  if (completeEffects.llmResponsePatch !== undefined) {
+    {
+      response = { ...(response), ...(completeEffects.llmResponsePatch) };
+    }
+  }
+  yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "llmRequest": finalReq, "llmResponse": response, "stage": "LLMQueryExit" }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+  return yield* applyReturnAndOutputGuards(response);
+});
+  const executeGuardedTool = (toolName: string, toolArgs: Readonly<Record<string, unknown>>): Effect.Effect<unknown, Error> => Effect.gen(function* () {
+  if (pendingFatalError !== undefined) {
+    {
+      return yield* Effect.fail(pendingFatalError);
+    }
+  }
+  const stepRows = (yield* (journal.read(["find", "?c", ["turn_tool_step_count", "?c"]])).pipe(Effect.mapError(((e) => new Error(String(e)))))) as readonly number[];
+  const maxRows = (yield* (journal.read(["find", "?m", ["config", "max_tool_steps", "?m"]])).pipe(Effect.mapError(((e) => new Error(String(e)))))) as readonly number[];
+  const completedSteps = stepRows[0] ?? 0;
+  const maxStepsCfg = maxRows[0] ?? 0;
+  if (isToolStepLimitExceeded(completedSteps, maxStepsCfg)) {
+    {
+      return yield* Effect.fail(new Error(`Tool step limit exceeded (max_tool_steps=${maxStepsCfg}).`));
+    }
+  }
+  const enterEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecEnter", toolArgs, toolName }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+  let result: unknown;
+  if (enterEffects.suppliedToolResult === undefined) {
+    {
+      const sendEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecSend", toolArgs, toolName }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+      if (sendEffects.suppliedToolResult === undefined) {
+        {
+          result = yield* (runTool(toolName, toolArgs)).pipe(Effect.tapError(((err) => (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "error": err, "stage": "ToolExecExit", toolArgs, toolName }, hookBlackboard)).pipe(Effect.ignore))), Effect.mapError(recordFatalIfUncatchable));
+        }
+      } else {
+        {
+          result = sendEffects.suppliedToolResult.value;
+        }
       }
-      const rec = payload as {
+    }
+  } else {
+    {
+      result = enterEffects.suppliedToolResult.value;
+    }
+  }
+  const completeEffects = yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecComplete", toolArgs, toolName, "toolResult": result }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+  if (completeEffects.toolResultOverride !== undefined) {
+    {
+      result = completeEffects.toolResultOverride.value;
+    }
+  }
+  yield* (runHooksForStage(options.hooks, { "blackboard": hookBlackboard, "depth": options.depth, "stage": "ToolExecExit", toolArgs, toolName, "toolResult": result }, hookBlackboard)).pipe(Effect.mapError(recordFatalIfUncatchable));
+  return result;
+});
+  const handlers: ActHandlers = { "codelet": ((payload) => {
+  if (pendingFatalError !== undefined) {
+    {
+      return Effect.fail(pendingFatalError);
+    }
+  }
+  const rec = payload as {
         readonly kind?: string;
         readonly priority?: number;
         readonly prompt?: string;
         readonly reflex?: string;
         readonly turn_seq?: number;
       };
-      if (options.codelet === undefined) {
-        return Effect.fail(
-          new Error(
-            `No CodeletAdapter configured for reflex "${rec.reflex ?? "unknown"}".`
-          )
-        );
-      }
-      return options.codelet.runReflex({
-        kind: rec.kind ?? "reflex",
-        priority: Number(rec.priority ?? 0),
-        prompt: rec.prompt ?? "",
-        reflex: rec.reflex ?? "unknown",
-        turnSeq: Number(rec.turn_seq ?? 0),
-      });
-    },
-    compact: (payload) =>
-      Effect.gen(function* () {
-        if (pendingFatalError !== undefined) {
-          return yield* Effect.fail(pendingFatalError);
-        }
-        const upTo = Number(
-          (payload as { readonly up_to?: number }).up_to ?? 0
-        );
-        const rows = (yield* journal.read([
-          "query",
-          ["active_message", "?seq", "?role", "?content", "?tokens"],
-          { order: "seq" },
-        ])) as readonly AgentContextMessage[];
-        const covered = rows.filter((m) => m.seq <= upTo);
-        const summary = yield* options.model.summarize(covered);
-        return {
-          coveredUpTo: upTo,
-          summary,
-          tokens: estimateTokens(summary),
-        };
-      }),
-    infer: (payload) =>
-      Effect.gen(function* () {
-        if (pendingFatalError !== undefined) {
-          return yield* Effect.fail(pendingFatalError);
-        }
-        const turnSeq = Number(
-          (payload as { readonly turn_seq?: number }).turn_seq ?? 0
-        );
-        const ctx = getContext();
-        const cutoffs = (yield* journal.read([
-          "find",
-          "?c",
-          ["compaction_cutoff", "?c"],
-        ])) as readonly number[];
-        const cutoff = cutoffs[0] ?? 0;
-        const decisions = (yield* journal.read([
-          "query",
-          ["active_decision", "?id", "?topic", "?choice"],
-          { order: "id" },
-        ])) as readonly AgentMemoryDecision[];
-        const notes = (yield* journal.read([
-          "query",
-          ["agent_note", "?id", "?topic", "?content"],
-          { order: "id" },
-        ])) as readonly AgentMemoryNote[];
-        const l0 = getL0Context();
-        const codeletRows = (yield* journal.read([
-          "query",
-          [
-            "codelet_fact",
-            turnSeq,
-            "?codelet",
-            "?priority",
-            "?topic",
-            "?content",
-          ],
-          { order: ["-priority", "codelet", "topic"] },
-        ])) as readonly {
+  if (options.codelet === undefined) {
+    {
+      return Effect.fail(new Error(`No CodeletAdapter configured for reflex "${rec.reflex ?? "unknown"}".`));
+    }
+  }
+  return options.codelet.runReflex({ "kind": (rec.kind ?? "reflex"), "priority": Number((rec.priority ?? 0)), "prompt": (rec.prompt ?? ""), "reflex": (rec.reflex ?? "unknown"), "turnSeq": Number((rec.turn_seq ?? 0)) });
+}), "compact": ((payload) => Effect.gen(function* () {
+  if (pendingFatalError !== undefined) {
+    {
+      return yield* Effect.fail(pendingFatalError);
+    }
+  }
+  const upTo = Number((((payload as { readonly up_to?: number })).up_to ?? 0));
+  const rows = (yield* journal.read(["query", ["active_message", "?seq", "?role", "?content", "?tokens"], { "order": "seq" }])) as readonly AgentContextMessage[];
+  const covered = rows.filter(((m) => m.seq <= upTo));
+  const summary = yield* options.model.summarize(covered);
+  return { "coveredUpTo": upTo, summary, "tokens": estimateTokens(summary) };
+})), "infer": ((payload) => Effect.gen(function* () {
+  if (pendingFatalError !== undefined) {
+    {
+      return yield* Effect.fail(pendingFatalError);
+    }
+  }
+  const turnSeq = Number((((payload as { readonly turn_seq?: number })).turn_seq ?? 0));
+  const ctx = getContext();
+  const cutoffs = (yield* journal.read(["find", "?c", ["compaction_cutoff", "?c"]])) as readonly number[];
+  const cutoff = cutoffs[0] ?? 0;
+  const decisions = (yield* journal.read(["query", ["active_decision", "?id", "?topic", "?choice"], { "order": "id" }])) as readonly AgentMemoryDecision[];
+  const notes = (yield* journal.read(["query", ["agent_note", "?id", "?topic", "?content"], { "order": "id" }])) as readonly AgentMemoryNote[];
+  const l0 = getL0Context();
+  const codeletRows = (yield* journal.read(["query", ["codelet_fact", turnSeq, "?codelet", "?priority", "?topic", "?content"], { "order": ["-priority", "codelet", "topic"] }])) as readonly {
           readonly codelet: string;
           readonly content: string;
           readonly priority: number;
           readonly topic: string;
         }[];
-        const codelets: AgentCodeletFact[] = codeletRows.map((row) => ({
-          codelet: row.codelet,
-          content: row.content,
-          priority: row.priority,
-          topic: row.topic,
-          turnSeq,
-        }));
-        const toolRequests = (yield* journal.read([
-          "query",
-          [
-            "and",
-            ["tool_request", "?id", "?turn_seq", "?tool", "?args"],
-            ["number/greaterThan", "?turn_seq", cutoff],
-          ],
-          { order: ["turn_seq", "id"] },
-        ])) as readonly StoredToolRequestRow[];
-        const toolResults = (yield* journal.read([
-          "query",
-          [
-            "and",
-            ["tool_result", "?call_id", "?seq", "?tool", "?status", "?content"],
-            ["number/greaterThan", "?seq", cutoff],
-          ],
-          { order: "seq" },
-        ])) as readonly StoredToolResultRow[];
-        const unsafeTools = (yield* journal.read([
-          "query",
-          ["unsafe_tool_request", "?id", "?reason"],
-          { order: "id" },
-        ])) as readonly { readonly id: string; readonly reason: string }[];
-        const reasoningRows = (yield* journal.read([
-          "query",
-          ["active_reasoning_trace", "?turn_seq", "?format", "?trace"],
-          { order: "turn_seq" },
-        ])) as readonly StoredReasoningRow[];
-
-        const messages = enrichContextMessages(
-          ctx.messages,
-          toolRequests,
-          toolResults,
-          unsafeTools,
-          reasoningRows
-        );
-        const { epoch, frozenMemory, memoryDelta } = computeEpochMemory(
-          cutoff,
-          decisions,
-          notes,
-          frozenEpoch
-        );
-        frozenEpoch = epoch;
-        const resourceMeter = getResourceMeter();
-        const activeSystemPrompt = resolveActiveSystemPrompt(
-          journal,
-          options.systemPrompt
-        );
-        const baseRequest: AgentModelRequest = {
-          ...(codelets.length === 0 ? {} : { codelets }),
-          ...(ctx.compactionSummary === undefined
-            ? {}
-            : { compactionSummary: ctx.compactionSummary }),
-          decisions,
-          evictedL0Count: l0.evictedCount,
-          frozenMemory,
-          l0Entries: l0.entries,
-          memoryDelta,
-          messages,
-          notes,
-          resourceMeter,
-          ...(activeSystemPrompt === undefined
-            ? {}
-            : { systemPrompt: activeSystemPrompt }),
-          turnSeq,
-        };
-        return yield* executeGuardedInfer(baseRequest);
-      }),
-    tool: (payload) => {
-      const rec = payload as {
+  const codelets: AgentCodeletFact[] = codeletRows.map(((row) => ({ "codelet": row.codelet, "content": row.content, "priority": row.priority, "topic": row.topic, turnSeq })));
+  const toolRequests = (yield* journal.read(["query", ["and", ["tool_request", "?id", "?turn_seq", "?tool", "?args"], ["number/greaterThan", "?turn_seq", cutoff]], { "order": ["turn_seq", "id"] }])) as readonly StoredToolRequestRow[];
+  const toolResults = (yield* journal.read(["query", ["and", ["tool_result", "?call_id", "?seq", "?tool", "?status", "?content"], ["number/greaterThan", "?seq", cutoff]], { "order": "seq" }])) as readonly StoredToolResultRow[];
+  const unsafeTools = (yield* journal.read(["query", ["unsafe_tool_request", "?id", "?reason"], { "order": "id" }])) as readonly { readonly id: string; readonly reason: string }[];
+  const reasoningRows = (yield* journal.read(["query", ["active_reasoning_trace", "?turn_seq", "?format", "?trace"], { "order": "turn_seq" }])) as readonly StoredReasoningRow[];
+  const messages = enrichContextMessages(ctx.messages, toolRequests, toolResults, unsafeTools, reasoningRows);
+  const __d2 = computeEpochMemory(cutoff, decisions, notes, frozenEpoch);
+  const epoch = __d2.epoch;
+  const frozenMemory = __d2.frozenMemory;
+  const memoryDelta = __d2.memoryDelta;
+  frozenEpoch = epoch;
+  const resourceMeter = getResourceMeter();
+  const activeSystemPrompt = resolveActiveSystemPrompt(journal, options.systemPrompt);
+  const baseRequest: AgentModelRequest = { ...((codelets.length === 0 ? {  } : { codelets })), ...((ctx.compactionSummary === undefined ? {  } : { "compactionSummary": ctx.compactionSummary })), decisions, "evictedL0Count": l0.evictedCount, frozenMemory, "l0Entries": l0.entries, memoryDelta, messages, notes, resourceMeter, ...((activeSystemPrompt === undefined ? {  } : { "systemPrompt": activeSystemPrompt })), turnSeq };
+  return yield* executeGuardedInfer(baseRequest);
+})), "tool": ((payload) => {
+  const rec = payload as {
         readonly args?: Record<string, unknown>;
         readonly tool?: string;
       };
-      return executeGuardedTool(rec.tool ?? "", rec.args ?? {});
-    },
-  };
-
-  const protocol = createAgentProtocol({
-    nextCompactionSeq,
-    nextMessageSeq,
-  });
-
-  const osc7501 = createOsc7501Reporter({
-    app: "lion-agent",
-    disabled: options.osc7501 === false,
-  });
-  const osc7577 = createOsc7577Reporter({
-    env: process.env.OSC7577_TOKEN ? process.env : {},
-  });
-
-  const submitUserMessage = async (
-    text: string,
-    submitOptions: {
+  return executeGuardedTool((rec.tool ?? ""), (rec.args ?? {  }));
+}) };
+  const protocol = createAgentProtocol({ nextCompactionSeq, nextMessageSeq });
+  const osc7501 = createOsc7501Reporter({ "app": "lion-agent", "disabled": (options.osc7501 === false) });
+  const osc7577 = createOsc7577Reporter({ "env": (process.env.OSC7577_TOKEN ? process.env : {  }) });
+  const submitUserMessage = async (text: string, submitOptions: {
       readonly idempotencyKey?: string;
       readonly maxSteps?: number;
-    } = {}
-  ): Promise<AgentTurnResult> => {
-    pendingFatalError = undefined;
-    returnValidationAttempts = 0;
-    osc7501.reportAgentPhase("inferring", "Running agent turn");
-    if (options.osc7577Resume && process.env.OSC7577_TOKEN) {
-      osc7577.reportResume(
-        options.osc7577Resume.argv,
-        options.osc7577Resume.cwd
-      );
+    } = {  }): Promise<AgentTurnResult> => {
+  pendingFatalError = undefined;
+  returnValidationAttempts = 0;
+  osc7501.reportAgentPhase("inferring", "Running agent turn");
+  if (options.osc7577Resume && process.env.OSC7577_TOKEN) {
+    {
+      osc7577.reportResume(options.osc7577Resume.argv, options.osc7577Resume.cwd);
     }
-    const beforeSeq = nextMessageSeq() - 1;
-    const existingReceipt =
-      submitOptions.idempotencyKey === undefined
-        ? undefined
-        : await Effect.runPromise(
-            journal.getReceipt(submitOptions.idempotencyKey)
-          );
-
-    if (existingReceipt === undefined) {
+  }
+  const beforeSeq = nextMessageSeq() - 1;
+  const existingReceipt = submitOptions.idempotencyKey === undefined ? undefined : (await Effect.runPromise(journal.getReceipt(submitOptions.idempotencyKey)));
+  if (existingReceipt === undefined) {
+    {
       const userSeq = beforeSeq + 1;
       const tokens = estimateTokens(text);
-      await Effect.runPromise(
-        journal.commit(
-          ["fact", ["message", userSeq, "user", quoteData(text), tokens]],
-          {
-            ...(submitOptions.idempotencyKey === undefined
-              ? {}
-              : { idempotencyKey: submitOptions.idempotencyKey }),
-          }
-        )
-      );
+      await Effect.runPromise(journal.commit(["fact", ["message", userSeq, "user", quoteData(text), tokens]], { ...((submitOptions.idempotencyKey === undefined ? {  } : { "idempotencyKey": submitOptions.idempotencyKey })) }));
     }
-
-    const runResult = await Effect.runPromise(
-      reconcileUntilIdle(journal, handlers, {
-        maxSteps: submitOptions.maxSteps ?? 16,
-        protocol,
-      })
-    );
-
-    if (pendingFatalError !== undefined) {
+  }
+  const runResult = await Effect.runPromise(reconcileUntilIdle(journal, handlers, { "maxSteps": (submitOptions.maxSteps ?? 16), protocol }));
+  if (pendingFatalError !== undefined) {
+    {
       const fatal = pendingFatalError;
       pendingFatalError = undefined;
       throw fatal;
     }
-
-    const allAfter = (await Effect.runPromise(
-      journal.read([
-        "query",
-        ["message", "?seq", "assistant", "?content", "?tokens"],
-        { order: "seq" },
-      ])
-    )) as readonly {
+  }
+  const allAfter = (await Effect.runPromise(journal.read(["query", ["message", "?seq", "assistant", "?content", "?tokens"], { "order": "seq" }]))) as readonly {
       readonly content: string;
       readonly seq: number;
       readonly tokens: number;
     }[];
-    const assistantMessages = allAfter
-      .filter((m) => m.seq > beforeSeq)
-      .map((m) => ({
-        content: m.content,
-        role: "assistant",
-        seq: m.seq,
-        tokens: m.tokens,
-      }));
-    const status = getStatus();
-    if (status.unsafeTools.length > 0) {
-      osc7501.report({
-        kind: "permission",
-        msg: status.unsafeTools[0]?.reason ?? "Tool blocked by Lion policy",
-        state: "blocked",
-      });
-    } else {
+  const assistantMessages = (allAfter.filter(((m) => m.seq > beforeSeq))).map(((m) => ({ "content": m.content, "role": "assistant", "seq": m.seq, "tokens": m.tokens })));
+  const status = getStatus();
+  if (status.unsafeTools.length > 0) {
+    {
+      osc7501.report({ "kind": "permission", "msg": (status.unsafeTools[0]?.reason ?? "Tool blocked by Lion policy"), "state": "blocked" });
+    }
+  } else {
+    {
       osc7501.reportAgentPhase(status.phase);
     }
-    return {
-      assistantMessages,
-      executedActs: runResult.executed,
-      phase: status.phase,
-      revision: runResult.revision,
-      status: runResult.status,
-      steps: runResult.steps,
-      unsafeTools: status.unsafeTools,
-    };
-  };
-
-  const previewNextActs = (candidateProgram: unknown): Promise<ActPreview> =>
-    Effect.runPromise(previewActs(journal, candidateProgram));
-
+  }
+  return { assistantMessages, "executedActs": runResult.executed, "phase": status.phase, "revision": runResult.revision, "status": runResult.status, "steps": runResult.steps, "unsafeTools": status.unsafeTools };
+};
+  const previewNextActs = (candidateProgram: unknown): Promise<ActPreview> => Effect.runPromise(previewActs(journal, candidateProgram));
   const exportAtif = (): AtifTrajectoryExport => exportAtifTrajectory(journal);
-  const exportReplayTurns = (): readonly RecordedModelTurn[] =>
-    extractRecordedTurnsFromJournal(journal);
-  const invokeSubagentsParallel = (
-    requests: readonly SubagentInvokeRequest[],
-    parallelOpts?: { readonly maxConcurrency?: number }
-  ): Promise<readonly SubagentInvokeResult[]> =>
-    runSubagentsParallel({
-      ...omitUndefined({ maxConcurrency: parallelOpts?.maxConcurrency }),
-      invokeOne: invokeSubagent,
-      requests,
-    });
-  const listHelpers = (): readonly PersistedHelperInfo[] =>
-    listPersistedHelpers(journal);
-
-  const mergeSubagent = async (
-    branch: Branch,
-    mergeOptions: {
+  const exportReplayTurns = (): readonly RecordedModelTurn[] => extractRecordedTurnsFromJournal(journal);
+  const invokeSubagentsParallel = (requests: readonly SubagentInvokeRequest[], parallelOpts?: { readonly maxConcurrency?: number }): Promise<readonly SubagentInvokeResult[]> => runSubagentsParallel({ ...(omitUndefined({ "maxConcurrency": parallelOpts?.maxConcurrency })), "invokeOne": invokeSubagent, requests });
+  const listHelpers = (): readonly PersistedHelperInfo[] => listPersistedHelpers(journal);
+  const mergeSubagent = async (branch: Branch, mergeOptions: {
       readonly idempotencyKey?: string;
       readonly requireBaseRevision?: boolean;
-    } = {}
-  ) => {
-    const res = await Effect.runPromise(
-      journal.merge(branch, {
-        ...(mergeOptions.idempotencyKey === undefined
-          ? {}
-          : { idempotencyKey: mergeOptions.idempotencyKey }),
-        ...(mergeOptions.requireBaseRevision === undefined
-          ? {}
-          : { requireBaseRevision: mergeOptions.requireBaseRevision }),
-      })
-    );
-    osc7501.clearSubagent(branch.name);
-    return {
-      changed: res.changed,
-      revision: res.revision,
-    };
-  };
-
-  const verifyContract = (): AgentContractVerification =>
-    Effect.runSync(
-      run(AGENT_CONTRACT_REFINEMENT_PROGRAM, stdlib)
-    ) as AgentContractVerification;
-
+    } = {  }) => {
+  const res = await Effect.runPromise(journal.merge(branch, { ...((mergeOptions.idempotencyKey === undefined ? {  } : { "idempotencyKey": mergeOptions.idempotencyKey })), ...((mergeOptions.requireBaseRevision === undefined ? {  } : { "requireBaseRevision": mergeOptions.requireBaseRevision })) }));
+  osc7501.clearSubagent(branch.name);
+  return { "changed": res.changed, "revision": res.revision };
+};
+  const verifyContract = (): AgentContractVerification => Effect.runSync(run(AGENT_CONTRACT_REFINEMENT_PROGRAM, stdlib)) as AgentContractVerification;
   const watchStatus = (onUpdate: (status: AgentStatus) => void) => {
-    const watched = Effect.runSync(
-      watchQuery(
-        journal.database,
-        () =>
-          journal.read([
-            "query",
-            ["agent_phase", "?phase"],
-            { order: "phase" },
-          ]),
-        () => {
-          onUpdate(getStatus());
-        }
-      )
-    );
-    return {
-      status: getStatus(),
-      stop: watched.stop,
-    };
-  };
-
-  const tryPromoteWinner = async (
-    winnerBranch: Branch | undefined
-  ): Promise<{
+  const watched = Effect.runSync(watchQuery(journal.database, (() => journal.read(["query", ["agent_phase", "?phase"], { "order": "phase" }])), (() => {
+  return onUpdate(getStatus());
+})));
+  return { "status": getStatus(), "stop": watched.stop };
+};
+  const tryPromoteWinner = async (winnerBranch: Branch | undefined): Promise<{
     readonly promoted: boolean;
     readonly promotionError?: string;
   }> => {
-    if (winnerBranch === undefined) {
-      return { promoted: false };
+  if (winnerBranch === undefined) {
+    {
+      return { "promoted": false };
     }
-    try {
-      await Effect.runPromise(
-        journal.merge(winnerBranch, { requireBaseRevision: true })
-      );
-      return { promoted: true };
-    } catch (err) {
-      return {
-        promoted: false,
-        promotionError: err instanceof Error ? err.message : String(err),
-      };
+  }
+  try {
+    {
+      await Effect.runPromise(journal.merge(winnerBranch, { "requireBaseRevision": true }));
+      return { "promoted": true };
     }
-  };
-
+  } catch (err) {
+    {
+      return { "promoted": false, "promotionError": (err instanceof Error ? err.message : String(err)) };
+    }
+  }
+};
   const consolidateMemory = (request: {
     readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
     readonly promote?: boolean;
     readonly trainCheckpoints: readonly ConsolidationCheckpoint[];
     readonly variants: readonly ConsolidationVariant[];
-  }): Promise<ConsolidationResult> =>
-    runConsolidateMemory(
-      {
-        journal,
-        pricingKnown: options.pricingPerMillionTokens !== undefined,
-        queryLimits: options.queryLimits,
-        tryPromoteWinner,
-      },
-      request
-    );
-
-  const metaOptimize = (
-    request: MetaOptimizeRequest
-  ): Promise<MetaOptimizeResult> =>
-    runMetaOptimize(
-      {
-        ...omitUndefined({ systemPrompt: options.systemPrompt }),
-        depth: options.depth,
-        forkSubagent,
-        journal,
-        maxDepth: options.maxDepth,
-        pricingKnown: options.pricingPerMillionTokens !== undefined,
-        tryPromoteWinner,
-      },
-      request
-    );
-
+  }): Promise<ConsolidationResult> => runConsolidateMemory({ journal, "pricingKnown": (options.pricingPerMillionTokens !== undefined), "queryLimits": options.queryLimits, tryPromoteWinner }, request);
+  const metaOptimize = (request: MetaOptimizeRequest): Promise<MetaOptimizeResult> => runMetaOptimize({ ...(omitUndefined({ "systemPrompt": options.systemPrompt })), "depth": options.depth, forkSubagent, journal, "maxDepth": options.maxDepth, "pricingKnown": options.pricingPerMillionTokens !== undefined, tryPromoteWinner }, request);
   const signUserSteer = (text: string): string => `${steeringPrefix}${text}`;
-
-  const verifySignedSteer = (
-    framedText: string
-  ): { readonly ok: boolean; readonly text?: string } => {
-    const match = SIGNED_STEER_RE.exec(framedText);
-    if (match === null) {
-      return { ok: false };
+  const verifySignedSteer = (framedText: string): { readonly ok: boolean; readonly text?: string } => {
+  const match = SIGNED_STEER_RE.exec(framedText);
+  if (match === null) {
+    {
+      return { "ok": false };
     }
-    const candidateHex = match[1] ?? "";
-    const body = match[2] ?? "";
-    const expectedBuf = Buffer.from(steeringNonce, "utf8");
-    const candidateBuf = Buffer.from(candidateHex, "utf8");
-    if (
-      expectedBuf.length !== candidateBuf.length ||
-      !timingSafeEqual(expectedBuf, candidateBuf)
-    ) {
-      return { ok: false };
+  }
+  const candidateHex = match[1] ?? "";
+  const body = match[2] ?? "";
+  const expectedBuf = Buffer.from(steeringNonce, "utf8");
+  const candidateBuf = Buffer.from(candidateHex, "utf8");
+  if ((expectedBuf.length !== candidateBuf.length) || !(timingSafeEqual(expectedBuf, candidateBuf))) {
+    {
+      return { "ok": false };
     }
-    return { ok: true, text: body };
-  };
-
+  }
+  return { "ok": true, "text": body };
+};
   const pause = (reason = "user_paused") => {
-    const res = commitMemory(["fact", ["control_paused", quoteData(reason)]]);
-    return {
-      ok: res.ok,
-      phase: getStatus().phase,
-      revision: res.revision,
-    };
-  };
-
-  const auditSentenceGroundingMethod = (
-    markdown: string,
-    auditOptions?: GroundingAuditOptions
-  ): Promise<GroundingAuditResult> =>
-    Effect.runPromise(auditSentenceGrounding(journal, markdown, auditOptions));
-
-  const { proposalQueue, workloadBudget } = createWorkloadGovernanceFacade(
-    journal,
-    options.nowMs,
-    options.dailyUsdCap
-  );
-
-  const resume = async (
-    resumeOptions: {
+  const res = commitMemory(["fact", ["control_paused", quoteData(reason)]]);
+  return { "ok": res.ok, "phase": (getStatus()).phase, "revision": res.revision };
+};
+  const auditSentenceGroundingMethod = (markdown: string, auditOptions?: GroundingAuditOptions): Promise<GroundingAuditResult> => Effect.runPromise(auditSentenceGrounding(journal, markdown, auditOptions));
+  const __d3 = createWorkloadGovernanceFacade(journal, options.nowMs, options.dailyUsdCap);
+  const proposalQueue = __d3.proposalQueue;
+  const workloadBudget = __d3.workloadBudget;
+  const traceMemory = createTraceMemoryFacade({ ...(omitUndefined({ "attestationSecretKey": options.attestationSecretKey, "pricingPerMillionTokens": options.pricingPerMillionTokens })), "consolidationCtx": { journal, "pricingKnown": (options.pricingPerMillionTokens !== undefined), "queryLimits": options.queryLimits, tryPromoteWinner }, journal, "l0MaxChars": options.l0MaxChars, "l0MaxEntries": options.l0MaxEntries, "model": options.model, "nowMs": options.nowMs, proposalQueue, workloadBudget });
+  const __d4 = createHostWorkflowBridge({ "executeTool": ((tool, args) => Effect.runPromise(executeGuardedTool(tool, args))), journal, "submitFallback": submitUserMessage });
+  const compileTraceWorkflow = __d4.compileTraceWorkflow;
+  const dispatchCompiledWorkflow = __d4.dispatchCompiledWorkflow;
+  const resume = async (resumeOptions: {
       readonly maxSteps?: number;
       readonly reconcile?: boolean;
-    } = {}
-  ) => {
-    const res = commitMemory([
-      "retract",
-      ["control_paused", "?r"],
-      { where: ["control_paused", "?r"] },
-    ]);
-    let steps = 0;
-    if (res.ok && resumeOptions.reconcile !== false) {
-      const runResult = await Effect.runPromise(
-        reconcileUntilIdle(journal, handlers, {
-          maxSteps: resumeOptions.maxSteps ?? 16,
-          protocol,
-        })
-      );
+    } = {  }) => {
+  const res = commitMemory(["retract", ["control_paused", "?r"], { "where": ["control_paused", "?r"] }]);
+  let steps = 0;
+  if (res.ok && (resumeOptions.reconcile !== false)) {
+    {
+      const runResult = await Effect.runPromise(reconcileUntilIdle(journal, handlers, { "maxSteps": (resumeOptions.maxSteps ?? 16), protocol }));
       steps = runResult.steps;
     }
-    const status = getStatus();
-    return {
-      ok: res.ok,
-      phase: status.phase,
-      revision: status.revision,
-      steps,
-    };
-  };
-
+  }
+  const status = getStatus();
+  return { "ok": res.ok, "phase": status.phase, "revision": status.revision, steps };
+};
   const setApprovalMode = (mode: AgentApprovalMode) => {
-    const forms: unknown[] = [
-      ["retract", ["approval_mode", "?m"], { where: ["approval_mode", "?m"] }],
-    ];
-    if (mode !== "none") {
+  const forms: unknown[] = [["retract", ["approval_mode", "?m"], { "where": ["approval_mode", "?m"] }]];
+  if (mode !== "none") {
+    {
       forms.push(["fact", ["approval_mode", quoteData(mode)]]);
     }
-    const res = commitMemory(["begin", ...forms]);
-    return {
-      mode,
-      ok: res.ok,
-      revision: res.revision,
-    };
-  };
-
-  const decideApproval = async (
-    callId: string,
-    action: AgentApprovalAction,
-    decideOptions: {
+  }
+  const res = commitMemory(["begin", ...(forms)]);
+  return { mode, "ok": res.ok, "revision": res.revision };
+};
+  const decideApproval = async (callId: string, action: AgentApprovalAction, decideOptions: {
       readonly editedArgs?: Readonly<Record<string, unknown>>;
       readonly maxSteps?: number;
       readonly note?: string;
       readonly reconcile?: boolean;
-    } = {}
-  ) => {
-    const pending = getStatus().pendingApprovals.find((p) => p.id === callId);
-    if (pending === undefined) {
+    } = {  }) => {
+  const pending = ((getStatus()).pendingApprovals).find(((p) => p.id === callId));
+  if (pending === undefined) {
+    {
       const current = getStatus();
-      return {
-        error: `No pending approval found for call "${callId}".`,
-        ok: false,
-        phase: current.phase,
-        revision: current.revision,
-        steps: 0,
-      };
+      return { "error": `No pending approval found for call "${callId}".`, "ok": false, "phase": current.phase, "revision": current.revision, "steps": 0 };
     }
-    const forms = buildApprovalCommitForms(
-      pending,
-      action,
-      decideOptions.editedArgs,
-      decideOptions.note ?? "",
-      nextMessageSeq
-    );
-    const committed = commitMemory(["begin", ...forms]);
-    let steps = 0;
-    if (committed.ok && decideOptions.reconcile !== false) {
-      const runResult = await Effect.runPromise(
-        reconcileUntilIdle(journal, handlers, {
-          maxSteps: decideOptions.maxSteps ?? 16,
-          protocol,
-        })
-      );
+  }
+  const forms = buildApprovalCommitForms(pending, action, decideOptions.editedArgs, (decideOptions.note ?? ""), nextMessageSeq);
+  const committed = commitMemory(["begin", ...(forms)]);
+  let steps = 0;
+  if (committed.ok && (decideOptions.reconcile !== false)) {
+    {
+      const runResult = await Effect.runPromise(reconcileUntilIdle(journal, handlers, { "maxSteps": (decideOptions.maxSteps ?? 16), protocol }));
       steps = runResult.steps;
     }
-    const after = getStatus();
-    return {
-      ...(committed.error === undefined ? {} : { error: committed.error }),
-      ok: committed.ok,
-      phase: after.phase,
-      revision: after.revision,
-      steps,
-    };
-  };
-
-  const steer = (
-    text: string,
-    steerOptions: {
+  }
+  const after = getStatus();
+  return { ...((committed.error === undefined ? {  } : { "error": committed.error })), "ok": committed.ok, "phase": after.phase, "revision": after.revision, steps };
+};
+  const steer = (text: string, steerOptions: {
       readonly idempotencyKey?: string;
       readonly maxSteps?: number;
-    } = {}
-  ): Promise<AgentTurnResult> => {
-    const signed = signUserSteer(text);
-    const verified = verifySignedSteer(signed);
-    const payload = verified.ok ? (verified.text ?? text) : text;
-    return submitUserMessage(`[verified-user-steer] ${payload}`, steerOptions);
-  };
-
-  const waitForAgentEvent = (
-    predicate: (status: AgentStatus) => boolean,
-    timeoutMs = 5000
-  ): Promise<AgentStatus> => {
-    const current = getStatus();
-    if (predicate(current)) {
+    } = {  }): Promise<AgentTurnResult> => {
+  const signed = signUserSteer(text);
+  const verified = verifySignedSteer(signed);
+  const payload = verified.ok ? (verified.text ?? text) : text;
+  return submitUserMessage(`[verified-user-steer] ${payload}`, steerOptions);
+};
+  const waitForAgentEvent = (predicate: (status: AgentStatus) => boolean, timeoutMs = 5000): Promise<AgentStatus> => {
+  const current = getStatus();
+  if (predicate(current)) {
+    {
       return Promise.resolve(current);
     }
-    const boundedTimeoutMs = Math.max(1, Math.floor(timeoutMs));
-    return new Promise<AgentStatus>((resolvePromise, rejectPromise) => {
-      let settled = false;
-      let unlisten: (() => void) | undefined;
-      const cleanup = () => {
-        clearTimeout(timer);
-        if (unlisten !== undefined) {
-          unlisten();
-          unlisten = undefined;
-        }
-      };
-      const timer = setTimeout(() => {
-        if (settled) {
-          return;
-        }
-        settled = true;
-        cleanup();
-        rejectPromise(
-          new Error(
-            `waitForAgentEvent timed out after ${boundedTimeoutMs}ms (phase=${getStatus().phase}, revision=${journal.revision}).`
-          )
-        );
-      }, boundedTimeoutMs);
-      unlisten = listenDatabase(journal.database, () => {
-        if (settled) {
-          return;
-        }
-        const nextStatus = getStatus();
-        if (predicate(nextStatus)) {
-          settled = true;
-          cleanup();
-          resolvePromise(nextStatus);
-        }
-      });
-    });
-  };
-
-  const exportDiagnosticBundle = (
-    exportOptions: ExportDiagnosticBundleOptions = {}
-  ): DiagnosticBundle =>
-    assembleAgentDiagnosticBundle({
-      ...omitUndefined({ budgetPool: options.budgetPool }),
-      exportOptions,
-      getStatus,
-      getUsageSummary,
-      journal,
-      listHelpers,
-      steeringNonce,
-    });
-
-  return {
-    auditSentenceGrounding: auditSentenceGroundingMethod,
-    checkLion,
-    commitMemory,
-    consolidateMemory,
-    curateContext,
-    decideApproval,
-    exportAtif,
-    exportDiagnosticBundle,
-    exportReplayTurns,
-    forkSubagent,
-    getContext,
-    getL0Context,
-    getResourceMeter,
-    getStatus,
-    getUsageSummary,
-    invokeSubagent,
-    invokeSubagentsParallel,
-    journal,
-    listPersistedHelpers: listHelpers,
-    mergeSubagent,
-    metaOptimize,
-    pause,
-    previewAssuming,
-    previewNextActs,
-    proposalQueue,
-    queryMemory,
-    requestOverflowCompaction,
-    resume,
-    setApprovalMode,
-    signUserSteer,
-    steer,
-    submitUserMessage,
-    verifyContract,
-    verifySignedSteer,
-    waitForAgentEvent,
-    watchStatus,
-    workloadBudget,
-  };
+  }
+  const boundedTimeoutMs = Math.max(1, Math.floor(timeoutMs));
+  return new Promise<AgentStatus>(((resolvePromise, rejectPromise) => {
+  let settled = false;
+  let unlisten: (() => void) | undefined;
+  const cleanup = () => {
+  clearTimeout("timer");
+  if (unlisten !== undefined) {
+    {
+      unlisten();
+      unlisten = undefined;
+    }
+  }
+};
+  const timer = setTimeout((() => {
+  if (settled) {
+    {
+      return;
+    }
+  }
+  settled = true;
+  cleanup();
+  return rejectPromise(new Error(`waitForAgentEvent timed out after ${boundedTimeoutMs}ms (phase=${(getStatus()).phase}, revision=${journal.revision}).`));
+}), boundedTimeoutMs);
+  unlisten = listenDatabase(journal.database, (() => {
+  if (settled) {
+    {
+      return;
+    }
+  }
+  const nextStatus = getStatus();
+  if (predicate(nextStatus)) {
+    {
+      settled = true;
+      cleanup();
+      resolvePromise(nextStatus);
+    }
+  }
+}));
+}));
+};
+  const exportDiagnosticBundle = (exportOptions: ExportDiagnosticBundleOptions = {  }): DiagnosticBundle => assembleAgentDiagnosticBundle({ ...(omitUndefined({ "budgetPool": options.budgetPool })), exportOptions, getStatus, getUsageSummary, journal, listHelpers, steeringNonce });
+  return { "auditSentenceGrounding": auditSentenceGroundingMethod, checkLion, commitMemory, compileTraceWorkflow, consolidateMemory, curateContext, decideApproval, dispatchCompiledWorkflow, exportAtif, exportDiagnosticBundle, exportReplayTurns, forkSubagent, getContext, getL0Context, getResourceMeter, getStatus, getUsageSummary, invokeSubagent, invokeSubagentsParallel, journal, "listPersistedHelpers": listHelpers, mergeSubagent, metaOptimize, pause, previewAssuming, previewNextActs, proposalQueue, queryMemory, requestOverflowCompaction, resume, setApprovalMode, signUserSteer, steer, submitUserMessage, traceMemory, verifyContract, verifySignedSteer, waitForAgentEvent, watchStatus, workloadBudget };
 };
 
-/**
- * Outer-package Effect-returning Lion module for host-run Lion programs.
- * Never bound inside `@lionlang/core` or `safeStdlib` / `queryMemory`.
- */
-export const makeAgentModule = (host: AgentHost) => makeAgentModuleImpl(host);
+const resolveHostBuildOptions = (opts: AgentHostOptions): ResolvedHostBuildOptions =>
+  ({ ...(omitUndefined({ "attestationSecretKey": opts.attestationSecretKey, "budgetPool": opts.budgetPool, "codelet": opts.codelet, "contextWindow": opts.contextWindow, "contextWindowWarnFraction": opts.contextWindowWarnFraction, "contextWindowWarningText": opts.contextWindowWarningText, "dailyUsdCap": opts.dailyUsdCap, "maxToolSteps": (opts.maxToolSteps === undefined ? undefined : Math.floor(opts.maxToolSteps)), "osc7501": opts.osc7501, "osc7577Resume": opts.osc7577Resume, "pricingPerMillionTokens": opts.pricingPerMillionTokens, "returnSchema": opts.returnSchema, "shell": opts.shell, "systemPrompt": opts.systemPrompt, "validateReturn": opts.validateReturn })), "concurrencySemaphore": Semaphore.makeUnsafe(Math.max(1, Math.floor((opts.maxConcurrency ?? 4)))), "contextLimit": opts.contextLimit ?? 40, "depth": Math.max(0, Math.floor((opts.depth ?? 0))), "hooks": opts.hooks ?? [], "l0MaxChars": opts.l0MaxChars ?? 25_000, "l0MaxEntries": opts.l0MaxEntries ?? 20, "maxDepth": Math.max(0, Math.floor((opts.maxDepth ?? 3))), "maxRetrievalRows": opts.maxRetrievalRows ?? 25, "maxReturnValidationRetries": Math.max(0, Math.floor((opts.maxReturnValidationRetries ?? 2))), "maxSpillBytes": opts.maxSpillBytes ?? 524_288, "maxSpillEntries": opts.maxSpillEntries ?? 32, "maxToolOutputChars": opts.maxToolOutputChars ?? 8000, "model": opts.model ?? defaultModelAdapter, "nowMs": opts.nowMs ?? Date.now, "queryLimits": opts.queryLimits ?? DEFAULT_QUERY_LIMITS, "rejectFinishOnUnobservedOutput": opts.rejectFinishOnUnobservedOutput === true, "workspace": opts.workspace ?? createNodeWorkspace() });
 
-/**
- * Creates ready-to-spread outer-package Lion bindings under `agent/*`
- * (`agent/invoke`, `agent/query`, `agent/status`), mirroring
- * `@lionlang/typesafe-ai`'s `makeTypeSafeBindings`.
- */
-export const makeAgentBindings = (
-  host: AgentHost,
-  namespace = "agent"
-): Record<string, unknown> => makeAgentBindingsImpl(host, namespace);
-
-const resolveHostBuildOptions = (
-  opts: AgentHostOptions
-): ResolvedHostBuildOptions => ({
-  ...omitUndefined({
-    budgetPool: opts.budgetPool,
-    codelet: opts.codelet,
-    contextWindow: opts.contextWindow,
-    contextWindowWarnFraction: opts.contextWindowWarnFraction,
-    contextWindowWarningText: opts.contextWindowWarningText,
-    dailyUsdCap: opts.dailyUsdCap,
-    maxToolSteps:
-      opts.maxToolSteps === undefined
-        ? undefined
-        : Math.floor(opts.maxToolSteps),
-    pricingPerMillionTokens: opts.pricingPerMillionTokens,
-    returnSchema: opts.returnSchema,
-    shell: opts.shell,
-    systemPrompt: opts.systemPrompt,
-    validateReturn: opts.validateReturn,
-  }),
-  concurrencySemaphore: Semaphore.makeUnsafe(
-    Math.max(1, Math.floor(opts.maxConcurrency ?? 4))
-  ),
-  contextLimit: opts.contextLimit ?? 40,
-  depth: Math.max(0, Math.floor(opts.depth ?? 0)),
-  hooks: opts.hooks ?? [],
-  l0MaxChars: opts.l0MaxChars ?? 25_000,
-  l0MaxEntries: opts.l0MaxEntries ?? 20,
-  maxDepth: Math.max(0, Math.floor(opts.maxDepth ?? 3)),
-  maxRetrievalRows: opts.maxRetrievalRows ?? 25,
-  maxReturnValidationRetries: Math.max(
-    0,
-    Math.floor(opts.maxReturnValidationRetries ?? 2)
-  ),
-  maxSpillBytes: opts.maxSpillBytes ?? 524_288,
-  maxSpillEntries: opts.maxSpillEntries ?? 32,
-  maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
-  model: opts.model ?? defaultModelAdapter,
-  nowMs: opts.nowMs ?? Date.now,
-  ...(opts.osc7501 === undefined ? {} : { osc7501: opts.osc7501 }),
-  ...(opts.osc7577Resume === undefined
-    ? {}
-    : { osc7577Resume: opts.osc7577Resume }),
-  ...(opts.pricingPerMillionTokens === undefined
-    ? {}
-    : { pricingPerMillionTokens: opts.pricingPerMillionTokens }),
-  queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
-  rejectFinishOnUnobservedOutput: opts.rejectFinishOnUnobservedOutput === true,
-  workspace: opts.workspace ?? createNodeWorkspace(),
-});
-
-const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] =>
-  buildInitialAgentConfigFacts(opts);
-
-/** Creates a declarative, journaled Lion `AgentHost`. */
-export const createAgentHost = (
-  storeOrOptions?: JournalStore | AgentHostOptions
-): Effect.Effect<AgentHost, unknown> =>
+export const createAgentHost = (storeOrOptions?: JournalStore | AgentHostOptions): Effect.Effect<AgentHost, unknown> =>
   Effect.gen(function* () {
-    const opts: AgentHostOptions = isJournalStore(storeOrOptions)
-      ? { store: storeOrOptions }
-      : (storeOrOptions ?? {});
-    const journal = yield* openJournal(
-      opts.store ?? new MemoryJournalStore(),
-      stdlib
-    );
-    if (journal.revision === 0) {
-      const configFacts = buildInitialConfigFacts(opts);
-      const bootstrapProgram =
-        configFacts.length > 0
-          ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...configFacts]]
-          : AGENT_HARNESS_PROGRAM;
+  const opts: AgentHostOptions = isJournalStore(storeOrOptions) ? { "store": storeOrOptions } : (storeOrOptions ?? {  });
+  const journal = yield* openJournal((opts.store ?? new MemoryJournalStore()), stdlib);
+  if (journal.revision === 0) {
+    {
+      const configFacts = buildInitialAgentConfigFacts(opts);
+      const bootstrapProgram = configFacts.length > 0 ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...(configFacts)]] : AGENT_HARNESS_PROGRAM;
       yield* journal.commit(bootstrapProgram);
     }
-    return buildAgentHost(journal, resolveHostBuildOptions(opts));
-  });
+  }
+  return buildAgentHost(journal, resolveHostBuildOptions(opts));
+});

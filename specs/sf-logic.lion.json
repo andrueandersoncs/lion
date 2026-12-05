@@ -17,7 +17,9 @@
         "expects",
         "logicError",
         "MalformedFormError",
-        "notList"
+        "notList",
+        "ownedVarGoalMsg",
+        "ownedVarShapeMsg"
       ]
     },
     {
@@ -123,11 +125,13 @@
       "from": "@/logic/query-options",
       "names": [
         "applyQueryOptions",
+        "invalidDeclNameMsg",
         "isMergeLambdaForm",
         "parseInvariantOptions",
         "parseQueryOptions",
         "parseRelationOptions",
         "parseRetractOptions",
+        "schemaNotDeclaredForRelationMsg",
         "validateRelationParts"
       ]
     },
@@ -489,24 +493,12 @@
       "body": [
         "logicError",
         [
-          "template",
+          "ownedVarGoalMsg",
           "form",
-          [
-            "quote",
-            " owns \""
-          ],
           "name",
-          [
-            "quote",
-            "\", but its goal does not mention it: "
-          ],
           [
             "show",
             "goal"
-          ],
-          [
-            "quote",
-            "."
           ]
         ]
       ]
@@ -2439,26 +2431,9 @@
                 [
                   "logicError",
                   [
-                    "template",
-                    [
-                      "quote",
-                      "Relation \""
-                    ],
+                    "schemaNotDeclaredForRelationMsg",
                     "name",
-                    [
-                      "quote",
-                      "\" names the schema \""
-                    ],
-                    "schema",
-                    [
-                      "quote",
-                      "\" for its rows, but no schema is declared under that name. Declare it first, as in [\"schema\", \""
-                    ],
-                    "schema",
-                    [
-                      "quote",
-                      "\", {...}]."
-                    ]
+                    "schema"
                   ]
                 ]
               ]
@@ -2886,18 +2861,14 @@
                     [
                       "else",
                       [
-                        "template",
+                        "invalidDeclNameMsg",
                         [
                           "quote",
-                          "A schema's name must be a string that is not the name of a special form, but found "
+                          "schema"
                         ],
                         [
                           "show",
                           "misnamed"
-                        ],
-                        [
-                          "quote",
-                          "."
                         ]
                       ]
                     ]
@@ -5387,11 +5358,12 @@
               [
                 "logicError",
                 [
-                  "template",
+                  "ownedVarShapeMsg",
                   [
                     "quote",
-                    "exists lists named logic variables, each once, such as [\"?m\"], but found "
+                    "exists"
                   ],
+                  true,
                   [
                     ".call",
                     [
@@ -5400,10 +5372,6 @@
                     ],
                     "stringify",
                     "names"
-                  ],
-                  [
-                    "quote",
-                    "."
                   ]
                 ]
               ]
@@ -5688,11 +5656,12 @@
                 [
                   "logicError",
                   [
-                    "template",
+                    "ownedVarShapeMsg",
                     [
                       "quote",
-                      "some stands for a named logic variable, such as \"?m\", but found "
+                      "some"
                     ],
+                    false,
                     [
                       ".call",
                       [
@@ -5701,10 +5670,6 @@
                       ],
                       "stringify",
                       "name"
-                    ],
-                    [
-                      "quote",
-                      "."
                     ]
                   ]
                 ]
@@ -7006,10 +6971,16 @@
         "compileNot",
         [
           "array/make",
-          ["quote", "not"],
+          [
+            "quote",
+            "not"
+          ],
           [
             "array/make",
-            ["quote", "="],
+            [
+              "quote",
+              "="
+            ],
             "left",
             "right"
           ]

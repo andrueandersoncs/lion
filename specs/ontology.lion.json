@@ -41,6 +41,12 @@
       "typeNames": [
         "RelationInfo"
       ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "emptyFilterProbeMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -5167,41 +5173,13 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "Filter on "
-        ],
+        "emptyFilterProbeMsg",
         "relation",
-        [
-          "quote",
-          "."
-        ],
         "column",
-        [
-          "quote",
-          " ("
-        ],
         "op",
-        [
-          "quote",
-          " "
-        ],
         "val",
-        [
-          "quote",
-          ") "
-        ],
         "kind",
-        [
-          "quote",
-          ": "
-        ],
-        "detail",
-        [
-          "quote",
-          "."
-        ]
+        "detail"
       ]
     },
     {

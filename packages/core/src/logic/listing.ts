@@ -6,7 +6,7 @@
  */
 
 import { LogicError } from "@/errors/evaluation";
-import { isPredicate, listWithoutMost, namesItself, notAShape, openWithoutRest } from "@/logic/reasons";
+import { allOfNoSchemasMsg, isPredicate, listWithoutMost, namesItself, notAShape, openWithoutRest, relationBindGoalMsg, schemaStandsSentenceMsg, unlistedReason } from "@/logic/reasons";
 import { optionalInner, throughNames } from "@/logic/symbols";
 import { allowedBy, buildOf, isPlainObject, LogicValue, nameOf, relationOf, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
 import { isRecursiveInductive } from "@/logic/fit";
@@ -126,16 +126,16 @@ const arrayOfListing = (item: unknown, most: unknown, schema: unknown, path: Pat
 
 const extraBuiltListing = (name: string | undefined, args: readonly unknown[], schema: unknown, path: Path): Listing | undefined => {
   if (name === "schema/fn") {
-    return new Unlisted(`${show(schema)} allows functions, which cannot be listed`);
+    return new Unlisted(unlistedReason(show(schema), "allows functions"));
   }
   if (name === "schema/dependent") {
-    return new Unlisted(`${show(schema)} has a dependent schema that cannot be listed directly`);
+    return new Unlisted(unlistedReason(show(schema), "dependent schema"));
   }
   if (name === "schema/inductive") {
     const indName = args[0] as string;
     const ctors = args[1] as Record<string, Record<string, unknown>>;
     if (isRecursiveInductive(indName, ctors)) {
-      return new Unlisted(`"${indName}" is a recursive inductive schema`);
+      return new Unlisted(unlistedReason(indName, "recursive inductive schema"));
     }
     const variants = (Object.entries(ctors)).map(((entry) => ({ "tag": entry[0], ...(entry[1]) })));
     const parts = all(variants.map(((v) => listing(v, path))));
@@ -155,14 +155,14 @@ const builtListing = (name: string | undefined, args: readonly unknown[], schema
     case "schema/allOf":
       {
         const parts = args.map(((part) => listing(part, path)));
-        return (parts.find(((part) => !((part instanceof Unlisted)))) ?? parts[0]) ?? new Unlisted("schema/allOf of no schemas allows every value");
+        return (parts.find(((part) => !((part instanceof Unlisted)))) ?? parts[0]) ?? new Unlisted(allOfNoSchemasMsg());
       }
     case "schema/optional":
       return listing(args[0], path);
     case "schema/arrayOf":
       return arrayOfListing(args[0], args[1], schema, path);
     case "schema/recordOf":
-      return new Unlisted(`${show(schema)} allows records with any keys`);
+      return new Unlisted(unlistedReason(show(schema), "open record keys"));
     case "schema/open":
       {
         const [shape, ...rest] = args;
@@ -189,7 +189,7 @@ const functionListing = (schema: unknown, path: Path): Listing => {
   const named = schemaOf(schema);
   if (named !== undefined) {
     if (named.definition === undefined) {
-      return new Unlisted(`"${named.name}" is still being declared`);
+      return new Unlisted(unlistedReason(named.name, "still being declared"));
     }
     if (path.here.has(named)) {
       return () => [];
@@ -210,7 +210,7 @@ const functionListing = (schema: unknown, path: Path): Listing => {
   }
   const relation = relationOf(schema);
   if (relation !== undefined) {
-    return new Unlisted(`"${relation.name}" is a relation; bind the value with the relation goal ["${relation.name}", value] instead`);
+    return new Unlisted(relationBindGoalMsg(relation.name));
   }
   return new Unlisted(isPredicate(schema));
 };
@@ -218,7 +218,7 @@ const functionListing = (schema: unknown, path: Path): Listing => {
 /** The values a schema allows, or why it cannot list them. */
 const listing = (schema: unknown, path: Path = START): Listing => {
   if (schema instanceof LogicValue) {
-    return new Unlisted(`${show(schema)} is not known yet`);
+    return new Unlisted(unlistedReason(show(schema), "not known yet"));
   }
   if ((typeof schema) === "function") {
     return functionListing(schema, path);
@@ -239,7 +239,7 @@ export const unlisted = (schema: unknown): string | undefined => {
 };
 
 const sentence = ({ why }: Unlisted) =>
-  `A schema binds the value it checks only when it can stand for each value it allows, and here ${why}.`;
+  schemaStandsSentenceMsg(why);
 
 /** The values a schema can stand for, each once: every value that fits it is among them. Fails when the schema cannot list them, or lists too many. */
 export const candidatesOf = (schema: unknown): readonly unknown[] => {

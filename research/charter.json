@@ -29,7 +29,6 @@
     "databases_ivm": 1.0,
     "distributed_local_first": 1.05,
     "formal_methods": 1.0,
-    "formal_methods_verification": 1.0,
     "hci_ux_end_user": 1.25,
     "incremental_build_systems": 1.15,
     "pl_compilers": 1.0,
@@ -67,7 +66,7 @@
     }
   },
   "mode": "branch_isolated_hitl",
-  "notes": "Human-editable research charter (Karpathy program.md pattern). Never set allowAutoMergeToMain to true; every automated run stages on research/auto/<YYYYMMDD>-<slug> and awaits human review + bun run merge-main. When autoPromoteToQueue is true, runs that pass all 12 mechanical gates automatically enqueue verified to_build candidates (with Stage-2 builds_on -> blockedBy wiring and zero unexamined adoptions) into Lion's shared SQLite CALM work queue.",
+  "notes": "Human-editable research charter (Karpathy program.md pattern). Never set allowAutoMergeToMain to true; every automated run stages on research/auto/<YYYYMMDD>-<slug> and awaits human review + bun run merge-main. When autoPromoteToQueue is true, runs passing all 12 mechanical gates automatically enqueue verified to_build candidates (wiring Stage-2 builds_on -> blockedBy and refusing unexamined adoptions) into Lion's shared SQLite CALM work queue.",
   "schedule": {
     "branchPrefix": "research/auto/",
     "dailyDeepDiveCap": 2,

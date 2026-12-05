@@ -89,7 +89,8 @@
         "isPlainObject",
         "show",
         "termVariables",
-        "valueKey"
+        "valueKey",
+        "cartesianProductWarningMsg"
       ],
       "typeNames": [
         "RelationInfo"
@@ -4207,10 +4208,8 @@
                             "clause": "clauseText",
                             "kind": "unbound-vars",
                             "message": [
-                              "template",
-                              "Clause ",
-                              "clauseText",
-                              " shares no bound variables with prior clauses, causing a Cartesian product."
+                              "cartesianProductWarningMsg",
+                              "clauseText"
                             ]
                           }
                         ]

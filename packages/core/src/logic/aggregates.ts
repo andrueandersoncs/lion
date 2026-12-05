@@ -167,6 +167,22 @@ export const aggregator = (kind: MergeKind): Aggregator => {
   return found;
 };
 
+/** Canonical [aggregates] hint for nested aggregate calls inside a rule head. */
+export const aggregateWholeArgHint = (kind: string): string =>
+  ` As a whole argument of a rule head, aggregate/${kind} combines one value from every match. To combine each match's own list, do it in the body, as in ["=", "?result", ["aggregate/${kind}", "?list"]].`;
+
+/** Canonical [aggregates] error when an aggregate is called on a non-list in plain code. */
+export const aggregatePlainListMsg = (kind: string, shownList: string): string =>
+  `aggregate/${kind} expects a list, but found ${shownList}. An aggregate combines a rule's matches only as a whole argument of the rule's head.`;
+
+/** Canonical [aggregates] lint warning when a relation mixes aggregating and non-aggregating rules. */
+export const aggregateMixedRelationMsg = (rel: string): string =>
+  `Relation "${rel}" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation.`;
+
+/** Canonical [aggregates] lint warning for non-unique join fanout inflating an aggregate. */
+export const aggregateJoinFanoutMsg = (aggName: string, measuredName: string, detail: string, colList: string): string =>
+  `${aggName} over "${measuredName}" may be inflated by joining "${detail}" on non-unique column ${colList}: each "${measuredName}" row is counted once per matching "${detail}" row. Pre-aggregate "${detail}" in a separate rule grouped by ${colList} before joining, or use aggregate/countUnique.`;
+
 export const AGGREGATORS: Readonly<Record<string, Aggregator>> = { "count": { "check": anyValues, "fold": ((values) => (values).length), "selects": false }, "countUnique": { "check": anyValues, "fold": ((values) => (distinct(values)).length), "selects": false }, "sum": { "check": onlyNumbers, "fold": sum, "selects": false }, "mean": { "check": onlyNumbers, "fold": ((values) => (values).length === 0 ? null : quotient(sum(values), (values).length)), "selects": false }, "median": { "check": onlyNumbers, "fold": median, "selects": false }, "argMin": { "check": onlyPairs, "fold": byKey(false), "selects": false }, "argMax": { "check": onlyPairs, "fold": byKey(true), "selects": false }, "min": selecting(onlyComparable, ((value, current) => compareValues(value, current) < 0)), "max": selecting(onlyComparable, ((value, current) => 0 < compareValues(value, current))), "shortest": selecting(onlyLists, ((value, current) => {
   const la = length(value);
   const lb = length(current);

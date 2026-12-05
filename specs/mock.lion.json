@@ -52,18 +52,18 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        "mockOrClockError",
+        [
+          "quote",
+          "func/mock invalid spec"
+        ],
         [
           "template",
           [
             "quote",
-            "func/mock invalid spec: requires "
+            "requires "
           ],
-          "requirement",
-          [
-            "quote",
-            "."
-          ]
+          "requirement"
         ]
       ]
     },
@@ -83,7 +83,7 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        "mockOrClockError",
         [
           "template",
           [
@@ -93,12 +93,19 @@
           "method",
           [
             "quote",
-            "\" "
+            "\""
+          ]
+        ],
+        [
+          "template",
+          [
+            "quote",
+            ""
           ],
           "phase",
           [
             "quote",
-            " contract failed."
+            " contract failed"
           ]
         ]
       ]
@@ -1385,6 +1392,43 @@
                 ]
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "mockOrClockError",
+      "doc": "Canonical [library] error for func/mock and VirtualClock.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          [
+            "quote",
+            ""
+          ],
+          "subject",
+          [
+            "quote",
+            ": "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
           ]
         ]
       ]

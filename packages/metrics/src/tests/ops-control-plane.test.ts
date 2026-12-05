@@ -1,28 +1,56 @@
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
-import { cleanGitEnv } from "../git-env.ts";
+import { parseWorkerArgs } from "../../worker.ts";
 import {
   ALLOWED_OPS_ACTIONS,
   clampOpsPort,
   frontierCellTone,
   isAllowedOpsAction,
   isLoopbackHost,
+  shouldTriggerScheduledResearch,
   taskStatusTone,
   validateInboxUrl,
 } from "../ops-kernel.ts";
-import { startOpsServer } from "../ops-server.ts";
-import type { OpsSnapshot } from "../ops-snapshot.ts";
+import {
+  archiveWorkerRunReport,
+  normalizeOpsTab,
+  startOpsServer,
+} from "../ops-server.ts";
+import {
+  collectOpsSnapshot,
+  isLocalPidAlive,
+  type OpsSnapshot,
+  readWorkerLogTail,
+} from "../ops-snapshot.ts";
 import {
   buildOpsDashboardUi,
   createDefaultOpsUiState,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
+import { withSharedQueueRetry } from "../queue-cli.ts";
+import {
+  claimWorkTask,
+  enqueueWorkTask,
+  recordWorkerHeartbeat,
+} from "../work-queue.ts";
+import {
+  appendWorkerLogLine,
+  buildWorkerRunTraceIngestProgram,
+  formatAgentStreamLogLines,
+  recordWorkerRunTrace,
+} from "../worker-cli.ts";
 
 const LOOPBACK_ERR_RE = /loopback/i;
 
@@ -97,10 +125,22 @@ const makeSyntheticSnapshot = (
       id: `lead-${taskSlug}`,
       level: "system",
       notes: "Synthetic inbox lead",
-      relatedUrls: ["https://arxiv.org/abs/0704.1147"],
-      status: "pending",
       title: `Lead ${taskSlug}`,
       url: `https://example.org/${taskSlug}`,
+    },
+  ],
+  liveWorkers: [
+    {
+      agentId: "worker-slot-1",
+      alive: true,
+      branch: `worker/task-${taskSlug}-e2`,
+      epoch: 2,
+      logTail: [`[10:00:00] [worker-slot-1] claimed task-${taskSlug}`],
+      phase: "running",
+      pid: process.pid,
+      source: "heartbeat",
+      taskId: `task-${taskSlug}`,
+      updatedAtMs: 1_700_000_002_000,
     },
   ],
   mergeItems: [
@@ -127,76 +167,33 @@ const makeSyntheticSnapshot = (
   ],
   researchRuns: [
     {
-      autoPromotedCount: 1,
-      branchName: `research/auto/20261205-${taskSlug}`,
-      candidates: [
-        {
-          candidateId: `cand-${taskSlug}`,
-          stage: 1,
-          title: `Adopt ${taskSlug}`,
-          toBuild: true,
-          verdict: "worth adopting",
-        },
-      ],
-      claimsCount: 12,
-      completedAt: "2026-12-05T15:00:00.000Z",
-      costCents: 180,
-      costUsd: 1.8,
+      branchName: `research/auto/${taskSlug}`,
+      candidatesCount: 6,
+      changedFiles: [`research/runs/${taskSlug}/report.md`],
+      closedObligationsCount: 3,
+      commitSha: "abc1234",
+      completedAt: "2026-12-05T12:00:00.000Z",
+      costCents: 210,
+      costUsd: 2.1,
       domain: "ai_agents_neurosymbolic",
-      gate: {
-        candidates: [
-          {
-            candidateId: `cand-${taskSlug}`,
-            stage: 1,
-            title: `Adopt ${taskSlug}`,
-            toBuild: true,
-            verdict: "worth adopting",
-          },
-        ],
-        claimsCount: 12,
-        comprehensivenessDetail: "8/8 verified",
-        comprehensivenessValid: true,
-        decision: "stage_branch",
-        failures: [],
-        misquotedCount: 0,
-        openObligationCount: 0,
-        policyViolations: 0,
-        probeContradictionCount: 0,
-        quotesOk: true,
-        quotesSummary: "12/12 quotes verified",
-        replayOk: true,
-        reportExists: true,
-        reportProseOk: true,
-        reportProseProblems: [],
-        sourcesCount: 4,
-        unexaminedCount: 0,
-        unjudgedCount: 0,
-        unquotedCount: 0,
-      },
-      headSha: "abc1234",
-      level: "paradigm",
-      mergeCommand: "bun run merge-main",
-      model: "gemini-4-neon-high",
-      notes: "Synthetic autonomous research run",
+      error: undefined,
+      externalPublishersCount: 4,
+      failingGates: [],
+      id: `20261205-${taskSlug}`,
+      leadId: `lead-${taskSlug}`,
+      level: "system",
+      liveCapProbesCount: 5,
       ok: true,
-      phase: "staged",
-      prefetchedSources: [],
-      promotedTaskIds: [`res-cand-${taskSlug}`],
-      relatedUrls: ["https://arxiv.org/abs/0704.1147"],
-      repairAttempts: 0,
-      reportMarkdown: `# Synthetic Report for ${taskSlug}\n\nVerified findings.`,
-      reportPath: `research/runs/${taskSlug}/report.md`,
-      runId: `20261205-${taskSlug}`,
-      runner: "agy",
+      passedCount: 12,
+      repairAttempted: false,
+      reportMarkdown: `# Autonomous Research on ${taskSlug}\n\n## Verdict\n\nAdopt gated mechanisms with zero core bloat.`,
       slug: taskSlug,
-      sourcesCount: 4,
-      startedAt: "2026-12-05T14:50:00.000Z",
-      status: "staged",
-      title: `Research ${taskSlug}`,
-      toBuildCount: 1,
-      tokens: 24_000,
-      turns: 9,
-      url: `https://example.org/${taskSlug}`,
+      title: `Autonomous Paper ${taskSlug}`,
+      tokens: 18_500,
+      totalCount: 12,
+      turns: 14,
+      url: "https://arxiv.org/abs/2610.17184",
+      verdictSummary: `Adopt gated mechanisms for ${taskSlug} with 12/12 quality gates passed.`,
       wipSaved: false,
     },
   ],
@@ -368,27 +365,70 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       expect(parsed.onceSnapshot).toBe(true);
       expect(parsed.unknownFlags).toEqual([]);
       expect(parseOpsArgs([`--bogus-${slug}`]).unknownFlags).toHaveLength(1);
+
+      const wParsed = parseWorkerArgs(["--task", `task-${slug}`, "--watch"]);
+      expect(wParsed.taskId).toBe(`task-${slug}`);
+      expect(wParsed.watch).toBe(true);
+      expect(wParsed.unknownFlags).toEqual([]);
+
+      expect(
+        shouldTriggerScheduledResearch(0, 0, 0, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 1, 0, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 1200, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(
+          30,
+          0,
+          0,
+          1200,
+          10_000,
+          10_000,
+          9_999_999
+        )
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 0, 1200, 0, 10_000, 1_799_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 100, 1200, 100, 10_000, 1_800_000)
+      ).toBe(true);
+      expect(normalizeOpsTab("workers")).toBe("workers");
+      expect(normalizeOpsTab(`bogus-${slug}`)).toBeUndefined();
     },
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 27 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 36 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(27);
+    expect(checks.length).toBeGreaterThanOrEqual(36);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
+      "external_worker_visibility_soundness",
+      "lease_active_claimed_only",
+      "autonomy_budget_and_overlap_guard",
+      "auto_promote_gate_fail_closed",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
-      "auto_background_sync_safety",
-      "autonomous_research_gate_fail_closed",
-      "roadmap_auto_bootstrap_completeness",
-      "auto_promote_gate_fail_closed",
-      "autonomous_research_lifecycle_safety",
-      "autonomous_research_gate_bypass_caught",
-      "autonomous_research_liveness",
+      "research_quality_gate_fail_closed",
+      "research_execution_gate_safety",
+      "research_stage_without_exec_bug_caught",
+      "research_execution_liveness",
+      "research_execution_refinement",
       "auto_promote_unexamined_bypass_caught",
+      "auto_background_sync_safety",
+      "worker_restart_visibility_safety",
+      "worker_restart_blind_spot_bug_caught",
+      "multitab_view_isolation_safety",
+      "multitab_shared_clobber_bug_caught",
+      "run_archive_non_destructive_safety",
+      "external_worker_log_tail_liveness",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -435,11 +475,6 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
         const tree = buildOpsDashboardUi(snap, state, sampleProofs);
         const serialized = JSON.stringify(tree);
         expect(serialized).toContain("ops-toast-dismiss");
-        if (tab === "researchers") {
-          expect(serialized).toContain("ops-rr-phase-pills");
-          expect(serialized).toContain("ops-rr-ph-promo");
-          expect(serialized).toContain("ops-rr-queue-merge");
-        }
         for (const removedId of [
           "ops-btn-refresh",
           "ops-updated-badge",
@@ -582,30 +617,13 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
             200
           );
 
-          // Add & remove multi-URL inbox lead in isolated temp repo
+          // Add & remove inbox lead in isolated temp repo
           const leadUrl = `https://example.org/papers/${slug}`;
-          const relUrl = "https://arxiv.org/abs/0704.1147";
           expect(
             (
               await postAction(
                 { field: "inboxUrl", type: "update-draft" },
                 leadUrl
-              )
-            ).status
-          ).toBe(200);
-          expect(
-            (
-              await postAction(
-                { field: "inboxRelatedUrls", type: "update-draft" },
-                `${relUrl}\nhttps://www.giulioruffini.com/kt/`
-              )
-            ).status
-          ).toBe(200);
-          expect(
-            (
-              await postAction(
-                { field: "inboxNotes", type: "update-draft" },
-                `Compare physical machines and AIT for ${slug}`
               )
             ).status
           ).toBe(200);
@@ -626,21 +644,11 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           ) as {
             readonly items: readonly {
               readonly id: string;
-              readonly notes: string;
-              readonly relatedUrls: readonly string[];
-              readonly status: string;
               readonly url: string;
             }[];
           };
           expect(inboxDisk.items).toHaveLength(1);
           expect(inboxDisk.items[0]?.url).toBe(leadUrl);
-          expect(inboxDisk.items[0]?.id).toBe(`paper-${slug}`);
-          expect(inboxDisk.items[0]?.relatedUrls).toEqual([
-            relUrl,
-            "https://www.giulioruffini.com/kt/",
-          ]);
-          expect(inboxDisk.items[0]?.notes).toContain(slug);
-          expect(inboxDisk.items[0]?.status).toBe("pending");
 
           const leadId = inboxDisk.items[0]?.id ?? "";
           expect(
@@ -685,51 +693,252 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           });
           expect(queueLeadRes.status).toBe(200);
 
-          // queue-research-merge refuses non-isolated branches and enqueues research/auto/* branches into mergeItems
-          const badMergeRes = await postAction({
-            branch: "main",
-            headSha: "abc1234",
-            runId: `20261205-${slug}`,
-            type: "queue-research-merge",
+          // Discard non-research branch must fail closed with 400
+          const badDiscard = await postAction({
+            branchName: "main",
+            type: "discard-research-branch",
           });
-          expect(badMergeRes.status).toBe(400);
+          expect(badDiscard.status).toBe(400);
 
-          const gitEnv = {
-            ...cleanGitEnv(),
-            GIT_AUTHOR_EMAIL: "lion-test@example.com",
-            GIT_AUTHOR_NAME: "Lion Test",
-            GIT_COMMITTER_EMAIL: "lion-test@example.com",
-            GIT_COMMITTER_NAME: "Lion Test",
-          };
-          writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");
-          execFileSync("git", ["init", "-q"], { cwd: tmpDir, env: gitEnv });
-          execFileSync("git", ["add", "ok.txt"], { cwd: tmpDir, env: gitEnv });
-          execFileSync("git", ["commit", "-q", "-m", "init"], {
-            cwd: tmpDir,
-            env: gitEnv,
+          const badMergeEnq = await postAction({
+            branchName: "main",
+            type: "enqueue-research-merge",
           });
-          const okMergeRes = await postAction({
-            branch: `research/auto/20261205-${slug}`,
-            headSha: "deadbeef1234",
+          expect(badMergeEnq.status).toBe(400);
+
+          const selResearchRes = await postAction({
             runId: `20261205-${slug}`,
-            type: "queue-research-merge",
+            type: "select-research-run",
           });
-          expect(okMergeRes.status).toBe(200);
-          const snapAfterMerge = (await (
-            await fetch(`${activeSrv.url}/api/ops/snapshot`)
-          ).json()) as OpsSnapshot;
-          expect(
-            snapAfterMerge.mergeItems.some(
-              (m) => m.branch === `research/auto/20261205-${slug}`
-            )
-          ).toBe(true);
+          expect(selResearchRes.status).toBe(200);
 
           const verifyRes = await postAction({ type: "verify-models" });
           expect(verifyRes.status).toBe(200);
+
+          // Multi-tab ?tab= isolation: /api/ops/ui?tab=queue and ?tab=proofs stay independent
+          const qUi = (await (
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=queue`)
+          ).json()) as { readonly activeTab?: string; readonly tree: unknown };
+          const pUi = (await (
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=proofs`)
+          ).json()) as { readonly activeTab?: string; readonly tree: unknown };
+          expect(qUi.activeTab).toBe("queue");
+          expect(JSON.stringify(qUi.tree)).toContain("ops-tab-queue");
+          expect(pUi.activeTab).toBe("proofs");
+          expect(JSON.stringify(pUi.tree)).toContain("ops-tab-proofs");
+
+          // Autonomy schedule toggle persists cleanly
+          const autoOn = await postAction({ type: "set-autonomy" }, "60");
+          expect(autoOn.status).toBe(200);
+          const autoOff = await postAction({ type: "set-autonomy" }, "0");
+          expect(autoOff.status).toBe(200);
+
+          // Non-destructive archive-run moves .json and .log to .cache/worker-runs/archived/
+          const runsDir = join(tmpDir, ".cache/worker-runs");
+          mkdirSync(runsDir, { recursive: true });
+          const repFile = join(runsDir, `arch-${slug}-e1.json`);
+          const logFile = join(runsDir, `arch-${slug}-e1.log`);
+          writeFileSync(
+            repFile,
+            JSON.stringify({
+              agentId: "worker-1",
+              branch: `worker/arch-${slug}-e1`,
+              epoch: 1,
+              ok: false,
+              taskId: `arch-${slug}`,
+            })
+          );
+          appendWorkerLogLine(logFile, `started arch-${slug}`);
+          expect(
+            formatAgentStreamLogLines(
+              "stdout",
+              '{"type":"tool_use","name":"read_file"}\n'
+            )
+          ).toEqual(["tool: read_file"]);
+          expect(readWorkerLogTail(tmpDir, `arch-${slug}`, 1)).toHaveLength(1);
+
+          const archRes = await postAction({
+            epoch: 1,
+            taskId: `arch-${slug}`,
+            type: "archive-run",
+          });
+          expect(archRes.status).toBe(200);
+          expect(existsSync(repFile)).toBe(false);
+          expect(existsSync(logFile)).toBe(false);
+          expect(
+            existsSync(join(runsDir, "archived", `arch-${slug}-e1.json`))
+          ).toBe(true);
+          expect(
+            existsSync(join(runsDir, "archived", `arch-${slug}-e1.log`))
+          ).toBe(true);
+          expect(archiveWorkerRunReport(tmpDir, `missing-${slug}`, 9)).toBe(
+            false
+          );
+
+          // Seed a dummy file just to ensure cleanup handles nested artifacts
+          writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");
         } finally {
           if (srv !== undefined) {
             await srv.close();
           }
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "collectOpsSnapshot and pure Lion UI surface external/surviving workers from SQLite heartbeats & active leases and filter stopped or dead PIDs",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        expect(isLocalPidAlive(process.pid)).toBe(true);
+        expect(isLocalPidAlive(0)).toBe(false);
+        expect(isLocalPidAlive(-5)).toBe(false);
+
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-ops-ext-worker-"));
+        const storePath = join(tmpDir, "lion-project.sqlite");
+        const taskId = `ext-${slug}`;
+        const agentId = `worker-${slug}`;
+        const nowMs = Date.now();
+        try {
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await enqueueWorkTask(h.session, {
+              createdAtMs: nowMs,
+              id: taskId,
+              magnitude: "M",
+              title: `External task ${slug}`,
+            });
+            await claimWorkTask(h.session, {
+              agentId,
+              nowMs,
+              taskId,
+              ttlMs: 300_000,
+            });
+          });
+
+          // 1. Lease-only fallback (pre-heartbeat external worker) surfaces immediately even with processes: []
+          const leaseSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(leaseSnap.liveWorkers).toHaveLength(1);
+          expect(leaseSnap.liveWorkers[0]?.agentId).toBe(agentId);
+          expect(leaseSnap.liveWorkers[0]?.source).toBe("lease");
+          const ovTree = buildOpsDashboardUi(
+            leaseSnap,
+            createDefaultOpsUiState(),
+            []
+          );
+          const ovJson = JSON.stringify(ovTree);
+          expect(ovJson).toContain("ops-ov-live-workers-table");
+          expect(ovJson).toContain("1 active (external)");
+
+          // 2. Explicit live heartbeat with real PID overrides lease fallback with exact PID & branch
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await recordWorkerHeartbeat(h.session, {
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              epoch: 1,
+              phase: "running",
+              pid: process.pid,
+              taskId,
+              updatedAtMs: nowMs + 100,
+            });
+          });
+          const hbSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(hbSnap.liveWorkers).toHaveLength(1);
+          expect(hbSnap.liveWorkers[0]?.source).toBe("heartbeat");
+          expect(hbSnap.liveWorkers[0]?.pid).toBe(process.pid);
+          const workersTree = buildOpsDashboardUi(
+            hbSnap,
+            { ...createDefaultOpsUiState(), activeTab: "workers" },
+            []
+          );
+          expect(JSON.stringify(workersTree)).toContain(
+            "ops-active-workers-table"
+          );
+
+          // 3. Stopped heartbeat + dead PID never leaves ghost worker rows once task isn't actively running
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await recordWorkerHeartbeat(h.session, {
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              epoch: 1,
+              phase: "stopped",
+              pid: process.pid,
+              taskId,
+              updatedAtMs: nowMs + 200,
+            });
+          });
+          const stoppedSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          // Lease is still claimed so lease fallback still tracks the open lease until released,
+          // and no duplicate heartbeat entry exists.
+          expect(stoppedSnap.liveWorkers).toHaveLength(1);
+          expect(stoppedSnap.liveWorkers[0]?.source).toBe("lease");
+
+          // 4. Worker trace ingestion + Mission Control traceMemory summary & UI card
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            const built = buildWorkerRunTraceIngestProgram({
+              afi: 0,
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              changedFiles: ["packages/metrics/src/ops-snapshot.ts"],
+              epoch: 1,
+              finalText: `Completed ${taskId} with sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456 redacted`,
+              missingDeliverables: [],
+              ok: true,
+              runId: `${taskId}-e1`,
+              taskId,
+              taskTitle: `Trace ${taskId}`,
+              tokens: 900,
+              turns: 3,
+            });
+            expect(JSON.stringify(built.program)).not.toContain(
+              "sk-proj-ABCDEFGHIJKLMNOPQRSTUVWXYZ123456"
+            );
+            const okTrace = await recordWorkerRunTrace(h.session, {
+              afi: 0,
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              changedFiles: ["packages/metrics/src/ops-snapshot.ts"],
+              epoch: 1,
+              finalText: `Completed ${taskId}`,
+              missingDeliverables: [],
+              ok: true,
+              runId: `${taskId}-e1`,
+              taskId,
+              taskTitle: `Trace ${taskId}`,
+              tokens: 900,
+              turns: 3,
+            });
+            expect(okTrace).toBe(true);
+          });
+          const tmSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(tmSnap.traceMemory?.traceCount).toBeGreaterThanOrEqual(1);
+          expect(tmSnap.traceMemory?.cleanPassCount).toBeGreaterThanOrEqual(1);
+          const tmTree = buildOpsDashboardUi(
+            tmSnap,
+            { ...createDefaultOpsUiState(), activeTab: "overview" },
+            []
+          );
+          expect(JSON.stringify(tmTree)).toContain("ops-ov-trace-memory");
+        } finally {
           rmSync(tmpDir, { force: true, recursive: true });
         }
       }),

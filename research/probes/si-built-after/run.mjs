@@ -10,18 +10,7 @@
 // first line naming the commit and the versions it ran on, then each command
 // and what it gave. To see the tools again after they change, run it under a
 // new source id and record what the new text says.
-import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
-import { emitOrSnapshot } from "../safe-runner.mjs";
-
-const [id] = process.argv.slice(2);
-if (id === undefined) {
-  console.error(
-    "Usage: node research/probes/si-built-after/run.mjs <source id>"
-  );
-  process.exit(1);
-}
+import { runToolSurvey } from "../safe-runner.mjs";
 
 /** Each command, with what it shows, in the order a reader would ask. */
 const COMMANDS = [
@@ -99,77 +88,4 @@ const SEARCHES = [
   },
 ];
 
-const SKIPPED = new Set(["node_modules", "dist", "tests"]);
-
-/** The files under `path`, leaving out built code, dependencies, and tests. */
-const files = (path) =>
-  statSync(path).isDirectory()
-    ? readdirSync(path)
-        .filter((name) => !SKIPPED.has(name))
-        .sort()
-        .flatMap((name) => files(join(path, name)))
-    : [path];
-
-const search = ({ label, pattern, paths }) => {
-  const found = paths
-    .flatMap(files)
-    .map((file) => ({
-      file,
-      lines: readFileSync(file, "utf8")
-        .split("\n")
-        .filter((line) => pattern.test(line)).length,
-    }))
-    .filter(({ lines }) => lines > 0);
-  const total = found.reduce((sum, { lines }) => sum + lines, 0);
-  return [
-    `${label}: ${total} lines`,
-    ...found.map(({ file, lines }) => `  ${file}: ${lines}`),
-  ].join("\n");
-};
-
-const version = (path) => JSON.parse(readFileSync(path, "utf8")).version;
-const commit = execFileSync("git", ["rev-parse", "--short", "HEAD"], {
-  encoding: "utf8",
-}).trim();
-const day = new Date().toISOString().slice(0, 10);
-
-/** A word of a command a shell would read as written, needing no quotes. */
-const PLAIN_WORD = /^[\w./:=-]+$/;
-
-const shown = (word) => (PLAIN_WORD.test(word) ? word : `'${word}'`);
-
-const run = ([command, ...args]) => {
-  try {
-    return execFileSync(command, args, {
-      encoding: "utf8",
-      maxBuffer: 256 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-  } catch (error) {
-    const printed = `${error.stdout ?? ""}${error.stderr ?? ""}`;
-    return `${printed}(exit ${error.status ?? "?"})`;
-  }
-};
-
-const parts = [
-  `Lion's own tools and searches of the repository, run for the self-improvement research run with @lionlang/cli ${version("packages/cli/package.json")} built at commit ${commit} (core ${version("packages/core/package.json")}), ${day}.`,
-];
-for (const { shows, run: command } of COMMANDS) {
-  parts.push(
-    "",
-    `$ ${command.map(shown).join(" ")}   (${shows})`,
-    run(command).trimEnd()
-  );
-}
-for (const searched of SEARCHES) {
-  parts.push(
-    "",
-    `$ grep -rcE '${searched.pattern.source}' ${searched.paths.join(" ")}   (${searched.shows}; built code, dependencies, and tests left out)`,
-    search(searched)
-  );
-}
-emitOrSnapshot(
-  process.cwd(),
-  `research/sources/${id}.txt`,
-  `${parts.join("\n")}\n`
-);
+runToolSurvey("research/probes/si-built-after/run.mjs", COMMANDS, SEARCHES);

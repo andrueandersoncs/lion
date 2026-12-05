@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "merge-queue-auto-conflict-resolver",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/merge-queue-auto-conflict-resolver.json",
+      "probe:merge-queue-bounded-conflict-resolver"
+    ],
+    [
+      "friction_lesson",
+      "mcp-repo-schema-evolution-relation-redeclare",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/merge-queue-auto-conflict-resolver.json",
+      "probe:schema-evolution-relation-preservation"
+    ]
+  ]
+]

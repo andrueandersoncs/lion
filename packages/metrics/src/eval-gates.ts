@@ -7,6 +7,7 @@
 
 import { createHash } from "node:crypto";
 import { canonicalJson } from "@lionlang/core/logic/envelope";
+import { invalidateYardstickOnDrift, type NoiseResolvedKendallOptions, type PooledNoiseEstimate, type YardstickFidelityRecord, type YardstickObservation } from "./yardstick-fidelity.ts";
 
 export { canonicalJson } from "@lionlang/core/logic/envelope";
 
@@ -190,3 +191,7 @@ export const computeBasedOnDiff = (experiment: ExperimentSnapshot, ancestors: re
   const unchangedCount = (expLines.filter(((line) => baseSet.has(line)))).length;
   return { added, "baseId": base.id, "basedOn": (experiment.basedOn ?? base.id), "experimentId": experiment.id, removed, "resolution": resolved.resolution, unchangedCount };
 };
+
+/** Continuous post-true-eval yardstick drift invalidation gate using pooled log-residual noise sigmaHat and noise-resolved Kendall-tau. */
+export const invalidateYardstick = (record: YardstickFidelityRecord, newObservation: YardstickObservation, noiseEstimate: PooledNoiseEstimate, options: NoiseResolvedKendallOptions = {}): YardstickFidelityRecord =>
+  invalidateYardstickOnDrift(record, newObservation, noiseEstimate, options);

@@ -10,11 +10,7 @@
     { "from": "./agent-runner.ts", "names": ["resolveRunnerKind"], "typeNames": ["AgentRunnerKind"] },
     { "from": "./git-env.ts", "names": ["gitEnvForCwd"] },
     { "from": "./report.ts", "names": ["assertKnownFlags", "readArguments", "table"] },
-    {
-      "from": "./research-execute.ts",
-      "names": ["DEFAULT_RESEARCH_MODEL", "DEFAULT_RESEARCH_TIMEOUT", "deriveSemanticLeadId", "executeAutonomousResearchRun", "parseRelatedUrlsText"],
-      "typeNames": ["ResearchExecuteTarget"]
-    },
+    { "from": "./research-execute.ts", "names": ["DEFAULT_RESEARCH_MODEL", "executeAutonomousResearchLead", "parseRelatedUrlsText"] },
     {
       "from": "./research-frontier-kernel.ts",
       "names": ["computeExploreQuota", "computeFrontierPriority", "isExplorationCandidate", "nicheKey", "selectFrontierBatch"]
@@ -40,22 +36,22 @@
     "ResearchCharterSchedule": "{\n  readonly branchPrefix: string;\n  readonly dailyDeepDiveCap: number;\n  readonly digestDir: string;\n  readonly mergeCommand: string;\n  readonly minExplorePct: number;\n  readonly weeklyDeepDiveCap: number;\n}",
     "ResearchCharterLevelPool": "{\n  readonly isolatedPool: boolean;\n  readonly minWeeklySharePct: number;\n}",
     "ResearchCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly autoPromoteToQueue?: boolean | undefined;\n  readonly budget: ResearchCharterBudget;\n  readonly channels: {\n    readonly demandPullEnabled: boolean;\n    readonly enabled: readonly string[];\n    readonly limitPerChannel: number;\n  };\n  readonly domainWeights: Readonly<Record<string, number>>;\n  readonly inboxPolicy: {\n    readonly alwaysScreenFirst: boolean;\n    readonly inboxPath: string;\n    readonly overrideScoreBonus: number;\n  };\n  readonly levelPools: Readonly<Record<string, ResearchCharterLevelPool>>;\n  readonly mode: string;\n  readonly schedule: ResearchCharterSchedule;\n  readonly version: number;\n}",
-    "PlannedResearchRun": "{\n  readonly branchName: string;\n  readonly calibratedPriority: number;\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isExploration: boolean;\n  readonly level: string;\n  readonly notes?: string | undefined;\n  readonly outcome: string;\n  readonly relatedUrls?: readonly string[] | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
+    "PlannedResearchRun": "{\n  readonly branchName: string;\n  readonly calibratedPriority: number;\n  readonly channel: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly isExploration: boolean;\n  readonly level: string;\n  readonly outcome: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "ScheduledCycleOptions": "{\n  readonly cadence?: \"daily\" | \"weekly\";\n  readonly channels?: readonly string[];\n  readonly checkGitStaleness?: boolean;\n  readonly dateCompact?: string;\n  readonly dryRun?: boolean;\n  readonly includeLiveHarvest?: boolean;\n  readonly ledgerPath?: string | undefined;\n  readonly limitPerChannel?: number;\n  readonly recentPromotions?: readonly number[] | undefined;\n  readonly repoRoot?: string;\n  readonly requestedSlots?: number;\n  readonly spentTodayCents?: number | undefined;\n  readonly spentWeekCents?: number | undefined;\n}",
     "ScheduledCycleResult": "{\n  readonly allowance: string;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly charter: ResearchCharter;\n  readonly dateCompact: string;\n  readonly exploreQuota: number;\n  readonly ledgerPath: string;\n  readonly plannedRuns: readonly PlannedResearchRun[];\n  readonly pullReport: DemandPullReport;\n  readonly slotsCap: number;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly yieldReport: ResearchYieldReport;\n}",
     "StageBranchResult": "{\n  readonly branchName: string;\n  readonly digestPath: string;\n  readonly dryRun: boolean;\n  readonly mergeCommand: string;\n  readonly staged: boolean;\n  readonly worktreePath: string;\n}",
-    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly customCmd: string | undefined;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly maxRepairs: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly slots: number;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly storePath: string | undefined;\n  readonly title: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
+    "RunnerCliOptions": "{\n  readonly allStage1: boolean;\n  readonly branchName: string | undefined;\n  readonly cadence: \"daily\" | \"weekly\";\n  readonly candidateIds: readonly string[];\n  readonly channel: string | undefined;\n  readonly channels: readonly string[];\n  readonly checkGitStaleness: boolean;\n  readonly command: \"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\";\n  readonly costCents: number;\n  readonly domain: string | undefined;\n  readonly dryRun: boolean;\n  readonly id: string | undefined;\n  readonly json: boolean;\n  readonly leadId: string | undefined;\n  readonly ledgerPath: string | undefined;\n  readonly level: string | undefined;\n  readonly limit: number;\n  readonly model: string | undefined;\n  readonly notes: string | undefined;\n  readonly outcome: string | undefined;\n  readonly printTimeout: string | undefined;\n  readonly promoted: boolean;\n  readonly relatedUrls: readonly string[];\n  readonly runId: string | undefined;\n  readonly runner: AgentRunnerKind | undefined;\n  readonly slots: number;\n  readonly spentTodayCents: number | undefined;\n  readonly spentWeekCents: number | undefined;\n  readonly storePath: string | undefined;\n  readonly url: string | undefined;\n  readonly writeDigest: string | undefined;\n}"
   },
   "constants": [
     {
       "name": "RUNNER_VALUE_OPTIONS",
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cmd"], ["quote", "cost-cents"], ["quote", "domain"], ["quote", "id"], ["quote", "lead"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "max-repairs"], ["quote", "model"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "related"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "title"], ["quote", "url"], ["quote", "write-digest"]]
+      "value": ["array/make", ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "domain"], ["quote", "id"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "related"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
     },
     {
       "name": "RUNNER_KNOWN_FLAGS",
       "type": "readonly string[]",
-      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cmd"], ["quote", "cost-cents"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "max-repairs"], ["quote", "model"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "title"], ["quote", "url"], ["quote", "write-digest"]]
+      "value": ["array/make", ["quote", "all-stage1"], ["quote", "branch"], ["quote", "cadence"], ["quote", "candidate"], ["quote", "channel"], ["quote", "channels"], ["quote", "cost-cents"], ["quote", "domain"], ["quote", "dry-run"], ["quote", "id"], ["quote", "json"], ["quote", "lead-id"], ["quote", "ledger"], ["quote", "level"], ["quote", "limit"], ["quote", "model"], ["quote", "no-git-stale"], ["quote", "notes"], ["quote", "outcome"], ["quote", "print-timeout"], ["quote", "promoted"], ["quote", "related"], ["quote", "run"], ["quote", "runner"], ["quote", "slots"], ["quote", "spent-today-cents"], ["quote", "spent-week-cents"], ["quote", "store"], ["quote", "url"], ["quote", "write-digest"]]
     },
     {
       "name": "SLUG_SANITIZE_RE",
@@ -134,8 +130,9 @@
         ["define", "costOpt", [".call", "args", "option", ["quote", "cost-cents"]]],
         ["define", "spentTodayOpt", [".call", "args", "option", ["quote", "spent-today-cents"]]],
         ["define", "spentWeekOpt", [".call", "args", "option", ["quote", "spent-week-cents"]]],
-        ["define", "repairsOpt", [".call", "args", "option", ["quote", "max-repairs"]]],
-        ["define", "relatedOpt", [".call", "args", "option", ["quote", "related"]]],
+        ["define", "runnerOpt", [".call", "args", "option", ["quote", "runner"]]],
+        ["define", "relOpt", [".call", "args", "option", ["quote", "related"]]],
+        ["define", "relatedUrls", ["if", "relOpt", ["parseRelatedUrlsText", "relOpt"], ["array/make"]]],
         [
           "return",
           {
@@ -148,29 +145,26 @@
             "checkGitStaleness": ["not", [".call", "args", "flag", ["quote", "no-git-stale"]]],
             "command": ["as", "rawCmd", "\"digest\" | \"execute\" | \"ledger\" | \"plan\" | \"promote\" | \"pull\" | \"record\" | \"roadmap\" | \"stage\" | \"yield\""],
             "costCents": ["cond", ["costOpt", ["ts/call", ["global", "Number"], "costOpt"]], ["else", 0]],
-            "customCmd": [".call", "args", "option", ["quote", "cmd"]],
             "domain": [".call", "args", "option", ["quote", "domain"]],
             "dryRun": [".call", "args", "flag", ["quote", "dry-run"]],
             "id": [".call", "args", "option", ["quote", "id"]],
             "json": [".call", "args", "flag", ["quote", "json"]],
-            "leadId": [".call", "args", "option", ["quote", "lead"]],
+            "leadId": [".call", "args", "option", ["quote", "lead-id"]],
             "ledgerPath": [".call", "args", "option", ["quote", "ledger"]],
             "level": [".call", "args", "option", ["quote", "level"]],
             "limit": ["cond", ["limitOpt", ["ts/call", ["global", "Number"], "limitOpt"]], ["else", 10]],
-            "maxRepairs": ["cond", ["repairsOpt", ["ts/call", ["global", "Number"], "repairsOpt"]], ["else", 2]],
             "model": [".call", "args", "option", ["quote", "model"]],
             "notes": [".call", "args", "option", ["quote", "notes"]],
             "outcome": [".call", "args", "option", ["quote", "outcome"]],
             "printTimeout": [".call", "args", "option", ["quote", "print-timeout"]],
             "promoted": [".call", "args", "flag", ["quote", "promoted"]],
-            "relatedUrls": ["cond", ["relatedOpt", ["parseRelatedUrlsText", "relatedOpt"]], ["else", ["array/make"]]],
+            "relatedUrls": "relatedUrls",
             "runId": [".call", "args", "option", ["quote", "run"]],
-            "runner": ["resolveRunnerKind", [".call", "args", "option", ["quote", "runner"]]],
+            "runner": ["cond", ["runnerOpt", ["resolveRunnerKind", "runnerOpt"]], ["else", ["undefined"]]],
             "slots": ["cond", ["slotsOpt", ["ts/call", ["global", "Number"], "slotsOpt"]], ["else", 3]],
             "spentTodayCents": ["cond", ["spentTodayOpt", ["ts/call", ["global", "Number"], "spentTodayOpt"]], ["else", ["undefined"]]],
             "spentWeekCents": ["cond", ["spentWeekOpt", ["ts/call", ["global", "Number"], "spentWeekOpt"]], ["else", ["undefined"]]],
             "storePath": [".call", "args", "option", ["quote", "store"]],
-            "title": [".call", "args", "option", ["quote", "title"]],
             "url": [".call", "args", "option", ["quote", "url"]],
             "writeDigest": [".call", "args", "option", ["quote", "write-digest"]]
           }
@@ -331,9 +325,7 @@
                 "id": [".", "lead", "id"],
                 "isExploration": "isExplore",
                 "level": [".", "lead", "level"],
-                "notes": [".", "lead", "summary"],
                 "outcome": ["classifyTriageOutcome", ["quote", "pass_to_tier1"], [".", "lead", "noveltyScore"], [".", "lead", "leverageScore"], "uncovered", [".", "lead", "outOfModelMass"], [".", "lead", "isInbox"]],
-                "relatedUrls": ["??", [".", "lead", "relatedUrls"], ["array/make"]],
                 "title": [".", "lead", "title"],
                 "url": [".", "lead", "url"]
               }
@@ -720,72 +712,96 @@
           ["=", [".", "options", "command"], ["quote", "execute"]],
           [
             "block",
-            ["let", "execTarget", ["undefined"], "ResearchExecuteTarget | undefined"],
-            ["let", "inboxLeadId", [".", "options", "leadId"], "string | undefined"],
+            ["define", "charter", ["loadResearchCharter", "REPOSITORY"]],
+            ["define", "dc", ["todayCompactUtc"]],
+            ["let", "targetUrl", ["??", [".", "options", "url"], ["quote", ""]], "string"],
+            ["let", "targetLeadId", ["??", [".", "options", "leadId"], ["quote", ""]], "string"],
+            ["let", "targetTitle", ["quote", ""], "string"],
+            ["let", "targetDomain", [".", "options", "domain"], "string | undefined"],
+            ["let", "targetLevel", [".", "options", "level"], "string | undefined"],
+            ["let", "targetNotes", ["??", [".", "options", "notes"], ["quote", ""]], "string"],
+            ["let", "targetRelated", [".", "options", "relatedUrls"], "readonly string[]"],
+            ["define", "inboxPath", ["join", "REPOSITORY", ["quote", "research/inbox.json"]]],
             [
               "if",
-              ["!=", [".", "options", "leadId"], ["undefined"]],
+              ["and", ["=", [".", "targetUrl", "length"], 0], ["existsSync", "inboxPath"]],
               [
-                "block",
-                ["define", "inboxPath", ["join", "REPOSITORY", ["quote", "research/inbox.json"]]],
-                ["if", ["not", ["existsSync", "inboxPath"]], ["throw", ["new", "Error", ["quote", "Missing research/inbox.json"]]]],
-                ["define", "parsedInbox", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly items?: readonly Record<string, unknown>[] }"]],
-                ["define", "matched", [".call", ["??", [".", "parsedInbox", "items"], ["array/make"]], "find", ["lambda", [["it", "Record<string, unknown>"]], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], [".", "options", "leadId"]]]]],
-                ["if", ["=", "matched", ["undefined"]], ["throw", ["new", "Error", ["template", ["quote", "Inbox lead not found: "], [".", "options", "leadId"]]]]],
-                ["define", "mUrl", ["ts/call", ["global", "String"], ["??", ["index", "matched", ["quote", "url"]], ["quote", ""]]]],
-                ["define", "mTitle", ["ts/call", ["global", "String"], ["??", ["index", "matched", ["quote", "title"]], "mUrl"]]],
-                ["define", "mRel", ["if", [".call", ["global", "Array"], "isArray", ["index", "matched", ["quote", "relatedUrls"]]], [".call", ["as", ["index", "matched", ["quote", "relatedUrls"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]], ["array/make"]]],
-                ["define", "mNotes", ["ts/call", ["global", "String"], ["??", ["??", ["index", "matched", ["quote", "notes"]], ["index", "matched", ["quote", "note"]]], ["quote", ""]]]],
-                ["set!", "execTarget", { "channel": ["quote", "inbox"], "domain": ["ts/call", ["global", "String"], ["??", ["index", "matched", ["quote", "domain"]], ["quote", "ai_agents_neurosymbolic"]]], "id": ["ts/call", ["global", "String"], ["??", ["index", "matched", ["quote", "id"]], ["deriveSemanticLeadId", "mTitle", "mUrl"]]], "level": ["ts/call", ["global", "String"], ["??", ["index", "matched", ["quote", "level"]], ["quote", "paradigm"]]], "notes": "mNotes", "relatedUrls": "mRel", "title": "mTitle", "url": "mUrl" }]
+                "try",
+                [
+                  "block",
+                  ["define", "rawInbox", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", "inboxPath", ["quote", "utf8"]]], "{ readonly items?: readonly Record<string, unknown>[] }"]],
+                  ["define", "inboxItems", ["??", [".", "rawInbox", "items"], ["array/make"]]],
+                  ["define", "picked", ["if", ["number/greaterThan", [".", "targetLeadId", "length"], 0], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "id"]], ["quote", ""]]], "targetLeadId"]]], [".call", "inboxItems", "find", ["lambda", [["it", "Record<string, unknown>"]], ["!=", ["ts/call", ["global", "String"], ["??", ["index", "it", ["quote", "status"]], ["quote", ""]]], ["quote", "staged"]]]]]],
+                  [
+                    "if",
+                    ["!=", "picked", ["undefined"]],
+                    [
+                      "block",
+                      ["set!", "targetUrl", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "url"]], ["quote", ""]]]],
+                      ["set!", "targetLeadId", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "id"]], ["quote", "inbox-lead"]]]],
+                      ["set!", "targetTitle", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "title"]], ["quote", ""]]]],
+                      ["if", ["=", "targetDomain", ["undefined"]], ["set!", "targetDomain", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "domain"]], ["quote", ""]]]]],
+                      ["if", ["=", "targetLevel", ["undefined"]], ["set!", "targetLevel", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "level"]], ["quote", ""]]]]],
+                      ["if", ["=", [".", "targetNotes", "length"], 0], ["set!", "targetNotes", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "notes"]], ["index", "picked", ["quote", "note"]], ["quote", ""]]]]],
+                      ["if", ["and", ["=", [".", "targetRelated", "length"], 0], [".call", ["global", "Array"], "isArray", ["index", "picked", ["quote", "relatedUrls"]]]], ["set!", "targetRelated", [".call", ["as", ["index", "picked", ["quote", "relatedUrls"]], "unknown[]"], "map", ["lambda", [["x", "unknown"]], ["ts/call", ["global", "String"], "x"]]]]]
+                    ]
+                  ]
+                ],
+                "inboxReadErr",
+                ["undefined"]
               ]
             ],
             [
               "if",
-              ["and", ["=", "execTarget", ["undefined"]], ["!=", [".", "options", "url"], ["undefined"]]],
+              ["=", [".", "targetUrl", "length"], 0],
               [
                 "block",
-                ["define", "u", [".", "options", "url"]],
-                ["define", "t", ["??", [".", "options", "title"], "u"]],
-                ["set!", "execTarget", { "channel": ["or", [".", "options", "channel"], ["quote", "manual"]], "domain": ["or", [".", "options", "domain"], ["quote", "ai_agents_neurosymbolic"]], "id": ["deriveSemanticLeadId", "t", "u"], "level": ["or", [".", "options", "level"], ["quote", "paradigm"]], "notes": ["or", [".", "options", "notes"], ["quote", ""]], "relatedUrls": [".", "options", "relatedUrls"], "title": "t", "url": "u" }]
+                ["define", "planned", ["ts/await", ["planScheduledResearchCycle", { "cadence": [".", "options", "cadence"], "checkGitStaleness": [".", "options", "checkGitStaleness"], "ledgerPath": [".", "options", "ledgerPath"], "repoRoot": "REPOSITORY", "requestedSlots": 1 }]]],
+                ["define", "top", ["index", [".", "planned", "plannedRuns"], 0]],
+                ["if", ["=", "top", ["undefined"]], ["throw", ["new", "Error", ["quote", "No eligible research lead found in inbox or frontier."]]]],
+                ["set!", "targetUrl", [".", "top", "url"]],
+                ["set!", "targetLeadId", [".", "top", "id"]],
+                ["set!", "targetTitle", [".", "top", "title"]],
+                ["if", ["=", "targetDomain", ["undefined"]], ["set!", "targetDomain", [".", "top", "domain"]]],
+                ["if", ["=", "targetLevel", ["undefined"]], ["set!", "targetLevel", [".", "top", "level"]]]
               ]
             ],
-            [
-              "if",
-              ["=", "execTarget", ["undefined"]],
-              [
-                "block",
-                ["define", "planRes", ["ts/await", ["planScheduledResearchCycle", { "cadence": [".", "options", "cadence"], "channels": [".", "options", "channels"], "checkGitStaleness": [".", "options", "checkGitStaleness"], "dryRun": [".", "options", "dryRun"], "includeLiveHarvest": ["number/greaterThan", [".", [".", "options", "channels"], "length"], 0], "ledgerPath": [".", "options", "ledgerPath"], "limitPerChannel": [".", "options", "limit"], "repoRoot": "REPOSITORY", "requestedSlots": 1, "spentTodayCents": [".", "options", "spentTodayCents"], "spentWeekCents": [".", "options", "spentWeekCents"] }]]],
-                ["define", "topRun", ["index", [".", "planRes", "plannedRuns"], 0]],
-                ["if", ["=", "topRun", ["undefined"]], ["throw", ["new", "Error", ["template", ["quote", "No planned research run available to execute (allowance="], [".", "planRes", "allowance"], ["quote", ")."]]]]],
-                ["set!", "inboxLeadId", ["if", ["=", [".", "topRun", "channel"], ["quote", "inbox"]], [".", "topRun", "id"], ["undefined"]]],
-                ["set!", "execTarget", { "channel": [".", "topRun", "channel"], "domain": [".", "topRun", "domain"], "id": [".", "topRun", "id"], "level": [".", "topRun", "level"], "notes": ["??", [".", "topRun", "notes"], ["quote", ""]], "relatedUrls": ["??", [".", "topRun", "relatedUrls"], ["array/make"]], "title": [".", "topRun", "title"], "url": [".", "topRun", "url"] }]
-              ]
-            ],
+            ["if", ["=", [".", "targetLeadId", "length"], 0], ["set!", "targetLeadId", ["template", ["quote", "url-"], "dc"]]],
             [
               "define",
               "execRep",
               [
                 "ts/await",
                 [
-                  "executeAutonomousResearchRun",
+                  "executeAutonomousResearchLead",
                   {
-                    "customCmd": [".", "options", "customCmd"],
+                    "charter": "charter",
+                    "dateCompact": "dc",
+                    "domain": "targetDomain",
                     "dryRun": [".", "options", "dryRun"],
-                    "inboxLeadId": "inboxLeadId",
+                    "leadId": "targetLeadId",
                     "ledgerPath": [".", "options", "ledgerPath"],
-                    "maxRepairs": [".", "options", "maxRepairs"],
-                    "model": ["??", [".", "options", "model"], ["if", ["=", [".", "options", "runner"], ["quote", "claude"]], ["quote", "sonnet"], "DEFAULT_RESEARCH_MODEL"]],
-                    "printTimeout": ["??", [".", "options", "printTimeout"], "DEFAULT_RESEARCH_TIMEOUT"],
+                    "level": "targetLevel",
+                    "model": ["??", [".", "options", "model"], "DEFAULT_RESEARCH_MODEL"],
+                    "notes": "targetNotes",
+                    "printTimeout": [".", "options", "printTimeout"],
+                    "relatedUrls": "targetRelated",
                     "repoRoot": "REPOSITORY",
                     "runner": [".", "options", "runner"],
                     "storePath": [".", "options", "storePath"],
-                    "target": "execTarget"
+                    "title": "targetTitle",
+                    "url": "targetUrl"
                   }
                 ]
               ]
             ],
-            ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", { "autoPromotedCount": ["??", [".", "execRep", "autoPromotedCount"], 0], "branchName": [".", "execRep", "branchName"], "candidatesCount": [".", [".", "execRep", "candidates"], "length"], "comprehensiveness": [".", [".", "execRep", "gate"], "comprehensivenessDetail"], "costCents": [".", "execRep", "costCents"], "error": [".", "execRep", "error"], "gateDecision": [".", [".", "execRep", "gate"], "decision"], "mergeCommand": [".", "execRep", "mergeCommand"], "ok": [".", "execRep", "ok"], "phase": [".", "execRep", "phase"], "promotedTaskIds": ["??", [".", "execRep", "promotedTaskIds"], ["array/make"]], "repairAttempts": [".", "execRep", "repairAttempts"], "reportPath": [".", "execRep", "reportPath"], "runId": [".", "execRep", "runId"], "slug": [".", "execRep", "slug"], "status": [".", "execRep", "status"], "toBuildCount": [".", "execRep", "toBuildCount"], "tokens": [".", "execRep", "tokens"], "turns": [".", "execRep", "turns"] }, null, 2]]],
             ["if", ["not", [".", "execRep", "ok"]], ["set!", [".", ["global", "process"], "exitCode"], 1]],
+            [
+              "if",
+              [".", "options", "json"],
+              ["stmt", [".call", ["global", "console"], "log", [".call", ["global", "JSON"], "stringify", "execRep", null, 2]]],
+              ["stmt", [".call", ["global", "console"], "log", ["template", ["quote", "Autonomous research run "], [".", "execRep", "slug"], ["quote", " ("], [".", "execRep", "branchName"], ["quote", "): ok="], [".", "execRep", "ok"], ["quote", " gates="], [".", [".", [".", "execRep", "audit"], "scorecard"], "passedCount"], ["quote", "/"], [".", [".", [".", "execRep", "audit"], "scorecard"], "totalCount"], ["quote", " | merge: "], [".", "execRep", "mergeCommand"]]]]
+            ],
             ["return"]
           ]
         ],
