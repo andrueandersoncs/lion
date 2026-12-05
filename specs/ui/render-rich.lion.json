@@ -11013,6 +11013,70 @@
       ]
     },
     {
+      "name": "layoutDisconnectedGrid",
+      "export": false,
+      "params": [
+        ["nodes", "readonly GraphNodeSpec[]"],
+        ["minWidth", "number"],
+        ["minHeight", "number"],
+        ["groupParents", "ReadonlyMap<string, string>", ["new", "Map<string, string>"]]
+      ],
+      "returns": "GraphLayoutResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "boxes", [".call", "nodes", "map", ["lambda", ["n"], { "box": ["measureNodeBox", "n"], "n": "n" }]]],
+        ["define", "maxW", [".call", ["global", "Math"], "max", 140, ["spread", [".call", "boxes", "map", ["lambda", ["b"], [".", [".", "b", "box"], "w"]]]]]],
+        ["define", "maxH", [".call", ["global", "Math"], "max", 54, ["spread", [".call", "boxes", "map", ["lambda", ["b"], [".", [".", "b", "box"], "h"]]]]]],
+        ["define", "colGap", 24],
+        ["define", "rowGap", 20],
+        ["define", "padX", 32],
+        ["define", "padY", 28],
+        ["define", "targetW", [".call", ["global", "Math"], "max", "minWidth", 960]],
+        ["define", "fitCols", [".call", ["global", "Math"], "floor", ["number/divide", ["number/add", ["number/subtract", "targetW", ["number/multiply", "padX", 2]], "colGap"], ["number/add", "maxW", "colGap"]]]],
+        ["define", "cols", [".call", ["global", "Math"], "min", ["array/length", "nodes"], [".call", ["global", "Math"], "max", 2, [".call", ["global", "Math"], "min", 5, "fitCols"]]]],
+        ["define", "rows", [".call", ["global", "Math"], "ceil", ["number/divide", ["array/length", "nodes"], "cols"]]],
+        ["define", "contentW", ["number/add", ["number/multiply", "cols", "maxW"], ["number/multiply", [".call", ["global", "Math"], "max", 0, ["number/subtract", "cols", 1]], "colGap"]]],
+        ["define", "contentH", ["number/add", ["number/multiply", "rows", "maxH"], ["number/multiply", [".call", ["global", "Math"], "max", 0, ["number/subtract", "rows", 1]], "rowGap"]]],
+        ["define", "width", [".call", ["global", "Math"], "max", "minWidth", ["number/add", "contentW", ["number/multiply", "padX", 2]]]],
+        ["define", "height", [".call", ["global", "Math"], "max", "minHeight", ["number/add", "contentH", ["number/multiply", "padY", 2]]]],
+        ["define", "startX", ["number/divide", ["number/subtract", "width", "contentW"], 2]],
+        ["define", "startY", ["number/divide", ["number/subtract", "height", "contentH"], 2]],
+        ["define", "positions", ["new", "Map<string, GraphNodeBox>"]],
+        [
+          ".call",
+          "boxes",
+          "forEach",
+          [
+            "lambda",
+            ["item", "idx"],
+            [
+              "begin",
+              ["define", "col", ["number/remainder", "idx", "cols"]],
+              ["define", "row", [".call", ["global", "Math"], "floor", ["number/divide", "idx", "cols"]]],
+              ["define", "box", [".", "item", "box"]],
+              ["define", "n", [".", "item", "n"]],
+              [
+                "map/set!",
+                "positions",
+                [".", "n", "id"],
+                {
+                  "h": [".", "box", "h"],
+                  "id": [".", "n", "id"],
+                  "rank": "row",
+                  "w": [".", "box", "w"],
+                  "x": ["number/add", "startX", ["number/add", ["number/multiply", "col", ["number/add", "maxW", "colGap"]], ["number/divide", "maxW", 2]]],
+                  "y": ["number/add", "startY", ["number/add", ["number/multiply", "row", ["number/add", "maxH", "rowGap"]], ["number/divide", "maxH", 2]]]
+                }
+              ]
+            ]
+          ]
+        ],
+        ["define", "groupRegions", ["computeGroupRegions", "nodes", "positions", "groupParents"]],
+        ["return", ["fitLayoutToViewport", "positions", "groupRegions", "width", "height"]]
+      ]
+    },
+    {
       "name": "computeGraphLayout",
       "export": true,
       "params": [
@@ -11072,6 +11136,30 @@
               ],
               "width": "minWidth"
             }
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["=", "layout", ["quote", "grid"]],
+            [
+              "and",
+              ["=", "layout", ["quote", "layered"]],
+              ["=", ["array/length", "edges"], 0],
+              ["number/greaterThan", ["array/length", "nodes"], 4],
+              ["not", [".call", "nodes", "some", ["lambda", ["n"], ["!=", [".", "n", "group"], ["quote", ""]]]]]
+            ]
+          ],
+          [
+            "return",
+            [
+              "layoutDisconnectedGrid",
+              "nodes",
+              "minWidth",
+              "minHeight",
+              "groupParents"
+            ]
           ]
         ],
         [
@@ -11729,6 +11817,36 @@
                             ".",
                             "n",
                             "ch"
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    "fullLabel": [
+                      "cond",
+                      [
+                        [
+                          "not",
+                          [
+                            "value/undefined?",
+                            [
+                              ".",
+                              "n",
+                              "fullLabel"
+                            ]
+                          ]
+                        ],
+                        [
+                          "str",
+                          [
+                            ".",
+                            "n",
+                            "fullLabel"
                           ]
                         ]
                       ],
@@ -14059,6 +14177,50 @@
             ],
             {
               "attrs": {
+                "aria-label": [
+                  "cond",
+                  [
+                    [
+                      "or",
+                      "hasFullTip",
+                      [
+                        "not",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "n",
+                            "id"
+                          ],
+                          [
+                            ".",
+                            "n",
+                            "label"
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "??",
+                      [
+                        ".",
+                        "n",
+                        "fullLabel"
+                      ],
+                      [
+                        ".",
+                        "n",
+                        "id"
+                      ]
+                    ]
+                  ],
+                  [
+                    "else",
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
                 "class": [
                   ".call",
                   [
@@ -14243,7 +14405,7 @@
             [
               "cond",
               [
-                "hasFullTip",
+                ["or", "hasFullTip", ["!=", [".", "n", "id"], [".", "n", "label"]]],
                 [
                   "svgEl",
                   [
@@ -14261,7 +14423,7 @@
                     [
                       ".",
                       "n",
-                      "label"
+                      "id"
                     ]
                   ]
                 ]

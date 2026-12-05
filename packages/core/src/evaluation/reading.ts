@@ -7,7 +7,8 @@
 
 import { Effect } from "effect";
 import { ArithmeticError, errorMessage, LogicError } from "@/errors/evaluation";
-import { DIGITS, NotJson, readNumberText } from "@/numbers/exact";
+import { DIGITS, NotJson, notJsonMsg, readingPlaceMsg, readNumberText } from "@/numbers/exact";
+import { numberDigitsLimitMsg } from "@/logic/solver";
 
 type Reviver = (
   this: unknown,
@@ -48,7 +49,7 @@ const needsDigits = (text: string) => {
 /** The line and column of a place in the text, counted from 1. */
 const placeOf = (text: string, at: number) => {
   const before = (text.slice(0, at)).split("\n");
-  return `line ${before.length}, column ${((before.at(-1))?.length ?? 0) + 1}`;
+  return readingPlaceMsg(before.length, (((before.at(-1))?.length ?? 0) + 1));
 };
 
 /** The value JSON text writes, each number exactly as its digits write it, or a failure when the text is not JSON or writes a number with more digits than a number read from text may have. */
@@ -59,9 +60,9 @@ export const readJson = (text: string): Effect.Effect<unknown, LogicError> =>
   } catch (error) {
     if (error instanceof TooLong) {
       const at = text.indexOf(error.message);
-      return Effect.fail(new LogicError({ "message": `The number at ${placeOf(text, at)} has more than ${DIGITS} digits, more than a number read from text may have.` }));
+      return Effect.fail(new LogicError({ "message": numberDigitsLimitMsg(placeOf(text, at), DIGITS) }));
     }
-    return Effect.fail(new LogicError({ "message": `The text is not JSON: ${errorMessage(error)}` }));
+    return Effect.fail(new LogicError({ "message": notJsonMsg(errorMessage(error)) }));
   }
 }));
 

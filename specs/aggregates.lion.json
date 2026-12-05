@@ -1720,6 +1720,167 @@
           "found"
         ]
       ]
+    },
+    {
+      "name": "aggregateWholeArgHint",
+      "doc": "Canonical [aggregates] hint for nested aggregate calls inside a rule head.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          " As a whole argument of a rule head, aggregate/"
+        ],
+        "kind",
+        [
+          "quote",
+          " combines one value from every match. To combine each match's own list, do it in the body, as in [\"=\", \"?result\", [\"aggregate/"
+        ],
+        "kind",
+        [
+          "quote",
+          "\", \"?list\"]]."
+        ]
+      ]
+    },
+    {
+      "name": "aggregatePlainListMsg",
+      "doc": "Canonical [aggregates] error when an aggregate is called on a non-list in plain code.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "shownList",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "aggregate/"
+        ],
+        "kind",
+        [
+          "quote",
+          " expects a list, but found "
+        ],
+        "shownList",
+        [
+          "quote",
+          ". An aggregate combines a rule's matches only as a whole argument of the rule's head."
+        ]
+      ]
+    },
+    {
+      "name": "aggregateMixedRelationMsg",
+      "doc": "Canonical [aggregates] lint warning when a relation mixes aggregating and non-aggregating rules.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "rel",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Relation \""
+        ],
+        "rel",
+        [
+          "quote",
+          "\" mixes an aggregating rule with a non-aggregating rule; compute the aggregate in a separate helper relation."
+        ]
+      ]
+    },
+    {
+      "name": "aggregateJoinFanoutMsg",
+      "doc": "Canonical [aggregates] lint warning for non-unique join fanout inflating an aggregate.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "aggName",
+          "string"
+        ],
+        [
+          "measuredName",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ],
+        [
+          "colList",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "aggName",
+        [
+          "quote",
+          " over \""
+        ],
+        "measuredName",
+        [
+          "quote",
+          "\" may be inflated by joining \""
+        ],
+        "detail",
+        [
+          "quote",
+          "\" on non-unique column "
+        ],
+        "colList",
+        [
+          "quote",
+          ": each \""
+        ],
+        "measuredName",
+        [
+          "quote",
+          "\" row is counted once per matching \""
+        ],
+        "detail",
+        [
+          "quote",
+          "\" row. Pre-aggregate \""
+        ],
+        "detail",
+        [
+          "quote",
+          "\" in a separate rule grouped by "
+        ],
+        "colList",
+        [
+          "quote",
+          " before joining, or use aggregate/countUnique."
+        ]
+      ]
     }
   ],
   "theorems": [

@@ -62,6 +62,7 @@
         "MetaOptimizeRequest",
         "MetaOptimizeResult",
         "MetaOptimizeTask",
+        "MetaOptimizeYardstickConfig",
         "ModelAdapter",
         "SubagentForkOptions",
         "SubagentInvokeRequest",
@@ -935,6 +936,55 @@
       ]
     },
     {
+      "name": "yardstickScreenMetaCandidate",
+      "export": true,
+      "async": true,
+      "doc": "DuoDiscover Stage 2B per-category multi-fidelity screening funnel for metaOptimize: runs a cheap 1-round CoW fork pass on yardstick.tasks only when fidelityStatus is validated and budget >= 8 true-eval equivalents, pruning weak candidates before expensive full train/held-out evaluation.",
+      "params": [
+        ["ctx", "MetaOptimizeHostContext"],
+        [
+          "params",
+          "{ readonly budgetPool: BudgetPool; readonly candidate: MetaOptimizeCandidate; readonly helperDefinitions: readonly unknown[]; readonly maxStepsPerTask?: number; readonly solverModel?: ModelAdapter; readonly yardstick: MetaOptimizeYardstickConfig }"
+        ]
+      ],
+      "returns": "Promise<{ readonly bypassed: boolean; readonly passRate: number; readonly passed: boolean; readonly reason: string }>",
+      "body": [
+        "begin",
+        ["define", "y", [".", "params", "yardstick"]],
+        ["define", "budgetEq", ["??", [".", "y", "budgetTrueEvalEquivalents"], 20]],
+        [
+          "if",
+          ["or", ["number/lessThan", "budgetEq", 8], ["not", ["value/equals?", [".", "y", "fidelityStatus"], ["quote", "validated"]]], ["value/equals?", [".", [".", "y", "tasks"], "length"], 0]],
+          ["return", { "bypassed": true, "passRate": 1, "passed": true, "reason": ["quote", "yardstick_bypassed"] }]
+        ],
+        ["define", "shared", ["omitUndefined", { "maxStepsPerTask": [".", "params", "maxStepsPerTask"], "solverModel": [".", "params", "solverModel"] }]],
+        [
+          "define",
+          "yEval",
+          [
+            "ts/await",
+            [
+              "evaluateMetaTasksOnFork",
+              "ctx",
+              [
+                "object/spread",
+                ["...", "shared"],
+                ["prop", "budgetPool", [".", "params", "budgetPool"]],
+                ["prop", "helperDefinitions", [".", "params", "helperDefinitions"]],
+                ["prop", "name", ["template", ["quote", "meta-yardstick:"], [".", [".", "params", "candidate"], "id"]]],
+                ["prop", "prompt", [".", [".", "params", "candidate"], "prompt"]],
+                ["prop", "roundsPerTask", 1],
+                ["prop", "tasks", [".", "y", "tasks"]]
+              ]
+            ]
+          ]
+        ],
+        ["define", "passRate", ["number/divide", [".", "yEval", "passed"], [".call", ["global", "Math"], "max", 1, [".", "yEval", "totalRuns"]]]],
+        ["define", "ok", ["number/greaterThanOrEqualTo", "passRate", [".", "y", "minPassRate"]]],
+        ["return", { "bypassed": false, "passRate": "passRate", "passed": "ok", "reason": ["cond", ["ok", ["quote", "yardstick_passed"]], ["else", ["quote", "pruned_by_validated_yardstick"]]] }]
+      ]
+    },
+    {
       "name": "evaluateMetaCandidate",
       "export": false,
       "async": true,
@@ -983,6 +1033,59 @@
         ],
         ["define", "shared", ["omitUndefined", { "maxStepsPerTask": [".", [".", "params", "request"], "maxStepsPerTask"], "solverModel": [".", [".", "params", "request"], "solverModel"] }]],
         ["define", "costBefore", [".", [".call", [".", [".", "params", "request"], "budgetPool"], "getSnapshot"], "usedCostUsd"]],
+        [
+          "if",
+          ["not", ["value/equals?", [".", [".", "params", "request"], "yardstick"], ["undefined"]]],
+          [
+            "begin",
+            [
+              "define",
+              "yRes",
+              [
+                "ts/await",
+                [
+                  "yardstickScreenMetaCandidate",
+                  "ctx",
+                  [
+                    "object/spread",
+                    ["...", "shared"],
+                    ["prop", "budgetPool", [".", [".", "params", "request"], "budgetPool"]],
+                    ["prop", "candidate", [".", "params", "candidate"]],
+                    ["prop", "helperDefinitions", [".", "params", "helperDefinitions"]],
+                    ["prop", "yardstick", [".", [".", "params", "request"], "yardstick"]]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["not", [".", "yRes", "passed"]],
+              [
+                "begin",
+                ["define", "yCostAfter", [".", [".call", [".", [".", "params", "request"], "budgetPool"], "getSnapshot"], "usedCostUsd"]],
+                [
+                  "return",
+                  {
+                    "failedTrain": ["array/make"],
+                    "score": {
+                      "candidateId": [".", [".", "params", "candidate"], "id"],
+                      "costUsd": [".call", ["global", "Math"], "max", 0, ["number/subtract", "yCostAfter", "costBefore"]],
+                      "heldOutPassed": 0,
+                      "heldOutTotal": "heldOutTotal",
+                      "prompt": [".", [".", "params", "candidate"], "prompt"],
+                      "rejectedRegression": true,
+                      "rejectionReason": ["quote", "pruned by validated per-category yardstick"],
+                      "roundHeldOutPassed": ["array/make"],
+                      "trainPassed": 0,
+                      "trainTotal": "trainTotal",
+                      "yardstickPruned": true
+                    }
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
         [
           "try",
           [

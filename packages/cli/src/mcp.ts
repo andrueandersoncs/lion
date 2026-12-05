@@ -107,6 +107,7 @@ import {
   type ParsedFactsSinceWrittenArgs,
   parseFactsSinceWrittenArgs,
 } from "./citation-ingest.ts";
+import { dispatchMemoryMcpTool } from "./mcp-memory-tools.ts";
 import {
   buildWriterConsistencyMeta,
   hasConsistencyOptions,
@@ -354,6 +355,7 @@ export class LionRuntimeSession {
   readonly limits: ExecutionLimits | undefined;
   readonly mode: "replica" | "writer";
   readonly objectStoreJournal: ObjectStoreJournalStore | undefined;
+  readonly operatorToken: string | undefined;
   readonly permissions: DatabasePermissions | undefined;
   readonly quorumNode: QuorumNode | undefined;
   readonly replica: ReadReplica | undefined;
@@ -370,6 +372,7 @@ export class LionRuntimeSession {
     readonly journal?: JournaledDatabase;
     readonly limits?: ExecutionLimits;
     readonly objectStoreJournal?: ObjectStoreJournalStore;
+    readonly operatorToken?: string;
     readonly permissions?: DatabasePermissions;
     readonly quorum?: QuorumPeerConfig;
     readonly quorumNode?: QuorumNode;
@@ -386,6 +389,7 @@ export class LionRuntimeSession {
     this.limits = params.limits;
     this.permissions = params.permissions;
     this.objectStoreJournal = params.objectStoreJournal;
+    this.operatorToken = params.operatorToken;
     this.spillThreshold = Math.max(0, params.spillThreshold ?? 0);
     this.lastCompactRevision = params.journal?.revision ?? 0;
     this.quorumNode =
@@ -459,6 +463,9 @@ export class LionRuntimeSession {
         ...(options.objectStoreJournal === undefined
           ? {}
           : { objectStoreJournal: options.objectStoreJournal }),
+        ...(options.operatorToken === undefined
+          ? {}
+          : { operatorToken: options.operatorToken }),
         ...(options.permissions === undefined
           ? {}
           : { permissions: options.permissions }),
@@ -2028,12 +2035,20 @@ const dispatchTool = (
       return dispatchCompactTool(session, args);
     case "lion_facts_since_written":
       return session.factsSinceWritten(parseFactsSinceWrittenArgs(args));
-    default:
-      return typeof name === "string" && isRexMcpToolName(name)
-        ? Effect.tryPromise(() =>
+    default: {
+      if (typeof name === "string") {
+        const memEffect = dispatchMemoryMcpTool(session, name, args);
+        if (memEffect !== undefined) {
+          return memEffect;
+        }
+        if (isRexMcpToolName(name)) {
+          return Effect.tryPromise(() =>
             executeRexMcpTool(name, args, process.env.REX_BLOCK)
-          )
-        : undefined;
+          );
+        }
+      }
+      return undefined;
+    }
   }
 };
 
@@ -2048,6 +2063,8 @@ const STORED_TEXT_FRAMED_TOOLS: ReadonlySet<string> = new Set([
   "lion_eval",
   "lion_search",
   "lion_describe",
+  "lion_memory_query",
+  "lion_memory_audit",
 ]);
 
 export const DATA_NOT_INSTRUCTIONS_NOTE =

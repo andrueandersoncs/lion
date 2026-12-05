@@ -17,7 +17,8 @@
       "from": "@/errors/evaluation",
       "names": [
         "LogicError",
-        "unboundSet"
+        "unboundSet",
+        "setNotInRuleMessage"
       ]
     },
     {
@@ -245,16 +246,8 @@
                     "kv",
                     "message",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "set! cannot change \""
-                      ],
-                      "id",
-                      [
-                        "quote",
-                        "\" while a rule, query, or find runs: the engine chooses when and how often its parts run, so a change to a binding made outside it would not happen once for each answer. Change it outside, or derive the value with a rule or an aggregate."
-                      ]
+                      "setNotInRuleMessage",
+                      "id"
                     ]
                   ]
                 ]

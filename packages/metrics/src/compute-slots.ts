@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { cpus } from "node:os";
 import { dirname, join } from "node:path";
+import { allocateSlotsByProgress, type FleetWorkerSummary, type ProgressSlotAllocation } from "./fleet-orchestrator.ts";
 
 export interface ComputeSlotLease {
   readonly activeSlots: number;
@@ -177,3 +178,7 @@ export const withComputeSlot = async <T>(slotDir: string, fn: (lease: ComputeSlo
     }
   }
 };
+
+/** DuoDiscover Stage 2A progress-weighted true-evaluation compute-slot allocator: routes scarce validation slots toward workers confirming gains while capping total slots <= totalSlots. */
+export const allocateByProgress = (workers: readonly FleetWorkerSummary[], totalSlots: number): readonly ProgressSlotAllocation[] =>
+  allocateSlotsByProgress(workers, totalSlots);

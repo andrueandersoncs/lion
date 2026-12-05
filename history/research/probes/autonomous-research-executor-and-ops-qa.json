@@ -5,18 +5,17 @@
     "program": [
       "begin",
       ["define", "files", ["repo/files", ["quote", "packages/metrics/src"]]],
-      ["define", "hasKernel", ["array/includes?", "files", ["quote", "packages/metrics/src/research-executor-kernel.ts"]]],
-      ["define", "hasExec", ["array/includes?", "files", ["quote", "packages/metrics/src/research-executor.ts"]]],
+      ["define", "hasKernel", ["array/includes?", "files", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
+      ["define", "hasExec", ["array/includes?", "files", ["quote", "packages/metrics/src/research-execute.ts"]]],
       [
         "cond",
         [
           ["and", "hasKernel", "hasExec"],
           [
             "begin",
-            ["define", "kExports", ["repo/exports", ["quote", "packages/metrics/src/research-executor-kernel.ts"]]],
-            ["define", "eExports", ["repo/exports", ["quote", "packages/metrics/src/research-executor.ts"]]],
-            ["define", "kernelTxt", ["repo/read", ["quote", "packages/metrics/src/research-executor-kernel.ts"]]],
-            ["define", "execTxt", ["repo/read", ["quote", "packages/metrics/src/research-executor.ts"]]],
+            ["define", "kExports", ["repo/exports", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
+            ["define", "eExports", ["repo/exports", ["quote", "packages/metrics/src/research-execute.ts"]]],
+            ["define", "execTxt", ["repo/read", ["quote", "packages/metrics/src/research-execute.ts"]]],
             ["define", "runnerTxt", ["repo/read", ["quote", "packages/metrics/src/research-runner.ts"]]],
             [
               "cond",
@@ -24,12 +23,11 @@
                 [
                   "and",
                   ["array/includes?", "kExports", ["quote", "evaluateResearchQualityGates"]],
-                  ["array/includes?", "kExports", ["quote", "deriveCleanResearchSlug"]],
-                  ["array/includes?", "eExports", ["quote", "executeAutonomousResearch"]],
-                  ["string/includes", "execTxt", ["quote", "resolve(wtDir)"]],
+                  ["array/includes?", "eExports", ["quote", "executeAutonomousResearchLead"]],
+                  ["array/includes?", "eExports", ["quote", "buildAdversarialCriticPrompt"]],
+                  ["string/includes", "execTxt", ["quote", "resolve(worktreeDir)"]],
                   ["string/includes", "execTxt", ["quote", "\"--facts\""]],
-                  ["string/includes", "kernelTxt", ["quote", "m.replayOk && (epistemicIssues === 0)"]],
-                  ["string/includes", "runnerTxt", ["quote", "executeAutonomousResearch"]]
+                  ["string/includes", "runnerTxt", ["quote", "executeAutonomousResearchLead"]]
                 ],
                 ["quote", "supported"]
               ],
@@ -54,8 +52,8 @@
         [
           [
             "and",
-            ["string/includes", "appTxt", ["quote", "run-inbox-lead"]],
             ["string/includes", "appTxt", ["quote", "ops-research-runs-card"]],
+            ["string/includes", "appTxt", ["quote", "/api/ops/research-explorer/"]],
             ["string/includes", "srvTxt", ["quote", "/api/ops/research-explorer/"]],
             ["string/includes", "srvTxt", ["quote", "research-runner"]],
             ["string/includes", "snapTxt", ["quote", "readResearchRunReports"]]
@@ -78,12 +76,12 @@
         [
           [
             "and",
-            ["string/includes", "formalTxt", ["quote", "research_quality_gate_soundness"]],
-            ["string/includes", "formalTxt", ["quote", "research_repair_termination"]],
-            ["string/includes", "tlaTxt", ["quote", "autonomous_research_state_safety"]],
-            ["string/includes", "tlaTxt", ["quote", "autonomous_research_stub_bug_caught"]],
-            ["string/includes", "tlaTxt", ["quote", "autonomous_research_liveness"]],
-            ["string/includes", "tlaTxt", ["quote", "autonomous_research_refinement"]]
+            ["string/includes", "formalTxt", ["quote", "\"proof/prove\""]],
+            ["string/includes", "formalTxt", ["quote", "\"proof/smt\""]],
+            ["string/includes", "tlaTxt", ["quote", "research_execution_gate_safety"]],
+            ["string/includes", "tlaTxt", ["quote", "research_stage_without_exec_bug_caught"]],
+            ["string/includes", "tlaTxt", ["quote", "research_execution_liveness"]],
+            ["string/includes", "tlaTxt", ["quote", "research_execution_refinement"]]
           ],
           ["quote", "supported"]
         ],

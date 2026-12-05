@@ -200,7 +200,7 @@ describe("recursive aggregate checks", () => {
         ],
       ]);
       expect(message).toContain(
-        "Only aggregate/min, aggregate/max, aggregate/shortest, and aggregate/union can go through recursion"
+        "Only aggregate/min, aggregate/max, aggregate/shortest, and aggregate/union"
       );
     })
   );
@@ -234,7 +234,9 @@ describe("recursive aggregate checks", () => {
           ["n", "?v", "?b"],
         ],
       ]);
-      expect(message).toContain("computes a new value in its head");
+      expect(message).toContain(
+        "introduces a new value (computed) in its head"
+      );
     })
   );
 });

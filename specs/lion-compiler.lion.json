@@ -365,6 +365,7 @@
               "while",
               "for",
               "for-of",
+              "for-await",
               "for-range",
               "switch",
               "try",
@@ -8525,6 +8526,93 @@
                         "entry"
                       ],
                       [
+                        "value/equals?",
+                        [
+                          "array/at",
+                          "entry",
+                          0
+                        ],
+                        [
+                          "quote",
+                          "getter"
+                        ]
+                      ],
+                      [
+                        "=",
+                        [
+                          "array/length",
+                          "entry"
+                        ],
+                        3
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "define",
+                        "bodyForm",
+                        [
+                          "array/at",
+                          "entry",
+                          2
+                        ]
+                      ],
+                      [
+                        "define",
+                        "blk",
+                        [
+                          "emitStmtOrBlockBody",
+                          "bodyForm",
+                          "env",
+                          "  "
+                        ]
+                      ],
+                      [
+                        "define",
+                        "bodyTs",
+                        [
+                          "cond",
+                          [
+                            [
+                              "value/undefined?",
+                              "blk"
+                            ],
+                            [
+                              "emitStatementReturn",
+                              "bodyForm",
+                              "env",
+                              "  ",
+                              null
+                            ]
+                          ],
+                          [
+                            "else",
+                            "blk"
+                          ]
+                        ]
+                      ],
+                      [
+                        "string/concat",
+                        "get ",
+                        [
+                          "array/at",
+                          "entry",
+                          1
+                        ],
+                        "() {\n",
+                        "bodyTs",
+                        "\n}"
+                      ]
+                    ]
+                  ],
+                  [
+                    [
+                      "and",
+                      [
+                        "value/array?",
+                        "entry"
+                      ],
+                      [
                         "or",
                         [
                           "value/equals?",
@@ -14082,6 +14170,7 @@
             "while",
             "for",
             "for-of",
+            "for-await",
             "for-range",
             "switch",
             "try",
@@ -15742,7 +15831,28 @@
         [
           "string/concat",
           "indent",
-          "for (const ",
+          [
+            "cond",
+            [
+              [
+                "value/equals?",
+                [
+                  "array/at",
+                  "form",
+                  0
+                ],
+                [
+                  "quote",
+                  "for-await"
+                ]
+              ],
+              "for await (const "
+            ],
+            [
+              "else",
+              "for (const "
+            ]
+          ],
           "bindTs",
           " of ",
           "iterTs",
@@ -17172,11 +17282,22 @@
           [
             "and",
             [
-              "value/equals?",
-              "head",
+              "or",
               [
-                "quote",
-                "for-of"
+                "value/equals?",
+                "head",
+                [
+                  "quote",
+                  "for-of"
+                ]
+              ],
+              [
+                "value/equals?",
+                "head",
+                [
+                  "quote",
+                  "for-await"
+                ]
               ]
             ],
             [
@@ -21771,6 +21892,30 @@
         "begin",
         [
           "define",
+          "defName",
+          [
+            "cond",
+            [
+              [
+                "value/equals?",
+                "keyword",
+                "import"
+              ],
+              [
+                "object/get",
+                "imp",
+                "defaultName",
+                ""
+              ]
+            ],
+            [
+              "else",
+              ""
+            ]
+          ]
+        ],
+        [
+          "define",
           "vNames",
           [
             "object/get",
@@ -21811,6 +21956,52 @@
           [
             [
               "and",
+              [
+                "number/greaterThan",
+                [
+                  "string/length",
+                  "defName"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "array/length",
+                  "vNames"
+                ],
+                0
+              ],
+              [
+                "=",
+                [
+                  "array/length",
+                  "tNames"
+                ],
+                0
+              ]
+            ],
+            [
+              "string/concat",
+              "keyword",
+              " ",
+              "defName",
+              " from ",
+              "fromStr",
+              ";"
+            ]
+          ],
+          [
+            [
+              "and",
+              [
+                "=",
+                [
+                  "string/length",
+                  "defName"
+                ],
+                0
+              ],
               [
                 "=",
                 [
@@ -21922,9 +22113,37 @@
                 ]
               ],
               [
+                "define",
+                "defPrefix",
+                [
+                  "cond",
+                  [
+                    [
+                      "number/greaterThan",
+                      [
+                        "string/length",
+                        "defName"
+                      ],
+                      0
+                    ],
+                    [
+                      "string/concat",
+                      "defName",
+                      ", "
+                    ]
+                  ],
+                  [
+                    "else",
+                    ""
+                  ]
+                ]
+              ],
+              [
                 "string/concat",
                 "keyword",
-                " { ",
+                " ",
+                "defPrefix",
+                "{ ",
                 [
                   "string/join",
                   [
@@ -24247,30 +24466,70 @@
                 "imp"
               ],
               [
-                "array/reduce",
+                "begin",
                 [
-                  "object/get",
-                  "imp",
-                  "names",
+                  "define",
+                  "defName",
                   [
-                    "array/make"
+                    "object/get",
+                    "imp",
+                    "defaultName",
+                    ""
                   ]
                 ],
-                "acc",
                 [
-                  "lambda",
+                  "define",
+                  "accWithDef",
                   [
-                    "inner",
-                    "n"
-                  ],
-                  [
-                    "object/set",
-                    "inner",
+                    "cond",
                     [
-                      "importLocalName",
+                      [
+                        "number/greaterThan",
+                        [
+                          "string/length",
+                          "defName"
+                        ],
+                        0
+                      ],
+                      [
+                        "object/set",
+                        "acc",
+                        "defName",
+                        true
+                      ]
+                    ],
+                    [
+                      "else",
+                      "acc"
+                    ]
+                  ]
+                ],
+                [
+                  "array/reduce",
+                  [
+                    "object/get",
+                    "imp",
+                    "names",
+                    [
+                      "array/make"
+                    ]
+                  ],
+                  "accWithDef",
+                  [
+                    "lambda",
+                    [
+                      "inner",
                       "n"
                     ],
-                    true
+                    [
+                      "object/set",
+                      "inner",
+                      [
+                        "importLocalName",
+                        "n"
+                      ],
+                      true
+                    ]
                   ]
                 ]
               ]

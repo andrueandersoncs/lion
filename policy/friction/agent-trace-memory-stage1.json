@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "spec-stringified-default-call-bug-class",
+      "agent",
+      "metrics",
+      "promoted",
+      "policy/invariants/spec-default-call.json",
+      "probe:policy-spec-default-call-guard"
+    ],
+    [
+      "friction_lesson",
+      "lossy-atif-export-and-unattested-memory-skip-risk",
+      "human",
+      "ai",
+      "promoted",
+      "history/notes/agent-trace-memory-stage1.json",
+      "probe:agent-poem-attestation-and-taint-boundary"
+    ]
+  ]
+]

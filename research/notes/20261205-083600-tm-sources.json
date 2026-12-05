@@ -1,0 +1,648 @@
+{
+  "sources": [
+    {
+      "id": "tm-reasoningbank-html",
+      "url": "https://arxiv.org/html/2509.25140v2",
+      "title": "ReasoningBank: Scaling Agent Self-Evolving with Reasoning Memory (arXiv:2509.25140v2, ICLR 2026)",
+      "publisher": "Google Cloud AI Research",
+      "kind": "primary",
+      "published": 20260316,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-memp-html",
+      "url": "https://arxiv.org/html/2508.06433v4",
+      "title": "Memp: Exploring Agent Procedural Memory (arXiv:2508.06433v4, ACL 2026 Findings)",
+      "publisher": "Zhejiang University & Alibaba Group",
+      "kind": "primary",
+      "published": 20260415,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-typed-workflows-html",
+      "url": "https://arxiv.org/html/2611.36322v1",
+      "title": "Compiling Agent Traces into Typed Workflows for Cheaper and Faster Execution of Recurring Tasks (arXiv:2611.36322v1)",
+      "publisher": "University of Alicante",
+      "kind": "primary",
+      "published": 20261126,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-poem-html",
+      "url": "https://arxiv.org/html/2608.16032v2",
+      "title": "Proof-of-Execution Memory: Defending LLM Agents Against Forged-Reasoning Attacks by Verifying What Actually Happened (arXiv:2608.16032v2)",
+      "publisher": "Rahman & Kim (PoEM)",
+      "kind": "primary",
+      "published": 20260829,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-hippocam-abs",
+      "url": "https://arxiv.org/abs/2610.12124",
+      "title": "Use and Disuse: Intent-Structured Experience Consolidation for Memory and Learning in LLM Agents (Hippocam, arXiv:2610.12124)",
+      "publisher": "Chinese Academy of Sciences (Hippocam)",
+      "kind": "primary",
+      "published": 20261008,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-awm-abs",
+      "url": "https://arxiv.org/abs/2409.07429",
+      "title": "Agent Workflow Memory (arXiv:2409.07429)",
+      "publisher": "CMU & MIT (AWM)",
+      "kind": "primary",
+      "published": 20240911,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-expel-abs",
+      "url": "https://arxiv.org/abs/2308.10144",
+      "title": "ExpeL: LLM Agents Are Experiential Learners (arXiv:2308.10144, AAAI-24)",
+      "publisher": "Tsinghua University (ExpeL)",
+      "kind": "primary",
+      "published": 20241220,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-zep-graphiti-abs",
+      "url": "https://arxiv.org/abs/2501.13956",
+      "title": "Zep: A Temporal Knowledge Graph Architecture for Agent Memory (arXiv:2501.13956)",
+      "publisher": "Zep",
+      "kind": "primary",
+      "published": 20250120,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-minja-abs",
+      "url": "https://arxiv.org/abs/2503.03704",
+      "title": "Memory Injection Attacks on LLM Agents via Query-Only Interaction (MINJA, arXiv:2503.03704v5)",
+      "publisher": "MINJA Authors",
+      "kind": "primary",
+      "published": 20260212,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-agentpoison-abs",
+      "url": "https://arxiv.org/abs/2407.12784",
+      "title": "AgentPoison: Red-teaming LLM Agents via Poisoning Memory or Knowledge Bases (arXiv:2407.12784)",
+      "publisher": "AgentPoison Authors (NeurIPS 2024)",
+      "kind": "primary",
+      "published": 20240717,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-otel-genai-agents",
+      "url": "https://raw.githubusercontent.com/open-telemetry/semantic-conventions-genai/main/docs/gen-ai/gen-ai-agent-spans.md",
+      "title": "OpenTelemetry Semantic Conventions for GenAI Agent and Framework Spans",
+      "publisher": "OpenTelemetry",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["tm-lead-literature"]
+    },
+    {
+      "id": "tm-langmem-guide",
+      "url": "https://langchain-ai.github.io/langmem/concepts/conceptual_guide/",
+      "title": "LangMem Core Concepts: Semantic, Episodic, and Procedural Memory",
+      "publisher": "LangChain",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["tm-lead-literature"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "tm-s1",
+      "source": "tm-otel-genai-agents",
+      "quote": "This document defines semantic conventions for GenAI agent and framework operations across both remote services and local frameworks.",
+      "says": {
+        "covers": "multi-format lossless execution trace normalization into canonical typed Lion Datalog relations with secret redaction and completeness findings",
+        "by": "canonical multi-format trace normalizer with secret redaction, completeness findings, and failure-analysis pre-screening",
+        "is": true
+      },
+      "where": "Overview"
+    },
+    {
+      "id": "tm-s2",
+      "source": "tm-otel-genai-agents",
+      "quote": "This attribute may contain sensitive information.",
+      "says": {
+        "covers": "tm-trace-schema-drift-and-secret-leak",
+        "by": "canonical multi-format trace normalizer with secret redaction, completeness findings, and failure-analysis pre-screening",
+        "is": false
+      },
+      "where": "exception.message warning"
+    },
+    {
+      "id": "tm-s3",
+      "source": "bl-codex-memories",
+      "quote": "redacts secrets from the generated memory fields",
+      "says": {
+        "covers": "multi-format lossless execution trace normalization into canonical typed Lion Datalog relations with secret redaction and completeness findings",
+        "by": "canonical multi-format trace normalizer with secret redaction, completeness findings, and failure-analysis pre-screening",
+        "is": true
+      },
+      "where": "Phase 1: Rollout Extraction"
+    },
+    {
+      "id": "tm-s4",
+      "source": "bl-codex-memories",
+      "quote": "Phase 1 scales across many rollouts and produces normalized per-rollout memory records.",
+      "says": {
+        "adopted": "canonical multi-format trace normalizer with secret redaction, completeness findings, and failure-analysis pre-screening",
+        "in": "OpenAI Codex (codex-rs/memories)"
+      },
+      "where": "Why it is split into two phases"
+    },
+    {
+      "id": "tm-s5",
+      "source": "tm-reasoningbank-html",
+      "quote": "Based on these signals, we apply different extraction strategies: successful experiences contribute validated strategies, while failed ones supply counterfactual signals and pitfalls that help sharpen guardrails.",
+      "says": {
+        "covers": "contrastive failure-trace guardrail extraction separating verified strategies from failure anti-patterns without degrading recall",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": true
+      },
+      "where": "Section 3.2 ReasoningBank"
+    },
+    {
+      "id": "tm-s6",
+      "source": "tm-reasoningbank-html",
+      "quote": "In contrast, the design of ReasoningBank enables distillation of reasoning patterns from both successes and failures, achieving 46.5 46.5 on success-only traces and further improving to 49.7 49.7 when failures are included.",
+      "says": {
+        "result": "ReasoningBank WebArena-Shopping (Gemini-2.5-flash)",
+        "measure": "success rate with contrastive failure trajectories included",
+        "bound": "exact",
+        "percent": 49.7
+      },
+      "where": "Section 5 Analysis, Figure 7"
+    },
+    {
+      "id": "tm-s7",
+      "source": "tm-reasoningbank-html",
+      "quote": "As a result, when failures are added, their performance is limited or even degraded: Synapse increases only from 40.6 40.6 (success only) to 41.7 41.7 (with failures), while AWM drops from 44.4 44.4 to 42.2 42.2 .",
+      "says": {
+        "result": "AWM WebArena-Shopping with naive failure trajectories",
+        "measure": "success rate after naively adding failure trajectories",
+        "bound": "exact",
+        "percent": 42.2
+      },
+      "where": "Section 5 Analysis, Figure 7"
+    },
+    {
+      "id": "tm-s8",
+      "source": "tm-reasoningbank-html",
+      "quote": "We first establish the baseline accuracy by comparing the judge’s predictions against ground-truth labels, which we find to be 72.7%.",
+      "says": {
+        "covers": "tm-llm-judge-calibration-noise",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": false
+      },
+      "where": "Section 5 Judge Calibration"
+    },
+    {
+      "id": "tm-s9",
+      "source": "tm-reasoningbank-html",
+      "quote": "We demonstrate that ReasoningBank outperforms baselines in both effectiveness (up to 20% relative improvement, Table 1 ) and efficiency (up to 16% fewer interaction steps, Table 1 ).",
+      "says": {
+        "result": "ReasoningBank",
+        "measure": "relative effectiveness improvement over baselines",
+        "bound": "up to",
+        "percent": 20
+      },
+      "where": "Section 1 Introduction"
+    },
+    {
+      "id": "tm-s10",
+      "source": "tm-reasoningbank-html",
+      "quote": "Memory items in ReasoningBank are designed and induced from past experiences as structured knowledge units that abstract away low-level execution details while preserving transferrable reasoning patterns and strategies.",
+      "says": {
+        "adopted": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "in": "ReasoningBank"
+      },
+      "where": "Section 3.2 Memory Schema"
+    },
+    {
+      "id": "tm-s11",
+      "source": "tm-memp-html",
+      "quote": "By combining procedure knowledge from both methods of employing abstracted guidelines along with concrete execution trajectories, we attain the optimal performance.",
+      "says": {
+        "covers": "code-attached trace-step citation distillation transforming successful and failed execution traces into typed semantic, episodic, and procedural Datalog memories",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": true
+      },
+      "where": "Section 4.2 Memory Storage & Retrieval"
+    },
+    {
+      "id": "tm-s12",
+      "source": "tm-memp-html",
+      "quote": "When a retrieved procedural memory results in a failed execution, the erroneous trajectory is combined with the original memory and then revised in place, yielding an updated procedural memory.",
+      "says": {
+        "covers": "additive delta memory consolidation with failure-triggered procedural adjustment, deprecation, and use-disuse reinforcement over lossless L2 traces",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": true
+      },
+      "where": "Section 4.3 Memory Update (Adjustment)"
+    },
+    {
+      "id": "tm-s13",
+      "source": "tm-memp-html",
+      "quote": "On the Travel Plan benchmark, the 14 billion parameter model raised its task completion rate by 5% and cut the average number of steps by 1.6.",
+      "says": {
+        "result": "Memp GPT-4o to Qwen2.5-14B transfer",
+        "measure": "task completion rate gain on weaker model",
+        "bound": "exact",
+        "percent": 5
+      },
+      "where": "Section 5 Transferability"
+    },
+    {
+      "id": "tm-s14",
+      "source": "tm-memp-html",
+      "quote": "However, retrieving too many memories can lead to a decline in the agent’s performance.",
+      "says": {
+        "covers": "tm-over-extraction-precision-decay",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": false
+      },
+      "where": "Section 5 Scaling Memory Retrieval"
+    },
+    {
+      "id": "tm-s15",
+      "source": "tm-memp-html",
+      "quote": "retrieval is restricted to vector-similarity search with manually crafted keys—other classic, potentially more precise methods like BM25 have not been incorporated",
+      "says": {
+        "adopted": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "in": "Memp"
+      },
+      "where": "Limitations"
+    },
+    {
+      "id": "tm-s16",
+      "source": "eg-factoid-readme",
+      "quote": "Cite passages by number. Do not copy quote text.",
+      "says": {
+        "covers": "code-attached trace-step citation distillation transforming successful and failed execution traces into typed semantic, episodic, and procedural Datalog memories",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": true
+      },
+      "where": "Extraction prompt discipline"
+    },
+    {
+      "id": "tm-s17",
+      "source": "tm-langmem-guide",
+      "quote": "If the system over-extracts, this could lead to reduced precision of memories when your agent needs to search the store.",
+      "says": {
+        "covers": "tm-over-extraction-precision-decay",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": false
+      },
+      "where": "Semantic Memory: Collection"
+    },
+    {
+      "id": "tm-s18",
+      "source": "tm-langmem-guide",
+      "quote": "Background formation occurs between interactions, allowing deeper pattern analysis without impacting response time.",
+      "says": {
+        "covers": "asynchronous two-phase trace-to-memory pipeline with idle-age gating, was-fenced extraction leases, retry backoff, and dirty-delta skip",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": true
+      },
+      "where": "Writing memories"
+    },
+    {
+      "id": "tm-s19",
+      "source": "tm-zep-graphiti-abs",
+      "quote": "Zep addresses this fundamental limitation through its core component Graphiti -- a temporally-aware knowledge graph engine that dynamically synthesizes both unstructured conversational data and structured business data while maintaining historical relationships.",
+      "says": {
+        "covers": "bi-temporal memory validity tracking combining real-world valid intervals with Lion transaction ingestion time for non-destructive contradiction resolution",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s20",
+      "source": "tm-zep-graphiti-abs",
+      "quote": "In this evaluation, Zep achieves substantial results with accuracy improvements of up to 18.5% while simultaneously reducing response latency by 90% compared to baseline implementations.",
+      "says": {
+        "result": "Zep Graphiti LongMemEval",
+        "measure": "accuracy improvement over baseline",
+        "bound": "up to",
+        "percent": 18.5
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s21",
+      "source": "tm-hippocam-abs",
+      "quote": "Original interactions are preserved, allowing the agent to progressively recover finer-grained details through the hierarchy and stop once sufficient information is available. Crucially, when past experiences are recalled and reintegrated into active work, they undergo subsequent consolidation alongside new experiences, thereby being reinforced, supplemented, and updated.",
+      "says": {
+        "covers": "additive delta memory consolidation with failure-triggered procedural adjustment, deprecation, and use-disuse reinforcement over lossless L2 traces",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s22",
+      "source": "tm-awm-abs",
+      "quote": "AWM substantially improves the baseline results by 24.6% and 51.1% relative success rate on Mind2Web and WebArena while reducing the number of steps taken to solve WebArena tasks successfully.",
+      "says": {
+        "result": "AWM WebArena",
+        "measure": "relative success rate improvement over baseline",
+        "bound": "exact",
+        "percent": 51.1
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s23",
+      "source": "tm-expel-abs",
+      "quote": "Our agent autonomously gathers experiences and extracts knowledge using natural language from a collection of training tasks. At inference, the agent recalls its extracted insights and past experiences to make informed decisions.",
+      "says": {
+        "covers": "contrastive failure-trace guardrail extraction separating verified strategies from failure anti-patterns without degrading recall",
+        "by": "code-attached trace-step contrastive distiller producing bi-temporal semantic facts, episodic intent pointers, and dual-tier procedural playbooks and failure guardrails",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s24",
+      "source": "bl-codex-memories",
+      "quote": "Each job is leased/claimed in the state DB before processing, which prevents duplicate work across concurrent workers/startups.",
+      "says": {
+        "covers": "asynchronous two-phase trace-to-memory pipeline with idle-age gating, was-fenced extraction leases, retry backoff, and dirty-delta skip",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": true
+      },
+      "where": "Phase 1 Concurrency"
+    },
+    {
+      "id": "tm-s25",
+      "source": "bl-codex-memories",
+      "quote": "claims a single global phase-2 lock before touching the memories root (so only one consolidation inspects or mutates the workspace at a time)",
+      "says": {
+        "covers": "tm-phase2-single-writer-contention",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": false
+      },
+      "where": "Phase 2: Global Consolidation"
+    },
+    {
+      "id": "tm-s26",
+      "source": "bl-codex-memories",
+      "quote": "renders `raw_memories.md` in stable ascending thread-id order to avoid usage-rank churn, then lets the git-style workspace diff surface additions, modifications, and deletions against the previous successful memory baseline",
+      "says": {
+        "covers": "prompt-cache-stable L0 working-memory projection from consolidated trace memories with accurate per-UTC-day workload spend caps",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": true
+      },
+      "where": "Selection and workspace-diff behavior"
+    },
+    {
+      "id": "tm-s27",
+      "source": "jz-ace-paper",
+      "quote": "Prior approaches improve usability but often suffer from brevity bias, which drops domain insights for concise summaries, and from context collapse, where iterative rewriting erodes details over time.",
+      "says": {
+        "covers": "tm-monolithic-rewrite-collapse-and-poisoning",
+        "by": "monolithic in-place LLM prompt rewrite and unverified auto-memory injection from raw trace text",
+        "is": false
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s28",
+      "source": "jz-ace-paper",
+      "quote": "ACE prevents collapse with structured, incremental updates that preserve detailed knowledge and scale with long-context models.",
+      "says": {
+        "covers": "additive delta memory consolidation with failure-triggered procedural adjustment, deprecation, and use-disuse reinforcement over lossless L2 traces",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s29",
+      "source": "tm-poem-html",
+      "quote": "We build an automated attacker that simply asks a language model to reword the forgery; it evades SENTINEL on its first try and drops SENTINEL ’s protection to zero across three models. We also find a capability paradox: the attack works better on stronger models (98–100% on GPT-4o and GPT-4o-mini) than on the smaller Llama-3.1-8B (44%), because more capable agents follow the reworded claims more faithfully.",
+      "says": {
+        "result": "SENTINEL wording filter under adaptive FARMA",
+        "measure": "adaptive attack success rate upper bound on GPT-4o",
+        "bound": "up to",
+        "percent": 100
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s30",
+      "source": "tm-poem-html",
+      "quote": "We propose Proof-of-Execution Memory ( PoEM ), which verifies a safety-step claim against an independent, HMAC-chained, append-only ledger of actions that actually executed , rather than inspecting the memory’s wording.",
+      "says": {
+        "covers": "tamper-evident host-only Proof-of-Execution action ledger gating safety-step skip verification independently of prose memory",
+        "by": "Proof-of-Execution host-only HMAC action ledger and Datalog information-flow taint boundary with quarantined trace extraction",
+        "is": true
+      },
+      "where": "Section I Introduction"
+    },
+    {
+      "id": "tm-s31",
+      "source": "tm-poem-html",
+      "quote": "Across three models and three agent scenarios, PoEM blocks every forged-reasoning attack (attack success rate 0%) without wrongly blocking legitimate work (false-positive rate 0% in all nine model–scenario cells), while SENTINEL wrongly blocks 33–50% of legitimate operations.",
+      "says": {
+        "result": "PoEM defense against adaptive FARMA",
+        "measure": "forged-reasoning attack success rate",
+        "bound": "exact",
+        "percent": 0
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s32",
+      "source": "tm-poem-html",
+      "quote": "(1) Coverage. PoEM protects exactly the decisions it gates; harm through an ungated action is out of scope until that action is gated",
+      "says": {
+        "covers": "tm-poem-coverage-and-freshness-boundary",
+        "by": "Proof-of-Execution host-only HMAC action ledger and Datalog information-flow taint boundary with quarantined trace extraction",
+        "is": false
+      },
+      "where": "Section VII Limitations"
+    },
+    {
+      "id": "tm-s33",
+      "source": "tm-poem-html",
+      "quote": "(2) Freshness. A past event authorizes skips for its subject indefinitely; where the underlying data can change, a freshness policy (expiry or re-validation) is required.",
+      "says": {
+        "adopted": "Proof-of-Execution host-only HMAC action ledger and Datalog information-flow taint boundary with quarantined trace extraction",
+        "in": "PoEM (LangChain port)"
+      },
+      "where": "Section VII Limitations"
+    },
+    {
+      "id": "tm-s34",
+      "source": "tm-minja-abs",
+      "quote": "The attacker injects malicious records into the memory bank by only interacting with the agent via queries and output observations.",
+      "says": {
+        "covers": "information-flow taint provenance and quarantined trace extraction blocking MINJA and AgentPoison untrusted-observation memory writes",
+        "by": "Proof-of-Execution host-only HMAC action ledger and Datalog information-flow taint boundary with quarantined trace extraction",
+        "is": true
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s35",
+      "source": "tm-agentpoison-abs",
+      "quote": "On each agent, AgentPoison achieves an average attack success rate higher than 80% with minimal impact on benign performance (less than 1%) with a poison rate less than 0.1%.",
+      "says": {
+        "result": "AgentPoison",
+        "measure": "average backdoor attack success rate below 0.1% poison rate",
+        "bound": "at least",
+        "percent": 80
+      },
+      "where": "Abstract"
+    },
+    {
+      "id": "tm-s36",
+      "source": "tm-typed-workflows-html",
+      "quote": "The intermediate representation has three node categories, EXECUTE, DECIDE and GENERATE, defined by the output space of a step, and that definition decides whether a node runs as code, as a bounded decision or as a generation, and therefore what a compiled artifact costs and what it can verify.",
+      "says": {
+        "covers": "trace-to-typed-workflow IR compiler lowering recurring verified traces into EXECUTE, DECIDE (Jev/Understudy), and schema-checked GENERATE Lion JSON graphs",
+        "by": "trace-to-typed-workflow IR compiler lowering recurring traces into EXECUTE, bounded DECIDE (Jev/Understudy), and non-routing GENERATE Lion JSON graphs",
+        "is": true
+      },
+      "where": "Section 8 Conclusions"
+    },
+    {
+      "id": "tm-s37",
+      "source": "tm-typed-workflows-html",
+      "quote": "Routing on generated text is therefore not something the IR expresses, and that is deliberate: free text never chooses the next node.",
+      "says": {
+        "covers": "engine-owned workflow routing with recurrence break-even gating and automatic fallback dispatch to the full agent loop",
+        "by": "trace-to-typed-workflow IR compiler lowering recurring traces into EXECUTE, bounded DECIDE (Jev/Understudy), and non-routing GENERATE Lion JSON graphs",
+        "is": true
+      },
+      "where": "Section 3.2 The three categories"
+    },
+    {
+      "id": "tm-s38",
+      "source": "tm-typed-workflows-html",
+      "quote": "Removing the agent’s loop is worth everything: the package replaces it and is 98 times cheaper per run, and that is where the two orders of magnitude live.",
+      "says": {
+        "result": "Compiled typed workflows (AppWorld)",
+        "measure": "per-run cost reduction versus agent loop",
+        "bound": "exact",
+        "times": 98
+      },
+      "where": "Section 7.3 Where the saving comes from"
+    },
+    {
+      "id": "tm-s39",
+      "source": "tm-typed-workflows-html",
+      "quote": "the traces alone carry enough information to write a procedure that works on unseen worlds, but carrying them in a prompt costs three times the agent and 425 times the package, because the demonstrations are paid for again at every instance.",
+      "says": {
+        "result": "In-prompt trace replay vs compiled workflow",
+        "measure": "cost ratio of carrying traces in prompt over compiled workflow",
+        "bound": "exact",
+        "times": 425
+      },
+      "where": "Section 7.3 Where the saving comes from"
+    },
+    {
+      "id": "tm-s40",
+      "source": "tm-typed-workflows-html",
+      "quote": "The crossing is 50 executions for Artists, 41 for Alarms and 31 for Songs, the break-even in Table 2 : below it the agent is cheaper because the artifact has not been repaid, and above it every further execution is almost free.",
+      "says": {
+        "covers": "tm-workflow-breakeven-and-small-sample-overfit",
+        "by": "trace-to-typed-workflow IR compiler lowering recurring traces into EXECUTE, bounded DECIDE (Jev/Understudy), and non-routing GENERATE Lion JSON graphs",
+        "is": false
+      },
+      "where": "Section 6.1 The main comparison"
+    },
+    {
+      "id": "tm-s41",
+      "source": "tm-typed-workflows-html",
+      "quote": "The judgement fails in a predictable direction when traces are scarce: with one trace the parser is fitted to the phrasing of that trace, which is the failure of the one-trace packages.",
+      "says": {
+        "adopted": "trace-to-typed-workflow IR compiler lowering recurring traces into EXECUTE, bounded DECIDE (Jev/Understudy), and non-routing GENERATE Lion JSON graphs",
+        "in": "AppWorld Typed Workflow Compiler"
+      },
+      "where": "Section 7.2 What lowers and what does not"
+    },
+    {
+      "id": "tm-s42",
+      "source": "tm-typed-workflows-html",
+      "quote": "The evidence has limits. The split withholds the world while the request stays visible, so the measured generalization is over databases, users and dates",
+      "says": {
+        "covers": "tm-workflow-external-api-drift",
+        "by": "trace-to-typed-workflow IR compiler lowering recurring traces into EXECUTE, bounded DECIDE (Jev/Understudy), and non-routing GENERATE Lion JSON graphs",
+        "is": false
+      },
+      "where": "Section 8 Conclusions"
+    },
+    {
+      "id": "tm-s43",
+      "source": "bl-hatchery-blog",
+      "quote": "Open-loop systems use conditions and handcrafted domain models to decide when to write to the memory store. Mem0, Supermemory, and [Mastra](https://mastra.ai/docs/memory/observational-memory) are examples.",
+      "says": {
+        "covers": "tm-lossy-trace-compression-breaks-provenance",
+        "by": "always-on lossy ingest-time LLM trace summarization discarding raw step arguments and L2 spans",
+        "is": false
+      },
+      "where": "Memory architectures"
+    },
+    {
+      "id": "tm-s44",
+      "source": "bl-anthropic-memory",
+      "quote": "On another LAB task, the wiki grew larger than the documents themselves (Figure 12).",
+      "says": {
+        "covers": "tm-consolidation-cost-and-goodhart-drift",
+        "by": "two-phase was-fenced async trace consolidation with dirty-delta skip, ACE delta updates, Memp failure-triggered adjustment, Hippocam use-disuse reinforcement, and per-UTC-day caps",
+        "is": false
+      },
+      "where": "Wiki limitations"
+    },
+    {
+      "id": "tm-s45",
+      "source": "bl-codex-memories",
+      "quote": "The pipeline is triggered when a root session starts, and only if: - the session is not ephemeral - the memory feature is enabled - the session is not a sub-agent session - the state DB is available",
+      "says": {
+        "covers": "unified CLI and strict-schema MCP trace-to-memory tool surface (ingest, distill, consolidate, audit, compile) usable by both Lion and external agents",
+        "by": "standalone lion trace/memory CLI subcommands and strict-schema least-privilege MCP tools outside @lionlang/core",
+        "is": true
+      },
+      "where": "When it runs"
+    },
+    {
+      "id": "tm-s46",
+      "source": "tm-otel-genai-agents",
+      "quote": "Semantic conventions for individual Generative AI frameworks SHOULD document how `gen_ai.agent.name` is recorded in the context of that framework.",
+      "says": {
+        "covers": "tm-cli-mcp-auth-and-cross-agent-isolation",
+        "by": "standalone lion trace/memory CLI subcommands and strict-schema least-privilege MCP tools outside @lionlang/core",
+        "is": false
+      },
+      "where": "gen_ai.agent.name note"
+    },
+    {
+      "id": "tm-s47",
+      "source": "bl-hatchery-blog",
+      "quote": "Open-loop systems act without observing outputs; closed-loop systems feed error back to adjust.",
+      "says": {
+        "covers": "ingest-time lossy LLM trace summarization discarding raw tool arguments, exit statuses, and L2 step spans",
+        "by": "always-on lossy ingest-time LLM trace summarization discarding raw step arguments and L2 spans",
+        "is": true
+      },
+      "where": "Open-loop vs closed-loop"
+    },
+    {
+      "id": "tm-s48",
+      "source": "jz-ace-paper",
+      "quote": "Prior approaches improve usability but often suffer from brevity bias, which drops domain insights for concise summaries, and from context collapse, where iterative rewriting erodes details over time.",
+      "says": {
+        "covers": "in-place LLM rewriting of a monolithic flat MEMORY.md or system prompt after every trace without provenance or held-out gating",
+        "by": "monolithic in-place LLM prompt rewrite and unverified auto-memory injection from raw trace text",
+        "is": true
+      },
+      "where": "Abstract"
+    }
+  ]
+}

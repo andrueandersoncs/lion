@@ -614,6 +614,16 @@
   ],
 
   [
+    "fact",
+    [
+      "comprehensiveness_proof",
+      "antigravity-teamwork",
+      30,
+      30,
+      "research/probes/at-comprehensiveness-proof.json"
+    ]
+  ],
+  [
     "invariant",
     ["and", ["weighed_in", "?c", "antigravity-teamwork"], ["unexamined_adoption", "?c"]],
     { "assert": "none" }

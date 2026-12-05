@@ -1,0 +1,154 @@
+[
+  {
+    "area": "ai",
+    "case": "agent-utc-day-cap-rollover-and-atif-lossless",
+    "program": [
+      "begin",
+      ["define", "g", ["repo/read", "packages/agent/src/governance.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["boolean/not", ["string/includes", "g", ["quote", "dayKey = \"currentDayKey()\""]]],
+            ["string/includes", "g", ["quote", "reasoningTraces"]],
+            ["string/includes", "g", ["quote", "toolOutputSpills"]],
+            ["string/includes", "g", ["quote", "compactions"]],
+            ["string/includes", "g", ["quote", "failedActs"]],
+            ["string/includes", "g", ["quote", "trajectoryJson"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "cli",
+    "case": "cli-trace-ingest-subcommand",
+    "program": [
+      "begin",
+      ["define", "rc", ["repo/read", "packages/cli/src/runtime-commands.ts"]],
+      ["define", "idx", ["repo/read", "packages/cli/src/index.ts"]],
+      ["define", "cliSpecs", ["repo/files", "specs/cli"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "rc", ["quote", "Command.make(\"trace\""]],
+            ["string/includes", "idx", ["quote", "traceCommand"]],
+            ["array/includes?", "cliSpecs", ["quote", "specs/cli/trace-ingest.lion.json"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "ai",
+    "case": "agent-contrastive-bitemporal-trace-distiller",
+    "program": [
+      "begin",
+      ["define", "agentSpecs", ["repo/files", "specs/agent"]],
+      ["define", "agentSrc", ["repo/files", "packages/agent/src"]],
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "agentSpecs", ["quote", "specs/agent/trace-memory-kernel.lion.json"]],
+            ["array/includes?", "agentSpecs", ["quote", "specs/agent/trace-memory.lion.json"]],
+            ["array/includes?", "agentSrc", ["quote", "packages/agent/src/trace-memory.ts"]],
+            ["string/includes", "h", ["quote", "trace_step"]],
+            ["string/includes", "h", ["quote", "procedural_memory"]],
+            ["string/includes", "h", ["quote", "failure_guardrail"]],
+            ["string/includes", "h", ["quote", "valid_from"]],
+            ["string/includes", "h", ["quote", "valid_to"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "ai",
+    "case": "agent-two-phase-fenced-consolidation-and-adjustment",
+    "program": [
+      "begin",
+      ["define", "agentSrc", ["repo/files", "packages/agent/src"]],
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "pc", ["repo/read", "packages/agent/src/protocol-and-consolidation.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "agentSrc", ["quote", "packages/agent/src/trace-memory.ts"]],
+            ["string/includes", "h", ["quote", "stage1_trace_memory"]],
+            ["string/includes", "h", ["quote", "supersedes_memory"]],
+            ["string/includes", "pc", ["quote", "adjustProceduralMemory"]],
+            ["string/includes", "pc", ["quote", "supersedes_memory"]],
+            [
+              "string/includes",
+              ["repo/read", "packages/agent/src/trace-memory.ts"],
+              ["quote", "runPhase2TraceConsolidation"]
+            ]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "ai",
+    "case": "agent-poem-attestation-and-taint-boundary",
+    "program": [
+      "begin",
+      ["define", "h", ["repo/read", "packages/agent/src/harness.json"]],
+      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "h", ["quote", "execution_attestation"]],
+            ["string/includes", "h", ["quote", "current_repo_state"]],
+            ["string/includes", "h", ["quote", "allow_skip_safety_check"]],
+            ["string/includes", "h", ["quote", "trust_tier"]],
+            ["string/includes", "h", ["quote", "memory_approval"]],
+            ["string/includes", "rt", ["quote", "containsHostOnlyRelationWrite"]],
+            ["string/includes", "rt", ["quote", "createTraceMemoryFacade"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "policy-spec-default-call-guard",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants"]],
+      ["define", "polFiles", ["repo/files", "packages/metrics/src/policy"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "invFiles", ["quote", "policy/invariants/spec-default-call.json"]],
+            ["array/includes?", "polFiles", ["quote", "packages/metrics/src/policy/spec-default-call.ts"]]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

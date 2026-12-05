@@ -1,0 +1,66 @@
+[
+  "begin",
+  [
+    "relation",
+    "research_comp_frame_relation",
+    ["file", "name", "arity"],
+    {
+      "certified": true,
+      "description": "Whether research frame files declare comprehensiveness_proof(4) and incomplete_comprehensiveness(3)",
+      "key": ["file", "name"]
+    }
+  ],
+  [
+    "relation",
+    "research_comp_issue",
+    ["kind", "subject", "detail"],
+    {
+      "certified": true,
+      "description": "Missing or invalid Lion proof of comprehensiveness for a research run",
+      "key": ["kind", "subject", "detail"]
+    }
+  ],
+  [
+    "fact",
+    [
+      "policy_hint",
+      "research-comprehensiveness-frame-drift",
+      "ensure `research/steps/01-frame.src.json` and `research/steps/01-frame.json` both declare `comprehensiveness_proof` (arity 4) and `incomplete_comprehensiveness` (arity 3)"
+    ],
+    [
+      "policy_hint",
+      "research-comprehensiveness-proof-missing",
+      "add a kernel-verified Lion proof of comprehensiveness (`proof/prove`, `proof/valid?`, counterfactual `assuming` omission check) in `research/probes/` and register `[\"comprehensiveness_proof\", \"{subject}\", u, c, probePath]` ({detail})"
+    ]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "research-comprehensiveness-frame-drift",
+      "?file",
+      "missing comprehensiveness_proof(4) in research frame"
+    ],
+    ["research_comp_frame_relation", "?file", "comprehensiveness_proof", 0]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "research-comprehensiveness-frame-drift",
+      "?file",
+      "missing incomplete_comprehensiveness(3) in research frame"
+    ],
+    ["research_comp_frame_relation", "?file", "incomplete_comprehensiveness", 0]
+  ],
+  [
+    "rule",
+    [
+      "policy_violation",
+      "research-comprehensiveness-proof-missing",
+      "?subject",
+      "?detail"
+    ],
+    ["research_comp_issue", "?_kind", "?subject", "?detail"]
+  ]
+]

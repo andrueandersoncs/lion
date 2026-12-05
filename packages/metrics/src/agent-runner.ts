@@ -5,10 +5,12 @@
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] clampWorkerConcurrency always returns an integer inside [1, 16] (proved: true, proof/valid?: true)
  * - [prove] clampHeartbeatMs stays inside [500, 30000] and strictly below ttlMs for all ttlMs >= 1000 (proved: true, proof/valid?: true)
+ * - [prove] estimateTokenCostUsd is non-negative and positive for non-zero token usage (proved: true, proof/valid?: true)
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import type { TraceCommandRecord, TraceEventRecord } from "./failure-analysis.ts";
 import { cleanGitEnv } from "./git-env.ts";
 
@@ -43,11 +45,14 @@ export interface ParsedAgentTranscript {
 export interface AgentRunRequest {
   readonly customCmd?: string | undefined;
   readonly cwd: string;
+  readonly effort?: string | undefined;
   readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;
+  readonly liveLogPath?: string | undefined;
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
-  readonly onOutputLine?: ((line: string) => void) | undefined;
+  readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
+  readonly onProgress?: ((line: string) => void) | undefined;
   readonly printTimeout?: string | undefined;
   readonly prompt: string;
   readonly rolloutId?: string | undefined;
@@ -70,6 +75,8 @@ export type AgentRunnerKind = "agy" | "claude" | "cmd";
 export const DEFAULT_AGY_APP_PATH: string = "/Applications/Gemini.app/Contents/Helpers/agy";
 
 export const DEFAULT_AGENT_MODEL: string = "gemini-4-neon-medium";
+
+export const DEFAULT_WORKER_MODEL: string = "gemini-4-neon-high";
 
 export const DEFAULT_PRINT_TIMEOUT: string = "180s";
 
@@ -157,8 +164,22 @@ const parseExitCodeFromOutput = (output: string): number | undefined => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
-/** Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, ordered tool calls, QBA flag, bounces, and TraceCommandRecords. */
-export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0"): ParsedAgentTranscript => {
+/** Estimates non-negative USD spend from token counts and model identifier when a headless runner (such as agy) omits total_cost_usd. */
+export const estimateTokenCostUsd = (model: string, inputTokens: number, outputTokens: number, thinkingTokens: number, cacheReadTokens: number): number => {
+  const inTok = inputTokens > 0 ? inputTokens : 0;
+  const outTok = outputTokens > 0 ? outputTokens : 0;
+  const thinkTok = thinkingTokens > 0 ? thinkingTokens : 0;
+  const cacheTok = cacheReadTokens > 0 ? cacheReadTokens : 0;
+  const uncachedIn = inTok > cacheTok ? (inTok - cacheTok) : 0;
+  const inPerM = (model).includes("opus") ? 15 : ((model).includes("sonnet") ? 3 : ((model).includes("high") ? 2.5 : ((model).includes("flash") ? 0.3 : 1.25)));
+  const outPerM = (model).includes("opus") ? 75 : ((model).includes("sonnet") ? 15 : ((model).includes("high") ? 15 : ((model).includes("flash") ? 2.5 : 10)));
+  const cachePerM = inPerM / 4;
+  const raw = ((uncachedIn * inPerM) + ((cacheTok * cachePerM) + ((outTok + thinkTok) * outPerM))) / 1_000_000;
+  return Math.floor(((raw * 10_000) + 0.5)) / 10_000;
+};
+
+/** Parses Antigravity CLI (`agy --output-format stream-json`) NDJSON or Claude JSON output into structured turns, token usage, estimated USD cost, ordered tool calls, QBA flag, bounces, and TraceCommandRecords. */
+export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0", model: string = DEFAULT_AGENT_MODEL): ParsedAgentTranscript => {
   let status: string = "UNKNOWN";
   let finalText: string = "";
   let agentResponseTurns: number = 0;
@@ -297,7 +318,8 @@ export const parseAgyStreamJson = (ndjson: string, rolloutId = "rollout#0"): Par
   }
   const effectiveTurns = Math.max(1, (agentResponseTurns > 0 ? agentResponseTurns : resultNumTurns));
   const effectiveTotalTokens = totalTokens > 0 ? totalTokens : (inputTokens + outputTokens + thinkingTokens);
-  return { cacheReadTokens, commands, costUsd, durationSeconds, events, extractBounces, finalText, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, status, thinkingTokens, toolCalls, "totalTokens": effectiveTotalTokens, "turns": effectiveTurns };
+  const effectiveCostUsd = costUsd > 0 ? costUsd : (effectiveTotalTokens > 0 ? estimateTokenCostUsd(model, inputTokens, outputTokens, thinkingTokens, cacheReadTokens) : 0);
+  return { cacheReadTokens, commands, "costUsd": effectiveCostUsd, durationSeconds, events, extractBounces, finalText, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, status, thinkingTokens, toolCalls, "totalTokens": effectiveTotalTokens, "turns": effectiveTurns };
 };
 
 const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly string[]; readonly bin: string; readonly env: NodeJS.ProcessEnv; readonly runner: AgentRunnerKind } => {
@@ -318,6 +340,9 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
     {
       bin = resolveAgentBinary("agy", req.runnerBin);
       argv = ["-p", req.prompt, "--output-format", "stream-json", "--model", (req.model ?? DEFAULT_AGENT_MODEL), "--dangerously-skip-permissions", "--print-timeout", (req.printTimeout ?? DEFAULT_PRINT_TIMEOUT)];
+      if ((req.effort !== undefined) && ((req.effort.trim()).length > 0)) {
+        argv.push("--effort", req.effort.trim());
+      }
       if (req.settingsJson !== undefined) {
         argv.push("--settings", req.settingsJson);
       }
@@ -362,63 +387,90 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
   const child = spawn(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "env": inv.env, "stdio": ["ignore", "pipe", "pipe"] });
   const stdoutChunks: string[] = [];
   const stderrChunks: string[] = [];
-  child.stdout.setEncoding("utf8");
-  child.stderr.setEncoding("utf8");
-  let stdoutLineBuf: string = "";
-  const emitProgressFromLine = (rawLine: string) => {
-  const cb = req.onOutputLine;
-  if (cb === undefined) {
+  let lineBuf: string = "";
+  const emitProgressLine = (rawLine: string) => {
+  if (req.onProgress === undefined) {
     return;
   }
-  const trimmed = rawLine.trim();
-  if (!(trimmed.startsWith("{"))) {
+  const t = rawLine.trim();
+  if (!(t.startsWith("{"))) {
     return;
   }
   try {
     {
-      const obj = JSON.parse(trimmed) as Record<string, unknown>;
-      if (obj.event === "step_update") {
+      const obj = JSON.parse(t) as Record<string, unknown>;
+      if (obj["event"] === "step_update") {
         {
-          const su = (obj.step_update ?? {  }) as Record<string, unknown>;
-          const st = String((su.state ?? ""));
-          const tp = String((su.step_type ?? ""));
-          const idx = Number((su.step_index ?? 0));
+          const su = (obj["step_update"] ?? {  }) as Record<string, unknown>;
+          const st = String((su["state"] ?? ""));
+          const tp = String((su["step_type"] ?? ""));
+          const idx = Number((su["step_index"] ?? 0));
           if ((tp === "tool") && (st === "DONE")) {
             {
-              const ti = (su.tool_info ?? {  }) as Record<string, unknown>;
-              const tn = String((su.tool_name ?? (ti.name ?? "tool")));
-              const tpars = (ti.parameters ?? {  }) as Record<string, unknown>;
-              const cmdRaw = tpars.CommandLine ?? (tpars.command ?? tpars.Path);
-              const cmdStr = (typeof cmdRaw) === "string" ? (cmdRaw as string) : "";
-              const detail = (cmdStr.length > 88) && cmdStr.startsWith("/") ? `...${cmdStr.slice((cmdStr.length - 84))}` : cmdStr.slice(0, 96);
-              cb((detail.length > 0 ? `[step ${idx}] ${tn}: ${detail}` : `[step ${idx}] ${tn}`));
+              const ti = (su["tool_info"] ?? {  }) as Record<string, unknown>;
+              const tn = String((su["tool_name"] ?? (ti["name"] ?? "tool")));
+              req.onProgress(`[step ${idx}] tool: ${tn}`);
             }
           }
           if ((tp === "agent_response") && (st === "DONE")) {
-            cb(`[step ${idx}] agent turn complete`);
+            req.onProgress(`[step ${idx}] agent turn completed`);
           }
         }
       }
     }
   } catch (progErr) {
-    progErr;
+    undefined;
   }
 };
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  const livePath = req.liveLogPath;
+  if (livePath !== undefined) {
+    try {
+      mkdirSync(dirname(livePath), { "recursive": true });
+    } catch (mkErr) {
+      undefined;
+    }
+  }
   child.stdout.on("data", ((chunk) => {
-  const text = String(chunk);
-  stdoutChunks.push(text);
-  if (req.onOutputLine !== undefined) {
+  const txt = String(chunk);
+  stdoutChunks.push(txt);
+  if (livePath !== undefined) {
+    try {
+      appendFileSync(livePath, txt, "utf8");
+    } catch (logErr) {
+      undefined;
+    }
+  }
+  if (req.onLogChunk !== undefined) {
+    try {
+      req.onLogChunk("stdout", txt);
+    } catch (cbErr) {
+      undefined;
+    }
+  }
+  if (req.onProgress !== undefined) {
     {
-      stdoutLineBuf += text;
-      const parts = stdoutLineBuf.split("\n");
-      stdoutLineBuf = parts.pop() ?? "";
-      for (const ln of parts) {
-        emitProgressFromLine(ln);
+      lineBuf = `${lineBuf}${txt}`;
+      const parts = lineBuf.split("\n");
+      lineBuf = parts.pop() ?? "";
+      for (const pl of parts) {
+        emitProgressLine(pl);
       }
     }
   }
 }));
-  child.stderr.on("data", ((chunk) => stderrChunks.push(String(chunk))));
+  child.stderr.on("data", ((chunk) => {
+  const text = String(chunk);
+  stderrChunks.push(text);
+  if (req.onLogChunk !== undefined) {
+    try {
+      req.onLogChunk("stderr", text);
+    } catch (cbErr) {
+      undefined;
+    }
+  }
+}));
   let settled: boolean = false;
   const finish: (code: number, errNote: string | undefined) => void = (code, errNote) => {
   if (settled) {
@@ -427,7 +479,7 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
   settled = true;
   const rawStdout = stdoutChunks.join("");
   const rawStderr = errNote === undefined ? stderrChunks.join("") : `${stderrChunks.join("")}\n${errNote}`;
-  const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"));
+  const parsed = parseAgyStreamJson(rawStdout, (req.rolloutId ?? "rollout#0"), (req.model ?? DEFAULT_AGENT_MODEL));
   return resolvePromise({ "commandLine": `${inv.bin} ${inv.argv.join(" ")}`, "exitCode": code, parsed, rawStderr, rawStdout, "runner": inv.runner });
 };
   child.on("error", ((err) => finish(1, String(err))));

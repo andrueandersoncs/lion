@@ -8,7 +8,7 @@
       "human",
       "metrics",
       "promoted",
-      "packages/metrics/src/research-executor.ts",
+      "packages/metrics/src/research-execute.ts",
       "probe:autonomous-research-executor-verified"
     ],
     [
@@ -44,7 +44,7 @@
       "agent",
       "metrics",
       "promoted",
-      "packages/metrics/src/research-executor.ts",
+      "packages/metrics/src/research-execute.ts",
       "probe:autonomous-research-executor-verified"
     ],
     [
@@ -53,7 +53,7 @@
       "human",
       "metrics",
       "promoted",
-      "packages/metrics/src/research-executor-kernel.ts",
+      "packages/metrics/src/research-quality-kernel.ts",
       "probe:autonomous-research-executor-verified"
     ],
     [

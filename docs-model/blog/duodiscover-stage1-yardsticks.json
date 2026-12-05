@@ -1,0 +1,109 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "duodiscover-stage1-yardsticks",
+      "2026-12-05",
+      "DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery",
+      "Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs & TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.",
+      [
+        "quote",
+        ["duodiscover", "metrics", "formal-verification", "tla-plus", "benchmarks", "evolution"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Earlier today Lion's 12-gate autonomous research engine ran a full proof-backed deep dive on *DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck* (`arXiv:2610.17184`), audited Lion's own `1,006` s deterministic verification loop, and proposed a staged two-phase adoption roadmap.",
+              "Now **Stage 1A and Stage 1B** are implemented directly in verified Lion specs (`specs/metrics/yardstick-fidelity-kernel.lion.json`, `specs/metrics/yardstick-fidelity.lion.json`, `specs/metrics/yardstick-codiscovery.lion.json`), wired into `harness-stats.ts`, `eval-gates.ts`, `benchmarks.ts`, and `evolution-search.ts`, verified by **19/19** kernel theorems, formal proofs, and TLA+ model checks, and delivered with **`0` `@lionlang/core` LOC**."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Formal & TLA+ Checks",
+                "note": "6 kernel theorems + 8 formal-spec proofs + 5 TLA+ model checks",
+                "value": "19/19"
+              },
+              {
+                "label": "Live Stage-1 Probes",
+                "note": "All 4 DuoDiscover Stage-1 capability probes flipped automatically",
+                "value": "4/4"
+              },
+              {
+                "label": "Core Engine Delta",
+                "note": "Strictly outer-package (@lionlang/metrics), zero core coupling",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Stage-2 Unblocked",
+                "note": "Bottom-up fleet orchestrator & multi-fidelity GEPA now claimable",
+                "value": "2 tasks"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Stage 1A: Noise-Resolved Kendall-tau Fidelity & Student-t LCB Benchmarks"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Fast proxies accelerate candidate search only while they faithfully preserve the ranking of the true evaluator — otherwise proxy Goodhart reward hacking silently degrades outcomes. Stage 1A adds four formally verified statistical primitives in `@lionlang/metrics`:",
+              "- **Pooled log-residual relative noise (`estimatePooledLogResidualNoise`)**: Pools repeated evaluations of identical content-hashed source snapshots into a 95% chi-squared upper confidence bound `sigmaHat` with a hard `>= 1%` floor (`MIN_RELATIVE_NOISE_FLOOR = 0.01`).",
+              "- **Noise-resolved Kendall-`τ` (`computeNoiseResolvedKendallTau` + `evaluateYardstickFidelity`)**: Excludes pairs within `2 * sigmaHat * ((|f_i| + |f_j|) / 2)` and yardstick ties, then runs a deterministic seeded permutation test requiring `resolvedStates >= 6`, `tau >= 0.50`, and one-sided `p <= 0.05`.",
+              "- **Continuous drift invalidation (`invalidateYardstickOnDrift` / `eval-gates.ts` `invalidateYardstick`)**: Re-runs rank fidelity after every true evaluation at zero extra true-eval cost, immediately invalidating drifted yardsticks and setting `forceKindSwitch = true` on significantly negative `tau`.",
+              "- **Student-`t` LCB selection (`computeStudentTLcb` / `benchmarks.ts` `timeOfWithStats` & `selectBestBenchmarkCandidate`)**: Replaces `Math.min` over `RUNS = 3` benchmark runs (which rewarded noisy lucky outliers) with robust median reporting and one-sided 95% Student-`t` confidence bounds."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Stage 1B: Sandboxed Per-Target Yardstick Co-Discovery & Evolution Screening"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Stage 1B (`specs/metrics/yardstick-codiscovery.lion.json` + `specs/metrics/evolution-search.lion.json`) adds an immutable per-target yardstick registry and metered screening engine:",
+              "- **Amdahl target-share & speedup tracking**: Every registered target yardstick tracks its Amdahl ceiling `1 / (1 - w_T)`, measured speedup ratio `r = c_f / c_g`, and proxy kind (`reduced_input`, `profiling_harness`, `filtered_test`, `static_cost`).",
+              "- **Fail-closed sandbox isolation (`assertSandboxedYardstickPolicy`)**: Allows only `safeStdlib_metered` (`safeStdlib` + `ExecutionLimits`) or `env_scrubbed_readonly`, rejecting writes to `improvement/`, `policy/`, `.git/`, or `packages/core/` and blocking ambient API keys/tokens.",
+              "- **Mandatory true-eval confirmation & warmup bypass**: Automatically bypasses yardstick warmup when budget `< 8` true-eval equivalents, and requires full true evaluation + correctness checks (`canPromoteYardstickCandidate`) before any candidate can promote — including inside `runIslandEvolution`."
+            ]
+          },
+          {
+            "code": "import { Effect } from \"effect\";\nimport { selectBestBenchmarkCandidate } from \"@lionlang/metrics/benchmarks\";\nimport { runIslandEvolution } from \"@lionlang/metrics/evolution-search\";\nimport {\n  createYardstickRegistry,\n  recordTrueEvalAndRecheckDrift,\n  registerTargetYardstick,\n} from \"@lionlang/metrics/yardstick-codiscovery\";\n\n// 1. Register a per-target yardstick (starts untested until pooled noise + Kendall-tau validate it)\nlet reg = registerTargetYardstick(createYardstickRegistry(), {\n  amdahlShare: 0.5,\n  id: \"y-eval-loop\",\n  kind: \"reduced_input\",\n  sandboxMode: \"safeStdlib_metered\",\n  targetPath: \"packages/metrics/src/evolution-search.ts\",\n  trueCostMs: 1000,\n  yardstickCostMs: 40,\n});\n\n// 2. Replace lucky Math.min outliers with Student-t confidence-bound benchmark selection\nconst winner = selectBestBenchmarkCandidate([\n  { id: \"steady\", samples: [100, 101, 99] },\n  { id: \"noisy-outlier\", samples: [85, 190, 210] },\n]);\n// winner.winnerId === \"steady\", winner.winnerMedian === 100",
+            "kind": "code",
+            "label": "Using Stage-1 yardstick co-discovery and Student-t benchmark selection in @lionlang/metrics",
+            "lang": "typescript"
+          },
+          {
+            "kind": "callout",
+            "text": "Every invariant is machine-checked in Lion: 6 extracted kernel theorems (`yardstick-fidelity-kernel.lion.json`), 8 formal proofs (`proof/prove`, `proof/smt`, `proof/bounds` in `packages/metrics/yardstick/formal-spec.lion.json`), and 5 TLA+ checks (`proof/invariant`, 2 negative `proof/bmc` counterexample tests catching unconfirmed promotion & drifted-proxy dispatch, `proof/liveness` with `wf`, and `proof/refines` in `packages/metrics/yardstick/tla-model.lion.json`).",
+            "title": "19/19 Machine-Verified Guarantees",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & What Unlocks Next"
+          },
+          {
+            "items": [
+              "**Warmup overhead on short runs**: Measuring pooled noise `sigmaHat` and >= 6 noise-resolved states consumes ~8 true-eval equivalents, which is why budgets `< 8` automatically bypass yardstick warmup.",
+              "**Outer-package boundary preserved**: `@lionlang/core` stays untouched (`0` LOC delta); yardstick orchestration, sandboxing, and statistics live strictly in `@lionlang/metrics`.",
+              "**Empirical Lion speedup still to be measured in Stage 2**: Landing Stage 1 automatically flipped all 4 Stage-1 live probes in `research/probes/capabilities/duodiscover.json` and unblocked the two Stage-2 CALM queue tasks (`res-bottom-up-progress-fleet-orchestrator` and `res-multi-fidelity-gepa-and-meta-optimize-funnel`), where end-to-end throughput gains will be measured via paired `harness-stats.ts` runs."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

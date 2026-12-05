@@ -455,9 +455,15 @@
       "body": [
         "effect/gen",
         [
-          "let-decl",
-          "best",
-          "number | undefined"
+          "define",
+          "samples",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "number[]"
+          ]
         ],
         [
           "for",
@@ -514,30 +520,118 @@
               ]
             ],
             [
-              "set!",
-              "best",
-              [
-                ".call",
-                [
-                  "global",
-                  "Math"
-                ],
-                "min",
-                [
-                  "??",
-                  "best",
-                  "time"
-                ],
-                "time"
-              ]
+              ".call",
+              "samples",
+              "push",
+              "time"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "stats",
+          [
+            "computeStudentTLcb",
+            "samples",
+            false
+          ]
+        ],
+        [
+          "return",
+          {
+            "lowerConfidenceMs": [
+              ".",
+              "stats",
+              "lowerConfidenceBound"
+            ],
+            "meanMs": [
+              ".",
+              "stats",
+              "mean"
+            ],
+            "medianMs": [
+              ".",
+              "stats",
+              "median"
+            ],
+            "n": [
+              ".",
+              "stats",
+              "n"
+            ],
+            "samples": "samples",
+            "standardErrorMs": [
+              ".",
+              "stats",
+              "standardError"
+            ],
+            "upperConfidenceMs": [
+              ".",
+              "stats",
+              "upperConfidenceBound"
+            ]
+          }
+        ]
+      ],
+      "doc": "Times a benchmark over RUNS repetitions and returns median plus one-sided 95% Student-t lower/upper confidence bounds instead of raw Math.min outliers.",
+      "export": true,
+      "name": "timeOfWithStats",
+      "params": [
+        [
+          "lion",
+          "Lion"
+        ],
+        [
+          "benchmark",
+          "Benchmark"
+        ]
+      ],
+      "returns": "Effect.Effect<BenchmarkTimingStats | undefined>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "stats",
+          [
+            "yield*",
+            [
+              "timeOfWithStats",
+              "lion",
+              "benchmark"
             ]
           ]
         ],
         [
           "return",
-          "best"
+          [
+            "cond",
+            [
+              [
+                "=",
+                "stats",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                ".",
+                "stats",
+                "medianMs"
+              ]
+            ]
+          ]
         ]
       ],
+      "doc": "Returns the robust median timing across RUNS repetitions (replacing lucky Math.min outliers).",
       "export": true,
       "name": "timeOf",
       "params": [
@@ -551,6 +645,24 @@
         ]
       ],
       "returns": "Effect.Effect<number | undefined>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "selectBestByStudentTLcb",
+        "candidates",
+        false
+      ],
+      "doc": "Selects the best benchmark candidate by conservative 95% Student-t confidence bound (minimizing latency upper confidence bound rather than lucky minimum samples).",
+      "export": true,
+      "name": "selectBestBenchmarkCandidate",
+      "params": [
+        [
+          "candidates",
+          "readonly StudentTCandidateInput[]"
+        ]
+      ],
+      "returns": "StudentTSelectionResult",
       "runtimeOnly": true
     }
   ],
@@ -573,10 +685,22 @@
       "typeNames": [
         "Lion"
       ]
+    },
+    {
+      "from": "./yardstick-fidelity.ts",
+      "names": [
+        "computeStudentTLcb",
+        "selectBestByStudentTLcb"
+      ],
+      "typeNames": [
+        "StudentTCandidateInput",
+        "StudentTSelectionResult"
+      ]
     }
   ],
   "interfaces": {
-    "Benchmark": "{\n  /** False to time full evaluation instead of a goal-directed query. */\n  readonly goalDirected?: false;\n  readonly name: string;\n  readonly program: unknown;\n}"
+    "Benchmark": "{\n  /** False to time full evaluation instead of a goal-directed query. */\n  readonly goalDirected?: false;\n  readonly name: string;\n  readonly program: unknown;\n}",
+    "BenchmarkTimingStats": "{\n  readonly lowerConfidenceMs: number;\n  readonly meanMs: number;\n  readonly medianMs: number;\n  readonly n: number;\n  readonly samples: readonly number[];\n  readonly standardErrorMs: number;\n  readonly upperConfidenceMs: number;\n}"
   },
   "constants": [
     {

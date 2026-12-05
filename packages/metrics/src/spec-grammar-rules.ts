@@ -39,7 +39,7 @@ export const STATEMENT_IN_EXPR_HINTS: Readonly<Record<string, string>> = { "bloc
 
 export const EMPTY_GENERIC_COLLECTIONS: Readonly<Record<string, string>> = { "Map": "Map<K, V>", "Set": "Set<T>", "WeakMap": "WeakMap<K, V>", "WeakSet": "WeakSet<T>" };
 
-export const SPEC_SCHEMA_ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = { "barrel": ["entries", "registries"], "barrelEntry": ["export", "from", "key", "reExportNames", "reExportTypeNames", "registry"], "barrelRegistry": ["doc", "kind", "name", "type"], "class": ["abstract", "afterFunctions", "doc", "export", "extends", "fields", "implements", "methods", "name", "typeParams"], "classField": ["doc", "init", "modifiers", "name", "optional", "type"], "classMethod": ["async", "body", "doc", "generator", "kind", "localNames", "modifiers", "name", "params", "returns", "runtimeOnly", "typeParams"], "constant": ["afterFunctions", "doc", "export", "mutable", "name", "numericMode", "runtimeOnly", "type", "value"], "function": ["async", "body", "doc", "export", "functionDecl", "generator", "localNames", "name", "nullAsUndefined", "numericMode", "params", "returns", "runtimeOnly", "typeParams"], "import": ["from", "fromSpec", "lionAliases", "names", "typeNames"], "module": ["barrel", "classes", "constants", "description", "dynamicTypes", "exportNames", "fileDirectives", "functions", "imports", "interfaces", "module", "numericMode", "reExports", "registerIn", "statements", "target", "theorems", "tier", "types"], "reExport": ["from", "names", "typeNames"], "registerIn": ["barrel", "export", "key", "reExportNames", "reExportTypeNames", "registry"], "theorem": ["goal", "kind", "name", "spec"] };
+export const SPEC_SCHEMA_ALLOWED_KEYS: Readonly<Record<string, readonly string[]>> = { "barrel": ["entries", "registries"], "barrelEntry": ["export", "from", "key", "reExportNames", "reExportTypeNames", "registry"], "barrelRegistry": ["doc", "kind", "name", "type"], "class": ["abstract", "afterFunctions", "doc", "export", "extends", "fields", "implements", "methods", "name", "typeParams"], "classField": ["doc", "init", "modifiers", "name", "optional", "type"], "classMethod": ["async", "body", "doc", "generator", "kind", "localNames", "modifiers", "name", "params", "returns", "runtimeOnly", "typeParams"], "constant": ["afterFunctions", "doc", "export", "mutable", "name", "numericMode", "runtimeOnly", "type", "value"], "function": ["async", "body", "doc", "export", "functionDecl", "generator", "localNames", "name", "nullAsUndefined", "numericMode", "params", "returns", "runtimeOnly", "typeParams"], "import": ["defaultName", "from", "fromSpec", "lionAliases", "names", "typeNames"], "module": ["barrel", "classes", "constants", "description", "dynamicTypes", "exportNames", "fileDirectives", "functions", "imports", "interfaces", "module", "numericMode", "reExports", "registerIn", "statements", "target", "theorems", "tier", "types"], "reExport": ["from", "names", "typeNames"], "registerIn": ["barrel", "export", "key", "reExportNames", "reExportTypeNames", "registry"], "theorem": ["goal", "kind", "name", "spec"] };
 
 export const SPEC_SCHEMA_KEY_HINTS: Readonly<Record<string, string>> = { "import.default": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a default import", "import.namespace": "LionImportSpec only supports named imports (\"names\" / \"typeNames\"); import named exports instead of a namespace import", "import.typeOnly": "use \"typeNames\" instead of \"typeOnly\"", "module.constantsAfter": "set \"afterFunctions\": true on each constant entry inside \"constants\" instead of \"constantsAfter\"", "theorem.assert": "use \"goal\" instead of \"assert\"", "theorem.claim": "use \"goal\" instead of \"claim\"", "theorem.expr": "use \"goal\" instead of \"expr\"", "theorem.formula": "use \"goal\" instead of \"formula\"", "theorem.prop": "use \"goal\" instead of \"prop\"", "theorem.property": "use \"goal\" instead of \"property\"", "theorem.quantified": "use \"goal\" for theorem statements (e.g. [\"not\", [\"exists\", [...], ...]])", "theorem.statement": "use \"goal\" instead of \"statement\"", "theorem.vars": "use \"goal\": [\"not\", [\"exists\", [[\"?x\", \"value/integer?\"]], ...]] instead of \"vars\"", "function.returnType": "use \"returns\" instead of \"returnType\"", "function.exported": "use \"export\" instead of \"exported\"", "constant.exported": "use \"export\" instead of \"exported\"" };
 
@@ -63,7 +63,7 @@ const SKIP_SPEC_HEADS: ReadonlySet<string> = new Set(["global", "null", "quote",
 
 const FUNCTION_BOUNDARY_HEADS: ReadonlySet<string> = new Set(["effect/gen", "effect/gen-self", "lambda", "ts/async-lambda", "ts/fn", "ts/gen"]);
 
-export const HYPHENATED_SPEC_HEADS: readonly string[] = ["define-destr", "for-of", "for-range", "in-op", "let-decl", "let-destr", "set-index!", "set-prop!"];
+export const HYPHENATED_SPEC_HEADS: readonly string[] = ["define-destr", "for-of", "for-await", "for-range", "in-op", "let-decl", "let-destr", "set-index!", "set-prop!"];
 
 const HYPHENATED_SPEC_HEAD_SET: ReadonlySet<string> = new Set(HYPHENATED_SPEC_HEADS);
 
@@ -321,6 +321,9 @@ const collectDeclaredNames = (spec: LionModuleSpec): ReadonlySet<string> => {
   }
   for (const imp of spec.imports ?? []) {
     {
+      if ((typeof (imp.defaultName) === "string") && (imp.defaultName.length > 0)) {
+        names.add(imp.defaultName);
+      }
       for (const rawName of imp.names ?? []) {
         {
           const parts = rawName.split(IMPORT_ALIAS_SPLIT_REGEX);
@@ -431,8 +434,8 @@ const walkObjectSpread = (entries: readonly unknown[], shadowed: ReadonlySet<str
           walkSpecExpr(entry[1], shadowed, ctx, false);
           walkSpecExpr(entry[3], shadowed, ctx, false);
         }
-      } else if ((tag === "kv") || (tag === "prop")) {
-        walkSpecExpr(entry[2], shadowed, ctx, false);
+      } else if ((tag === "kv") || (tag === "prop") || (tag === "getter")) {
+        walkSpecExpr(entry[2], shadowed, ctx, (tag === "getter"));
       } else {
         walkSpecExpr(entry, shadowed, ctx, false);
       }
@@ -807,9 +810,9 @@ const walkConstReassignments = (expr: unknown, constSet: ReadonlySet<string>, wh
       return;
     }
   }
-  if ((head === "for-of") || (head === "for-range")) {
+  if (((head === "for-of") || (head === "for-await")) || (head === "for-range")) {
     {
-      const startIdx = head === "for-of" ? 3 : 4;
+      const startIdx = (head === "for-of") || (head === "for-await") ? 3 : 4;
       walkConstReassignments(expr[2], constSet, where, errors);
       if (head === "for-range") {
         walkConstReassignments(expr[3], constSet, where, errors);
@@ -991,6 +994,6 @@ export const validateSpecAst = (spec: LionModuleSpec, arities: ReadonlyMap<strin
 const SPECIAL_WALKERS: Readonly<Record<string, SpecialWalker>> = { ".": walkDotForm, ".call": walkDotForm, "?.": walkDotForm, "??": walkNullishCoalesceForm, "as": walkAsForm, "begin": walkBeginForm, "block": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, ctx)), "cond": ((expr, shadowed, ctx, inStmtPos) => walkBranches(expr.slice(1), shadowed, ctx, inStmtPos)), "define": walkBindingValueForm, "define-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "effect/gen": ((expr, shadowed, ctx) => walkSequential(expr.slice(1), shadowed, (ctx.inConst ? { "arities": ctx.arities, "declaredNames": ctx.declaredNames, "errors": ctx.errors, "inConst": false, "where": ctx.where } : ctx))), "effect/gen-self": walkEffectGenSelfForm, "for": walkForForm, "for-of": walkForOfForm, "for-range": walkForRangeForm, "if": walkIfForm, "lambda": walkLambdaForm, "let": walkBindingValueForm, "let-destr": ((expr, shadowed, ctx) => walkSlice(expr, 3, shadowed, ctx, false)), "new": walkNewForm, "object/spread": ((expr, shadowed, ctx) => walkObjectSpread(expr.slice(1), shadowed, ctx)), "return": walkReturnForm, "set!": walkBindingValueForm, "set-prop!": walkSetPropForm, "switch": walkSwitchForm, "try": walkTryForm, "try-finally": ((expr, shadowed, ctx) => {
   walkSpecExpr(expr[1], shadowed, ctx, true);
   return walkSpecExpr(expr[2], shadowed, ctx, true);
-}), "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "while": walkWhileForm };
+}), "ts/async-lambda": walkLambdaForm, "ts/fn": walkLambdaForm, "ts/gen": walkLambdaForm, "ts/opt-mcall": walkDotForm, "ts/satisfies": walkAsForm, "while": walkWhileForm, "for-await": walkForOfForm };
 
 export const SPECIAL_WALKER_HEADS: ReadonlySet<string> = new Set(Object.keys(SPECIAL_WALKERS));

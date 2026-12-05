@@ -268,9 +268,42 @@ const layoutLayeredGraph = (nodes: readonly GraphNodeSpec[], edges: readonly Gra
   return fitLayoutToViewport(positions, groupRegions, width, height);
 };
 
+const layoutDisconnectedGrid = (nodes: readonly GraphNodeSpec[], minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
+  const boxes = nodes.map(((n) => ({ "box": measureNodeBox(n), n })));
+  const maxW = Math.max(140, ...(boxes.map(((b) => b.box.w))));
+  const maxH = Math.max(54, ...(boxes.map(((b) => b.box.h))));
+  const colGap = 24;
+  const rowGap = 20;
+  const padX = 32;
+  const padY = 28;
+  const targetW = Math.max(minWidth, 960);
+  const fitCols = Math.floor((((targetW - (padX * 2)) + colGap) / (maxW + colGap)));
+  const cols = Math.min((nodes).length, Math.max(2, Math.min(5, fitCols)));
+  const rows = Math.ceil(((nodes).length / cols));
+  const contentW = (cols * maxW) + (Math.max(0, (cols - 1)) * colGap);
+  const contentH = (rows * maxH) + (Math.max(0, (rows - 1)) * rowGap);
+  const width = Math.max(minWidth, (contentW + (padX * 2)));
+  const height = Math.max(minHeight, (contentH + (padY * 2)));
+  const startX = (width - contentW) / 2;
+  const startY = (height - contentH) / 2;
+  const positions = new Map<string, GraphNodeBox>();
+  boxes.forEach(((item, idx) => {
+  const col = idx % cols;
+  const row = Math.floor((idx / cols));
+  const box = item.box;
+  const n = item.n;
+  return (positions).set(n.id, { "h": box.h, "id": n.id, "rank": row, "w": box.w, "x": (startX + ((col * (maxW + colGap)) + (maxW / 2))), "y": (startY + ((row * (maxH + rowGap)) + (maxH / 2))) });
+}));
+  const groupRegions = computeGroupRegions(nodes, positions, groupParents);
+  return fitLayoutToViewport(positions, groupRegions, width, height);
+};
+
 export const computeGraphLayout = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], layout: string, minWidth: number, minHeight: number, groupParents: ReadonlyMap<string, string> = new Map<string, string>()): GraphLayoutResult => {
   if ((nodes).length === 0) {
     return { "groupRegions": [], "height": minHeight, "positions": new Map(), "width": minWidth };
+  }
+  if ((layout === "grid") || ((layout === "layered") && ((edges).length === 0) && ((nodes).length > 4) && !(nodes.some(((n) => n.group !== ""))))) {
+    return layoutDisconnectedGrid(nodes, minWidth, minHeight, groupParents);
   }
   if (layout === "layered") {
     return layoutLayeredGraph(nodes, edges, minWidth, minHeight, groupParents);
@@ -301,7 +334,7 @@ const parseGraphNodes = (raw: unknown): readonly GraphNodeSpec[] =>
   const n = rawN as Record<string, unknown>;
   const rawGroups = n.groups;
   const groups = Array.isArray(rawGroups) ? rawGroups.map(((g) => str(g))) : undefined;
-  return { "ch": (!(((n.ch) === undefined)) ? str(n.ch) : undefined), "group": str(n.group), groups, "id": str((n.id ?? n.label)), "kind": (!(((n.kind) === undefined)) ? str(n.kind) : undefined), "label": str((n.label ?? n.id)), "metric": str(n.metric), "subtitle": str(n.subtitle), "tone": str(n.tone) };
+  return { "ch": (!(((n.ch) === undefined)) ? str(n.ch) : undefined), "fullLabel": (!(((n.fullLabel) === undefined)) ? str(n.fullLabel) : undefined), "group": str(n.group), groups, "id": str((n.id ?? n.label)), "kind": (!(((n.kind) === undefined)) ? str(n.kind) : undefined), "label": str((n.label ?? n.id)), "metric": str(n.metric), "subtitle": str(n.subtitle), "tone": str(n.tone) };
 })) : [];
 
 const parseGraphEdges = (raw: unknown): readonly GraphEdgeSpec[] =>
@@ -425,11 +458,11 @@ const lowerSingleGraphNode = (n: GraphNodeSpec, p: GraphNodeBox, focusCls: strin
   const diffCls = ch === "add" ? "is-diff-add" : (ch === "del" ? "is-diff-del" : (ch === "mod" ? "is-diff-mod" : ""));
   const nodeOpacity = diffNodeOpacity(ch, diffProgress);
   const hasFullTip = !(((n.fullLabel) === undefined)) && (n.fullLabel !== n.label);
-  return h("g", { "attrs": { "class": (`lion-ui-graph-node ${toneClass(n.tone)} ${focusCls} ${diffCls}`).trim(), "data-diff-ch": ch, "data-node-id": n.id, "role": (clickable ? "button" : undefined), "tabindex": (clickable ? "0" : undefined), "transform": `translate(${p.x}, ${p.y})` }, "events": (clickable ? { "click": (() => {
+  return h("g", { "attrs": { "aria-label": (hasFullTip || (n.id !== n.label) ? (n.fullLabel ?? n.id) : undefined), "class": (`lion-ui-graph-node ${toneClass(n.tone)} ${focusCls} ${diffCls}`).trim(), "data-diff-ch": ch, "data-node-id": n.id, "role": (clickable ? "button" : undefined), "tabindex": (clickable ? "0" : undefined), "transform": `translate(${p.x}, ${p.y})` }, "events": (clickable ? { "click": (() => {
   if (!(((onAction) === undefined))) {
     onAction(action, n.id);
   }
-}) } : undefined), "key": n.id, "ns": "svg", "style": ((ch === "add") || (ch === "del") ? { "opacity": String(nodeOpacity) } : undefined) }, (hasFullTip ? svgEl("title", {  }, (n.fullLabel ?? n.label)) : null), svgEl("rect", { "class": "lion-ui-graph-rect", "height": p.h, "rx": 10, "width": p.w, "x": ((0 - p.w) / 2), "y": ((0 - p.h) / 2) }), svgEl("circle", { "class": (`lion-ui-graph-dot ${toneClass(n.tone)}`).trim(), "cx": (((0 - p.w) / 2) + 12), "cy": (((0 - p.h) / 2) + 12), "r": 3.2 }), svgEl("text", { "class": "lion-ui-graph-label", "text-anchor": "middle", "y": (subText ? -4 : 4) }, n.label), (subText ? svgEl("text", { "class": "lion-ui-graph-sub", "text-anchor": "middle", "y": 14 }, subText) : null));
+}) } : undefined), "key": n.id, "ns": "svg", "style": ((ch === "add") || (ch === "del") ? { "opacity": String(nodeOpacity) } : undefined) }, (hasFullTip || (n.id !== n.label) ? svgEl("title", {  }, (n.fullLabel ?? n.id)) : null), svgEl("rect", { "class": "lion-ui-graph-rect", "height": p.h, "rx": 10, "width": p.w, "x": ((0 - p.w) / 2), "y": ((0 - p.h) / 2) }), svgEl("circle", { "class": (`lion-ui-graph-dot ${toneClass(n.tone)}`).trim(), "cx": (((0 - p.w) / 2) + 12), "cy": (((0 - p.h) / 2) + 12), "r": 3.2 }), svgEl("text", { "class": "lion-ui-graph-label", "text-anchor": "middle", "y": (subText ? -4 : 4) }, n.label), (subText ? svgEl("text", { "class": "lion-ui-graph-sub", "text-anchor": "middle", "y": 14 }, subText) : null));
 };
 
 const lowerGraphNodes = (nodes: readonly GraphNodeSpec[], edges: readonly GraphEdgeSpec[], positions: ReadonlyMap<string, GraphNodeBox>, selected: string, action: unknown, onAction: ((action: unknown, value?: unknown) => void) | undefined, diffProgress = 1): DomVChild[] => {

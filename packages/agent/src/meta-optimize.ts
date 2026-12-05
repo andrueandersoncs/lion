@@ -15,7 +15,7 @@ import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression"
 import { Effect } from "effect";
 import { DEFAULT_REIFIED_SYSTEM_PROMPT, DEFAULT_TOOL_CATALOG, omitUndefined, parseJsonIfString, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import { type BudgetPool, isFatalHarnessError, renderStructuredInput } from "./governance.ts";
-import type { AgentContextMessage, AgentHost, MetaOptimizeCandidate, MetaOptimizeIterationScore, MetaOptimizeRequest, MetaOptimizeResult, MetaOptimizeTask, ModelAdapter, SubagentForkOptions, SubagentInvokeRequest, SubagentInvokeResult, SubagentTrajectorySlice } from "./runtime.ts";
+import type { AgentContextMessage, AgentHost, MetaOptimizeCandidate, MetaOptimizeIterationScore, MetaOptimizeRequest, MetaOptimizeResult, MetaOptimizeTask, MetaOptimizeYardstickConfig, ModelAdapter, SubagentForkOptions, SubagentInvokeRequest, SubagentInvokeResult, SubagentTrajectorySlice } from "./runtime.ts";
 
 export interface PersistedHelperInfo {
   readonly definition: unknown;
@@ -270,6 +270,20 @@ const checkMetaRejectionReason = (params: { readonly baselineCostUsd: number; re
   return undefined;
 };
 
+/** DuoDiscover Stage 2B per-category multi-fidelity screening funnel for metaOptimize: runs a cheap 1-round CoW fork pass on yardstick.tasks only when fidelityStatus is validated and budget >= 8 true-eval equivalents, pruning weak candidates before expensive full train/held-out evaluation. */
+export const yardstickScreenMetaCandidate = async (ctx: MetaOptimizeHostContext, params: { readonly budgetPool: BudgetPool; readonly candidate: MetaOptimizeCandidate; readonly helperDefinitions: readonly unknown[]; readonly maxStepsPerTask?: number; readonly solverModel?: ModelAdapter; readonly yardstick: MetaOptimizeYardstickConfig }): Promise<{ readonly bypassed: boolean; readonly passRate: number; readonly passed: boolean; readonly reason: string }> => {
+  const y = params.yardstick;
+  const budgetEq = y.budgetTrueEvalEquivalents ?? 20;
+  if ((budgetEq < 8) || (y.fidelityStatus !== "validated") || (y.tasks.length === 0)) {
+    return { "bypassed": true, "passRate": 1, "passed": true, "reason": "yardstick_bypassed" };
+  }
+  const shared = omitUndefined({ "maxStepsPerTask": params.maxStepsPerTask, "solverModel": params.solverModel });
+  const yEval = await evaluateMetaTasksOnFork(ctx, { ...(shared), "budgetPool": params.budgetPool, "helperDefinitions": params.helperDefinitions, "name": `meta-yardstick:${params.candidate.id}`, "prompt": params.candidate.prompt, "roundsPerTask": 1, "tasks": y.tasks });
+  const passRate = yEval.passed / Math.max(1, yEval.totalRuns);
+  const ok = passRate >= y.minPassRate;
+  return { "bypassed": false, passRate, "passed": ok, "reason": (ok ? "yardstick_passed" : "pruned_by_validated_yardstick") };
+};
+
 const evaluateMetaCandidate = async (ctx: MetaOptimizeHostContext, params: { readonly baselineCostUsd: number; readonly baselineHeldOutPassed: number; readonly baselineRoundHeldOut: readonly number[]; readonly candidate: MetaOptimizeCandidate; readonly helperDefinitions: readonly unknown[]; readonly request: MetaOptimizeRequest; readonly roundsPerTask: number }): Promise<{ readonly failedTrain: readonly FailedTrainTrajectory[]; readonly score: MetaOptimizeIterationScore }> => {
   const trainTotal = params.request.trainTasks.length * params.roundsPerTask;
   const heldOutTotal = params.request.heldOutTasks.length * params.roundsPerTask;
@@ -281,6 +295,13 @@ const evaluateMetaCandidate = async (ctx: MetaOptimizeHostContext, params: { rea
   }
   const shared = omitUndefined({ "maxStepsPerTask": params.request.maxStepsPerTask, "solverModel": params.request.solverModel });
   const costBefore = (params.request.budgetPool.getSnapshot()).usedCostUsd;
+  if (params.request.yardstick !== undefined) {
+    const yRes = await yardstickScreenMetaCandidate(ctx, { ...(shared), "budgetPool": params.request.budgetPool, "candidate": params.candidate, "helperDefinitions": params.helperDefinitions, "yardstick": params.request.yardstick });
+    if (!(yRes.passed)) {
+      const yCostAfter = (params.request.budgetPool.getSnapshot()).usedCostUsd;
+      return { "failedTrain": [], "score": { "candidateId": params.candidate.id, "costUsd": Math.max(0, (yCostAfter - costBefore)), "heldOutPassed": 0, heldOutTotal, "prompt": params.candidate.prompt, "rejectedRegression": true, "rejectionReason": "pruned by validated per-category yardstick", "roundHeldOutPassed": [], "trainPassed": 0, trainTotal, "yardstickPruned": true } };
+    }
+  }
   try {
     const trainEval = await evaluateMetaTasksOnFork(ctx, { ...(shared), "budgetPool": params.request.budgetPool, "helperDefinitions": params.helperDefinitions, "name": `meta-cand-train:${params.candidate.id}`, "prompt": params.candidate.prompt, "roundsPerTask": params.roundsPerTask, "tasks": params.request.trainTasks });
     const heldOutEval = await evaluateMetaTasksOnFork(ctx, { ...(shared), "budgetPool": params.request.budgetPool, "helperDefinitions": params.helperDefinitions, "name": `meta-cand-heldout:${params.candidate.id}`, "prompt": params.candidate.prompt, "roundsPerTask": params.roundsPerTask, "tasks": params.request.heldOutTasks });

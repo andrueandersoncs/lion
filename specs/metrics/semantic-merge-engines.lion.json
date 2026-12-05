@@ -2096,6 +2096,243 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "parsePlainJsonObject",
+      "export": false,
+      "params": [["text", "string"]],
+      "returns": "Record<string, unknown> | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "parsed", [".call", ["global", "JSON"], "parse", "text"]],
+          [
+            "if",
+            [
+              "and",
+              ["value/equals?", ["typeof", "parsed"], ["quote", "object"]],
+              ["not", ["value/equals?", "parsed", null]],
+              ["not", [".call", ["global", "Array"], "isArray", "parsed"]]
+            ],
+            ["return", ["as", "parsed", "Record<string, unknown>"]]
+          ],
+          ["return", ["undefined"]]
+        ],
+        "_err",
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "mergePackageJsonExports",
+      "export": true,
+      "doc": "Fail-closed 3-way semantic JSON merger for packages/*/package.json: union-merges disjoint top-level exports map entries in sorted key order while failing closed on conflicting export keys or divergent edits to any other field.",
+      "params": [
+        ["baseText", "string | undefined"],
+        ["oursText", "string"],
+        ["theirsText", "string"],
+        ["options?", "{ readonly preferOursOnConflict?: boolean | undefined }"]
+      ],
+      "returns": "SemanticMergeResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["value/equals?", "oursText", "theirsText"],
+          ["return", { "conflicts": ["array/make"], "merged": "oursText", "ok": true }]
+        ],
+        [
+          "if",
+          ["and", ["not", ["value/equals?", "baseText", ["undefined"]]], ["value/equals?", "oursText", "baseText"]],
+          ["return", { "conflicts": ["array/make"], "merged": "theirsText", "ok": true }]
+        ],
+        [
+          "if",
+          ["and", ["not", ["value/equals?", "baseText", ["undefined"]]], ["value/equals?", "theirsText", "baseText"]],
+          ["return", { "conflicts": ["array/make"], "merged": "oursText", "ok": true }]
+        ],
+        [
+          "define",
+          "base",
+          [
+            "cond",
+            [["value/equals?", "baseText", ["undefined"]], ["undefined"]],
+            ["else", ["parsePlainJsonObject", "baseText"]]
+          ]
+        ],
+        ["define", "ours", ["parsePlainJsonObject", "oursText"]],
+        ["define", "theirs", ["parsePlainJsonObject", "theirsText"]],
+        [
+          "if",
+          [
+            "or",
+            ["and", ["not", ["value/equals?", "baseText", ["undefined"]]], ["value/equals?", "base", ["undefined"]]],
+            ["value/equals?", "ours", ["undefined"]],
+            ["value/equals?", "theirs", ["undefined"]]
+          ],
+          ["return", { "conflicts": ["array/make"], "ok": false, "reason": ["quote", "invalid package.json JSON structure"] }]
+        ],
+        [
+          "define",
+          "preferOurs",
+          [
+            "cond",
+            [["value/equals?", "options", ["undefined"]], false],
+            ["else", ["value/equals?", [".", "options", "preferOursOnConflict"], true]]
+          ]
+        ],
+        ["define", "keyOrder", ["as", ["array/make"], "string[]"]],
+        ["define", "seenKeys", ["new", "Set<string>"]],
+        [
+          "define",
+          "addKeys",
+          [
+            "lambda",
+            [["obj", "Record<string, unknown> | undefined"]],
+            [
+              "if",
+              ["not", ["value/equals?", "obj", ["undefined"]]],
+              [
+                "for-of",
+                "k",
+                [".call", ["global", "Object"], "keys", "obj"],
+                [
+                  "if",
+                  ["not", [".call", "seenKeys", "has", "k"]],
+                  ["block", [".call", "seenKeys", "add", "k"], [".call", "keyOrder", "push", "k"]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["ts/call", "addKeys", "base"],
+        ["ts/call", "addKeys", "ours"],
+        ["ts/call", "addKeys", "theirs"],
+        ["define", "merged", ["as", {}, "Record<string, unknown>"]],
+        ["define", "conflicts", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "k",
+          "keyOrder",
+          [
+            "block",
+            ["define", "bVal", ["cond", [["value/equals?", "base", ["undefined"]], ["undefined"]], ["else", ["index", "base", "k"]]]],
+            ["define", "oVal", ["index", "ours", "k"]],
+            ["define", "tVal", ["index", "theirs", "k"]],
+            [
+              "if",
+              [
+                "and",
+                ["value/equals?", "k", ["quote", "exports"]],
+                ["value/equals?", ["typeof", "oVal"], ["quote", "object"]],
+                ["not", ["value/equals?", "oVal", null]],
+                ["not", [".call", ["global", "Array"], "isArray", "oVal"]],
+                ["value/equals?", ["typeof", "tVal"], ["quote", "object"]],
+                ["not", ["value/equals?", "tVal", null]],
+                ["not", [".call", ["global", "Array"], "isArray", "tVal"]],
+                [
+                  "or",
+                  ["value/equals?", "bVal", ["undefined"]],
+                  [
+                    "and",
+                    ["value/equals?", ["typeof", "bVal"], ["quote", "object"]],
+                    ["not", ["value/equals?", "bVal", null]],
+                    ["not", [".call", ["global", "Array"], "isArray", "bVal"]]
+                  ]
+                ]
+              ],
+              [
+                "block",
+                ["define", "bExp", ["as", "bVal", "Record<string, unknown> | undefined"]],
+                ["define", "oExp", ["as", "oVal", "Record<string, unknown>"]],
+                ["define", "tExp", ["as", "tVal", "Record<string, unknown>"]],
+                [
+                  "define",
+                  "expKeys",
+                  [
+                    ".call",
+                    [
+                      "array/make",
+                      [
+                        "spread",
+                        [
+                          "new",
+                          "Set<string>",
+                          [
+                            "array/make",
+                            ["spread", ["cond", [["value/equals?", "bExp", ["undefined"]], ["array/make"]], ["else", [".call", ["global", "Object"], "keys", "bExp"]]]],
+                            ["spread", [".call", ["global", "Object"], "keys", "oExp"]],
+                            ["spread", [".call", ["global", "Object"], "keys", "tExp"]]
+                          ]
+                        ]
+                      ]
+                    ],
+                    "sort"
+                  ]
+                ],
+                ["define", "mergedExp", ["as", {}, "Record<string, unknown>"]],
+                [
+                  "for-of",
+                  "ek",
+                  "expKeys",
+                  [
+                    "block",
+                    ["define", "be", ["cond", [["value/equals?", "bExp", ["undefined"]], ["undefined"]], ["else", ["index", "bExp", "ek"]]]],
+                    ["define", "beSer", ["cond", [["value/equals?", "be", ["undefined"]], ["undefined"]], ["else", [".call", ["global", "JSON"], "stringify", "be"]]]],
+                    ["define", "eRes", ["resolveThreeWayItem", "beSer", ["index", "oExp", "ek"], ["index", "tExp", "ek"], "preferOurs"]],
+                    [
+                      "if",
+                      ["not", [".", "eRes", "ok"]],
+                      [".call", "conflicts", "push", ["string/concat", ["quote", "exports."], "ek"]],
+                      [
+                        "if",
+                        ["not", ["value/equals?", [".", "eRes", "item"], ["undefined"]]],
+                        ["set!", ["index", "mergedExp", "ek"], [".", "eRes", "item"]]
+                      ]
+                    ]
+                  ]
+                ],
+                ["set!", ["index", "merged", "k"], "mergedExp"],
+                ["continue"]
+              ]
+            ],
+            ["define", "bSer", ["cond", [["value/equals?", "bVal", ["undefined"]], ["undefined"]], ["else", [".call", ["global", "JSON"], "stringify", "bVal"]]]],
+            ["define", "kRes", ["resolveThreeWayItem", "bSer", "oVal", "tVal", "preferOurs"]],
+            [
+              "if",
+              ["not", [".", "kRes", "ok"]],
+              [".call", "conflicts", "push", "k"],
+              [
+                "if",
+                ["not", ["value/equals?", [".", "kRes", "item"], ["undefined"]]],
+                ["set!", ["index", "merged", "k"], [".", "kRes", "item"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["number/greaterThan", [".", "conflicts", "length"], 0],
+          [
+            "return",
+            {
+              "conflicts": "conflicts",
+              "ok": false,
+              "reason": ["string/concat", ["quote", "conflicting edits to package.json field(s): "], [".call", "conflicts", "join", ["quote", ", "]]]
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "conflicts": ["array/make"],
+            "merged": ["string/concat", [".call", ["global", "JSON"], "stringify", "merged", null, 2], ["quote", "\n"]],
+            "ok": true
+          }
+        ]
+      ]
     }
   ],
   "theorems": [

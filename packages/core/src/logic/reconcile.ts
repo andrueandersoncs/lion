@@ -11,7 +11,7 @@ import { Effect, Exit } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import type { LogicDatabase } from "@/logic/database";
 import { type JournaledDatabase, MemoryJournalStore, openJournal } from "@/logic/journal";
-import { valueKey } from "@/logic/terms";
+import { reconcileActHandlerMsg, trajectoryRuleFalseMsg, valueKey } from "@/logic/terms";
 import { watchQuery } from "@/logic/watch";
 import { safeStdlib } from "@/modules";
 import type { EvaluationError } from "@/types/evaluation";
@@ -225,7 +225,7 @@ const runOneAct = <R>(journal: JournaledDatabase, act: ProposedAct, handlers: Ac
   Effect.gen(function* () {
   const handler = handlers[act.kind];
   if (handler === undefined) {
-    return yield* Effect.fail(new LogicError({ "message": `No act handler registered for kind "${act.kind}" (act "${act.id}").` }));
+    return yield* Effect.fail(new LogicError({ "message": reconcileActHandlerMsg(act.kind, act.id) }));
   }
   const exit = yield* Effect.exit(handler(act.payload, { "id": act.id, journal, "kind": act.kind, "revision": journal.revision }));
   const draft: ActOutcome = Exit.isSuccess(exit) ? { "id": act.id, "kind": act.kind, "ok": true, "payload": act.payload, "result": exit.value, "revision": journal.revision } : { "error": errorText(firstCauseError(exit.cause)), "id": act.id, "kind": act.kind, "ok": false, "payload": act.payload, "revision": journal.revision };
@@ -311,7 +311,7 @@ const evaluateRules = (rules: Readonly<Record<string, TrajectoryRule>> | undefin
       return { "message": errorText(err), "rule": name };
     }
     if (verdict === false) {
-      return { "message": `Trajectory rule "${name}" returned false.`, "rule": name };
+      return { "message": trajectoryRuleFalseMsg(name), "rule": name };
     }
   }
   return undefined;

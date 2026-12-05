@@ -329,6 +329,10 @@ export class SqliteObjectStore extends SqlObjectStoreImpl {
     });
   }
 
+  vacuum(): void {
+    this.rawDb.exec("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;");
+  }
+
   close(): void {
     this.rawDb.close();
   }

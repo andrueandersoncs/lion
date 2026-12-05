@@ -6,7 +6,7 @@
  */
 
 import { Effect } from "effect";
-import { LogicError, logicError } from "@/errors/evaluation";
+import { LogicError, logicError, notAFunction } from "@/errors/evaluation";
 import { answer, resolveLogic } from "@/evaluation/asking";
 import { andThen, compile, type Compiled, Pending, toEffect } from "@/evaluation/compiled";
 import type { Environment, Scope } from "@/evaluation/environment";
@@ -21,7 +21,7 @@ import type { EvaluateResult } from "@/types/evaluation";
 
 /** A case's function, which a value that is not one cannot be, as a call says. */
 const functionOf = (fn: unknown) =>
-  (typeof fn) === "function" ? Effect.succeed(fn) : logicError(`${show(fn)} is not a function, so it cannot be called.`);
+  (typeof fn) === "function" ? Effect.succeed(fn) : logicError(notAFunction(fn));
 
 /** Applies the function of the first pattern whose schema the value fits, or the fallback; without one, as Racket's `match`, a value no case fits fails. Anything is a schema: a predicate, a relation, a record or list of schemas, or a plain value. A value that is a question is asked. When the value, or what a schema says about it, is not known yet, the form waits. */
 export const compileMatch = (expression: typeof MatchFormSchema.Type, scope: Scope | undefined): Compiled => {
@@ -59,3 +59,11 @@ export const compileMatch = (expression: typeof MatchFormSchema.Type, scope: Sco
 };
   return self;
 };
+
+/** Canonical [match] diagnostic when match cases do not cover the subject contract. */
+export const matchExhaustiveMsg = (subjectValue: unknown, schemaJson: string): string =>
+  `The cases leave out values "${subjectValue}" can have: some value of its contract, ${schemaJson}, fits no case, and the match has no fallback.`;
+
+/** Canonical [match] diagnostic when an earlier match case already subsumes a later case. */
+export const matchUnreachableMsg = (earlierIndex: number): string =>
+  `This case can never be reached: every value its schema allows fits the schema of case ${earlierIndex + 1}, which comes first.`;
