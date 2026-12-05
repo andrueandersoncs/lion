@@ -53,7 +53,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
+      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -63,7 +63,7 @@
     },
     {
       "from": "./research-execute.ts",
-      "names": ["hydrateResearchLeadMetadata"]
+      "names": ["hydrateResearchLeadMetadata", "parseRelatedUrlsText"]
     },
     {
       "from": "./research-promote.ts",
@@ -732,9 +732,10 @@
                   ],
                   ["define", "existing", ["readResearchInbox", "repoRoot"]],
                   ["define", "nextId", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]],
-                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": [".", "d", "inboxNotes"], "status": ["quote", "queued"], "title": "title", "url": "finalUrl" }]]],
+                  ["define", "relUrls", ["parseRelatedUrlsText", ["??", [".", "d", "inboxRelatedUrls"], ["quote", ""]]]],
+                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": [".", "d", "inboxNotes"], "relatedUrls": ["if", ["number/greaterThan", [".", "relUrls", "length"], 0], "relUrls", ["undefined"]], "status": ["quote", "queued"], "title": "title", "url": "finalUrl" }]]],
                   ["writeInboxItems", "repoRoot", "nextItems"],
-                  ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxNotes": ["quote", ""], "inboxTitle": ["quote", ""], "inboxUrl": ["quote", ""] }] }]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxNotes": ["quote", ""], "inboxRelatedUrls": ["quote", ""], "inboxTitle": ["quote", ""], "inboxUrl": ["quote", ""] }] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Added inbox lead: "], "title", ["quote", " ("], "dom", ["quote", " / "], "lvl", ["quote", ")"]]]
                 ]
@@ -837,7 +838,9 @@
                 [
                   "block",
                   ["define", "d", [".", "uiState", "drafts"]],
-                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], [".", "d", "researchRunner"], ["quote", "--model"], [".", "d", "researchModel"]]]],
+                  ["define", "rcArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], [".", "d", "researchRunner"], ["quote", "--model"], [".", "d", "researchModel"]]],
+                  ["if", ["!=", "storePath", ["undefined"]], [".call", "rcArgs", "push", ["quote", "--store"], "storePath"]],
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], "rcArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Started autonomous deep research ("], [".", "proc", "id"], ["quote", ") with "], [".", "d", "researchRunner"], ["quote", " / "], [".", "d", "researchModel"]]]
@@ -852,6 +855,7 @@
                   ["define", "lid", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "leadId"]], ["quote", ""]]]],
                   ["define", "execArgs", ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "execute"], ["quote", "--runner"], [".", "d", "researchRunner"], ["quote", "--model"], [".", "d", "researchModel"]]],
                   ["if", ["number/greaterThan", [".", "lid", "length"], 0], [".call", "execArgs", "push", ["quote", "--lead-id"], "lid"]],
+                  ["if", ["!=", "storePath", ["undefined"]], [".call", "execArgs", "push", ["quote", "--store"], "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], "execArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -913,23 +917,7 @@
                 ["or", ["=", "type", ["quote", "run-merge-queue"]], ["=", "type", ["quote", "auto-resolve-branch"]]],
                 [
                   "block",
-                  ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-                  [
-                    "if",
-                    ["=", "type", ["quote", "auto-resolve-branch"]],
-                    [
-                      "block",
-                      ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                      ["if", ["and", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["not", [".call", "br", "startsWith", ["quote", "research/auto/"]]]], ["throw", ["new", "Error", ["quote", "Only worker/* or research/auto/* branches may be auto-resolved from Mission Control."]]]],
-                      [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
-                    ],
-                    [
-                      "block",
-                      ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
-                      ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
-                    ]
-                  ],
+                  ["define", "mqArgs", ["buildOpsMergeQueueArgs", "type", "action", "storePath"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],

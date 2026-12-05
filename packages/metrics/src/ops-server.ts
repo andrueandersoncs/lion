@@ -16,9 +16,9 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { hydrateResearchLeadMetadata } from "./research-execute.ts";
+import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
@@ -437,9 +437,10 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const existing = readResearchInbox(repoRoot);
       const nextId = `inbox-${Date.now()}`;
-      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "status": "queued", title, "url": finalUrl }]);
+      const relUrls = parseRelatedUrlsText((d.inboxRelatedUrls ?? ""));
+      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "relatedUrls": (relUrls.length > 0 ? relUrls : undefined), "status": "queued", title, "url": finalUrl }]);
       writeInboxItems(repoRoot, nextItems);
-      uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxTitle": "", "inboxUrl": "" } };
+      uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "" } };
       latestSnap = await buildCurrentSnapshot();
       return `Added inbox lead: ${title} (${dom} / ${lvl})`;
     }
@@ -523,7 +524,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (type === "run-research-cycle") {
     {
       const d = uiState.drafts;
-      const proc = spawnManaged("research", ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel]);
+      const rcArgs = ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel];
+      if (storePath !== undefined) {
+        rcArgs.push("--store", storePath);
+      }
+      const proc = spawnManaged("research", rcArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
       return `Started autonomous deep research (${proc.id}) with ${d.researchRunner} / ${d.researchModel}`;
@@ -536,6 +541,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const execArgs = ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel];
       if (lid.length > 0) {
         execArgs.push("--lead-id", lid);
+      }
+      if (storePath !== undefined) {
+        execArgs.push("--store", storePath);
       }
       const proc = spawnManaged("research", execArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
@@ -589,28 +597,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if ((type === "run-merge-queue") || (type === "auto-resolve-branch")) {
     {
-      const mqArgs = ["run", "merge-queue", "--drain-all"];
-      if (storePath !== undefined) {
-        mqArgs.push("--store", storePath);
-      }
-      if (type === "auto-resolve-branch") {
-        {
-          const br = (String((action["branch"] ?? ""))).trim();
-          if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
-            throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
-          }
-          mqArgs.push("--branches", br, "--auto-resolve-conflicts");
-        }
-      } else {
-        {
-          if (action["dryRun"] === true) {
-            mqArgs.push("--dry-run");
-          }
-          if (action["autoResolve"] === true) {
-            mqArgs.push("--auto-resolve-conflicts");
-          }
-        }
-      }
+      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath);
       const proc = spawnManaged("merge-queue", mqArgs);
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
