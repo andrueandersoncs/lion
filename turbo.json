@@ -42,6 +42,16 @@
     "typecheck": {
       "dependsOn": ["^typecheck", "^build"]
     },
+    "@lionlang/metrics#build": {
+      "dependsOn": ["^build", "@lionlang/ui#build", "@lionlang/rex#build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!src/**/*.test.ts",
+        "!src/**/*.test.tsx",
+        "!src/**/tests/**"
+      ],
+      "outputs": []
+    },
     "@lionlang/metrics#typecheck": {
       "dependsOn": [
         "^typecheck",

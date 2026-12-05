@@ -1270,6 +1270,8 @@
           ]
         ],
         ["define", "sel_lw_id", ["object/get", "state", ["quote", "selectedLiveWorkerId"], null]],
+        ["define", "auto_cfg", ["object/get", "state", ["quote", "autonomy"], {}]],
+        ["define", "auto_drain", ["object/get", "auto_cfg", ["quote", "autoDrainWorkers"], true]],
         ["define", "found_lw", ["find_or_null", "live_workers", ["lambda", ["w"], ["=", ["string/concat", ["object/get", "w", ["quote", "agentId"]], ["quote", ":"], ["object/get", "w", ["quote", "taskId"]]], "sel_lw_id"]]]],
         [
           "define",
@@ -1369,7 +1371,14 @@
             "ui/card",
             {
               "id": ["quote", "ops-launch-worker-card"],
-              "subtitle": ["quote", "Run isolated worktree agents against the work queue with WIP checkpoints and auto-resume."],
+              "subtitle": [
+                "cond",
+                [
+                  "auto_drain",
+                  ["string/concat", ["quote", "Auto-drain ON — automatically launches bounded worker waves (up to "], ["object/get", "d", ["quote", "workerConcurrency"], ["quote", "2"]], ["quote", " slot(s)) whenever claimable tasks exist, with WIP checkpoints and auto-merge."]]
+                ],
+                ["else", ["quote", "Auto-drain PAUSED — click Start Workers to launch a manual wave or re-enable Auto-drain open queue."]]
+              ],
               "title": ["quote", "Launch Workers"]
             },
             [
@@ -1393,7 +1402,8 @@
             ],
             [
               "ui/row",
-              { "gap": ["quote", "sm"], "id": ["quote", "ops-worker-submit-row"] },
+              { "align": ["quote", "center"], "gap": ["quote", "md"], "id": ["quote", "ops-worker-submit-row"] },
+              ["ui/toggle", { "checked": "auto_drain", "id": ["quote", "ops-w-auto-drain"], "label": ["quote", "Auto-drain open queue"], "onChange": { "type": ["quote", "set-auto-drain"] } }],
               ["ui/button", { "action": { "type": ["quote", "start-worker"] }, "id": ["quote", "ops-btn-launch-worker"], "label": ["quote", "Start Workers"], "variant": ["quote", "primary"] }]
             ]
           ],
@@ -2507,7 +2517,12 @@
             "ui/row",
             { "align": ["quote", "center"], "className": ["quote", "ops-topbar"], "gap": ["quote", "sm"], "id": ["quote", "ops-topbar"] },
             ["ui/heading", { "id": ["quote", "ops-title"], "level": 1 }, ["quote", "Lion Mission Control"]],
-            ["ui/badge", { "id": ["quote", "ops-live-badge"], "tone": ["quote", "ok"] }, ["quote", "Live"]]
+            [
+              "ui/row",
+              { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-topbar-actions"] },
+              ["ui/badge", { "id": ["quote", "ops-live-badge"], "tone": ["quote", "ok"] }, ["quote", "Live"]],
+              ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": ["quote", "/docs/docs.html#mission-control"], "id": ["quote", "ops-docs-link"] }, ["quote", "Docs"]]
+            ]
           ],
           [
             "cond",
