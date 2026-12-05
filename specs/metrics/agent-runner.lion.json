@@ -3506,8 +3506,18 @@
                                   ],
                                   [
                                     "define",
+                                    "hintClean",
+                                    ["if", ["=", ["typeof", "rawHint"], ["quote", "string"]], [".call", [".call", "rawHint", "replaceAll", ["quote", "\n"], ["quote", " "]], "trim"], ["quote", ""]]
+                                  ],
+                                  [
+                                    "define",
                                     "hintStr",
-                                    ["if", ["=", ["typeof", "rawHint"], ["quote", "string"]], [".call", [".call", [".call", "rawHint", "replaceAll", ["quote", "\n"], ["quote", " "]], "trim"], "slice", 0, 72], ["quote", ""]]
+                                    [
+                                      "if",
+                                      ["and", [".call", "hintClean", "startsWith", ["quote", "/"]], ["number/greaterThan", [".", "hintClean", "length"], 68]],
+                                      ["template", ["quote", "…"], [".call", "hintClean", "slice", -67]],
+                                      [".call", "hintClean", "slice", 0, 72]
+                                    ]
                                   ],
                                   [
                                     "ts/call",

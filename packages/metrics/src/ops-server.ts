@@ -277,6 +277,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (chunkTimer === null) {
     chunkTimer = setTimeout((() => {
   chunkTimer = null;
+  latestSnap = { ...(latestSnap), "processes": snapshotProcs() };
   return broadcastUi();
 }), 120);
   }
@@ -502,7 +503,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const meta = await hydrateResearchLeadMetadata(rawUrl, "", d.inboxDomain, d.inboxLevel);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxDomain": meta.domain, "inboxLevel": meta.level, "inboxTitle": meta.title, "inboxUrl": meta.url } };
-      return `Auto-filled metadata: ${meta.title} (${meta.domain} / ${meta.level})`;
+      return `Auto-filled metadata: ${meta.title}`;
     }
   }
   if (type === "add-inbox-lead") {
@@ -531,7 +532,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       writeInboxItems(repoRoot, nextItems);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxTitle": "", "inboxUrl": "" } };
       latestSnap = await buildCurrentSnapshot();
-      return `Added inbox lead: ${title} (${dom} / ${lvl})`;
+      return `Added inbox lead: ${title}`;
     }
   }
   if (type === "remove-inbox-lead") {
@@ -876,6 +877,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
   return true;
 };
+  let closed: boolean = false;
   const runBackgroundTick = async () => {
   let uiDirty: boolean = false;
   if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((Date.now() - toastSetAtMs) >= 10_000)) {
@@ -893,15 +895,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       undefined;
     }
   }
-  const prevProofs = proofChecks;
-  try {
-    proofChecks = await runOpsFormalVerificationAsync(repoRoot, false);
-  } catch (pfErr) {
-    undefined;
+  ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
+  if (!(closed) && (checks !== proofChecks)) {
+    {
+      proofChecks = checks;
+      broadcastUi();
+    }
   }
-  if (proofChecks !== prevProofs) {
-    uiDirty = true;
-  }
+}))).catch((() => undefined));
   if (await syncRoadmapIfChanged()) {
     uiDirty = true;
   }
@@ -941,7 +942,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }));
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
-  let closed: boolean = false;
   const warmupTimer = setTimeout((() => {
   if (closed) {
     return;

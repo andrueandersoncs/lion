@@ -566,6 +566,7 @@
                           [
                             "begin",
                             ["set!", "chunkTimer", ["null"]],
+                            ["set!", "latestSnap", ["object/spread", "latestSnap", { "processes": ["ts/call", "snapshotProcs"] }]],
                             ["ts/call", "broadcastUi"]
                           ]
                         ],
@@ -901,7 +902,7 @@
                   ["if", ["not", ["validateInboxUrl", "rawUrl"]], ["throw", ["new", "Error", ["quote", "Enter a valid http:// or https:// URL before auto-filling metadata."]]]],
                   ["define", "meta", ["ts/await", ["hydrateResearchLeadMetadata", "rawUrl", ["quote", ""], [".", "d", "inboxDomain"], [".", "d", "inboxLevel"]]]],
                   ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxDomain": [".", "meta", "domain"], "inboxLevel": [".", "meta", "level"], "inboxTitle": [".", "meta", "title"], "inboxUrl": [".", "meta", "url"] }] }]],
-                  ["return", ["template", ["quote", "Auto-filled metadata: "], [".", "meta", "title"], ["quote", " ("], [".", "meta", "domain"], ["quote", " / "], [".", "meta", "level"], ["quote", ")"]]]
+                  ["return", ["template", ["quote", "Auto-filled metadata: "], [".", "meta", "title"]]]
                 ]
               ],
               [
@@ -934,7 +935,7 @@
                   ["writeInboxItems", "repoRoot", "nextItems"],
                   ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", "d", { "inboxNotes": ["quote", ""], "inboxTitle": ["quote", ""], "inboxUrl": ["quote", ""] }] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Added inbox lead: "], "title", ["quote", " ("], "dom", ["quote", " / "], "lvl", ["quote", ")"]]]
+                  ["return", ["template", ["quote", "Added inbox lead: "], "title"]]
                 ]
               ],
               [
@@ -1313,6 +1314,7 @@
             ]
           ]
         ],
+        ["let", "closed", false, "boolean"],
         [
           "define",
           "runBackgroundTick",
@@ -1343,9 +1345,29 @@
                   ["undefined"]
                 ]
               ],
-              ["define", "prevProofs", "proofChecks"],
-              ["try", ["set!", "proofChecks", ["ts/await", ["runOpsFormalVerificationAsync", "repoRoot", false]]], "pfErr", ["undefined"]],
-              ["if", ["!=", "proofChecks", "prevProofs"], ["set!", "uiDirty", true]],
+              [
+                ".call",
+                [
+                  ".call",
+                  ["runOpsFormalVerificationAsync", "repoRoot", false],
+                  "then",
+                  [
+                    "lambda",
+                    [["checks", "readonly OpsProofCheckResult[]"]],
+                    [
+                      "if",
+                      ["and", ["not", "closed"], ["!=", "checks", "proofChecks"]],
+                      [
+                        "block",
+                        ["set!", "proofChecks", "checks"],
+                        ["ts/call", "broadcastUi"]
+                      ]
+                    ]
+                  ]
+                ],
+                "catch",
+                ["lambda", [], ["undefined"]]
+              ],
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -1427,7 +1449,6 @@
         ],
         ["define", "addr", [".call", "server", "address"]],
         ["define", "actualPort", ["if", ["and", ["!=", "addr", ["null"]], ["=", ["typeof", "addr"], ["quote", "object"]]], [".", "addr", "port"], "requestedPort"]],
-        ["let", "closed", false, "boolean"],
         [
           "define",
           "warmupTimer",
