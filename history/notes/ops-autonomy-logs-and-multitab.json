@@ -50,6 +50,9 @@
       }
     },
     {
+      "commits": [
+        "184222cd"
+      ],
       "quote": "Workers stream live progress to .cache/worker-runs/<task>-e<epoch>.log (including live agent stdout/stderr chunks) and Mission Control tails and displays those logs for both local and external workers.",
       "says": {
         "area": "metrics",
@@ -58,6 +61,9 @@
       }
     },
     {
+      "commits": [
+        "184222cd"
+      ],
       "quote": "Failed worker runs support 1-click non-destructive Archive (moving reports into .cache/worker-runs/archived/) and exact-task Retry (--task <id>) directly from Run Detail.",
       "says": {
         "area": "metrics",
@@ -66,6 +72,9 @@
       }
     },
     {
+      "commits": [
+        "184222cd"
+      ],
       "quote": "@lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another.",
       "says": {
         "area": "metrics",
@@ -74,6 +83,9 @@
       }
     },
     {
+      "commits": [
+        "184222cd"
+      ],
       "quote": "policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status.",
       "says": {
         "area": "metrics",
@@ -82,6 +94,9 @@
       }
     },
     {
+      "commits": [
+        "184222cd"
+      ],
       "quote": "Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks).",
       "says": {
         "area": "metrics",
