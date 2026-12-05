@@ -62,7 +62,9 @@
         "meets",
         "meetsSign",
         "minus",
+        "solverCannotReasonMsg",
         "solverLimitMsg",
+        "solverTwoUnknownsReason",
         "times",
         "toNumber",
         "valueAt",
@@ -6560,16 +6562,8 @@
       ],
       "returns": "",
       "body": [
-        "template",
-        [
-          "quote",
-          "The solver cannot reason about "
-        ],
-        "what",
-        [
-          "quote",
-          ": it decides sums of numbers times known numbers, comparisons of them, and equality of values."
-        ]
+        "solverCannotReasonMsg",
+        "what"
       ]
     },
     {
@@ -6654,12 +6648,8 @@
               [
                 "refusedError",
                 [
-                  "template",
-                  "op",
-                  [
-                    "quote",
-                    " of two unknowns"
-                  ]
+                  "solverTwoUnknownsReason",
+                  "op"
                 ]
               ]
             ]

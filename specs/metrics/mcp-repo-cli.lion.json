@@ -1,0 +1,784 @@
+{
+  "description": "Lifted from packages/metrics/mcp-repo.ts",
+  "functions": [
+    {
+      "body": [
+        "or",
+        [
+          "or",
+          [
+            ".call",
+            "spec",
+            "startsWith",
+            [
+              "quote",
+              "sqlite://"
+            ]
+          ],
+          [
+            ".call",
+            "spec",
+            "startsWith",
+            [
+              "quote",
+              "s3://"
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "spec",
+          "startsWith",
+          [
+            "quote",
+            "file://"
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "isStoreUrl",
+      "params": [
+        [
+          "spec",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "effect/gen",
+        [
+          "if",
+          "ephemeral",
+          [
+            "block",
+            [
+              "return",
+              {
+                "close": [
+                  "as",
+                  [
+                    "undefined"
+                  ],
+                  "(() => void) | undefined"
+                ],
+                "objectStoreJournal": [
+                  "undefined"
+                ],
+                "store": [
+                  "new",
+                  "MemoryJournalStore"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            [
+              "not",
+              [
+                "=",
+                "storeSpec",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "isStoreUrl",
+              "storeSpec"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "remote",
+              [
+                "yield*",
+                [
+                  "openStoreFromSpec",
+                  "storeSpec"
+                ]
+              ]
+            ],
+            [
+              "return",
+              {
+                "close": [
+                  ".",
+                  "remote",
+                  "close"
+                ],
+                "objectStoreJournal": [
+                  ".",
+                  "remote",
+                  "journalStore"
+                ],
+                "store": [
+                  ".",
+                  "remote",
+                  "journalStore"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "dbPath",
+          [
+            "resolveSharedProjectDbPath",
+            "REPOSITORY",
+            "storeSpec"
+          ]
+        ],
+        [
+          "mkdirSync",
+          [
+            "dirname",
+            "dbPath"
+          ],
+          {
+            "recursive": true
+          }
+        ],
+        [
+          "define",
+          "sqlite",
+          [
+            "yield*",
+            [
+              ".call",
+              "SqliteObjectStore",
+              "open",
+              "dbPath"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "journal",
+          [
+            "yield*",
+            [
+              "openObjectStoreJournal",
+              "sqlite",
+              [
+                "quote",
+                "project-db/"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "close": [
+              "lambda",
+              [],
+              [
+                ".call",
+                "sqlite",
+                "close"
+              ]
+            ],
+            "objectStoreJournal": "journal",
+            "store": "journal"
+          }
+        ]
+      ],
+      "export": false,
+      "name": "openMcpRepoStore",
+      "params": [
+        [
+          "ephemeral",
+          "boolean"
+        ],
+        [
+          "storeSpec",
+          "string | undefined"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "metrics-mcp-repo-cli",
+  "target": "packages/metrics/mcp-repo.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": [
+        "mkdirSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "dirname"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/journal",
+      "names": [
+        "MemoryJournalStore"
+      ]
+    },
+    {
+      "from": "@lionlang/core/logic/object-store",
+      "names": [
+        "openObjectStoreJournal"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "../cli/src/mcp.ts",
+      "names": [
+        "serveMcpStdio"
+      ]
+    },
+    {
+      "from": "../cli/src/server.ts",
+      "names": [
+        "startLionServer"
+      ]
+    },
+    {
+      "from": "../cli/src/storage.ts",
+      "names": [
+        "openStoreFromSpec",
+        "SqliteObjectStore"
+      ]
+    },
+    {
+      "from": "./src/mcp-repo.ts",
+      "names": [
+        "exportRepoOssie",
+        "openRepoBrain"
+      ]
+    },
+    {
+      "from": "./src/project-db-collectors.ts",
+      "names": [
+        "resolveSharedProjectDbPath"
+      ]
+    },
+    {
+      "from": "./src/report.ts",
+      "names": [
+        "readArguments"
+      ]
+    },
+    {
+      "from": "./src/sources.ts",
+      "names": [
+        "REPOSITORY"
+      ]
+    }
+  ],
+  "constants": [
+    {
+      "export": false,
+      "name": "KNOWN_MCP_REPO_FLAGS",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "ephemeral"
+          ],
+          [
+            "quote",
+            "help"
+          ],
+          [
+            "quote",
+            "no-history"
+          ],
+          [
+            "quote",
+            "no-research"
+          ],
+          [
+            "quote",
+            "serve"
+          ]
+        ],
+        "const"
+      ]
+    },
+    {
+      "export": false,
+      "name": "MCP_REPO_USAGE",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "Usage: bun run mcp:repo [options]\n\nOptions:\n  --store <path|url>   Override persistent store (default: <git-common-dir>/lion-project.sqlite; supports sqlite://, s3://, file://, or path)\n  --ephemeral          Use an isolated in-memory store instead of the shared SQLite WAL\n  --serve              Start HTTP API + /v1/mcp + /v1/ontology/* server\n  --port <n>           HTTP port for --serve (default: 4150)\n  --export-ossie <dir> Export Apache Ossie 3-file YAML bundle and exit\n  --no-history         Skip loading history/ notes\n  --no-research        Skip loading research/ steps\n  --help               Show this help message\n"
+      ]
+    },
+    {
+      "export": false,
+      "name": "main",
+      "runtimeOnly": true,
+      "value": [
+        "effect/gen",
+        [
+          "define",
+          "args",
+          [
+            "readArguments",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "argv"
+              ],
+              "slice",
+              2
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "export-ossie"
+              ],
+              [
+                "quote",
+                "port"
+              ],
+              [
+                "quote",
+                "store"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "unknown",
+          [
+            ".call",
+            "args",
+            "unknownFlags",
+            "KNOWN_MCP_REPO_FLAGS"
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "unknown",
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "error",
+              [
+                "template",
+                [
+                  "quote",
+                  "Unknown option(s): "
+                ],
+                [
+                  ".call",
+                  "unknown",
+                  "join",
+                  [
+                    "quote",
+                    ", "
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "error",
+              "MCP_REPO_USAGE"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "process"
+              ],
+              "exit",
+              2
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "help"
+            ]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              [
+                ".",
+                [
+                  "global",
+                  "process"
+                ],
+                "stdout"
+              ],
+              "write",
+              "MCP_REPO_USAGE"
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "opened",
+          [
+            "yield*",
+            [
+              "openMcpRepoStore",
+              [
+                ".call",
+                "args",
+                "flag",
+                [
+                  "quote",
+                  "ephemeral"
+                ]
+              ],
+              [
+                ".call",
+                "args",
+                "option",
+                [
+                  "quote",
+                  "store"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "closeStore",
+          [
+            ".",
+            "opened",
+            "close"
+          ]
+        ],
+        [
+          "define",
+          "session",
+          [
+            "yield*",
+            [
+              "openRepoBrain",
+              {
+                "includeHistory": [
+                  "not",
+                  [
+                    ".call",
+                    "args",
+                    "flag",
+                    [
+                      "quote",
+                      "no-history"
+                    ]
+                  ]
+                ],
+                "includeResearch": [
+                  "not",
+                  [
+                    ".call",
+                    "args",
+                    "flag",
+                    [
+                      "quote",
+                      "no-research"
+                    ]
+                  ]
+                ],
+                "mcpOptions": [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "opened",
+                        "objectStoreJournal"
+                      ],
+                      [
+                        "undefined"
+                      ]
+                    ],
+                    {
+                      "store": [
+                        ".",
+                        "opened",
+                        "store"
+                      ]
+                    }
+                  ],
+                  [
+                    "else",
+                    {
+                      "objectStoreJournal": [
+                        ".",
+                        "opened",
+                        "objectStoreJournal"
+                      ],
+                      "store": [
+                        ".",
+                        "opened",
+                        "store"
+                      ]
+                    }
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ossieDir",
+          [
+            ".call",
+            "args",
+            "option",
+            [
+              "quote",
+              "export-ossie"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "ossieDir",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "exportRepoOssie",
+              "session",
+              "ossieDir"
+            ],
+            [
+              "ts/opt-call",
+              "closeStore"
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "Exported Lion workspace Ossie bundle (semantic_model.yaml, ontology.yaml, mapping.yaml) to "
+                ],
+                "ossieDir"
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "args",
+            "flag",
+            [
+              "quote",
+              "serve"
+            ]
+          ],
+          [
+            "block",
+            [
+              "define",
+              "port",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "Number"
+                ],
+                [
+                  "??",
+                  [
+                    ".call",
+                    "args",
+                    "option",
+                    [
+                      "quote",
+                      "port"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "4150"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "server",
+              [
+                "yield*",
+                [
+                  ".call",
+                  "Effect",
+                  "promise",
+                  [
+                    "lambda",
+                    [],
+                    [
+                      "startLionServer",
+                      {
+                        "port": "port",
+                        "store": [
+                          ".",
+                          "opened",
+                          "store"
+                        ]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              [
+                "global",
+                "console"
+              ],
+              "log",
+              [
+                "template",
+                [
+                  "quote",
+                  "Lion workspace MCP/HTTP server listening on "
+                ],
+                [
+                  ".",
+                  "server",
+                  "url"
+                ],
+                [
+                  "quote",
+                  " (revision "
+                ],
+                [
+                  ".",
+                  "session",
+                  "revision"
+                ],
+                [
+                  "quote",
+                  ")"
+                ]
+              ]
+            ],
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "try-finally",
+          [
+            "block",
+            [
+              "yield*",
+              [
+                "serveMcpStdio",
+                {
+                  "store": [
+                    ".",
+                    "opened",
+                    "store"
+                  ]
+                }
+              ]
+            ]
+          ],
+          [
+            "block",
+            [
+              "ts/opt-call",
+              "closeStore"
+            ]
+          ]
+        ]
+      ],
+      "afterFunctions": true
+    }
+  ],
+  "statements": [
+    [
+      ".call",
+      "Effect",
+      "runPromise",
+      "main"
+    ]
+  ]
+}

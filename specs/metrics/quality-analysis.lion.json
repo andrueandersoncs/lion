@@ -95,6 +95,26 @@
       ]
     },
     {
+      "name": "BLOCK_COMMENT_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "\\/\\*[\\s\\S]*?\\*\\/",
+        "g"
+      ]
+    },
+    {
+      "name": "LINE_COMMENT_RE",
+      "export": false,
+      "runtimeOnly": true,
+      "value": [
+        "regex",
+        "(^|[^:\\\\])\\/\\/[^\\n]*",
+        "gm"
+      ]
+    },
+    {
       "name": "SKIP_DIRS",
       "export": false,
       "runtimeOnly": true,
@@ -7152,6 +7172,51 @@
         ],
         [
           "define",
+          "codeSources",
+          [
+            ".call",
+            "coreSources",
+            "map",
+            [
+              "lambda",
+              [
+                "src"
+              ],
+              {
+                "path": [
+                  ".",
+                  "src",
+                  "path"
+                ],
+                "text": [
+                  ".call",
+                  [
+                    ".call",
+                    [
+                      ".",
+                      "src",
+                      "text"
+                    ],
+                    "replace",
+                    "BLOCK_COMMENT_RE",
+                    [
+                      "quote",
+                      ""
+                    ]
+                  ],
+                  "replace",
+                  "LINE_COMMENT_RE",
+                  [
+                    "quote",
+                    "$1"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
           "topicToFiles",
           [
             "new",
@@ -7279,7 +7344,7 @@
             [
               "for-of",
               "src",
-              "coreSources",
+              "codeSources",
               [
                 "if",
                 [

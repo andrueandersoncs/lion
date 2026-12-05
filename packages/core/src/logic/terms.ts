@@ -168,6 +168,8 @@ const NONE: readonly RelationInfo[] = [];
 
 const HELD = new WeakMap<object, readonly RelationInfo[]>();
 
+export const SCALARSET_EQUALITY_ONLY_MSG: string = "Scalarset values support equality (=) only, not ordering.";
+
 /** Runs a function that returns a value, or an Effect that makes one. What the Effect can fail with and needs is the caller's to say. */
 export const invoke = (fn: LionFunction, args: readonly unknown[]): Effect.Effect<unknown> => {
   const result = fn(...(args));

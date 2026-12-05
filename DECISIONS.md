@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 573 questions have been decided, 331 records explain them, and of what the records assert, 1740 hold when Lion is run, 0 are broken, 745 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 574 questions have been decided, 332 records explain them, and of what the records assert, 1744 hold when Lion is run, 0 are broken, 746 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -579,6 +579,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
+| 2026-12-05 | [`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) | `stage14-94pct-pareto-merge-safety-and-sub12-extraction` | [Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) |
 
 <a id="program-representation"></a>
 
@@ -14207,3 +14208,36 @@ Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
 - Stated, not checked by running Lion: decided `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+
+<a id="quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction"></a>
+
+## quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction
+
+Now: `stage14-94pct-pareto-merge-safety-and-sub12-extraction`.
+
+- 2026-12-05 `quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`: `stage14-94pct-pareto-merge-safety-and-sub12-extraction` over `leave-merge-main-and-ceiling-friction`, `stop-at-92pct-pareto-health`: "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface" (`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction.json`)
+
+<a id="quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction"></a>
+
+### Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction
+
+Recorded 2026-12-05 in `history/notes/quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction.json`.
+
+**Context.** Stage 13 landed at 92.14% Unified Pareto Health (482 specs, 14.54% unextracted, 256 core readings / 19.92% excess, 71.71% topic locality) and surfaced three structural friction classes: repeated capability-atlas.json merge conflicts on parallel main merges, extract --changed silently overwriting concurrent handwritten main edits on newly lifted files, and spec-grammar-rules.ts hitting 1000/1000 lines (100% ceiling).
+
+**Decision.** Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface: (1) classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines; (2) centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255; and (3) extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings.
+
+**Consequences.** Parallel merges no longer stall on capability-atlas.json or risk silent lifted-vs-handwritten clobbering, spec-grammar-rules.ts regains clean line-ceiling headroom, core error topic locality climbs above 80% with <= 255 readings, and unextracted TypeScript drops below 12% (ratcheted <= 1200 bps).
+
+**Alternatives considered.**
+
+- Leave capability-atlas.json as a manual merge conflict, allow extract --changed to silently overwrite main's handwritten edits to newly lifted files, and leave spec-grammar-rules.ts at 1000/1000 lines. Stage 13 exposed all three as recurring merge and tooling friction classes; classifying capability-atlas.json as an auto-regenerated build output, gating merge-main against lifted-vs-handwritten divergence before extraction, and splitting spec-grammar-rules helper validators eliminates all three classes permanently.
+- Stop at 92.14% Unified Pareto Health with 71.71% topic locality and 14.54% unextracted surface. Centralizing fitting, solver, forms, and data core error topics pushes topic-locality-cohesion past 80% and conceptual/cohesion past 83%, while lifting another 15+ clean library modules drives unextracted surface below 12% and pushes Unified Pareto Health toward 94%.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`: `stage14-94pct-pareto-merge-safety-and-sub12-extraction`. "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface"
+- Holds when Lion is run: rule `stage14-merge-main-safety-and-ceiling-relief-live` holds. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
+- Holds when Lion is run: `stage14-merge-main-safety-and-ceiling-relief` is `enforced`. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
+- Holds when Lion is run: `stage14-core-topic-locality-80pct-and-sub255-messages` is `enforced`. "centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255"
+- Holds when Lion is run: `stage14-sub12-extraction-wave` is `enforced`. "extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings"

@@ -18,7 +18,7 @@ import { factsOf, originalName } from "@/logic/magic-kernel";
 import { numberSym } from "@/logic/polynomial";
 import { relationNotDeclaredMsg } from "@/logic/query-options";
 import { extractRangeBounds, type RangeBounds, SortedColumnIndex } from "@/logic/range-index";
-import { type Constraint, enumerate, fixAll, solve as solveConstraints, solverLimitMsg, type Sort, sortsFor, variable } from "@/logic/solver";
+import { type Constraint, enumerate, fixAll, solve as solveConstraints, SOLVER_BY_UNKNOWN_SUFFIX, SOLVER_RECURSION_REASON, solverInfiniteAnswersMsg, solverLimitMsg, solverUndecidedWaitMsg, type Sort, sortsFor, variable } from "@/logic/solver";
 import { mentioned, questionWhileDerivingMsg, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { and, type Cases, concrete as concreteOf, equal, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, not, or, product, type Sym, TRUE } from "@/logic/symbols";
@@ -682,7 +682,7 @@ const worker = (waiting: Waiting[], pending: ReadonlySet<string>) =>
   <A>(goal: Literal, value: unknown, work: Effect.Effect<A, unknown>) => Effect.gen(function* () {
   const before = value instanceof LogicValue ? value.variables.find(((name) => pending.has(name))) : undefined;
   if (before !== undefined) {
-    const why = `It needs the value of ?${before}, which a goal the solver cannot decide gives.`;
+    const why = solverUndecidedWaitMsg(before);
     waiting.push({ goal, why });
     return undefined;
   }
@@ -703,9 +703,9 @@ const infinitely = (leaf: string, shown: string, choice: Choice, answered: reado
   const name = `?${symbolOf(leaf)}`;
   const waiter = choice.waiting.find((({ goal }) => (leavesFor(goal.variables, choice.symbols)).includes(leaf)));
   if ((waiter === undefined) || answered.includes(leaf)) {
-    return `${name} stands for infinitely many values that meet ${shown}, so they cannot each be an answer. Bound it on both sides, or ask only whether one exists, with exists or not.`;
+    return solverInfiniteAnswersMsg(name, shown);
   }
-  return `${name} stands for infinitely many values that meet ${shown}, and ${show(waiter.goal)} waits for its value. ${waiter.why} Bound ${name} on both sides, or bind it with a relation goal.`;
+  return solverInfiniteAnswersMsg(name, shown, show(waiter.goal), waiter.why);
 };
 
 /** The answers one solution gives: each chosen variable's value under it, with the other solver variables given values that meet the constraints too, and the waiting goals run on them. */
@@ -809,10 +809,10 @@ const fallbackInduction = (model: Model, step: Solved, vars: Vars, enabled: bool
     return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
   }
   const message = errorMessage(failure);
-  if (message.includes("a function that calls itself")) {
+  if (message.includes(SOLVER_RECURSION_REASON)) {
     return runInduction(model, step, vars, keepWitness);
   }
-  if (message.includes("number/remainder") && message.includes("by an unknown")) {
+  if (message.includes("number/remainder") && message.includes(SOLVER_BY_UNKNOWN_SUFFIX)) {
     return runInduction(model, step, vars, keepWitness, failure);
   }
   return Effect.fail(failure) as LogicEffect<readonly Vars[]>;
@@ -839,7 +839,7 @@ const directSolve = (model: Model, step: Solved, vars: Vars, firstOnly: boolean)
   const first = firstOnly || (step.keeps.length === 0);
   const names = firstOnly ? allSolvedNames(step) : step.keeps;
   const { choices, sorts } = yield* stepFormulas(model, step, vars);
-  const recursiveWait = !(firstOnly) && first ? (choices.flatMap(((c) => c.waiting))).find(((w) => w.why.includes("a function that calls itself"))) : undefined;
+  const recursiveWait = !(firstOnly) && first ? (choices.flatMap(((c) => c.waiting))).find(((w) => w.why.includes(SOLVER_RECURSION_REASON))) : undefined;
   if (recursiveWait !== undefined) {
     return yield* logicError(recursiveWait.why);
   }

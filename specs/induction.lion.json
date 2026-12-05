@@ -56,10 +56,14 @@
     {
       "from": "@/logic/solver",
       "names": [
+        "SOLVER_FOLD_STEP_MSG",
         "constant",
         "firstWhole",
         "minus",
         "plus",
+        "solverInductionDecreaseMsg",
+        "solverInductionFailedMsg",
+        "solverInductionGuardMsg",
         "times",
         "toNumber",
         "variable"
@@ -404,16 +408,8 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "Induction guard rejected "
-        ],
+        "solverInductionGuardMsg",
         "fnName",
-        [
-          "quote",
-          ": "
-        ],
         "detail"
       ]
     },
@@ -429,11 +425,7 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "Inductive proof failed: "
-        ],
+        "solverInductionFailedMsg",
         "detail"
       ]
     },
@@ -4241,20 +4233,9 @@
                   [
                     "else",
                     [
-                      "inductionGuardMsg",
+                      "solverInductionDecreaseMsg",
                       "fnName",
-                      [
-                        "template",
-                        [
-                          "quote",
-                          "does not strictly decrease "
-                        ],
-                        "paramName",
-                        [
-                          "quote",
-                          " on every recursive call"
-                        ]
-                      ]
+                      "paramName"
                     ]
                   ]
                 ]
@@ -9029,7 +9010,7 @@
                 [
                   "new",
                   "Error",
-                  "fold step is not a callable function"
+                  "SOLVER_FOLD_STEP_MSG"
                 ]
               ]
             ]

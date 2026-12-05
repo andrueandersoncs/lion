@@ -35,7 +35,7 @@ export interface BootstrapRefreshResult {
   readonly target: string;
 }
 
-export const COMPILER_FILES: ReadonlySet<string> = new Set(["specs/lion-compiler.lion.json", "specs/metrics/spec-grammar-rules.lion.json", "packages/metrics/src/code.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-grammar-rules.ts"]);
+export const COMPILER_FILES: ReadonlySet<string> = new Set(["specs/lion-compiler.lion.json", "specs/metrics/spec-grammar-helpers.lion.json", "specs/metrics/spec-grammar-rules.lion.json", "packages/metrics/src/code.ts", "packages/metrics/src/extract-ts-barrel.ts", "packages/metrics/src/extract-ts-core.ts", "packages/metrics/src/extract-ts.ts", "packages/metrics/src/lion-compiler.ts", "packages/metrics/src/lion.ts", "packages/metrics/src/spec-grammar-helpers.ts", "packages/metrics/src/spec-grammar-rules.ts"]);
 
 export const listSpecFiles = (repoRoot: string): readonly string[] =>
   listSpecFilesRecursive(repoRoot);

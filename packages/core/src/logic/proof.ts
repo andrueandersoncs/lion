@@ -26,7 +26,7 @@ import { checkRupCertificate } from "@/logic/sat";
 import { checkRewriteCertificate } from "@/logic/simp";
 import { checkArrayAxiomCertificate, checkArrayExtCertificate, checkDpllTCertificate, checkForallInstCertificate, checkSosCertificate } from "@/logic/smt";
 import { checkAdtAxiomCertificate } from "@/logic/smt-theories";
-import { type BoundEnd, type Bounds, type BoundsAcc, constant, type Constraint, finishBounds, linearBoundsOf, makeBoundsAcc, mergeBoundsInto, minus, proofSpecLogicError, quadraticBoundsOf, ratioBoundsOf, solve, type Sort, sortsFor, times, type Values, variable } from "@/logic/solver";
+import { type BoundEnd, type Bounds, type BoundsAcc, constant, type Constraint, finishBounds, linearBoundsOf, makeBoundsAcc, mergeBoundsInto, minus, proofRulesInductionFailedMsg, proofSpecLogicError, quadraticBoundsOf, ratioBoundsOf, solve, type Sort, sortsFor, times, type Values, variable } from "@/logic/solver";
 import { cloneContext, type Context, fitsOf, formulaOf, noEvalContext, refuteLinearPieces, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { checkSymbolicLivenessCertificate } from "@/logic/symbolic-temporal";
 import { and, ANY_REST_SCHEMA, atom as atomFormula, type Cases, cleanVar, concrete, equal, FALSE, fieldsWithRest, type Formula, itemsOf as symListItems, leavesOf, not, one, or, product, type Sym, TRUE } from "@/logic/symbols";
@@ -111,7 +111,7 @@ type BoundAccumulator = BoundsAcc<WitnessRecord>;
 const isRecord = isPlainObject;
 
 const proofRulesMsg = (subject: string, detail: string): string =>
-  `proof/rules verification failed (${subject}): ${detail}.`;
+  proofRulesInductionFailedMsg(subject, detail);
 
 const verifyAbsentWay = (way: unknown): boolean => {
   if (!(isRecord(way))) {

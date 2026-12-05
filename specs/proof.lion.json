@@ -180,6 +180,7 @@
         "makeBoundsAcc",
         "mergeBoundsInto",
         "minus",
+        "proofRulesInductionFailedMsg",
         "proofSpecLogicError",
         "quadraticBoundsOf",
         "ratioBoundsOf",
@@ -749,21 +750,9 @@
       ],
       "returns": "string",
       "body": [
-        "template",
-        [
-          "quote",
-          "proof/rules verification failed ("
-        ],
+        "proofRulesInductionFailedMsg",
         "subject",
-        [
-          "quote",
-          "): "
-        ],
-        "detail",
-        [
-          "quote",
-          "."
-        ]
+        "detail"
       ]
     },
     {

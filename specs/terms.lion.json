@@ -493,6 +493,16 @@
         "weakmap/new",
         "object, readonly RelationInfo[]"
       ]
+    },
+    {
+      "name": "SCALARSET_EQUALITY_ONLY_MSG",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "Scalarset values support equality (=) only, not ordering."
+      ]
     }
   ],
   "classes": [
