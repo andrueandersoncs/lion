@@ -1,0 +1,349 @@
+{
+  "module": "metrics-research-executor-kernel",
+  "target": "packages/metrics/src/research-executor-kernel.ts",
+  "tier": "compiled-module",
+  "description": "Formally verified autonomous deep-research quality-gate, slug/prefix normalization, repair-loop termination, and safe run-ID kernel for Lion's closed-loop researcher.",
+  "interfaces": {
+    "ResearchQualityMetrics": "{\n  readonly caveatCount: number;\n  readonly candidateCount: number;\n  readonly closedObligations: number;\n  readonly distinctPublishers: number;\n  readonly explorerOk: boolean;\n  readonly invertedConcerns: number;\n  readonly liveProbeCount: number;\n  readonly openObligations: number;\n  readonly policyPassed: boolean;\n  readonly probeContradictions: number;\n  readonly probeProgramCount: number;\n  readonly quotesOk: boolean;\n  readonly readmeUpdated: boolean;\n  readonly replayOk: boolean;\n  readonly reportBytes: number;\n  readonly reportProseOk: boolean;\n  readonly siteArtifactsOk: boolean;\n  readonly sourceCount: number;\n  readonly taxonomyUpdated: boolean;\n  readonly unansweredClaims: number;\n  readonly unexaminedAdoptions: number;\n  readonly unjudgedCandidates: number;\n  readonly unquoted: number;\n}",
+    "ResearchQualityGate": "{\n  readonly critical: boolean;\n  readonly detail: string;\n  readonly id: string;\n  readonly label: string;\n  readonly passed: boolean;\n  readonly weight: number;\n}",
+    "ResearchQualityScorecard": "{\n  readonly blockers: readonly string[];\n  readonly gates: readonly ResearchQualityGate[];\n  readonly maxScore: number;\n  readonly passed: boolean;\n  readonly passedCount: number;\n  readonly score: number;\n  readonly totalGates: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "clampMaxRepairs",
+      "doc": "Clamps bounded autonomous self-repair attempts into [0, 3].",
+      "params": [["requested", "number"]],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThan", "requested", 0], 0],
+        [["number/greaterThan", "requested", 3], 3],
+        ["else", ["number/floor", "requested"]]
+      ]
+    },
+    {
+      "name": "shouldContinueRepair",
+      "doc": "Returns true iff the run has not yet passed quality gates and attempt is strictly below clampMaxRepairs(maxRepairs).",
+      "params": [
+        ["attempt", "number"],
+        ["maxRepairs", "number"],
+        ["passed", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["not", "passed"],
+        ["number/greaterThanOrEqualTo", "attempt", 0],
+        ["number/lessThan", "attempt", ["clampMaxRepairs", "maxRepairs"]]
+      ]
+    },
+    {
+      "name": "isSafeRunId",
+      "doc": "Fail-closed validation for research run identifiers used in .cache/research-runs and HTTP routes (non-empty, <= 64 chars, no path traversal or whitespace).",
+      "params": [["rawId", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "s", ["string/trim", "rawId"]],
+        [
+          "and",
+          ["number/greaterThan", ["string/length", "s"], 0],
+          ["number/lessThanOrEqualTo", ["string/length", "s"], 64],
+          ["not", ["string/includes", "s", ["quote", ".."]]],
+          ["not", ["string/includes", "s", ["quote", "/"]]],
+          ["not", ["string/includes", "s", ["quote", "\\"]]],
+          ["not", ["string/includes", "s", ["quote", " "]]],
+          ["!=", "s", ["quote", "main"]],
+          ["!=", "s", ["quote", "master"]]
+        ]
+      ]
+    },
+    {
+      "name": "researchGatePassedCore",
+      "doc": "Pure integer gate verdict used for universal formal verification: returns 1 iff allCriticalOk === 1 and score >= 85 (otherwise 0).",
+      "params": [
+        ["allCriticalOk", "number"],
+        ["score", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            ["=", "allCriticalOk", 1],
+            ["number/greaterThanOrEqualTo", "score", 85]
+          ],
+          1
+        ],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "deriveCleanResearchSlug",
+      "doc": "Derives a clean lowercase hyphenated research slug (<= 36 chars, never main/master/empty) from title, falling back to URL path tail or fallbackId.",
+      "params": [
+        ["title", "string"],
+        ["url", "string"],
+        ["fallbackId", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cleanOne", [
+          "lambda",
+          [["raw", "string"]],
+          [
+            "begin",
+            ["define", "lower", [".call", [".call", "raw", "trim"], "toLowerCase"]],
+            ["define", "norm", [".call", [".call", "lower", "replace", ["new", "RegExp", ["quote", "[^a-z0-9]+"], ["quote", "g"]], ["quote", "-"]], "replace", ["new", "RegExp", ["quote", "^-+|-+$"], ["quote", "g"]], ["quote", ""]]],
+            ["define", "trimmed", [".call", "norm", "slice", 0, 36]],
+            ["return", [".call", "trimmed", "replace", ["new", "RegExp", ["quote", "-+$"], ["quote", "g"]], ["quote", ""]]]
+          ]
+        ]],
+        ["define", "fromTitle", ["ts/call", "cleanOne", "title"]],
+        ["define", "isUrlLike", ["or", [".call", [".call", "title", "trim"], "startsWith", ["quote", "http://"]], [".call", [".call", "title", "trim"], "startsWith", ["quote", "https://"]]]],
+        ["if", ["and", ["not", "isUrlLike"], ["number/greaterThanOrEqualTo", [".", "fromTitle", "length"], 3], ["!=", "fromTitle", ["quote", "main"]], ["!=", "fromTitle", ["quote", "master"]]], ["return", "fromTitle"]],
+        ["let", "urlTail", ["quote", ""], "string"],
+        [
+          "try",
+          [
+            "block",
+            ["define", "u", ["new", "URL", "url"]],
+            ["define", "parts", [".call", [".call", [".", "u", "pathname"], "split", ["quote", "/"]], "filter", ["lambda", [["p", "string"]], ["number/greaterThan", [".", "p", "length"], 0]]]],
+            ["define", "hostHead", ["or", ["index", [".call", [".", "u", "hostname"], "split", ["quote", "."]], 0], ["quote", ""]]],
+            ["define", "tailParts", [".call", "parts", "slice", -2]],
+            ["assign", "urlTail", "=", ["ts/call", "cleanOne", ["cond", [["number/greaterThan", [".", "tailParts", "length"], 0], ["template", "hostHead", ["quote", "-"], [".call", "tailParts", "join", ["quote", "-"]]]], ["else", "hostHead"]]]]
+          ],
+          "urlErr",
+          ["stmt", "urlErr"]
+        ],
+        ["if", ["and", ["number/greaterThanOrEqualTo", [".", "urlTail", "length"], 3], ["!=", "urlTail", ["quote", "main"]], ["!=", "urlTail", ["quote", "master"]]], ["return", "urlTail"]],
+        ["define", "fromFallback", ["ts/call", "cleanOne", "fallbackId"]],
+        ["if", ["and", ["number/greaterThan", [".", "fromFallback", "length"], 0], ["!=", "fromFallback", ["quote", "main"]], ["!=", "fromFallback", ["quote", "master"]]], ["return", "fromFallback"]],
+        ["return", ["quote", "research-lead"]]
+      ]
+    },
+    {
+      "name": "deriveRunPrefix",
+      "doc": "Derives a deterministic 2-to-4-character lowercase research claim/source prefix from a clean slug.",
+      "params": [["slug", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "parts", [".call", [".call", [".call", "slug", "toLowerCase"], "split", ["quote", "-"]], "filter", ["lambda", [["p", "string"]], ["number/greaterThan", [".", "p", "length"], 0]]]],
+        ["if", ["=", [".", "parts", "length"], 0], ["return", ["quote", "ar"]]],
+        ["if", ["=", [".", "parts", "length"], 1], ["return", [".call", ["or", ["index", "parts", 0], ["quote", "ar"]], "slice", 0, 3]]],
+        ["define", "initials", [".call", [".call", [".call", "parts", "slice", 0, 4], "map", ["lambda", [["p", "string"]], [".call", "p", "slice", 0, 1]]], "join", ["quote", ""]]],
+        ["if", ["number/lessThan", [".", "initials", "length"], 2], ["return", ["template", "initials", ["quote", "r"]]]],
+        ["return", "initials"]
+      ]
+    },
+    {
+      "name": "evaluateResearchQualityGates",
+      "doc": "Evaluates all 12 deterministic autonomous research quality gates (100-point rubric) and fails closed whenever any critical epistemic, quote, obligation, explorer, or policy gate fails.",
+      "params": [["m", "ResearchQualityMetrics"]],
+      "returns": "ResearchQualityScorecard",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "epistemicIssues", ["number/add", [".", "m", "unquoted"], ["number/add", [".", "m", "unexaminedAdoptions"], ["number/add", [".", "m", "probeContradictions"], ["number/add", [".", "m", "invertedConcerns"], ["number/add", [".", "m", "unansweredClaims"], [".", "m", "unjudgedCandidates"]]]]]]],
+        ["define", "epistemicClean", ["and", [".", "m", "replayOk"], ["=", "epistemicIssues", 0]]],
+        ["define", "obligationsClosed", ["and", ["number/greaterThanOrEqualTo", [".", "m", "closedObligations"], 2], ["=", [".", "m", "openObligations"], 0]]],
+        ["define", "reportOk", ["and", [".", "m", "reportProseOk"], ["number/greaterThanOrEqualTo", [".", "m", "reportBytes"], 4000]]],
+        ["define", "liveProbesOk", ["number/greaterThanOrEqualTo", [".", "m", "liveProbeCount"], 3]],
+        ["define", "multiPubOk", ["and", ["number/greaterThanOrEqualTo", [".", "m", "sourceCount"], 3], ["number/greaterThanOrEqualTo", [".", "m", "distinctPublishers"], 2]]],
+        ["define", "execProbesOk", ["number/greaterThanOrEqualTo", [".", "m", "probeProgramCount"], 1]],
+        ["define", "candsOk", ["and", ["number/greaterThanOrEqualTo", [".", "m", "candidateCount"], 3], ["number/greaterThanOrEqualTo", [".", "m", "caveatCount"], 1]]],
+        ["define", "repoOk", ["and", [".", "m", "readmeUpdated"], [".", "m", "taxonomyUpdated"], [".", "m", "siteArtifactsOk"]]],
+        [
+          "define",
+          "gates",
+          [
+            "array/make",
+            { "critical": true, "detail": ["cond", [[".", "m", "replayOk"], ["quote", "Cold replay.mjs --no-cache rebuilt research/model.json cleanly"]], ["else", ["quote", "replay.mjs --no-cache failed"]]], "id": ["quote", "replay"], "label": ["quote", "Model Replay (Cold)"], "passed": [".", "m", "replayOk"], "weight": 10 },
+            { "critical": true, "detail": ["cond", [[".", "m", "quotesOk"], ["quote", "100% verbatim quotes verified against research/sources/*.txt"]], ["else", ["quote", "check-quotes.mjs found missing or paraphrased quotes"]]], "id": ["quote", "quotes"], "label": ["quote", "Verbatim Quote Check"], "passed": [".", "m", "quotesOk"], "weight": 10 },
+            { "critical": true, "detail": ["template", ["quote", "unquoted="], [".", "m", "unquoted"], ["quote", " unexamined="], [".", "m", "unexaminedAdoptions"], ["quote", " probe_contradiction="], [".", "m", "probeContradictions"], ["quote", " inverted_concern="], [".", "m", "invertedConcerns"], ["quote", " unanswered="], [".", "m", "unansweredClaims"], ["quote", " unjudged="], [".", "m", "unjudgedCandidates"]], "id": ["quote", "epistemic"], "label": ["quote", "Epistemic & Caveat Hygiene"], "passed": "epistemicClean", "weight": 12 },
+            { "critical": true, "detail": ["template", [".", "m", "closedObligations"], ["quote", " closed formal obligation(s), "], [".", "m", "openObligations"], ["quote", " open (need >= 2 closed, 0 open)"]], "id": ["quote", "obligations"], "label": ["quote", "Formal Proof Obligations"], "passed": "obligationsClosed", "weight": 10 },
+            { "critical": true, "detail": ["template", ["quote", "check-report.mjs="], [".", "m", "reportProseOk"], ["quote", ", reportBytes="], [".", "m", "reportBytes"], ["quote", " (need >= 4000)"]], "id": ["quote", "report"], "label": ["quote", "Report Prose & Depth"], "passed": "reportOk", "weight": 10 },
+            { "critical": true, "detail": ["cond", [[".", "m", "explorerOk"], ["quote", "page.json built explorer.html and page-check.json evaluated cleanly"]], ["else", ["quote", "build-explorer.mjs or page-check.json failed"]]], "id": ["quote", "explorer"], "label": ["quote", "Interactive Explorer & Page Check"], "passed": [".", "m", "explorerOk"], "weight": 8 },
+            { "critical": true, "detail": ["cond", [[".", "m", "policyPassed"], ["quote", "bun run policy passed with 0 repo invariant violations"]], ["else", ["quote", "bun run policy reported violations"]]], "id": ["quote", "policy"], "label": ["quote", "Lion Repo Policy Invariants"], "passed": [".", "m", "policyPassed"], "weight": 10 },
+            { "critical": true, "detail": ["template", [".", "m", "liveProbeCount"], ["quote", " live HEAD offline capability probe(s) in research/probes/capabilities/ (need >= 3)"]], "id": ["quote", "live-probes"], "label": ["quote", "Live HEAD Capability Probes"], "passed": "liveProbesOk", "weight": 8 },
+            { "critical": false, "detail": ["template", [".", "m", "sourceCount"], ["quote", " archived source(s) across "], [".", "m", "distinctPublishers"], ["quote", " independent publisher(s) (target >= 3 sources, >= 2 publishers)"]], "id": ["quote", "corroboration"], "label": ["quote", "Multi-Publisher Corroboration"], "passed": "multiPubOk", "weight": 8 },
+            { "critical": false, "detail": ["template", [".", "m", "probeProgramCount"], ["quote", " executable Lion probe program(s) under research/probes/"]], "id": ["quote", "exec-probes"], "label": ["quote", "Executable Lion Probes"], "passed": "execProbesOk", "weight": 5 },
+            { "critical": false, "detail": ["template", [".", "m", "candidateCount"], ["quote", " weighed candidate(s), "], [".", "m", "caveatCount"], ["quote", " typed caveat(s)"]], "id": ["quote", "candidates"], "label": ["quote", "Candidates & Tradeoff Coverage"], "passed": "candsOk", "weight": 5 },
+            { "critical": false, "detail": ["template", ["quote", "README="], [".", "m", "readmeUpdated"], ["quote", ", taxonomy="], [".", "m", "taxonomyUpdated"], ["quote", ", docs/research.html="], [".", "m", "siteArtifactsOk"]], "id": ["quote", "repo-integration"], "label": ["quote", "README, Frontier & Site Sync"], "passed": "repoOk", "weight": 4 }
+          ]
+        ],
+        ["let", "score", 0, "number"],
+        ["let", "passedCount", 0, "number"],
+        ["let", "allCriticalOk", 1, "number"],
+        ["define", "blockers", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "g",
+          "gates",
+          [
+            "if",
+            [".", "g", "passed"],
+            [
+              "block",
+              ["assign", "score", "+=", [".", "g", "weight"]],
+              ["assign", "passedCount", "+=", 1]
+            ],
+            [
+              "block",
+              ["if", [".", "g", "critical"], ["assign", "allCriticalOk", "=", 0]],
+              [".call", "blockers", "push", ["template", ["cond", [[".", "g", "critical"], ["quote", "[CRITICAL] "]], ["else", ["quote", "[QUALITY] "]]], [".", "g", "label"], ["quote", ": "], [".", "g", "detail"]]]
+            ]
+          ]
+        ],
+        ["define", "passed", ["=", ["researchGatePassedCore", "allCriticalOk", "score"], 1]],
+        ["return", { "blockers": "blockers", "gates": "gates", "maxScore": 100, "passed": "passed", "passedCount": "passedCount", "score": "score", "totalGates": [".", "gates", "length"] }]
+      ]
+    },
+    {
+      "name": "buildAutonomousResearchPrompt",
+      "doc": "Builds the primary autonomous deep-research prompt enforcing full Lion proof-building methodology, live codebase auditing, multi-publisher corroboration, live HEAD capability probes, and all 12 quality gates.",
+      "params": [
+        ["params", "{\n  readonly branchName: string;\n  readonly dateCompact: string;\n  readonly domain: string;\n  readonly existingRunsPreview: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly prefetchedExcerpt: string;\n  readonly prefix: string;\n  readonly slug: string;\n  readonly stepStamp: string;\n  readonly title: string;\n  readonly url: string;\n}"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "p", "params"],
+        ["define", "notesLine", ["cond", [["number/greaterThan", [".", [".call", [".", "p", "notes"], "trim"], "length"], 0], ["template", ["quote", "\nFocus / Operator Notes: "], [".", "p", "notes"]]], ["else", ["quote", ""]]]],
+        ["define", "excerptBlock", ["cond", [["number/greaterThan", [".", [".", "p", "prefetchedExcerpt"], "length"], 0], ["template", ["quote", "\n\nPrefetched Target Excerpt (verify & archive full text with page-text.mjs):\n---\n"], [".", "p", "prefetchedExcerpt"], ["quote", "\n---"]]], ["else", ["quote", ""]]]],
+        [
+          "return",
+          [
+            "template",
+            ["quote", "You are Lion's Autonomous Deep Research Agent running on isolated HITL branch `"], [".", "p", "branchName"],
+            ["quote", "`.\nYour goal is to produce a gold-standard Lion proof-building research run (matching or surpassing `research/runs/duckdb/report.md` and `research/runs/nonstop-research/report.md`) evaluating:\n- Target URL: "], [".", "p", "url"],
+            ["quote", "\n- Title: "], [".", "p", "title"],
+            ["quote", "\n- MAP-Elites Niche: domain=`"], [".", "p", "domain"], ["quote", "`, level=`"], [".", "p", "level"], ["quote", "`"],
+            "notesLine",
+            ["quote", "\n- Assigned Run Slug: `"], [".", "p", "slug"],
+            ["quote", "` | Unique Claim/ID Prefix: `"], [".", "p", "prefix"],
+            ["quote", "-` | Step Filename Prefix: `"], [".", "p", "stepStamp"], ["quote", "-"], [".", "p", "prefix"], ["quote", "-*.json`\n\nExisting Research Context:\n"], [".", "p", "existingRunsPreview"],
+            "excerptBlock",
+            ["quote", "\n\nMANDATORY PROTOCOL (Read `skills/lion-research/SKILL.md`, `guidelines/researching.md`, and `research/steps/01-frame.src.json` first; reference `research/steps/20261205-083000-dk-frame.json` and `research/runs/duckdb/report.md` as structural exemplars):\n1. GROUND IN LION'S MODEL & CODEBASE FIRST:\n   - Query `research/model.json` (run `(cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/replay.mjs)`) to reuse existing candidate/feature/technique/guarantee vocabulary and see prior findings on related areas.\n   - Audit Lion's ACTUAL codebase (`packages/core`, `packages/metrics`, `packages/agent`, `packages/cli`, `skills/`) for everything the target discusses so you accurately identify where Lion ALREADY matches or surpasses the target vs genuine gaps.\n2. MULTI-SOURCE ARCHIVING & INDEPENDENT CORROBORATION (>= 3 sources, >= 2 independent publishers):\n   - Archive the target URL AND any directly linked sub-pages/reference docs via `node skills/lion-research/scripts/page-text.mjs \"<url>\" > research/sources/"], [".", "p", "prefix"], ["quote", "-<name>.txt`.\n   - Also discover and archive at least 2 INDEPENDENT external primary/secondary sources (papers, peer systems, specifications, or authoritative documentation from distinct publishers) that corroborate or contrast key mechanisms, avoiding single-origin reliance.\n   - Record claims in `research/notes/` and generate `research/steps/"], [".", "p", "stepStamp"], ["quote", "-"], [".", "p", "prefix"], ["quote", "-sources.json` via `node skills/lion-research/scripts/record.mjs` so 100% of quotes are verbatim.\n3. FORMAL PROOFS, LIVE CAPABILITY PROBES & EXECUTABLE LION PROBES:\n   - Write `research/steps/"], [".", "p", "stepStamp"], ["quote", "-"], [".", "p", "prefix"], ["quote", "-frame.json` with:\n     * >= 3 substantive `obligation`s (`"], [".", "p", "prefix"], ["quote", "-ob-...`) and live `closed_obligation` rules driven by Lion's real proof engines (`proof/prove`, `proof/bounds`, `proof/smt`, `proof/valid?`, `proof/sensitivity`, `graph/cycles`, `graph/dominators`, `assuming`) — NEVER hand-type `closed_obligation` facts.\n     * >= 3 falsifiable `assumption`s (`expects` / `expects_cover` / `violated`) tested honestly (report both confirmed and overturned assumptions).\n     * >= 4 `weighed_in` candidates covering: (a) where Lion already matches/beats target, (b) concrete gated adoptions (`worth adopting` / `worth adopting in part`) with explicit `concern`, `concern_meta`, `mitigation`, and `{\"covers\": concern, \"by\": tech, \"is\": false}` claims so `unexamined_adoption == 0`, and (c) deferred/rejected anti-patterns that conflict with Lion guarantees, Goal #1 composability, or Goal #2 complexity.\n     * Enforce `[\"invariant\", [\"and\", [\"weighed_in\", \"?c\", [\"quote\", \""], [".", "p", "slug"], ["quote", "\"]], [\"unexamined_adoption\", \"?c\"]], {\"assert\": \"none\"}]`.\n   - Write an executable Lion formal/empirical probe program under `research/probes/"], [".", "p", "slug"], ["quote", "/` and archive its output via `research/probes/run.mjs` (use full-second `YYYYMMDDHHMMSS` published timestamp for `Lion probes`!).\n   - Write >= 4 deterministic offline boolean capability probes in `research/probes/capabilities/"], [".", "p", "slug"], ["quote", ".json` using pure `@lionlang/core` + read-only `repo/*` builtins (no `repo/run` or network calls) backing EVERY present-tense `{\"lion\": feature, \"has\": bool}` claim.\n4. DELIVERABLES, SITE SYNC & SELF-VERIFICATION:\n   - Write `research/runs/"], [".", "p", "slug"], ["quote", "/report.md` (>= 6 KB, crisp executive verdict, Where Lion Already Matches/Beats Target, Formal Proof Obligations table, Ranked Adoptions with package placement & concrete caveats/gates, Deferred/Rejected patterns, Assumptions Tested, Epistemic Integrity/Limits/Fragility).\n   - Write `research/runs/"], [".", "p", "slug"], ["quote", "/page.json` querying ONLY this run's `weighed_in` candidates and `"], [".", "p", "prefix"], ["quote", "-` prefixed ids.\n   - Update `research/README.md` with a table row for `"], [".", "p", "slug"], ["quote", "` AND add an `explored_run` fact to `research/frontier/taxonomy.json` for `(\""], [".", "p", "slug"], ["quote", "\", \""], [".", "p", "domain"], ["quote", "\", \""], [".", "p", "level"], ["quote", "\")`.\n   - Run ALL checks and confirm 100% green before finishing:\n     * `(cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/replay.mjs --no-cache)`\n     * `(cd research && node ../skills/lion-research/scripts/check-quotes.mjs)`\n     * `(cd research && LION_CLI=\"bun ../packages/cli/dist/bin.mjs\" node ../skills/lion-research/scripts/build-explorer.mjs model.json --page runs/"], [".", "p", "slug"], ["quote", "/page.json --out /tmp/"], [".", "p", "slug"], ["quote", "-explorer.html)` and verify `/tmp/page-check.json` runs cleanly with `bun packages/cli/dist/bin.mjs /tmp/page-check.json --database research/model.json`\n     * `node skills/lion-research/scripts/check-report.mjs --report research/runs/"], [".", "p", "slug"], ["quote", "/report.md --facts research/model.json`\n     * `bun run --cwd packages/site-runtime artifacts`\n     * `bun run policy`\n   - Do NOT commit (`git commit`) and do NOT leave untracked `research/model.json`, `research/explorer.html`, or `research/page-check.json` in `research/` (keep generated artifacts out of git; the executor verifies and commits your isolated `research/auto/*` branch)."]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "buildResearchRepairPrompt",
+      "doc": "Builds a targeted repair prompt listing the exact machine-verified quality-gate blockers and diagnostic stderr from the prior verification attempt.",
+      "params": [
+        ["slug", "string"],
+        ["prefix", "string"],
+        ["attempt", "number"],
+        ["blockers", "readonly string[]"],
+        ["diagnosticOutput", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "template",
+          ["quote", "Autonomous Research Repair Pass #"], "attempt",
+          ["quote", " for run `"], "slug", ["quote", "` (prefix `"], "prefix", ["quote", "-`).\nThe deterministic 12-gate verification harness rejected the current worktree with the following blockers:\n- "],
+          [".call", "blockers", "join", ["quote", "\n- "]],
+          ["quote", "\n\nExact Verifier Diagnostics:\n---\n"], [".call", "diagnosticOutput", "slice", 0, 4000],
+          ["quote", "\n---\n\nFix EVERY blocker at its root (never delete assumptions, never weaken invariants, never leave unquoted numbers or unexamined adoptions, never hand-type closed_obligation facts). Re-run `replay.mjs --no-cache`, `check-quotes.mjs`, `build-explorer.mjs model.json --page runs/"], "slug", ["quote", "/page.json --out /tmp/"], "slug", ["quote", "-explorer.html`, `check-report.mjs --report research/runs/"], "slug", ["quote", "/report.md --facts research/model.json`, `bun run --cwd packages/site-runtime artifacts`, and `bun run policy` until all 12 gates pass cleanly. Do NOT run git commit."]
+        ]
+      ]
+    },
+    {
+      "name": "buildAdversarialCriticPrompt",
+      "doc": "Builds an adversarial senior-maintainer critic-and-refiner prompt auditing a passing research run against Lion's manual gold-standard bar to elevate depth, corroboration, codebase accuracy, formal rigor, and caveats.",
+      "params": [
+        ["slug", "string"],
+        ["prefix", "string"],
+        ["url", "string"],
+        ["score", "number"],
+        ["summaryMetrics", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "template",
+          ["quote", "Adversarial Critic & Depth Refinement Pass for autonomous research run `"], "slug", ["quote", "` (prefix `"], "prefix", ["quote", "-`, target: "], "url", ["quote", ").\nCurrent deterministic scorecard: "], "score", ["quote", "/100 ("], "summaryMetrics",
+          ["quote", ").\nAct as a demanding senior Lion systems researcher comparing `research/runs/"], "slug", ["quote", "/report.md` and its Lion steps/probes directly against our gold-standard manual run `research/runs/duckdb/report.md`.\nAudit and UPGRADE all 5 dimensions directly in the worktree:\n1. SOURCE COMPLETENESS: Did the run miss important subpages, architecture mechanics, protocol details, or linked references on `"], "url", ["quote", "`? Did every `worth adopting` candidate gain corroboration from >= 2 independent external publishers (or explicitly disclose single-origin reliance and search for an independent primary source)?\n2. LION CODEBASE PRECISION: Verify every claim about what Lion currently has or lacks against the real files in `packages/core`, `packages/metrics`, `packages/agent`, `packages/cli`, `skills/`. Catch any false-negative where Lion already ships an equivalent feature (e.g. `bun run worker`, CALM WAL queue, `ops`, `invoke_subagent`, `policy_blocked_tool`, ATIF replay, etc.) and back it with a live offline capability probe in `research/probes/capabilities/"], "slug", ["quote", ".json`.\n3. FORMAL PROOF & PROBE RIGOR: Ensure obligations use genuine executable Lion solver proofs (`proof/prove`, `proof/bounds`, `proof/smt`, `proof/valid?`, `proof/sensitivity`, `graph/cycles`/`dominators`, `assuming`) rather than trivial tautologies, and that `research/probes/"], "slug", ["quote", "/` runs concrete Lion verification/measurements.\n4. CAVEATS, COMPLEXITY & ANTI-PATTERNS: Ensure every recommended adoption states concrete Lion-specific tradeoffs (Goal #1 composability, Goal #2 `@lionlang/core` spec budget, determinism, memory/latency, sandboxing, package placement) and required gates, and that anti-patterns conflicting with Lion's invariants are explicitly modeled as deferred/rejected candidates.\n5. REPORT CLARITY & PROSE CHECK: Tighten `research/runs/"], "slug", ["quote", "/report.md` and `research/runs/"], "slug", ["quote", "/page.json` so a human reader gets an immediately actionable, rigorously backed engineering verdict with zero hype or uncalibrated adjectives.\n\nAfter applying refinements, re-run `replay.mjs --no-cache`, `check-quotes.mjs`, `build-explorer.mjs model.json --page runs/"], "slug", ["quote", "/page.json --out /tmp/"], "slug", ["quote", "-explorer.html`, `check-report.mjs --report research/runs/"], "slug", ["quote", "/report.md --facts research/model.json`, `bun run --cwd packages/site-runtime artifacts`, and `bun run policy` to guarantee all 12 gates remain 100% green. Do NOT run git commit."]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "clampMaxRepairs always returns an integer inside [0, 3]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampMaxRepairs", "?n"], 0],
+              ["number/greaterThan", ["clampMaxRepairs", "?n"], 3]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldContinueRepair halts whenever passed is true or attempt reaches bound",
+      "goal": [
+        "and",
+        ["=", ["shouldContinueRepair", 0, 2, true], false],
+        ["=", ["shouldContinueRepair", 0, 2, false], true],
+        ["=", ["shouldContinueRepair", 2, 2, false], false],
+        ["=", ["shouldContinueRepair", 3, 99, false], false],
+        ["=", ["shouldContinueRepair", -1, 2, false], false]
+      ]
+    },
+    {
+      "name": "isSafeRunId accepts clean slugs and blocks traversal, slashes, spaces, and main/master",
+      "goal": [
+        "and",
+        ["=", ["isSafeRunId", ["quote", "20261205-antigravity-teamwork"]], true],
+        ["=", ["isSafeRunId", ["quote", "../etc/passwd"]], false],
+        ["=", ["isSafeRunId", ["quote", "foo/bar"]], false],
+        ["=", ["isSafeRunId", ["quote", "bad id"]], false],
+        ["=", ["isSafeRunId", ["quote", "main"]], false],
+        ["=", ["isSafeRunId", ["quote", ""]], false]
+      ]
+    },
+    {
+      "name": "researchGatePassedCore never passes when any critical gate fails or score < 85",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?crit", "?score"],
+          [
+            "and",
+            ["schema/fits?", "?crit", "value/integer?"],
+            ["schema/fits?", "?score", "value/integer?"],
+            ["=", ["researchGatePassedCore", "?crit", "?score"], 1],
+            [
+              "or",
+              ["!=", "?crit", 1],
+              ["number/lessThan", "?score", 85]
+            ]
+          ]
+        ]
+      ]
+    }
+  ]
+}

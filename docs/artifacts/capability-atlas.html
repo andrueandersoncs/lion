@@ -485,11 +485,18 @@
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
+  max-height: 240px;
   padding: 0.3rem;
+  overflow-y: auto;
   background: var(--lion-ui-surface-elevated);
   border: 1px solid var(--lion-ui-border-strong);
   border-radius: 8px;
   box-shadow: 0 18px 40px -12px rgba(0, 0, 0, 0.75);
+}
+
+.lion-ui-select-root.is-flip-up .lion-ui-select-menu {
+  top: auto;
+  bottom: calc(100% + 0.35rem);
 }
 
 .lion-ui-select-menu[hidden] {
@@ -616,6 +623,12 @@
     transform var(--lion-ui-motion-ms) var(--lion-ui-ease);
 }
 
+.lion-ui-button:disabled {
+  pointer-events: none;
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
 .lion-ui-button:hover {
   background: rgba(255, 255, 255, 0.12);
 }
@@ -685,9 +698,12 @@
 
 @container (min-width: 480px) {
   .lion-ui-table th,
-  .lion-ui-table .lion-ui-badge {
+  .lion-ui-table .lion-ui-badge,
+  .lion-ui-table .lion-ui-button {
     max-width: none;
+    overflow-x: clip;
     overflow-wrap: normal;
+    white-space: nowrap;
   }
 }
 
@@ -3875,7 +3891,7 @@ body {
       &quot;pkg_row&quot;,
       &quot;@lionlang/metrics&quot;,
       0,
-      173,
+      175,
       &quot;Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release&quot;,
       &quot;#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy&quot;,
       [
@@ -7198,9 +7214,9 @@ body {
           [
             &quot;number/add&quot;,
             108,
-            347
+            349
           ],
-          455
+          457
         ],
         [
           &quot;=&quot;,
@@ -8071,7 +8087,7 @@ body {
                     &quot;tone&quot;: &quot;accent&quot;
                   },
                   {
-                    &quot;label&quot;: &quot;455 Specs · 490 Theorems&quot;,
+                    &quot;label&quot;: &quot;457 Specs · 494 Theorems&quot;,
                     &quot;tone&quot;: &quot;ok&quot;
                   },
                   {
@@ -8084,7 +8100,7 @@ body {
                   }
                 ]
               ],
-              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 455 SPECS · 490 THEOREMS&quot;,
+              &quot;eyebrow&quot;: &quot;LION CAPABILITY ATLAS · LIVE SYNC · 457 SPECS · 494 THEOREMS&quot;,
               &quot;subtitle&quot;: &quot;Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.&quot;,
               &quot;title&quot;: &quot;Lion Capability Atlas&quot;
             }
@@ -8114,7 +8130,7 @@ body {
             [
               &quot;ui/metric&quot;,
               {
-                &quot;caption&quot;: &quot;108 verified-kernel · 347 compiled-module&quot;,
+                &quot;caption&quot;: &quot;108 verified-kernel · 349 compiled-module&quot;,
                 &quot;label&quot;: &quot;Declarative Lion Specs&quot;,
                 &quot;tone&quot;: &quot;ok&quot;,
                 &quot;value&quot;: [
@@ -8904,7 +8920,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;01&quot;,
-                        &quot;subtitle&quot;: &quot;455 declarative Lion specs (108 verified-kernel + 347 compiled-module) carrying 490 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
+                        &quot;subtitle&quot;: &quot;457 declarative Lion specs (108 verified-kernel + 349 compiled-module) carrying 494 kernel-verified theorems across all 11 workspace packages (&lt;20% unextracted surface).&quot;,
                         &quot;title&quot;: &quot;Self-Hosted Spec Distribution by Package&quot;
                       },
                       [
@@ -9810,7 +9826,7 @@ body {
                       &quot;ui/section&quot;,
                       {
                         &quot;step&quot;: &quot;06&quot;,
-                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (108 + 347 = 455 specs, 153 + 10 = 163 core files, 9 + 20 = 29 special forms).&quot;,
+                        &quot;subtitle&quot;: &quot;Live kernel-checked proof evaluated in-browser by Lion&#39;s proof/prove verifying exact partition sums (108 + 349 = 457 specs, 153 + 10 = 163 core files, 9 + 20 = 29 special forms).&quot;,
                         &quot;title&quot;: &quot;Live Inventory Accounting Proof&quot;
                       },
                       [
@@ -11524,7 +11540,7 @@ body {
       "pkg_row",
       "@lionlang/metrics",
       0,
-      173,
+      175,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -14847,9 +14863,9 @@ body {
           [
             "number/add",
             108,
-            347
+            349
           ],
-          455
+          457
         ],
         [
           "=",
@@ -15720,7 +15736,7 @@ body {
                     "tone": "accent"
                   },
                   {
-                    "label": "455 Specs · 490 Theorems",
+                    "label": "457 Specs · 494 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -15733,7 +15749,7 @@ body {
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 455 SPECS · 490 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 457 SPECS · 494 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -15763,7 +15779,7 @@ body {
             [
               "ui/metric",
               {
-                "caption": "108 verified-kernel · 347 compiled-module",
+                "caption": "108 verified-kernel · 349 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -16553,7 +16569,7 @@ body {
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "455 declarative Lion specs (108 verified-kernel + 347 compiled-module) carrying 490 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
+                        "subtitle": "457 declarative Lion specs (108 verified-kernel + 349 compiled-module) carrying 494 kernel-verified theorems across all 11 workspace packages (\u003c20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -17459,7 +17475,7 @@ body {
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (108 + 347 = 455 specs, 153 + 10 = 163 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (108 + 349 = 457 specs, 153 + 10 = 163 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

@@ -47,6 +47,7 @@ export interface AgentRunRequest {
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
+  readonly onOutputLine?: ((line: string) => void) | undefined;
   readonly printTimeout?: string | undefined;
   readonly prompt: string;
   readonly rolloutId?: string | undefined;
@@ -363,7 +364,60 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
   const stderrChunks: string[] = [];
   child.stdout.setEncoding("utf8");
   child.stderr.setEncoding("utf8");
-  child.stdout.on("data", ((chunk) => stdoutChunks.push(String(chunk))));
+  let stdoutLineBuf: string = "";
+  const emitProgressFromLine = (rawLine: string) => {
+  const cb = req.onOutputLine;
+  if (cb === undefined) {
+    return;
+  }
+  const trimmed = rawLine.trim();
+  if (!(trimmed.startsWith("{"))) {
+    return;
+  }
+  try {
+    {
+      const obj = JSON.parse(trimmed) as Record<string, unknown>;
+      if (obj.event === "step_update") {
+        {
+          const su = (obj.step_update ?? {  }) as Record<string, unknown>;
+          const st = String((su.state ?? ""));
+          const tp = String((su.step_type ?? ""));
+          const idx = Number((su.step_index ?? 0));
+          if ((tp === "tool") && (st === "DONE")) {
+            {
+              const ti = (su.tool_info ?? {  }) as Record<string, unknown>;
+              const tn = String((su.tool_name ?? (ti.name ?? "tool")));
+              const tpars = (ti.parameters ?? {  }) as Record<string, unknown>;
+              const cmdRaw = tpars.CommandLine ?? (tpars.command ?? tpars.Path);
+              const cmdStr = (typeof cmdRaw) === "string" ? (cmdRaw as string) : "";
+              const detail = (cmdStr.length > 88) && cmdStr.startsWith("/") ? `...${cmdStr.slice((cmdStr.length - 84))}` : cmdStr.slice(0, 96);
+              cb((detail.length > 0 ? `[step ${idx}] ${tn}: ${detail}` : `[step ${idx}] ${tn}`));
+            }
+          }
+          if ((tp === "agent_response") && (st === "DONE")) {
+            cb(`[step ${idx}] agent turn complete`);
+          }
+        }
+      }
+    }
+  } catch (progErr) {
+    progErr;
+  }
+};
+  child.stdout.on("data", ((chunk) => {
+  const text = String(chunk);
+  stdoutChunks.push(text);
+  if (req.onOutputLine !== undefined) {
+    {
+      stdoutLineBuf += text;
+      const parts = stdoutLineBuf.split("\n");
+      stdoutLineBuf = parts.pop() ?? "";
+      for (const ln of parts) {
+        emitProgressFromLine(ln);
+      }
+    }
+  }
+}));
   child.stderr.on("data", ((chunk) => stderrChunks.push(String(chunk))));
   let settled: boolean = false;
   const finish: (code: number, errNote: string | undefined) => void = (code, errNote) => {

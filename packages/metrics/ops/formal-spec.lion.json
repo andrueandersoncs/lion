@@ -241,6 +241,82 @@
     ]
   ],
   [
+    "define",
+    "research_quality_gate_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?crit", "?score"],
+          [
+            "and",
+            ["schema/fits?", "?crit", "value/integer?"],
+            ["schema/fits?", "?score", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?crit", 1], ["number/greaterThanOrEqualTo", "?score", 85]], 1],
+                ["else", 0]
+              ],
+              1
+            ],
+            ["or", ["not", ["=", "?crit", 1]], ["number/lessThan", "?score", 85]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "research_repair_termination_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?attempt", "?max_rep", "?passed"],
+          [
+            "and",
+            ["schema/fits?", "?attempt", "value/integer?"],
+            ["schema/fits?", "?max_rep", "value/integer?"],
+            ["schema/fits?", "?passed", "value/integer?"],
+            ["or", ["=", "?passed", 1], ["number/greaterThanOrEqualTo", "?attempt", 3]],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?passed", 0],
+                    ["number/greaterThanOrEqualTo", "?attempt", 0],
+                    [
+                      "number/lessThan",
+                      "?attempt",
+                      [
+                        "cond",
+                        [["number/lessThan", "?max_rep", 0], 0],
+                        [["number/greaterThan", "?max_rep", 3], 3],
+                        ["else", "?max_rep"]
+                      ]
+                    ]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -297,6 +373,20 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "worker_timeout_unlimited_default"],
       "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research quality gate never passes when any critical gate fails or score < 85"],
+      "holds": ["=", ["object/get", "research_quality_gate_soundness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_quality_gate_soundness"],
+      "valid": ["proof/valid?", "research_quality_gate_soundness_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research self-repair loop strictly terminates when passed=1 or attempt >= 3"],
+      "holds": ["=", ["object/get", "research_repair_termination_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_repair_termination"],
+      "valid": ["proof/valid?", "research_repair_termination_proof"]
     }
   ]
 ]

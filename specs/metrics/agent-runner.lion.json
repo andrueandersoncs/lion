@@ -37,7 +37,7 @@
   "interfaces": {
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
-    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly settingsJson?: string | undefined;\n}",
+    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onOutputLine?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly settingsJson?: string | undefined;\n}",
     "AgentRunResult": "{\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
   },
   "constants": [
@@ -3124,6 +3124,56 @@
                   ]
                 ],
                 [
+                  "let",
+                  "stdoutLineBuf",
+                  ["quote", ""],
+                  "string"
+                ],
+                [
+                  "define",
+                  "emitProgressFromLine",
+                  [
+                    "lambda",
+                    [["rawLine", "string"]],
+                    [
+                      "begin",
+                      ["define", "cb", [".", "req", "onOutputLine"]],
+                      ["if", ["=", "cb", ["undefined"]], ["return"]],
+                      ["define", "trimmed", [".call", "rawLine", "trim"]],
+                      ["if", ["not", [".call", "trimmed", "startsWith", ["quote", "{"]]], ["return"]],
+                      [
+                        "try",
+                        [
+                          "block",
+                          ["define", "obj", ["as", [".call", ["global", "JSON"], "parse", "trimmed"], "Record<string, unknown>"]],
+                          ["if", ["=", [".", "obj", "event"], ["quote", "step_update"]], [
+                            "block",
+                            ["define", "su", ["as", ["??", [".", "obj", "step_update"], {}], "Record<string, unknown>"]],
+                            ["define", "st", ["ts/call", ["global", "String"], ["??", [".", "su", "state"], ["quote", ""]]]],
+                            ["define", "tp", ["ts/call", ["global", "String"], ["??", [".", "su", "step_type"], ["quote", ""]]]],
+                            ["define", "idx", ["ts/call", ["global", "Number"], ["??", [".", "su", "step_index"], 0]]],
+                            ["if", ["and", ["=", "tp", ["quote", "tool"]], ["=", "st", ["quote", "DONE"]]], [
+                              "block",
+                              ["define", "ti", ["as", ["??", [".", "su", "tool_info"], {}], "Record<string, unknown>"]],
+                              ["define", "tn", ["ts/call", ["global", "String"], ["??", [".", "su", "tool_name"], ["??", [".", "ti", "name"], ["quote", "tool"]]]]],
+                              ["define", "tpars", ["as", ["??", [".", "ti", "parameters"], {}], "Record<string, unknown>"]],
+                              ["define", "cmdRaw", ["??", [".", "tpars", "CommandLine"], ["??", [".", "tpars", "command"], [".", "tpars", "Path"]]]],
+                              ["define", "cmdStr", ["cond", [["=", ["typeof", "cmdRaw"], ["quote", "string"]], ["as", "cmdRaw", "string"]], ["else", ["quote", ""]]]],
+                              ["define", "detail", ["cond", [["and", ["number/greaterThan", [".", "cmdStr", "length"], 88], [".call", "cmdStr", "startsWith", ["quote", "/"]]], ["template", ["quote", "..."], [".call", "cmdStr", "slice", ["number/subtract", [".", "cmdStr", "length"], 84]]]], ["else", [".call", "cmdStr", "slice", 0, 96]]]],
+                              ["ts/call", "cb", ["cond", [["number/greaterThan", [".", "detail", "length"], 0], ["template", ["quote", "[step "], "idx", ["quote", "] "], "tn", ["quote", ": "], "detail"]], ["else", ["template", ["quote", "[step "], "idx", ["quote", "] "], "tn"]]]]
+                            ]],
+                            ["if", ["and", ["=", "tp", ["quote", "agent_response"]], ["=", "st", ["quote", "DONE"]]], [
+                              "ts/call", "cb", ["template", ["quote", "[step "], "idx", ["quote", "] agent turn complete"]]
+                            ]]
+                          ]]
+                        ],
+                        "progErr",
+                        ["stmt", "progErr"]
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   ".call",
                   [
                     ".",
@@ -3141,16 +3191,19 @@
                       "chunk"
                     ],
                     [
-                      ".call",
-                      "stdoutChunks",
-                      "push",
+                      "begin",
+                      ["define", "text", ["ts/call", ["global", "String"], "chunk"]],
+                      [".call", "stdoutChunks", "push", "text"],
                       [
-                        "ts/call",
+                        "if",
+                        ["!=", [".", "req", "onOutputLine"], ["undefined"]],
                         [
-                          "global",
-                          "String"
-                        ],
-                        "chunk"
+                          "block",
+                          ["assign", "stdoutLineBuf", "+=", "text"],
+                          ["define", "parts", [".call", "stdoutLineBuf", "split", ["quote", "\n"]]],
+                          ["assign", "stdoutLineBuf", "=", ["??", [".call", "parts", "pop"], ["quote", ""]]],
+                          ["for-of", "ln", "parts", ["ts/call", "emitProgressFromLine", "ln"]]
+                        ]
                       ]
                     ]
                   ]

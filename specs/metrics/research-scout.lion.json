@@ -462,7 +462,7 @@
                     "noveltyScore": 0.9,
                     "outOfModelMass": 0.5,
                     "published": ["quote", ""],
-                    "summary": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "note"]], ["quote", ""]]],
+                    "summary": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "notes"]], ["index", "item", ["quote", "note"]], ["quote", ""]]],
                     "title": ["ts/call", ["global", "String"], ["or", ["index", "item", ["quote", "title"]], "url"]],
                     "url": "url"
                   }

@@ -24,15 +24,18 @@
         ["quote", "refresh-roadmap"],
         ["quote", "release-task"],
         ["quote", "remove-inbox-lead"],
+        ["quote", "run-inbox-lead"],
         ["quote", "run-merge-queue"],
         ["quote", "run-research-cycle"],
         ["quote", "run-research-digest"],
         ["quote", "run-scout-harvest"],
         ["quote", "select-process"],
+        ["quote", "select-research-run"],
         ["quote", "select-run"],
         ["quote", "set-tab"],
         ["quote", "start-worker"],
         ["quote", "stop-process"],
+        ["quote", "toggle-research-report-expand"],
         ["quote", "update-draft"],
         ["quote", "verify-models"]
       ]

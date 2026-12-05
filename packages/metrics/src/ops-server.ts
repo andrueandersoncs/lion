@@ -14,6 +14,7 @@ import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, validateInboxUrl } fr
 import { collectOpsSnapshot, type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, runOpsFormalVerification } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
+import { isSafeRunId } from "./research-executor-kernel.ts";
 import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
@@ -102,7 +103,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
   let rev: number = 1;
-  let proofChecks: readonly OpsProofCheckResult[] = runOpsFormalVerification(repoRoot, false);
+  let proofChecks: readonly OpsProofCheckResult[] = [] as readonly OpsProofCheckResult[];
   let cachedRoadmap: readonly RoadmapCandidateItem[] | undefined = undefined;
   let procSeq: number = 0;
   const procs = [] as ManagedProcRecord[];
@@ -166,12 +167,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     if ((line.trim()).length > 0) {
       {
         rec.logLines.push(line);
-        if (rec.logLines.length > 80) {
+        if (rec.logLines.length > 250) {
           rec.logLines.shift();
         }
       }
     }
   }
+  latestSnap = { ...(latestSnap), "processes": snapshotProcs() };
   return broadcastUi();
 };
   if (child.stdout !== null) {
@@ -219,6 +221,19 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     {
       uiState = { ...(uiState), "selectedRunId": String((action["runId"] ?? "")) };
       return "Selected run report";
+    }
+  }
+  if (type === "select-research-run") {
+    {
+      uiState = { ...(uiState), "activeTab": "researchers", "expandResearchReport": false, "selectedResearchRunId": String((action["runId"] ?? "")) };
+      return "Selected autonomous research run";
+    }
+  }
+  if (type === "toggle-research-report-expand") {
+    {
+      const nextExp = uiState.expandResearchReport !== true;
+      uiState = { ...(uiState), "expandResearchReport": nextExp };
+      return nextExp ? "Expanded full report.md" : "Collapsed report preview";
     }
   }
   if (type === "select-process") {
@@ -364,10 +379,32 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "run-research-cycle") {
     {
-      const proc = spawnManaged("research", ["run", "research-runner", "stage", "--cadence", "daily", "--slots", "1"]);
-      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
+      const d = uiState.drafts;
+      const rArgs = ["run", "research-runner", "run", "--runner", (d.researchRunner ?? "agy"), "--model", (d.researchModel ?? "gemini-4-neon-high")];
+      if (d.researchCritic === false) {
+        rArgs.push("--no-critic");
+      }
+      const proc = spawnManaged("research", rArgs);
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
-      return `Started research cycle (${proc.id}) — staging isolated research/auto/* branch`;
+      return `Started autonomous deep research (${proc.id}) — streaming live progress below`;
+    }
+  }
+  if (type === "run-inbox-lead") {
+    {
+      const d = uiState.drafts;
+      const lid = String((action["leadId"] ?? ""));
+      if ((lid.trim()).length === 0) {
+        throw new Error("Missing inbox leadId for run-inbox-lead");
+      }
+      const rArgs = ["run", "research-runner", "run", "--lead-id", lid, "--runner", (d.researchRunner ?? "agy"), "--model", (d.researchModel ?? "gemini-4-neon-high")];
+      if (d.researchCritic === false) {
+        rArgs.push("--no-critic");
+      }
+      const proc = spawnManaged("research", rArgs);
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
+      latestSnap = await buildCurrentSnapshot();
+      return `Started autonomous deep research for ${lid} (${proc.id})`;
     }
   }
   if (type === "run-scout-harvest") {
@@ -464,6 +501,28 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           return;
         }
       }
+      if ((req.method === "GET") && pathOnly.startsWith("/api/ops/research-explorer/")) {
+        {
+          const runId = pathOnly.slice(27);
+          if (!(isSafeRunId(runId))) {
+            {
+              sendJson(res, 400, { "error": "Invalid research run ID" }, origin);
+              return;
+            }
+          }
+          const expFile = join(repoRoot, ".cache/research-runs", `${runId}.explorer.html`);
+          if (!(existsSync(expFile))) {
+            {
+              sendJson(res, 404, { "error": `Explorer not built for run ${runId}` }, origin);
+              return;
+            }
+          }
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "text/html; charset=utf-8");
+          res.end(readFileSync(expFile, "utf8"));
+          return;
+        }
+      }
       if ((req.method === "GET") && (pathOnly === "/api/ops/snapshot")) {
         {
           latestSnap = await buildCurrentSnapshot();
@@ -511,7 +570,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
                   return;
                 }
               }
-              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
+              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
                 uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
               }
               const tree = broadcastUi();
@@ -556,7 +615,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }));
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
+  const verifyTimer = pollMs > 0 ? setTimeout((() => {
+  try {
+    {
+      proofChecks = runOpsFormalVerification(repoRoot, false);
+      broadcastUi();
+    }
+  } catch (vErr) {
+    undefined;
+  }
+}), 60) : undefined;
   return { "close": (async () => {
+  if (verifyTimer !== undefined) {
+    clearTimeout(verifyTimer);
+  }
   if (pollTimer !== undefined) {
     clearInterval(pollTimer);
   }

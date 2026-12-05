@@ -53,10 +53,14 @@ const makeSyntheticSnapshot = (
   },
   budget: {
     dailyCapCents: 1200,
+    dailyTokenCap: 3_000_000,
     dateCompact: "20261204",
     spentTodayCents,
     spentWeekCents: spentTodayCents,
+    tokensToday: 0,
+    tokensWeek: 0,
     weeklyCapCents: 10_000,
+    weeklyTokenCap: 15_000_000,
   },
   claimableCount: 1,
   frictionEvents: [
@@ -119,6 +123,82 @@ const makeSyntheticSnapshot = (
       pid: 4242,
       startedAt: "2026-12-04T12:00:00.000Z",
       status: "running",
+    },
+  ],
+  researchRuns: [
+    {
+      branchName: `research/auto/20261205-${taskSlug}`,
+      changedFiles: [`research/runs/${taskSlug}/report.md`],
+      costUsd: 0.5,
+      criticApplied: true,
+      domain: "ai_agents_neurosymbolic",
+      durationSec: 42,
+      error: undefined,
+      explorerAvailable: true,
+      finishedAt: "2026-12-05T12:00:42.000Z",
+      id: `20261205-${taskSlug}`,
+      leadId: `lead-${taskSlug}`,
+      level: "system",
+      mergeCommand: "bun run merge-main",
+      metrics: {
+        candidateCount: 4,
+        caveatCount: 2,
+        closedObligations: 3,
+        distinctPublishers: 3,
+        explorerOk: true,
+        invertedConcerns: 0,
+        liveProbeCount: 4,
+        openObligations: 0,
+        policyPassed: true,
+        probeContradictions: 0,
+        probeProgramCount: 1,
+        quotesOk: true,
+        readmeUpdated: true,
+        replayOk: true,
+        reportBytes: 9000,
+        reportProseOk: true,
+        siteArtifactsOk: true,
+        sourceCount: 4,
+        taxonomyUpdated: true,
+        unansweredClaims: 0,
+        unexaminedAdoptions: 0,
+        unjudgedCandidates: 0,
+        unquoted: 0,
+      },
+      model: "gemini-4-neon-high",
+      ok: true,
+      phase: "staged-for-hitl-review",
+      prefix: "ts",
+      repairAttempts: 0,
+      reportMarkdown: `# Report ${taskSlug}\nVerified.`,
+      reportRelPath: `research/runs/${taskSlug}/report.md`,
+      runner: "agy",
+      scorecard: {
+        blockers: [],
+        gates: [
+          {
+            critical: true,
+            detail: "Clean replay",
+            id: "replay",
+            label: "Model Replay (Cold)",
+            passed: true,
+            weight: 10,
+          },
+        ],
+        maxScore: 100,
+        passed: true,
+        passedCount: 12,
+        score: 100,
+        totalGates: 12,
+      },
+      slug: taskSlug,
+      startedAt: "2026-12-05T12:00:00.000Z",
+      status: "passed",
+      title: `Research ${taskSlug}`,
+      tokens: 4200,
+      turns: 8,
+      url: `https://example.org/${taskSlug}`,
+      wipSaved: false,
     },
   ],
   roadmap: [
@@ -293,15 +373,21 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 19 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 25 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(19);
+    expect(checks.length).toBeGreaterThanOrEqual(25);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
+      "research_quality_gate_soundness",
+      "research_repair_termination",
+      "autonomous_research_state_safety",
+      "autonomous_research_stub_bug_caught",
+      "autonomous_research_liveness",
+      "autonomous_research_refinement",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true

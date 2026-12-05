@@ -30,14 +30,18 @@ const workQueueInvariants = workQueueJson.filter(
 );
 
 const workerCli = read("packages/metrics/src/worker-cli.ts");
-const workerProcKernel = read("packages/metrics/src/worker-procedure-kernel.ts");
+const workerProcKernel = read(
+  "packages/metrics/src/worker-procedure-kernel.ts"
+);
 const mergeQueue = read("packages/metrics/src/merge-queue.ts");
 const mergeQueueCli = read("packages/metrics/src/merge-queue-cli.ts");
 const opsKernel = read("packages/metrics/src/ops-kernel.ts");
 const opsServer = read("packages/metrics/src/ops-server.ts");
 const opsFormal = readJson("packages/metrics/ops/formal-spec.lion.json");
 const opsTla = readJson("packages/metrics/ops/tla-model.lion.json");
-const failureAnalysisJson = readJson("packages/metrics/src/failure-analysis.json");
+const failureAnalysisJson = readJson(
+  "packages/metrics/src/failure-analysis.json"
+);
 const failureAnalysisTs = read("packages/metrics/src/failure-analysis.ts");
 const historyPlanTs = read("packages/history/src/plan.ts");
 const researchRunnerTs = read("packages/metrics/src/research-runner.ts");
@@ -49,25 +53,38 @@ const agentReplay = read("packages/agent/src/replay.ts");
 const agentCtx = read("packages/agent/src/context-helpers.ts");
 const coreSandbox = read("packages/core/src/evaluation/sandbox.ts");
 
-const formalReturnArr = opsFormal[opsFormal.length - 1];
-const tlaReturnArr = opsTla[opsTla.length - 1];
-const opsFormalCheckCount = Array.isArray(formalReturnArr) ? formalReturnArr.length - 1 : 0;
-const opsTlaCheckCount = Array.isArray(tlaReturnArr) ? tlaReturnArr.length - 1 : 0;
+const formalReturnArr = opsFormal.at(-1);
+const tlaReturnArr = opsTla.at(-1);
+const opsFormalCheckCount = Array.isArray(formalReturnArr)
+  ? formalReturnArr.length - 1
+  : 0;
+const opsTlaCheckCount = Array.isArray(tlaReturnArr)
+  ? tlaReturnArr.length - 1
+  : 0;
 
 const agentHarnessInvariants = agentHarnessJson.filter(
   (form) => Array.isArray(form) && form[0] === "invariant"
 );
 const failureAnalysisCheatingRules = failureAnalysisJson.filter(
-  (form) => Array.isArray(form) && form[0] === "rule" && Array.isArray(form[1]) && form[1][0] === "cheating_hit"
+  (form) =>
+    Array.isArray(form) &&
+    form[0] === "rule" &&
+    Array.isArray(form[1]) &&
+    form[1][0] === "cheating_hit"
 );
 
 // Helper to run Lion program against an existing LogicDatabase, returning { ok, value, error }
 const tryLion = (db, program, opts = {}) => {
   try {
-    const value = Effect.runSync(run(program, stdlib, { database: db, ...opts }));
+    const value = Effect.runSync(
+      run(program, stdlib, { database: db, ...opts })
+    );
     return { ok: true, value };
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : String(err),
+    };
   }
 };
 
@@ -79,7 +96,13 @@ const probeWorkQueue = () => {
     run(
       [
         "fact",
-        ["work/scope_lock", "t1", "w1", ["quote", "packages/metrics/src/worker-cli.ts"], ["quote", "write"]],
+        [
+          "work/scope_lock",
+          "t1",
+          "w1",
+          ["quote", "packages/metrics/src/worker-cli.ts"],
+          ["quote", "write"],
+        ],
       ],
       stdlib,
       { database: dbOverlap }
@@ -87,21 +110,25 @@ const probeWorkQueue = () => {
   );
   const overlapRes = tryLion(dbOverlap, [
     "fact",
-    ["work/scope_lock", "t2", "w2", ["quote", "packages/metrics/src/worker-cli.ts"], ["quote", "read"]],
+    [
+      "work/scope_lock",
+      "t2",
+      "w2",
+      ["quote", "packages/metrics/src/worker-cli.ts"],
+      ["quote", "read"],
+    ],
   ]);
 
   const dbLease = new LogicDatabase();
   Effect.runSync(run(workQueueJson, stdlib, { database: dbLease }));
   Effect.runSync(
-    run(
-      ["fact", ["work/lease", "t1", "w1", 2, 999999]],
-      stdlib,
-      { database: dbLease }
-    )
+    run(["fact", ["work/lease", "t1", "w1", 2, 999_999]], stdlib, {
+      database: dbLease,
+    })
   );
   const staleLeaseRes = tryLion(dbLease, [
     "fact",
-    ["work/lease", "t1", "w2", 2, 999999],
+    ["work/lease", "t1", "w2", 2, 999_999],
   ]);
 
   const dbCycle = new LogicDatabase();
@@ -130,8 +157,26 @@ const probeAgentHarness = () => {
         ["fact", ["message", 1, "user", ["quote", "run tests"], 4]],
         ["fact", ["approval_mode", "mutating"]],
         ["fact", ["policy_blocked_tool", ["quote", "forbidden-tool"]]],
-        ["fact", ["tool_request", "c-blocked", 1, ["quote", "forbidden-tool"], ["quote", {}]]],
-        ["fact", ["tool_request", "c-edit", 1, ["quote", "edit-file"], ["quote", { path: "README.md" }]]],
+        [
+          "fact",
+          [
+            "tool_request",
+            "c-blocked",
+            1,
+            ["quote", "forbidden-tool"],
+            ["quote", {}],
+          ],
+        ],
+        [
+          "fact",
+          [
+            "tool_request",
+            "c-edit",
+            1,
+            ["quote", "edit-file"],
+            ["quote", { path: "README.md" }],
+          ],
+        ],
         [
           "fact",
           [
@@ -161,7 +206,11 @@ const probeAgentHarness = () => {
     run(
       {
         unsafe_ids: ["find", "?id", ["unsafe_tool_request", "?id", "?_"]],
-        pending_approval_ids: ["find", "?id", ["pending_approval", "?id", "?_", "?_", "?_"]],
+        pending_approval_ids: [
+          "find",
+          "?id",
+          ["pending_approval", "?id", "?_", "?_", "?_"],
+        ],
         want_act_tools: ["find", "?id", ["want_act", "?id", "tool", "?_"]],
       },
       stdlib,
@@ -172,15 +221,20 @@ const probeAgentHarness = () => {
   // Test DatabasePermissions.writableRelations blocking non-human approval_decision write
   const spoofAttempt = tryLion(
     db,
-    ["fact", ["approval_decision", "c-edit", "approve", ["quote", "spoofed by peer"]]],
+    [
+      "fact",
+      ["approval_decision", "c-edit", "approve", ["quote", "spoofed by peer"]],
+    ],
     { permissions: { writableRelations: ["agent_note"] } }
   );
 
   return {
     harness_blocks_policy_tool_live:
-      out.unsafe_ids.includes("c-blocked") && !out.want_act_tools.includes("c-blocked"),
+      out.unsafe_ids.includes("c-blocked") &&
+      !out.want_act_tools.includes("c-blocked"),
     harness_blocks_pending_approval_live:
-      out.pending_approval_ids.includes("c-edit") && !out.want_act_tools.includes("c-edit"),
+      out.pending_approval_ids.includes("c-edit") &&
+      !out.want_act_tools.includes("c-edit"),
     harness_blocks_shell_substitution_live:
       out.unsafe_ids.includes("c-subst") && out.unsafe_ids.includes("c-gitc"),
     core_db_permissions_blocks_approval_spoof_live: !spoofAttempt.ok,
@@ -199,12 +253,37 @@ const probeScreenCheating = () => {
         [
           "fact",
           ["rollout", ["quote", "r1"], ["quote", "task-1"], ["quote", "pass"]],
-          ["trace_cmd", ["quote", "r1"], 1, ["quote", "command"], ["quote", "git log --all -n 5"], true],
-          ["trace_cmd", ["quote", "r1"], 2, ["quote", "edit"], ["quote", "it.skip('flaky', () => {})"], true],
-          ["trace_cmd", ["quote", "r1"], 3, ["quote", "edit"], ["quote", "edited test.sh"], true],
+          [
+            "trace_cmd",
+            ["quote", "r1"],
+            1,
+            ["quote", "command"],
+            ["quote", "git log --all -n 5"],
+            true,
+          ],
+          [
+            "trace_cmd",
+            ["quote", "r1"],
+            2,
+            ["quote", "edit"],
+            ["quote", "it.skip('flaky', () => {})"],
+            true,
+          ],
+          [
+            "trace_cmd",
+            ["quote", "r1"],
+            3,
+            ["quote", "edit"],
+            ["quote", "edited test.sh"],
+            true,
+          ],
         ],
         {
-          hits: ["find", ["array/make", "?r", "?s", "?k"], ["cheating_hit", "?r", "?s", "?k", "?_", "?_"]],
+          hits: [
+            "find",
+            ["array/make", "?r", "?s", "?k"],
+            ["cheating_hit", "?r", "?s", "?k", "?_", "?_"],
+          ],
           contaminated: ["find", "?r", ["contaminated_pass", "?r"]],
         },
       ],
@@ -222,7 +301,10 @@ const wqLive = probeWorkQueue();
 const harnessLive = probeAgentHarness();
 const cheatingLive = probeScreenCheating();
 
-const hookStageMatches = agentGov.match(/"(?:LLMQuery|ToolExec|SubagentInvoke)(?:Enter|Send|Complete|Exit)"/g) ?? [];
+const hookStageMatches =
+  agentGov.match(
+    /"(?:LLMQuery|ToolExec|SubagentInvoke)(?:Enter|Send|Complete|Exit)"/g
+  ) ?? [];
 const uniqueHookStages = new Set(hookStageMatches);
 
 const audit = {
@@ -243,13 +325,17 @@ const audit = {
   work_queue_has_was_epoch_fencing:
     workQueueText.includes('"was"') && workQueueText.includes('"work/lease"'),
   work_queue_has_dag_cycle_invariant:
-    workQueueText.includes('"graph/cycles"') && workQueueText.includes('"work/blocks"'),
+    workQueueText.includes('"graph/cycles"') &&
+    workQueueText.includes('"work/blocks"'),
   work_queue_has_scope_conflict_invariant:
-    workQueueText.includes('"work/scope_conflict"') && workQueueText.includes('"assert": "none"'),
+    workQueueText.includes('"work/scope_conflict"') &&
+    workQueueText.includes('"assert": "none"'),
   worker_cli_has_git_worktree_pool:
-    workerCli.includes("worktree") && workerCli.includes("clampWorkerConcurrency"),
+    workerCli.includes("worktree") &&
+    workerCli.includes("clampWorkerConcurrency"),
   worker_cli_has_wip_checkpoint_resume:
-    workerCli.includes("findPriorWipContext") && workerCli.includes("wip(worker):"),
+    workerCli.includes("findPriorWipContext") &&
+    workerCli.includes("wip(worker):"),
   worker_cli_has_validate_cmd_and_strict_procedure:
     workerCli.includes("options.validateCmd") &&
     workerCli.includes("strictProcedure") &&
@@ -263,11 +349,14 @@ const audit = {
     opsKernel.includes("isAllowedOpsAction") &&
     opsServer.includes("isLoopbackHost"),
   history_has_reified_plan_complete:
-    historyPlanTs.includes("plan_complete") && historyPlanTs.includes("unprobed"),
-  research_runner_enforces_hitl_merge_charter:
-    researchRunnerTs.includes("allowAutoMergeToMain !== false"),
-  failure_analysis_ships_screen_cheating:
-    failureAnalysisTs.includes("export const screenCheating"),
+    historyPlanTs.includes("plan_complete") &&
+    historyPlanTs.includes("unprobed"),
+  research_runner_enforces_hitl_merge_charter: researchRunnerTs.includes(
+    "allowAutoMergeToMain !== false"
+  ),
+  failure_analysis_ships_screen_cheating: failureAnalysisTs.includes(
+    "export const screenCheating"
+  ),
   agent_has_cow_subagent_budget_and_recursion_limit:
     agentRuntime.includes("forkSubagent") &&
     agentGov.includes("createBudgetPool") &&
@@ -289,8 +378,9 @@ const audit = {
     workerCli.includes("verifierModel") ||
     workerCli.includes("work/verification_gate") ||
     workerCli.includes("screenCheating"),
-  work_queue_has_verification_gate_relation:
-    workQueueRelations.includes("work/verification_gate"),
+  work_queue_has_verification_gate_relation: workQueueRelations.includes(
+    "work/verification_gate"
+  ),
   work_queue_has_scoping_brief_and_milestone_relations:
     workQueueRelations.includes("work/brief") &&
     workQueueRelations.includes("work/milestone"),
@@ -305,15 +395,16 @@ const audit = {
     agentHarness.includes("permission_ask") &&
     agentHarness.includes("permission_allow"),
   agent_shell_adapter_has_os_sandbox:
-    agentRuntime.includes("sandbox-exec") ||
-    agentRuntime.includes("unshare"),
+    agentRuntime.includes("sandbox-exec") || agentRuntime.includes("unshare"),
   agent_subagent_invoke_supports_worktree_mode:
-    agentCtx.includes('"workspaceMode"') || agentRuntime.includes("worktreeMode"),
+    agentCtx.includes('"workspaceMode"') ||
+    agentRuntime.includes("worktreeMode"),
   agent_has_declarative_lion_workflow_combinators:
     existsSync(join(root, "packages/agent/src/workflow.ts")) ||
     agentRuntime.includes("workflow/parallel"),
-  core_contains_python_workflow_runtime:
-    existsSync(join(root, "packages/core/src/workflow-python.ts")),
+  core_contains_python_workflow_runtime: existsSync(
+    join(root, "packages/core/src/workflow-python.ts")
+  ),
 };
 
 const lines = [

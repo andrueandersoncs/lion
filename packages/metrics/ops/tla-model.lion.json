@@ -671,6 +671,189 @@
     ]
   ],
   [
+    "define",
+    "autonomous_research_state_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 0],
+            ["=", ["object/get", "s", "gatesPassed"], 0],
+            ["=", ["object/get", "s", "dirty"], 0],
+            ["=", ["object/get", "s", "committed"], 0],
+            ["=", ["object/get", "s", "cleaned"], 0],
+            ["=", ["object/get", "s", "autoMerged"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "autoMerged"], 0],
+            ["or", ["=", ["object/get", "s", "staged"], 0], ["=", ["object/get", "s", "gatesPassed"], 1]],
+            ["not", ["and", ["=", ["object/get", "s", "cleaned"], 1], ["=", ["object/get", "s", "dirty"], 1], ["=", ["object/get", "s", "committed"], 0]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "cleaned"], 0],
+              ["=", ["object/get", "s2", "staged"], ["object/get", "s", "staged"]],
+              ["=", ["object/get", "s2", "gatesPassed"], ["object/get", "s", "gatesPassed"]],
+              ["=", ["object/get", "s2", "dirty"], 1],
+              ["=", ["object/get", "s2", "committed"], ["object/get", "s", "committed"]],
+              ["=", ["object/get", "s2", "cleaned"], 0],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "dirty"], 1],
+              ["=", ["object/get", "s2", "staged"], 1],
+              ["=", ["object/get", "s2", "gatesPassed"], 1],
+              ["=", ["object/get", "s2", "dirty"], 1],
+              ["=", ["object/get", "s2", "committed"], 1],
+              ["=", ["object/get", "s2", "cleaned"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "dirty"], 1],
+              ["=", ["object/get", "s2", "staged"], 0],
+              ["=", ["object/get", "s2", "gatesPassed"], 0],
+              ["=", ["object/get", "s2", "dirty"], 1],
+              ["=", ["object/get", "s2", "committed"], 1],
+              ["=", ["object/get", "s2", "cleaned"], 1],
+              ["=", ["object/get", "s2", "autoMerged"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "autoMerged": "value/integer?",
+          "cleaned": "value/integer?",
+          "committed": "value/integer?",
+          "dirty": "value/integer?",
+          "gatesPassed": "value/integer?",
+          "staged": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "autonomous_research_stub_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "bound": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 0],
+            ["=", ["object/get", "s", "quotesVerified"], 0],
+            ["=", ["object/get", "s", "obligationsClosed"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "staged"], 0],
+            ["=", ["object/get", "s2", "staged"], 1],
+            ["=", ["object/get", "s2", "quotesVerified"], 0],
+            ["=", ["object/get", "s2", "obligationsClosed"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "staged"], 0], ["and", ["=", ["object/get", "s", "quotesVerified"], 1], ["=", ["object/get", "s", "obligationsClosed"], 1]]]
+        ],
+        "vars": {
+          "obligationsClosed": "value/integer?",
+          "quotesVerified": "value/integer?",
+          "staged": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_research_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "primary_research"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "verify_gates"], ["=", "s", 1]], 2],
+        [["and", ["=", "act", "critic_refine"], ["=", "s", 2]], 3],
+        [["and", ["=", "act", "stage_branch"], ["=", "s", 3]], 4],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "autonomous_research_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "primary_research", "verify_gates", "critic_refine", "stage_branch"],
+        "init": ["array/make", 0],
+        "p": 0,
+        "q": 4,
+        "step": "auto_research_step",
+        "wf": ["array/make", "primary_research", "verify_gates", "critic_refine", "stage_branch"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "autonomous_research_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", 0],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            ["or", ["=", "a2", "a1"], ["=", "a2", ["number/add", "a1", 1]]]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "primary_research", "verify_gates", "critic_refine", "stage_branch"],
+          "init": ["array/make", 0],
+          "step": "auto_research_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          [
+            "cond",
+            [["=", "s", 0], 0],
+            [["=", "s", 4], 2],
+            ["else", 1]
+          ]
+        ],
+        "maxStates": 50
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -748,6 +931,34 @@
       "kind": ["quote", "TLA+ proof/liveness"],
       "name": ["quote", "research_pipeline_liveness"],
       "valid": ["proof/valid?", "research_pipeline_liveness"]
+    },
+    {
+      "detail": ["quote", "Autonomous researcher never auto-merges, never marks staged without passing gates, and always saves WIP before cleanup"],
+      "holds": ["=", ["object/get", "autonomous_research_state_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "autonomous_research_state_safety"],
+      "valid": ["proof/valid?", "autonomous_research_state_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches old digest-stub bug marking research staged with 0 verified quotes & 0 closed obligations"],
+      "holds": ["and", ["=", ["object/get", "autonomous_research_stub_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "autonomous_research_stub_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "autonomous_research_stub_bug_caught"],
+      "valid": ["=", ["object/get", "autonomous_research_stub_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(primary, verify, critic, stage), queued research URLs always reach verified staged HITL review"],
+      "holds": ["=", ["object/get", "autonomous_research_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "autonomous_research_liveness"],
+      "valid": ["proof/valid?", "autonomous_research_liveness"]
+    },
+    {
+      "detail": ["quote", "5-phase autonomous researcher state machine refines abstract 3-state HITL research spec (queued -> running -> staged)"],
+      "holds": ["=", ["object/get", "autonomous_research_refinement", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "autonomous_research_refinement"],
+      "valid": ["proof/valid?", "autonomous_research_refinement"]
     }
   ]
 ]

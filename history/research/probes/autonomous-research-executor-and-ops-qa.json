@@ -1,0 +1,140 @@
+[
+  {
+    "area": "metrics",
+    "case": "autonomous-research-executor-verified",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", ["quote", "packages/metrics/src"]]],
+      ["define", "hasKernel", ["array/includes?", "files", ["quote", "packages/metrics/src/research-executor-kernel.ts"]]],
+      ["define", "hasExec", ["array/includes?", "files", ["quote", "packages/metrics/src/research-executor.ts"]]],
+      [
+        "cond",
+        [
+          ["and", "hasKernel", "hasExec"],
+          [
+            "begin",
+            ["define", "kExports", ["repo/exports", ["quote", "packages/metrics/src/research-executor-kernel.ts"]]],
+            ["define", "eExports", ["repo/exports", ["quote", "packages/metrics/src/research-executor.ts"]]],
+            ["define", "kernelTxt", ["repo/read", ["quote", "packages/metrics/src/research-executor-kernel.ts"]]],
+            ["define", "execTxt", ["repo/read", ["quote", "packages/metrics/src/research-executor.ts"]]],
+            ["define", "runnerTxt", ["repo/read", ["quote", "packages/metrics/src/research-runner.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "kExports", ["quote", "evaluateResearchQualityGates"]],
+                  ["array/includes?", "kExports", ["quote", "deriveCleanResearchSlug"]],
+                  ["array/includes?", "eExports", ["quote", "executeAutonomousResearch"]],
+                  ["string/includes", "execTxt", ["quote", "resolve(wtDir)"]],
+                  ["string/includes", "execTxt", ["quote", "\"--facts\""]],
+                  ["string/includes", "kernelTxt", ["quote", "m.replayOk && (epistemicIssues === 0)"]],
+                  ["string/includes", "runnerTxt", ["quote", "executeAutonomousResearch"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-autonomous-research-dashboard",
+    "program": [
+      "begin",
+      ["define", "appTxt", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
+      ["define", "srvTxt", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      ["define", "snapTxt", ["repo/read", ["quote", "packages/metrics/src/ops-snapshot.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "appTxt", ["quote", "run-inbox-lead"]],
+            ["string/includes", "appTxt", ["quote", "ops-research-runs-card"]],
+            ["string/includes", "srvTxt", ["quote", "/api/ops/research-explorer/"]],
+            ["string/includes", "srvTxt", ["quote", "research-runner"]],
+            ["string/includes", "snapTxt", ["quote", "readResearchRunReports"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-autonomous-research-formal-proofs-and-tla",
+    "program": [
+      "begin",
+      ["define", "formalTxt", ["repo/read", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
+      ["define", "tlaTxt", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "formalTxt", ["quote", "research_quality_gate_soundness"]],
+            ["string/includes", "formalTxt", ["quote", "research_repair_termination"]],
+            ["string/includes", "tlaTxt", ["quote", "autonomous_research_state_safety"]],
+            ["string/includes", "tlaTxt", ["quote", "autonomous_research_stub_bug_caught"]],
+            ["string/includes", "tlaTxt", ["quote", "autonomous_research_liveness"]],
+            ["string/includes", "tlaTxt", ["quote", "autonomous_research_refinement"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "editor",
+    "case": "ui-dag-grid-select-flip-and-nowrap-controls",
+    "program": [
+      "begin",
+      ["define", "cssTxt", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
+      ["define", "domTxt", ["repo/read", ["quote", "packages/ui/src/dom.ts"]]],
+      ["define", "richTxt", ["repo/read", ["quote", "packages/ui/src/render-rich.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "cssTxt", ["quote", "is-flip-up"]],
+            ["string/includes", "cssTxt", ["quote", "white-space: nowrap"]],
+            ["string/includes", "domTxt", ["quote", "is-flip-up"]],
+            ["string/includes", "richTxt", ["quote", "gridCols"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "autonomous-research-dogfood-teamwork-verified",
+    "program": [
+      "begin",
+      ["define", "runFiles", ["repo/files", ["quote", "research/runs"]]],
+      ["define", "capFiles", ["repo/files", ["quote", "research/probes/capabilities"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["array/includes?", "runFiles", ["quote", "research/runs/antigravity-teamwork/report.md"]],
+            ["array/includes?", "runFiles", ["quote", "research/runs/antigravity-teamwork/page.json"]],
+            ["array/includes?", "capFiles", ["quote", "research/probes/capabilities/antigravity-teamwork.json"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

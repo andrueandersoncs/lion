@@ -30,6 +30,10 @@
       "typeNames": ["SharedQueueSessionHandle"]
     },
     {
+      "from": "./research-executor-kernel.ts",
+      "typeNames": ["ResearchQualityGate", "ResearchQualityMetrics", "ResearchQualityScorecard"]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": ["defaultResearchLedgerPath", "readResearchLedgerSnapshot"]
     },
@@ -59,13 +63,14 @@
     "OpsFrictionItem": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: string;\n  readonly summary: string;\n  readonly turn: number;\n}",
     "OpsWorkerRunReport": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly blogUrls: readonly string[];\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly epoch: number;\n  readonly error: string | undefined;\n  readonly finalText: string;\n  readonly id: string;\n  readonly magnitude: string;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly resumedFromBranch: string | undefined;\n  readonly taskId: string;\n  readonly taskTitle: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly wipSaved: boolean;\n}",
     "OpsManagedProcess": "{\n  readonly command: string;\n  readonly exitCode: number | null;\n  readonly id: string;\n  readonly kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  readonly logLines: readonly string[];\n  readonly pid: number | undefined;\n  readonly startedAt: string;\n  readonly status: \"exited\" | \"running\" | \"stopped\";\n}",
-    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly notes: string;\n  readonly title: string;\n  readonly url: string;\n}",
+    "OpsInboxItem": "{\n  readonly addedAt: string;\n  readonly domain: string;\n  readonly id: string;\n  readonly lastBranch?: string | undefined;\n  readonly lastRunId?: string | undefined;\n  readonly lastScore?: number | undefined;\n  readonly level: string;\n  readonly notes: string;\n  readonly status?: string | undefined;\n  readonly title: string;\n  readonly url: string;\n}",
+    "OpsResearchRunReport": "{\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly costUsd: number;\n  readonly criticApplied: boolean;\n  readonly domain: string;\n  readonly durationSec: number;\n  readonly error: string | undefined;\n  readonly explorerAvailable: boolean;\n  readonly finishedAt: string;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly metrics: ResearchQualityMetrics;\n  readonly model: string;\n  readonly ok: boolean;\n  readonly phase: string;\n  readonly prefix: string;\n  readonly repairAttempts: number;\n  readonly reportMarkdown: string;\n  readonly reportRelPath: string;\n  readonly runner: string;\n  readonly scorecard: ResearchQualityScorecard;\n  readonly slug: string;\n  readonly startedAt: string;\n  readonly status: \"failed\" | \"passed\" | \"running\";\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly wipSaved: boolean;\n}",
     "OpsScoutLeadItem": "{\n  readonly domain: string;\n  readonly id: string;\n  readonly level: string;\n  readonly source: string;\n  readonly title: string;\n  readonly url: string;\n}",
     "OpsFrontierMatrixRow": "{\n  readonly counts: Readonly<Record<string, number>>;\n  readonly domain: string;\n  readonly total: number;\n}",
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
-    "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weeklyCapCents: number;\n}",
+    "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dailyTokenCap: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday: number;\n  readonly tokensWeek: number;\n  readonly weeklyCapCents: number;\n  readonly weeklyTokenCap: number;\n}",
     "OpsBranchSummary": "{\n  readonly researchBranches: readonly string[];\n  readonly workerBranches: readonly string[];\n}",
-    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
+    "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly researchRuns: readonly OpsResearchRunReport[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
   },
   "functions": [
     {
@@ -122,6 +127,38 @@
             ["undefined"]
           ]
         ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "readResearchRunReports",
+      "export": true,
+      "doc": "Reads persisted autonomous research run reports and 12-gate quality scorecards from .cache/research-runs/ sorted newest-first.",
+      "params": [["repoRoot", "string"]],
+      "returns": "readonly OpsResearchRunReport[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "dir", ["join", "repoRoot", ["quote", ".cache/research-runs"]]],
+        ["if", ["not", ["existsSync", "dir"]], ["return", ["array/make"]]],
+        ["define", "files", [".call", [".call", ["readdirSync", "dir"], "filter", ["lambda", [["f", "string"]], [".call", "f", "endsWith", ["quote", ".json"]]]], "sort"]],
+        ["define", "out", ["as", ["array/make"], "OpsResearchRunReport[]"]],
+        [
+          "for-of",
+          "f",
+          [".call", "files", "slice", -25],
+          [
+            "try",
+            [
+              "block",
+              ["define", "raw", ["as", [".call", ["global", "JSON"], "parse", ["readFileSync", ["join", "dir", "f"], ["quote", "utf8"]]], "OpsResearchRunReport"]],
+              ["if", ["and", ["=", ["typeof", [".", "raw", "id"]], ["quote", "string"]], ["!=", [".", "raw", "scorecard"], ["undefined"]]], [".call", "out", "push", "raw"]]
+            ],
+            "resParseErr",
+            ["undefined"]
+          ]
+        ],
+        [".call", "out", "sort", ["lambda", [["a", "OpsResearchRunReport"], ["b", "OpsResearchRunReport"]], [".call", ["??", [".", "b", "finishedAt"], [".", "b", "startedAt"]], "localeCompare", ["??", [".", "a", "finishedAt"], [".", "a", "startedAt"]]]]],
         ["return", "out"]
       ]
     },
@@ -311,8 +348,12 @@
                     "addedAt": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "addedAt"]], ["quote", ""]]],
                     "domain": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "domain"]], ["quote", "pl_compilers"]]],
                     "id": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "id"]], ["template", ["quote", "inbox-"], "idx"]]],
+                    "lastBranch": ["if", ["=", ["typeof", ["index", "item", ["quote", "lastBranch"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "lastBranch"]], "string"], ["undefined"]],
+                    "lastRunId": ["if", ["=", ["typeof", ["index", "item", ["quote", "lastRunId"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "lastRunId"]], "string"], ["undefined"]],
+                    "lastScore": ["if", ["=", ["typeof", ["index", "item", ["quote", "lastScore"]]], ["quote", "number"]], ["as", ["index", "item", ["quote", "lastScore"]], "number"], ["undefined"]],
                     "level": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "level"]], ["quote", "system"]]],
-                    "notes": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "notes"]], ["quote", ""]]],
+                    "notes": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "notes"]], ["??", ["index", "item", ["quote", "note"]], ["quote", ""]]]],
+                    "status": ["if", ["=", ["typeof", ["index", "item", ["quote", "status"]]], ["quote", "string"]], ["as", ["index", "item", ["quote", "status"]], "string"], ["undefined"]],
                     "title": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "title"]], ["index", "item", ["quote", "url"]], ["quote", "Untitled lead"]]],
                     "url": ["ts/call", ["global", "String"], ["??", ["index", "item", ["quote", "url"]], ["quote", ""]]]
                   }
@@ -358,7 +399,10 @@
     {
       "name": "readResearchBudget",
       "export": false,
-      "params": [["repoRoot", "string"]],
+      "params": [
+        ["repoRoot", "string"],
+        ["researchRuns", "readonly OpsResearchRunReport[]"]
+      ],
       "returns": "OpsResearchBudget",
       "runtimeOnly": true,
       "body": [
@@ -366,8 +410,12 @@
         ["define", "dateCompact", ["todayCompactUtc"]],
         ["let", "dailyCapCents", 1200, "number"],
         ["let", "weeklyCapCents", 10000, "number"],
+        ["let", "dailyTokenCap", 3000000, "number"],
+        ["let", "weeklyTokenCap", 15000000, "number"],
         ["let", "spentTodayCents", 0, "number"],
         ["let", "spentWeekCents", 0, "number"],
+        ["let", "tokensToday", 0, "number"],
+        ["let", "tokensWeek", 0, "number"],
         [
           "try",
           [
@@ -375,14 +423,39 @@
             ["define", "charter", ["loadResearchCharter", "repoRoot"]],
             ["set!", "dailyCapCents", [".", [".", "charter", "budget"], "dailyMaxCents"]],
             ["set!", "weeklyCapCents", [".", [".", "charter", "budget"], "weeklyMaxCents"]],
+            ["define", "budgetRec", ["as", ["as", [".", "charter", "budget"], "unknown"], "Record<string, unknown>"]],
+            ["define", "dTokRaw", ["ts/call", ["global", "Number"], ["index", "budgetRec", ["quote", "dailyMaxTokens"]]]],
+            ["define", "wTokRaw", ["ts/call", ["global", "Number"], ["index", "budgetRec", ["quote", "weeklyMaxTokens"]]]],
+            ["if", ["and", [".call", ["global", "Number"], "isFinite", "dTokRaw"], ["number/greaterThan", "dTokRaw", 0]], ["set!", "dailyTokenCap", "dTokRaw"]],
+            ["if", ["and", [".call", ["global", "Number"], "isFinite", "wTokRaw"], ["number/greaterThan", "wTokRaw", 0]], ["set!", "weeklyTokenCap", "wTokRaw"]],
             ["define", "snap", ["readResearchLedgerSnapshot", ["defaultResearchLedgerPath", "repoRoot"], "dateCompact", [".", [".", "charter", "budget"], "circuitBreakerWindow"]]],
             ["set!", "spentTodayCents", [".", "snap", "spentTodayCents"]],
-            ["set!", "spentWeekCents", [".", "snap", "spentWeekCents"]]
+            ["set!", "spentWeekCents", [".", "snap", "spentWeekCents"]],
+            ["set!", "tokensToday", [".", "snap", "tokensToday"]],
+            ["set!", "tokensWeek", [".", "snap", "tokensWeek"]]
           ],
           "budgetErr",
           ["undefined"]
         ],
-        ["return", { "dailyCapCents": "dailyCapCents", "dateCompact": "dateCompact", "spentTodayCents": "spentTodayCents", "spentWeekCents": "spentWeekCents", "weeklyCapCents": "weeklyCapCents" }]
+        ["let", "runTokensToday", 0, "number"],
+        ["let", "runTokensAll", 0, "number"],
+        [
+          "for-of",
+          "rr",
+          "researchRuns",
+          [
+            "block",
+            ["define", "tok", [".", "rr", "tokens"]],
+            ["if", ["number/greaterThan", "tok", 0], [
+              "block",
+              ["set!", "runTokensAll", ["number/add", "runTokensAll", "tok"]],
+              ["if", [".call", [".", "rr", "id"], "startsWith", "dateCompact"], ["set!", "runTokensToday", ["number/add", "runTokensToday", "tok"]]]
+            ]]
+          ]
+        ],
+        ["set!", "tokensToday", [".call", ["global", "Math"], "max", "tokensToday", "runTokensToday"]],
+        ["set!", "tokensWeek", [".call", ["global", "Math"], "max", "tokensWeek", "runTokensAll"]],
+        ["return", { "dailyCapCents": "dailyCapCents", "dailyTokenCap": "dailyTokenCap", "dateCompact": "dateCompact", "spentTodayCents": "spentTodayCents", "spentWeekCents": "spentWeekCents", "tokensToday": "tokensToday", "tokensWeek": "tokensWeek", "weeklyCapCents": "weeklyCapCents", "weeklyTokenCap": "weeklyTokenCap" }]
       ]
     },
     {
@@ -574,17 +647,19 @@
             ["undefined"]
           ]
         ],
+        ["define", "researchRuns", ["readResearchRunReports", "repoRoot"]],
         [
           "return",
           {
             "branches": ["readOpsBranches", "repoRoot"],
-            "budget": ["readResearchBudget", "repoRoot"],
+            "budget": ["readResearchBudget", "repoRoot", "researchRuns"],
             "claimableCount": "claimableCount",
             "frictionEvents": "frictionEvents",
             "frontier": ["readFrontierMatrix", "repoRoot"],
             "inboxItems": ["readResearchInbox", "repoRoot"],
             "mergeItems": "mergeItems",
             "processes": ["??", [".", "options", "processes"], ["array/make"]],
+            "researchRuns": "researchRuns",
             "roadmap": "roadmap",
             "roadmapLoaded": "roadmapLoaded",
             "scopeLocks": "scopeLocks",

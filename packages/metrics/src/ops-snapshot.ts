@@ -11,6 +11,7 @@ import { Effect } from "effect";
 import { gitExec } from "./merge-queue-cli.ts";
 import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle } from "./queue-cli.ts";
+import type { ResearchQualityGate, ResearchQualityMetrics, ResearchQualityScorecard } from "./research-executor-kernel.ts";
 import { defaultResearchLedgerPath, readResearchLedgerSnapshot } from "./research-ledger.ts";
 import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promote.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
@@ -105,10 +106,48 @@ export interface OpsInboxItem {
   readonly addedAt: string;
   readonly domain: string;
   readonly id: string;
+  readonly lastBranch?: string | undefined;
+  readonly lastRunId?: string | undefined;
+  readonly lastScore?: number | undefined;
   readonly level: string;
   readonly notes: string;
+  readonly status?: string | undefined;
   readonly title: string;
   readonly url: string;
+}
+
+export interface OpsResearchRunReport {
+  readonly branchName: string;
+  readonly changedFiles: readonly string[];
+  readonly costUsd: number;
+  readonly criticApplied: boolean;
+  readonly domain: string;
+  readonly durationSec: number;
+  readonly error: string | undefined;
+  readonly explorerAvailable: boolean;
+  readonly finishedAt: string;
+  readonly id: string;
+  readonly leadId: string;
+  readonly level: string;
+  readonly mergeCommand: string;
+  readonly metrics: ResearchQualityMetrics;
+  readonly model: string;
+  readonly ok: boolean;
+  readonly phase: string;
+  readonly prefix: string;
+  readonly repairAttempts: number;
+  readonly reportMarkdown: string;
+  readonly reportRelPath: string;
+  readonly runner: string;
+  readonly scorecard: ResearchQualityScorecard;
+  readonly slug: string;
+  readonly startedAt: string;
+  readonly status: "failed" | "passed" | "running";
+  readonly title: string;
+  readonly tokens: number;
+  readonly turns: number;
+  readonly url: string;
+  readonly wipSaved: boolean;
 }
 
 export interface OpsScoutLeadItem {
@@ -137,10 +176,14 @@ export interface OpsFrontierSummary {
 
 export interface OpsResearchBudget {
   readonly dailyCapCents: number;
+  readonly dailyTokenCap: number;
   readonly dateCompact: string;
   readonly spentTodayCents: number;
   readonly spentWeekCents: number;
+  readonly tokensToday: number;
+  readonly tokensWeek: number;
   readonly weeklyCapCents: number;
+  readonly weeklyTokenCap: number;
 }
 
 export interface OpsBranchSummary {
@@ -157,6 +200,7 @@ export interface OpsSnapshot {
   readonly inboxItems: readonly OpsInboxItem[];
   readonly mergeItems: readonly OpsMergeItem[];
   readonly processes: readonly OpsManagedProcess[];
+  readonly researchRuns: readonly OpsResearchRunReport[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
@@ -187,6 +231,30 @@ const readWorkerRunReports = (repoRoot: string): readonly OpsWorkerRunReport[] =
       undefined;
     }
   }
+  return out;
+};
+
+/** Reads persisted autonomous research run reports and 12-gate quality scorecards from .cache/research-runs/ sorted newest-first. */
+export const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
+  const dir = join(repoRoot, ".cache/research-runs");
+  if (!(existsSync(dir))) {
+    return [];
+  }
+  const files = ((readdirSync(dir)).filter(((f: string) => f.endsWith(".json")))).sort();
+  const out = [] as OpsResearchRunReport[];
+  for (const f of files.slice(-25)) {
+    try {
+      {
+        const raw = JSON.parse(readFileSync(join(dir, f), "utf8")) as OpsResearchRunReport;
+        if (((typeof raw.id) === "string") && (raw.scorecard !== undefined)) {
+          out.push(raw);
+        }
+      }
+    } catch (resParseErr) {
+      undefined;
+    }
+  }
+  out.sort(((a: OpsResearchRunReport, b: OpsResearchRunReport) => ((b.finishedAt ?? b.startedAt)).localeCompare((a.finishedAt ?? a.startedAt))));
   return out;
 };
 
@@ -299,7 +367,7 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
       for (const item of rawItems) {
         {
           idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? "")), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
+          out.push({ "addedAt": String((item["addedAt"] ?? "")), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "lastBranch": ((typeof item["lastBranch"]) === "string" ? (item["lastBranch"] as string) : undefined), "lastRunId": ((typeof item["lastRunId"]) === "string" ? (item["lastRunId"] as string) : undefined), "lastScore": ((typeof item["lastScore"]) === "number" ? (item["lastScore"] as number) : undefined), "level": String((item["level"] ?? "system")), "notes": String((item["notes"] ?? (item["note"] ?? ""))), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String((item["title"] ?? item["url"])), "url": String((item["url"] ?? "")) });
         }
       }
       return out;
@@ -329,25 +397,57 @@ const readOpsBranches = (repoRoot: string): OpsBranchSummary => {
   return { researchBranches, workerBranches };
 };
 
-const readResearchBudget = (repoRoot: string): OpsResearchBudget => {
+const readResearchBudget = (repoRoot: string, researchRuns: readonly OpsResearchRunReport[]): OpsResearchBudget => {
   const dateCompact = todayCompactUtc();
   let dailyCapCents: number = 1200;
   let weeklyCapCents: number = 10_000;
+  let dailyTokenCap: number = 3_000_000;
+  let weeklyTokenCap: number = 15_000_000;
   let spentTodayCents: number = 0;
   let spentWeekCents: number = 0;
+  let tokensToday: number = 0;
+  let tokensWeek: number = 0;
   try {
     {
       const charter = loadResearchCharter(repoRoot);
       dailyCapCents = charter.budget.dailyMaxCents;
       weeklyCapCents = charter.budget.weeklyMaxCents;
+      const budgetRec = (charter.budget as unknown) as Record<string, unknown>;
+      const dTokRaw = Number(budgetRec["dailyMaxTokens"]);
+      const wTokRaw = Number(budgetRec["weeklyMaxTokens"]);
+      if (Number.isFinite(dTokRaw) && (dTokRaw > 0)) {
+        dailyTokenCap = dTokRaw;
+      }
+      if (Number.isFinite(wTokRaw) && (wTokRaw > 0)) {
+        weeklyTokenCap = wTokRaw;
+      }
       const snap = readResearchLedgerSnapshot(defaultResearchLedgerPath(repoRoot), dateCompact, charter.budget.circuitBreakerWindow);
       spentTodayCents = snap.spentTodayCents;
       spentWeekCents = snap.spentWeekCents;
+      tokensToday = snap.tokensToday;
+      tokensWeek = snap.tokensWeek;
     }
   } catch (budgetErr) {
     undefined;
   }
-  return { dailyCapCents, dateCompact, spentTodayCents, spentWeekCents, weeklyCapCents };
+  let runTokensToday: number = 0;
+  let runTokensAll: number = 0;
+  for (const rr of researchRuns) {
+    {
+      const tok = rr.tokens;
+      if (tok > 0) {
+        {
+          runTokensAll += tok;
+          if (rr.id.startsWith(dateCompact)) {
+            runTokensToday += tok;
+          }
+        }
+      }
+    }
+  }
+  tokensToday = Math.max(tokensToday, runTokensToday);
+  tokensWeek = Math.max(tokensWeek, runTokensAll);
+  return { dailyCapCents, dailyTokenCap, dateCompact, spentTodayCents, spentWeekCents, tokensToday, tokensWeek, weeklyCapCents, weeklyTokenCap };
 };
 
 /** Collects a complete read-only Mission Control snapshot of Lion's work queue, active leases, scope locks, telemetry, friction events, worker runs, MAP-Elites frontier, research budget, inbox, roadmap, branches, and managed processes. */
@@ -454,5 +554,6 @@ export const collectOpsSnapshot = async (options: {
       undefined;
     }
   }
-  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
+  const researchRuns = readResearchRunReports(repoRoot);
+  return { "branches": readOpsBranches(repoRoot), "budget": readResearchBudget(repoRoot, researchRuns), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), mergeItems, "processes": (options.processes ?? []), researchRuns, roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot) };
 };
