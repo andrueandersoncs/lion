@@ -26,6 +26,7 @@
       "from": "@/logic/terms",
       "names": [
         "addMapSet",
+        "BinaryHeap as Heap",
         "compareValues",
         "getMapMap",
         "pushMap",
@@ -36,9 +37,6 @@
       "from": "@/modules/graph-kernel",
       "fromSpec": "specs/graph-kernel.lion.json",
       "names": [
-        "heapLeft",
-        "heapParent",
-        "heapRight",
         "isCyclicScc",
         "pageRankBaseMass",
         "prefersRoute",
@@ -518,457 +516,7 @@
       ]
     }
   ],
-  "classes": [
-    {
-      "name": "Heap",
-      "doc": "A binary heap ordered by `before`.",
-      "export": false,
-      "afterFunctions": true,
-      "typeParams": "T",
-      "fields": [
-        {
-          "name": "items",
-          "modifiers": "private readonly",
-          "type": "T[]",
-          "init": [
-            "array/make"
-          ]
-        },
-        {
-          "name": "before",
-          "modifiers": "private readonly",
-          "type": "(a: T, b: T) => boolean"
-        }
-      ],
-      "methods": [
-        {
-          "kind": "constructor",
-          "name": "constructor",
-          "params": [
-            [
-              "before",
-              "(a: T, b: T) => boolean"
-            ]
-          ],
-          "body": [
-            "begin",
-            [
-              "set-prop!",
-              "this",
-              "before",
-              "before"
-            ]
-          ]
-        },
-        {
-          "kind": "get",
-          "name": "size",
-          "params": [],
-          "body": [
-            "begin",
-            [
-              "return",
-              [
-                ".",
-                [
-                  ".",
-                  "this",
-                  "items"
-                ],
-                "length"
-              ]
-            ]
-          ]
-        },
-        {
-          "name": "push",
-          "params": [
-            [
-              "item",
-              "T"
-            ]
-          ],
-          "body": [
-            "begin",
-            [
-              "define-destr",
-              "{ items }",
-              [
-                "items"
-              ],
-              "this"
-            ],
-            [
-              ".call",
-              "items",
-              "push",
-              "item"
-            ],
-            [
-              "let",
-              "at",
-              [
-                "number/subtract",
-                [
-                  ".",
-                  "items",
-                  "length"
-                ],
-                1
-              ]
-            ],
-            [
-              "while",
-              [
-                "number/greaterThan",
-                "at",
-                0
-              ],
-              [
-                "define",
-                "parent",
-                [
-                  "heapParent",
-                  "at"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "not",
-                  [
-                    ".call",
-                    "this",
-                    "before",
-                    [
-                      "as",
-                      [
-                        "index",
-                        "items",
-                        "at"
-                      ],
-                      "T"
-                    ],
-                    [
-                      "as",
-                      [
-                        "index",
-                        "items",
-                        "parent"
-                      ],
-                      "T"
-                    ]
-                  ]
-                ],
-                [
-                  "begin",
-                  [
-                    "break"
-                  ]
-                ]
-              ],
-              [
-                "assign",
-                [
-                  "array/make",
-                  [
-                    "index",
-                    "items",
-                    "at"
-                  ],
-                  [
-                    "index",
-                    "items",
-                    "parent"
-                  ]
-                ],
-                "=",
-                [
-                  "array/make",
-                  [
-                    "as",
-                    [
-                      "index",
-                      "items",
-                      "parent"
-                    ],
-                    "T"
-                  ],
-                  [
-                    "as",
-                    [
-                      "index",
-                      "items",
-                      "at"
-                    ],
-                    "T"
-                  ]
-                ]
-              ],
-              [
-                "set!",
-                "at",
-                "parent"
-              ]
-            ]
-          ]
-        },
-        {
-          "name": "pop",
-          "params": [],
-          "returns": "T | undefined",
-          "body": [
-            "begin",
-            [
-              "define-destr",
-              "{ items }",
-              [
-                "items"
-              ],
-              "this"
-            ],
-            [
-              "define",
-              "top",
-              [
-                "index",
-                "items",
-                0
-              ]
-            ],
-            [
-              "define",
-              "last",
-              [
-                ".call",
-                "items",
-                "pop"
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "number/greaterThan",
-                  [
-                    ".",
-                    "items",
-                    "length"
-                  ],
-                  0
-                ],
-                [
-                  "not",
-                  [
-                    "=",
-                    "last",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "set-index!",
-                  "items",
-                  0,
-                  "last"
-                ],
-                [
-                  "let",
-                  "at",
-                  0
-                ],
-                [
-                  "for",
-                  null,
-                  null,
-                  null,
-                  [
-                    "define",
-                    "left",
-                    [
-                      "heapLeft",
-                      "at"
-                    ]
-                  ],
-                  [
-                    "define",
-                    "right",
-                    [
-                      "heapRight",
-                      "at"
-                    ]
-                  ],
-                  [
-                    "let",
-                    "next",
-                    "at"
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "number/lessThan",
-                        "left",
-                        [
-                          ".",
-                          "items",
-                          "length"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "this",
-                        "before",
-                        [
-                          "as",
-                          [
-                            "index",
-                            "items",
-                            "left"
-                          ],
-                          "T"
-                        ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "items",
-                            "next"
-                          ],
-                          "T"
-                        ]
-                      ]
-                    ],
-                    [
-                      "begin",
-                      [
-                        "set!",
-                        "next",
-                        "left"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "number/lessThan",
-                        "right",
-                        [
-                          ".",
-                          "items",
-                          "length"
-                        ]
-                      ],
-                      [
-                        ".call",
-                        "this",
-                        "before",
-                        [
-                          "as",
-                          [
-                            "index",
-                            "items",
-                            "right"
-                          ],
-                          "T"
-                        ],
-                        [
-                          "as",
-                          [
-                            "index",
-                            "items",
-                            "next"
-                          ],
-                          "T"
-                        ]
-                      ]
-                    ],
-                    [
-                      "begin",
-                      [
-                        "set!",
-                        "next",
-                        "right"
-                      ]
-                    ]
-                  ],
-                  [
-                    "if",
-                    [
-                      "=",
-                      "next",
-                      "at"
-                    ],
-                    [
-                      "begin",
-                      [
-                        "break"
-                      ]
-                    ]
-                  ],
-                  [
-                    "assign",
-                    [
-                      "array/make",
-                      [
-                        "index",
-                        "items",
-                        "at"
-                      ],
-                      [
-                        "index",
-                        "items",
-                        "next"
-                      ]
-                    ],
-                    "=",
-                    [
-                      "array/make",
-                      [
-                        "as",
-                        [
-                          "index",
-                          "items",
-                          "next"
-                        ],
-                        "T"
-                      ],
-                      [
-                        "as",
-                        [
-                          "index",
-                          "items",
-                          "at"
-                        ],
-                        "T"
-                      ]
-                    ]
-                  ],
-                  [
-                    "set!",
-                    "at",
-                    "next"
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              "top"
-            ]
-          ]
-        }
-      ]
-    }
-  ],
+  "classes": [],
   "functions": [
     {
       "name": "show",
@@ -7648,54 +7196,72 @@
   ],
   "theorems": [
     {
-      "name": "binary heap parent/child index arithmetic inverts left and right child indices for all non-negative integers",
+      "name": "prefersRoute is irreflexive and strictly asymmetric and isCyclicScc matches SCC cycle semantics",
       "goal": [
-        "not",
+        "and",
         [
-          "exists",
+          "=",
           [
-            "?i"
+            "isCyclicScc",
+            1,
+            false
           ],
+          false
+        ],
+        [
+          "=",
           [
-            "and",
+            "isCyclicScc",
+            1,
+            true
+          ],
+          true
+        ],
+        [
+          "=",
+          [
+            "isCyclicScc",
+            2,
+            false
+          ],
+          true
+        ],
+        [
+          "not",
+          [
+            "exists",
             [
-              "schema/fits?",
-              "?i",
-              "value/integer?"
+              "?c",
+              "?t"
             ],
             [
-              "number/greaterThanOrEqualTo",
-              "?i",
-              0
-            ],
-            [
-              "or",
+              "and",
               [
-                "not",
-                [
-                  "=",
-                  [
-                    "heapParent",
-                    [
-                      "heapLeft",
-                      "?i"
-                    ]
-                  ],
-                  "?i"
-                ]
+                "schema/fits?",
+                "?c",
+                "value/integer?"
               ],
               [
-                "not",
+                "schema/fits?",
+                "?t",
+                "value/integer?"
+              ],
+              [
+                "prefersRoute",
+                "?c",
+                "?t"
+              ],
+              [
+                "prefersRoute",
                 [
-                  "=",
-                  [
-                    "heapParent",
-                    [
-                      "heapRight",
-                      "?i"
-                    ]
-                  ],
-                  "?i"
+                  "number/subtract",
+                  0,
+                  "?c"
+                ],
+                [
+                  "number/subtract",
+                  0,
+                  "?t"
                 ]
               ]
             ]

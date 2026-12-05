@@ -22,7 +22,7 @@ import { type Constraint, enumerate, fixAll, solve as solveConstraints, solverLi
 import { mentioned, questionWhileDerivingMsg, reads, strataOf, type Stratum } from "@/logic/strata";
 import { type Context as SymbolicContext, formulaOf, members, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { and, type Cases, concrete as concreteOf, equal, FALSE, type Formula, isInductiveSchema, leavesOf, MOST_WAYS, not, or, product, type Sym, TRUE } from "@/logic/symbols";
-import { answerKey as termAnswerKey, Atom, callsOf, compareValues, DeferredCall, getOrSet, type Goal, instantiate, invoke, isData, isForm, isGroundValue, isQuestion, isRelational, type LionFunction, LogicForm, LogicValue, LogicVariable, memoWeak, type MergeKind, mergeLabel, patternParts, projectKey, type RelationInfo, replaceVariables, rewriteUnknowns, sameValue, show, termVariables, Unknown, valueChildren, valueKey } from "@/logic/terms";
+import { answerKey as termAnswerKey, Atom, callsOf, compareValues, DeferredCall, getOrSet, type Goal, instantiate, invoke, isData, isForm, isGroundValue, isQuestion, isRelational, type LionFunction, LogicForm, LogicValue, LogicVariable, lowerBound, memoWeak, type MergeKind, mergeLabel, patternParts, projectKey, type RelationInfo, replaceVariables, rewriteUnknowns, sameValue, show, stripRenameSuffix, termVariables, Unknown, valueChildren, valueKey } from "@/logic/terms";
 import type { Support } from "@/logic/weights";
 import type { Rational } from "@/numbers/exact";
 import type { LionEnvironmentService } from "@/services/evaluation";
@@ -883,7 +883,7 @@ const solvedAnswers = (model: Model, asked: Solved, vars: Vars): LogicEffect<rea
 
 /** Values that meet a solver step's goals for an answer, for every variable it solves for, as `why` shows them; undefined when none do. */
 export const exampleOf = (model: Model, step: Solved, vars: Vars) =>
-  Effect.map(firstAnswer(model, step, vars), ((answer) => answer === undefined ? undefined : Object.fromEntries((allSolvedNames(step)).map(((name) => [`?${name.replace(LENGTH_MARK, "")}`, answer.get(name)]))))) as LogicEffect<Record<string, unknown> | undefined>;
+  Effect.map(firstAnswer(model, step, vars), ((answer) => answer === undefined ? undefined : Object.fromEntries((allSolvedNames(step)).map(((name) => [`?${stripRenameSuffix(name)}`, answer.get(name)]))))) as LogicEffect<Record<string, unknown> | undefined>;
 
 /** The first answer a solver step gives, with every variable it solves for bound. */
 const firstAnswer = (model: Model, asked: Solved, vars: Vars): LogicEffect<Vars | undefined> =>
@@ -2165,18 +2165,7 @@ export class TupleSet {
 
   /** Where a tuple at `slot` belongs in a bucket, which is in slot order. */
   private placeIn(bucket: readonly Tuple[], slot: number) {
-    let low = 0;
-    let high = bucket.length;
-    while (low < high) {
-      const middle = Math.floor(((low + high) / 2));
-      const at = this.slots.get(valueKey((bucket[middle] as Tuple))) ?? 0;
-      if (at < slot) {
-        low = middle + 1;
-      } else {
-        high = middle;
-      }
-    }
-    return low;
+    return lowerBound(bucket, ((row) => (this.slots.get(valueKey(row)) ?? 0) < slot));
   }
 
   private compactInto(target: TupleSet, rows: readonly (Tuple | undefined)[], keys: readonly string[], weights: readonly number[] | undefined) {
@@ -2423,9 +2412,6 @@ const HOLDS_FORMS: Readonly<
 
 /** The name of the variable a solver's variable stands in, by where it stands. */
 const LEAF_PARTS = /[.#/]/;
-
-/** The length a name of a list's shape ends with. */
-const LENGTH_MARK = /#\d+$/;
 
 /** Answers go on a batch at a time: a goal hands the answers it has to the goals after it as soon as there are this many, so a body holds a few batches at once, however many answers it has in all. */
 const BATCH = 512;

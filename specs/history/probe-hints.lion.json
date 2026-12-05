@@ -5,6 +5,10 @@
   "description": "Canonical Lion probe builtin cheatsheet, dialect alias suggestions, and actionable failure diagnostics for history plan probes.",
   "imports": [
     {
+      "from": "@lionlang/core/evaluation/ast-walk",
+      "names": ["walkLionAst"]
+    },
+    {
       "from": "./probes.ts",
       "typeNames": ["Probe"]
     }
@@ -54,19 +58,6 @@
   ],
   "functions": [
     {
-      "name": "isRecordValue",
-      "export": false,
-      "params": [["value", "unknown"]],
-      "returns": "value is Record<string, unknown>",
-      "runtimeOnly": true,
-      "body": [
-        "and",
-        ["value/equals?", ["typeof", "value"], ["quote", "object"]],
-        ["not", ["=", "value", null]],
-        ["not", [".call", ["global", "Array"], "isArray", "value"]]
-      ]
-    },
-    {
       "name": "containsProbeFormHead",
       "export": false,
       "params": [
@@ -77,58 +68,22 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["let", "found", false],
         [
-          "if",
-          [".call", ["global", "Array"], "isArray", "expr"],
+          "walkLionAst",
+          "expr",
           [
-            "return",
+            "lambda",
+            ["node"],
             [
-              "or",
-              ["value/equals?", ["index", "expr", 0], "head"],
-              [
-                ".call",
-                "expr",
-                "some",
-                ["lambda", [["item", ""]], ["containsProbeFormHead", "item", "head"]]
-              ]
+              "if",
+              ["or", "found", ["and", [".call", ["global", "Array"], "isArray", "node"], ["value/equals?", ["index", "node", 0], "head"]]],
+              ["block", ["set!", "found", true], ["return", false]]
             ]
-          ]
+          ],
+          { "trackScope": false, "visitQuoted": true }
         ],
-        [
-          "if",
-          ["isRecordValue", "expr"],
-          [
-            "return",
-            [
-              ".call",
-              [".call", ["global", "Object"], "values", "expr"],
-              "some",
-              ["lambda", [["item", ""]], ["containsProbeFormHead", "item", "head"]]
-            ]
-          ]
-        ],
-        ["return", false]
-      ]
-    },
-    {
-      "name": "firstAliasInValues",
-      "export": false,
-      "params": [["values", "readonly unknown[]"]],
-      "returns": "readonly [mistake: string, replacement: string] | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "for-of",
-          "value",
-          "values",
-          [
-            "block",
-            ["define", "nested", ["findProbeAliasMistake", "value"]],
-            ["if", ["not", ["=", "nested", ["undefined"]]], ["return", "nested"]]
-          ]
-        ],
-        ["return", ["undefined"]]
+        ["return", "found"]
       ]
     },
     {
@@ -139,51 +94,42 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        ["let", "found", ["undefined"], "readonly [string, string] | undefined"],
         [
-          "if",
-          [".call", ["global", "Array"], "isArray", "expr"],
+          "walkLionAst",
+          "expr",
           [
-            "block",
-            ["define", "head", ["index", "expr", 0]],
+            "lambda",
+            ["node"],
             [
-              "if",
-              ["or", ["=", [".", "expr", "length"], 0], ["value/equals?", "head", ["quote", "quote"]]],
-              ["return", ["undefined"]]
-            ],
-            [
-              "define",
-              "replacement",
+              "begin",
+              ["if", ["not", ["=", "found", ["undefined"]]], ["return", false]],
               [
-                "cond",
+                "if",
+                ["and", [".call", ["global", "Array"], "isArray", "node"], ["number/greaterThan", [".", "node", "length"], 0]],
                 [
+                  "block",
+                  ["define", "head", ["index", "node", 0]],
                   [
-                    "and",
-                    ["value/equals?", ["typeof", "head"], ["quote", "string"]],
-                    [".call", ["global", "Object"], "hasOwn", "PROBE_ALIAS_SUGGESTIONS", "head"]
-                  ],
-                  ["index", "PROBE_ALIAS_SUGGESTIONS", "head"]
-                ],
-                ["else", ["undefined"]]
-              ]
-            ],
-            [
-              "return",
-              [
-                "cond",
-                [["=", "replacement", ["undefined"]], ["firstAliasInValues", [".call", "expr", "slice", 1]]],
-                ["else", ["as", ["array/make", ["as", "head", "string"], "replacement"], "readonly [string, string]"]]
+                    "if",
+                    [
+                      "and",
+                      ["value/equals?", ["typeof", "head"], ["quote", "string"]],
+                      [".call", ["global", "Object"], "hasOwn", "PROBE_ALIAS_SUGGESTIONS", "head"]
+                    ],
+                    [
+                      "block",
+                      ["set!", "found", ["as", ["array/make", "head", ["index", "PROBE_ALIAS_SUGGESTIONS", "head"]], "readonly [string, string]"]],
+                      ["return", false]
+                    ]
+                  ]
+                ]
               ]
             ]
-          ]
+          ],
+          { "trackScope": false }
         ],
-        [
-          "return",
-          [
-            "cond",
-            [["isRecordValue", "expr"], ["firstAliasInValues", [".call", ["global", "Object"], "values", "expr"]]],
-            ["else", ["undefined"]]
-          ]
-        ]
+        ["return", "found"]
       ]
     },
     {

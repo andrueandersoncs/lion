@@ -2,8 +2,173 @@
   "module": "aggregate-kernel",
   "target": "packages/core/src/logic/aggregate-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Verified aggregate median index symmetry and deterministic tie-breaking selection orders for argMin, argMax, and shortest.",
+  "description": "Verified aggregate capability flags, median index symmetry, and deterministic tie-breaking selection orders for argMin, argMax, and shortest.",
+  "constants": [
+    {
+      "name": "BUILTIN_AGGREGATE_KINDS",
+      "doc": "Canonical ordered list of all built-in Lion aggregate kinds.",
+      "export": true,
+      "type": "readonly string[]",
+      "value": [
+        "quote",
+        [
+          "count",
+          "countUnique",
+          "sum",
+          "mean",
+          "median",
+          "argMin",
+          "argMax",
+          "min",
+          "max",
+          "shortest",
+          "union",
+          "collect",
+          "unique"
+        ]
+      ]
+    },
+    {
+      "name": "BUILTIN_AGGREGATE_OPS",
+      "doc": "Canonical list of built-in `aggregate/*` operator names derived from `BUILTIN_AGGREGATE_KINDS`.",
+      "export": true,
+      "afterFunctions": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/map",
+        "BUILTIN_AGGREGATE_KINDS",
+        [
+          "lambda",
+          ["k"],
+          ["string/concat", "aggregate/", "k"]
+        ]
+      ]
+    },
+    {
+      "name": "LATTICE_AGGREGATE_KINDS",
+      "doc": "Built-in join-semilattice aggregate kinds (monotone through recursion), derived from `BUILTIN_AGGREGATE_KINDS`.",
+      "export": true,
+      "afterFunctions": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/filter",
+        "BUILTIN_AGGREGATE_KINDS",
+        "isLatticeAggregateKind"
+      ]
+    },
+    {
+      "name": "FANOUT_AGGREGATE_OPS",
+      "doc": "Fanout-sensitive `aggregate/*` operator names (inflated by non-unique joins), derived from `BUILTIN_AGGREGATE_KINDS`.",
+      "export": true,
+      "afterFunctions": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/map",
+        [
+          "array/filter",
+          "BUILTIN_AGGREGATE_KINDS",
+          "isFanoutSensitiveAggregateKind"
+        ],
+        [
+          "lambda",
+          ["k"],
+          ["string/concat", "aggregate/", "k"]
+        ]
+      ]
+    },
+    {
+      "name": "COUNT_AGGREGATE_OPS",
+      "doc": "Counting `aggregate/*` operator names (`aggregate/count`, `aggregate/countUnique`), derived from `BUILTIN_AGGREGATE_KINDS`.",
+      "export": true,
+      "afterFunctions": true,
+      "type": "readonly string[]",
+      "value": [
+        "array/map",
+        [
+          "array/filter",
+          "BUILTIN_AGGREGATE_KINDS",
+          "isCountAggregateKind"
+        ],
+        [
+          "lambda",
+          ["k"],
+          ["string/concat", "aggregate/", "k"]
+        ]
+      ]
+    }
+  ],
   "functions": [
+    {
+      "name": "isLatticeAggregateKind",
+      "doc": "Whether a built-in aggregate kind forms an associative, commutative, idempotent join-semilattice.",
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["value/equals?", "kind", "min"], true],
+        [["value/equals?", "kind", "max"], true],
+        [["value/equals?", "kind", "shortest"], true],
+        [["value/equals?", "kind", "union"], true],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "isFanoutSensitiveAggregateKind",
+      "doc": "Whether a built-in aggregate kind is inflated by duplicate rows from a non-unique join.",
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "cond",
+        [["value/equals?", "kind", "collect"], true],
+        [["value/equals?", "kind", "count"], true],
+        [["value/equals?", "kind", "mean"], true],
+        [["value/equals?", "kind", "median"], true],
+        [["value/equals?", "kind", "sum"], true],
+        ["else", false]
+      ]
+    },
+    {
+      "name": "isCountAggregateKind",
+      "doc": "Whether a built-in aggregate kind is a cardinality counter (`count` or `countUnique`).",
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["value/equals?", "kind", "count"],
+        ["value/equals?", "kind", "countUnique"]
+      ]
+    },
+    {
+      "name": "isKnownAggregateKind",
+      "doc": "Whether `kind` is one of Lion's built-in aggregate kinds.",
+      "params": [
+        [
+          "kind",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "array/includes?",
+        "BUILTIN_AGGREGATE_KINDS",
+        "kind"
+      ]
+    },
     {
       "name": "medianLowerIndex",
       "doc": "Lower middle index of a sorted non-empty array of length `len` (`floor((len - 1) / 2)`).",
@@ -501,6 +666,43 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "Lattice aggregates are disjoint from fanout-sensitive and count aggregates and every built-in kind is known",
+      "kind": "prove",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["in", "?k", "BUILTIN_AGGREGATE_KINDS"],
+              ["not", ["=", ["isKnownAggregateKind", "?k"], true]]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["in", "?k", "BUILTIN_AGGREGATE_KINDS"],
+              ["=", ["isLatticeAggregateKind", "?k"], true],
+              [
+                "or",
+                ["=", ["isFanoutSensitiveAggregateKind", "?k"], true],
+                ["=", ["isCountAggregateKind", "?k"], true]
+              ]
+            ]
+          ]
+        ],
+        ["=", ["isKnownAggregateKind", "unknown-agg"], false]
       ]
     }
   ]

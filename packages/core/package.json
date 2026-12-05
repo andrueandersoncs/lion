@@ -22,6 +22,7 @@
     "./analysis/lint": "./dist/analysis/lint.mjs",
     "./errors/evaluation": "./dist/errors/evaluation.mjs",
     "./evaluation/asking": "./dist/evaluation/asking.mjs",
+    "./evaluation/ast-walk": "./dist/evaluation/ast-walk.mjs",
     "./evaluation/base-forms/array": "./dist/evaluation/base-forms/array.mjs",
     "./evaluation/base-forms/primitive": "./dist/evaluation/base-forms/primitive.mjs",
     "./evaluation/base-forms/record": "./dist/evaluation/base-forms/record.mjs",
