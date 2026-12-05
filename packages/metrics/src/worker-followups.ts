@@ -5,6 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { appendFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import type { GitMergeCycleReport } from "./merge-queue-cli.ts";
 import { enqueueWorkTask, queryRows } from "./work-queue.ts";
@@ -106,4 +108,58 @@ export const mergeWorkerMergeReports = (prev: GitMergeCycleReport | undefined, n
     return next;
   }
   return { "cycle": { "batchSize": (prev.cycle.batchSize + next.cycle.batchSize), "bisectionSteps": (prev.cycle.bisectionSteps + next.cycle.bisectionSteps), "deferred": next.cycle.deferred, "merged": [...(prev.cycle.merged), ...(next.cycle.merged)], "nextWindow": next.cycle.nextWindow, "rejected": [...(prev.cycle.rejected), ...(next.cycle.rejected)], "validationsRun": (prev.cycle.validationsRun + next.cycle.validationsRun) }, "dryRun": next.dryRun, "finalTargetSha": next.finalTargetSha, "initialTargetSha": prev.initialTargetSha, "targetBranch": next.targetBranch };
+};
+
+/** Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers. */
+export const appendWorkerLogLine = (logPath: string, line: string): void => {
+  try {
+    {
+      const clean = line.trim();
+      if (clean.length === 0) {
+        return;
+      }
+      mkdirSync(dirname(logPath), { "recursive": true });
+      const ts = ((new Date()).toISOString()).slice(11, 19);
+      appendFileSync(logPath, `[${ts}] ${clean.slice(0, 280)}\n`, "utf8");
+    }
+  } catch (logErr) {
+    undefined;
+  }
+};
+
+/** Extracts compact human-readable progress lines from raw agy/claude stream-json or stderr chunks for live external log tailing. */
+export const formatAgentStreamLogLines = (stream: "stderr" | "stdout", chunk: string): readonly string[] => {
+  const out = [] as string[];
+  for (const raw of chunk.split("\n")) {
+    {
+      const line = raw.trim();
+      if (line.length === 0) {
+        continue;
+      }
+      if (line.startsWith("{")) {
+        try {
+          {
+            const obj = JSON.parse(line) as Record<string, unknown>;
+            const typ = String((obj["type"] ?? ""));
+            if ((typ === "tool_use") || (typ === "tool_call")) {
+              out.push(`tool: ${String((obj["name"] ?? obj["tool"]))}`);
+            }
+            if (typ === "result") {
+              out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
+            }
+            if (typ === "error") {
+              out.push(`error: ${String((obj["message"] ?? obj["error"]))}`);
+            }
+          }
+        } catch (jsonErr) {
+          if (stream === "stderr") {
+            out.push(line);
+          }
+        }
+      } else if (stream === "stderr") {
+        out.push(line);
+      }
+    }
+  }
+  return out;
 };

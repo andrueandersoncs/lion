@@ -1,0 +1,146 @@
+{
+  "alternatives": [
+    {
+      "option": "Require manual Ctrl-C and restart of bun run ops and bun run worker --watch after every self-improvement commit on main",
+      "rejected": "Breaks continuous self-improving autonomy: long-running daemons stay pinned to stale code until human intervention, regenerate auth tokens breaking open browser sessions, and lose in-memory autonomy toggles."
+    },
+    {
+      "option": "Use blind file-watcher SIGKILL reloads (like bun --watch) on Mission Control and worker pools",
+      "rejected": "Abruptly kills in-flight autonomous workers, merge-queue CAS runs, and research runs mid-transaction, stranding work/merge_item rows in testing and dropping work."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools.",
+      "says": {
+        "area": "metrics",
+        "because": "A self-improving autonomous Lion swarm must recover crashed merge items, stay under 1% idle CPU, publish landed commits, and seamlessly upgrade its own long-running host daemons without dropping active work or requiring manual restarts",
+        "chose": "supervised-drain-hot-reload-and-crash-safe-merge-recovery",
+        "decision": "self-updating-autonomy-and-hardening-design",
+        "over": [
+          "manual-restart-after-self-improvements",
+          "blind-sigkill-file-watcher-reload"
+        ]
+      }
+    },
+    {
+      "quote": "ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "ops-cpu-spin-fix-and-bounded-caches",
+            "is": "supported"
+          }
+        ],
+        "rule": "ops-cpu-spin-fix-and-bounded-caches-rule",
+        "statement": "Mission Control only advances work/clock once per expired-lease signature change, skips unnecessary renders when zero SSE clients are connected, and bounds process and proof caches"
+      }
+    },
+    {
+      "quote": "ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-cpu-spin-fix-and-bounded-caches",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "self-updating-supervised-hot-reload",
+            "is": "supported"
+          }
+        ],
+        "rule": "self-updating-supervised-hot-reload-rule",
+        "statement": "Mission Control and continuous worker daemons detect host code upgrades on disk, wait for zero active children or wave boundaries, preserve bearer tokens and autonomy settings, and hot-respawn via exit code 75 with crash-loop protection"
+      }
+    },
+    {
+      "quote": "hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk.",
+      "says": {
+        "area": "metrics",
+        "behavior": "self-updating-supervised-hot-reload",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "merge-queue-testing-crash-recovery-and-dedup",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-queue-testing-crash-recovery-and-dedup-rule",
+        "statement": "merge-queue automatically recovers crashed testing items via PID lockfile verification, prunes missing phantom branches, supersedes stale rejected rows once a branch lands, and auto-closes redundant reconcile-* tasks"
+      }
+    },
+    {
+      "quote": "merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts.",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-testing-crash-recovery-and-dedup",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "merge-queue-auto-push-and-24x7-ops-controls",
+            "is": "supported"
+          }
+        ],
+        "rule": "merge-queue-auto-push-and-24x7-ops-controls-rule",
+        "statement": "merge-queue supports --auto-push and Mission Control exposes persisted Auto-push main, Auto-reload on upgrade, and default budget-guarded research scheduling controls"
+      }
+    },
+    {
+      "quote": "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence.",
+      "says": {
+        "area": "metrics",
+        "behavior": "merge-queue-auto-push-and-24x7-ops-controls",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "self-updating-autonomy-formal-and-tla-proofs",
+            "is": "supported"
+          }
+        ],
+        "rule": "self-updating-autonomy-formal-and-tla-proofs-rule",
+        "statement": "Lion formal proofs and TLA+ models prove zero-drop hot-reload safety/liveness, no-spin clock advancement, and crash-safe merge testing recovery"
+      }
+    },
+    {
+      "quote": "formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness.",
+      "says": {
+        "area": "metrics",
+        "behavior": "self-updating-autonomy-formal-and-tla-proofs",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Long-running Mission Control and worker --watch daemons idle quietly without CPU/RAM spin, recover crashed testing merge items and deduplicate landed branches automatically, publish landed commits via optional --auto-push, and self-upgrade automatically on disk changes while preserving browser sessions, auth tokens, autonomy toggles, and in-flight jobs.",
+  "context": "Live 24/7 dogfooding of Lion's autonomous loop uncovered four operational gaps: (1) Mission Control pegged at 98.5% CPU and 1.25 GB RAM because runBackgroundTick called advanceWorkClock every 2.5s whenever any expired lease existed; (2) 3 work/merge_item rows were stranded in testing after interrupted mergers (including a leaked test fixture branch) while already-merged branches left stale rejected rows and open reconcile-* tasks; (3) landed commits still required manual git push and research scheduling defaulted Off; and (4) self-improving commits landing on main required manual restarts of running ops and worker --watch daemons.",
+  "decision": "Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools. ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts. hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk. merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts. merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence. formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness.",
+  "title": "Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery"
+}

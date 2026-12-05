@@ -12,8 +12,10 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { resolveComputeSlotDir } from "./compute-slots.ts";
 import { cleanGitEnv } from "./git-env.ts";
+import { gitExec } from "./hot-reload.ts";
 import { consumeMergedGeneratedPaths, findSemanticMergeRule, mergeFrictionJson, resolveGitDir } from "./merge-driver.ts";
 import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueueCandidate, runSpeculativeMergeCycle } from "./merge-queue.ts";
+import { acquireMergeQueueLock, normalizeBranchSlug, reconcileMergedBranchesInDb, recoverStaleMergeQueueItems, releaseMergeQueueLock, resolveMergeLockDir, tryAutoPushTargetBranch } from "./merge-queue-recovery.ts";
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
@@ -24,6 +26,7 @@ import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow, DEFAU
 import { canEnqueueReconcile, shouldRunConflictResolve } from "./worker-procedure-kernel.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
+export { gitExec } from "./hot-reload.ts";
 
 export interface ConflictResolveContext {
   readonly branch: string;
@@ -34,6 +37,7 @@ export interface ConflictResolveContext {
 
 export interface GitMergeCycleOptions {
   readonly autoEnqueueReconcile?: boolean | undefined;
+  readonly autoPush?: boolean | undefined;
   readonly autoResolveConflicts?: boolean | undefined;
   readonly branches?: readonly string[] | undefined;
   readonly conflictEffort?: string | undefined;
@@ -61,6 +65,7 @@ export interface GitMergeCycleOptions {
 }
 
 export interface GitMergeCycleReport {
+  readonly closedReconciles?: readonly string[] | undefined;
   readonly conflictResolutions?: number | undefined;
   readonly cycle: MergeCycleResult;
   readonly dryRun: boolean;
@@ -69,10 +74,16 @@ export interface GitMergeCycleReport {
   readonly initialTargetSha: string;
   readonly probesRefreshed?: boolean | undefined;
   readonly promotedTasks?: readonly string[] | undefined;
+  readonly prunedPhantoms?: readonly string[] | undefined;
+  readonly pushError?: string | undefined;
+  readonly pushed?: boolean | undefined;
+  readonly recoveredTesting?: readonly string[] | undefined;
+  readonly supersededMerged?: readonly string[] | undefined;
   readonly targetBranch: string;
 }
 
 export interface MergeQueueCliOptions {
+  readonly autoPush?: boolean | undefined;
   readonly autoResolveConflicts?: boolean | undefined;
   readonly branches: readonly string[];
   readonly conflictEffort?: string | undefined;
@@ -102,12 +113,7 @@ export const DEFAULT_MERGE_VALIDATE_CMD: string = "bun run extract --check && bu
 
 export const DEFAULT_MERGE_REGEN_CMD: string = "bun run extract --changed && bun run docs && bun run history write";
 
-const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n";
-
-export const gitExec = (cwd: string, args: readonly string[]): { readonly ok: boolean; readonly stderr: string; readonly stdout: string } => {
-  const res = spawnSync("git", [...(args)], { cwd, "encoding": "utf8", "env": cleanGitEnv() });
-  return { "ok": (res.status === 0), "stderr": ((res.stderr ?? "")).trim(), "stdout": ((res.stdout ?? "")).trim() };
-};
+const MERGE_QUEUE_USAGE: string = "Usage: bun run merge-queue [options]\n\nOptions:\n  --branches <b1,b2,...>      Explicit branch list (default: queued work/merge_item rows from Project DB)\n  --target <branch>           Target branch to advance atomically (default: main)\n  --window <n>                Initial AIMD batch window (1..16, default: 4)\n  --max-window <n>            Maximum AIMD batch window (1..16, default: 8)\n  --min-epoch <n>             Minimum accepted fencing epoch (default: 1)\n  --max-attempts <n>          Quarantine tasks after N rejected merge attempts (default: 3)\n  --drain-all                 Loop across deferred sub-batches until every queued item settles\n  --auto-push                 Push target branch to origin automatically after successful landings\n  --auto-resolve-conflicts    Run a bounded (<= 2) agent conflict-rebase pass on handwritten spec conflicts\n  --max-conflict-resolves <n> Max bounded handwritten conflict-resolve passes per branch (0..2, default: 1)\n  --runner <agy|claude|cmd>   Agent runner for conflict resolution (default: agy)\n  --model <id>                Model for conflict resolution (default: gemini-4-neon-high)\n  --effort <level>            Reasoning effort for conflict resolution (default: high)\n  --no-refresh-probes         Skip post-merge research/model.json capability probe refresh\n  --validate-cmd <cmd>        Shell command executed in detached worktree to validate each batch (runs AFTER regen)\n  --no-default-validate       Disable default Lion repo validation gate on passing merge batches\n  --regen-cmd <cmd>           Single-batch regen command run BEFORE validation on each batch\n  --store <path>              Override shared SQLite WAL path\n  --status                    Show queued/testing/merged/rejected work/merge_item rows\n  --dry-run                   Validate speculative batch merge without advancing target branch or mutating DB\n  --json                      Emit structured JSON output\n  --help                      Show this help message\n";
 
 /** Resolves a git ref to its full commit SHA using cleanGitEnv. */
 export const resolveGitSha = (repoRoot: string, ref: string): string => {
@@ -188,14 +194,9 @@ const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void => {
   return;
 };
 
-/** Normalizes a rejected worker or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter. */
-export const buildReconcileSlug = (branch: string): string => {
-  const step1 = branch.startsWith("worker/") ? branch.slice(7) : branch;
-  const step2 = step1.replace(/-e\d+$/, "");
-  const step3 = (step2.replace(/^reconcile-/, "")).replace(/-r\d+$/, "");
-  const clean = (((step3.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 56);
-  return clean.length > 0 ? clean : "branch";
-};
+/** Normalizes a rejected worker, research/auto, or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter. */
+export const buildReconcileSlug = (branch: string): string =>
+  normalizeBranchSlug(branch);
 
 const ensureWorktreeDepsInstalled = (wtDir: string): void => {
   if (!(existsSync(join(wtDir, "bun.lock")))) {
@@ -463,6 +464,24 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
   const repoGeneratedTargets = generatedPathsOf(repoRoot);
   const candidates: MergeQueueCandidate[] = [];
   const explicitBranches = options.branches ?? [];
+  let lockPathToRelease: string | undefined = undefined;
+  let recoveredTesting: readonly string[] = [] as readonly string[];
+  let prunedPhantoms: readonly string[] = [] as readonly string[];
+  let supersededMerged: string[] = [] as string[];
+  let closedReconciles: string[] = [] as string[];
+  if (useDb && !(dryRun) && (explicitBranches.length === 0)) {
+    {
+      const lockHandle = acquireMergeQueueLock(resolveMergeLockDir(repoRoot, options.storePath));
+      if (lockHandle.acquired) {
+        lockPathToRelease = lockHandle.lockPath;
+      }
+      const recRep = await recoverStaleMergeQueueItems(repoRoot, targetBranch, options.storePath, lockHandle.acquired);
+      recoveredTesting = recRep.recoveredTesting;
+      prunedPhantoms = recRep.prunedPhantoms;
+      supersededMerged = [...(recRep.supersededMerged)];
+      closedReconciles = [...(recRep.closedReconciles)];
+    }
+  }
   if (explicitBranches.length > 0) {
     for (const branch of explicitBranches) {
       const headSha = resolveGitSha(repoRoot, branch);
@@ -612,6 +631,21 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
 }));
   }
   const probesRefreshed = !(dryRun) && (options.refreshProbes !== false) && (cycle.merged.length > 0) ? refreshResearchProbesAfterMerge(repoRoot, cycle.merged) : false;
+  if (!(dryRun) && useDb && (cycle.merged.length > 0)) {
+    try {
+      {
+        const postDedup = await reconcileMergedBranchesInDb(repoRoot, options.storePath, cycle.merged.map(((m: MergeQueueCandidate) => m.branch)));
+        for (const si of postDedup.supersededItems) {
+          supersededMerged.push(si);
+        }
+        for (const cr of postDedup.closedReconciles) {
+          closedReconciles.push(cr);
+        }
+      }
+    } catch (dedupErr) {
+      undefined;
+    }
+  }
   const promotedTasks = [] as string[];
   if (!(dryRun) && useDb && (cycle.merged.length > 0)) {
     for (const mItem of cycle.merged) {
@@ -633,7 +667,19 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
       }
     }
   }
-  return { "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, targetBranch };
+  let pushed: boolean = false;
+  let pushError: string | undefined = undefined;
+  if (!(dryRun) && (options.autoPush === true) && (cycle.merged.length > 0) && (currentTargetSha !== initialTargetSha)) {
+    {
+      const pRes = tryAutoPushTargetBranch(repoRoot, targetBranch);
+      pushed = pRes.pushed;
+      pushError = pRes.error;
+    }
+  }
+  if (lockPathToRelease !== undefined) {
+    releaseMergeQueueLock(lockPathToRelease);
+  }
+  return { closedReconciles, "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, prunedPhantoms, pushError, pushed, recoveredTesting, supersededMerged, targetBranch };
 };
 
 /** Executes bun run merge-queue CLI against the shared Project DB and detached git worktrees. */
@@ -672,7 +718,7 @@ export const runMergeQueueCli = async (args: MergeQueueCliOptions): Promise<unkn
       }
     }
   }
-  const report = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": args.autoResolveConflicts, "branches": args.branches, "conflictEffort": args.conflictEffort, "conflictModel": args.conflictModel, "conflictRunner": args.conflictRunner, "drainAll": args.drainAll, "dryRun": args.dryRun, "maxAttempts": args.maxAttempts, "maxConflictResolves": args.maxConflictResolves, "maxWindow": args.maxWindow, "minEpoch": args.minEpoch, "noDefaultValidate": args.noDefaultValidate, "refreshProbes": (args.noRefreshProbes !== true), "regenCmd": args.regenCmd, repoRoot, "storePath": args.storePath, "targetBranch": args.targetBranch, "validateCmd": args.validateCmd, "window": args.window });
+  const report = await runGitSpeculativeMergeCycle({ "autoPush": args.autoPush, "autoResolveConflicts": args.autoResolveConflicts, "branches": args.branches, "conflictEffort": args.conflictEffort, "conflictModel": args.conflictModel, "conflictRunner": args.conflictRunner, "drainAll": args.drainAll, "dryRun": args.dryRun, "maxAttempts": args.maxAttempts, "maxConflictResolves": args.maxConflictResolves, "maxWindow": args.maxWindow, "minEpoch": args.minEpoch, "noDefaultValidate": args.noDefaultValidate, "refreshProbes": (args.noRefreshProbes !== true), "regenCmd": args.regenCmd, repoRoot, "storePath": args.storePath, "targetBranch": args.targetBranch, "validateCmd": args.validateCmd, "window": args.window });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

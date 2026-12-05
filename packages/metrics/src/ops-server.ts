@@ -6,18 +6,19 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, statSync, unlinkSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, unlinkSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, parseCookieValue } from "../../cli/src/admission.ts";
+import { LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS } from "../../cli/src/admission.ts";
 import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
+import { computeCodeFingerprint, loadOrPreserveOpsToken, OPS_WATCHED_PATHS, restoreOpsBootAutonomy, savePersistedOpsAutonomy, syncOpsRoadmapIfChanged } from "./hot-reload.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, HOT_RELOAD_EXIT_CODE, isAllowedOpsAction, isLoopbackHost, shouldAdvanceWorkClock, shouldAutoLandMergeQueue, shouldTriggerHotReload, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, evaluateOpsRequestAdmission, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
@@ -29,14 +30,20 @@ import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
   readonly autoLandBranches?: boolean | undefined;
+  readonly autoPushMain?: boolean | undefined;
+  readonly autoUpgradeOnCodeChange?: boolean | undefined;
   readonly corsOrigins?: readonly string[] | undefined;
+  readonly exitOnHotReload?: boolean | undefined;
   readonly host?: string | undefined;
   readonly includeInitialRoadmap?: boolean | undefined;
   readonly pollIntervalMs?: number | undefined;
   readonly port?: number | undefined;
+  readonly preserveToken?: boolean | undefined;
   readonly repoRoot?: string | undefined;
+  readonly researchIntervalMin?: number | undefined;
   readonly rex?: boolean | undefined;
   readonly rexOscStream?: OscStreamWriter | undefined;
+  readonly statePath?: string | undefined;
   readonly storePath?: string | undefined;
   readonly tokenPath?: string | undefined;
 }
@@ -64,19 +71,6 @@ interface ManagedProcRecord {
   status: "exited" | "running" | "stopped";
 }
 
-/** Constant-time comparison for Mission Control bearer/session tokens using node:crypto timingSafeEqual. */
-const matchesOpsToken = (candidate: string, expected: string): boolean => {
-  if ((candidate.length === 0) || (expected.length === 0)) {
-    return false;
-  }
-  const a = Buffer.from(candidate, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  if (a.length !== b.length) {
-    return false;
-  }
-  return timingSafeEqual(a, b);
-};
-
 /** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
 export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined =>
   normalizeOpsTabValue(raw);
@@ -95,18 +89,24 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const requestedPort = options.port === 0 ? 0 : clampOpsPort((options.port ?? 3040));
   let boundPort: number = requestedPort;
   const rawAuthToken = options.authToken !== undefined ? options.authToken.trim() : "";
-  const authToken = rawAuthToken.length > 0 ? rawAuthToken : (randomBytes(24)).toString("base64url");
+  let authToken: string = rawAuthToken.length > 0 ? rawAuthToken : (randomBytes(24)).toString("base64url");
   const corsOrigins = options.corsOrigins ?? [];
   let tokenFilePath: string = "";
+  let stateFilePath: string = "";
+  let preserveTokenOnClose: boolean = false;
+  let closed: boolean = false;
+  let closeServerRef: (() => Promise<void>) | undefined = undefined;
+  const bootFingerprint = computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS);
+  let lastClockedExpiredSig: string = "";
+  let lastClockAdvanceMs: number = 0;
+  let lastBgTickAtMs: number = 0;
+  let logBroadcastTimer: ReturnType<typeof setTimeout> | undefined = undefined;
   const storePath = options.storePath;
   const pollMs = options.pollIntervalMs ?? 2500;
   const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
-  if (options.autoLandBranches === false) {
-    uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": false } };
-  }
   let rev: number = 1;
   let proofChecks: readonly OpsProofCheckResult[] = [] as readonly OpsProofCheckResult[];
   let cachedRoadmap: readonly RoadmapCandidateItem[] | undefined = undefined;
@@ -136,28 +136,21 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
   const syncRoadmapIfChanged = async () => {
-  try {
+  const res = await syncOpsRoadmapIfChanged(repoRoot, cachedRoadmapMtime);
+  if (res.changed) {
     {
-      const rmPath = join(repoRoot, "research/model.json");
-      if (!(existsSync(rmPath))) {
-        return false;
-      }
-      const mtime = (statSync(rmPath)).mtimeMs;
-      if (mtime === cachedRoadmapMtime) {
-        return false;
-      }
-      const rm = await loadResearchRoadmapAsync(repoRoot);
-      cachedRoadmap = rm.items;
-      cachedRoadmapMtime = mtime;
-      return true;
+      cachedRoadmap = res.items;
+      cachedRoadmapMtime = res.mtime;
     }
-  } catch (rmSyncErr) {
-    return false;
   }
+  return res.changed;
 };
   const broadcastUi = (responseTab: OpsUiState["activeTab"] | undefined = undefined) => {
   rev += 1;
   lastSnapKey = snapFingerprint(latestSnap);
+  if ((responseTab === undefined) && (sseClients.size === 0)) {
+    return undefined;
+  }
   const targetTab = responseTab ?? uiState.activeTab;
   const treesByTab = new Map<OpsUiState["activeTab"], UiNode>();
   const framesByTab = new Map<OpsUiState["activeTab"], string>();
@@ -208,7 +201,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
     }
   }
-  return broadcastUi();
+  if ((sseClients.size > 0) && (logBroadcastTimer === undefined)) {
+    logBroadcastTimer = setTimeout((() => {
+  logBroadcastTimer = undefined;
+  if (!(closed)) {
+    broadcastUi();
+  }
+}), 500);
+  }
 };
   if (child.stdout !== null) {
     child.stdout.on("data", appendChunk);
@@ -298,7 +298,30 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     {
       const nextAutoLand = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(uiState.autonomy.autoLandBranches));
       uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": nextAutoLand } };
+      if (stateFilePath.length > 0) {
+        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+      }
       return nextAutoLand ? "Enabled automatic branch landing on main" : "Paused automatic branch landing";
+    }
+  }
+  if (type === "set-auto-push") {
+    {
+      const nextPush = (typeof value) === "boolean" ? (value as boolean) : !(uiState.autonomy.autoPushMain);
+      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoPushMain": nextPush } };
+      if (stateFilePath.length > 0) {
+        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+      }
+      return nextPush ? "Enabled automatic git push origin main after merge-queue landings" : "Disabled automatic git push";
+    }
+  }
+  if (type === "set-auto-upgrade") {
+    {
+      const nextUp = (typeof value) === "boolean" ? (value as boolean) : !(uiState.autonomy.autoUpgradeOnCodeChange);
+      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoUpgradeOnCodeChange": nextUp } };
+      if (stateFilePath.length > 0) {
+        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+      }
+      return nextUp ? "Enabled automatic zero-downtime hot-reload when code updates land" : "Paused automatic hot-reload on code upgrades";
     }
   }
   if (type === "set-autonomy") {
@@ -313,6 +336,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
         }
       }
       uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
+      if (stateFilePath.length > 0) {
+        savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+      }
       return ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
     }
   }
@@ -593,7 +619,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if ((type === "run-merge-queue") || (type === "auto-resolve-branch")) {
     {
-      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath);
+      const mqArgs = buildOpsMergeQueueArgs(type, action, storePath, uiState.autonomy.autoPushMain);
       const proc = spawnManaged("merge-queue", mqArgs);
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
@@ -634,25 +660,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const rawUrl = req.url ?? "/";
       const pathOnly = (rawUrl.split("?"))[0] ?? "/";
       const reqMethod = req.method ?? "GET";
-      const hostHeader = (typeof req.headers["host"]) === "string" ? (req.headers["host"] as string) : "";
-      const origin = (typeof req.headers["origin"]) === "string" ? (req.headers["origin"] as string) : undefined;
-      const fetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
-      const corsAllowed = (origin !== undefined) && isAllowedCorsOrigin(origin, corsOrigins);
-      const corsHeaderOrigin = corsAllowed ? origin : undefined;
-      const authHeader = (typeof req.headers["authorization"]) === "string" ? ((req.headers["authorization"] as string)).trim() : "";
-      const bearerCandidate = authHeader.startsWith("Bearer ") ? (authHeader.slice(7)).trim() : "";
-      const bearerOk = matchesOpsToken(bearerCandidate, authToken);
-      const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
-      const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
-      const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
-      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
-      const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
-      const requireAuth = reqMethod !== "OPTIONS";
-      const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
-      const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSite), (origin !== undefined), ((origin !== undefined) && isSameLoopbackOrigin(origin, boundPort)), corsAllowed, requireAuth, tokenOk);
-      if (verdict !== "admit") {
+      const adm = evaluateOpsRequestAdmission(req, boundPort, authToken, corsOrigins, rawUrl, pathOnly, reqMethod);
+      const corsHeaderOrigin = adm.corsHeaderOrigin;
+      if (adm.verdict !== "admit") {
         {
-          sendOpsAdmissionRejection(res, verdict, isDocRoot, tokenFilePath);
+          sendOpsAdmissionRejection(res, adm.verdict, adm.isDocRoot, tokenFilePath);
           return;
         }
       }
@@ -782,6 +794,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     return false;
   }
   const mqArgs = ["run", "merge-queue", "--drain-all", "--auto-resolve-conflicts"];
+  if (autoCfg.autoPushMain) {
+    mqArgs.push("--auto-push");
+  }
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
   }
@@ -798,13 +813,22 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       uiDirty = true;
     }
   }
-  const hasExpired = latestSnap.tasks.some(((t) => t.hasExpiredLease));
-  if (hasExpired) {
+  const tickNowMs = Date.now();
+  lastBgTickAtMs = tickNowMs;
+  const expiredSig = ((latestSnap.tasks.filter(((t) => t.hasExpiredLease))).map(((t) => t.id))).join(",");
+  if (shouldAdvanceWorkClock((expiredSig.length > 0), (tickNowMs - lastClockAdvanceMs), 30_000, (lastClockAdvanceMs > 0), (expiredSig !== lastClockedExpiredSig))) {
     try {
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
+      {
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, tickNowMs)));
+        lastClockedExpiredSig = expiredSig;
+        lastClockAdvanceMs = tickNowMs;
+      }
     } catch (expErr) {
       undefined;
     }
+  }
+  if (expiredSig.length === 0) {
+    lastClockedExpiredSig = "";
   }
   const prevProofs = proofChecks;
   try {
@@ -824,6 +848,25 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (maybeAutoLandMergeQueue()) {
     uiDirty = true;
   }
+  const codeChanged = computeCodeFingerprint(repoRoot, OPS_WATCHED_PATHS) !== bootFingerprint;
+  const runningProcs = (procs.filter(((p: ManagedProcRecord) => p.status === "running"))).length;
+  if (codeChanged && (options.exitOnHotReload === true) && uiState.autonomy.autoUpgradeOnCodeChange) {
+    if (shouldTriggerHotReload(true, codeChanged, runningProcs, 0, 3)) {
+      {
+        if (stateFilePath.length > 0) {
+          savePersistedOpsAutonomy(stateFilePath, uiState.autonomy);
+        }
+        preserveTokenOnClose = true;
+        process.stderr.write("[ops] Host code upgrade detected — hot-reloading cleanly...\n");
+        if (closeServerRef !== undefined) {
+          await closeServerRef();
+        }
+        process.exit(HOT_RELOAD_EXIT_CODE);
+      }
+    } else {
+      uiState = { ...(uiState), "toast": { "message": `Code upgrade ready — waiting for ${runningProcs} active run(s) to finish before seamless reload`, "tone": "warn" } };
+    }
+  }
   const s = await buildCurrentSnapshot();
   latestSnap = s;
   const nextKey = snapFingerprint(s);
@@ -842,7 +885,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 }), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
-  if (((sseClients.size > 0) || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0)) && !(pollInFlight)) {
+  const idleOk = (sseClients.size > 0) || ((Date.now() - lastBgTickAtMs) >= 10_000);
+  if (idleOk && ((sseClients.size > 0) || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0) || uiState.autonomy.autoUpgradeOnCodeChange) && !(pollInFlight)) {
     {
       pollInFlight = true;
       ((runBackgroundTick()).catch((() => undefined))).finally((() => {
@@ -864,21 +908,28 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   boundPort = actualPort;
   const defaultTokenPath = join(repoRoot, ".cache/ops-server", `token-${actualPort}`);
   tokenFilePath = options.tokenPath ?? defaultTokenPath;
+  if ((rawAuthToken.length === 0) && (options.preserveToken === true)) {
+    authToken = loadOrPreserveOpsToken(tokenFilePath, authToken);
+  }
   persistOpsTokenFile(tokenFilePath, authToken);
+  const bootRestored = restoreOpsBootAutonomy(repoRoot, actualPort, (options.preserveToken === true), options.statePath, uiState, options);
+  stateFilePath = bootRestored.stateFilePath;
+  uiState = bootRestored.uiState;
   const baseUrl = `http://${host}:${actualPort}`;
   const launchUrl = `${baseUrl}/?token=${authToken}`;
-  let closed: boolean = false;
-  const warmupTimer = setTimeout((() => {
+  const warmupTimer = (pollMs > 0) || (options.includeInitialRoadmap === true) ? setTimeout((() => {
   if (closed) {
     return;
   }
-  try {
-    {
-      proofChecks = runOpsFormalVerification(repoRoot, false);
-      broadcastUi();
+  if (pollMs > 0) {
+    try {
+      {
+        proofChecks = runOpsFormalVerification(repoRoot, false);
+        broadcastUi();
+      }
+    } catch (proofWarmErr) {
+      undefined;
     }
-  } catch (proofWarmErr) {
-    undefined;
   }
   if (!(closed) && (options.includeInitialRoadmap === true)) {
     ((syncRoadmapIfChanged()).then((async (changed: boolean) => {
@@ -890,10 +941,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 }))).catch((() => undefined));
   }
-}), 10);
-  return { authToken, "close": (async () => {
+}), 10) : undefined;
+  const closeServerInternal = async () => {
   closed = true;
-  clearTimeout(warmupTimer);
+  if (warmupTimer !== undefined) {
+    clearTimeout(warmupTimer);
+  }
+  if (logBroadcastTimer !== undefined) {
+    clearTimeout(logBroadcastTimer);
+  }
   if (initialBgTimer !== undefined) {
     clearTimeout(initialBgTimer);
   }
@@ -920,13 +976,16 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     undefined;
   }
   try {
-    if (existsSync(tokenFilePath)) {
+    if (!(preserveTokenOnClose) && existsSync(tokenFilePath)) {
       unlinkSync(tokenFilePath);
     }
   } catch (tokUnlinkErr) {
     undefined;
   }
   server.closeAllConnections();
-  return await new Promise(((resolve) => server.close((() => resolve(undefined)))));
-}), host, launchUrl, "port": actualPort, server, "tokenPath": tokenFilePath, "url": baseUrl };
+  await new Promise<void>(((resolve: () => void) => server.close((() => resolve()))));
+  return;
+};
+  closeServerRef = closeServerInternal;
+  return { authToken, "close": closeServerInternal, host, launchUrl, "port": actualPort, server, "tokenPath": tokenFilePath, "url": baseUrl };
 };

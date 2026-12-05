@@ -5,9 +5,11 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { timingSafeEqual } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
+import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, parseCookieValue } from "../../cli/src/admission.ts";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
@@ -19,6 +21,8 @@ import { REPOSITORY } from "./sources.ts";
 
 export interface OpsAutonomyState {
   readonly autoLandBranches: boolean;
+  readonly autoPushMain: boolean;
+  readonly autoUpgradeOnCodeChange: boolean;
   readonly lastAutoLandAtMs: number;
   readonly lastMergeSweepAtMs: number;
   readonly lastTriggeredAtMs: number;
@@ -79,6 +83,8 @@ const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
 const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Map<string, readonly OpsProofCheckResult[]>();
 
+const CACHED_LION_PROGRAMS: Map<string, { readonly mtimeMs: number; readonly program: unknown }> = new Map<string, { readonly mtimeMs: number; readonly program: unknown }>();
+
 export const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
 
 export const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4) { white-space: nowrap; overflow-x: hidden; text-overflow: ellipsis; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-body > * { flex-shrink: 0; }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }\n";
@@ -89,12 +95,23 @@ const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
 };
 
 const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
-  return JSON.parse(readFileSync(resolveLionProgramPath(repoRoot, relPath), "utf8"));
+  const fullPath = resolveLionProgramPath(repoRoot, relPath);
+  const mtimeMs = existsSync(fullPath) ? (statSync(fullPath)).mtimeMs : 0;
+  const cached = CACHED_LION_PROGRAMS.get(fullPath);
+  if ((cached !== undefined) && (cached.mtimeMs === mtimeMs)) {
+    return cached.program;
+  }
+  const program = JSON.parse(readFileSync(fullPath, "utf8"));
+  if (CACHED_LION_PROGRAMS.size > 16) {
+    CACHED_LION_PROGRAMS.clear();
+  }
+  CACHED_LION_PROGRAMS.set(fullPath, { mtimeMs, program });
+  return program;
 };
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "autoPushMain": true, "autoUpgradeOnCodeChange": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 60 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "60", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -112,6 +129,7 @@ export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: b
   const formalRes = Effect.runSync(run(formalProg, stdlib)) as readonly OpsProofCheckResult[];
   const tlaRes = Effect.runSync(run(tlaProg, stdlib)) as readonly OpsProofCheckResult[];
   const combined = formalRes.concat(tlaRes);
+  CACHED_PROOF_RESULTS.clear();
   CACHED_PROOF_RESULTS.set(cacheKey, combined);
   return combined;
 };
@@ -461,7 +479,7 @@ export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: s
 };
 
 /** Builds and validates CLI arguments for running or auto-resolving the speculative merge queue from Mission Control. */
-export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined): readonly string[] => {
+export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unknown>, storePath: string | undefined, autoPushMain: boolean = false): readonly string[] => {
   const mqArgs = ["run", "merge-queue", "--drain-all"];
   if (storePath !== undefined) {
     mqArgs.push("--store", storePath);
@@ -473,16 +491,57 @@ export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unkn
         throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
       }
       mqArgs.push("--branches", br, "--auto-resolve-conflicts");
+      if (autoPushMain) {
+        mqArgs.push("--auto-push");
+      }
     }
   } else {
     {
-      if (action["dryRun"] === true) {
+      const isDry = action["dryRun"] === true;
+      if (isDry) {
         mqArgs.push("--dry-run");
       }
       if (action["autoResolve"] === true) {
         mqArgs.push("--auto-resolve-conflicts");
       }
+      if (autoPushMain && !(isDry)) {
+        mqArgs.push("--auto-push");
+      }
     }
   }
   return mqArgs;
+};
+
+/** Constant-time comparison for Mission Control bearer/session tokens using node:crypto timingSafeEqual. */
+export const matchesOpsToken = (candidate: string, expected: string): boolean => {
+  if ((candidate.length === 0) || (expected.length === 0)) {
+    return false;
+  }
+  const a = Buffer.from(candidate, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) {
+    return false;
+  }
+  return timingSafeEqual(a, b);
+};
+
+/** Evaluates the 4-predicate loopback HTTP admission policy (Host, Fetch Metadata, Origin/CORS, Bearer/Cookie/Query token) for a Mission Control request. */
+export const evaluateOpsRequestAdmission = (req: IncomingMessage, boundPort: number, authToken: string, corsOrigins: readonly string[], rawUrl: string, pathOnly: string, reqMethod: string): { readonly corsHeaderOrigin: string | undefined; readonly isDocRoot: boolean; readonly verdict: string } => {
+  const hostHeader = (typeof req.headers["host"]) === "string" ? (req.headers["host"] as string) : "";
+  const origin = (typeof req.headers["origin"]) === "string" ? (req.headers["origin"] as string) : undefined;
+  const fetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
+  const corsAllowed = (origin !== undefined) && isAllowedCorsOrigin(origin, corsOrigins);
+  const corsHeaderOrigin = corsAllowed ? origin : undefined;
+  const authHeader = (typeof req.headers["authorization"]) === "string" ? ((req.headers["authorization"] as string)).trim() : "";
+  const bearerCandidate = authHeader.startsWith("Bearer ") ? (authHeader.slice(7)).trim() : "";
+  const bearerOk = matchesOpsToken(bearerCandidate, authToken);
+  const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
+  const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
+  const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
+  const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
+  const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
+  const requireAuth = reqMethod !== "OPTIONS";
+  const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
+  const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSite), (origin !== undefined), ((origin !== undefined) && isSameLoopbackOrigin(origin, boundPort)), corsAllowed, requireAuth, tokenOk);
+  return { corsHeaderOrigin, isDocRoot, verdict };
 };

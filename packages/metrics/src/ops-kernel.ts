@@ -12,11 +12,15 @@
  * - [prove] shouldTriggerScheduledResearch never triggers when disabled, overlapping, or at/over budget caps (proved: true, proof/valid?: true)
  * - [prove] shouldAutoLandMergeQueue never triggers when disabled, empty, overlapping, or inside cooldown (proved: true, proof/valid?: true)
  * - [prove] shouldRunScheduledMergeSweep never triggers when disabled, overlapping, idle, or before interval elapses (proved: true, proof/valid?: true)
+ * - [prove] shouldTriggerHotReload never interrupts active children or exceeds crash budget (proved: true, proof/valid?: true)
+ * - [prove] shouldAdvanceWorkClock never spins repeatedly once an unchanged expired signature is clocked (proved: true, proof/valid?: true)
  */
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-land", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "approve-proposal", "archive-run", "auto-resolve-branch", "autofill-inbox-url", "clear-toast", "discard-research-branch", "enqueue-research-merge", "enqueue-task", "promote-candidate", "promote-run", "prune-branch", "queue-branch", "queue-scout-lead", "refresh", "refresh-roadmap", "reject-proposal", "release-task", "remove-inbox-lead", "retry-run", "run-inbox-research", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "run-task", "select-live-worker", "select-process", "select-research-run", "select-run", "set-auto-land", "set-auto-push", "set-auto-upgrade", "set-autonomy", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
+
+export const HOT_RELOAD_EXIT_CODE: number = 75;
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -87,3 +91,11 @@ export const shouldAutoLandMergeQueue = (enabled: boolean, queuedCount: number, 
 /** Fail-closed guard for autonomous background merge-queue sweeps: returns true iff intervalMin > 0, no overlapping merge-queue subprocess is running, pendingCount > 0, and elapsedMs >= intervalMin * 60000. */
 export const shouldRunScheduledMergeSweep = (intervalMin: number, runningMerges: number, pendingCount: number, elapsedMs: number): boolean =>
   (intervalMin > 0) && (runningMerges <= 0) && (pendingCount > 0) && (elapsedMs >= (intervalMin * 60_000));
+
+/** Fail-closed guard for zero-downtime supervised self-upgrade: returns true iff hot-reload is enabled, host code changed on disk, zero active child jobs are in flight, and crashCount < maxCrashes. */
+export const shouldTriggerHotReload = (enabled: boolean, codeChanged: boolean, activeChildren: number, crashCount: number, maxCrashes: number): boolean =>
+  enabled && codeChanged && (activeChildren <= 0) && (crashCount >= 0) && (maxCrashes > 0) && (crashCount < maxCrashes);
+
+/** Fail-closed no-spin guard for Mission Control work/clock ticks: advances work/clock only when an expired lease exists AND either the expired-task signature changed or clock has not yet advanced after minIntervalMs. */
+export const shouldAdvanceWorkClock = (hasExpiredTask: boolean, elapsedSinceAdvanceMs: number, minIntervalMs: number, clockAlreadyAdvanced: boolean, expiredSigChanged: boolean): boolean =>
+  hasExpiredTask && (minIntervalMs >= 0) && (expiredSigChanged || (!(clockAlreadyAdvanced) && (elapsedSinceAdvanceMs >= minIntervalMs)));

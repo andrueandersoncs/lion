@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 588 questions have been decided, 344 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 762 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1812 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -594,6 +594,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`self-updating-autonomy-and-hardening-design`](#self-updating-autonomy-and-hardening-design) | `supervised-drain-hot-reload-and-crash-safe-merge-recovery` | [Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery](#self-updating-autonomy-and-hardening) |
 
 <a id="program-representation"></a>
 
@@ -14684,3 +14685,42 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="self-updating-autonomy-and-hardening-design"></a>
+
+## self-updating-autonomy-and-hardening-design
+
+Now: `supervised-drain-hot-reload-and-crash-safe-merge-recovery`.
+
+- 2026-12-05 `self-updating-autonomy-and-hardening-design`: `supervised-drain-hot-reload-and-crash-safe-merge-recovery` over `manual-restart-after-self-improvements`, `blind-sigkill-file-watcher-reload`: "Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools." (`self-updating-autonomy-and-hardening.json`)
+
+<a id="self-updating-autonomy-and-hardening"></a>
+
+### Self-updating zero-restart autonomy, Mission Control CPU/RAM fix, and crash-safe merge-queue recovery
+
+Recorded 2026-12-05 in `history/notes/self-updating-autonomy-and-hardening.json`.
+
+**Context.** Live 24/7 dogfooding of Lion's autonomous loop uncovered four operational gaps: (1) Mission Control pegged at 98.5% CPU and 1.25 GB RAM because runBackgroundTick called advanceWorkClock every 2.5s whenever any expired lease existed; (2) 3 work/merge_item rows were stranded in testing after interrupted mergers (including a leaked test fixture branch) while already-merged branches left stale rejected rows and open reconcile-* tasks; (3) landed commits still required manual git push and research scheduling defaulted Off; and (4) self-improving commits landing on main required manual restarts of running ops and worker --watch daemons.
+
+**Decision.** Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools. ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts. hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk. merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts. merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence. formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness.
+
+**Consequences.** Long-running Mission Control and worker --watch daemons idle quietly without CPU/RAM spin, recover crashed testing merge items and deduplicate landed branches automatically, publish landed commits via optional --auto-push, and self-upgrade automatically on disk changes while preserving browser sessions, auth tokens, autonomy toggles, and in-flight jobs.
+
+**Alternatives considered.**
+
+- Require manual Ctrl-C and restart of bun run ops and bun run worker --watch after every self-improvement commit on main. Breaks continuous self-improving autonomy: long-running daemons stay pinned to stale code until human intervention, regenerate auth tokens breaking open browser sessions, and lose in-memory autonomy toggles.
+- Use blind file-watcher SIGKILL reloads (like bun --watch) on Mission Control and worker pools. Abruptly kills in-flight autonomous workers, merge-queue CAS runs, and research runs mid-transaction, stranding work/merge_item rows in testing and dropping work.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `self-updating-autonomy-and-hardening-design`: `supervised-drain-hot-reload-and-crash-safe-merge-recovery`. "Eliminate Mission Control's 98.5% CPU and memory spin, add crash-safe merge-queue testing recovery with merged-branch deduplication and optional auto-push, enable 24/7 autonomy defaults, and add zero-downtime self-updating hot-reload supervision across Mission Control and continuous worker pools."
+- Holds when Lion is run: rule `self-updating-autonomy-formal-and-tla-proofs-rule` holds. "formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness."
+- Holds when Lion is run: `self-updating-autonomy-formal-and-tla-proofs` is `supported`. "formal-spec.lion.json proves hot_reload_drain_and_crash_guard_proof and clock_advance_no_spin_guard_proof while tla-model.lion.json proves hot_reload_zero_drop_safety, hot_reload_kills_active_worker_bug_bmc, hot_reload_self_upgrade_liveness, merge_testing_crash_recovery_safety, and merge_testing_crash_recovery_liveness."
+- Holds when Lion is run: rule `ops-cpu-spin-fix-and-bounded-caches-rule` holds. "ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts."
+- Holds when Lion is run: `ops-cpu-spin-fix-and-bounded-caches` is `supported`. "ops-kernel.ts exports verified shouldAdvanceWorkClock and ops-server.ts tracks lastClockedExpiredSig, skips headless UI renders when sseClients is empty, throttles idle polling, bounds exited process history, and caches app.lion.json and proof results cleanly in ops-ui.ts."
+- Holds when Lion is run: rule `self-updating-supervised-hot-reload-rule` holds. "hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk."
+- Holds when Lion is run: `self-updating-supervised-hot-reload` is `supported`. "hot-reload.ts provides computeCodeFingerprint, loadOrPreserveOpsToken, loadPersistedOpsAutonomy, savePersistedOpsAutonomy, and runSupervisedHotReloadLoop so bun run ops and bun run worker --watch gracefully drain active work and seamlessly respawn on exit code 75 (HOT_RELOAD_EXIT_CODE) when self-improvements land on disk."
+- Holds when Lion is run: rule `merge-queue-testing-crash-recovery-and-dedup-rule` holds. "merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts."
+- Holds when Lion is run: `merge-queue-testing-crash-recovery-and-dedup` is `supported`. "merge-queue-recovery.ts implements PID-fenced stale testing recovery, phantom/deleted-branch pruning, stale rejected item superseding, and automatic reconcile-* task closure on branch landing inside merge-queue-cli.ts."
+- Holds when Lion is run: rule `merge-queue-auto-push-and-24x7-ops-controls-rule` holds. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."
+- Holds when Lion is run: `merge-queue-auto-push-and-24x7-ops-controls` is `supported`. "merge-queue supports optional --auto-push while Mission Control exposes Auto-push main (set-auto-push), Auto-reload on upgrade (set-auto-upgrade), and a default 60m budget-guarded research cadence."

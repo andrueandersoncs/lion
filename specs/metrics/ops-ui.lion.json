@@ -5,6 +5,10 @@
   "description": "Thin DOM-free Lion runtime host executing Lion Mission Control directly from packages/metrics/ops/app.lion.json, formal-spec.lion.json, and tla-model.lion.json inside Lion's in-memory LogicDatabase + @lionlang/ui bindings.",
   "imports": [
     {
+      "from": "node:crypto",
+      "names": ["timingSafeEqual"]
+    },
+    {
       "from": "node:fs",
       "names": ["chmodSync", "existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
     },
@@ -15,6 +19,10 @@
     {
       "from": "node:path",
       "names": ["dirname", "join"]
+    },
+    {
+      "from": "../../cli/src/admission.ts",
+      "names": ["classifyLoopbackHttpAdmission", "isAllowedCorsOrigin", "isCrossSiteFetchMetadata", "isExactLoopbackHostHeader", "isSameLoopbackOrigin", "parseCookieValue"]
     },
     {
       "from": "@lionlang/core/evaluation/evaluate",
@@ -51,7 +59,7 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
+    "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly autoPushMain: boolean;\n  readonly autoUpgradeOnCodeChange: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
     "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
@@ -69,6 +77,13 @@
       "runtimeOnly": true,
       "type": "Map<string, readonly OpsProofCheckResult[]>",
       "value": ["new", "Map<string, readonly OpsProofCheckResult[]>"]
+    },
+    {
+      "name": "CACHED_LION_PROGRAMS",
+      "export": false,
+      "runtimeOnly": true,
+      "type": "Map<string, { readonly mtimeMs: number; readonly program: unknown }>",
+      "value": ["new", "Map<string, { readonly mtimeMs: number; readonly program: unknown }>"]
     },
     {
       "name": "OPS_INDEX_HTML",
@@ -115,8 +130,15 @@
       "returns": "unknown",
       "runtimeOnly": true,
       "body": [
-        "return",
-        [".call", ["global", "JSON"], "parse", ["readFileSync", ["resolveLionProgramPath", "repoRoot", "relPath"], ["quote", "utf8"]]]
+        "begin",
+        ["define", "fullPath", ["resolveLionProgramPath", "repoRoot", "relPath"]],
+        ["define", "mtimeMs", ["if", ["existsSync", "fullPath"], [".", ["statSync", "fullPath"], "mtimeMs"], 0]],
+        ["define", "cached", [".call", "CACHED_LION_PROGRAMS", "get", "fullPath"]],
+        ["if", ["and", ["!=", "cached", ["undefined"]], ["=", [".", "cached", "mtimeMs"], "mtimeMs"]], ["return", [".", "cached", "program"]]],
+        ["define", "program", [".call", ["global", "JSON"], "parse", ["readFileSync", "fullPath", ["quote", "utf8"]]]],
+        ["if", ["number/greaterThan", [".", "CACHED_LION_PROGRAMS", "size"], 16], [".call", "CACHED_LION_PROGRAMS", "clear"]],
+        [".call", "CACHED_LION_PROGRAMS", "set", "fullPath", { "mtimeMs": "mtimeMs", "program": "program" }],
+        ["return", "program"]
       ]
     },
     {
@@ -130,11 +152,13 @@
         "activeTab": ["quote", "overview"],
         "autonomy": {
           "autoLandBranches": true,
+          "autoPushMain": true,
+          "autoUpgradeOnCodeChange": true,
           "lastAutoLandAtMs": 0,
           "lastMergeSweepAtMs": 0,
           "lastTriggeredAtMs": 0,
           "mergeSweepIntervalMin": 0,
-          "researchIntervalMin": 0
+          "researchIntervalMin": 60
         },
         "drafts": {
           "inboxDomain": ["quote", "ai_agents_neurosymbolic"],
@@ -146,7 +170,7 @@
           "mergeSweepScheduleMin": ["quote", "0"],
           "researchModel": ["quote", "gemini-4-neon-high"],
           "researchRunner": ["quote", "agy"],
-          "researchScheduleMin": ["quote", "0"],
+          "researchScheduleMin": ["quote", "60"],
           "roadmapRunFilter": ["quote", "all"],
           "taskBlockedBy": ["quote", ""],
           "taskId": ["quote", ""],
@@ -196,6 +220,7 @@
         ["define", "formalRes", ["as", [".call", "Effect", "runSync", ["run", "formalProg", "stdlib"]], "readonly OpsProofCheckResult[]"]],
         ["define", "tlaRes", ["as", [".call", "Effect", "runSync", ["run", "tlaProg", "stdlib"]], "readonly OpsProofCheckResult[]"]],
         ["define", "combined", [".call", "formalRes", "concat", "tlaRes"]],
+        [".call", "CACHED_PROOF_RESULTS", "clear"],
         [".call", "CACHED_PROOF_RESULTS", "set", "cacheKey", "combined"],
         ["return", "combined"]
       ]
@@ -851,7 +876,8 @@
       "params": [
         ["type", "string"],
         ["action", "Record<string, unknown>"],
-        ["storePath", "string | undefined"]
+        ["storePath", "string | undefined"],
+        ["autoPushMain", "boolean = false"]
       ],
       "returns": "readonly string[]",
       "runtimeOnly": true,
@@ -866,15 +892,73 @@
             "block",
             ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
             ["if", ["and", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["not", [".call", "br", "startsWith", ["quote", "research/auto/"]]]], ["throw", ["new", "Error", ["quote", "Only worker/* or research/auto/* branches may be auto-resolved from Mission Control."]]]],
-            [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
+            [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]],
+            ["if", "autoPushMain", [".call", "mqArgs", "push", ["quote", "--auto-push"]]]
           ],
           [
             "block",
-            ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
-            ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
+            ["define", "isDry", ["=", ["index", "action", ["quote", "dryRun"]], true]],
+            ["if", "isDry", [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
+            ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]],
+            ["if", ["and", "autoPushMain", ["not", "isDry"]], [".call", "mqArgs", "push", ["quote", "--auto-push"]]]
           ]
         ],
         ["return", "mqArgs"]
+      ]
+    },
+    {
+      "name": "matchesOpsToken",
+      "export": true,
+      "doc": "Constant-time comparison for Mission Control bearer/session tokens using node:crypto timingSafeEqual.",
+      "params": [
+        ["candidate", "string"],
+        ["expected", "string"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["=", [".", "candidate", "length"], 0], ["=", [".", "expected", "length"], 0]], ["return", false]],
+        ["define", "a", [".call", ["global", "Buffer"], "from", "candidate", ["quote", "utf8"]]],
+        ["define", "b", [".call", ["global", "Buffer"], "from", "expected", ["quote", "utf8"]]],
+        ["if", ["!=", [".", "a", "length"], [".", "b", "length"]], ["return", false]],
+        ["return", ["timingSafeEqual", "a", "b"]]
+      ]
+    },
+    {
+      "name": "evaluateOpsRequestAdmission",
+      "export": true,
+      "doc": "Evaluates the 4-predicate loopback HTTP admission policy (Host, Fetch Metadata, Origin/CORS, Bearer/Cookie/Query token) for a Mission Control request.",
+      "params": [
+        ["req", "IncomingMessage"],
+        ["boundPort", "number"],
+        ["authToken", "string"],
+        ["corsOrigins", "readonly string[]"],
+        ["rawUrl", "string"],
+        ["pathOnly", "string"],
+        ["reqMethod", "string"]
+      ],
+      "returns": "{ readonly corsHeaderOrigin: string | undefined; readonly isDocRoot: boolean; readonly verdict: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hostHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "host"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "host"]], "string"], ["quote", ""]]],
+        ["define", "origin", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "origin"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "origin"]], "string"], ["undefined"]]],
+        ["define", "fetchSite", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "sec-fetch-site"]], "string"], ["quote", ""]]],
+        ["define", "corsAllowed", ["and", ["!=", "origin", ["undefined"]], ["isAllowedCorsOrigin", "origin", "corsOrigins"]]],
+        ["define", "corsHeaderOrigin", ["if", "corsAllowed", "origin", ["undefined"]]],
+        ["define", "authHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "authorization"]]], ["quote", "string"]], [".call", ["as", ["index", [".", "req", "headers"], ["quote", "authorization"]], "string"], "trim"], ["quote", ""]]],
+        ["define", "bearerCandidate", ["if", [".call", "authHeader", "startsWith", ["quote", "Bearer "]], [".call", [".call", "authHeader", "slice", 7], "trim"], ["quote", ""]]],
+        ["define", "bearerOk", ["matchesOpsToken", "bearerCandidate", "authToken"]],
+        ["define", "cookieHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "cookie"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "cookie"]], "string"], ["quote", ""]]],
+        ["define", "cookieOk", ["matchesOpsToken", ["parseCookieValue", "cookieHeader", ["quote", "lion_ops_session"]], "authToken"]],
+        ["define", "isDocRoot", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]]],
+        ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]]]]],
+        ["define", "queryOk", ["and", "isDocRoot", ["matchesOpsToken", ["parseOpsQueryToken", "rawUrl"], "authToken"]]],
+        ["define", "requireAuth", ["!=", "reqMethod", ["quote", "OPTIONS"]]],
+        ["define", "tokenOk", ["if", "isDocRoot", ["or", "bearerOk", "cookieOk", "queryOk"], ["if", "isSessionAssetOrSse", ["or", "bearerOk", "cookieOk"], "bearerOk"]]],
+        ["define", "verdict", ["classifyLoopbackHttpAdmission", ["isExactLoopbackHostHeader", "hostHeader", "boundPort"], ["isCrossSiteFetchMetadata", "fetchSite"], ["!=", "origin", ["undefined"]], ["and", ["!=", "origin", ["undefined"]], ["isSameLoopbackOrigin", "origin", "boundPort"]], "corsAllowed", "requireAuth", "tokenOk"]],
+        ["return", { "corsHeaderOrigin": "corsHeaderOrigin", "isDocRoot": "isDocRoot", "verdict": "verdict" }]
       ]
     }
   ],
