@@ -46,6 +46,9 @@
       }
     },
     {
+      "commits": [
+        "4831d2a2"
+      ],
       "quote": "Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task.",
       "says": {
         "area": "metrics",
@@ -54,6 +57,9 @@
       }
     },
     {
+      "commits": [
+        "4831d2a2"
+      ],
       "quote": "The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree.",
       "says": {
         "area": "metrics",
@@ -62,6 +68,9 @@
       }
     },
     {
+      "commits": [
+        "4831d2a2"
+      ],
       "quote": "When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms.",
       "says": {
         "area": "metrics",
@@ -70,6 +79,9 @@
       }
     },
     {
+      "commits": [
+        "4831d2a2"
+      ],
       "quote": "Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks.",
       "says": {
         "area": "metrics",
