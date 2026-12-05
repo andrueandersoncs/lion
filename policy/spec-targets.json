@@ -121,6 +121,22 @@
       "target": "packages/cli/src/db-diff-ops.ts"
     },
     {
+      "spec": "specs/cli/hook-commands.lion.json",
+      "target": "packages/cli/src/hook-commands.ts"
+    },
+    {
+      "spec": "specs/cli/hook-install.lion.json",
+      "target": "packages/cli/src/hook-install.ts"
+    },
+    {
+      "spec": "specs/cli/hook-kernel.lion.json",
+      "target": "packages/cli/src/hook-kernel.ts"
+    },
+    {
+      "spec": "specs/cli/hook-runner.lion.json",
+      "target": "packages/cli/src/hook-runner.ts"
+    },
+    {
       "spec": "specs/cli/index.lion.json",
       "target": "packages/cli/src/index.ts"
     },
@@ -2036,6 +2052,10 @@
     "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/citation-ingest.ts",
     "packages/cli/src/db-diff-ops.ts",
+    "packages/cli/src/hook-commands.ts",
+    "packages/cli/src/hook-install.ts",
+    "packages/cli/src/hook-kernel.ts",
+    "packages/cli/src/hook-runner.ts",
     "packages/cli/src/index.ts",
     "packages/cli/src/ingest.ts",
     "packages/cli/src/mcp-memory-tools.ts",
