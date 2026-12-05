@@ -457,6 +457,7 @@ packages/metrics/src/tsdown-asset-exports-kernel.ts merge=lion-generated
 packages/metrics/src/turbo-test-deps-kernel.ts merge=lion-generated
 packages/metrics/src/variants.ts merge=lion-generated
 packages/metrics/src/vitest-failures.ts merge=lion-generated
+packages/metrics/src/vocabulary-kernel.ts merge=lion-generated
 packages/metrics/src/vocabulary.ts merge=lion-generated
 packages/metrics/src/work-queue.ts merge=lion-generated
 packages/metrics/src/worker-cli.ts merge=lion-generated

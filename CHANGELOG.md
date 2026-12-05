@@ -93,6 +93,7 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (`shared-ast-walk-and-core-micro-primitives` is `supported`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-all-four-servers-hardened` is `supported`; `loopback-http-live-shell-bearer-auth` is `supported`; `loopback-http-verified-kernel` is `supported`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`hook-composable-runner-and-cli-commands` is `supported`; `hook-multi-host-configs-installed` is `supported`; `hook-verified-kernel-and-tla` is `supported`)
+- implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (`lexicon-read-trace-tla-and-hook-integration` is `supported`; `lexicon-verified-kernel-and-budgeted-injection` is `supported`; `unreached-mass-and-read-trace-calibration` is `supported`)
 
 ### Documentation
 
@@ -145,6 +146,7 @@
 - Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts (`single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (`loopback-http-guard-hardening-design`: `unified-verified-loopback-http-guard` over `x-lion-ops-header-only`, `duplicated-ad-hoc-server-checks`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (`composable-agent-hook-steering-and-subagent-gates-design`: `verified-composable-multi-host-hook-runner` over `ad-hoc-shell-hook-scripts`, `blocking-pretooluse-with-git-or-tsc`)
+- implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (`project-lexicon-and-read-trace-economy-calibration-design`: `verified-project-lexicon-and-read-trace-economy` over `unbudgeted-tool-default-lexicon-injection`, `git-tracked-read-traces-and-threshold-mass-gates`)
 
 ### Rules
 
@@ -195,6 +197,7 @@
 - Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts (rule `shared-scope-aware-ast-walker-and-primitives`)
 - enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers (rule `loopback-http-guard-hardening-invariant`)
 - implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC (rule `composable-agent-hook-steering-and-subagent-gates-invariant`)
+- implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC (rule `project-lexicon-and-read-trace-economy-calibration-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

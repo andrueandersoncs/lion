@@ -1609,6 +1609,10 @@
       "target": "packages/metrics/src/vitest-failures.ts"
     },
     {
+      "spec": "specs/metrics/vocabulary-kernel.lion.json",
+      "target": "packages/metrics/src/vocabulary-kernel.ts"
+    },
+    {
       "spec": "specs/metrics/vocabulary.lion.json",
       "target": "packages/metrics/src/vocabulary.ts"
     },
@@ -2420,6 +2424,7 @@
     "packages/metrics/src/turbo-test-deps-kernel.ts",
     "packages/metrics/src/variants.ts",
     "packages/metrics/src/vitest-failures.ts",
+    "packages/metrics/src/vocabulary-kernel.ts",
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli.ts",

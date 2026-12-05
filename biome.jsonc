@@ -451,6 +451,7 @@
       "!packages/metrics/src/turbo-test-deps-kernel.ts",
       "!packages/metrics/src/variants.ts",
       "!packages/metrics/src/vitest-failures.ts",
+      "!packages/metrics/src/vocabulary-kernel.ts",
       "!packages/metrics/src/vocabulary.ts",
       "!packages/metrics/src/work-queue.ts",
       "!packages/metrics/src/worker-cli.ts",

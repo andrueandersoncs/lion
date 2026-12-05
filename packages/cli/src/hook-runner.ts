@@ -5,8 +5,8 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, relative, resolve } from "node:path";
 import { classifyHookExitCode, classifyHookOutcome, defaultEventDeadlineMs, deriveStopHookActive, effectiveContextCharLimit, HOOK_START_CONTEXT_TOKEN_CAP, type HookEvent, type HookHost, type HookOutcome, shouldDedupeKey, shouldSpoolAntigravityContext, truncateContextToLimit } from "./hook-kernel.ts";
 
 export interface HookPayload {
@@ -105,6 +105,11 @@ export const sessionStateFilePath = (cwd: string, sessionId: string): string => 
 /** Returns the gitignored Antigravity pending context spool path under .lion/cache/antigravity/. */
 export const antigravitySpoolFilePath = (cwd: string, sessionId: string): string => {
   return join(resolve(cwd), ".lion", "cache", "antigravity", `${sanitizeSessionKey(sessionId)}.pending`);
+};
+
+/** Returns the gitignored per-session read-trace JSONL path under .lion/cache/traces/. */
+export const readTraceFilePath = (cwd: string, sessionId: string): string => {
+  return join(resolve(cwd), ".lion", "cache", "traces", `${sanitizeSessionKey(sessionId)}.jsonl`);
 };
 
 const readSessionSeenKeys = (cwd: string, sessionId: string): string[] => {
@@ -368,6 +373,7 @@ export const runContributors = async (options: HookRunOptions): Promise<HookRunR
 const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution | undefined => {
   const convPath = join(ctx.cwd, ".lion", "conventions.md");
   const modelPath = join(ctx.cwd, ".lion", "model.json");
+  const lexPath = join(ctx.cwd, ".lion", "lexicon.json");
   const lines = [] as string[];
   if (existsSync(modelPath)) {
     lines.push("Lion living architecture active (.lion/model.json). Edit specs/*.lion.json, never generated TS.");
@@ -376,6 +382,54 @@ const runSessionGroundingContributor = (ctx: HookRunContext): HookContribution |
     try {
       const raw = readFileSync(convPath, "utf8");
       lines.push(truncateContextToLimit((raw).trim(), 1600));
+    } catch (err) {
+      {
+
+      }
+    }
+  }
+  if (existsSync(lexPath)) {
+    try {
+      const parsed = JSON.parse(readFileSync(lexPath, "utf8")) as { readonly terms?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly toolDefaults?: readonly { readonly name?: string; readonly definition?: string; readonly rejected?: readonly string[]; readonly protected?: boolean; readonly lastNamedAt?: number }[]; readonly includeToolDefaults?: boolean };
+      const projTerms = Array.isArray(parsed.terms) ? parsed.terms : [];
+      const useTerms = projTerms.length > 0 ? projTerms : ((parsed.includeToolDefaults === true) && Array.isArray(parsed.toolDefaults) ? parsed.toolDefaults : []);
+      const sorted = ([...(useTerms)]).sort(((a, b) => {
+  if ((a.protected === true) && (b.protected !== true)) {
+    return -1;
+  }
+  if ((a.protected !== true) && (b.protected === true)) {
+    return 1;
+  }
+  if ((a.lastNamedAt ?? 0) !== (b.lastNamedAt ?? 0)) {
+    return (b.lastNamedAt ?? 0) - (a.lastNamedAt ?? 0);
+  }
+  return ((a.name ?? "")).localeCompare((b.name ?? ""));
+}));
+      const lexLines = [] as string[];
+      let usedChars = 0;
+      for (const t of sorted) {
+        {
+          const nm = ((t.name ?? "")).trim();
+          if (nm.length === 0) {
+            continue;
+          }
+          const def = ((t.definition ?? "")).trim();
+          const rej = Array.isArray(t.rejected) ? t.rejected : [];
+          const avoid = rej.length > 0 ? ` (avoid: ${rej.join(", ")})` : "";
+          const fullLine = `- ${nm}: ${def}${avoid}`;
+          const shortLine = `- ${nm}`;
+          if ((usedChars + fullLine.length + 1) <= 1800) {
+            lexLines.push(fullLine);
+            usedChars += fullLine.length + 1;
+          } else if ((usedChars + shortLine.length + 1) <= 1800) {
+            lexLines.push(shortLine);
+            usedChars += shortLine.length + 1;
+          }
+        }
+      }
+      if (lexLines.length > 0) {
+        lines.push(`Project Lexicon:\n${lexLines.join("\n")}`);
+      }
     } catch (err) {
       {
 
@@ -427,6 +481,38 @@ const runPostToolSpecReminderContributor = (ctx: HookRunContext): HookContributi
   return undefined;
 };
 
+const runPostToolReadTraceContributor = (ctx: HookRunContext): HookContribution | undefined => {
+  const toolName = ((ctx.payload.tool_name ?? "")).toLowerCase();
+  const isReadTool = (toolName === "read") || (toolName === "read_file") || (toolName === "view_file") || (toolName === "readfile");
+  if (!(isReadTool)) {
+    return undefined;
+  }
+  const targetFile = extractTargetFilePath(ctx.payload);
+  if (targetFile.length === 0) {
+    return undefined;
+  }
+  const rootAbs = resolve(ctx.cwd);
+  const targetAbs = resolve(rootAbs, targetFile);
+  const relRaw = relative(rootAbs, targetAbs);
+  if ((relRaw.length === 0) || relRaw.startsWith("..")) {
+    return undefined;
+  }
+  const normRel = relRaw.replaceAll("\\", "/");
+  const tracePath = readTraceFilePath(rootAbs, ctx.sessionId);
+  const sid = ctx.sessionId;
+  return { "alwaysCommit": (() => {
+  try {
+    mkdirSync(dirname(tracePath), { "recursive": true });
+    const line = `${JSON.stringify({ "at": Date.now(), "kind": "read", "path": normRel, "sessionId": sid })}\n`;
+    appendFileSync(tracePath, line, "utf8");
+  } catch (err) {
+    {
+
+    }
+  }
+}) };
+};
+
 const runSubagentStopGateContributor = (ctx: HookRunContext): HookContribution | undefined => {
   const payload = ctx.payload;
   if (payload.gateFailed === true) {
@@ -459,4 +545,4 @@ const runSubagentStopGateContributor = (ctx: HookRunContext): HookContribution |
   return undefined;
 };
 
-export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];
+export const DEFAULT_CONTRIBUTORS: readonly HookContributor[] = [{ "enforces": false, "events": ["SessionStart"], "id": "lion-session-grounding", "priority": 10, "run": runSessionGroundingContributor }, { "enforces": false, "events": ["PreToolUse"], "id": "lion-pretool-advice-snapshot", "priority": 20, "run": runPreToolAdviceSnapshotContributor, "timeoutMs": 8 }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-spec-reminder", "priority": 30, "run": runPostToolSpecReminderContributor }, { "enforces": false, "events": ["PostToolUse"], "id": "lion-posttool-read-trace", "priority": 40, "run": runPostToolReadTraceContributor }, { "enforces": true, "events": ["SubagentStop"], "id": "lion-subagent-stop-gate", "priority": 100, "run": runSubagentStopGateContributor }];

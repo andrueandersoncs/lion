@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 588 questions have been decided, 344 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 762 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1806 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -594,6 +594,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`project-lexicon-and-read-trace-economy-calibration-design`](#project-lexicon-and-read-trace-economy-calibration-design) | `verified-project-lexicon-and-read-trace-economy` | [Project-scoped settled lexicon, advisory unreached production-file mass, and read-trace economy calibration](#project-lexicon-and-read-trace-economy-calibration) |
 
 <a id="program-representation"></a>
 
@@ -14684,3 +14685,36 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="project-lexicon-and-read-trace-economy-calibration-design"></a>
+
+## project-lexicon-and-read-trace-economy-calibration-design
+
+Now: `verified-project-lexicon-and-read-trace-economy`.
+
+- 2026-12-05 `project-lexicon-and-read-trace-economy-calibration-design`: `verified-project-lexicon-and-read-trace-economy` over `unbudgeted-tool-default-lexicon-injection`, `git-tracked-read-traces-and-threshold-mass-gates`: "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC" (`project-lexicon-and-read-trace-economy-calibration.json`)
+
+<a id="project-lexicon-and-read-trace-economy-calibration"></a>
+
+### Project-scoped settled lexicon, advisory unreached production-file mass, and read-trace economy calibration
+
+Recorded 2026-12-05 in `history/notes/project-lexicon-and-read-trace-economy-calibration.json`.
+
+**Context.** The PostHog/coherence research run identified project-scoped settled vocabulary lexicons and unreached production-file mass plus automatic read-trace economy calibration as Stage-1 outer-package adoptions gated by caveat poco-c-lexicon-false-rejections-and-trace-privacy.
+
+**Decision.** We will implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC.
+
+**Consequences.** Adds verified-kernel vocabulary and reach-health rules, project-scoped lexicon checking and recency-decayed <=2000-token injection in packages/metrics/src/vocabulary.ts, advisory unreached production-file mass and gitignored .lion/cache/traces/ read-trace economy calibration in packages/metrics/src/reach-health.ts, SessionStart lexicon grounding and PostToolUse read-trace capture in packages/cli/src/hook-runner.ts, a comprehensive Lion TLA+ behavioral model, 0 @lionlang/core LOC, and flips both posthog-coherence lexicon and read-trace capability probes to true.
+
+**Alternatives considered.**
+
+- Inject tool-owned default vocabulary unconditionally without token budgeting or project silencing. The PostHog/coherence study documented tool-owned vocabulary consuming 1,979 of 1,999 start tokens in adopters and its own adversarial review found renderCompactWithin returning unchecked text with no project layer; project terms must silence tool defaults and injection must strictly enforce <= 2,000 tokens in all layers.
+- Commit raw per-session read traces to git or gate unreached production-file mass as a failing threshold. Raw read traces expose local session history and cause multi-megabyte repository bloat (.coherence/runs/ hit 47.5 MB), while unreached mass is an advisory signal whose remedy is adding specs/invariants rather than a failing growth threshold; raw traces must stay gitignored under .lion/cache/traces/.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `project-lexicon-and-read-trace-economy-calibration-design`: `verified-project-lexicon-and-read-trace-economy`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: rule `project-lexicon-and-read-trace-economy-calibration-invariant` holds. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `lexicon-verified-kernel-and-budgeted-injection` is `supported`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `unreached-mass-and-read-trace-calibration` is `supported`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"
+- Holds when Lion is run: `lexicon-read-trace-tla-and-hook-integration` is `supported`. "implement project-scoped settled vocabulary lexicon with rejected-name identifier/prose checks and recency-decayed token-budgeted injection, plus unreached production-file mass and automatic read-trace economy calibration in @lionlang/metrics and @lionlang/cli with 0 @lionlang/core LOC"

@@ -390,6 +390,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               callsDisabled += 1;
               return Promise.resolve({ ok: true });
             },
+            useDb: false,
             validateCmd: "true",
           });
           expect(callsDisabled).toBe(0);
@@ -408,6 +409,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               callsFail += 1;
               return Promise.resolve({ error: "left markers", ok: false });
             },
+            useDb: false,
             validateCmd: "true",
           });
           expect(callsFail).toBe(1);
@@ -432,6 +434,7 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
               );
               return Promise.resolve({ ok: true });
             },
+            useDb: false,
             validateCmd: "true",
           });
           expect(callsOk).toBe(1);
