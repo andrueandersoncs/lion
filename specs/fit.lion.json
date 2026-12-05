@@ -9552,6 +9552,197 @@
           ]
         ]
       ]
+    },
+    {
+      "name": "doesNotFitMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical summary when a value fails to fit a schema.",
+      "params": [
+        [
+          "shownValue",
+          "string"
+        ],
+        [
+          "writtenSchema",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "shownValue",
+        [
+          "quote",
+          " does not fit "
+        ],
+        "writtenSchema"
+      ]
+    },
+    {
+      "name": "schemaShapeNoQuestionMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical message when a schema shape queries the database during declaration.",
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "shownQuestion",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "The shape of schema \""
+        ],
+        "name",
+        [
+          "quote",
+          "\" asks "
+        ],
+        "shownQuestion",
+        [
+          "quote",
+          " while it is declared, so it would depend on the facts of the moment. Ask inside a lambda, or use the relation itself as a schema."
+        ]
+      ]
+    },
+    {
+      "name": "schemaShapeKnownMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical message when a schema shape waits for a logic variable at declaration time.",
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "shownShape",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "The shape of schema \""
+        ],
+        "name",
+        [
+          "quote",
+          "\" must be known when it is declared, but "
+        ],
+        "shownShape",
+        [
+          "quote",
+          " waits for a logic variable."
+        ]
+      ]
+    },
+    {
+      "name": "includesCycleMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical message when recursive schema inclusion cycles without descending.",
+      "params": [],
+      "returns": "string",
+      "body": [
+        "quote",
+        "recursive schemas cycled without descending into a sub-value"
+      ]
+    },
+    {
+      "name": "includesStepLimitMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical message when recursive schema inclusion exceeds step budget.",
+      "params": [
+        [
+          "maxSteps",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "recursive schemas did not settle within "
+        ],
+        "maxSteps",
+        [
+          "quote",
+          " steps"
+        ]
+      ]
+    },
+    {
+      "name": "includesUndecidedMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical wrapper message when schema/includes? cannot decide inclusion.",
+      "params": [
+        [
+          "shownInner",
+          "string"
+        ],
+        [
+          "shownOuter",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "schema/includes? cannot say whether every value "
+        ],
+        "shownInner",
+        [
+          "quote",
+          " allows fits "
+        ],
+        "shownOuter",
+        [
+          "quote",
+          ": "
+        ],
+        "detail"
+      ]
+    },
+    {
+      "name": "inclusionNoValueMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical message when a schema part has no value in inclusion checking.",
+      "params": [
+        [
+          "shownPart",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "shownPart",
+        [
+          "quote",
+          " has no value here."
+        ]
+      ]
     }
   ],
   "statements": [

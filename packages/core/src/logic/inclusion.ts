@@ -8,7 +8,7 @@
 
 import { Effect } from "effect";
 import { asLogicFailure, LogicError } from "@/errors/evaluation";
-import { fits, isDependentReturnLambda } from "@/logic/fit";
+import { fits, includesCycleMsg, includesStepLimitMsg, includesUndecidedMsg, isDependentReturnLambda } from "@/logic/fit";
 import { candidatesOf, unlisted } from "@/logic/listing";
 import { satisfiable, type Sort, sortsFor as sortsOf } from "@/logic/solver";
 import { type Context, EMPTY_SCHEMA, fitsOf, noEvalContext, shapeFor, withDefinitions } from "@/logic/symbolic";
@@ -115,10 +115,10 @@ const includesAt = (inner: unknown, outer: unknown, assumed: ReadonlyMap<string,
     if (baseDepth > addedAt) {
       return Effect.succeed(true);
     }
-    return Effect.fail(new LogicError({ "message": "recursive schemas cycled without descending into a sub-value" }));
+    return Effect.fail(new LogicError({ "message": includesCycleMsg() }));
   }
   if ((assumed).size >= MAX_INDUCTIVE_PAIRS) {
-    return Effect.fail(new LogicError({ "message": `recursive schemas did not settle within ${MAX_INDUCTIVE_PAIRS} steps` }));
+    return Effect.fail(new LogicError({ "message": includesStepLimitMsg(MAX_INDUCTIVE_PAIRS) }));
   }
   const nextAssumed = new Map(assumed);
   (nextAssumed).set(key, baseDepth);
@@ -219,7 +219,7 @@ const listedIncluded = (inner: unknown, outer: unknown): Effect.Effect<boolean, 
 
 /** Whether every value `inner` allows fits `outer`, by listing or the solver. */
 const decided = (inner: unknown, outer: unknown, assumed: ReadonlyMap<string, number>, baseDepth: number, ids: Map<unknown, number>): Effect.Effect<boolean, LogicError> => {
-  const cannotDecide = (error: unknown) => new LogicError({ "message": `schema/includes? cannot say whether every value ${show(inner)} allows fits ${show(outer)}: ${(asLogicFailure(error)).message}` });
+  const cannotDecide = (error: unknown) => new LogicError({ "message": includesUndecidedMsg(show(inner), show(outer), (asLogicFailure(error)).message) });
   const program = Effect.gen(function* () {
   if ((inner !== ANY_REST_SCHEMA) && (inner !== EMPTY_SCHEMA) && (unlisted(inner) === undefined)) {
     return yield* listedIncluded(inner, outer);
