@@ -2275,6 +2275,16 @@
         "effect/gen",
         [
           "define",
+          "envOpToken",
+          [".", [".", ["global", "process"], "env"], "LION_MCP_OPERATOR_TOKEN"]
+        ],
+        [
+          "define",
+          "baseMcpOpts",
+          ["??", [".", "options", "mcpOptions"], {}]
+        ],
+        [
+          "define",
           "session",
           [
             "yield*",
@@ -2284,18 +2294,8 @@
               "create",
               [
                 "object/spread",
-                [
-                  "...",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "options",
-                      "mcpOptions"
-                    ],
-                    {}
-                  ]
-                ],
+                ["...", "baseMcpOpts"],
+                ["when", ["and", ["=", [".", "baseMcpOpts", "operatorToken"], ["undefined"]], ["!=", "envOpToken", ["undefined"]], ["number/greaterThan", [".", "envOpToken", "length"], 0]], "operatorToken", "envOpToken"],
                 [
                   "prop",
                   "replica",
@@ -2449,6 +2449,16 @@
                 "block",
                 [
                   "define",
+                  "envOpToken",
+                  [".", [".", ["global", "process"], "env"], "LION_MCP_OPERATOR_TOKEN"]
+                ],
+                [
+                  "define",
+                  "baseMcpOpts",
+                  ["??", [".", "options", "mcpOptions"], {}]
+                ],
+                [
+                  "define",
                   "session",
                   [
                     "yield*",
@@ -2457,13 +2467,9 @@
                       "LionRuntimeSession",
                       "create",
                       [
-                        "??",
-                        [
-                          ".",
-                          "options",
-                          "mcpOptions"
-                        ],
-                        {}
+                        "object/spread",
+                        ["...", "baseMcpOpts"],
+                        ["when", ["and", ["=", [".", "baseMcpOpts", "operatorToken"], ["undefined"]], ["!=", "envOpToken", ["undefined"]], ["number/greaterThan", [".", "envOpToken", "length"], 0]], "operatorToken", "envOpToken"]
                       ]
                     ]
                   ]
@@ -4198,6 +4204,33 @@
                   ],
                   [
                     "define",
+                    "memoryGuardrails",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "catch",
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          [
+                            "lambda",
+                            [],
+                            ["selectPromptGuardrailsForTask", [".", "session", "database"], [".call", "targetFiles", "join", ["quote", " "]], 4]
+                          ]
+                        ],
+                        [
+                          "lambda",
+                          [],
+                          [".call", "Effect", "succeed", ["as", ["array/make"], "readonly PromptMemoryGuardrailItem[]"]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
                     "summary",
                     {
                       "counts": {
@@ -4284,6 +4317,7 @@
                         "args",
                         "fast"
                       ],
+                      "memoryGuardrails": "memoryGuardrails",
                       "preflight": "preflight",
                       "revision": [
                         ".",
@@ -4527,6 +4561,15 @@
       "names": [
         "CORE",
         "REPOSITORY"
+      ]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": [
+        "selectPromptGuardrailsForTask"
+      ],
+      "typeNames": [
+        "PromptMemoryGuardrailItem"
       ]
     }
   ],

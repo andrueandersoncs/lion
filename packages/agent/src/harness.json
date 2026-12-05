@@ -437,6 +437,7 @@
     ["policy_blocked_command", "/etc/shadow"],
     ["policy_blocked_command", "printenv"],
     ["mutating_tool", "edit-file"],
+    ["mutating_tool", "write-file"],
     ["mutating_tool", "shell-exec"],
     ["mutating_tool", "memory-commit"],
     ["mutating_tool", "context-curate"]

@@ -5735,7 +5735,7 @@
       "params": [
         [
           "summary",
-          "{ readonly counts: { readonly docGuidelines: number; readonly docPages: number; readonly histDecisions: number; readonly histNotes: number; readonly histRules: number; readonly impNotes: number; readonly polFriction: number; readonly polInvariants: number; readonly resCandidates: number; readonly resSources: number; readonly specTargets: number }; readonly fast: boolean; readonly preflight: readonly { readonly detail: string; readonly kind: string; readonly path: string; readonly ref: string }[]; readonly revision: number; readonly staleObservations: readonly { readonly agentId: string; readonly currentHash: string; readonly observedHash: string; readonly path: string }[]; readonly storePath: string; readonly targetFiles: readonly string[] }"
+          "{ readonly counts: { readonly docGuidelines: number; readonly docPages: number; readonly histDecisions: number; readonly histNotes: number; readonly histRules: number; readonly impNotes: number; readonly polFriction: number; readonly polInvariants: number; readonly resCandidates: number; readonly resSources: number; readonly specTargets: number }; readonly fast: boolean; readonly memoryGuardrails?: readonly { readonly id: string; readonly kind: string; readonly text: string; readonly topic: string }[] | undefined; readonly preflight: readonly { readonly detail: string; readonly kind: string; readonly path: string; readonly ref: string }[]; readonly revision: number; readonly staleObservations: readonly { readonly agentId: string; readonly currentHash: string; readonly observedHash: string; readonly path: string }[]; readonly storePath: string; readonly targetFiles: readonly string[] }"
         ],
         [
           "repoRoot",
@@ -6697,6 +6697,34 @@
                     ")"
                   ]
                 ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["!=", [".", "summary", "memoryGuardrails"], ["undefined"]],
+            ["number/greaterThan", [".", [".", "summary", "memoryGuardrails"], "length"], 0]
+          ],
+          [
+            "block",
+            [
+              ".call",
+              "lines",
+              "push",
+              ["template", ["quote", "\nMemory guardrails ("], [".", [".", "summary", "memoryGuardrails"], "length"], ["quote", "):"]]
+            ],
+            [
+              "for-of",
+              "mg",
+              [".", "summary", "memoryGuardrails"],
+              [
+                ".call",
+                "lines",
+                "push",
+                ["template", ["quote", "  ["], [".", "mg", "kind"], ["quote", ":"], [".", "mg", "id"], ["quote", "] ("], [".", "mg", "topic"], ["quote", ") "], [".", "mg", "text"]]
               ]
             ]
           ]

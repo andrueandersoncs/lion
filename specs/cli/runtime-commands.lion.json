@@ -673,6 +673,39 @@
       ]
     },
     {
+      "name": "operatorTokenFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "operator-token"
+          ]
+        ],
+        "pipe",
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Operator approval token enabling lion_memory_approve (falls back to $LION_MCP_OPERATOR_TOKEN)"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
+      ]
+    },
+    {
       "name": "maxStepsFlag",
       "export": false,
       "afterFunctions": true,
@@ -2235,6 +2268,7 @@
           {
             "maxFacts": "maxFactsFlag",
             "maxSteps": "maxStepsFlag",
+            "operatorToken": "operatorTokenFlag",
             "readOnly": "serveReadOnlyFlag",
             "replica": "replicaFlag",
             "store": "storeFlag"
@@ -2521,6 +2555,63 @@
                     "mcpOpts",
                     "replica",
                     true
+                  ]
+                ],
+                [
+                  "define",
+                  "operatorTokenVal",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "operatorToken"
+                      ]
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "env"
+                      ],
+                      "LION_MCP_OPERATOR_TOKEN"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        "operatorTokenVal"
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "operatorTokenVal",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "mcpOpts",
+                    "operatorToken",
+                    "operatorTokenVal"
                   ]
                 ],
                 [

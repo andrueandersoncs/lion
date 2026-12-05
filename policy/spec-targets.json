@@ -9,6 +9,10 @@
       "target": "packages/agent/src/diagnostics.ts"
     },
     {
+      "spec": "specs/agent/dogfood-runner.lion.json",
+      "target": "packages/agent/src/dogfood-runner.ts"
+    },
+    {
       "spec": "specs/agent/governance-kernel.lion.json",
       "target": "packages/agent/src/governance-kernel.ts"
     },
@@ -1605,6 +1609,14 @@
       "target": "packages/metrics/src/worker-followups.ts"
     },
     {
+      "spec": "specs/metrics/worker-memory-loop-kernel.lion.json",
+      "target": "packages/metrics/src/worker-memory-loop-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-memory-loop.lion.json",
+      "target": "packages/metrics/src/worker-memory-loop.ts"
+    },
+    {
       "spec": "specs/metrics/worker-procedure-kernel.lion.json",
       "target": "packages/metrics/src/worker-procedure-kernel.ts"
     },
@@ -1980,6 +1992,7 @@
   "targets": [
     "packages/agent/src/context-helpers.ts",
     "packages/agent/src/diagnostics.ts",
+    "packages/agent/src/dogfood-runner.ts",
     "packages/agent/src/governance-kernel.ts",
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
@@ -2379,6 +2392,8 @@
     "packages/metrics/src/worker-cli.ts",
     "packages/metrics/src/worker-fleet-live.ts",
     "packages/metrics/src/worker-followups.ts",
+    "packages/metrics/src/worker-memory-loop-kernel.ts",
+    "packages/metrics/src/worker-memory-loop.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
     "packages/metrics/src/workloads.ts",
     "packages/metrics/src/yardstick-codiscovery.ts",
