@@ -14,7 +14,8 @@
       "from": "@/errors/evaluation",
       "names": [
         "LogicError",
-        "logicError"
+        "logicError",
+        "notAFunction"
       ]
     },
     {
@@ -132,15 +133,8 @@
           [
             "logicError",
             [
-              "template",
-              [
-                "show",
-                "fn"
-              ],
-              [
-                "quote",
-                " is not a function, so it cannot be called."
-              ]
+              "notAFunction",
+              "fn"
             ]
           ]
         ]
@@ -706,6 +700,69 @@
         [
           "return",
           "self"
+        ]
+      ]
+    },
+    {
+      "name": "matchExhaustiveMsg",
+      "doc": "Canonical [match] diagnostic when match cases do not cover the subject contract.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subjectValue",
+          "unknown"
+        ],
+        [
+          "schemaJson",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "The cases leave out values \""
+        ],
+        "subjectValue",
+        [
+          "quote",
+          "\" can have: some value of its contract, "
+        ],
+        "schemaJson",
+        [
+          "quote",
+          ", fits no case, and the match has no fallback."
+        ]
+      ]
+    },
+    {
+      "name": "matchUnreachableMsg",
+      "doc": "Canonical [match] diagnostic when an earlier match case already subsumes a later case.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "earlierIndex",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "This case can never be reached: every value its schema allows fits the schema of case "
+        ],
+        [
+          "number/add",
+          "earlierIndex",
+          1
+        ],
+        [
+          "quote",
+          ", which comes first."
         ]
       ]
     }

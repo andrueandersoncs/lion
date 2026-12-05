@@ -6,20 +6,21 @@
  */
 
 import { type ChildProcess, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
+import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
-import { gitExec } from "./merge-queue-cli.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, validateInboxUrl } from "./ops-kernel.ts";
+import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
 import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, runOpsFormalVerification } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
-import { loadResearchRoadmap, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
-import { deriveCleanRunSlug } from "./research-quality-kernel.ts";
+import { hydrateResearchLeadMetadata } from "./research-execute.ts";
+import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 
 export interface OpsServerOptions {
   readonly host?: string | undefined;
@@ -50,9 +51,9 @@ interface ManagedProcRecord {
   status: "exited" | "running" | "stopped";
 }
 
-const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
+const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
 
-const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n";
+const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n";
 
 const readRequestBody = (req: IncomingMessage): Promise<string> =>
   new Promise(((resolve, reject) => {
@@ -91,6 +92,45 @@ const writeInboxItems = (repoRoot: string, items: readonly OpsInboxItem[]): void
   return;
 };
 
+/** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
+export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined => {
+  if ((typeof raw) !== "string") {
+    return undefined;
+  }
+  const s = (raw.trim()).toLowerCase();
+  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
+    return s as OpsUiState["activeTab"];
+  }
+  return undefined;
+};
+
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
+export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean => {
+  const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
+  const slug = safeId.length > 0 ? safeId : "task";
+  const runsDir = join(repoRoot, ".cache/worker-runs");
+  const archDir = join(runsDir, "archived");
+  const base = `${slug}-e${epoch}`;
+  const jsonSrc = join(runsDir, `${base}.json`);
+  const logSrc = join(runsDir, `${base}.log`);
+  let moved: boolean = false;
+  if (existsSync(jsonSrc)) {
+    {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(jsonSrc, join(archDir, `${base}.json`));
+      moved = true;
+    }
+  }
+  if (existsSync(logSrc)) {
+    {
+      mkdirSync(archDir, { "recursive": true });
+      renameSync(logSrc, join(archDir, `${base}.log`));
+      moved = true;
+    }
+  }
+  return moved;
+};
+
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
   const repoRoot = options.repoRoot ?? REPOSITORY;
@@ -107,18 +147,27 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let rev: number = 1;
   let proofChecks: readonly OpsProofCheckResult[] = [] as readonly OpsProofCheckResult[];
   let cachedRoadmap: readonly RoadmapCandidateItem[] | undefined = undefined;
-  let roadmapLoadedFlag: boolean = false;
-  let roadmapSyncInFlight: boolean = false;
-  let proofSyncInFlight: boolean = false;
-  let lastProofKey: string = "";
   let procSeq: number = 0;
   const procs = [] as ManagedProcRecord[];
-  const bgChildren = new Set<ChildProcess>();
-  const sseClients = new Set<ServerResponse>();
+  const sseClients = new Map<ServerResponse, OpsUiState["activeTab"]>();
+  const parseQueryTab = (rawUrl: string) => {
+  try {
+    {
+      const qIdx = rawUrl.indexOf("?");
+      if (qIdx < 0) {
+        return undefined;
+      }
+      const params = new URLSearchParams(rawUrl.slice((qIdx + 1)));
+      return normalizeOpsTab(params.get("tab"));
+    }
+  } catch (qErr) {
+    return undefined;
+  }
+};
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
   try {
-    return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, "roadmapLoaded": roadmapLoadedFlag, storePath });
+    return await collectOpsSnapshot({ cachedRoadmap, "handle": replicaHandle, "processes": snapshotProcs(), repoRoot, storePath });
   } catch (syncErr) {
     {
       try {
@@ -132,137 +181,62 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 };
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
+  const renderForTab = (tab: OpsUiState["activeTab"]) => buildOpsDashboardUi(latestSnap, { ...(uiState), "activeTab": tab }, proofChecks, repoRoot);
   let cachedRoadmapMtime: number = -1;
   let toastSetAtMs: number = 0;
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
-  const computeProofMtimeKey = () => {
-  const fLocal = join(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
-  const tLocal = join(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const fPath = existsSync(fLocal) ? fLocal : join(REPOSITORY, "packages/metrics/ops/formal-spec.lion.json");
-  const tPath = existsSync(tLocal) ? tLocal : join(REPOSITORY, "packages/metrics/ops/tla-model.lion.json");
-  const fm = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
-  const tm = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
-  return `${fm}|${tm}`;
+  const syncRoadmapIfChanged = async () => {
+  try {
+    {
+      const rmPath = join(repoRoot, "research/model.json");
+      if (!(existsSync(rmPath))) {
+        return false;
+      }
+      const mtime = (statSync(rmPath)).mtimeMs;
+      if (mtime === cachedRoadmapMtime) {
+        return false;
+      }
+      const rm = await loadResearchRoadmapAsync(repoRoot);
+      cachedRoadmap = rm.items;
+      cachedRoadmapMtime = mtime;
+      return true;
+    }
+  } catch (rmSyncErr) {
+    return false;
+  }
 };
-  const broadcastUi = () => {
+  const broadcastUi = (responseTab: OpsUiState["activeTab"] | undefined = undefined) => {
   rev += 1;
   lastSnapKey = snapFingerprint(latestSnap);
-  const tree = buildOpsDashboardUi(latestSnap, uiState, proofChecks, repoRoot);
-  const frame = `event: ui\ndata: ${JSON.stringify({ rev, tree })}\n\n`;
-  for (const client of sseClients) {
-    try {
-      client.write(frame);
-    } catch (writeErr) {
-      sseClients.delete(client);
-    }
+  const targetTab = responseTab ?? uiState.activeTab;
+  const treesByTab = new Map<OpsUiState["activeTab"], UiNode>();
+  const framesByTab = new Map<OpsUiState["activeTab"], string>();
+  const getTreeForTab = (tab: OpsUiState["activeTab"]) => {
+  const existing = treesByTab.get(tab);
+  if (existing !== undefined) {
+    return existing;
   }
-  return tree;
+  const built = renderForTab(tab);
+  treesByTab.set(tab, built);
+  framesByTab.set(tab, `event: ui\ndata: ${JSON.stringify({ "activeTab": tab, rev, "tree": built })}\n\n`);
+  return built;
 };
-  const triggerAsyncProofSync = () => {
-  const key = computeProofMtimeKey();
-  if (proofSyncInFlight || ((key === lastProofKey) && (proofChecks.length > 0))) {
-    return;
-  }
-  proofSyncInFlight = true;
-  const localOps = join(repoRoot, "packages/metrics/ops.ts");
-  const opsScript = existsSync(localOps) ? localOps : join(REPOSITORY, "packages/metrics/ops.ts");
-  const child = spawn("bun", ["run", opsScript, "--verify-proofs-json"], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "ignore"] });
-  bgChildren.add(child);
-  const chunks = [] as string[];
-  if (child.stdout !== null) {
-    child.stdout.on("data", ((c: Buffer) => chunks.push(c.toString("utf8"))));
-  }
-  return child.on("close", ((code: number | null) => {
-  bgChildren.delete(child);
-  proofSyncInFlight = false;
-  if (code === 0) {
-    try {
-      {
-        const parsed = JSON.parse((chunks.join("")).trim()) as readonly OpsProofCheckResult[];
-        if (Array.isArray(parsed)) {
-          {
-            proofChecks = parsed;
-            lastProofKey = key;
-            broadcastUi();
-          }
-        }
-      }
-    } catch (pfParseErr) {
-      undefined;
-    }
-  }
-}));
-};
-  const syncRoadmapIfChanged = () => {
-  if (roadmapSyncInFlight) {
-    return;
-  }
-  const stepsDir = join(repoRoot, "research/steps");
-  if (!(existsSync(stepsDir))) {
+  for (const entry of sseClients.entries()) {
     {
-      if (!(roadmapLoadedFlag)) {
-        {
-          cachedRoadmap = [];
-          roadmapLoadedFlag = true;
-          (buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
-  latestSnap = s;
-  return broadcastUi();
-}));
-        }
+      const client = entry[0];
+      const clientTab = entry[1];
+      getTreeForTab(clientTab);
+      const frame = framesByTab.get(clientTab) ?? "";
+      try {
+        client.write(frame);
+      } catch (writeErr) {
+        sseClients.delete(client);
       }
-      return;
     }
   }
-  const rmPath = join(repoRoot, "research/model.json");
-  const mtime = existsSync(rmPath) ? (statSync(rmPath)).mtimeMs : 0;
-  if (roadmapLoadedFlag && (mtime === cachedRoadmapMtime) && (mtime > 0)) {
-    return;
-  }
-  roadmapSyncInFlight = true;
-  const localRunner = join(repoRoot, "packages/metrics/research-runner.ts");
-  const runnerScript = existsSync(localRunner) ? localRunner : join(REPOSITORY, "packages/metrics/research-runner.ts");
-  const child = spawn("bun", ["run", runnerScript, "roadmap", "--json"], { "cwd": repoRoot, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "ignore"] });
-  bgChildren.add(child);
-  const chunks = [] as string[];
-  if (child.stdout !== null) {
-    child.stdout.on("data", ((c: Buffer) => chunks.push(c.toString("utf8"))));
-  }
-  return child.on("close", ((code: number | null) => {
-  bgChildren.delete(child);
-  roadmapSyncInFlight = false;
-  roadmapLoadedFlag = true;
-  if (code === 0) {
-    try {
-      {
-        const parsed = JSON.parse((chunks.join("")).trim()) as { readonly items?: readonly RoadmapCandidateItem[] };
-        cachedRoadmap = parsed.items ?? [];
-        cachedRoadmapMtime = existsSync(rmPath) ? (statSync(rmPath)).mtimeMs : -1;
-      }
-    } catch (rmParseErr) {
-      cachedRoadmap ??= [];
-    }
-  } else {
-    cachedRoadmap ??= [];
-  }
-  return (buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
-  latestSnap = s;
-  return broadcastUi();
-}));
-}));
+  return getTreeForTab(targetTab);
 };
-  if (options.includeInitialRoadmap === true) {
-    try {
-      {
-        const rm = loadResearchRoadmap(repoRoot);
-        cachedRoadmap = rm.items;
-        roadmapLoadedFlag = true;
-        latestSnap = await buildCurrentSnapshot();
-      }
-    } catch (initRmErr) {
-      roadmapLoadedFlag = true;
-    }
-  }
   const spawnManaged = (kind: "digest" | "merge-queue" | "research" | "scout" | "worker", args: readonly string[]) => {
   procSeq += 1;
   const id = `${kind}-${procSeq}`;
@@ -314,7 +288,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (type === "set-tab") {
     {
       const nextTab = String(((action["tab"] ?? value) ?? "overview")) as OpsUiState["activeTab"];
-      uiState = { ...(uiState), "activeTab": nextTab };
+      const keepToast = (uiState.toast !== undefined) && (uiState.toast.tone === "error") ? uiState.toast : undefined;
+      uiState = { ...(uiState), "activeTab": nextTab, "toast": keepToast };
       return "Switched view";
     }
   }
@@ -327,24 +302,80 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return "Updated draft";
     }
   }
+  if (type === "select-research-run") {
+    {
+      const nextRunId = (String((action["runId"] ?? ""))).trim();
+      uiState = { ...(uiState), "activeTab": "researchers", "selectedResearchRunId": nextRunId.length > 0 ? nextRunId : undefined };
+      return nextRunId.length > 0 ? "Opened autonomous research report" : "Closed research report";
+    }
+  }
   if (type === "select-run") {
     {
       uiState = { ...(uiState), "activeTab": "workers", "selectedRunId": String((action["runId"] ?? "")) };
       return "Selected run report";
     }
   }
-  if (type === "select-research-run") {
+  if (type === "select-live-worker") {
     {
-      uiState = { ...(uiState), "activeTab": "researchers", "selectedResearchRunId": String((action["runId"] ?? "")) };
-      return "Selected research run scorecard";
+      uiState = { ...(uiState), "activeTab": "workers", "selectedLiveWorkerId": String((action["workerKey"] ?? "")) };
+      return "Opened live worker log";
+    }
+  }
+  if (type === "archive-run") {
+    {
+      const tid = String((action["taskId"] ?? ""));
+      const ep = Number((action["epoch"] ?? 1));
+      const rid = `${tid}-e${ep}`;
+      const archived = archiveWorkerRunReport(repoRoot, tid, ep);
+      if (uiState.selectedRunId === rid) {
+        uiState = { ...(uiState), "selectedRunId": undefined };
+      }
+      latestSnap = await buildCurrentSnapshot();
+      return archived ? `Archived run report ${rid} to .cache/worker-runs/archived/` : `Run report not found: ${rid}`;
+    }
+  }
+  if (type === "retry-run") {
+    {
+      const tid = (String((action["taskId"] ?? ""))).trim();
+      if (tid.length === 0) {
+        throw new Error("Missing taskId for retry-run.");
+      }
+      const ep = Number((action["epoch"] ?? 1));
+      const rid = `${tid}-e${ep}`;
+      archiveWorkerRunReport(repoRoot, tid, ep);
+      try {
+        await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
+      } catch (clkErr) {
+        undefined;
+      }
+      const d = uiState.drafts;
+      const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+      if (storePath !== undefined) {
+        cmdArgs.push("--store", storePath);
+      }
+      if (d.workerStrictProcedure) {
+        cmdArgs.push("--strict-procedure");
+      }
+      if (d.workerDrainMerge) {
+        cmdArgs.push("--drain-merge-queue");
+      }
+      const proc = spawnManaged("worker", cmdArgs);
+      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rid ? undefined : uiState.selectedRunId };
+      latestSnap = await buildCurrentSnapshot();
+      return `Archived ${rid} and started retry worker for ${tid}`;
+    }
+  }
+  if (type === "set-autonomy") {
+    {
+      const rawMin = Number(((action["intervalMin"] ?? value) ?? 0));
+      const ivMin = Number.isFinite(rawMin) && (rawMin > 0) ? Math.floor(rawMin) : 0;
+      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "researchIntervalMin": ivMin }, "drafts": { ...(uiState.drafts), "researchScheduleMin": String(ivMin) } };
+      return ivMin > 0 ? `Scheduled autonomous research every ${ivMin}m (charter budget-guarded)` : "Disabled autonomous research schedule";
     }
   }
   if (type === "select-process") {
     {
-      const pidSel = String((action["processId"] ?? ""));
-      const foundP = procs.find(((p: ManagedProcRecord) => p.id === pidSel));
-      const isResProc = (foundP !== undefined) && ((foundP.kind === "research") || (foundP.kind === "scout") || (foundP.kind === "digest"));
-      uiState = { ...(uiState), "activeTab": isResProc ? "researchers" : "workers", "selectedProcessId": pidSel };
+      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": String((action["processId"] ?? "")) };
       return "Opened process log";
     }
   }
@@ -363,10 +394,20 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "refresh-roadmap") {
     {
-      const rm = loadResearchRoadmap(repoRoot);
-      cachedRoadmap = rm.items;
-      latestSnap = await buildCurrentSnapshot();
-      return `Loaded ${rm.items.length} open to_build research candidates`;
+      if (uiState.roadmapLoading) {
+        return "Adoption roadmap refresh is already running in the background...";
+      }
+      uiState = { ...(uiState), "roadmapLoading": true };
+      ((loadResearchRoadmapAsync(repoRoot)).then((async (rm: { readonly items: readonly RoadmapCandidateItem[] }) => {
+  cachedRoadmap = rm.items;
+  latestSnap = await buildCurrentSnapshot();
+  uiState = { ...(uiState), "roadmapLoading": false, "toast": { "message": `Loaded ${rm.items.length} open to_build research candidates`, "tone": "ok" } };
+  return broadcastUi();
+}))).catch(((rmErr: unknown) => {
+  uiState = { ...(uiState), "roadmapLoading": false, "toast": { "message": `Roadmap refresh failed: ${rmErr instanceof Error ? rmErr.message : String(rmErr)}`, "tone": "error" } };
+  return broadcastUi();
+}));
+      return "Loading adoption roadmap from research/model.json in background...";
     }
   }
   if (type === "enqueue-task") {
@@ -412,6 +453,18 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Promoted ${rep.enqueuedCount} candidate(s) into work queue (skipped ${rep.skippedCount})`;
     }
   }
+  if (type === "autofill-inbox-url") {
+    {
+      const d = uiState.drafts;
+      const rawUrl = d.inboxUrl.trim();
+      if (!(validateInboxUrl(rawUrl))) {
+        throw new Error("Enter a valid http:// or https:// URL before auto-filling metadata.");
+      }
+      const meta = await hydrateResearchLeadMetadata(rawUrl, "", d.inboxDomain, d.inboxLevel);
+      uiState = { ...(uiState), "drafts": { ...(d), "inboxDomain": meta.domain, "inboxLevel": meta.level, "inboxTitle": meta.title, "inboxUrl": meta.url } };
+      return `Auto-filled metadata: ${meta.title} (${meta.domain} / ${meta.level})`;
+    }
+  }
   if (type === "add-inbox-lead") {
     {
       const d = uiState.drafts;
@@ -419,22 +472,26 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       if (!(validateInboxUrl(rawUrl))) {
         throw new Error("Inbox URL must be a valid http:// or https:// URL without spaces.");
       }
-      const title = (d.inboxTitle.trim()).length > 0 ? d.inboxTitle.trim() : rawUrl;
-      const existing = readResearchInbox(repoRoot);
-      const baseSlug = deriveCleanRunSlug(title, rawUrl, `inbox-${Date.now()}`);
-      let nextId: string = baseSlug;
-      let suffix: number = 2;
-      while (existing.some(((it: OpsInboxItem) => it.id === nextId))) {
+      let title: string = d.inboxTitle.trim();
+      let dom: string = d.inboxDomain;
+      let lvl: string = d.inboxLevel;
+      let finalUrl: string = rawUrl;
+      if ((title.length === 0) || (title === rawUrl)) {
         {
-          nextId = `${baseSlug}-${suffix}`;
-          suffix += 1;
+          const meta = await hydrateResearchLeadMetadata(rawUrl, "", dom, lvl);
+          title = meta.title;
+          dom = meta.domain;
+          lvl = meta.level;
+          finalUrl = meta.url;
         }
       }
-      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": d.inboxDomain, "id": nextId, "level": d.inboxLevel, "notes": d.inboxNotes, title, "url": rawUrl }]);
+      const existing = readResearchInbox(repoRoot);
+      const nextId = `inbox-${Date.now()}`;
+      const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": d.inboxNotes, "status": "queued", title, "url": finalUrl }]);
       writeInboxItems(repoRoot, nextItems);
       uiState = { ...(uiState), "drafts": { ...(d), "inboxNotes": "", "inboxTitle": "", "inboxUrl": "" } };
       latestSnap = await buildCurrentSnapshot();
-      return `Added inbox lead: ${title}`;
+      return `Added inbox lead: ${title} (${dom} / ${lvl})`;
     }
   }
   if (type === "remove-inbox-lead") {
@@ -456,15 +513,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const dom = String((action["domain"] ?? "pl_compilers"));
       const lvl = String((action["level"] ?? "system"));
       const existing = readResearchInbox(repoRoot);
-      const baseSlug = deriveCleanRunSlug(title, rawUrl, `inbox-${Date.now()}`);
-      let nextId: string = baseSlug;
-      let suffix: number = 2;
-      while (existing.some(((it: OpsInboxItem) => it.id === nextId))) {
-        {
-          nextId = `${baseSlug}-${suffix}`;
-          suffix += 1;
-        }
-      }
+      const nextId = `inbox-${Date.now()}`;
       const nextItems = existing.concat([{ "addedAt": (new Date()).toISOString(), "domain": dom, "id": nextId, "level": lvl, "notes": "Promoted from Harvested Scout Leads in Mission Control", title, "url": rawUrl }]);
       writeInboxItems(repoRoot, nextItems);
       latestSnap = await buildCurrentSnapshot();
@@ -478,17 +527,27 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Verified ${okCnt}/${proofChecks.length} Lion formal proofs & TLA+ checks`;
     }
   }
-  if (type === "start-worker") {
+  if ((type === "start-worker") || (type === "run-task")) {
     {
       const d = uiState.drafts;
-      const cmdArgs = ["run", "worker", "--concurrency", d.workerConcurrency, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
+      const explicitTask = type === "run-task" ? (String((action["taskId"] ?? ""))).trim() : ((d.workerTaskFilter ?? "")).trim();
+      const conc = type === "run-task" ? "1" : d.workerConcurrency;
+      const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
       if (storePath !== undefined) {
         cmdArgs.push("--store", storePath);
+      }
+      if (explicitTask.length > 0) {
+        cmdArgs.push("--task", explicitTask);
       }
       if (d.workerStrictProcedure) {
         cmdArgs.push("--strict-procedure");
       }
-      if (d.workerOnce) {
+      if (d.workerVerifyGate === false) {
+        cmdArgs.push("--no-default-validate");
+      }
+      if (d.workerWatch && (type !== "run-task")) {
+        cmdArgs.push("--watch");
+      } else if (d.workerOnce || (type === "run-task")) {
         cmdArgs.push("--once");
       }
       if (d.workerDrainMerge) {
@@ -497,58 +556,89 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
-      return `Started ${proc.id} (PID ${proc.pid ?? "?"})`;
+      return `Started ${proc.id}${explicitTask.length > 0 ? ` targeting ${explicitTask}` : ""} (PID ${proc.pid ?? "?"})`;
+    }
+  }
+  if (type === "prune-branch") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (!(br.startsWith("worker/"))) {
+        throw new Error("Only worker/* branches may be pruned from Mission Control.");
+      }
+      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
+      if (!(delRes.ok)) {
+        throw new Error(`Failed to prune branch ${br}: ${delRes.stderr}`);
+      }
+      latestSnap = await buildCurrentSnapshot();
+      return `Pruned orphaned branch ${br}`;
+    }
+  }
+  if (type === "queue-branch") {
+    {
+      const br = (String((action["branch"] ?? ""))).trim();
+      if (!(br.startsWith("worker/"))) {
+        throw new Error("Only worker/* branches may be queued for merge from Mission Control.");
+      }
+      const baseSha = resolveGitSha(repoRoot, "main");
+      const headSha = resolveGitSha(repoRoot, br);
+      if (headSha === baseSha) {
+        throw new Error(`Branch ${br} has 0 commits ahead of main.`);
+      }
+      const miId = `mq-manual-${br.slice(7)}`;
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": miId, "status": "queued" })));
+      latestSnap = await buildCurrentSnapshot();
+      return `Queued ${br} into speculative merge queue`;
     }
   }
   if (type === "run-research-cycle") {
     {
       const d = uiState.drafts;
-      const rArgs = ["run", "research-runner", "run", "--cadence", "daily", "--runner", d.researchRunner, "--model", d.researchModel, "--max-repairs", d.researchMaxRepairs, "--print-timeout", "0s"];
-      const proc = spawnManaged("research", rArgs);
-      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
+      const proc = spawnManaged("research", ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel]);
+      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
-      return `Started autonomous research run (${proc.id}) on isolated research/auto/* branch`;
+      return `Started autonomous deep research (${proc.id}) with ${d.researchRunner} / ${d.researchModel}`;
     }
   }
-  if (type === "run-research-lead") {
+  if (type === "run-inbox-research") {
     {
       const d = uiState.drafts;
-      const lid = (String((action["leadId"] ?? ""))).trim();
-      if (lid.length === 0) {
-        throw new Error("Missing leadId for run-research-lead.");
+      const lid = String((action["leadId"] ?? ""));
+      const execArgs = ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel];
+      if (lid.length > 0) {
+        execArgs.push("--lead-id", lid);
       }
-      const rArgs = ["run", "research-runner", "run", "--lead-id", lid, "--runner", d.researchRunner, "--model", d.researchModel, "--max-repairs", d.researchMaxRepairs, "--print-timeout", "0s"];
-      const proc = spawnManaged("research", rArgs);
-      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
+      const proc = spawnManaged("research", execArgs);
+      uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
-      return `Started autonomous research on \`${lid}\` (${proc.id})`;
+      return `Started autonomous deep research for ${lid} (${proc.id})`;
+    }
+  }
+  if (type === "enqueue-research-merge") {
+    {
+      const br = (String((action["branchName"] ?? ""))).trim();
+      if (!(assertBranchIsolatedSafety(br, false))) {
+        throw new Error(`Refused non-research branch for HITL merge enqueue: ${br}`);
+      }
+      const baseSha = resolveGitSha(repoRoot, "HEAD");
+      const headSha = resolveGitSha(repoRoot, br);
+      const mqId = `mq-res-${br.slice(14)}`;
+      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": mqId, "status": "queued" })));
+      latestSnap = await buildCurrentSnapshot();
+      return `Enqueued HITL-reviewed research branch ${br} into merge queue (run Drain Merge Queue or bun run merge-main to land)`;
     }
   }
   if (type === "discard-research-branch") {
     {
-      const br = (String((action["branch"] ?? ""))).trim();
+      const br = (String((action["branchName"] ?? ""))).trim();
       if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Safety guard refused deleting non-research branch: ${br}`);
+        throw new Error(`Refused to discard non-research branch: ${br}`);
       }
       const delRes = gitExec(repoRoot, ["branch", "-D", br]);
       if (!(delRes.ok)) {
         throw new Error(`Failed to delete branch ${br}: ${delRes.stderr}`);
       }
       latestSnap = await buildCurrentSnapshot();
-      return `Discarded isolated research branch ${br}`;
-    }
-  }
-  if (type === "verify-research-branch") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Safety guard refused verifying non-research branch: ${br}`);
-      }
-      const vArgs = ["run", "research-runner", "verify", "--branch", br, "--max-repairs", "0"];
-      const proc = spawnManaged("research", vArgs);
-      uiState = { ...(uiState), "activeTab": "researchers", "selectedProcessId": proc.id };
-      latestSnap = await buildCurrentSnapshot();
-      return `Verifying isolated research branch ${br} (${proc.id})`;
+      return `Discarded staged research branch ${br}`;
     }
   }
   if (type === "run-scout-harvest") {
@@ -569,7 +659,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "run-merge-queue") {
     {
-      const mqArgs = ["run", "merge-queue"];
+      const mqArgs = ["run", "merge-queue", "--drain-all"];
       if (storePath !== undefined) {
         mqArgs.push("--store", storePath);
       }
@@ -632,6 +722,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           }
           res.statusCode = 200;
           res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
           res.end(readFileSync(shellJsPath, "utf8"));
           return;
         }
@@ -641,6 +732,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/css; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
           res.end(`${baseCss}${OPS_EXTRA_CSS}`);
           return;
         }
@@ -654,19 +746,21 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/ui")) {
         {
+          const reqTab = parseQueryTab(rawUrl) ?? uiState.activeTab;
           latestSnap = await buildCurrentSnapshot();
-          sendJson(res, 200, { rev, "tree": buildOpsDashboardUi(latestSnap, uiState, proofChecks, repoRoot) }, origin);
+          sendJson(res, 200, { "activeTab": reqTab, rev, "tree": renderForTab(reqTab) }, origin);
           return;
         }
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/events")) {
         {
+          const clientTab = parseQueryTab(rawUrl) ?? uiState.activeTab;
           res.statusCode = 200;
           res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
           res.setHeader("Cache-Control", "no-cache");
           res.setHeader("Connection", "keep-alive");
-          sseClients.add(res);
-          res.write(`event: ui\ndata: ${JSON.stringify({ rev, "tree": buildOpsDashboardUi(latestSnap, uiState, proofChecks, repoRoot) })}\n\n`);
+          sseClients.set(res, clientTab);
+          res.write(`event: ui\ndata: ${JSON.stringify({ "activeTab": clientTab, rev, "tree": renderForTab(clientTab) })}\n\n`);
           req.on("close", (() => sseClients.delete(res)));
           return;
         }
@@ -679,6 +773,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
               return;
             }
           }
+          const queryTab = parseQueryTab(rawUrl);
           const rawBody = await readRequestBody(req);
           const parsed = JSON.parse(rawBody) as { readonly action?: Record<string, unknown>; readonly value?: unknown };
           const act = parsed.action ?? {  };
@@ -692,22 +787,26 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
                   return;
                 }
               }
-              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "clear-toast")) {
+              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "clear-toast")) {
                 {
                   toastSetAtMs = Date.now();
                   uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
                 }
               }
-              const tree = broadcastUi();
-              sendJson(res, 200, { "message": msg, "ok": true, rev, tree }, origin);
+              const jumpsToWorkers = (actType === "select-run") || (actType === "select-process") || (actType === "select-live-worker") || (actType === "start-worker") || (actType === "retry-run") || (actType === "run-research-cycle") || (actType === "run-inbox-research");
+              const jumpsToResearchers = actType === "select-research-run";
+              const responseTab = actType === "set-tab" ? uiState.activeTab : (jumpsToWorkers ? "workers" : (jumpsToResearchers ? "researchers" : (queryTab ?? uiState.activeTab)));
+              const tree = actType === "set-tab" ? renderForTab(responseTab) : broadcastUi(responseTab);
+              sendJson(res, 200, { "activeTab": responseTab, "message": msg, "ok": true, rev, tree }, origin);
             }
           } catch (actErr) {
             {
               const errText = actErr instanceof Error ? actErr.message : String(actErr);
               toastSetAtMs = Date.now();
               uiState = { ...(uiState), "toast": { "message": errText, "tone": "error" } };
-              const tree = broadcastUi();
-              sendJson(res, 400, { "error": errText, "ok": false, rev, tree }, origin);
+              const errTab = queryTab ?? uiState.activeTab;
+              const tree = broadcastUi(errTab);
+              sendJson(res, 400, { "activeTab": errTab, "error": errText, "ok": false, rev, tree }, origin);
             }
           }
           return;
@@ -719,6 +818,24 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     sendJson(res, 500, { "error": (reqErr instanceof Error ? reqErr.message : String(reqErr)) }, undefined);
   }
 }));
+  const maybeTriggerScheduledResearch = () => {
+  const autoCfg = uiState.autonomy;
+  const ivMin = autoCfg.researchIntervalMin;
+  if (ivMin <= 0) {
+    return false;
+  }
+  const runningResearch = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && ((p.kind === "research") || (p.kind === "scout"))))).length;
+  const bd = latestSnap.budget;
+  const nowMs = Date.now();
+  const elapsedMs = autoCfg.lastTriggeredAtMs === 0 ? (ivMin * 60_000) : (nowMs - autoCfg.lastTriggeredAtMs);
+  if (!(shouldTriggerScheduledResearch(ivMin, runningResearch, bd.spentTodayCents, bd.dailyCapCents, bd.spentWeekCents, bd.weeklyCapCents, elapsedMs))) {
+    return false;
+  }
+  const d = uiState.drafts;
+  spawnManaged("research", ["run", "research-runner", "execute", "--runner", d.researchRunner, "--model", d.researchModel]);
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
+  return true;
+};
   const runBackgroundTick = async () => {
   let uiDirty: boolean = false;
   if ((uiState.toast !== undefined) && (toastSetAtMs > 0) && ((Date.now() - toastSetAtMs) >= 10_000)) {
@@ -736,8 +853,21 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       undefined;
     }
   }
-  triggerAsyncProofSync();
-  syncRoadmapIfChanged();
+  const prevProofs = proofChecks;
+  try {
+    proofChecks = runOpsFormalVerification(repoRoot, false);
+  } catch (pfErr) {
+    undefined;
+  }
+  if (proofChecks !== prevProofs) {
+    uiDirty = true;
+  }
+  if (await syncRoadmapIfChanged()) {
+    uiDirty = true;
+  }
+  if (maybeTriggerScheduledResearch()) {
+    uiDirty = true;
+  }
   const s = await buildCurrentSnapshot();
   latestSnap = s;
   const nextKey = snapFingerprint(s);
@@ -771,7 +901,33 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
 }));
   const addr = server.address();
   const actualPort = (addr !== null) && ((typeof addr) === "object") ? addr.port : requestedPort;
+  let closed: boolean = false;
+  const warmupTimer = setTimeout((() => {
+  if (closed) {
+    return;
+  }
+  try {
+    {
+      proofChecks = runOpsFormalVerification(repoRoot, false);
+      broadcastUi();
+    }
+  } catch (proofWarmErr) {
+    undefined;
+  }
+  if (!(closed) && (options.includeInitialRoadmap === true)) {
+    ((syncRoadmapIfChanged()).then((async (changed: boolean) => {
+  if (!(closed) && changed) {
+    {
+      latestSnap = await buildCurrentSnapshot();
+      broadcastUi();
+    }
+  }
+}))).catch((() => undefined));
+  }
+}), 10);
   return { "close": (async () => {
+  closed = true;
+  clearTimeout(warmupTimer);
   if (initialBgTimer !== undefined) {
     clearTimeout(initialBgTimer);
   }
@@ -783,15 +939,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       p.child.kill("SIGTERM");
     }
   }
-  for (const bg of bgChildren) {
-    try {
-      bg.kill("SIGTERM");
-    } catch (bgKillErr) {
-      undefined;
-    }
-  }
-  bgChildren.clear();
-  for (const c of sseClients) {
+  for (const c of sseClients.keys()) {
     try {
       c.end();
     } catch (endErr) {

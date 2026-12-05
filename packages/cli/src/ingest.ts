@@ -1,3 +1,10 @@
+// Generated from specs/cli/ingest.lion.json by `bun run extract`. Do not edit by hand.
+/**
+ * Lifted from packages/cli/src/ingest.ts
+ *
+ * Formally verified in Lion (`proof/valid?` = true):
+ */
+
 import { readdir, readFile } from "node:fs/promises";
 import { join as joinPath, relative } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -6,86 +13,10 @@ import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { isPlainObject as isPlainRecord } from "@lionlang/core/logic/terms";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
-import {
-  type AttachedQuote,
-  attachCodeQuotes as attachCodeQuotesImpl,
-  buildAtomicIngestCommitProgram,
-  buildDocumentRecord,
-  buildStagedFactRecord,
-  buildWithdrawDocumentCommitProgram,
-  type CitedFactRecord,
-  chunkPassages as chunkPassagesImpl,
-  collectReconciledFactUpdates,
-  DEFAULT_DECISION_FLOORS as DEFAULT_DECISION_FLOORS_IMPL,
-  type DecisionFloorEvaluation,
-  type DecisionFloors,
-  type DecisionScores,
-  type ExtractedCandidate,
-  type ExtractFactsResult,
-  evaluateDecisionFloors as evaluateDecisionFloorsImpl,
-  formatNumberedPassages as formatNumberedPassagesImpl,
-  type HydratedQuoteResult,
-  type HydrateTextResult,
-  type IngestDocumentRecord,
-  makeHydratedQuote,
-  makeMismatchHydratedQuotes,
-  type PassageChunk,
-  type ProseDocumentInput,
-  type RejectedCandidate,
-  type RetractUndoResult,
-  type SupersedeEdgeInput,
-  segmentPassages as segmentPassagesImpl,
-  type WithdrawDocumentResult,
-} from "./citation-ingest.ts";
-import ingestRulesProgram from "./ingest-rules.json" with { type: "json" };
+import { attachCodeQuotes as attachCodeQuotesImpl, type AttachedQuote, buildAtomicIngestCommitProgram, buildDocumentRecord, buildStagedFactRecord, buildWithdrawDocumentCommitProgram, chunkPassages as chunkPassagesImpl, type CitedFactRecord, collectReconciledFactUpdates, type DecisionFloorEvaluation, type DecisionFloors, type DecisionScores, DEFAULT_DECISION_FLOORS as DEFAULT_DECISION_FLOORS_IMPL, evaluateDecisionFloors as evaluateDecisionFloorsImpl, type ExtractedCandidate, type ExtractFactsResult, formatNumberedPassages as formatNumberedPassagesImpl, type HydratedQuoteResult, type HydrateTextResult, type IngestDocumentRecord, makeHydratedQuote, makeMismatchHydratedQuotes, type PassageChunk, type ProseDocumentInput, type RejectedCandidate, type RetractUndoResult, segmentPassages as segmentPassagesImpl, type SupersedeEdgeInput, type WithdrawDocumentResult } from "./citation-ingest.ts";
+import ingestRulesProgram from "./ingest-rules.json";
 
-export type {
-  AttachedQuote,
-  CitedFactRecord,
-  DecisionFloors,
-  DecisionScores,
-  ExtractedCandidate,
-  ExtractFactsResult,
-  HydratedQuoteResult,
-  HydrateTextResult,
-  IngestDocumentRecord,
-  Passage,
-  PassageChunk,
-  ProseDocumentInput,
-  RejectedCandidate,
-  RetractUndoResult,
-  WithdrawDocumentResult,
-} from "./citation-ingest.ts";
-
-export const DEFAULT_DECISION_FLOORS: DecisionFloors =
-  DEFAULT_DECISION_FLOORS_IMPL;
-export const attachCodeQuotes = attachCodeQuotesImpl;
-export const chunkPassages = chunkPassagesImpl;
-export const evaluateDecisionFloors = evaluateDecisionFloorsImpl;
-export const formatNumberedPassages = formatNumberedPassagesImpl;
-export const segmentPassages = segmentPassagesImpl;
-
-export const LOSS_KINDS = [
-  "missing",
-  "coverage",
-  "unread",
-  "unreadable",
-  "unbacked",
-] as const;
-
-export const DIAGNOSTIC_KINDS = ["contested", "orphan", "unchecked"] as const;
-
-export type LossKind = (typeof LOSS_KINDS)[number];
-export type DiagnosticKind = (typeof DIAGNOSTIC_KINDS)[number];
-export type FindingKind = LossKind | DiagnosticKind;
-export type FindingCategory = "loss" | "diagnostic";
-export type LandmarkCard = "one" | "at-least-one" | "any";
-
-const LOSS_KIND_SET = new Set<string>(LOSS_KINDS);
-const LINE_SPLIT_RE = /\r?\n/;
-
-export const findingCategoryOf = (kind: FindingKind): FindingCategory =>
-  LOSS_KIND_SET.has(kind) ? "loss" : "diagnostic";
+export type { AttachedQuote, CitedFactRecord, DecisionFloors, DecisionScores, ExtractedCandidate, ExtractFactsResult, HydratedQuoteResult, HydrateTextResult, IngestDocumentRecord, Passage, PassageChunk, ProseDocumentInput, RejectedCandidate, RetractUndoResult, WithdrawDocumentResult } from "./citation-ingest.ts";
 
 export interface RawFindingInput {
   readonly detail: string;
@@ -175,290 +106,6 @@ export interface IngestionReport {
   readonly rows: readonly IngestionRow[];
 }
 
-const compareStr = (a: string, b: string): number => {
-  if (a < b) {
-    return -1;
-  }
-  if (a > b) {
-    return 1;
-  }
-  return 0;
-};
-
-export const sortFindings = (
-  findings: readonly IngestionFinding[]
-): readonly IngestionFinding[] =>
-  [...findings].sort(
-    (a, b) =>
-      compareStr(a.kind, b.kind) ||
-      compareStr(a.question, b.question) ||
-      compareStr(a.where, b.where) ||
-      compareStr(a.source, b.source) ||
-      compareStr(a.detail, b.detail)
-  );
-
-const buildOutputLionProgram = (
-  relation: string | undefined,
-  columns: readonly string[] | undefined,
-  key: readonly string[] | undefined,
-  rows: readonly IngestionRow[],
-  findings: readonly IngestionFinding[]
-): readonly unknown[] => {
-  const forms: unknown[] = ["begin"];
-
-  if (relation !== undefined && columns !== undefined && columns.length > 0) {
-    const relForm: unknown[] = ["relation", relation, [...columns]];
-    if (key !== undefined && key.length > 0) {
-      relForm.push({ key: key.length === 1 ? key[0] : [...key] });
-    }
-    forms.push(relForm);
-    for (const row of rows) {
-      forms.push(["fact", [relation, ...row.values]]);
-    }
-  }
-
-  forms.push([
-    "relation",
-    "ingest_finding",
-    ["kind", "category", "question", "where", "source", "detail"],
-  ]);
-  for (const finding of findings) {
-    forms.push([
-      "fact",
-      [
-        "ingest_finding",
-        finding.kind,
-        finding.category,
-        finding.question,
-        finding.where,
-        finding.source,
-        finding.detail,
-      ],
-    ]);
-  }
-  return forms;
-};
-
-const buildEvaluationFacts = (input: IngestionInput): unknown[] => {
-  const facts: unknown[] = [];
-  for (const lm of input.landmarks ?? []) {
-    facts.push(["fact", ["landmark", lm.name, lm.parent, lm.card]]);
-  }
-  for (const site of input.landmarkSites ?? []) {
-    facts.push(["fact", ["landmark_site", site.name, site.path]]);
-  }
-  for (const check of input.checks ?? []) {
-    facts.push([
-      "fact",
-      [
-        "declared_check",
-        check.name,
-        check.underLandmark,
-        check.card ?? "required",
-        check.reason,
-      ],
-    ]);
-  }
-  for (const path of input.filesSeen ?? []) {
-    facts.push(["fact", ["file_seen", path]]);
-  }
-  for (const read of input.filesRead ?? []) {
-    facts.push(["fact", ["file_read", read.path, read.reader]]);
-  }
-  for (const ignored of input.filesIgnored ?? []) {
-    facts.push(["fact", ["file_ignored", ignored.path, ignored.reason]]);
-  }
-  for (const rf of input.rawFindings ?? []) {
-    facts.push([
-      "fact",
-      ["raw_finding", rf.kind, rf.question, rf.where, rf.source, rf.detail],
-    ]);
-  }
-  return facts;
-};
-
-const INGEST_QUERY_EXPR = {
-  clean: ["find", "?v", ["ingest_clean", "?v"]],
-  findings: [
-    "find",
-    [
-      "array/make",
-      "?kind",
-      "?cat",
-      "?question",
-      "?where",
-      "?source",
-      "?detail",
-    ],
-    ["finding", "?kind", "?cat", "?question", "?where", "?source", "?detail"],
-  ],
-  quiet: ["find", "?v", ["ingest_quiet", "?v"]],
-};
-
-export const evaluateIngestionFindings = (
-  input: IngestionInput
-): Effect.Effect<IngestionReport, unknown> =>
-  Effect.gen(function* () {
-    const baseForms = (ingestRulesProgram as readonly unknown[]).slice(1);
-    const forms: unknown[] = [
-      "begin",
-      ...baseForms,
-      ...buildEvaluationFacts(input),
-      INGEST_QUERY_EXPR,
-    ];
-
-    const result = (yield* run(forms, stdlib)) as {
-      readonly clean: readonly unknown[];
-      readonly findings: readonly (readonly [
-        FindingKind,
-        FindingCategory,
-        string,
-        string,
-        string,
-        string,
-      ])[];
-      readonly quiet: readonly unknown[];
-    };
-
-    const findings = sortFindings(
-      result.findings.map(
-        ([kind, category, question, where, source, detail]) => ({
-          category,
-          detail,
-          kind,
-          question,
-          source,
-          where,
-        })
-      )
-    );
-
-    const lossCount = findings.filter((f) => f.category === "loss").length;
-    const rows = input.rows ?? [];
-
-    return {
-      diagnosticCount: findings.length - lossCount,
-      findings,
-      lionProgram: buildOutputLionProgram(
-        input.relation,
-        input.columns,
-        input.key,
-        rows,
-        findings
-      ),
-      lossCount,
-      ok: result.clean.length > 0 && lossCount === 0,
-      quiet: result.quiet.length > 0 && findings.length === 0,
-      rows,
-    };
-  });
-
-const parseJsonlRecords = (
-  source: IngestionSourceSpec,
-  rawText: string,
-  rawFindings: RawFindingInput[]
-): readonly Record<string, unknown>[] => {
-  const reader = source.reader ?? "jsonl-reader";
-  const records: Record<string, unknown>[] = [];
-  const lines = rawText.split(LINE_SPLIT_RE);
-  for (let i = 0; i < lines.length; i += 1) {
-    const trimmed = (lines[i] ?? "").trim();
-    if (trimmed.length === 0) {
-      continue;
-    }
-    const where = `${source.path}:${String(i + 1)}`;
-    try {
-      const parsed: unknown = JSON.parse(trimmed);
-      if (isPlainRecord(parsed)) {
-        records.push(parsed);
-      } else {
-        rawFindings.push({
-          detail: `line ${String(i + 1)} is not a JSON object`,
-          kind: "unreadable",
-          question: "parse",
-          source: reader,
-          where,
-        });
-      }
-    } catch (err) {
-      rawFindings.push({
-        detail: err instanceof Error ? err.message : String(err),
-        kind: "unreadable",
-        question: "parse",
-        source: reader,
-        where,
-      });
-    }
-  }
-  return records;
-};
-
-const parseJsonRecords = (
-  source: IngestionSourceSpec,
-  rawText: string,
-  rawFindings: RawFindingInput[]
-): readonly Record<string, unknown>[] => {
-  const reader = source.reader ?? "json-reader";
-  const records: Record<string, unknown>[] = [];
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(rawText);
-  } catch (err) {
-    rawFindings.push({
-      detail: err instanceof Error ? err.message : String(err),
-      kind: "unreadable",
-      question: "parse",
-      source: reader,
-      where: source.path,
-    });
-    return records;
-  }
-
-  if (Array.isArray(parsed)) {
-    for (let i = 0; i < parsed.length; i += 1) {
-      const entry = parsed[i];
-      if (isPlainRecord(entry)) {
-        records.push(entry);
-      } else {
-        rawFindings.push({
-          detail: `element ${String(i)} is not a JSON object`,
-          kind: "unreadable",
-          question: "parse",
-          source: reader,
-          where: `${source.path}[${String(i)}]`,
-        });
-      }
-    }
-    return records;
-  }
-
-  if (isPlainRecord(parsed)) {
-    records.push(parsed);
-    return records;
-  }
-
-  rawFindings.push({
-    detail: "JSON root must be an object or array of objects",
-    kind: "unreadable",
-    question: "parse",
-    source: reader,
-    where: source.path,
-  });
-  return records;
-};
-
-const parseSourceRecords = (
-  source: IngestionSourceSpec,
-  rawText: string,
-  rawFindings: RawFindingInput[]
-): readonly Record<string, unknown>[] => {
-  const format =
-    source.format ?? (source.path.endsWith(".jsonl") ? "jsonl" : "json");
-  return format === "jsonl"
-    ? parseJsonlRecords(source, rawText, rawFindings)
-    : parseJsonRecords(source, rawText, rawFindings);
-};
-
 interface RowExtractionState {
   readonly keyIndices: readonly number[];
   readonly manifest: IngestionManifest;
@@ -467,192 +114,6 @@ interface RowExtractionState {
   readonly rows: IngestionRow[];
   readonly seenKeys: Map<string, string>;
 }
-
-const extractSingleRecord = (
-  state: RowExtractionState,
-  source: IngestionSourceSpec,
-  rec: Record<string, unknown>,
-  idx: number
-): boolean => {
-  const reader = source.reader ?? "manifest";
-  const where = `${source.path}#${String(idx)}`;
-  let missingRequired = false;
-  const values: unknown[] = [];
-
-  for (const col of state.manifest.columns) {
-    const val = rec[col];
-    if (state.requiredSet.has(col) && (val === undefined || val === null)) {
-      state.rawFindings.push({
-        detail: `missing required column "${col}"`,
-        kind: "unbacked",
-        question: "schema",
-        source: reader,
-        where,
-      });
-      missingRequired = true;
-    }
-    values.push(val === undefined ? null : val);
-  }
-  if (missingRequired) {
-    return false;
-  }
-
-  if (state.keyIndices.length > 0) {
-    const kVal = JSON.stringify(state.keyIndices.map((k) => values[k]));
-    const fullVal = JSON.stringify(values);
-    const prev = state.seenKeys.get(kVal);
-    if (prev !== undefined && prev !== fullVal) {
-      state.rawFindings.push({
-        detail: `duplicate key ${kVal} with conflicting column values`,
-        kind: "contested",
-        question: "key-uniqueness",
-        source: reader,
-        where,
-      });
-      return false;
-    }
-    state.seenKeys.set(kVal, fullVal);
-  }
-
-  state.rows.push({ source: source.path, values });
-  return true;
-};
-
-const collectLandmarks = (
-  manifest: IngestionManifest,
-  files: Readonly<Record<string, string>>
-) => {
-  const landmarks: { card: LandmarkCard; name: string; parent: string }[] = [];
-  const landmarkSites: { name: string; path: string }[] = [];
-  for (const lm of manifest.landmarks ?? []) {
-    landmarks.push({
-      card: lm.card,
-      name: lm.name,
-      parent: lm.parent ?? "root",
-    });
-    for (const p of lm.paths ?? []) {
-      if (files[p] !== undefined) {
-        landmarkSites.push({ name: lm.name, path: p });
-      }
-    }
-  }
-  return { landmarks, landmarkSites };
-};
-
-const ingestSingleSource = (
-  state: RowExtractionState,
-  source: IngestionSourceSpec,
-  files: Readonly<Record<string, string>>,
-  filesRead: { path: string; reader: string }[]
-): void => {
-  const rawText = files[source.path];
-  if (rawText === undefined) {
-    state.rawFindings.push({
-      detail: "declared source file is missing",
-      kind: "missing",
-      question: "source",
-      source: source.reader ?? "manifest",
-      where: source.path,
-    });
-    return;
-  }
-  filesRead.push({
-    path: source.path,
-    reader: source.reader ?? source.format ?? "json",
-  });
-  const records = parseSourceRecords(source, rawText, state.rawFindings);
-  let validFromSource = 0;
-  for (let idx = 0; idx < records.length; idx += 1) {
-    const rec = records[idx];
-    if (rec !== undefined && extractSingleRecord(state, source, rec, idx)) {
-      validFromSource += 1;
-    }
-  }
-  if (source.minRows !== undefined && validFromSource < source.minRows) {
-    state.rawFindings.push({
-      detail: `expected at least ${String(source.minRows)} valid rows, got ${String(validFromSource)}`,
-      kind: "coverage",
-      question: "row-coverage",
-      source: source.reader ?? "manifest",
-      where: source.path,
-    });
-  }
-};
-
-export const ingestInMemory = (
-  manifest: IngestionManifest,
-  files: Readonly<Record<string, string>>
-): Effect.Effect<IngestionReport, unknown> => {
-  const filesSeen = Object.keys(files).sort(compareStr);
-  const filesRead: { path: string; reader: string }[] = [];
-  const rawFindings: RawFindingInput[] = [];
-  const rows: IngestionRow[] = [];
-  const rawKeyIndices = (manifest.key ?? []).map((col) =>
-    manifest.columns.indexOf(col)
-  );
-  const keyIndices = rawKeyIndices.every((k) => k >= 0) ? rawKeyIndices : [];
-  const state: RowExtractionState = {
-    keyIndices,
-    manifest,
-    rawFindings,
-    requiredSet: new Set(manifest.requiredColumns ?? []),
-    rows,
-    seenKeys: new Map<string, string>(),
-  };
-
-  for (const source of manifest.sources) {
-    ingestSingleSource(state, source, files, filesRead);
-  }
-
-  const { landmarks, landmarkSites } = collectLandmarks(manifest, files);
-
-  return evaluateIngestionFindings({
-    ...(manifest.checks === undefined ? {} : { checks: manifest.checks }),
-    columns: manifest.columns,
-    ...(manifest.ignored === undefined
-      ? {}
-      : { filesIgnored: manifest.ignored }),
-    filesRead,
-    filesSeen,
-    ...(manifest.key === undefined ? {} : { key: manifest.key }),
-    landmarks,
-    landmarkSites,
-    rawFindings,
-    relation: manifest.relation,
-    rows,
-  });
-};
-
-const listFilesRecursive = async (
-  rootDir: string,
-  currentDir: string,
-  out: Record<string, string>
-): Promise<void> => {
-  const entries = await readdir(currentDir, { withFileTypes: true });
-  for (const entry of entries) {
-    const fullPath = joinPath(currentDir, entry.name);
-    if (entry.isDirectory()) {
-      await listFilesRecursive(rootDir, fullPath, out);
-    } else if (entry.isFile()) {
-      const relPath = relative(rootDir, fullPath).replaceAll("\\", "/");
-      out[relPath] = await readFile(fullPath, "utf8");
-    }
-  }
-};
-
-export const ingestFromDirectory = (
-  manifest: IngestionManifest,
-  rootDir: string,
-  excludeRelativePaths: readonly string[] = []
-): Effect.Effect<IngestionReport, unknown> =>
-  Effect.gen(function* () {
-    const files: Record<string, string> = {};
-    yield* Effect.tryPromise(() => listFilesRecursive(rootDir, rootDir, files));
-    for (const excluded of excludeRelativePaths) {
-      delete files[excluded.replaceAll("\\", "/")];
-    }
-    return yield* ingestInMemory(manifest, files);
-  });
 
 export interface ExtractFactsOptions {
   readonly chunkOverlap?: number | string;
@@ -692,36 +153,392 @@ export interface ExtractFactsOptions {
   readonly supersedes?: readonly SupersedeEdgeInput[];
 }
 
+export type LossKind = (typeof LOSS_KINDS)[number];
+
+export type DiagnosticKind = (typeof DIAGNOSTIC_KINDS)[number];
+
+export type FindingKind = LossKind | DiagnosticKind;
+
+export type FindingCategory = "loss" | "diagnostic";
+
+export type LandmarkCard = "one" | "at-least-one" | "any";
+
 type MaybeEffect<T> = Effect.Effect<T, unknown> | Promise<T> | T;
+
+export const DEFAULT_DECISION_FLOORS: DecisionFloors = DEFAULT_DECISION_FLOORS_IMPL;
+
+export const attachCodeQuotes = attachCodeQuotesImpl;
+
+export const chunkPassages = chunkPassagesImpl;
+
+export const evaluateDecisionFloors = evaluateDecisionFloorsImpl;
+
+export const formatNumberedPassages = formatNumberedPassagesImpl;
+
+export const segmentPassages = segmentPassagesImpl;
+
+export const LOSS_KINDS = ["missing", "coverage", "unread", "unreadable", "unbacked"] as const;
+
+export const DIAGNOSTIC_KINDS = ["contested", "orphan", "unchecked"] as const;
+
+const LOSS_KIND_SET = new Set<string>(LOSS_KINDS);
+
+const LINE_SPLIT_RE = /\r?\n/;
+
+const INGEST_QUERY_EXPR = { "clean": ["find", "?v", ["ingest_clean", "?v"]], "findings": ["find", ["array/make", "?kind", "?cat", "?question", "?where", "?source", "?detail"], ["finding", "?kind", "?cat", "?question", "?where", "?source", "?detail"]], "quiet": ["find", "?v", ["ingest_quiet", "?v"]] };
+
+export const findingCategoryOf = (kind: FindingKind): FindingCategory =>
+  LOSS_KIND_SET.has(kind) ? "loss" : "diagnostic";
+
+const compareStr = (a: string, b: string): number => {
+  if (a < b) {
+    {
+      return -1;
+    }
+  }
+  if (a > b) {
+    {
+      return 1;
+    }
+  }
+  return 0;
+};
+
+export const sortFindings = (findings: readonly IngestionFinding[]): readonly IngestionFinding[] =>
+  ([...(findings)]).sort(((a, b) => (((compareStr(a.kind, b.kind) || compareStr(a.question, b.question)) || compareStr(a.where, b.where)) || compareStr(a.source, b.source)) || compareStr(a.detail, b.detail)));
+
+const buildOutputLionProgram = (relation: string | undefined, columns: readonly string[] | undefined, key: readonly string[] | undefined, rows: readonly IngestionRow[], findings: readonly IngestionFinding[]): readonly unknown[] => {
+  const forms: unknown[] = ["begin"];
+  if (((relation !== undefined) && (columns !== undefined)) && (columns.length > 0)) {
+    {
+      const relForm: unknown[] = ["relation", relation, [...(columns)]];
+      if ((key !== undefined) && (key.length > 0)) {
+        {
+          relForm.push({ "key": (key.length === 1 ? key[0] : [...(key)]) });
+        }
+      }
+      forms.push(relForm);
+      for (const row of rows) {
+        {
+          forms.push(["fact", [relation, ...(row.values)]]);
+        }
+      }
+    }
+  }
+  forms.push(["relation", "ingest_finding", ["kind", "category", "question", "where", "source", "detail"]]);
+  for (const finding of findings) {
+    {
+      forms.push(["fact", ["ingest_finding", finding.kind, finding.category, finding.question, finding.where, finding.source, finding.detail]]);
+    }
+  }
+  return forms;
+};
+
+const buildEvaluationFacts = (input: IngestionInput): unknown[] => {
+  const facts: unknown[] = [] as unknown[];
+  for (const lm of input.landmarks ?? []) {
+    {
+      facts.push(["fact", ["landmark", lm.name, lm.parent, lm.card]]);
+    }
+  }
+  for (const site of input.landmarkSites ?? []) {
+    {
+      facts.push(["fact", ["landmark_site", site.name, site.path]]);
+    }
+  }
+  for (const check of input.checks ?? []) {
+    {
+      facts.push(["fact", ["declared_check", check.name, check.underLandmark, (check.card ?? "required"), check.reason]]);
+    }
+  }
+  for (const path of input.filesSeen ?? []) {
+    {
+      facts.push(["fact", ["file_seen", path]]);
+    }
+  }
+  for (const read of input.filesRead ?? []) {
+    {
+      facts.push(["fact", ["file_read", read.path, read.reader]]);
+    }
+  }
+  for (const ignored of input.filesIgnored ?? []) {
+    {
+      facts.push(["fact", ["file_ignored", ignored.path, ignored.reason]]);
+    }
+  }
+  for (const rf of input.rawFindings ?? []) {
+    {
+      facts.push(["fact", ["raw_finding", rf.kind, rf.question, rf.where, rf.source, rf.detail]]);
+    }
+  }
+  return facts;
+};
+
+export const evaluateIngestionFindings = (input: IngestionInput): Effect.Effect<IngestionReport, unknown> =>
+  Effect.gen(function* () {
+  const baseForms = ((ingestRulesProgram as readonly unknown[])).slice(1);
+  const forms: unknown[] = ["begin", ...(baseForms), ...(buildEvaluationFacts(input)), INGEST_QUERY_EXPR];
+  const result = (yield* run(forms, stdlib)) as {
+      readonly clean: readonly unknown[];
+      readonly findings: readonly (readonly [
+        FindingKind,
+        FindingCategory,
+        string,
+        string,
+        string,
+        string,
+      ])[];
+      readonly quiet: readonly unknown[];
+    };
+  const findings = sortFindings(result.findings.map(((__p0) => {
+  const kind = __p0[0];
+  const category = __p0[1];
+  const question = __p0[2];
+  const where = __p0[3];
+  const source = __p0[4];
+  const detail = __p0[5];
+  return { category, detail, kind, question, source, where };
+})));
+  const lossCount = (findings.filter(((f) => f.category === "loss"))).length;
+  const rows = input.rows ?? [];
+  return { "diagnosticCount": (findings.length - lossCount), findings, "lionProgram": buildOutputLionProgram(input.relation, input.columns, input.key, rows, findings), lossCount, "ok": ((result.clean.length > 0) && (lossCount === 0)), "quiet": ((result.quiet.length > 0) && (findings.length === 0)), rows };
+});
+
+const parseJsonlRecords = (source: IngestionSourceSpec, rawText: string, rawFindings: RawFindingInput[]): readonly Record<string, unknown>[] => {
+  const reader = source.reader ?? "jsonl-reader";
+  const records: Record<string, unknown>[] = [] as Record<string, unknown>[];
+  const lines = rawText.split(LINE_SPLIT_RE);
+  for (let i = 0; i < lines.length; i += 1) {
+    {
+      const trimmed = ((lines[i] ?? "")).trim();
+      if (trimmed.length === 0) {
+        {
+          continue;
+        }
+      }
+      const where = `${source.path}:${String((i + 1))}`;
+      try {
+        {
+          const parsed: unknown = JSON.parse(trimmed);
+          if (isPlainRecord(parsed)) {
+            {
+              records.push(parsed);
+            }
+          } else {
+            {
+              rawFindings.push({ "detail": `line ${String((i + 1))} is not a JSON object`, "kind": "unreadable", "question": "parse", "source": reader, where });
+            }
+          }
+        }
+      } catch (err) {
+        {
+          rawFindings.push({ "detail": (err instanceof Error ? err.message : String(err)), "kind": "unreadable", "question": "parse", "source": reader, where });
+        }
+      }
+    }
+  }
+  return records;
+};
+
+const parseJsonRecords = (source: IngestionSourceSpec, rawText: string, rawFindings: RawFindingInput[]): readonly Record<string, unknown>[] => {
+  const reader = source.reader ?? "json-reader";
+  const records: Record<string, unknown>[] = [] as Record<string, unknown>[];
+  let parsed: unknown;
+  try {
+    {
+      parsed = JSON.parse(rawText);
+    }
+  } catch (err) {
+    {
+      rawFindings.push({ "detail": (err instanceof Error ? err.message : String(err)), "kind": "unreadable", "question": "parse", "source": reader, "where": source.path });
+      return records;
+    }
+  }
+  if (Array.isArray(parsed)) {
+    {
+      for (let i = 0; i < parsed.length; i += 1) {
+        {
+          const entry = parsed[i];
+          if (isPlainRecord(entry)) {
+            {
+              records.push(entry);
+            }
+          } else {
+            {
+              rawFindings.push({ "detail": `element ${String(i)} is not a JSON object`, "kind": "unreadable", "question": "parse", "source": reader, "where": `${source.path}[${String(i)}]` });
+            }
+          }
+        }
+      }
+      return records;
+    }
+  }
+  if (isPlainRecord(parsed)) {
+    {
+      records.push(parsed);
+      return records;
+    }
+  }
+  rawFindings.push({ "detail": "JSON root must be an object or array of objects", "kind": "unreadable", "question": "parse", "source": reader, "where": source.path });
+  return records;
+};
+
+const parseSourceRecords = (source: IngestionSourceSpec, rawText: string, rawFindings: RawFindingInput[]): readonly Record<string, unknown>[] => {
+  const format = source.format ?? (source.path.endsWith(".jsonl") ? "jsonl" : "json");
+  return format === "jsonl" ? parseJsonlRecords(source, rawText, rawFindings) : parseJsonRecords(source, rawText, rawFindings);
+};
+
+const extractSingleRecord = (state: RowExtractionState, source: IngestionSourceSpec, rec: Record<string, unknown>, idx: number): boolean => {
+  const reader = source.reader ?? "manifest";
+  const where = `${source.path}#${String(idx)}`;
+  let missingRequired = false;
+  const values: unknown[] = [] as unknown[];
+  for (const col of state.manifest.columns) {
+    {
+      const val = rec[col];
+      if (state.requiredSet.has(col) && ((val === undefined) || (val === null))) {
+        {
+          state.rawFindings.push({ "detail": `missing required column "${col}"`, "kind": "unbacked", "question": "schema", "source": reader, where });
+          missingRequired = true;
+        }
+      }
+      values.push((val === undefined ? null : val));
+    }
+  }
+  if (missingRequired) {
+    {
+      return false;
+    }
+  }
+  if (state.keyIndices.length > 0) {
+    {
+      const kVal = JSON.stringify(state.keyIndices.map(((k) => values[k])));
+      const fullVal = JSON.stringify(values);
+      const prev = state.seenKeys.get(kVal);
+      if ((prev !== undefined) && (prev !== fullVal)) {
+        {
+          state.rawFindings.push({ "detail": `duplicate key ${kVal} with conflicting column values`, "kind": "contested", "question": "key-uniqueness", "source": reader, where });
+          return false;
+        }
+      }
+      state.seenKeys.set(kVal, fullVal);
+    }
+  }
+  state.rows.push({ "source": source.path, values });
+  return true;
+};
+
+const collectLandmarks = (manifest: IngestionManifest, files: Readonly<Record<string, string>>) => {
+  const landmarks: { card: LandmarkCard; name: string; parent: string }[] = [] as { card: LandmarkCard; name: string; parent: string }[];
+  const landmarkSites: { name: string; path: string }[] = [] as { name: string; path: string }[];
+  for (const lm of manifest.landmarks ?? []) {
+    {
+      landmarks.push({ "card": lm.card, "name": lm.name, "parent": (lm.parent ?? "root") });
+      for (const p of lm.paths ?? []) {
+        {
+          if (files[p] !== undefined) {
+            {
+              landmarkSites.push({ "name": lm.name, "path": p });
+            }
+          }
+        }
+      }
+    }
+  }
+  return { landmarks, landmarkSites };
+};
+
+const ingestSingleSource = (state: RowExtractionState, source: IngestionSourceSpec, files: Readonly<Record<string, string>>, filesRead: { path: string; reader: string }[]): void => {
+  const rawText = files[source.path];
+  if (rawText === undefined) {
+    {
+      state.rawFindings.push({ "detail": "declared source file is missing", "kind": "missing", "question": "source", "source": (source.reader ?? "manifest"), "where": source.path });
+      return;
+    }
+  }
+  filesRead.push({ "path": source.path, "reader": ((source.reader ?? source.format) ?? "json") });
+  const records = parseSourceRecords(source, rawText, state.rawFindings);
+  let validFromSource = 0;
+  for (let idx = 0; idx < records.length; idx += 1) {
+    {
+      const rec = records[idx];
+      if ((rec !== undefined) && extractSingleRecord(state, source, rec, idx)) {
+        {
+          validFromSource += 1;
+        }
+      }
+    }
+  }
+  if ((source.minRows !== undefined) && (validFromSource < source.minRows)) {
+    {
+      state.rawFindings.push({ "detail": `expected at least ${String(source.minRows)} valid rows, got ${String(validFromSource)}`, "kind": "coverage", "question": "row-coverage", "source": (source.reader ?? "manifest"), "where": source.path });
+    }
+  }
+};
+
+export const ingestInMemory = (manifest: IngestionManifest, files: Readonly<Record<string, string>>): Effect.Effect<IngestionReport, unknown> => {
+  const filesSeen = (Object.keys(files)).sort(compareStr);
+  const filesRead: { path: string; reader: string }[] = [] as { path: string; reader: string }[];
+  const rawFindings: RawFindingInput[] = [] as RawFindingInput[];
+  const rows: IngestionRow[] = [] as IngestionRow[];
+  const rawKeyIndices = ((manifest.key ?? [])).map(((col) => manifest.columns.indexOf(col)));
+  const keyIndices = rawKeyIndices.every(((k) => k >= 0)) ? rawKeyIndices : [];
+  const state: RowExtractionState = { keyIndices, manifest, rawFindings, "requiredSet": new Set((manifest.requiredColumns ?? [])), rows, "seenKeys": new Map<string, string>() };
+  for (const source of manifest.sources) {
+    {
+      ingestSingleSource(state, source, files, filesRead);
+    }
+  }
+  const __d0 = collectLandmarks(manifest, files);
+  const landmarks = __d0.landmarks;
+  const landmarkSites = __d0.landmarkSites;
+  return evaluateIngestionFindings({ ...((manifest.checks === undefined ? {  } : { "checks": manifest.checks })), "columns": manifest.columns, ...((manifest.ignored === undefined ? {  } : { "filesIgnored": manifest.ignored })), filesRead, filesSeen, ...((manifest.key === undefined ? {  } : { "key": manifest.key })), landmarks, landmarkSites, rawFindings, "relation": manifest.relation, rows });
+};
+
+const listFilesRecursive = async (rootDir: string, currentDir: string, out: Record<string, string>): Promise<void> => {
+  const entries = await readdir(currentDir, { "withFileTypes": true });
+  for (const entry of entries) {
+    {
+      const fullPath = joinPath(currentDir, entry.name);
+      if (entry.isDirectory()) {
+        {
+          await listFilesRecursive(rootDir, fullPath, out);
+        }
+      } else if (entry.isFile()) {
+        {
+          const relPath = (relative(rootDir, fullPath)).replaceAll("\\", "/");
+          out[relPath] = await readFile(fullPath, "utf8");
+        }
+      }
+    }
+  }
+};
+
+export const ingestFromDirectory = (manifest: IngestionManifest, rootDir: string, excludeRelativePaths: readonly string[] = []): Effect.Effect<IngestionReport, unknown> =>
+  Effect.gen(function* () {
+  const files: Record<string, string> = {  } as Record<string, string>;
+  yield* Effect.tryPromise((() => listFilesRecursive(rootDir, rootDir, files)));
+  for (const excluded of excludeRelativePaths) {
+    {
+      Reflect.deleteProperty(files, excluded.replaceAll("\\", "/"));
+    }
+  }
+  return yield* ingestInMemory(manifest, files);
+});
 
 const toEffect = <T>(value: MaybeEffect<T>): Effect.Effect<T, unknown> => {
   if (Effect.isEffect(value)) {
-    return value;
+    {
+      return value;
+    }
   }
-  return value instanceof Promise
-    ? Effect.tryPromise(() => value)
-    : Effect.succeed(value);
+  return value instanceof Promise ? Effect.tryPromise((() => value)) : Effect.succeed(value);
 };
 
-/** Contextual retrieval chunk situator: attaches a 1-2 sentence situation prefix without mutating lossless passages. */
-export const situateChunk = (
-  documentText: string,
-  chunk: PassageChunk,
-  situator?: ExtractFactsOptions["situator"]
-): Effect.Effect<PassageChunk, unknown> =>
-  situator === undefined
-    ? Effect.succeed(chunk)
-    : Effect.map(toEffect(situator(documentText, chunk)), (situation) => ({
-        ...chunk,
-        situation: situation.trim(),
-      }));
+export const situateChunk = (documentText: string, chunk: PassageChunk, situator?: ExtractFactsOptions["situator"]): Effect.Effect<PassageChunk, unknown> =>
+  situator === undefined ? Effect.succeed(chunk) : Effect.map(toEffect(situator(documentText, chunk)), ((situation) => ({ ...(chunk), "situation": situation.trim() })));
 
-const evaluateOrRepairCandidate = (
-  candidate: ExtractedCandidate,
-  quotes: readonly AttachedQuote[],
-  evidenceContext: string,
-  options: ExtractFactsOptions
-): Effect.Effect<
+const evaluateOrRepairCandidate = (candidate: ExtractedCandidate, quotes: readonly AttachedQuote[], evidenceContext: string, options: ExtractFactsOptions): Effect.Effect<
   {
     readonly candidate: ExtractedCandidate;
     readonly evaluation: DecisionFloorEvaluation;
@@ -730,241 +547,123 @@ const evaluateOrRepairCandidate = (
   unknown
 > =>
   Effect.gen(function* () {
-    if (options.evaluator === undefined) {
-      return {
-        candidate,
-        evaluation: { failedAxes: [], passed: true, repairable: false },
-      };
+  if (options.evaluator === undefined) {
+    {
+      return { candidate, "evaluation": { "failedAxes": [], "passed": true, "repairable": false } };
     }
-    let current = candidate;
-    let scores = yield* toEffect(
-      options.evaluator(current, quotes, evidenceContext)
-    );
-    let evaluation = evaluateDecisionFloors(scores, options.floors);
-    if (
-      !evaluation.passed &&
-      evaluation.repairable &&
-      options.repairer !== undefined
-    ) {
-      current = yield* toEffect(
-        options.repairer(current, evaluation.failedAxes, quotes)
-      );
-      scores = yield* toEffect(
-        options.evaluator(current, quotes, evidenceContext)
-      );
+  }
+  let current = candidate;
+  let scores = yield* toEffect(options.evaluator(current, quotes, evidenceContext));
+  let evaluation = evaluateDecisionFloors(scores, options.floors);
+  if ((!(evaluation.passed) && evaluation.repairable) && (options.repairer !== undefined)) {
+    {
+      current = yield* toEffect(options.repairer(current, evaluation.failedAxes, quotes));
+      scores = yield* toEffect(options.evaluator(current, quotes, evidenceContext));
       evaluation = evaluateDecisionFloors(scores, options.floors);
     }
-    return { candidate: current, evaluation, scores };
-  });
+  }
+  return { "candidate": current, evaluation, scores };
+});
 
-const processExtractedCandidate = (
-  cand: ExtractedCandidate,
-  chunk: PassageChunk,
-  input: ProseDocumentInput,
-  passageHashes: ReadonlyMap<number, string>,
-  keepDocumentText: boolean,
-  options: ExtractFactsOptions
-): Effect.Effect<
+const processExtractedCandidate = (cand: ExtractedCandidate, chunk: PassageChunk, input: ProseDocumentInput, passageHashes: ReadonlyMap<number, string>, keepDocumentText: boolean, options: ExtractFactsOptions): Effect.Effect<
   { readonly fact?: CitedFactRecord; readonly rejected?: RejectedCandidate },
   unknown
 > =>
   Effect.gen(function* () {
-    const quotes = attachCodeQuotes(
-      cand,
-      chunk,
-      input.documentId,
-      input.uri,
-      passageHashes,
-      keepDocumentText
-    );
-    if (quotes === undefined) {
-      return {
-        rejected: { candidate: cand, reason: "invalid_passage_citation" },
-      };
+  const quotes = attachCodeQuotes(cand, chunk, input.documentId, input.uri, passageHashes, keepDocumentText);
+  if (quotes === undefined) {
+    {
+      return { "rejected": { "candidate": cand, "reason": "invalid_passage_citation" } };
     }
-    const firstStart = quotes[0]?.startOffset ?? 0;
-    const judged = yield* evaluateOrRepairCandidate(
-      cand,
-      quotes,
-      input.text.slice(Math.max(0, firstStart - 1200), firstStart),
-      options
-    );
-    if (!judged.evaluation.passed) {
-      return {
-        rejected: {
-          candidate: judged.candidate,
-          failedAxes: judged.evaluation.failedAxes,
-          reason: "decision_floors",
-        },
-      };
+  }
+  const firstStart = quotes[0]?.startOffset ?? 0;
+  const judged = yield* evaluateOrRepairCandidate(cand, quotes, input.text.slice(Math.max(0, (firstStart - 1200)), firstStart), options);
+  if (!(judged.evaluation.passed)) {
+    {
+      return { "rejected": { "candidate": judged.candidate, "failedAxes": judged.evaluation.failedAxes, "reason": "decision_floors" } };
     }
-    const normKey = JSON.stringify([
-      judged.candidate.entity ?? "",
-      judged.candidate.slot ?? "",
-      judged.candidate.claim.trim(),
-    ]);
-    const factId = `fact_${(yield* sha256Hex(normKey)).slice(0, 16)}`;
-    return {
-      fact: buildStagedFactRecord(
-        judged.candidate,
-        factId,
-        input.documentId,
-        quotes,
-        judged.scores
-      ),
-    };
-  });
+  }
+  const normKey = JSON.stringify([(judged.candidate.entity ?? ""), (judged.candidate.slot ?? ""), judged.candidate.claim.trim()]);
+  const factId = `fact_${((yield* sha256Hex(normKey))).slice(0, 16)}`;
+  return { "fact": buildStagedFactRecord(judged.candidate, factId, input.documentId, quotes, judged.scores) };
+});
 
-/**
- * Lossless-backed prose citation extraction with code-attached verbatim quotes,
- * optional contextual chunk situating, non-averaged conjunctive DecisionFloors,
- * and atomic pending-to-current journal commit.
- */
-export const extractFacts = (
-  input: ProseDocumentInput,
-  options: ExtractFactsOptions
-): Effect.Effect<ExtractFactsResult, unknown> =>
+export const extractFacts = (input: ProseDocumentInput, options: ExtractFactsOptions): Effect.Effect<ExtractFactsResult, unknown> =>
   Effect.gen(function* () {
-    const keepDocumentText = options.keepDocumentText !== false;
-    const passages = segmentPassages(
-      input.text,
-      options.maxPassageChars ?? 1200,
-      options.sentencePassages === true
-    );
-    const contentHash = yield* sha256Hex(input.text);
-    const passageHashes = new Map<number, string>();
-    for (const p of passages) {
-      passageHashes.set(p.index, yield* sha256Hex(p.text));
+  const keepDocumentText = options.keepDocumentText !== false;
+  const passages = segmentPassages(input.text, (options.maxPassageChars ?? 1200), (options.sentencePassages === true));
+  const contentHash = yield* sha256Hex(input.text);
+  const passageHashes = new Map<number, string>();
+  for (const p of passages) {
+    {
+      passageHashes.set(p.index, (yield* sha256Hex(p.text)));
     }
-    const rawChunks = chunkPassages(
-      passages,
-      options.chunkSize ?? 4000,
-      options.chunkOverlap ?? 400
-    );
-    const chunks: PassageChunk[] = [];
-    const stagedFacts: CitedFactRecord[] = [];
-    const rejected: RejectedCandidate[] = [];
-    for (const rawChunk of rawChunks) {
+  }
+  const rawChunks = chunkPassages(passages, (options.chunkSize ?? 4000), (options.chunkOverlap ?? 400));
+  const chunks: PassageChunk[] = [] as PassageChunk[];
+  const stagedFacts: CitedFactRecord[] = [] as CitedFactRecord[];
+  const rejected: RejectedCandidate[] = [] as RejectedCandidate[];
+  for (const rawChunk of rawChunks) {
+    {
       const chunk = yield* situateChunk(input.text, rawChunk, options.situator);
       chunks.push(chunk);
-      const candidates = yield* toEffect(
-        options.extractor(
-          chunk,
-          formatNumberedPassages(chunk, input.sourceDatetime)
-        )
-      );
+      const candidates = yield* toEffect(options.extractor(chunk, formatNumberedPassages(chunk, input.sourceDatetime)));
       for (const cand of candidates) {
-        const outcome = yield* processExtractedCandidate(
-          cand,
-          chunk,
-          input,
-          passageHashes,
-          keepDocumentText,
-          options
-        );
-        if (outcome.rejected !== undefined) {
-          rejected.push(outcome.rejected);
-        } else if (outcome.fact !== undefined) {
-          stagedFacts.push(outcome.fact);
+        {
+          const outcome = yield* processExtractedCandidate(cand, chunk, input, passageHashes, keepDocumentText, options);
+          if (outcome.rejected !== undefined) {
+            {
+              rejected.push(outcome.rejected);
+            }
+          } else if (outcome.fact !== undefined) {
+            {
+              stagedFacts.push(outcome.fact);
+            }
+          }
         }
       }
     }
-    const docRecord = buildDocumentRecord(
-      input,
-      contentHash,
-      passages,
-      passageHashes,
-      keepDocumentText
-    );
-    if (options.journal === undefined) {
-      return {
-        chunks,
-        committed: false,
-        document: docRecord,
-        facts: stagedFacts,
-        rejected,
-      };
+  }
+  const docRecord = buildDocumentRecord(input, contentHash, passages, passageHashes, keepDocumentText);
+  if (options.journal === undefined) {
+    {
+      return { chunks, "committed": false, "document": docRecord, "facts": stagedFacts, rejected };
     }
-    const commitProgram = buildAtomicIngestCommitProgram(
-      options.journal.database,
-      docRecord,
-      chunks,
-      stagedFacts,
-      options.supersedes
-    );
-    const res = yield* options.journal.commit(commitProgram);
-    return {
-      chunks,
-      committed: true,
-      document: docRecord,
-      facts: stagedFacts.map((f) => ({ ...f, status: "current" as const })),
-      rejected,
-      revision: res.revision,
-    };
-  });
+  }
+  const commitProgram = buildAtomicIngestCommitProgram(options.journal.database, docRecord, chunks, stagedFacts, options.supersedes);
+  const res = yield* options.journal.commit(commitProgram);
+  return { chunks, "committed": true, "document": docRecord, "facts": stagedFacts.map(((f) => ({ ...(f), "status": "current" as const }))), rejected, "revision": res.revision };
+});
 
-/** Zero-text hash-verified quote hydration via `loader(doc.uri)`. */
-export const fetchText = (
-  doc: Pick<IngestDocumentRecord, "contentHash" | "uri">,
-  quotes: readonly AttachedQuote[],
-  loader: (uri: string) => MaybeEffect<string | null | undefined>
-): Effect.Effect<HydrateTextResult, unknown> =>
+export const fetchText = (doc: Pick<IngestDocumentRecord, "contentHash" | "uri">, quotes: readonly AttachedQuote[], loader: (uri: string) => MaybeEffect<string | null | undefined>): Effect.Effect<HydrateTextResult, unknown> =>
   Effect.gen(function* () {
-    const raw = yield* toEffect(loader(doc.uri));
-    if (
-      typeof raw !== "string" ||
-      (yield* sha256Hex(raw)) !== doc.contentHash
-    ) {
-      return {
-        docHashValid: false,
-        quotes: makeMismatchHydratedQuotes(quotes),
-      };
+  const raw = yield* toEffect(loader(doc.uri));
+  if (((typeof raw) !== "string") || ((yield* sha256Hex(raw)) !== doc.contentHash)) {
+    {
+      return { "docHashValid": false, "quotes": makeMismatchHydratedQuotes(quotes) };
     }
-    const hydrated: HydratedQuoteResult[] = [];
-    for (const q of quotes) {
+  }
+  const hydrated: HydratedQuoteResult[] = [] as HydratedQuoteResult[];
+  for (const q of quotes) {
+    {
       const cut = raw.slice(q.startOffset, q.endOffset);
       const ok = (yield* sha256Hex(cut)) === q.textHash;
-      hydrated.push(makeHydratedQuote(q, ok ? cut : null));
+      hydrated.push(makeHydratedQuote(q, (ok ? cut : null)));
     }
-    return { docHashValid: true, quotes: hydrated };
-  });
+  }
+  return { "docHashValid": true, "quotes": hydrated };
+});
 
-/** Multi-witness document withdrawal with ownership transfer and supersession restoration. */
-export const withdrawDocument = (
-  journal: JournaledDatabase,
-  documentId: string,
-  _reason = "withdrawn"
-): Effect.Effect<WithdrawDocumentResult, unknown> =>
+export const withdrawDocument = (journal: JournaledDatabase, documentId: string, _reason = "withdrawn"): Effect.Effect<WithdrawDocumentResult, unknown> =>
   Effect.gen(function* () {
-    const plan = buildWithdrawDocumentCommitProgram(
-      journal.database,
-      documentId
-    );
-    const res = yield* journal.commit(plan.forms);
-    return {
-      replacedFacts: plan.replacedFacts,
-      restoredFacts: plan.restoredFacts,
-      revision: res.revision,
-      transferredOwners: plan.transferredOwners,
-    };
-  });
+  const plan = buildWithdrawDocumentCommitProgram(journal.database, documentId);
+  const res = yield* journal.commit(plan.forms);
+  return { "replacedFacts": plan.replacedFacts, "restoredFacts": plan.restoredFacts, "revision": res.revision, "transferredOwners": plan.transferredOwners };
+});
 
-/** Transactional retract + order-independent cascade undo across supersession chains. */
-export const retractUndo = (
-  journal: JournaledDatabase,
-  factId: string,
-  reason = "retracted"
-): Effect.Effect<RetractUndoResult, unknown> =>
+export const retractUndo = (journal: JournaledDatabase, factId: string, reason = "retracted"): Effect.Effect<RetractUndoResult, unknown> =>
   Effect.gen(function* () {
-    const rec = collectReconciledFactUpdates(
-      journal.database,
-      undefined,
-      factId
-    );
-    const res = yield* journal.commit([
-      "begin",
-      ["fact", ["fact_retracted", factId, reason]],
-      ...rec.forms,
-    ]);
-    return { restoredFacts: rec.restoredFacts, revision: res.revision };
-  });
+  const rec = collectReconciledFactUpdates(journal.database, undefined, factId);
+  const res = yield* journal.commit(["begin", ["fact", ["fact_retracted", factId, reason]], ...(rec.forms)]);
+  return { "restoredFacts": rec.restoredFacts, "revision": res.revision };
+});

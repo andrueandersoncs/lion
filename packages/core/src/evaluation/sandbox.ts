@@ -10,6 +10,7 @@ import { Effect } from "effect";
 import { PermissionError, ResourceLimitError, steers } from "@/errors/evaluation";
 import { isLimitExceeded, isPermissionAllowed } from "@/evaluation/sandbox-kernel";
 import type { LogicDatabase } from "@/logic/database";
+import { sandboxLimitMsg, sandboxPermissionMsg } from "@/logic/solver";
 
 export interface ExecutionLimits {
   /** Maximum wall-clock duration in milliseconds, checked cooperatively. */
@@ -58,9 +59,6 @@ export type PermissionAction = | "declare-relation"
 
 /** How often `tick` checks wall-clock duration to keep overhead minimal. */
 const DURATION_CHECK_STRIDE = 64;
-
-const sandboxLimitMsg = (kind: string, limit: number, detail: string): string =>
-  `Sandbox exceeded limit (${kind}): ${limit} ${detail}.`;
 
 /** Counts all base facts currently stored in `database`. */
 export const countBaseFacts = (database: LogicDatabase): number => {
@@ -138,7 +136,7 @@ export class ExecutionMeter {
       return undefined;
     }
     const detail = target === undefined ? action : `${action} on "${target}"`;
-    return steers(new PermissionError({ action, "message": `Permission denied for ${detail}.`, ...((target === undefined ? {  } : { target })) }));
+    return steers(new PermissionError({ action, "message": sandboxPermissionMsg(detail), ...((target === undefined ? {  } : { target })) }));
   }
 
   /** Effect helper that fails with an uncatchable `PermissionError` if denied. */

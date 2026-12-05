@@ -274,25 +274,19 @@ for (const file of specFiles) {
   }
 }
 
-const crossSpecCloneGroups = [...specFnClones.entries()]
-  .map(([hash, items]) => ({
-    hash,
-    distinctSpecs: new Set(items.map((x) => x.spec)).size,
-    count: items.length,
-    nodes: items[0].nodes,
-    items,
-  }))
+const specCloneRows = [...specFnClones.entries()].map(([hash, items]) => ({
+  hash,
+  distinctSpecs: new Set(items.map((x) => x.spec)).size,
+  count: items.length,
+  nodes: items[0].nodes,
+  items,
+}));
+
+const crossSpecCloneGroups = specCloneRows
   .filter((g) => g.distinctSpecs >= 2)
   .sort((a, b) => b.count * b.nodes - a.count * a.nodes);
 
-const intraSpecCloneGroups = [...specFnClones.entries()]
-  .map(([hash, items]) => ({
-    hash,
-    distinctSpecs: new Set(items.map((x) => x.spec)).size,
-    count: items.length,
-    nodes: items[0].nodes,
-    items,
-  }))
+const intraSpecCloneGroups = specCloneRows
   .filter((g) => g.count >= 2 && g.distinctSpecs === 1)
   .sort((a, b) => b.count * b.nodes - a.count * a.nodes);
 
@@ -724,6 +718,9 @@ const meanSpecCohesion =
     : specCohesionRows.reduce((s, r) => s + r.cohesion, 0) /
       specCohesionRows.length;
 
+const countJsonFiles = (subDir) =>
+  walk(join(REPO, subDir)).filter((f) => f.endsWith(".json")).length;
+
 const summary = {
   inventory: {
     packages: packages.length,
@@ -743,15 +740,9 @@ const summary = {
     messageReadings: readsFacts.length,
     messageTopics: topics.length,
     keptMultiWordingRules: keptFacts.length,
-    policyInvariants: walk(join(REPO, "policy/invariants")).filter((f) =>
-      f.endsWith(".json")
-    ).length,
-    docsModelFiles: walk(join(REPO, "docs-model")).filter((f) =>
-      f.endsWith(".json")
-    ).length,
-    historyNotes: walk(join(REPO, "history/notes")).filter((f) =>
-      f.endsWith(".json")
-    ).length,
+    policyInvariants: countJsonFiles("policy/invariants"),
+    docsModelFiles: countJsonFiles("docs-model"),
+    historyNotes: countJsonFiles("history/notes"),
   },
   literalRedundancy: {
     crossSpecCloneGroups: crossSpecCloneGroups.length,

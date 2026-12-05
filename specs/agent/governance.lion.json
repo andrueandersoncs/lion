@@ -66,7 +66,7 @@
     "private:PartitionedHookEffects": "{\n  readonly aborts: { readonly fatal: boolean; readonly reason: string }[];\n  readonly bbWrites: { readonly key: string; readonly value: unknown }[];\n  readonly llmPatches: Partial<AgentModelResponse>[];\n  readonly llmSupplies: AgentModelResponse[];\n  readonly raises: Error[];\n  readonly subPatches: Partial<SubagentInvokeResult>[];\n  readonly subSupplies: SubagentInvokeResult[];\n  readonly tailSet: Set<string>;\n  readonly toolMods: unknown[];\n  readonly toolSupplies: unknown[];\n}",
     "RenderStructuredInputOptions": "{\n  readonly maxChars?: number;\n  readonly maxDepth?: number;\n  readonly maxItems?: number;\n  readonly redactSecrets?: boolean;\n}",
     "AtifTrajectoryStep": "{\n  readonly content: string;\n  readonly role: string;\n  readonly seq: number;\n  readonly tokens: number;\n  readonly toolCalls?: readonly {\n    readonly args: Readonly<Record<string, unknown>>;\n    readonly id: string;\n    readonly tool: string;\n  }[];\n  readonly toolResult?: {\n    readonly callId: string;\n    readonly status: string;\n    readonly tool: string;\n  };\n}",
-    "AtifTrajectoryExport": "{\n  readonly schemaVersion: \"ATIF-v1.6\";\n  readonly steps: readonly AtifTrajectoryStep[];\n  readonly subagentRuns: readonly {\n    readonly depth: number;\n    readonly id: string;\n    readonly model: string;\n    readonly parentSeq: number;\n    readonly status: string;\n    readonly summary: string;\n  }[];\n  readonly systemPrompts: readonly {\n    readonly content: string;\n    readonly epoch: number;\n  }[];\n  readonly usage: readonly {\n    readonly actId: string;\n    readonly cachedTokens: number;\n    readonly completionTokens: number;\n    readonly model: string;\n    readonly promptTokens: number;\n    readonly reasoningTokens: number;\n  }[];\n}",
+    "AtifTrajectoryExport": "{\n  readonly compactions: readonly {\n    readonly coveredUpTo: number;\n    readonly seq: number;\n    readonly summary: string;\n    readonly tokens: number;\n  }[];\n  readonly failedActs: readonly {\n    readonly error: string;\n    readonly id: string;\n  }[];\n  readonly reasoningTraces: readonly {\n    readonly format: string;\n    readonly trace: string;\n    readonly turnSeq: number;\n  }[];\n  readonly schemaVersion: \"ATIF-v1.6\";\n  readonly steps: readonly AtifTrajectoryStep[];\n  readonly subagentRuns: readonly {\n    readonly depth: number;\n    readonly id: string;\n    readonly model: string;\n    readonly parentSeq: number;\n    readonly status: string;\n    readonly summary: string;\n    readonly trajectoryJson: string;\n  }[];\n  readonly systemPrompts: readonly {\n    readonly content: string;\n    readonly epoch: number;\n  }[];\n  readonly toolOutputSpills: readonly {\n    readonly content: string;\n    readonly id: string;\n    readonly tool: string;\n    readonly totalChars: number;\n  }[];\n  readonly usage: readonly {\n    readonly actId: string;\n    readonly cachedTokens: number;\n    readonly completionTokens: number;\n    readonly model: string;\n    readonly promptTokens: number;\n    readonly reasoningTokens: number;\n  }[];\n}",
     "WorkloadDailyCapsUsd": "{\n  readonly compilation?: number;\n  readonly evaluation?: number;\n  readonly extraction?: number;\n}",
     "WorkloadBudgetStatus": "{\n  readonly allowed: boolean;\n  readonly dailyUsdCap: number;\n  readonly dayKey: string;\n  readonly remainingUsd: number;\n  readonly requestedUsd: number;\n  readonly spentUsd: number;\n  readonly workload: WorkloadKind;\n}",
     "CurationProposal": "{\n  readonly allowAutoApply: boolean;\n  readonly decidedAtTx?: number;\n  readonly decisionNote?: string;\n  readonly evidenceTx: number;\n  readonly id: string;\n  readonly kind: string;\n  readonly payload: Readonly<Record<string, unknown>>;\n  readonly proposalKey: string;\n  readonly status: ProposalStatus;\n}",
@@ -5933,7 +5933,7 @@
                     ],
                     [
                       "quote",
-                      "?_traj"
+                      "?trajectory_json"
                     ]
                   ],
                   {
@@ -5945,7 +5945,131 @@
                 ]
               ]
             ],
-            "readonly { readonly depth: number; readonly id: string; readonly model: string; readonly parent_seq: number; readonly status: string; readonly summary: string }[]"
+            "readonly { readonly depth: number; readonly id: string; readonly model: string; readonly parent_seq: number; readonly status: string; readonly summary: string; readonly trajectory_json: string }[]"
+          ]
+        ],
+        [
+          "define",
+          "reasoningRows",
+          [
+            "cond",
+            [
+              [".call", [".", [".", "journal", "database"], "relations"], "has", ["quote", "reasoning_trace"]],
+              [
+                "as",
+                [
+                  ".call",
+                  "Effect",
+                  "runSync",
+                  [
+                    ".call",
+                    "journal",
+                    "read",
+                    [
+                      "array/make",
+                      ["quote", "query"],
+                      ["array/make", ["quote", "reasoning_trace"], ["quote", "?turn_seq"], ["quote", "?format"], ["quote", "?trace"]],
+                      { "order": ["quote", "turn_seq"] }
+                    ]
+                  ]
+                ],
+                "readonly { readonly format: string; readonly trace: string; readonly turn_seq: number }[]"
+              ]
+            ],
+            ["else", ["as", ["array/make"], "readonly { readonly format: string; readonly trace: string; readonly turn_seq: number }[]"]]
+          ]
+        ],
+        [
+          "define",
+          "spillRows",
+          [
+            "cond",
+            [
+              [".call", [".", [".", "journal", "database"], "relations"], "has", ["quote", "tool_output_spill"]],
+              [
+                "as",
+                [
+                  ".call",
+                  "Effect",
+                  "runSync",
+                  [
+                    ".call",
+                    "journal",
+                    "read",
+                    [
+                      "array/make",
+                      ["quote", "query"],
+                      ["array/make", ["quote", "tool_output_spill"], ["quote", "?id"], ["quote", "?tool"], ["quote", "?total_chars"], ["quote", "?content"]],
+                      { "order": ["quote", "id"] }
+                    ]
+                  ]
+                ],
+                "readonly { readonly content: string; readonly id: string; readonly tool: string; readonly total_chars: number }[]"
+              ]
+            ],
+            ["else", ["as", ["array/make"], "readonly { readonly content: string; readonly id: string; readonly tool: string; readonly total_chars: number }[]"]]
+          ]
+        ],
+        [
+          "define",
+          "compactionRows",
+          [
+            "cond",
+            [
+              [".call", [".", [".", "journal", "database"], "relations"], "has", ["quote", "compaction"]],
+              [
+                "as",
+                [
+                  ".call",
+                  "Effect",
+                  "runSync",
+                  [
+                    ".call",
+                    "journal",
+                    "read",
+                    [
+                      "array/make",
+                      ["quote", "query"],
+                      ["array/make", ["quote", "compaction"], ["quote", "?seq"], ["quote", "?covered_up_to"], ["quote", "?summary"], ["quote", "?tokens"]],
+                      { "order": ["quote", "seq"] }
+                    ]
+                  ]
+                ],
+                "readonly { readonly covered_up_to: number; readonly seq: number; readonly summary: string; readonly tokens: number }[]"
+              ]
+            ],
+            ["else", ["as", ["array/make"], "readonly { readonly covered_up_to: number; readonly seq: number; readonly summary: string; readonly tokens: number }[]"]]
+          ]
+        ],
+        [
+          "define",
+          "failedActRows",
+          [
+            "cond",
+            [
+              [".call", [".", [".", "journal", "database"], "relations"], "has", ["quote", "act_failed"]],
+              [
+                "as",
+                [
+                  ".call",
+                  "Effect",
+                  "runSync",
+                  [
+                    ".call",
+                    "journal",
+                    "read",
+                    [
+                      "array/make",
+                      ["quote", "query"],
+                      ["array/make", ["quote", "act_failed"], ["quote", "?id"], ["quote", "?error"]],
+                      { "order": ["quote", "id"] }
+                    ]
+                  ]
+                ],
+                "readonly { readonly error: string; readonly id: string }[]"
+              ]
+            ],
+            ["else", ["as", ["array/make"], "readonly { readonly error: string; readonly id: string }[]"]]
           ]
         ],
         [
@@ -6537,6 +6661,48 @@
         [
           "return",
           {
+            "compactions": [
+              ".call",
+              "compactionRows",
+              "map",
+              [
+                "lambda",
+                ["c"],
+                {
+                  "coveredUpTo": [".", "c", "covered_up_to"],
+                  "seq": [".", "c", "seq"],
+                  "summary": [".", "c", "summary"],
+                  "tokens": [".", "c", "tokens"]
+                }
+              ]
+            ],
+            "failedActs": [
+              ".call",
+              "failedActRows",
+              "map",
+              [
+                "lambda",
+                ["f"],
+                {
+                  "error": [".", "f", "error"],
+                  "id": [".", "f", "id"]
+                }
+              ]
+            ],
+            "reasoningTraces": [
+              ".call",
+              "reasoningRows",
+              "map",
+              [
+                "lambda",
+                ["r"],
+                {
+                  "format": [".", "r", "format"],
+                  "trace": [".", "r", "trace"],
+                  "turnSeq": [".", "r", "turn_seq"]
+                }
+              ]
+            ],
             "schemaVersion": [
               "quote",
               "ATIF-v1.6"
@@ -6581,6 +6747,11 @@
                     ".",
                     "s",
                     "summary"
+                  ],
+                  "trajectoryJson": [
+                    ".",
+                    "s",
+                    "trajectory_json"
                   ]
                 }
               ]
@@ -6605,6 +6776,21 @@
                     "p",
                     "epoch"
                   ]
+                }
+              ]
+            ],
+            "toolOutputSpills": [
+              ".call",
+              "spillRows",
+              "map",
+              [
+                "lambda",
+                ["sp"],
+                {
+                  "content": [".", "sp", "content"],
+                  "id": [".", "sp", "id"],
+                  "tool": [".", "sp", "tool"],
+                  "totalChars": [".", "sp", "total_chars"]
                 }
               ]
             ],
@@ -7358,10 +7544,10 @@
         ], "number"]],
         ["define", "capsUsd", ["??", "dailyUsdCap", "DEFAULT_WORKLOAD_DAILY_CAPS_USD"]],
         ["define", "workloadBudget", {
-          "check": ["lambda", [["workload", "WorkloadKind"], ["requestedUsd", "number"], ["dayKey", "string", "currentDayKey()"]], [
+          "check": ["lambda", [["workload", "WorkloadKind"], ["requestedUsd", "number"], ["dayKey", "string", ["currentDayKey"]]], [
             "evaluateWorkloadBudget", "workload", "dayKey", ["spentMicroUsdForDay", "workload", "dayKey"], "requestedUsd", "capsUsd"
           ], "WorkloadBudgetStatus"],
-          "recordSpend": ["lambda", [["workload", "WorkloadKind"], ["costUsd", "number"], ["note", "string", ["quote", ""]], ["dayKey", "string", "currentDayKey()"]], [
+          "recordSpend": ["lambda", [["workload", "WorkloadKind"], ["costUsd", "number"], ["note", "string", ["quote", ""]], ["dayKey", "string", ["currentDayKey"]]], [
             ".call", "Effect", "runPromise", [
               "effect/gen",
               ["yield*", ["ensureGovernanceRelations"]],
@@ -7372,7 +7558,7 @@
               ["return", ["evaluateWorkloadBudget", "workload", "dayKey", ["spentMicroUsdForDay", "workload", "dayKey"], 0, "capsUsd"]]
             ]
           ], "Promise<WorkloadBudgetStatus>"],
-          "status": ["lambda", [["workload", "WorkloadKind"], ["dayKey", "string", "currentDayKey()"]], [
+          "status": ["lambda", [["workload", "WorkloadKind"], ["dayKey", "string", ["currentDayKey"]]], [
             "evaluateWorkloadBudget", "workload", "dayKey", ["spentMicroUsdForDay", "workload", "dayKey"], 0, "capsUsd"
           ], "WorkloadBudgetStatus"]
         }],

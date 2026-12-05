@@ -12,6 +12,7 @@ import { andThen, compile, type Compiled, Pending, toEffect } from "@/evaluation
 import { type Scope, setLocalBinding } from "@/evaluation/environment";
 import { nameLambda, suspend } from "@/evaluation/special-forms/lambda";
 import { definePersistent } from "@/logic/database";
+import { invalidDeclNameMsg } from "@/logic/query-options";
 import { parseDefineOptions } from "@/logic/query-options";
 import { logicKey, show } from "@/logic/terms";
 import { type DefineFormSchema, ValidIdentifierSchema } from "@/schemas/evaluation";
@@ -31,7 +32,7 @@ export const compileDefine = ([_, id, expression, options]: typeof DefineFormSch
   return (environment, depth) => new Pending(Effect.gen(function* () {
   const { persist } = yield* parseDefineOptions(options);
   if (persist && !(isIdentifier(id))) {
-    return yield* logicError(`A persisted definition's name must be a string that is not the name of a special form, but found ${show(id)}.`);
+    return yield* logicError(invalidDeclNameMsg("persisted definition", show(id)));
   }
   const made = yield* toEffect(value(environment, depth));
   setLocalBinding(environment, id, made);

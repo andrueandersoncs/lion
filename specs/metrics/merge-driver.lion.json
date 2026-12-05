@@ -986,6 +986,90 @@
     },
     {
       "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "and",
+              [
+                ".call",
+                "repoPath",
+                "startsWith",
+                [
+                  "quote",
+                  "packages/"
+                ]
+              ],
+              [
+                ".call",
+                "repoPath",
+                "endsWith",
+                [
+                  "quote",
+                  "/package.json"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            false
+          ]
+        ],
+        [
+          "define",
+          "middle",
+          [
+            ".call",
+            "repoPath",
+            "slice",
+            9,
+            -13
+          ]
+        ],
+        [
+          "return",
+          [
+            "and",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "middle",
+                "length"
+              ],
+              0
+            ],
+            [
+              "not",
+              [
+                ".call",
+                "middle",
+                "includes",
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "isPackageJsonPath",
+      "params": [
+        [
+          "repoPath",
+          "string"
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
         "resolveSemanticMergeFile",
         [
           "object/spread",
@@ -2029,6 +2113,7 @@
         "mergeLionFactDocJson as mergeLionFactDocJsonImpl",
         "mergeLionProgramJson as mergeLionProgramJsonImpl",
         "mergeMessageRulesJson as mergeMessageRulesJsonImpl",
+        "mergePackageJsonExports as mergePackageJsonExportsImpl",
         "mergePolicyInvariantsJson as mergePolicyInvariantsJsonImpl",
         "mergeResearchReadmeMarkdown as mergeResearchReadmeMarkdownImpl"
       ],
@@ -2214,6 +2299,12 @@
       "name": "mergePolicyInvariantsJson",
       "runtimeOnly": true,
       "value": "mergePolicyInvariantsJsonImpl"
+    },
+    {
+      "export": true,
+      "name": "mergePackageJsonExports",
+      "runtimeOnly": true,
+      "value": "mergePackageJsonExportsImpl"
     },
     {
       "export": true,
@@ -2528,6 +2619,36 @@
           "name": [
             "quote",
             "docs-model-pages"
+          ]
+        },
+        {
+          "gitattributesPatterns": [
+            "array/make",
+            [
+              "quote",
+              "packages/*/package.json"
+            ]
+          ],
+          "match": "isPackageJsonPath",
+          "merge": [
+            "lambda",
+            [
+              "base",
+              "ours",
+              "theirs",
+              "opts"
+            ],
+            [
+              "mergePackageJsonExports",
+              "base",
+              "ours",
+              "theirs",
+              "opts"
+            ]
+          ],
+          "name": [
+            "quote",
+            "package-json-exports"
           ]
         }
       ],

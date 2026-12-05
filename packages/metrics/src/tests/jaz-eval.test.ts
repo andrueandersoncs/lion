@@ -521,6 +521,30 @@ describe("@lionlang/metrics JAZ Stage-2 statistical eval & spec-grammar guards",
         expect(report.metaOptimize?.iterations[0]?.rejectionReason).toBe(
           "static helper pre-validation failed"
         );
+        expect(report.traceMemory?.baselinePassRate).toBe(0);
+        expect(report.traceMemory?.treatmentPassRate).toBe(1);
+        expect(report.traceMemory?.compiledWorkflowHitRate).toBe(1);
+
+        // Standalone --suite trace-memory CLI flag parsing and execution
+        const tmOnlyOpts = parseJazEvalArgs([
+          "--suite",
+          "trace-memory",
+          "--dry-run",
+          "--tasks",
+          "3",
+          "--rounds",
+          "1",
+          "--seed",
+          String(seed),
+          "--json",
+        ]);
+        expect(tmOnlyOpts.suite).toBe("trace-memory");
+        const tmReport = await runJazEvalCli(tmOnlyOpts);
+        expect(tmReport.farRecall).toBeUndefined();
+        expect(tmReport.metaOptimize).toBeUndefined();
+        expect(tmReport.traceMemory?.baselinePassRate).toBe(0);
+        expect(tmReport.traceMemory?.treatmentPassRate).toBe(1);
+        expect(tmReport.traceMemory?.compiledWorkflowHitRate).toBe(1);
       }),
     { arbitrary: { runs: 3 } }
   );

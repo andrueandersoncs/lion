@@ -80,7 +80,7 @@
     "case": "agent-sentence-entailment-grounding",
     "program": [
       "begin",
-      ["define", "rt", ["repo/read", "packages/agent/src/runtime.ts"]],
+      ["define", "rt", ["repo/read-closure", "packages/agent/src/runtime.ts"]],
       [
         "cond",
         [

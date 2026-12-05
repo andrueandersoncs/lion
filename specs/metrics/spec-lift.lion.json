@@ -22,9 +22,12 @@
         "isBlock",
         "isBreakStatement",
         "isCallExpression",
+        "isCaseClause",
         "isComputedPropertyName",
         "isConditionalExpression",
         "isContinueStatement",
+        "isDefaultClause",
+        "isDeleteExpression",
         "isElementAccessExpression",
         "isExportDeclaration",
         "isExpressionStatement",
@@ -32,11 +35,13 @@
         "isForStatement",
         "isFunctionDeclaration",
         "isFunctionExpression",
+        "isGetAccessorDeclaration",
         "isIdentifier",
         "isIfStatement",
         "isImportDeclaration",
         "isInterfaceDeclaration",
         "isMetaProperty",
+        "isMethodDeclaration",
         "isNamedExports",
         "isNamedImports",
         "isNamespaceImport",
@@ -52,10 +57,12 @@
         "isRegularExpressionLiteral",
         "isReturnStatement",
         "isSatisfiesExpression",
+        "isSetAccessorDeclaration",
         "isShorthandPropertyAssignment",
         "isSpreadAssignment",
         "isSpreadElement",
         "isStringLiteral",
+        "isSwitchStatement",
         "isTemplateExpression",
         "isThrowStatement",
         "isTryStatement",
@@ -70,7 +77,6 @@
         "BinaryExpression",
         "Block",
         "Expression",
-        "ModifierLike",
         "Node",
         "NodeArray",
         "ParameterDeclaration",
@@ -93,7 +99,12 @@
     {
       "from": "./spec-lift-helpers.ts",
       "names": [
+        "KNOWN_JS_GLOBALS",
+        "astReferencesAny",
         "extractLeadingJsDoc",
+        "hasModifier",
+        "liftRegexLiteral",
+        "prependPreludeToBody",
         "rewriteSpecNamespaces"
       ],
       "typeNames": [
@@ -106,182 +117,8 @@
     "LiftSpecResult": "{\n  readonly spec: LionModuleSpec;\n  readonly warnings: readonly string[];\n}",
     "private:LiftCtx": "{\n  readonly sf: SourceFile;\n  tempIdx: number;\n  readonly warnings: string[];\n}"
   },
-  "constants": [
-    {
-      "name": "KNOWN_JS_GLOBALS",
-      "export": false,
-      "type": "ReadonlySet<string>",
-      "runtimeOnly": true,
-      "value": [
-        "new",
-        "Set",
-        [
-          "array/make",
-          [
-            "quote",
-            "Array"
-          ],
-          [
-            "quote",
-            "BigInt"
-          ],
-          [
-            "quote",
-            "Boolean"
-          ],
-          [
-            "quote",
-            "Buffer"
-          ],
-          [
-            "quote",
-            "clearTimeout"
-          ],
-          [
-            "quote",
-            "console"
-          ],
-          [
-            "quote",
-            "Date"
-          ],
-          [
-            "quote",
-            "document"
-          ],
-          [
-            "quote",
-            "Error"
-          ],
-          [
-            "quote",
-            "globalThis"
-          ],
-          [
-            "quote",
-            "JSON"
-          ],
-          [
-            "quote",
-            "Map"
-          ],
-          [
-            "quote",
-            "Math"
-          ],
-          [
-            "quote",
-            "Number"
-          ],
-          [
-            "quote",
-            "Object"
-          ],
-          [
-            "quote",
-            "performance"
-          ],
-          [
-            "quote",
-            "process"
-          ],
-          [
-            "quote",
-            "Promise"
-          ],
-          [
-            "quote",
-            "RegExp"
-          ],
-          [
-            "quote",
-            "Set"
-          ],
-          [
-            "quote",
-            "setTimeout"
-          ],
-          [
-            "quote",
-            "String"
-          ],
-          [
-            "quote",
-            "Symbol"
-          ],
-          [
-            "quote",
-            "Uint8Array"
-          ],
-          [
-            "quote",
-            "URL"
-          ],
-          [
-            "quote",
-            "URLSearchParams"
-          ],
-          [
-            "quote",
-            "window"
-          ]
-        ]
-      ]
-    }
-  ],
+  "constants": [],
   "functions": [
-    {
-      "name": "hasModifier",
-      "export": false,
-      "params": [
-        [
-          "mods",
-          "NodeArray<ModifierLike> | undefined"
-        ],
-        [
-          "kind",
-          "SyntaxKind"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "return",
-        [
-          "cond",
-          [
-            [
-              "value/undefined?",
-              "mods"
-            ],
-            false
-          ],
-          [
-            "else",
-            [
-              ".call",
-              "mods",
-              "some",
-              [
-                "lambda",
-                [
-                  "m"
-                ],
-                [
-                  "=",
-                  [
-                    ".",
-                    "m",
-                    "kind"
-                  ],
-                  "kind"
-                ]
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
     {
       "name": "nextTempName",
       "export": false,
@@ -948,98 +785,6 @@
       ]
     },
     {
-      "name": "prependPreludeToBody",
-      "export": false,
-      "params": [
-        [
-          "prelude",
-          "readonly unknown[]"
-        ],
-        [
-          "body",
-          "unknown"
-        ],
-        [
-          "isBlockBody",
-          "boolean"
-        ]
-      ],
-      "returns": "unknown",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            [
-              ".",
-              "prelude",
-              "length"
-            ],
-            0
-          ],
-          [
-            "return",
-            "body"
-          ]
-        ],
-        [
-          "if",
-          "isBlockBody",
-          [
-            "return",
-            [
-              "array/make",
-              [
-                "quote",
-                "begin"
-              ],
-              [
-                "spread",
-                "prelude"
-              ],
-              [
-                "spread",
-                [
-                  ".call",
-                  [
-                    "as",
-                    "body",
-                    "readonly unknown[]"
-                  ],
-                  "slice",
-                  1
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "array/make",
-            [
-              "quote",
-              "begin"
-            ],
-            [
-              "spread",
-              "prelude"
-            ],
-            [
-              "array/make",
-              [
-                "quote",
-                "return"
-              ],
-              "body"
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "extractParamSpecsWithPrelude",
       "export": false,
       "params": [
@@ -1190,6 +935,23 @@
                       "ctx",
                       "sf"
                     ]
+                  ]
+                ],
+                [
+                  [
+                    "not",
+                    [
+                      "value/undefined?",
+                      [
+                        ".",
+                        "p",
+                        "initializer"
+                      ]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ""
                   ]
                 ],
                 [
@@ -1381,90 +1143,6 @@
             "params": "out",
             "prelude": "prelude"
           }
-        ]
-      ]
-    },
-    {
-      "name": "liftRegexLiteral",
-      "export": false,
-      "params": [
-        [
-          "rawText",
-          "string"
-        ]
-      ],
-      "returns": "unknown",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "define",
-          "lastSlash",
-          [
-            ".call",
-            "rawText",
-            "lastIndexOf",
-            [
-              "quote",
-              "/"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "number/lessThanOrEqualTo",
-            "lastSlash",
-            0
-          ],
-          [
-            "return",
-            [
-              "array/make",
-              [
-                "quote",
-                "raw"
-              ],
-              "rawText"
-            ]
-          ]
-        ],
-        [
-          "define",
-          "pat",
-          [
-            ".call",
-            "rawText",
-            "slice",
-            1,
-            "lastSlash"
-          ]
-        ],
-        [
-          "define",
-          "flags",
-          [
-            ".call",
-            "rawText",
-            "slice",
-            [
-              "number/add",
-              "lastSlash",
-              1
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "array/make",
-            [
-              "quote",
-              "regex"
-            ],
-            "pat",
-            "flags"
-          ]
         ]
       ]
     },
@@ -2852,23 +2530,30 @@
                   [
                     "or",
                     [
-                      "isSpreadAssignment",
-                      "p"
-                    ],
-                    [
-                      "and",
+                      "or",
                       [
-                        "isPropertyAssignment",
+                        "isSpreadAssignment",
                         "p"
                       ],
                       [
-                        "isComputedPropertyName",
+                        "and",
                         [
-                          ".",
-                          "p",
-                          "name"
+                          "isPropertyAssignment",
+                          "p"
+                        ],
+                        [
+                          "isComputedPropertyName",
+                          [
+                            ".",
+                            "p",
+                            "name"
+                          ]
                         ]
                       ]
+                    ],
+                    [
+                      "isGetAccessorDeclaration",
+                      "p"
                     ]
                   ]
                 ]
@@ -3090,6 +2775,101 @@
                               ]
                             ]
                           ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "and",
+                            [
+                              "isGetAccessorDeclaration",
+                              "prop"
+                            ],
+                            [
+                              "not",
+                              [
+                                "value/undefined?",
+                                [
+                                  ".",
+                                  "prop",
+                                  "body"
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "array/push!",
+                            "entries",
+                            [
+                              "array/make",
+                              [
+                                "quote",
+                                "getter"
+                              ],
+                              [
+                                ".call",
+                                [
+                                  ".",
+                                  "prop",
+                                  "name"
+                                ],
+                                "getText",
+                                [
+                                  ".",
+                                  "ctx",
+                                  "sf"
+                                ]
+                              ],
+                              [
+                                "liftBlock",
+                                [
+                                  ".",
+                                  "prop",
+                                  "body"
+                                ],
+                                "ctx",
+                                true
+                              ]
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "or",
+                              [
+                                "isSetAccessorDeclaration",
+                                "prop"
+                              ],
+                              [
+                                "isMethodDeclaration",
+                                "prop"
+                              ]
+                            ],
+                            [
+                              "array/push!",
+                              [
+                                ".",
+                                "ctx",
+                                "warnings"
+                              ],
+                              [
+                                "template",
+                                [
+                                  "quote",
+                                  "Unsupported object literal accessor/method skipped: "
+                                ],
+                                [
+                                  ".call",
+                                  "prop",
+                                  "getText",
+                                  [
+                                    ".",
+                                    "ctx",
+                                    "sf"
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -3219,6 +2999,49 @@
                         "ctx"
                       ]
                     ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "or",
+                      [
+                        "isGetAccessorDeclaration",
+                        "prop"
+                      ],
+                      [
+                        "isSetAccessorDeclaration",
+                        "prop"
+                      ],
+                      [
+                        "isMethodDeclaration",
+                        "prop"
+                      ]
+                    ],
+                    [
+                      "array/push!",
+                      [
+                        ".",
+                        "ctx",
+                        "warnings"
+                      ],
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "Unsupported object literal accessor/method skipped: "
+                        ],
+                        [
+                          ".call",
+                          "prop",
+                          "getText",
+                          [
+                            ".",
+                            "ctx",
+                            "sf"
+                          ]
+                        ]
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -3298,8 +3121,31 @@
             [
               "array/make",
               [
-                "quote",
-                "index"
+                "cond",
+                [
+                  [
+                    "not",
+                    [
+                      "value/undefined?",
+                      [
+                        ".",
+                        "node",
+                        "questionDotToken"
+                      ]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "ts/opt-index"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "index"
+                  ]
+                ]
               ],
               [
                 "liftExpr",
@@ -3389,6 +3235,80 @@
                 ".",
                 "node",
                 "expression"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "callee",
+                  "kind"
+                ],
+                [
+                  ".",
+                  "SyntaxKind",
+                  "ImportKeyword"
+                ]
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "ts/call"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "global"
+                    ],
+                    [
+                      "quote",
+                      "import"
+                    ]
+                  ],
+                  [
+                    "spread",
+                    "args"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "value/undefined?",
+                  [
+                    ".",
+                    "node",
+                    "questionDotToken"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "ts/opt-call"
+                  ],
+                  [
+                    "liftExpr",
+                    "callee",
+                    "ctx"
+                  ],
+                  [
+                    "spread",
+                    "args"
+                  ]
+                ]
               ]
             ],
             [
@@ -4090,6 +4010,132 @@
         [
           "if",
           [
+            "isDeleteExpression",
+            "node"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "target",
+              [
+                ".",
+                "node",
+                "expression"
+              ]
+            ],
+            [
+              "if",
+              [
+                "isElementAccessExpression",
+                "target"
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    ".call"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "global"
+                    ],
+                    [
+                      "quote",
+                      "Reflect"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "deleteProperty"
+                  ],
+                  [
+                    "liftExpr",
+                    [
+                      ".",
+                      "target",
+                      "expression"
+                    ],
+                    "ctx"
+                  ],
+                  [
+                    "liftExpr",
+                    [
+                      ".",
+                      "target",
+                      "argumentExpression"
+                    ],
+                    "ctx"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "isPropertyAccessExpression",
+                "target"
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    ".call"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "global"
+                    ],
+                    [
+                      "quote",
+                      "Reflect"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "deleteProperty"
+                  ],
+                  [
+                    "liftExpr",
+                    [
+                      ".",
+                      "target",
+                      "expression"
+                    ],
+                    "ctx"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "quote"
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        "target",
+                        "name"
+                      ],
+                      "text"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
             "isPrefixUnaryExpression",
             "node"
           ],
@@ -4381,32 +4427,286 @@
               ]
             ],
             [
-              "return",
+              "block",
               [
-                "array/make",
+                "define",
+                "retTy",
                 [
                   "cond",
                   [
-                    "isAsync",
                     [
-                      "quote",
-                      "ts/async-lambda"
+                      "not",
+                      [
+                        "value/undefined?",
+                        [
+                          ".",
+                          "node",
+                          "type"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "node",
+                        "type"
+                      ],
+                      "getText",
+                      [
+                        ".",
+                        "ctx",
+                        "sf"
+                      ]
                     ]
                   ],
                   [
                     "else",
                     [
                       "quote",
-                      "lambda"
+                      ""
                     ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "not",
+                    [
+                      "value/undefined?",
+                      [
+                        ".",
+                        "node",
+                        "typeParameters"
+                      ]
+                    ]
+                  ],
+                  [
+                    "number/greaterThan",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "node",
+                        "typeParameters"
+                      ],
+                      "length"
+                    ],
+                    0
                   ]
                 ],
                 [
-                  ".",
-                  "lp",
-                  "names"
+                  "return",
+                  [
+                    "array/make",
+                    [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          [
+                            "isFunctionExpression",
+                            "node"
+                          ],
+                          [
+                            "not",
+                            [
+                              "value/undefined?",
+                              [
+                                ".",
+                                "node",
+                                "asteriskToken"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "ts/gen"
+                        ]
+                      ],
+                      [
+                        "isAsync",
+                        [
+                          "quote",
+                          "ts/async-lambda"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "lambda"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".",
+                      "lp",
+                      "names"
+                    ],
+                    "body",
+                    "retTy",
+                    [
+                      "array/make"
+                    ],
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "node",
+                          "typeParameters"
+                        ],
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            "tp"
+                          ],
+                          [
+                            ".call",
+                            "tp",
+                            "getText",
+                            [
+                              ".",
+                              "ctx",
+                              "sf"
+                            ]
+                          ]
+                        ]
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        ", "
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "retTy",
+                    "length"
+                  ],
+                  0
                 ],
-                "body"
+                [
+                  "return",
+                  [
+                    "array/make",
+                    [
+                      "cond",
+                      [
+                        [
+                          "and",
+                          [
+                            "isFunctionExpression",
+                            "node"
+                          ],
+                          [
+                            "not",
+                            [
+                              "value/undefined?",
+                              [
+                                ".",
+                                "node",
+                                "asteriskToken"
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "quote",
+                          "ts/gen"
+                        ]
+                      ],
+                      [
+                        "isAsync",
+                        [
+                          "quote",
+                          "ts/async-lambda"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "quote",
+                          "lambda"
+                        ]
+                      ]
+                    ],
+                    [
+                      ".",
+                      "lp",
+                      "names"
+                    ],
+                    "body",
+                    "retTy"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "array/make",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "isFunctionExpression",
+                          "node"
+                        ],
+                        [
+                          "not",
+                          [
+                            "value/undefined?",
+                            [
+                              ".",
+                              "node",
+                              "asteriskToken"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "quote",
+                        "ts/gen"
+                      ]
+                    ],
+                    [
+                      "isAsync",
+                      [
+                        "quote",
+                        "ts/async-lambda"
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "lambda"
+                      ]
+                    ]
+                  ],
+                  [
+                    ".",
+                    "lp",
+                    "names"
+                  ],
+                  "body"
+                ]
               ]
             ]
           ]
@@ -5538,32 +5838,90 @@
                         ]
                       ],
                       [
-                        "array/push!",
-                        "out",
+                        "if",
                         [
-                          "array/make",
+                          "not",
                           [
-                            "cond",
+                            "value/undefined?",
                             [
-                              "isConst",
+                              ".",
+                              "decl",
+                              "type"
+                            ]
+                          ]
+                        ],
+                        [
+                          "array/push!",
+                          "out",
+                          [
+                            "array/make",
+                            [
+                              "cond",
                               [
-                                "quote",
-                                "define"
+                                "isConst",
+                                [
+                                  "quote",
+                                  "define"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "let"
+                                ]
                               ]
                             ],
+                            "vName",
                             [
-                              "else",
+                              "liftVariableInit",
+                              "decl",
+                              "ctx"
+                            ],
+                            [
+                              ".call",
                               [
-                                "quote",
-                                "let"
+                                ".",
+                                "decl",
+                                "type"
+                              ],
+                              "getText",
+                              [
+                                ".",
+                                "ctx",
+                                "sf"
                               ]
                             ]
-                          ],
-                          "vName",
+                          ]
+                        ],
+                        [
+                          "array/push!",
+                          "out",
                           [
-                            "liftVariableInit",
-                            "decl",
-                            "ctx"
+                            "array/make",
+                            [
+                              "cond",
+                              [
+                                "isConst",
+                                [
+                                  "quote",
+                                  "define"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  "quote",
+                                  "let"
+                                ]
+                              ]
+                            ],
+                            "vName",
+                            [
+                              "liftVariableInit",
+                              "decl",
+                              "ctx"
+                            ]
                           ]
                         ]
                       ]
@@ -5956,6 +6314,37 @@
             "block",
             [
               "define",
+              "loopHead",
+              [
+                "cond",
+                [
+                  [
+                    "not",
+                    [
+                      "value/undefined?",
+                      [
+                        ".",
+                        "stmt",
+                        "awaitModifier"
+                      ]
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "for-await"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "quote",
+                    "for-of"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
               "init",
               [
                 ".",
@@ -6146,10 +6535,7 @@
                       "return",
                       [
                         "array/make",
-                        [
-                          "quote",
-                          "for-of"
-                        ],
+                        "loopHead",
                         "itemVar",
                         [
                           "liftExpr",
@@ -6169,10 +6555,7 @@
                   "return",
                   [
                     "array/make",
-                    [
-                      "quote",
-                      "for-of"
-                    ],
+                    "loopHead",
                     [
                       ".call",
                       "d0Name",
@@ -6209,10 +6592,7 @@
               "return",
               [
                 "array/make",
-                [
-                  "quote",
-                  "for-of"
-                ],
+                "loopHead",
                 [
                   ".call",
                   "init",
@@ -6474,6 +6854,254 @@
                   "ctx"
                 ]
               ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isSwitchStatement",
+            "stmt"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "out",
+              [
+                "as",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "switch"
+                  ],
+                  [
+                    "liftExpr",
+                    [
+                      ".",
+                      "stmt",
+                      "expression"
+                    ],
+                    "ctx"
+                  ]
+                ],
+                "unknown[]"
+              ]
+            ],
+            [
+              "let",
+              "pendingCases",
+              [
+                "as",
+                [
+                  "array/make"
+                ],
+                "unknown[]"
+              ]
+            ],
+            [
+              "for-of",
+              "cl",
+              [
+                ".",
+                [
+                  ".",
+                  "stmt",
+                  "caseBlock"
+                ],
+                "clauses"
+              ],
+              [
+                "block",
+                [
+                  "if",
+                  [
+                    "isCaseClause",
+                    "cl"
+                  ],
+                  [
+                    "block",
+                    [
+                      "array/push!",
+                      "pendingCases",
+                      [
+                        "liftExpr",
+                        [
+                          ".",
+                          "cl",
+                          "expression"
+                        ],
+                        "ctx"
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "number/greaterThan",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "cl",
+                            "statements"
+                          ],
+                          "length"
+                        ],
+                        0
+                      ],
+                      [
+                        "block",
+                        [
+                          "define",
+                          "stmts",
+                          [
+                            "as",
+                            [
+                              "array/make"
+                            ],
+                            "unknown[]"
+                          ]
+                        ],
+                        [
+                          "for-of",
+                          "cs",
+                          [
+                            ".",
+                            "cl",
+                            "statements"
+                          ],
+                          [
+                            "array/push!",
+                            "stmts",
+                            [
+                              "liftStatement",
+                              "cs",
+                              "ctx"
+                            ]
+                          ]
+                        ],
+                        [
+                          "array/push!",
+                          "out",
+                          [
+                            "array/make",
+                            [
+                              "quote",
+                              "case"
+                            ],
+                            "pendingCases",
+                            [
+                              "spread",
+                              "stmts"
+                            ]
+                          ]
+                        ],
+                        [
+                          "set!",
+                          "pendingCases",
+                          [
+                            "as",
+                            [
+                              "array/make"
+                            ],
+                            "unknown[]"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    [
+                      "isDefaultClause",
+                      "cl"
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "stmts",
+                        [
+                          "as",
+                          [
+                            "array/make"
+                          ],
+                          "unknown[]"
+                        ]
+                      ],
+                      [
+                        "for-of",
+                        "cs",
+                        [
+                          ".",
+                          "cl",
+                          "statements"
+                        ],
+                        [
+                          "array/push!",
+                          "stmts",
+                          [
+                            "liftStatement",
+                            "cs",
+                            "ctx"
+                          ]
+                        ]
+                      ],
+                      [
+                        "array/push!",
+                        "out",
+                        [
+                          "array/make",
+                          [
+                            "quote",
+                            "default"
+                          ],
+                          [
+                            "spread",
+                            "stmts"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "pendingCases",
+                  "length"
+                ],
+                0
+              ],
+              [
+                "array/push!",
+                "out",
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "case"
+                  ],
+                  "pendingCases",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "block"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              "out"
             ]
           ]
         ],
@@ -6809,170 +7437,6 @@
               ]
             ]
           ]
-        ]
-      ]
-    },
-    {
-      "name": "astReferencesAny",
-      "export": false,
-      "params": [
-        [
-          "node",
-          "unknown"
-        ],
-        [
-          "names",
-          "ReadonlySet<string>"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "node"
-            ],
-            [
-              "quote",
-              "string"
-            ]
-          ],
-          [
-            "return",
-            [
-              ".call",
-              "names",
-              "has",
-              "node"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            ".call",
-            [
-              "global",
-              "Array"
-            ],
-            "isArray",
-            "node"
-          ],
-          [
-            "block",
-            [
-              "if",
-              [
-                "=",
-                [
-                  "index",
-                  "node",
-                  0
-                ],
-                [
-                  "quote",
-                  "quote"
-                ]
-              ],
-              [
-                "return",
-                false
-              ]
-            ],
-            [
-              "for-of",
-              "item",
-              "node",
-              [
-                "if",
-                [
-                  "astReferencesAny",
-                  "item",
-                  "names"
-                ],
-                [
-                  "return",
-                  true
-                ]
-              ]
-            ],
-            [
-              "return",
-              false
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "node",
-                [
-                  "null"
-                ]
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                "node"
-              ],
-              [
-                "quote",
-                "object"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "for-of",
-              "val",
-              [
-                ".call",
-                [
-                  "global",
-                  "Object"
-                ],
-                "values",
-                [
-                  "as",
-                  "node",
-                  "Record<string, unknown>"
-                ]
-              ],
-              [
-                "if",
-                [
-                  "astReferencesAny",
-                  "val",
-                  "names"
-                ],
-                [
-                  "return",
-                  true
-                ]
-              ]
-            ],
-            [
-              "return",
-              false
-            ]
-          ]
-        ],
-        [
-          "return",
-          false
         ]
       ]
     },
@@ -7519,6 +7983,44 @@
                   ]
                 ],
                 [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        "clause"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        [
+                          ".",
+                          "clause",
+                          "name"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "imp",
+                    "defaultName",
+                    [
+                      ".",
+                      [
+                        ".",
+                        "clause",
+                        "name"
+                      ],
+                      "text"
+                    ]
+                  ]
+                ],
+                [
                   "array/push!",
                   "imports",
                   [
@@ -8019,9 +8521,100 @@
                   ]
                 ],
                 [
+                  "define",
+                  "tpSuffix",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        [
+                          "not",
+                          [
+                            "value/undefined?",
+                            [
+                              ".",
+                              "stmt",
+                              "typeParameters"
+                            ]
+                          ]
+                        ],
+                        [
+                          "number/greaterThan",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "stmt",
+                              "typeParameters"
+                            ],
+                            "length"
+                          ],
+                          0
+                        ]
+                      ],
+                      [
+                        "template",
+                        [
+                          "quote",
+                          "<"
+                        ],
+                        [
+                          ".call",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "stmt",
+                              "typeParameters"
+                            ],
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                "tp"
+                              ],
+                              [
+                                ".call",
+                                "tp",
+                                "getText",
+                                "sf"
+                              ]
+                            ]
+                          ],
+                          "join",
+                          [
+                            "quote",
+                            ", "
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ">"
+                        ]
+                      ]
+                    ],
+                    [
+                      "else",
+                      [
+                        "quote",
+                        ""
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   "set-index!",
                   "types",
-                  "key",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      ""
+                    ],
+                    "key",
+                    "tpSuffix"
+                  ],
                   [
                     ".call",
                     [

@@ -242,19 +242,46 @@
   ],
   [
     "define",
-    "research_repair_bounded_proof",
+    "empty_diff_never_completes_proof",
     [
       "proof/prove",
       [
         "not",
         [
           "exists",
-          ["?round", "?max_r"],
+          ["?ok", "?has_commits"],
           [
             "and",
-            ["schema/fits?", "?round", "value/integer?"],
-            ["schema/fits?", "?max_r", "value/integer?"],
-            ["number/greaterThanOrEqualTo", "?round", 3],
+            ["schema/fits?", "?ok", "value/integer?"],
+            ["schema/fits?", "?has_commits", "value/integer?"],
+            ["=", "?has_commits", 0],
+            ["=", ["cond", [["and", ["=", "?ok", 1], ["=", "?has_commits", 1]], 1], ["else", 0]], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "self_repair_bounded_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?ok", "?attempt", "?max_repairs"],
+          [
+            "and",
+            ["schema/fits?", "?ok", "value/integer?"],
+            ["schema/fits?", "?attempt", "value/integer?"],
+            ["schema/fits?", "?max_repairs", "value/integer?"],
+            [
+              "or",
+              ["=", "?ok", 1],
+              ["number/greaterThanOrEqualTo", "?attempt", "?max_repairs"],
+              ["number/greaterThan", "?max_repairs", 3]
+            ],
             [
               "=",
               [
@@ -262,20 +289,43 @@
                 [
                   [
                     "and",
-                    ["number/greaterThanOrEqualTo", "?round", 0],
-                    [
-                      "number/lessThan",
-                      "?round",
-                      [
-                        "cond",
-                        [["number/lessThanOrEqualTo", "?max_r", 0], 0],
-                        [["number/greaterThanOrEqualTo", "?max_r", 3], 3],
-                        ["else", "?max_r"]
-                      ]
-                    ]
+                    ["=", "?ok", 0],
+                    ["number/greaterThanOrEqualTo", "?attempt", 0],
+                    ["number/greaterThan", "?max_repairs", 0],
+                    ["number/lessThanOrEqualTo", "?max_repairs", 3],
+                    ["number/lessThan", "?attempt", "?max_repairs"]
                   ],
                   1
                 ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "generated_conflict_regen_sound_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?gen", "?handwritten"],
+          [
+            "and",
+            ["schema/fits?", "?gen", "value/integer?"],
+            ["schema/fits?", "?handwritten", "value/integer?"],
+            ["number/greaterThan", "?handwritten", 0],
+            [
+              "=",
+              [
+                "cond",
+                [["and", ["=", "?handwritten", 0], ["number/greaterThan", "?gen", 0]], 1],
                 ["else", 0]
               ],
               1
@@ -294,22 +344,115 @@
         "not",
         [
           "exists",
-          ["?replay", "?quotes", "?policy", "?comp", "?pubs"],
+          ["?passed", "?repair"],
           [
             "and",
-            ["schema/fits?", "?replay", "value/integer?"],
-            ["schema/fits?", "?quotes", "value/integer?"],
-            ["schema/fits?", "?policy", "value/integer?"],
-            ["schema/fits?", "?comp", "value/integer?"],
-            ["schema/fits?", "?pubs", "value/integer?"],
+            ["schema/fits?", "?passed", "value/integer?"],
+            ["schema/fits?", "?repair", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?passed", 0],
+            ["number/lessThan", "?passed", 12],
             [
-              "or",
-              ["not", ["=", "?replay", 1]],
-              ["not", ["=", "?quotes", 1]],
-              ["not", ["=", "?policy", 1]],
-              ["not", ["=", "?comp", 1]],
-              ["number/lessThan", "?pubs", 2]
-            ],
+              "=",
+              [
+                "cond",
+                [["=", "?passed", 12], 1],
+                [["=", "?repair", 0], 2],
+                ["else", 3]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "external_worker_visibility_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?live", "?managed"],
+          [
+            "and",
+            ["schema/fits?", "?live", "value/integer?"],
+            ["schema/fits?", "?managed", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?live", 0],
+            ["number/greaterThanOrEqualTo", "?managed", 0],
+            [
+              "not",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                  "?live"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                  "?managed"
+                ],
+                [
+                  "or",
+                  ["=", "?live", 0],
+                  [
+                    "number/greaterThan",
+                    ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                    0
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "lease_active_claimed_only_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?status", "?exp", "?now"],
+          [
+            "and",
+            ["schema/fits?", "?status", "value/integer?"],
+            ["schema/fits?", "?exp", "value/integer?"],
+            ["schema/fits?", "?now", "value/integer?"],
+            ["not", ["=", "?status", 1]],
+            ["=", ["cond", [["and", ["=", "?status", 1], ["number/greaterThan", "?exp", "?now"]], 1], ["else", 0]], 1]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "autonomy_budget_and_overlap_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?iv", "?run", "?st", "?dc", "?sw", "?wc", "?el"],
+          [
+            "and",
+            ["schema/fits?", "?iv", "value/integer?"],
+            ["schema/fits?", "?run", "value/integer?"],
+            ["schema/fits?", "?st", "value/integer?"],
+            ["schema/fits?", "?dc", "value/integer?"],
+            ["schema/fits?", "?sw", "value/integer?"],
+            ["schema/fits?", "?wc", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
             [
               "=",
               [
@@ -317,17 +460,27 @@
                 [
                   [
                     "and",
-                    ["=", "?replay", 1],
-                    ["=", "?quotes", 1],
-                    ["=", "?policy", 1],
-                    ["=", "?comp", 1],
-                    ["number/greaterThanOrEqualTo", "?pubs", 2]
+                    ["number/greaterThan", "?iv", 0],
+                    ["number/lessThanOrEqualTo", "?run", 0],
+                    ["number/greaterThan", "?dc", 0],
+                    ["number/greaterThan", "?wc", 0],
+                    ["number/lessThan", "?st", "?dc"],
+                    ["number/lessThan", "?sw", "?wc"],
+                    ["number/greaterThanOrEqualTo", "?el", ["number/multiply", "?iv", 60000]]
                   ],
                   1
                 ],
                 ["else", 0]
               ],
               1
+            ],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?iv", 0],
+              ["number/greaterThan", "?run", 0],
+              ["number/greaterThanOrEqualTo", "?st", "?dc"],
+              ["number/greaterThanOrEqualTo", "?sw", "?wc"],
+              ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
             ]
           ]
         ]
@@ -393,18 +546,53 @@
       "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
     },
     {
-      "detail": ["quote", "Autonomous research reflexion repair loop always terminates within <= 3 rounds"],
-      "holds": ["=", ["object/get", "research_repair_bounded_proof", "proved"], true],
+      "detail": ["quote", "Empty diffs (has_commits=0) never complete a queued work task even when agent exit=0"],
+      "holds": ["=", ["object/get", "empty_diff_never_completes_proof", "proved"], true],
       "kind": ["quote", "proof/prove"],
-      "name": ["quote", "research_repair_bounded_termination"],
-      "valid": ["proof/valid?", "research_repair_bounded_proof"]
+      "name": ["quote", "empty_diff_never_completes"],
+      "valid": ["proof/valid?", "empty_diff_never_completes_proof"]
     },
     {
-      "detail": ["quote", "Research quality gate fails closed unless replay, quotes, policy, comprehensiveness proof, and >= 2 independent publishers all pass"],
+      "detail": ["quote", "Automatic self-repair never retries passing runs and is strictly bounded by max_repairs <= 3"],
+      "holds": ["=", ["object/get", "self_repair_bounded_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "self_repair_bounded"],
+      "valid": ["proof/valid?", "self_repair_bounded_proof"]
+    },
+    {
+      "detail": ["quote", "Speculative merge-queue auto-resolves generated-only conflicts (handwritten=0) and never silently resolves handwritten conflicts"],
+      "holds": ["=", ["object/get", "generated_conflict_regen_sound_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "generated_conflict_regen_sound"],
+      "valid": ["proof/valid?", "generated_conflict_regen_sound_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research runs with passed_gates < 12 can never enter commit_staged (fail-closed 12-gate bar)"],
       "holds": ["=", ["object/get", "research_quality_gate_fail_closed_proof", "proved"], true],
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "research_quality_gate_fail_closed"],
       "valid": ["proof/valid?", "research_quality_gate_fail_closed_proof"]
+    },
+    {
+      "detail": ["quote", "Effective worker count max(live_db_workers, managed_procs) is always >= both and never 0 while external workers are live"],
+      "holds": ["=", ["object/get", "external_worker_visibility_soundness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "external_worker_visibility_soundness"],
+      "valid": ["proof/valid?", "external_worker_visibility_soundness_proof"]
+    },
+    {
+      "detail": ["quote", "work/lease_active holds exclusively for claimed tasks (status = 1); open (0) and done (2) tasks never inflate active leases"],
+      "holds": ["=", ["object/get", "lease_active_claimed_only_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "lease_active_claimed_only"],
+      "valid": ["proof/valid?", "lease_active_claimed_only_proof"]
+    },
+    {
+      "detail": ["quote", "Scheduled autonomous research never triggers when disabled, overlapping an active run, before interval elapses, or at/over daily or weekly budget caps"],
+      "holds": ["=", ["object/get", "autonomy_budget_and_overlap_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "autonomy_budget_and_overlap_guard"],
+      "valid": ["proof/valid?", "autonomy_budget_and_overlap_guard_proof"]
     }
   ]
 ]

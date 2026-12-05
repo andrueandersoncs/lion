@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "duodiscover-stage2-fleet-and-funnel",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/duodiscover-stage2-fleet-and-funnel.json",
+      "probe:duodiscover-stage2-fleet-and-funnel-ready"
+    ]
+  ]
+]

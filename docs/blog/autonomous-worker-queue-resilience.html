@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zero-Handholding Autonomous Workers: Fixing Twelve Systemic WAL, Worker, and Merge-Queue Defects at the Root — Lion Blog</title>
+    <meta name="description" content="A full dogfood audit of Lion's autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/autonomous-worker-queue-resilience.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/autonomous-worker-queue-resilience.html">
+    <meta property="og:title" content="Zero-Handholding Autonomous Workers: Fixing Twelve Systemic WAL, Worker, and Merge-Queue Defects at the Root">
+    <meta property="og:description" content="A full dogfood audit of Lion's autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Zero-Handholding Autonomous Workers: Fixing Twelve Systemic WAL, Worker, and Merge-Queue Defects at the Root">
+    <meta name="twitter:description" content="A full dogfood audit of Lion's autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=014ca26247">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=014ca26247"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/autonomous-worker-queue-resilience.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Zero-Handholding Autonomous Workers: Fixing Twelve Systemic WAL, Worker, and Merge-Queue Defects at the Root</h1>
+        <p class="blog-lead">A full dogfood audit of Lion's autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">storage</span><span class="blog-tag">tla-plus</span><span class="blog-tag">policy</span><span class="blog-tag">calm</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Zero-Handholding%20Autonomous%20Workers%3A%20Fixing%20Twelve%20Systemic%20WAL%2C%20Worker%2C%20and%20Merge-Queue%20Defects%20at%20the%20Root&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-worker-queue-resilience.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/autonomous-worker-queue-resilience.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>Dogfooding Lion's autonomous parallel worker pool (<code>bun run worker --concurrency 5 --once --drain-merge-queue --strict-procedure</code>) on real monorepo tasks exposed a sharp gap between individual worker quality and end-to-end autonomy: individual <code>agy</code> workers produced verified, test-passing branches, yet <strong>zero commits landed on <code>main</code></strong> without manual intervention.</p>
+<p>Rather than patching symptoms one branch at a time, we traced every failure to its structural root cause across <code>@lionlang/core</code> (<code>journal.ts</code>), <code>@lionlang/cli</code> (<code>storage.ts</code>), and <code>@lionlang/metrics</code> (<code>queue-cli.ts</code>, <code>mcp-repo.ts</code>, <code>worker-cli.ts</code>, <code>agent-runner.ts</code>, <code>merge-driver.ts</code>, <code>merge-queue.ts</code>, <code>merge-queue-cli.ts</code>, <code>ops-snapshot.ts</code>, <code>research-promote-kernel.ts</code>) and locked down every failure class with formal proofs, TLA+ models, property-based tests, and a standalone modular Lion policy invariant (<code>worker-autonomy-guards</code>).</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">+18 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">In-memory snapshot rollback in specs/journal.lion.json</div></div>
+<div class="blog-metric"><div class="blog-metric-value">~1,500× faster</div><div class="blog-metric-label">Fenced Rollback</div><div class="blog-metric-note">0 WAL readRange replays vs 10,477 ms full replay</div></div>
+<div class="blog-metric"><div class="blog-metric-value">18/18 ok</div><div class="blog-metric-label">TLA+ Model Checks</div><div class="blog-metric-note">proof/invariant, negative proof/bmc, proof/liveness, proof/refines</div></div>
+<div class="blog-metric"><div class="blog-metric-value">25/25 ok</div><div class="blog-metric-label">Verified Theorems</div><div class="blog-metric-note">Kernel-checked across 17 extracted Lion specs</div></div>
+</div>
+<h2 id="1-eliminating-the-fenced-wal-replay-death-spiral">1. Eliminating the Fenced-WAL Replay Death Spiral</h2>
+<p>Under concurrent multi-worker contention on the shared SQLite WAL (<code>lion-project.sqlite</code>), three compounding defects turned a single stale writer fence into a 17-to-49-minute CPU livelock:</p>
+<p>- <strong>In-memory snapshot rollback in <code>JournaledDatabase</code></strong>: <code>persistEntries</code>, <code>commit</code>, <code>executeTx</code>, and <code>commitBatch</code> now capture <code>cloneDatabase(this._database)</code> when <code>this._database.spines.size === 0</code> and restore in memory on execution or <code>store.append</code> failure — performing <strong>0 WAL <code>readRange</code> calls</strong> instead of replaying every historical WAL segment from scratch.</p>
+<p>- <strong>Immediate fence propagation &amp; WAL compaction</strong>: <code>claimNextClaimableWork</code> now immediately rethrows <code>isTransientWalFenceError(err)</code> to <code>withSharedQueueRetry</code> instead of swallowing it across <code>maxRetries × claimable.length</code> iterations. Writable shared sessions enable periodic compaction (<code>compactEvery: 20</code>), and a new <code>bun run queue compact</code> command compacts the WAL, garbage-collects superseded manifests/blocks (<code>gc({ graceMs: 0 })</code>), and runs <code>PRAGMA wal_checkpoint(TRUNCATE); VACUUM;</code>.</p>
+<p>- <strong>Worker <code>project:prime</code> isolation &amp; <code>work/clock</code> preservation</strong>: Running <code>bun run project:prime</code> inside a worker worktree (<code>LION_WORKER_ID</code> set) now defaults to <code>--ephemeral</code> instead of opening a rival writer epoch against the shared queue DB, and <code>refreshRepoBrain</code> preserves any existing <code>work/clock &gt; 0</code> across schema refreshes.</p>
+<h2 id="2-non-blocking-heartbeats-task-filtering-bounded-quarantine-and-cost-accounting">2. Non-Blocking Heartbeats, Task Filtering, Bounded Quarantine, and Cost Accounting</h2>
+<p>Worker orchestration and telemetry now eliminate completion deadlocks, silent work drops, infinite retry storms, and zero-cost blind spots:</p>
+<p>- <strong>Single-flight non-blocking heartbeats &amp; live NDJSON streaming</strong>: Heartbeats track a single <code>hbInFlight</code> flag (never queuing overlapping renewals or blocking worker completion), async <code>spawn</code> replaces blocking <code>spawnSync</code> during worktree setup and validation, and <code>liveLogPath</code> streams <code>agy</code> NDJSON chunks to disk in real time.</p>
+<p>- <strong>Safe <code>claimed -&gt; merging -&gt; done | quarantined</code> lifecycle</strong>: Committed branches transition to <code>merging</code> via <code>markWorkTaskMerging</code> rather than being marked <code>done</code> pre-merge. Failed worker runs or rejected merges route through <code>reopenOrQuarantineWorkTask</code>, quarantining persistent failures once <code>epoch &gt;= maxAttempts</code> (default <code>3</code>).</p>
+<p>- <strong>Run/task filtering, task-kind deliverables &amp; USD cost estimation</strong>: <code>bun run worker</code> now accepts <code>--run &lt;slug&gt;</code>, <code>--task &lt;id1,id2&gt;</code>, <code>--match &lt;substr&gt;</code>, <code>--max-attempts &lt;n&gt;</code>, <code>--regen-cmd &lt;cmd&gt;</code>, and <code>--no-default-validate</code>. <code>inferTaskKind</code> exempts internal <code>[code-redundancy]</code> refactors from mandatory blog posts while preserving history notes and property tests, and <code>estimateTokenCostUsd</code> fills in non-zero USD estimates whenever <code>agy</code> omits <code>total_cost_usd</code>.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Operating the resilient autonomous worker and merge queue</div><div class="code-block terminal"><pre><code># Compact and vacuum the shared SQLite WAL queue database
+bun run queue compact --json
+
+# Run targeted autonomous workers with wave-by-wave speculative merging
+bun run worker --run code-redundancy --concurrency 3 --once --drain-merge-queue --strict-procedure
+
+# Drain all queued merge items with derived-file regen before validation
+bun run merge-queue --drain-all --json</code></pre></div></div>
+<h2 id="3-regen-before-validate-merge-queue-sibling-worktree-cas-sync">3. Regen-Before-Validate Merge Queue &amp; Sibling Worktree CAS Sync</h2>
+<p>Previously, two clean worker branches routinely conflicted on <code>packages/examples/capability-atlas.json</code> and <code>packages/core/package.json</code>, ran <code>validateCmd</code> before <code>regenCmd</code>, deferred overlapping branches indefinitely, and desynchronized the primary <code>main</code> worktree after <code>git update-ref</code>.</p>
+<p>- <strong>Unified generated &amp; semantic merge resolution</strong>: <code>packages/examples/capability-atlas.json</code> is now registered in <code>policy/generated-artifacts.json</code> and <code>.gitattributes</code>, while <code>packages/*/package.json</code> receives a fail-closed 3-way semantic <code>exports</code> merger (<code>mergePackageJsonExports</code>). <code>merge-queue-cli</code> reuses <code>regen.ts</code>'s <code>resolveFrictionConflictsInRepo</code>, <code>generatedPathsOf</code>, and <code>classifyConflicts</code> (ignoring auto-mergeable paths in <code>selectDisjointBatch</code>), runs <code>regenCmd</code> strictly <strong>before</strong> <code>validateCmd</code>, and loops across all deferred sub-batches when <code>--drain-all</code> is set.</p>
+<p>- <strong>Sibling worktree safety &amp; per-op DB retries</strong>: <code>findCheckedOutBranchWorktree</code> checks whichever worktree holds <code>refs/heads/&lt;targetBranch&gt;</code> for tracked uncommitted edits before CAS <code>update-ref</code> and resets that worktree cleanly afterward. Every DB status write (<code>testing</code>, <code>merged</code>, <code>rejected</code>, <code>completeMergedWorkTask</code>, <code>reopenOrQuarantineWorkTask</code>) uses short-lived <code>withSharedQueueRetry</code> transactions instead of a long-lived session.</p>
+<aside class="blog-callout"><div class="blog-callout-title">Formal TLA+ &amp; Modular Policy Anti-Regression Gates</div><p>All four root-cause failure classes are permanently enforced by Lion's TLA+ behavioral model (<code>merge_lifecycle_safety</code>, negative <code>pre_merge_done_silent_drop_bug_bmc</code>, <code>merge_lifecycle_liveness</code>, and <code>merge_lifecycle_refines_settlement</code>) and the standalone modular policy invariant <code>policy/invariants/worker-autonomy-guards.json</code>.</p></aside>
+<h2 id="4-caveats-tradeoffs">4. Caveats &amp; Tradeoffs</h2>
+<ul class="blog-list">
+<li><strong>Core snapshot scope</strong>: In-memory snapshot rollback in <code>JournaledDatabase</code> activates whenever <code>spines.size === 0</code> (covering 100% of in-memory and shared Project DB workloads); spine-backed databases fall back to WAL reload to avoid cloning external disk spines.</li>
+<li><strong>SQLite VACUUM locking</strong>: <code>bun run queue compact</code> executes <code>PRAGMA wal_checkpoint(TRUNCATE); VACUUM;</code> in a best-effort pass after Prolly compaction + GC; if a concurrent writer holds an active write lock, <code>VACUUM</code> yields safely without failing compaction.</li>
+<li><strong>Token cost approximation</strong>: When <code>agy</code> omits <code>total_cost_usd</code>, <code>estimateTokenCostUsd</code> computes deterministic list-price estimates from input/output/thinking/cache tokens and model tier rather than provider billing receipts.</li>
+<li><strong>Tracked-only worktree cleanliness check</strong>: <code>advanceTargetRefCas</code> checks <code>git status --porcelain --untracked-files=no</code> before updating and resetting a checked-out target worktree so untracked <code>.cache/</code> files never block merges while uncommitted tracked edits always fail closed.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Zero-Handholding%20Autonomous%20Workers%3A%20Fixing%20Twelve%20Systemic%20WAL%2C%20Worker%2C%20and%20Merge-Queue%20Defects%20at%20the%20Root&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-worker-queue-resilience.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,15 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "duodiscover-stage1-yardsticks",
+      "agent",
+      "metrics",
+      "promoted",
+      "history/notes/duodiscover-stage1-yardsticks.json",
+      "probe:duodiscover-stage1-yardsticks-ready"
+    ]
+  ]
+]

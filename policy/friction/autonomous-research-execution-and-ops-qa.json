@@ -4,21 +4,12 @@
     "fact",
     [
       "friction_lesson",
-      "ops-research-cycle-skeleton-without-execution",
+      "autonomous-research-execution-and-ops-qa",
       "human",
       "metrics",
       "promoted",
-      "packages/metrics/src/research-runner.ts",
-      "probe:autonomous-research-deep-dive-executor"
-    ],
-    [
-      "friction_lesson",
-      "ops-blocking-startup-and-fresh-worktree-roadmap-hang",
-      "human",
-      "metrics",
-      "promoted",
-      "packages/metrics/src/ops-server.ts",
-      "probe:ops-mission-control-research-ux-fixed"
+      "history/notes/autonomous-research-execution-and-ops-qa.json",
+      "probe:autonomous-research-execution-and-ops-qa-ready"
     ],
     [
       "friction_lesson",
@@ -27,7 +18,7 @@
       "ui",
       "promoted",
       "packages/ui/src/styles.css",
-      "probe:ops-mission-control-research-ux-fixed"
+      "probe:ui-select-dropup-and-live-shell-scrollto"
     ],
     [
       "friction_lesson",
@@ -35,8 +26,8 @@
       "agent",
       "metrics",
       "promoted",
-      "packages/metrics/src/research-deep-dive.ts",
-      "probe:autonomous-research-deep-dive-executor"
+      "packages/metrics/src/policy/spec-lambda-return.ts",
+      "probe:spec-lambda-return-policy-and-metrics-build-tsc"
     ],
     [
       "friction_lesson",
@@ -44,7 +35,7 @@
       "agent",
       "metrics",
       "promoted",
-      "packages/metrics/src/research-deep-dive.ts",
+      "research/runs/eventcatalog/report.md",
       "probe:eventcatalog-autonomous-research-verified"
     ]
   ]

@@ -1,0 +1,345 @@
+[
+  "begin",
+  [
+    "define",
+    "terminate_worker",
+    [
+      "lambda",
+      ["stall_rounds", "max_stall", "spent", "cap"],
+      [
+        "cond",
+        [
+          [
+            "or",
+            ["and", ["number/greaterThan", "max_stall", 0], ["number/greaterThanOrEqualTo", "stall_rounds", "max_stall"]],
+            ["and", ["number/greaterThan", "cap", 0], ["number/greaterThanOrEqualTo", "spent", "cap"]]
+          ],
+          1
+        ],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "stall_and_budget_termination_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?sr", "?ms", "?sp", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?sr", "value/integer?"],
+            ["schema/fits?", "?ms", "value/integer?"],
+            ["schema/fits?", "?sp", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            [
+              "or",
+              ["and", ["number/greaterThan", "?ms", 0], ["number/greaterThanOrEqualTo", "?sr", "?ms"]],
+              ["and", ["number/greaterThan", "?cap", 0], ["number/greaterThanOrEqualTo", "?sp", "?cap"]]
+            ],
+            ["not", ["=", ["terminate_worker", "?sr", "?ms", "?sp", "?cap"], 1]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "dedup_target",
+    [
+      "lambda",
+      ["active", "cap"],
+      [
+        "cond",
+        [
+          [
+            "number/greaterThanOrEqualTo",
+            "active",
+            ["cond", [["number/greaterThan", "cap", 0], "cap"], ["else", 1]]
+          ],
+          1
+        ],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "target_deduplication_cap_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThan", "?c", 0],
+            ["number/greaterThanOrEqualTo", "?a", "?c"],
+            ["not", ["=", ["dedup_target", "?a", "?c"], 1]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "can_promote_combine",
+    [
+      "lambda",
+      ["te", "tests", "bisect", "sem"],
+      [
+        "cond",
+        [["and", ["=", "te", 1], ["=", "tests", 1], ["=", "bisect", 1], ["=", "sem", 1]], 1],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "combine_patch_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?te", "?tests", "?bisect", "?sem"],
+          [
+            "and",
+            ["schema/fits?", "?te", "value/integer?"],
+            ["schema/fits?", "?tests", "value/integer?"],
+            ["schema/fits?", "?bisect", "value/integer?"],
+            ["schema/fits?", "?sem", "value/integer?"],
+            ["=", ["can_promote_combine", "?te", "?tests", "?bisect", "?sem"], 1],
+            [
+              "or",
+              ["not", ["=", "?te", 1]],
+              ["not", ["=", "?tests", 1]],
+              ["not", ["=", "?bisect", 1]],
+              ["not", ["=", "?sem", 1]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "accept_transfer",
+    [
+      "lambda",
+      ["src_gain", "dst_gain", "retest_ok"],
+      [
+        "cond",
+        [["and", ["=", "retest_ok", 1], ["number/greaterThan", "src_gain", "dst_gain"]], 1],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "transfer_retest_and_strict_gain_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?sg", "?dg", "?rt"],
+          [
+            "and",
+            ["schema/fits?", "?sg", "value/integer?"],
+            ["schema/fits?", "?dg", "value/integer?"],
+            ["schema/fits?", "?rt", "value/integer?"],
+            ["=", ["accept_transfer", "?sg", "?dg", "?rt"], 1],
+            ["or", ["not", ["=", "?rt", 1]], ["number/lessThanOrEqualTo", "?sg", "?dg"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "progress_weight_positive_monotonic_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "g1", 0],
+            ["number/greaterThan", "g2", "g1"],
+            [
+              "or",
+              ["number/lessThan", ["number/add", 1, "g1"], 1],
+              ["number/lessThanOrEqualTo", ["number/add", 1, "g2"], ["number/add", 1, "g1"]]
+            ]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "g1": "int",
+            "g2": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "slot_allocation_conservation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "cap", 0],
+            ["number/greaterThanOrEqualTo", "a", 0],
+            ["number/greaterThanOrEqualTo", "b", 0],
+            ["number/lessThanOrEqualTo", ["number/add", "a", "b"], "cap"],
+            ["number/greaterThan", ["number/add", "a", "b"], "cap"]
+          ]
+        ],
+        "sorts": [
+          "quote",
+          {
+            "a": "int",
+            "b": "int",
+            "cap": "int"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "define",
+    "funnel_allows_promotion",
+    [
+      "lambda",
+      ["yardstick_pass", "true_eval_pass", "pinned_judge_ok", "heldout_ok"],
+      [
+        "cond",
+        [
+          ["and", ["=", "true_eval_pass", 1], ["=", "pinned_judge_ok", 1], ["=", "heldout_ok", 1]],
+          1
+        ],
+        ["else", 0]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "gepa_meta_funnel_requires_true_eval_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?yp", "?te", "?pj", "?ho"],
+          [
+            "and",
+            ["schema/fits?", "?yp", "value/integer?"],
+            ["schema/fits?", "?te", "value/integer?"],
+            ["schema/fits?", "?pj", "value/integer?"],
+            ["schema/fits?", "?ho", "value/integer?"],
+            ["=", ["funnel_allows_promotion", "?yp", "?te", "?pj", "?ho"], 1],
+            [
+              "or",
+              ["not", ["=", "?te", 1]],
+              ["not", ["=", "?pj", 1]],
+              ["not", ["=", "?ho", 1]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "multi_fidelity_funnel_savings_bounds",
+    [
+      "proof/bounds",
+      "?saved",
+      [
+        "and",
+        ["schema/fits?", "?saved", "value/integer?"],
+        ["schema/fits?", "?kept", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?kept", 1],
+        ["number/lessThanOrEqualTo", "?kept", 4],
+        ["=", ["number/add", "?saved", ["number/add", 40, ["number/multiply", 25, "?kept"]]], 500]
+      ]
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Workers hitting stall threshold or BudgetPool dollar cap are unconditionally terminated"],
+      "holds": ["=", ["object/get", "stall_and_budget_termination_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "stall_and_budget_termination"],
+      "valid": ["proof/valid?", "stall_and_budget_termination_proof"]
+    },
+    {
+      "detail": ["quote", "Duplicate-target deduplication strictly enforces activeWorkersOnTarget < cap for every positive cap"],
+      "holds": ["=", ["object/get", "target_deduplication_cap_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "target_deduplication_cap"],
+      "valid": ["proof/valid?", "target_deduplication_cap_proof"]
+    },
+    {
+      "detail": ["quote", "Combined worker patches fail closed unless trueEvalConfirmed=1, testsPassed=1, bisectClean=1, and semanticConflictFree=1"],
+      "holds": ["=", ["object/get", "combine_patch_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "combine_patch_fail_closed"],
+      "valid": ["proof/valid?", "combine_patch_fail_closed_proof"]
+    },
+    {
+      "detail": ["quote", "Cross-worker state transfers fail closed unless retest-on-arrival passes and source gain strictly exceeds destination"],
+      "holds": ["=", ["object/get", "transfer_retest_and_strict_gain_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "transfer_retest_and_strict_gain"],
+      "valid": ["proof/valid?", "transfer_retest_and_strict_gain_proof"]
+    },
+    {
+      "detail": ["quote", "Progress weight 1 + gain stays >= 1 and strictly increases with confirmed gain (UNSAT)"],
+      "holds": ["=", ["object/get", "progress_weight_positive_monotonic_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "progress_weight_positive_monotonic_smt"],
+      "valid": ["proof/valid?", ["object/get", "progress_weight_positive_monotonic_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Compute slot allocation conserves a + b <= cap across active workers (UNSAT overflow)"],
+      "holds": ["=", ["object/get", "slot_allocation_conservation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "slot_allocation_conservation_smt"],
+      "valid": ["proof/valid?", ["object/get", "slot_allocation_conservation_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Multi-fidelity GEPA and metaOptimize funnels never promote without true eval, pinned judge, and held-out pass"],
+      "holds": ["=", ["object/get", "gepa_meta_funnel_requires_true_eval_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "gepa_meta_funnel_requires_true_eval"],
+      "valid": ["proof/valid?", "gepa_meta_funnel_requires_true_eval_proof"]
+    },
+    {
+      "detail": ["quote", "Screening 20 candidates at 2-unit yardstick + confirming 1..4 survivors at 25-unit true eval saves [360, 435] units vs 500 direct"],
+      "holds": ["and", ["=", ["object/get", "multi_fidelity_funnel_savings_bounds", "min"], 360], ["=", ["object/get", "multi_fidelity_funnel_savings_bounds", "max"], 435]],
+      "kind": ["quote", "proof/bounds"],
+      "name": ["quote", "multi_fidelity_funnel_savings_bounds"],
+      "valid": ["proof/valid?", "multi_fidelity_funnel_savings_bounds", { "atLeast": 360, "atMost": 435 }]
+    }
+  ]
+]

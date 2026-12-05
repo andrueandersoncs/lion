@@ -27,7 +27,9 @@
     "WorkCompleteRequest": "{\n  readonly agentId: string;\n  readonly epoch: number;\n  readonly taskId: string;\n}",
     "WorkFrictionInput": "{\n  readonly agentId: string;\n  readonly category: string;\n  readonly id: string;\n  readonly source: \"agent\" | \"human\";\n  readonly summary: string;\n  readonly turn: number;\n}",
     "WorkTelemetryInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly costUsd: number;\n  readonly hfi: number;\n  readonly magnitude: string;\n  readonly passed: boolean;\n  readonly runId: string;\n  readonly tokens: number;\n  readonly turns: number;\n}",
-    "WorkMergeItemInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status?: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\";\n}"
+    "WorkMergeItemInput": "{\n  readonly baseSha: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly id: string;\n  readonly status?: \"bisected\" | \"merged\" | \"queued\" | \"rejected\" | \"testing\";\n}",
+    "WorkWorkerHeartbeatInput": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: \"running\" | \"stopped\" | \"validating\";\n  readonly pid: number;\n  readonly taskId: string;\n  readonly updatedAtMs?: number;\n}",
+    "WorkTaskFilter": "{\n  readonly matchPattern?: string | undefined;\n  readonly runFilter?: string | undefined;\n  readonly taskIds?: readonly string[] | undefined;\n}"
   },
   "constants": [
     {
@@ -2700,8 +2702,355 @@
       ]
     },
     {
+      "name": "matchesWorkTaskFilter",
+      "doc": "Returns true iff a claimable task matches optional runFilter ([run] title prefix), explicit taskIds allowlist, and substring matchPattern.",
+      "export": true,
+      "params": [
+        [
+          "task",
+          "WorkClaimableTask"
+        ],
+        [
+          "filter",
+          "WorkTaskFilter | undefined",
+          [
+            "undefined"
+          ]
+        ]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "filter", ["undefined"]],
+          ["return", true]
+        ],
+        [
+          "define",
+          "tids",
+          [".", "filter", "taskIds"]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "tids", ["undefined"]]],
+            ["number/greaterThan", [".", "tids", "length"], 0],
+            ["not", [".call", "tids", "includes", [".", "task", "taskId"]]]
+          ],
+          ["return", false]
+        ],
+        [
+          "define",
+          "rf",
+          [".", "filter", "runFilter"]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "rf", ["undefined"]]],
+            ["number/greaterThan", [".", "rf", "length"], 0],
+            [
+              "not",
+              [
+                "or",
+                [".call", [".", "task", "title"], "startsWith", ["template", ["quote", "["], "rf", ["quote", "]"]]],
+                [".call", [".", "task", "title"], "includes", ["template", ["quote", "research/runs/"], "rf", ["quote", "/"]]]
+              ]
+            ]
+          ],
+          ["return", false]
+        ],
+        [
+          "define",
+          "mp",
+          [".", "filter", "matchPattern"]
+        ],
+        [
+          "if",
+          [
+            "and",
+            ["not", ["=", "mp", ["undefined"]]],
+            ["number/greaterThan", [".", "mp", "length"], 0],
+            [
+              "not",
+              [
+                "or",
+                [".call", [".", "task", "taskId"], "includes", "mp"],
+                [".call", [".", "task", "title"], "includes", "mp"]
+              ]
+            ]
+          ],
+          ["return", false]
+        ],
+        ["return", true]
+      ]
+    },
+    {
+      "name": "extractTaskIdFromMergeItem",
+      "doc": "Derives the owning work/task ID from a merge-queue item ID (`mq-<taskId>-e<epoch>`) or branch (`worker/<taskId>-e<epoch>`).",
+      "export": true,
+      "params": [
+        ["itemId", "string"],
+        ["branch", "string"]
+      ],
+      "returns": "string | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "let",
+          "raw",
+          ["quote", ""],
+          "string"
+        ],
+        [
+          "if",
+          [".call", "itemId", "startsWith", ["quote", "mq-"]],
+          ["set!", "raw", [".call", "itemId", "slice", 3]]
+        ],
+        [
+          "if",
+          ["and", ["=", [".", "raw", "length"], 0], [".call", "branch", "startsWith", ["quote", "worker/"]]],
+          ["set!", "raw", [".call", "branch", "slice", 7]]
+        ],
+        [
+          "if",
+          ["=", [".", "raw", "length"], 0],
+          ["return", ["undefined"]]
+        ],
+        [
+          "define",
+          "epIdx",
+          [".call", "raw", "lastIndexOf", ["quote", "-e"]]
+        ],
+        [
+          "if",
+          ["number/greaterThan", "epIdx", 0],
+          [
+            "begin",
+            ["define", "suffix", [".call", "raw", "slice", ["number/add", "epIdx", 2]]],
+            ["define", "parsed", [".call", ["global", "Number"], "parseInt", "suffix", 10]],
+            [
+              "if",
+              ["and", [".call", ["global", "Number"], "isFinite", "parsed"], ["=", ["template", "parsed"], "suffix"]],
+              ["return", [".call", "raw", "slice", 0, "epIdx"]]
+            ]
+          ]
+        ],
+        ["return", "raw"]
+      ]
+    },
+    {
+      "name": "markWorkTaskMerging",
+      "doc": "Fenced pre-merge transition: marks work/task as merging (not done until merge-queue CAS succeeds) and retracts its work/scope_lock facts.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["req", "WorkCompleteRequest"]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "transitionOwnedTask",
+        "session",
+        "req",
+        ["quote", "merging"],
+        false
+      ]
+    },
+    {
+      "name": "completeMergedWorkTask",
+      "doc": "Transitions a work/task from merging (or claimed) to done after its branch is atomically merged onto the target branch.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["taskId", "string"]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseRev", [".", "session", "revision"]],
+        [
+          "define",
+          "taskRows",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?mag"], ["quote", "?status"], ["quote", "?created"]]]]]
+        ],
+        ["define", "taskRow", ["index", "taskRows", 0]],
+        [
+          "if",
+          ["=", "taskRow", ["undefined"]],
+          ["return", "baseRev"]
+        ],
+        [
+          "define",
+          "locks",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?prefix"], ["quote", "?mode"]]]]]
+        ],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          "lock",
+          "locks",
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "retract"],
+              [
+                "array/make",
+                ["quote", "work/scope_lock"],
+                ["qStr", "taskId"],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "agent"], ["quote", ""]]]],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "prefix"], ["quote", ""]]]],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "mode"], ["quote", ""]]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          ".call",
+          "forms",
+          "push",
+          [
+            "array/make",
+            ["quote", "fact"],
+            [
+              "array/make",
+              ["quote", "work/task"],
+              ["qStr", "taskId"],
+              ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]],
+              ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]],
+              ["qStr", ["quote", "done"]],
+              ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "res",
+          ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]], { "expectedRevision": "baseRev" }]]]
+        ],
+        ["return", ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]]]
+      ]
+    },
+    {
+      "name": "reopenOrQuarantineWorkTask",
+      "doc": "Reopens a failed or merge-rejected work/task to open (preserving monotonic lease epoch) unless its epoch reached maxAttempts, in which case it transitions to quarantined.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["req", "{ readonly agentId: string; readonly epoch: number; readonly maxAttempts?: number; readonly reason: string; readonly taskId: string }"]
+      ],
+      "returns": "Promise<{ readonly quarantined: boolean; readonly revision: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "baseRev", [".", "session", "revision"]],
+        ["define", "taskId", [".", "req", "taskId"]],
+        ["define", "maxAtt", ["cond", [["number/greaterThan", ["??", [".", "req", "maxAttempts"], 3], 0], ["??", [".", "req", "maxAttempts"], 3]], ["else", 3]]],
+        ["define", "quarantined", ["number/greaterThanOrEqualTo", [".", "req", "epoch"], "maxAtt"]],
+        ["define", "nextStatus", ["cond", ["quarantined", ["quote", "quarantined"]], ["else", ["quote", "open"]]]],
+        [
+          "define",
+          "taskRows",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["qStr", "taskId"], ["quote", "?title"], ["quote", "?mag"], ["quote", "?status"], ["quote", "?created"]]]]]
+        ],
+        ["define", "taskRow", ["index", "taskRows", 0]],
+        [
+          "if",
+          ["=", "taskRow", ["undefined"]],
+          ["return", { "quarantined": "quarantined", "revision": "baseRev" }]
+        ],
+        [
+          "define",
+          "locks",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/scope_lock"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?prefix"], ["quote", "?mode"]]]]]
+        ],
+        ["define", "forms", ["array/make"], "unknown[]"],
+        [
+          "for-of",
+          "lock",
+          "locks",
+          [
+            ".call",
+            "forms",
+            "push",
+            [
+              "array/make",
+              ["quote", "retract"],
+              [
+                "array/make",
+                ["quote", "work/scope_lock"],
+                ["qStr", "taskId"],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "agent"], ["quote", ""]]]],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "prefix"], ["quote", ""]]]],
+                ["qStr", ["ts/call", ["global", "String"], ["??", [".", "lock", "mode"], ["quote", ""]]]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "facts",
+          [
+            "array/make",
+            [
+              "array/make",
+              ["quote", "work/task"],
+              ["qStr", "taskId"],
+              ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "title"], ["quote", ""]]]],
+              ["qStr", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "mag"], ["quote", "S"]]]],
+              ["qStr", "nextStatus"],
+              ["ts/call", ["global", "Number"], ["??", [".", "taskRow", "created"], 0]]
+            ],
+            [
+              "array/make",
+              ["quote", "work/lease"],
+              ["qStr", "taskId"],
+              ["qStr", [".", "req", "agentId"]],
+              [".", "req", "epoch"],
+              0
+            ],
+            [
+              "array/make",
+              ["quote", "work/friction_event"],
+              ["qStr", ["template", ["quote", "fr-"], ["cond", ["quarantined", ["quote", "quarantine-"]], ["else", ["quote", "reopen-"]]], "taskId", ["quote", "-e"], [".", "req", "epoch"]]],
+              ["qStr", [".", "req", "agentId"]],
+              ["qStr", ["quote", "agent"]],
+              ["qStr", ["cond", ["quarantined", ["quote", "task-quarantined"]], ["else", ["quote", "task-reopened"]]]],
+              ["qStr", [".", "req", "reason"]],
+              [".", "req", "epoch"]
+            ]
+          ],
+          "unknown[]"
+        ],
+        [
+          ".call",
+          "forms",
+          "push",
+          ["array/make", ["quote", "fact"], ["spread", "facts"]]
+        ],
+        [
+          "define",
+          "res",
+          ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", ["array/make", ["quote", "begin"], ["spread", "forms"]], { "expectedRevision": "baseRev" }]]]
+        ],
+        ["return", { "quarantined": "quarantined", "revision": ["ts/call", ["global", "Number"], ["??", [".", "res", "revision"], [".", "session", "revision"]]] }]
+      ]
+    },
+    {
       "name": "completeWorkTask",
-      "doc": "Fenced task completion: marks work/task done and retracts its work/scope_lock facts.",
+      "doc": "Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts.",
       "export": true,
       "async": true,
       "params": [
@@ -2724,7 +3073,7 @@
           "quote",
           "done"
         ],
-        false
+        true
       ]
     },
     {
@@ -3127,6 +3476,67 @@
                 "revision"
               ]
             ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "recordWorkerHeartbeat",
+      "doc": "Records a live worker process heartbeat (agentId, taskId, epoch, pid, branch, phase, updatedAtMs) in the shared SQLite Project DB.",
+      "export": true,
+      "async": true,
+      "params": [
+        [
+          "session",
+          "LionRuntimeSession"
+        ],
+        [
+          "hb",
+          "WorkWorkerHeartbeatInput"
+        ]
+      ],
+      "returns": "Promise<number>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "res",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                ".call",
+                "session",
+                "commit",
+                [
+                  "array/make",
+                  ["quote", "fact"],
+                  [
+                    "array/make",
+                    ["quote", "work/worker_heartbeat"],
+                    ["qStr", [".", "hb", "agentId"]],
+                    ["qStr", [".", "hb", "taskId"]],
+                    [".", "hb", "epoch"],
+                    [".", "hb", "pid"],
+                    ["qStr", [".", "hb", "branch"]],
+                    ["qStr", [".", "hb", "phase"]],
+                    ["??", [".", "hb", "updatedAtMs"], [".call", ["global", "Date"], "now"]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/call",
+            ["global", "Number"],
+            ["??", [".", "res", "revision"], [".", "session", "revision"]]
           ]
         ]
       ]

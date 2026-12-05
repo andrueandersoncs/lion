@@ -118,7 +118,7 @@
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "dotted", [".call", "nodes", "filter", ["lambda", ["n"], [".call", [".", "n", "label"], "includes", ["quote", "."]]]]],
+        ["define", "dotted", [".call", "nodes", "filter", ["lambda", ["n"], ["and", [".call", [".", "n", "label"], "includes", ["quote", "."]], ["not", [".call", [".", "n", "label"], "includes", ["quote", ".."]]], ["not", [".call", [".", "n", "label"], "endsWith", ["quote", "."]]]]]]],
         ["if", ["=", ["array/length", "dotted"], 0], ["return", "nodes"]],
         ["define", "allParts", ["new", "Map<string, readonly string[]>"]],
         ["for-of", "n", "nodes", ["map/set!", "allParts", [".", "n", "id"], [".call", [".", "n", "label"], "split", ["quote", "."]]]],
@@ -132,7 +132,7 @@
             ["define", "lbl", [".", "n", "label"]],
             [
               "if",
-              ["not", [".call", "lbl", "includes", ["quote", "."]]],
+              ["or", ["not", [".call", "lbl", "includes", ["quote", "."]]], [".call", "lbl", "includes", ["quote", ".."]], [".call", "lbl", "endsWith", ["quote", "."]]],
               ["map/set!", "chosen", [".", "n", "id"], "lbl"],
               [
                 "block",

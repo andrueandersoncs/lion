@@ -1,0 +1,1379 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "research/sources/lion-probes-tm-2026-12-05.txt"
+   ],
+   [
+    "quote",
+    "Lion formal probes for agent-trace-memory (economics break-even, PoEM security, ready<->busy refinement, bi-temporal contrastive memory lifecycle)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205083600
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "research/sources/lion-host-tm-2026-12-05.txt"
+   ],
+   [
+    "quote",
+    "Lion HEAD host audit for agent-trace-memory (f78c74e7, core/cli 0.27.0)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205083700
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l1"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"artists_breakeven_min\": 50,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm typed workflow artists breakeven executions",
+     "n": 50
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l1"
+   ],
+   [
+    "quote",
+    "tm-economics-and-security.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l2"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"alarms_breakeven_min\": 41,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm typed workflow alarms breakeven executions",
+     "n": 41
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l2"
+   ],
+   [
+    "quote",
+    "tm-economics-and-security.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l3"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"songs_breakeven_min\": 31,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm typed workflow songs breakeven executions",
+     "n": 31
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l3"
+   ],
+   [
+    "quote",
+    "tm-economics-and-security.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l4"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"artists_zero_run_cost_min\": 49,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm typed workflow artists zero-run-cost breakeven",
+     "n": 49
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l4"
+   ],
+   [
+    "quote",
+    "tm-economics-and-security.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l5"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"per_turn_vs_dirty_delta_ratio\": 200,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm per-turn vs dirty-delta distillation cost ratio",
+     "n": 200
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l5"
+   ],
+   [
+    "quote",
+    "tm-economics-and-security.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l6"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"poem_theorems_valid_count\": 4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm poem formal theorems proved with proof/valid?",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l6"
+   ],
+   [
+    "quote",
+    "tm-economics-and-security.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l7"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"active_before_count\": 3,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm lifecycle active procedures before adjustment",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l7"
+   ],
+   [
+    "quote",
+    "tm-memory-lifecycle.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l8"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"active_after_count\": 3,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm lifecycle active procedures after adjustment",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l8"
+   ],
+   [
+    "quote",
+    "tm-memory-lifecycle.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l9"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"certified_why_count\": 2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm lifecycle certified why proofs",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l9"
+   ],
+   [
+    "quote",
+    "tm-memory-lifecycle.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l10"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"cheat_excluded\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "deterministic pre-distillation trace screening filtering contaminated passes and attributing earliest unrecovered failure steps before memory extraction",
+     "by": "canonical multi-format trace normalizer with secret redaction, completeness findings, and failure-analysis pre-screening",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l10"
+   ],
+   [
+    "quote",
+    "tm-memory-lifecycle.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l11"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"minja_block_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "tm-taint-approval-friction",
+     "by": "Proof-of-Execution host-only HMAC action ledger and Datalog information-flow taint boundary with quarantined trace extraction",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l11"
+   ],
+   [
+    "quote",
+    "tm-economics-and-security.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l12"
+   ],
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"fresh_skip_why_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "lossless append-only agent journal with BM25 db/search, temporal db/as-of views, CoW fork consolidation, and zero-solver proof/valid? provenance",
+     "by": "existing Lion JournaledDatabase, BM25 db/search, db/as-of, CoW consolidateMemory, citation-ingest, failure-analysis, ast-condense, bongard-induce, and shadow-proxy stack",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l12"
+   ],
+   [
+    "quote",
+    "tm-memory-lifecycle.json output"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l13"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"droppedJournalRelationsCount\": 5"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm dropped journal relations in exportAtifTrajectory",
+     "n": 5
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l13"
+   ],
+   [
+    "quote",
+    "atifAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l14"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"losslessTraceRelationsPresent\": 10,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm harness lossless trace relations present",
+     "n": 10
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l14"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l15"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm harness distilled trace memory relations present",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l15"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l16"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"buildingBlocksPresentCount\": 10,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm outer building blocks already present",
+     "n": 10
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l16"
+   ],
+   [
+    "quote",
+    "smokeChecks"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l17"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"mcpToolsTotal\": 13,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "tm mcp tools total at HEAD",
+     "n": 13
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l17"
+   ],
+   [
+    "quote",
+    "cliAndMcpAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l18"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"hasTraceCliSubcommand\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "multi-format lossless execution trace normalization into canonical typed Lion Datalog relations with secret redaction and completeness findings",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l18"
+   ],
+   [
+    "quote",
+    "cliAndMcpAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l19"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "deterministic pre-distillation trace screening filtering contaminated passes and attributing earliest unrecovered failure steps before memory extraction",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l19"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l20"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "code-attached trace-step citation distillation transforming successful and failed execution traces into typed semantic, episodic, and procedural Datalog memories",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l20"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l21"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "contrastive failure-trace guardrail extraction separating verified strategies from failure anti-patterns without degrading recall",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l21"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l22"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "bi-temporal memory validity tracking combining real-world valid intervals with Lion transaction ingestion time for non-destructive contradiction resolution",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l22"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l23"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "asynchronous two-phase trace-to-memory pipeline with idle-age gating, was-fenced extraction leases, retry backoff, and dirty-delta skip",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l23"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l24"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "additive delta memory consolidation with failure-triggered procedural adjustment, deprecation, and use-disuse reinforcement over lossless L2 traces",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l24"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l25"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"literalCurrentDayKeyBugPresent\": true"
+   ],
+   [
+    "quote",
+    {
+     "lion": "prompt-cache-stable L0 working-memory projection from consolidated trace memories with accurate per-UTC-day workload spend caps",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l25"
+   ],
+   [
+    "quote",
+    "workloadBudgetAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l26"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "tamper-evident host-only Proof-of-Execution action ledger gating safety-step skip verification independently of prose memory",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l26"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l27"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "information-flow taint provenance and quarantined trace extraction blocking MINJA and AgentPoison untrusted-observation memory writes",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l27"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l28"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"distilledTraceMemoryRelationsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "trace-to-typed-workflow IR compiler lowering recurring verified traces into EXECUTE, DECIDE (Jev/Understudy), and schema-checked GENERATE Lion JSON graphs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l28"
+   ],
+   [
+    "quote",
+    "harnessInventory"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l29"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"hasMemoryCliSubcommand\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "engine-owned workflow routing with recurrence break-even gating and automatic fallback dispatch to the full agent loop",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l29"
+   ],
+   [
+    "quote",
+    "cliAndMcpAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l30"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"mcpTraceMemoryToolsPresent\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unified CLI and strict-schema MCP trace-to-memory tool surface (ingest, distill, consolidate, audit, compile) usable by both Lion and external agents",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l30"
+   ],
+   [
+    "quote",
+    "cliAndMcpAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l31"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"agentHostCowForkSucceeded\": true,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "lossless append-only agent journal with BM25 db/search, temporal db/as-of views, CoW fork consolidation, and zero-solver proof/valid? provenance",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l31"
+   ],
+   [
+    "quote",
+    "smokeChecks"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l32"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"buildingBlocksPresentCount\": 10,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "deterministic failure attribution, cheating screening, AST helper condensation, and shadow-distillation building blocks outside @lionlang/core",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l32"
+   ],
+   [
+    "quote",
+    "smokeChecks"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l33"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"buildingBlocksPresentCount\": 10,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "deterministic failure attribution, cheating screening, AST helper condensation, and shadow-distillation building blocks outside @lionlang/core",
+     "by": "existing Lion JournaledDatabase, BM25 db/search, db/as-of, CoW consolidateMemory, citation-ingest, failure-analysis, ast-condense, bongard-induce, and shadow-proxy stack",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l33"
+   ],
+   [
+    "quote",
+    "smokeChecks"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l34"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"retainsToolOutputSpill\": false,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "tm-trace-storage-amplification",
+     "by": "canonical multi-format trace normalizer with secret redaction, completeness findings, and failure-analysis pre-screening",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l34"
+   ],
+   [
+    "quote",
+    "atifAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l35"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"hasMemoryCliSubcommand\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-place LLM rewriting of a monolithic flat MEMORY.md or system prompt after every trace without provenance or held-out gating",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l35"
+   ],
+   [
+    "quote",
+    "cliAndMcpAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l36"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"hasTraceCliSubcommand\": false,"
+   ],
+   [
+    "quote",
+    {
+     "lion": "ingest-time lossy LLM trace summarization discarding raw tool arguments, exit statuses, and L2 step spans",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l36"
+   ],
+   [
+    "quote",
+    "cliAndMcpAudit"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l37"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"coreVersion\": \"0.27.0\","
+   ],
+   [
+    "quote",
+    {
+     "lion": "built-in LLM trace distiller and external vector store embedded inside @lionlang/core",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l37"
+   ],
+   [
+    "quote",
+    "meta"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l38"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"coreVersion\": \"0.27.0\","
+   ],
+   [
+    "quote",
+    {
+     "covers": "built-in LLM trace distiller and external vector store embedded inside @lionlang/core",
+     "by": "core-embedded LLM trace distiller and networked vector store inside @lionlang/core",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l38"
+   ],
+   [
+    "quote",
+    "meta"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "tm-l39"
+   ],
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"coreVersion\": \"0.27.0\","
+   ],
+   [
+    "quote",
+    {
+     "covers": "evaluates entirely in memory",
+     "by": "core-embedded LLM trace distiller and networked vector store inside @lionlang/core",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "tm-l39"
+   ],
+   [
+    "quote",
+    "meta"
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-probes-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "tm-lead-lion-audit"
+   ],
+   71
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-host-tm-2026-12-05"
+   ],
+   [
+    "quote",
+    "tm-lead-lion-audit"
+   ],
+   72
+  ]
+ ],
+ "recorded"
+]

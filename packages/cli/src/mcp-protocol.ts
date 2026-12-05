@@ -47,6 +47,8 @@ export interface LionMcpOptions {
   readonly limits?: ExecutionLimits;
   /** Optional object-store journal handle enabling GC and zero-copy cloning. */
   readonly objectStoreJournal?: ObjectStoreJournalStore;
+  /** Optional operator-only secret required to authorize lion_memory_approve HITL approvals/rejections. */
+  readonly operatorToken?: string;
   readonly permissions?: DatabasePermissions;
   /** Optional Raft-style quorum WAL consensus cluster configuration. */
   readonly quorum?: QuorumPeerConfig;

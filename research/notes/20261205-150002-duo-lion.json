@@ -1,0 +1,296 @@
+{
+  "sources": [
+    {
+      "id": "lion-host-duo-20261205",
+      "url": "research/sources/lion-host-duo-20261205.txt",
+      "title": "Lion DuoDiscover host audit (commit db3f4192, @lionlang/core 0.27.0)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205153000
+    },
+    {
+      "id": "lion-probes-duo-20261205",
+      "url": "research/sources/lion-probes-duo-20261205.txt",
+      "title": "Lion DuoDiscover formal proof suite (duo-formal-proofs.json)",
+      "publisher": "Lion probes",
+      "kind": "primary",
+      "published": 20261205153100
+    }
+  ],
+  "claims": [
+    {
+      "id": "duo-l1",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 1, Evaluation Cost",
+      "quote": "composite_six_check_eval_s=1006",
+      "says": { "counted": "duo composite six check eval s", "n": 1006 }
+    },
+    {
+      "id": "duo-l2",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 1, Evaluation Cost",
+      "quote": "max_affected_check_s=532",
+      "says": { "counted": "duo max affected check s", "n": 532 }
+    },
+    {
+      "id": "duo-l3",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 1, Evaluation Cost",
+      "quote": "max_tests_s=170",
+      "says": { "counted": "duo max tests s", "n": 170 }
+    },
+    {
+      "id": "duo-l4",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 1, Evaluation Cost",
+      "quote": "improvement_seen_txt_files=29",
+      "says": { "counted": "duo improvement seen txt files", "n": 29 }
+    },
+    {
+      "id": "duo-l5",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 1, Evaluation Cost",
+      "quote": "benchmarks_count=21",
+      "says": { "counted": "duo benchmarks count", "n": 21 }
+    },
+    {
+      "id": "duo-l6",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Core Purity",
+      "quote": "core_yardstick_or_fleet_files=0",
+      "says": { "counted": "duo core yardstick or fleet files", "n": 0 }
+    },
+    {
+      "id": "duo-l7",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Existing Infrastructure",
+      "quote": "has_fenced_worktree_fleet_and_aimd_merge_queue=true",
+      "says": {
+        "lion": "fenced git-worktree worker fleet with speculative AIMD merge queue, pinned judge, and preflight evalKey sanity",
+        "has": true
+      }
+    },
+    {
+      "id": "duo-l8",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Existing Infrastructure",
+      "quote": "has_pinned_judge_isolation=true",
+      "says": {
+        "covers": "fenced git-worktree worker fleet with speculative AIMD merge queue, pinned judge, and preflight evalKey sanity",
+        "by": "isolated worktree worker fleet with fenced leases, AIMD merge queue, and pinned judge",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-l9",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 2, Fidelity Audit",
+      "quote": "harness_stats_has_kendall_tau=false",
+      "says": {
+        "lion": "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l10",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 1, Benchmark Noise Audit",
+      "quote": "benchmarks_uses_student_t_lcb=false",
+      "says": {
+        "lion": "pooled log-residual relative noise estimation and Student-t LCB candidate selection",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l11",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Co-discovery Audit",
+      "quote": "has_per_target_yardstick_codiscovery=false",
+      "says": {
+        "lion": "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l12",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Co-discovery Audit",
+      "quote": "has_per_target_yardstick_codiscovery=false",
+      "says": {
+        "lion": "measured yardstick speedup ratio tracking across reduced-input, profiling, filtered-test, and static-cost proxies",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l13",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Orchestrator Audit",
+      "quote": "has_bottom_up_orchestrator_brief_transfer_combine=false",
+      "says": {
+        "lion": "bottom-up worker fleet orchestration with stall termination, briefing, cross-worker transfer, and patch combination",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l14",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Compute Slots Audit",
+      "quote": "has_progress_weighted_compute_slots=false",
+      "says": {
+        "lion": "progress-weighted true-evaluation compute-slot allocation",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l15",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 2, Continuous Drift Audit",
+      "quote": "eval_has_continuous_drift_invalidation=false",
+      "says": {
+        "lion": "multi-fidelity yardstick inner-loop screening for gepa-procedure and metaOptimize",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l16",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Safety Boundaries",
+      "quote": "has_pinned_judge_isolation=true",
+      "says": {
+        "lion": "unvalidated proxy-only candidate promotion skipping true evaluations",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l17",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Sandbox Boundaries",
+      "quote": "has_metered_island_evolution=true",
+      "says": {
+        "lion": "unsandboxed agent yardstick scripts with host-environment and judge-file access",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l18",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Core Purity",
+      "quote": "core_yardstick_or_fleet_files=0",
+      "says": {
+        "lion": "in-core LLM yardstick synthesis and git-worktree fleet orchestration",
+        "has": false
+      }
+    },
+    {
+      "id": "duo-l19",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Core Purity",
+      "quote": "core_yardstick_or_fleet_files=0",
+      "says": {
+        "covers": "in-core LLM yardstick synthesis and git-worktree fleet orchestration",
+        "by": "LLM yardstick synthesis and git-worktree fleet orchestration inside @lionlang/core",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-l20",
+      "source": "lion-host-duo-20261205",
+      "where": "Section 3, Core Purity",
+      "quote": "core_yardstick_or_fleet_files=0",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "LLM yardstick synthesis and git-worktree fleet orchestration inside @lionlang/core",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-l21",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"kendall_m6_min_concordant\": 12,",
+      "says": { "counted": "duo kendall m6 min concordant", "n": 12 }
+    },
+    {
+      "id": "duo-l22",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"direct_8h_eval_cap\": 28,",
+      "says": { "counted": "duo direct 8h eval cap", "n": 28 }
+    },
+    {
+      "id": "duo-l23",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"yardstick_8h_candidates_cap\": 468,",
+      "says": { "counted": "duo yardstick 8h candidates cap", "n": 468 }
+    },
+    {
+      "id": "duo-l24",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"kernel_savings_cents_min\": 229400,",
+      "says": { "counted": "duo kernel savings cents min", "n": 229400 }
+    },
+    {
+      "id": "duo-l25",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"kernel_savings_cents_max\": 1147000,",
+      "says": { "counted": "duo kernel savings cents max", "n": 1147000 }
+    },
+    {
+      "id": "duo-l26",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"valid_safety_and_refinement_proofs_count\": 5,",
+      "says": { "counted": "duo valid safety and refinement proofs count", "n": 5 }
+    },
+    {
+      "id": "duo-l27",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"datalog_faithful_resolved_concordant\": 5,",
+      "says": { "counted": "duo datalog faithful resolved concordant", "n": 5 }
+    },
+    {
+      "id": "duo-l28",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"datalog_drifted_resolved_discordant\": 3,",
+      "says": { "counted": "duo datalog drifted resolved discordant", "n": 3 }
+    },
+    {
+      "id": "duo-l29",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"sandboxed_yardstick_valid\": true,",
+      "says": {
+        "covers": "duo-c-unsandboxed-yardstick-breaks-judge-and-secret-isolation",
+        "by": "unsandboxed agent-authored yardstick execution with ambient host and judge-surface access",
+        "is": false
+      }
+    },
+    {
+      "id": "duo-l30",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"datalog_faithful_tau_ge_half\": true,",
+      "says": {
+        "covers": "noise-resolved Kendall-tau yardstick fidelity validation and continuous drift invalidation",
+        "by": "noise-resolved rank-correlation proxy fidelity testing",
+        "is": true
+      }
+    },
+    {
+      "id": "duo-l31",
+      "source": "lion-probes-duo-20261205",
+      "where": "duo-formal-proofs.json output",
+      "quote": "\"yardstick_candidates_valid\": true,",
+      "says": {
+        "covers": "per-target yardstick co-discovery with Amdahl target-share bounds and true-eval confirmation",
+        "by": "per-target cheap proxy co-discovery paired with true-evaluation confirmation",
+        "is": true
+      }
+    }
+  ]
+}

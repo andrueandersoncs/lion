@@ -1336,7 +1336,7 @@
         "define",
         "affectedTs",
         [
-          "repo/read",
+          "repo/read-closure",
           "packages/metrics/src/affected.ts"
         ]
       ],
@@ -1363,7 +1363,7 @@
             ],
             [
               "string/includes",
-              "affectedTs",
+              "affectedJson",
               [
                 "quote",
                 "biome.jsonc"

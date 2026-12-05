@@ -5,11 +5,15 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import type { ModifierLike, NodeArray, SyntaxKind } from "typescript";
+
 export interface NamespaceBinding {
   readonly from: string;
   readonly runtimeNames: Set<string>;
   readonly typeNames: Set<string>;
 }
+
+export const KNOWN_JS_GLOBALS: ReadonlySet<string> = new Set(["Array", "BigInt", "Boolean", "Buffer", "clearTimeout", "console", "Date", "document", "Error", "globalThis", "JSON", "Map", "Math", "Number", "Object", "performance", "process", "Promise", "RegExp", "Set", "setTimeout", "String", "Symbol", "Uint8Array", "URL", "URLSearchParams", "window", "AbortController", "AbortSignal", "clearInterval", "crypto", "fetch", "Headers", "queueMicrotask", "Request", "Response", "setInterval", "structuredClone", "TextDecoder", "TextEncoder", "Worker", "atob", "btoa", "decodeURI", "decodeURIComponent", "encodeURI", "encodeURIComponent", "isFinite", "isNaN", "parseFloat", "parseInt", "cancelAnimationFrame", "CustomEvent", "localStorage", "location", "navigator", "requestAnimationFrame", "sessionStorage"]);
 
 /** Extracts a cleaned single-line summary from a leading file JSDoc block comment (`/** ... *\/`), ignoring shebangs and `@tag` lines. */
 export const extractLeadingJsDoc = (sourceText: string): string | undefined => {
@@ -217,4 +221,58 @@ export const rewriteSpecNamespaces = (interfaces: Record<string, string>, types:
     }
   }
   return { "imports": materializeNamespaceImports(nsBindings), warnings };
+};
+
+export const hasModifier = (mods: NodeArray<ModifierLike> | undefined, kind: SyntaxKind): boolean => {
+  return !((mods) === undefined) && mods.some(((m) => m.kind === kind));
+};
+
+export const prependPreludeToBody = (prelude: readonly unknown[], body: unknown, isBlockBody: boolean): unknown => {
+  if (prelude.length === 0) {
+    return body;
+  }
+  if (isBlockBody) {
+    return ["begin", ...(prelude), ...(((body as readonly unknown[])).slice(1))];
+  }
+  return ["begin", ...(prelude), ["return", body]];
+};
+
+export const liftRegexLiteral = (rawText: string): unknown => {
+  const lastSlash = rawText.lastIndexOf("/");
+  if (lastSlash <= 0) {
+    return ["raw", rawText];
+  }
+  const pat = rawText.slice(1, lastSlash);
+  const flags = rawText.slice((lastSlash + 1));
+  return ["regex", pat, flags];
+};
+
+export const astReferencesAny = (node: unknown, names: ReadonlySet<string>): boolean => {
+  if ((typeof node) === "string") {
+    return names.has(node);
+  }
+  if (Array.isArray(node)) {
+    {
+      if (node[0] === "quote") {
+        return false;
+      }
+      for (const item of node) {
+        if (astReferencesAny(item, names)) {
+          return true;
+        }
+      }
+      return false;
+    }
+  }
+  if ((node !== null) && ((typeof node) === "object")) {
+    {
+      for (const val of Object.values((node as Record<string, unknown>))) {
+        if (astReferencesAny(val, names)) {
+          return true;
+        }
+      }
+      return false;
+    }
+  }
+  return false;
 };

@@ -747,3 +747,97 @@ export const mergeDocsModelPageJson = (baseText: string | undefined, oursText: s
   const preferOurs = options === undefined ? undefined : options.preferOursOnConflict;
   return mergeLionProgramJson(baseText, oursText, theirsText, { "factKeyOf": docsModelPageFactKey, "label": "docs-model-page", "preferOursOnConflict": preferOurs });
 };
+
+const parsePlainJsonObject = (text: string): Record<string, unknown> | undefined => {
+  try {
+    {
+      const parsed = JSON.parse(text);
+      if (((typeof parsed) === "object") && (parsed !== null) && !(Array.isArray(parsed))) {
+        return parsed as Record<string, unknown>;
+      }
+      return undefined;
+    }
+  } catch (_err) {
+    return undefined;
+  }
+};
+
+/** Fail-closed 3-way semantic JSON merger for packages/*\/package.json: union-merges disjoint top-level exports map entries in sorted key order while failing closed on conflicting export keys or divergent edits to any other field. */
+export const mergePackageJsonExports = (baseText: string | undefined, oursText: string, theirsText: string, options?: { readonly preferOursOnConflict?: boolean | undefined }): SemanticMergeResult => {
+  if (oursText === theirsText) {
+    return { "conflicts": [], "merged": oursText, "ok": true };
+  }
+  if ((baseText !== undefined) && (oursText === baseText)) {
+    return { "conflicts": [], "merged": theirsText, "ok": true };
+  }
+  if ((baseText !== undefined) && (theirsText === baseText)) {
+    return { "conflicts": [], "merged": oursText, "ok": true };
+  }
+  const base = baseText === undefined ? undefined : parsePlainJsonObject(baseText);
+  const ours = parsePlainJsonObject(oursText);
+  const theirs = parsePlainJsonObject(theirsText);
+  if (((baseText !== undefined) && (base === undefined)) || (ours === undefined) || (theirs === undefined)) {
+    return { "conflicts": [], "ok": false, "reason": "invalid package.json JSON structure" };
+  }
+  const preferOurs = !(options === undefined) && (options.preferOursOnConflict === true);
+  const keyOrder = [] as string[];
+  const seenKeys = new Set<string>();
+  const addKeys = (obj: Record<string, unknown> | undefined) => {
+  if (obj !== undefined) {
+    for (const k of Object.keys(obj)) {
+      if (!(seenKeys.has(k))) {
+        {
+          seenKeys.add(k);
+          keyOrder.push(k);
+        }
+      }
+    }
+  }
+};
+  addKeys(base);
+  addKeys(ours);
+  addKeys(theirs);
+  const merged = {  } as Record<string, unknown>;
+  const conflicts = [] as string[];
+  for (const k of keyOrder) {
+    {
+      const bVal = base === undefined ? undefined : base[k];
+      const oVal = ours[k];
+      const tVal = theirs[k];
+      if ((k === "exports") && ((typeof oVal) === "object") && (oVal !== null) && !(Array.isArray(oVal)) && ((typeof tVal) === "object") && (tVal !== null) && !(Array.isArray(tVal)) && ((bVal === undefined) || (((typeof bVal) === "object") && (bVal !== null) && !(Array.isArray(bVal))))) {
+        {
+          const bExp = bVal as Record<string, unknown> | undefined;
+          const oExp = oVal as Record<string, unknown>;
+          const tExp = tVal as Record<string, unknown>;
+          const expKeys = ([...(new Set<string>([...((bExp === undefined ? [] : Object.keys(bExp))), ...(Object.keys(oExp)), ...(Object.keys(tExp))]))]).sort();
+          const mergedExp = {  } as Record<string, unknown>;
+          for (const ek of expKeys) {
+            {
+              const be = bExp === undefined ? undefined : bExp[ek];
+              const beSer = be === undefined ? undefined : JSON.stringify(be);
+              const eRes = resolveThreeWayItem(beSer, oExp[ek], tExp[ek], preferOurs);
+              if (!(eRes.ok)) {
+                conflicts.push(`${"exports."}${ek}`);
+              } else if (eRes.item !== undefined) {
+                mergedExp[ek] = eRes.item;
+              }
+            }
+          }
+          merged[k] = mergedExp;
+          continue;
+        }
+      }
+      const bSer = bVal === undefined ? undefined : JSON.stringify(bVal);
+      const kRes = resolveThreeWayItem(bSer, oVal, tVal, preferOurs);
+      if (!(kRes.ok)) {
+        conflicts.push(k);
+      } else if (kRes.item !== undefined) {
+        merged[k] = kRes.item;
+      }
+    }
+  }
+  if (conflicts.length > 0) {
+    return { conflicts, "ok": false, "reason": `${"conflicting edits to package.json field(s): "}${conflicts.join(", ")}` };
+  }
+  return { "conflicts": [], "merged": `${JSON.stringify(merged, null, 2)}${"\n"}`, "ok": true };
+};

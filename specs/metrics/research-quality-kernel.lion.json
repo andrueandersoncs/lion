@@ -2,61 +2,263 @@
   "module": "metrics-research-quality-kernel",
   "target": "packages/metrics/src/research-quality-kernel.ts",
   "tier": "verified-kernel",
-  "description": "Formally verified autonomous research quality gate, rubric scoring, bounded reflexion repair termination, and clean run-slug derivation kernel ensuring autonomous runs match or exceed manual Lion proof-building research.",
+  "description": "Formally verified arXiv/URL metadata normalization, MAP-Elites domain/level classification, safe research slug derivation, 12-gate mechanical quality scorecard, and self-repair decision kernel for Lion's autonomous research executor.",
   "interfaces": {
-    "ResearchQualityMetrics": "{\n  readonly assumptionsTested: number;\n  readonly candidatesWeighed: number;\n  readonly closedObligations: number;\n  readonly comprehensivenessProofValid: boolean;\n  readonly docsSynced: boolean;\n  readonly explorerOk: boolean;\n  readonly incompleteComprehensivenessCount: number;\n  readonly independentPublishers: number;\n  readonly invertedConcernCount: number;\n  readonly liveCapabilityProbes: number;\n  readonly misquotedCount: number;\n  readonly openObligationsCount: number;\n  readonly policyOk: boolean;\n  readonly probeContradictionCount: number;\n  readonly quoteCount: number;\n  readonly quotesOk: boolean;\n  readonly replayOk: boolean;\n  readonly reportProseOk: boolean;\n  readonly unexaminedAdoptionCount: number;\n  readonly unmappedClaimsCount: number;\n  readonly unquotedCount: number;\n  readonly unreadCount: number;\n}"
+    "ResearchQualityChecks": "{\n  readonly artifactsOk: boolean;\n  readonly corroboratedPublishersOk: boolean;\n  readonly formalProofPresent: boolean;\n  readonly hostProbePresent: boolean;\n  readonly liveCapProbesPresent: boolean;\n  readonly obligationsClosed: boolean;\n  readonly pageBuiltOk: boolean;\n  readonly policyOk: boolean;\n  readonly quotesOk: boolean;\n  readonly replayOk: boolean;\n  readonly reportSubstantive: boolean;\n  readonly zeroMisquoted: boolean;\n  readonly zeroUnexamined: boolean;\n  readonly zeroUnquoted: boolean;\n}",
+    "ResearchQualityScorecard": "{\n  readonly badgeTone: \"ok\" | \"warn\" | \"error\";\n  readonly failingGates: readonly string[];\n  readonly passedAll: boolean;\n  readonly passedCount: number;\n  readonly totalCount: number;\n}"
   },
   "functions": [
     {
-      "name": "clampMaxRepairRounds",
-      "doc": "Clamps autonomous reflexion self-repair rounds into [0, 3] so repair loops always terminate deterministically.",
-      "params": [["rounds", "number"]],
-      "returns": "number",
+      "name": "extractArxivIdFromUrl",
+      "doc": "Extracts canonical unversioned arXiv identifier (e.g. '2610.17184') from arxiv.org /abs/, /pdf/, or /html/ URLs, or empty string for non-arXiv URLs.",
+      "params": [["rawUrl", "string"]],
+      "returns": "string",
       "body": [
-        "cond",
-        [["number/lessThanOrEqualTo", "rounds", 0], 0],
-        [["number/greaterThanOrEqualTo", "rounds", 3], 3],
-        ["else", ["number/floor", "rounds"]]
+        "begin",
+        ["define", "trimmed", ["string/trim", "rawUrl"]],
+        ["define", "lower", ["string/toLowerCase", "trimmed"]],
+        [
+          "cond",
+          [["not", ["string/includes", "lower", ["quote", "arxiv.org/"]]], ["quote", ""]],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "qIdx", ["string/indexOf", "trimmed", ["quote", "?"]]],
+              ["define", "noQ", ["cond", [["number/greaterThanOrEqualTo", "qIdx", 0], ["string/slice", "trimmed", 0, "qIdx"]], ["else", "trimmed"]]],
+              ["define", "hIdx", ["string/indexOf", "noQ", ["quote", "#"]]],
+              ["define", "clean", ["cond", [["number/greaterThanOrEqualTo", "hIdx", 0], ["string/slice", "noQ", 0, "hIdx"]], ["else", "noQ"]]],
+              ["define", "cleanLower", ["string/toLowerCase", "clean"]],
+              ["define", "absIdx", ["string/indexOf", "cleanLower", ["quote", "arxiv.org/abs/"]]],
+              ["define", "pdfIdx", ["string/indexOf", "cleanLower", ["quote", "arxiv.org/pdf/"]]],
+              ["define", "htmlIdx", ["string/indexOf", "cleanLower", ["quote", "arxiv.org/html/"]]],
+              [
+                "define",
+                "tail",
+                [
+                  "cond",
+                  [["number/greaterThanOrEqualTo", "absIdx", 0], ["string/slice", "clean", ["number/add", "absIdx", 14], ["string/length", "clean"]]],
+                  [["number/greaterThanOrEqualTo", "pdfIdx", 0], ["string/slice", "clean", ["number/add", "pdfIdx", 14], ["string/length", "clean"]]],
+                  [["number/greaterThanOrEqualTo", "htmlIdx", 0], ["string/slice", "clean", ["number/add", "htmlIdx", 15], ["string/length", "clean"]]],
+                  ["else", ["quote", ""]]
+                ]
+              ],
+              [
+                "define",
+                "noPdf",
+                [
+                  "cond",
+                  [["string/endsWith", ["string/toLowerCase", "tail"], ["quote", ".pdf"]], ["string/slice", "tail", 0, ["number/subtract", ["string/length", "tail"], 4]]],
+                  ["else", "tail"]
+                ]
+              ],
+              ["define", "noTrail", ["cond", [["string/endsWith", "noPdf", ["quote", "/"]], ["string/slice", "noPdf", 0, ["number/subtract", ["string/length", "noPdf"], 1]]], ["else", "noPdf"]]],
+              ["define", "vIdx", ["string/indexOf", "noTrail", ["quote", "v"]]],
+              [
+                "define",
+                "base",
+                [
+                  "cond",
+                  [["number/greaterThan", "vIdx", 4], ["string/slice", "noTrail", 0, "vIdx"]],
+                  ["else", "noTrail"]
+                ]
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["number/greaterThanOrEqualTo", ["string/length", "base"], 7],
+                    ["string/includes", "base", ["quote", "."]],
+                    ["not", ["string/includes", "base", ["quote", " "]]],
+                    ["not", ["string/includes", "base", ["quote", ".."]]]
+                  ],
+                  "base"
+                ],
+                ["else", ["quote", ""]]
+              ]
+            ]
+          ]
+        ]
       ]
     },
     {
-      "name": "shouldRunRepairRound",
-      "doc": "Returns true iff the mechanical quality gate has not yet passed and current round is strictly below clampMaxRepairRounds(maxRounds).",
+      "name": "inferDomainFromText",
+      "doc": "Deterministically classifies title/abstract/category text into one of Lion's 9 canonical MAP-Elites research domains.",
       "params": [
-        ["gatePassed", "boolean"],
-        ["round", "number"],
-        ["maxRounds", "number"]
+        ["text", "string"],
+        ["fallback", "string"]
       ],
-      "returns": "boolean",
+      "returns": "string",
       "body": [
-        "and",
-        ["not", "gatePassed"],
-        ["number/greaterThanOrEqualTo", "round", 0],
-        ["number/lessThan", "round", ["clampMaxRepairRounds", "maxRounds"]]
+        "begin",
+        ["define", "s", ["string/toLowerCase", "text"]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "agent"]],
+              ["string/includes", "s", ["quote", "autonomous discovery"]],
+              ["string/includes", "s", ["quote", "llm"]],
+              ["string/includes", "s", ["quote", "neurosymbolic"]],
+              ["string/includes", "s", ["quote", "evaluation bottleneck"]],
+              ["string/includes", "s", ["quote", "cs.ai"]],
+              ["string/includes", "s", ["quote", "cs.cl"]],
+              ["string/includes", "s", ["quote", "cs.lg"]]
+            ],
+            ["quote", "ai_agents_neurosymbolic"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "formal verification"]],
+              ["string/includes", "s", ["quote", "theorem prov"]],
+              ["string/includes", "s", ["quote", "smt"]],
+              ["string/includes", "s", ["quote", "tla+"]],
+              ["string/includes", "s", ["quote", "model check"]],
+              ["string/includes", "s", ["quote", "cs.lo"]]
+            ],
+            ["quote", "formal_methods"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "datalog"]],
+              ["string/includes", "s", ["quote", "database"]],
+              ["string/includes", "s", ["quote", "incremental view"]],
+              ["string/includes", "s", ["quote", "query optim"]],
+              ["string/includes", "s", ["quote", "sqlite"]],
+              ["string/includes", "s", ["quote", "cs.db"]]
+            ],
+            ["quote", "databases_ivm"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "local-first"]],
+              ["string/includes", "s", ["quote", "crdt"]],
+              ["string/includes", "s", ["quote", "consensus"]],
+              ["string/includes", "s", ["quote", "distributed"]],
+              ["string/includes", "s", ["quote", "cs.dc"]]
+            ],
+            ["quote", "distributed_local_first"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "user interface"]],
+              ["string/includes", "s", ["quote", "interaction"]],
+              ["string/includes", "s", ["quote", "moldable"]],
+              ["string/includes", "s", ["quote", "end-user"]],
+              ["string/includes", "s", ["quote", "cs.hc"]]
+            ],
+            ["quote", "hci_ux_end_user"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "capability"]],
+              ["string/includes", "s", ["quote", "sandbox"]],
+              ["string/includes", "s", ["quote", "prompt injection"]],
+              ["string/includes", "s", ["quote", "security"]],
+              ["string/includes", "s", ["quote", "cs.cr"]]
+            ],
+            ["quote", "security_capabilities"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "incremental build"]],
+              ["string/includes", "s", ["quote", "build system"]],
+              ["string/includes", "s", ["quote", "salsa"]],
+              ["string/includes", "s", ["quote", "memoiz"]]
+            ],
+            ["quote", "incremental_build_systems"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "compiler"]],
+              ["string/includes", "s", ["quote", "programming language"]],
+              ["string/includes", "s", ["quote", "type system"]],
+              ["string/includes", "s", ["quote", "e-graph"]],
+              ["string/includes", "s", ["quote", "cs.pl"]]
+            ],
+            ["quote", "pl_compilers"]
+          ],
+          [
+            ["number/greaterThan", ["string/length", ["string/trim", "fallback"]], 0],
+            ["string/trim", "fallback"]
+          ],
+          ["else", ["quote", "pl_compilers"]]
+        ]
       ]
     },
     {
-      "name": "isSafeSlugChar",
-      "doc": "Returns true iff a single-character string is lowercase alphanumeric.",
-      "export": false,
-      "params": [["ch", "string"]],
-      "returns": "boolean",
+      "name": "inferLevelFromText",
+      "doc": "Deterministically classifies title/abstract text into one of Lion's 6 abstraction levels (field, subfield, paradigm, system, feature, ux_pattern).",
+      "params": [
+        ["text", "string"],
+        ["fallback", "string"]
+      ],
+      "returns": "string",
       "body": [
-        "string/includes",
-        ["quote", "abcdefghijklmnopqrstuvwxyz0123456789"],
-        "ch"
+        "begin",
+        ["define", "s", ["string/toLowerCase", "text"]],
+        [
+          "cond",
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "ux"]],
+              ["string/includes", "s", ["quote", "interaction pattern"]],
+              ["string/includes", "s", ["quote", "inspector"]],
+              ["string/includes", "s", ["quote", "direct manipulation"]]
+            ],
+            ["quote", "ux_pattern"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "survey"]],
+              ["string/includes", "s", ["quote", "taxonomy"]],
+              ["string/includes", "s", ["quote", "literature review"]]
+            ],
+            ["quote", "field"]
+          ],
+          [
+            [
+              "or",
+              ["string/includes", "s", ["quote", "paradigm"]],
+              ["string/includes", "s", ["quote", "algebra"]],
+              ["string/includes", "s", ["quote", "calculus"]],
+              ["string/includes", "s", ["quote", "semantics"]]
+            ],
+            ["quote", "paradigm"]
+          ],
+          [
+            ["number/greaterThan", ["string/length", ["string/trim", "fallback"]], 0],
+            ["string/trim", "fallback"]
+          ],
+          ["else", ["quote", "system"]]
+        ]
       ]
     },
     {
-      "name": "normalizeSlugWords",
-      "doc": "Normalizes raw text into a safe lowercase hyphenated slug of at most 36 characters using pure character filtering.",
-      "export": false,
+      "name": "sanitizeSlugAscii",
+      "doc": "Normalizes arbitrary text into a safe lowercase kebab-case slug containing only [a-z0-9-], bounded to [1, 36] chars and never main/master.",
       "params": [["raw", "string"]],
       "returns": "string",
       "body": [
         "begin",
         ["define", "lower", ["string/toLowerCase", ["string/trim", "raw"]]],
         ["define", "chars", ["string/split", "lower", ["quote", ""]]],
+        [
+          "define",
+          "allowed",
+          ["quote", "abcdefghijklmnopqrstuvwxyz0123456789"]
+        ],
         [
           "define",
           "mapped",
@@ -66,103 +268,48 @@
             [
               "lambda",
               ["ch"],
-              ["cond", [["isSafeSlugChar", "ch"], "ch"], ["else", ["quote", "-"]]]
+              ["cond", [["string/includes", "allowed", "ch"], "ch"], ["else", ["quote", "-"]]]
             ]
           ]
         ],
+        ["define", "joined", ["string/join", "mapped", ["quote", ""]]],
         [
           "define",
           "parts",
           [
             "array/filter",
-            ["string/split", ["string/join", "mapped", ["quote", ""]], ["quote", "-"]],
+            ["string/split", "joined", ["quote", "-"]],
             ["lambda", ["p"], ["number/greaterThan", ["string/length", "p"], 0]]
           ]
         ],
-        ["define", "joined", ["string/join", "parts", ["quote", "-"]]],
+        ["define", "clean", ["string/slice", ["string/join", "parts", ["quote", "-"]], 0, 36]],
         [
           "define",
-          "clipped",
+          "trimmed",
           [
             "cond",
-            [["number/greaterThan", ["string/length", "joined"], 36], ["string/slice", "joined", 0, 36]],
-            ["else", "joined"]
+            [["string/endsWith", "clean", ["quote", "-"]], ["string/slice", "clean", 0, ["number/subtract", ["string/length", "clean"], 1]]],
+            ["else", "clean"]
           ]
         ],
         [
           "cond",
           [
-            ["and", ["number/greaterThan", ["string/length", "clipped"], 1], ["string/endsWith", "clipped", ["quote", "-"]]],
-            ["string/slice", "clipped", 0, ["number/subtract", ["string/length", "clipped"], 1]]
+            [
+              "or",
+              ["=", ["string/length", "trimmed"], 0],
+              ["=", "trimmed", ["quote", "main"]],
+              ["=", "trimmed", ["quote", "master"]]
+            ],
+            ["quote", "research-lead"]
           ],
-          ["else", "clipped"]
+          ["else", "trimmed"]
         ]
       ]
     },
     {
-      "name": "extractHostStem",
-      "doc": "Extracts the primary domain stem from an http/https URL (e.g. https://www.eventcatalog.dev/docs -> eventcatalog).",
-      "export": false,
-      "params": [["rawUrl", "string"]],
-      "returns": "string",
-      "body": [
-        "begin",
-        ["define", "t", ["string/toLowerCase", ["string/trim", "rawUrl"]]],
-        [
-          "define",
-          "noScheme",
-          [
-            "cond",
-            [["string/startsWith", "t", ["quote", "https://"]], ["string/slice", "t", 8, ["string/length", "t"]]],
-            [["string/startsWith", "t", ["quote", "http://"]], ["string/slice", "t", 7, ["string/length", "t"]]],
-            ["else", "t"]
-          ]
-        ],
-        ["define", "slashIdx", ["string/indexOf", "noScheme", ["quote", "/"]]],
-        [
-          "define",
-          "host",
-          [
-            "cond",
-            [["number/greaterThanOrEqualTo", "slashIdx", 0], ["string/slice", "noScheme", 0, "slashIdx"]],
-            ["else", "noScheme"]
-          ]
-        ],
-        [
-          "define",
-          "noWww",
-          [
-            "cond",
-            [["string/startsWith", "host", ["quote", "www."]], ["string/slice", "host", 4, ["string/length", "host"]]],
-            ["else", "host"]
-          ]
-        ],
-        ["define", "dotIdx", ["string/indexOf", "noWww", ["quote", "."]]],
-        [
-          "cond",
-          [["number/greaterThan", "dotIdx", 0], ["string/slice", "noWww", 0, "dotIdx"]],
-          ["else", "noWww"]
-        ]
-      ]
-    },
-    {
-      "name": "isReservedSlug",
-      "doc": "Returns true iff a slug is empty or collides with reserved branch names.",
-      "export": false,
-      "params": [["slug", "string"]],
-      "returns": "boolean",
-      "body": [
-        "or",
-        ["=", ["string/length", "slug"], 0],
-        ["=", "slug", ["quote", "main"]],
-        ["=", "slug", ["quote", "master"]],
-        ["=", "slug", ["quote", "head"]],
-        ["=", "slug", ["quote", "lead"]]
-      ]
-    },
-    {
-      "name": "deriveCleanRunSlug",
-      "doc": "Derives a clean, branch-safe lowercase run slug from title (unless title is a URL), falling back to URL host stem and fallbackId.",
+      "name": "deriveResearchSlug",
+      "doc": "Derives a human-readable, branch-safe kebab-case research run slug from paper title (preferring the short name before ':'), arXiv ID, or fallback ID.",
       "params": [
         ["title", "string"],
         ["url", "string"],
@@ -171,305 +318,448 @@
       "returns": "string",
       "body": [
         "begin",
-        ["define", "trimTitle", ["string/trim", "title"]],
+        ["define", "t", ["string/trim", "title"]],
+        ["define", "tLower", ["string/toLowerCase", "t"]],
         [
           "define",
           "titleIsUrl",
           [
             "or",
-            ["string/startsWith", ["string/toLowerCase", "trimTitle"], ["quote", "http://"]],
-            ["string/startsWith", ["string/toLowerCase", "trimTitle"], ["quote", "https://"]]
+            ["=", ["string/length", "t"], 0],
+            ["string/startsWith", "tLower", ["quote", "http://"]],
+            ["string/startsWith", "tLower", ["quote", "https://"]]
           ]
         ],
         [
-          "define",
-          "fromTitle",
-          ["cond", ["titleIsUrl", ["quote", ""]], ["else", ["normalizeSlugWords", "trimTitle"]]]
-        ],
-        ["define", "fromUrl", ["normalizeSlugWords", ["extractHostStem", "url"]]],
-        ["define", "fromFallback", ["normalizeSlugWords", "fallbackId"]],
-        [
           "cond",
-          [["not", ["isReservedSlug", "fromTitle"]], "fromTitle"],
-          [["not", ["isReservedSlug", "fromUrl"]], "fromUrl"],
-          [["not", ["isReservedSlug", "fromFallback"]], "fromFallback"],
-          ["else", ["quote", "research-run"]]
+          [
+            ["not", "titleIsUrl"],
+            [
+              "begin",
+              ["define", "colonIdx", ["string/indexOf", "t", ["quote", ":"]]],
+              [
+                "define",
+                "head",
+                [
+                  "cond",
+                  [["and", ["number/greaterThan", "colonIdx", 1], ["number/lessThanOrEqualTo", "colonIdx", 32]], ["string/slice", "t", 0, "colonIdx"]],
+                  ["else", "t"]
+                ]
+              ],
+              ["sanitizeSlugAscii", "head"]
+            ]
+          ],
+          [
+            ["number/greaterThan", ["string/length", ["extractArxivIdFromUrl", "url"]], 0],
+            ["sanitizeSlugAscii", ["string/concat", ["quote", "arxiv-"], ["extractArxivIdFromUrl", "url"]]]
+          ],
+          ["else", ["sanitizeSlugAscii", "fallbackId"]]
         ]
       ]
     },
     {
-      "name": "deriveShortPrefix",
-      "doc": "Derives a compact 2-6 char claim/assumption prefix from a clean run slug (e.g. eventcatalog -> ec, moldable-ux -> mux).",
+      "name": "deriveShortPrefixFromSlug",
+      "doc": "Derives a deterministic 2-4 letter lowercase claim/obligation ID prefix from a kebab-case research slug.",
       "params": [["slug", "string"]],
       "returns": "string",
       "body": [
         "begin",
-        ["define", "norm", ["normalizeSlugWords", "slug"]],
-        ["define", "parts", ["string/split", "norm", ["quote", "-"]]],
+        ["define", "clean", ["sanitizeSlugAscii", "slug"]],
+        ["define", "parts", ["string/split", "clean", ["quote", "-"]]],
         [
           "cond",
           [
-            ["number/greaterThan", ["array/length", "parts"], 1],
+            ["number/greaterThanOrEqualTo", ["array/length", "parts"], 2],
             [
-              "begin",
+              "string/slice",
               [
-                "define",
-                "initials",
-                ["string/join", ["array/map", "parts", ["lambda", ["p"], ["string/slice", "p", 0, 1]]], ["quote", ""]]
+                "string/join",
+                ["array/map", "parts", ["lambda", ["p"], ["string/slice", "p", 0, 1]]],
+                ["quote", ""]
               ],
-              [
-                "cond",
-                [["number/greaterThan", ["string/length", "initials"], 5], ["string/slice", "initials", 0, 5]],
-                ["else", "initials"]
-              ]
+              0,
+              4
             ]
           ],
           [
-            ["number/greaterThan", ["string/length", "norm"], 4],
-            ["string/slice", "norm", 0, 4]
+            ["number/greaterThanOrEqualTo", ["string/length", "clean"], 3],
+            ["string/slice", "clean", 0, 3]
           ],
-          [
-            ["number/greaterThan", ["string/length", "norm"], 0],
-            "norm"
-          ],
-          ["else", ["quote", "run"]]
+          ["else", ["quote", "ar"]]
         ]
       ]
     },
     {
-      "name": "evaluateResearchQualityGate",
-      "doc": "Fail-closed quality gate requiring replay, verbatim quotes, zero epistemic/policy violations, grounded report prose, working explorer page, verified comprehensiveness proof, live capability probes, >= 2 independent publishers, >= 2 closed formal obligations, >= 2 tested assumptions, >= 2 weighed candidates, and docs sync.",
-      "params": [["m", "ResearchQualityMetrics"]],
-      "returns": "boolean",
+      "name": "evaluateResearchQualityGates",
+      "doc": "Evaluates all 12 mechanical quality gates for an autonomous Lion research run, returning pass count, failing gate names, overall pass boolean, and UI tone.",
+      "params": [["checks", "ResearchQualityChecks"]],
+      "returns": "ResearchQualityScorecard",
       "body": [
-        "and",
-        ["=", ["object/get", "m", "replayOk"], true],
-        ["=", ["object/get", "m", "quotesOk"], true],
-        ["number/greaterThanOrEqualTo", ["object/get", "m", "quoteCount"], 10],
-        ["=", ["object/get", "m", "unquotedCount"], 0],
-        ["=", ["object/get", "m", "misquotedCount"], 0],
-        ["=", ["object/get", "m", "unreadCount"], 0],
-        ["=", ["object/get", "m", "openObligationsCount"], 0],
-        ["=", ["object/get", "m", "probeContradictionCount"], 0],
-        ["=", ["object/get", "m", "unexaminedAdoptionCount"], 0],
-        ["=", ["object/get", "m", "incompleteComprehensivenessCount"], 0],
-        ["=", ["object/get", "m", "invertedConcernCount"], 0],
-        ["=", ["object/get", "m", "unmappedClaimsCount"], 0],
-        ["=", ["object/get", "m", "reportProseOk"], true],
-        ["=", ["object/get", "m", "explorerOk"], true],
-        ["=", ["object/get", "m", "policyOk"], true],
-        ["=", ["object/get", "m", "comprehensivenessProofValid"], true],
-        ["=", ["object/get", "m", "docsSynced"], true],
-        ["number/greaterThanOrEqualTo", ["object/get", "m", "independentPublishers"], 2],
-        ["number/greaterThanOrEqualTo", ["object/get", "m", "closedObligations"], 2],
-        ["number/greaterThanOrEqualTo", ["object/get", "m", "assumptionsTested"], 2],
-        ["number/greaterThanOrEqualTo", ["object/get", "m", "liveCapabilityProbes"], 1],
-        ["number/greaterThanOrEqualTo", ["object/get", "m", "candidatesWeighed"], 2]
+        "begin",
+        [
+          "define",
+          "gateList",
+          [
+            "array/make",
+            { "name": ["quote", "quotes-verbatim"], "ok": ["object/get", "checks", ["quote", "quotesOk"]] },
+            { "name": ["quote", "model-replay"], "ok": ["object/get", "checks", ["quote", "replayOk"]] },
+            { "name": ["quote", "zero-unquoted-numbers"], "ok": ["object/get", "checks", ["quote", "zeroUnquoted"]] },
+            { "name": ["quote", "zero-misquoted-claims"], "ok": ["object/get", "checks", ["quote", "zeroMisquoted"]] },
+            { "name": ["quote", "zero-unexamined-adoptions"], "ok": ["object/get", "checks", ["quote", "zeroUnexamined"]] },
+            { "name": ["quote", "obligations-closed"], "ok": ["object/get", "checks", ["quote", "obligationsClosed"]] },
+            { "name": ["quote", "report-substantive"], "ok": ["object/get", "checks", ["quote", "reportSubstantive"]] },
+            { "name": ["quote", "page-explorer-valid"], "ok": ["object/get", "checks", ["quote", "pageBuiltOk"]] },
+            { "name": ["quote", "corroborated-multi-publisher"], "ok": ["object/get", "checks", ["quote", "corroboratedPublishersOk"]] },
+            { "name": ["quote", "host-and-formal-probes"], "ok": ["and", ["object/get", "checks", ["quote", "hostProbePresent"]], ["object/get", "checks", ["quote", "formalProofPresent"]]] },
+            { "name": ["quote", "live-capability-probes"], "ok": ["object/get", "checks", ["quote", "liveCapProbesPresent"]] },
+            { "name": ["quote", "policy-and-artifacts-sync"], "ok": ["and", ["object/get", "checks", ["quote", "policyOk"]], ["object/get", "checks", ["quote", "artifactsOk"]]] }
+          ]
+        ],
+        [
+          "define",
+          "failing",
+          [
+            "array/map",
+            ["array/filter", "gateList", ["lambda", ["g"], ["not", ["object/get", "g", ["quote", "ok"]]]]],
+            ["lambda", ["g"], ["object/get", "g", ["quote", "name"]]]
+          ]
+        ],
+        ["define", "total", ["array/length", "gateList"]],
+        ["define", "passed", ["number/subtract", "total", ["array/length", "failing"]]],
+        ["define", "passedAll", ["=", ["array/length", "failing"], 0]],
+        [
+          "define",
+          "tone",
+          [
+            "cond",
+            ["passedAll", ["quote", "ok"]],
+            [["number/greaterThanOrEqualTo", "passed", 9], ["quote", "warn"]],
+            ["else", ["quote", "error"]]
+          ]
+        ],
+        {
+          "badgeTone": "tone",
+          "failingGates": "failing",
+          "passedAll": "passedAll",
+          "passedCount": "passed",
+          "totalCount": "total"
+        }
       ]
     },
     {
-      "name": "computeResearchQualityScore",
-      "doc": "Computes a deterministic 0-100 quality scorecard across mechanical soundness (50 pts) and proof-building depth (50 pts).",
-      "params": [["m", "ResearchQualityMetrics"]],
+      "name": "selectResearchRunDecision",
+      "doc": "Fail-closed autonomous research state transition: commits staged run iff passedAll, triggers one targeted self-repair pass on first failure, and saves WIP checkpoint without promoting if repair still fails.",
+      "params": [
+        ["passedAll", "boolean"],
+        ["repairAttempted", "boolean"]
+      ],
+      "returns": "\"commit_staged\" | \"run_repair\" | \"save_wip_fail\"",
+      "body": [
+        "cond",
+        ["passedAll", ["quote", "commit_staged"]],
+        [["not", "repairAttempted"], ["quote", "run_repair"]],
+        ["else", ["quote", "save_wip_fail"]]
+      ]
+    },
+    {
+      "name": "stripInlineMarkdown",
+      "doc": "Removes bold (**) and inline-code (`) markdown delimiters for clean UI alert excerpts.",
+      "params": [["text", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "noBold", ["string/join", ["string/split", "text", ["quote", "**"]], ["quote", ""]]],
+        ["define", "noCode", ["string/join", ["string/split", "noBold", ["quote", "`"]], ["quote", ""]]],
+        ["string/trim", "noCode"]
+      ]
+    },
+    {
+      "name": "extractVerdictExcerpt",
+      "doc": "Extracts the concise plain-text verdict sentence under `## Verdict` (falling back to the first non-metadata body paragraph and never returning `**Run:**` headers).",
+      "params": [["reportMd", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "lines", ["string/split", "reportMd", ["quote", "\n"]]],
+        [
+          "define",
+          "scanned",
+          [
+            "array/reduce",
+            "lines",
+            { "fallback": ["quote", ""], "inVerdict": false, "picked": ["quote", ""] },
+            [
+              "lambda",
+              ["acc", "raw"],
+              [
+                "begin",
+                ["define", "picked", ["object/get", "acc", ["quote", "picked"]]],
+                ["define", "fb", ["object/get", "acc", ["quote", "fallback"]]],
+                ["define", "inV", ["object/get", "acc", ["quote", "inVerdict"]]],
+                ["define", "line", ["string/trim", "raw"]],
+                ["define", "low", ["string/toLowerCase", "line"]],
+                ["define", "isVHead", ["or", ["string/startsWith", "low", ["quote", "## verdict"]], ["string/startsWith", "low", ["quote", "# verdict"]]]],
+                ["define", "isHead", ["string/startsWith", "line", ["quote", "#"]]],
+                [
+                  "define",
+                  "isMeta",
+                  [
+                    "or",
+                    ["string/startsWith", "low", ["quote", "**run:**"]],
+                    ["string/startsWith", "low", ["quote", "**primary"]],
+                    ["string/startsWith", "low", ["quote", "**independent"]],
+                    ["string/startsWith", "low", ["quote", "**live"]]
+                  ]
+                ],
+                [
+                  "define",
+                  "isBody",
+                  [
+                    "and",
+                    ["number/greaterThan", ["string/length", "line"], 40],
+                    ["not", "isHead"],
+                    ["not", ["string/startsWith", "line", ["quote", "|"]]],
+                    ["not", ["string/startsWith", "line", ["quote", "---"]]],
+                    ["not", "isMeta"]
+                  ]
+                ],
+                [
+                  "cond",
+                  [["number/greaterThan", ["string/length", "picked"], 0], "acc"],
+                  ["isVHead", { "fallback": "fb", "inVerdict": true, "picked": ["quote", ""] }],
+                  [["and", "inV", "isHead"], { "fallback": "fb", "inVerdict": false, "picked": ["quote", ""] }],
+                  [["and", "inV", "isBody"], { "fallback": "fb", "inVerdict": true, "picked": "line" }],
+                  [["and", ["not", "inV"], ["=", ["string/length", "fb"], 0], "isBody"], { "fallback": "line", "inVerdict": false, "picked": ["quote", ""] }],
+                  ["else", "acc"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["define", "picked", ["object/get", "scanned", ["quote", "picked"]]],
+        ["define", "fb", ["object/get", "scanned", ["quote", "fallback"]]],
+        [
+          "define",
+          "chosen",
+          [
+            "cond",
+            [["number/greaterThan", ["string/length", "picked"], 0], "picked"],
+            [["number/greaterThan", ["string/length", "fb"], 0], "fb"],
+            ["else", ["string/trim", "reportMd"]]
+          ]
+        ],
+        ["define", "cleaned", ["stripInlineMarkdown", "chosen"]],
+        [
+          "cond",
+          [
+            ["number/greaterThan", ["string/length", "cleaned"], 315],
+            [
+              "begin",
+              ["define", "head", ["string/slice", "cleaned", 0, 315]],
+              ["define", "words", ["string/split", "head", ["quote", " "]]],
+              [
+                "define",
+                "safe",
+                [
+                  "cond",
+                  [["number/greaterThan", ["array/length", "words"], 1], ["string/join", ["array/slice", "words", 0, ["number/subtract", ["array/length", "words"], 1]], ["quote", " "]]],
+                  ["else", "head"]
+                ]
+              ],
+              ["string/concat", ["string/trim", "safe"], ["quote", "…"]]
+            ]
+          ],
+          ["else", "cleaned"]
+        ]
+      ]
+    },
+    {
+      "name": "estimateResearchRunCostCents",
+      "doc": "Computes exact integer cents for a research run: uses reportedCostUsd when > 0, else estimates from token counts (input $1.25/M, output $10.00/M, cache-read $0.31/M, or blended $2.50/M totalTokens) clamped to [1, fallbackCents * 4], else fallbackCents.",
+      "params": [
+        ["reportedCostUsd", "number"],
+        ["inputTokens", "number"],
+        ["outputTokens", "number"],
+        ["cacheReadTokens", "number"],
+        ["totalTokens", "number"],
+        ["fallbackCents", "number"]
+      ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "sReplay", ["cond", [["=", ["object/get", "m", "replayOk"], true], 10], ["else", 0]]],
-        ["define", "sQuotes", ["cond", [["and", ["=", ["object/get", "m", "quotesOk"], true], ["number/greaterThanOrEqualTo", ["object/get", "m", "quoteCount"], 10]], 10], ["else", 0]]],
+        ["define", "fb", ["cond", [["number/greaterThan", "fallbackCents", 0], ["number/round", "fallbackCents"]], ["else", 400]]],
+        ["define", "maxCents", ["number/multiply", "fb", 4]],
+        ["define", "splitToks", ["number/add", "inputTokens", ["number/add", "outputTokens", "cacheReadTokens"]]],
         [
-          "define",
-          "epistemicClean",
+          "cond",
           [
-            "and",
-            ["=", ["object/get", "m", "unquotedCount"], 0],
-            ["=", ["object/get", "m", "misquotedCount"], 0],
-            ["=", ["object/get", "m", "unreadCount"], 0],
-            ["=", ["object/get", "m", "openObligationsCount"], 0],
-            ["=", ["object/get", "m", "probeContradictionCount"], 0],
-            ["=", ["object/get", "m", "unexaminedAdoptionCount"], 0],
-            ["=", ["object/get", "m", "incompleteComprehensivenessCount"], 0],
-            ["=", ["object/get", "m", "invertedConcernCount"], 0],
-            ["=", ["object/get", "m", "unmappedClaimsCount"], 0]
-          ]
-        ],
-        ["define", "sEpistemic", ["cond", ["epistemicClean", 10], ["else", 0]]],
-        ["define", "sProse", ["cond", [["=", ["object/get", "m", "reportProseOk"], true], 10], ["else", 0]]],
-        ["define", "sPolicy", ["cond", [["and", ["=", ["object/get", "m", "policyOk"], true], ["=", ["object/get", "m", "explorerOk"], true]], 10], ["else", 0]]],
-        ["define", "sComp", ["cond", [["=", ["object/get", "m", "comprehensivenessProofValid"], true], 10], ["else", 0]]],
-        ["define", "sPubs", ["cond", [["number/greaterThanOrEqualTo", ["object/get", "m", "independentPublishers"], 2], 10], ["else", 0]]],
-        ["define", "sOblig", ["cond", [["number/greaterThanOrEqualTo", ["object/get", "m", "closedObligations"], 2], 10], ["else", 0]]],
-        ["define", "sProbes", ["cond", [["and", ["number/greaterThanOrEqualTo", ["object/get", "m", "liveCapabilityProbes"], 1], ["number/greaterThanOrEqualTo", ["object/get", "m", "assumptionsTested"], 2]], 10], ["else", 0]]],
-        ["define", "sDocs", ["cond", [["and", ["=", ["object/get", "m", "docsSynced"], true], ["number/greaterThanOrEqualTo", ["object/get", "m", "candidatesWeighed"], 2]], 10], ["else", 0]]],
-        ["number/add", "sReplay", "sQuotes", "sEpistemic", "sProse", "sPolicy", "sComp", "sPubs", "sOblig", "sProbes", "sDocs"]
-      ]
-    },
-    {
-      "name": "formatResearchRunId",
-      "doc": "Formats a canonical research run report identifier YYYYMMDD-slug.",
-      "params": [
-        ["dateCompact", "string"],
-        ["slug", "string"]
-      ],
-      "returns": "string",
-      "body": [
-        "string/concat",
-        ["string/trim", "dateCompact"],
-        ["quote", "-"],
-        ["normalizeSlugWords", "slug"]
+            ["number/greaterThan", "reportedCostUsd", 0],
+            [
+              "begin",
+              ["define", "rawRep", ["number/round", ["number/multiply", "reportedCostUsd", 100]]],
+              ["cond", [["number/lessThan", "rawRep", 1], 1], ["else", "rawRep"]]
+            ]
+          ],
+          [
+            ["number/greaterThan", "splitToks", 0],
+            [
+              "begin",
+              [
+                "define",
+                "weighted",
+                [
+                  "number/add",
+                  ["number/multiply", "inputTokens", 125],
+                  ["number/add", ["number/multiply", "outputTokens", 1000], ["number/multiply", "cacheReadTokens", 31]]
+                ]
+              ],
+              ["define", "est", ["number/round", ["number/divide", "weighted", 1000000]]],
+              ["cond", [["number/lessThan", "est", 1], 1], [["number/greaterThan", "est", "maxCents"], "maxCents"], ["else", "est"]]
+            ]
+          ],
+          [
+            ["number/greaterThan", "totalTokens", 0],
+            [
+              "begin",
+              ["define", "est", ["number/round", ["number/divide", ["number/multiply", "totalTokens", 250], 1000000]]],
+              ["cond", [["number/lessThan", "est", 1], 1], [["number/greaterThan", "est", "maxCents"], "maxCents"], ["else", "est"]]
+            ]
+          ],
+          ["else", "fb"]
+        ]
       ]
     }
   ],
   "theorems": [
     {
-      "name": "clampMaxRepairRounds always returns an integer in [0, 3]",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?r"],
-          [
-            "and",
-            ["schema/fits?", "?r", "value/integer?"],
-            [
-              "or",
-              ["number/lessThan", ["clampMaxRepairRounds", "?r"], 0],
-              ["number/greaterThan", ["clampMaxRepairRounds", "?r"], 3]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "shouldRunRepairRound never fires when gate already passed or round >= 3",
-      "goal": [
-        "not",
-        [
-          "exists",
-          ["?round", "?maxR"],
-          [
-            "and",
-            ["schema/fits?", "?round", "value/integer?"],
-            ["schema/fits?", "?maxR", "value/integer?"],
-            [
-              "or",
-              ["=", ["shouldRunRepairRound", true, "?round", "?maxR"], true],
-              [
-                "and",
-                ["number/greaterThanOrEqualTo", "?round", 3],
-                ["=", ["shouldRunRepairRound", false, "?round", "?maxR"], true]
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "deriveCleanRunSlug produces clean slugs for titles and URLs and never returns reserved names",
+      "name": "extractArxivIdFromUrl extracts unversioned IDs across abs, pdf, and html arXiv links and rejects non-arXiv URLs",
       "goal": [
         "and",
-        ["=", ["deriveCleanRunSlug", ["quote", "EventCatalog"], ["quote", "https://www.eventcatalog.dev/"], ["quote", "inbox-123"]], ["quote", "eventcatalog"]],
-        ["=", ["deriveCleanRunSlug", ["quote", "https://www.eventcatalog.dev/"], ["quote", "https://www.eventcatalog.dev/"], ["quote", "inbox-123"]], ["quote", "eventcatalog"]],
-        ["=", ["deriveCleanRunSlug", ["quote", "main"], ["quote", "https://example.org/foo"], ["quote", "fallback"]], ["quote", "example"]],
-        ["=", ["deriveCleanRunSlug", ["quote", ""], ["quote", ""], ["quote", "master"]], ["quote", "research-run"]]
+        ["=", ["extractArxivIdFromUrl", ["quote", "https://arxiv.org/abs/2610.17184"]], ["quote", "2610.17184"]],
+        ["=", ["extractArxivIdFromUrl", ["quote", "https://arxiv.org/abs/2610.17184v1"]], ["quote", "2610.17184"]],
+        ["=", ["extractArxivIdFromUrl", ["quote", "https://arxiv.org/pdf/2610.17184v2.pdf"]], ["quote", "2610.17184"]],
+        ["=", ["extractArxivIdFromUrl", ["quote", "https://arxiv.org/html/2610.17184v1#S1"]], ["quote", "2610.17184"]],
+        ["=", ["extractArxivIdFromUrl", ["quote", "https://example.com/blog"]], ["quote", ""]]
       ]
     },
     {
-      "name": "evaluateResearchQualityGate reaches score 100 when passing and rejects any single failed hard gate",
+      "name": "inferDomainFromText routes autonomous discovery agent papers to ai_agents_neurosymbolic and database papers to databases_ivm",
+      "goal": [
+        "and",
+        ["=", ["inferDomainFromText", ["quote", "DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck cs.CL"], ["quote", "pl_compilers"]], ["quote", "ai_agents_neurosymbolic"]],
+        ["=", ["inferDomainFromText", ["quote", "Incremental View Maintenance for Datalog Databases"], ["quote", "pl_compilers"]], ["quote", "databases_ivm"]],
+        ["=", ["inferDomainFromText", ["quote", "Moldable Inspector Interaction Patterns"], ["quote", "pl_compilers"]], ["quote", "hci_ux_end_user"]]
+      ]
+    },
+    {
+      "name": "deriveResearchSlug derives clean kebab slugs from paper titles or arXiv URLs and never returns main or master",
+      "goal": [
+        "and",
+        ["=", ["deriveResearchSlug", ["quote", "DuoDiscover: Scaling Autonomous Discovery Beyond the Evaluation Bottleneck"], ["quote", "https://arxiv.org/abs/2610.17184"], ["quote", "inbox-123"]], ["quote", "duodiscover"]],
+        ["=", ["deriveResearchSlug", ["quote", "https://arxiv.org/abs/2610.17184"], ["quote", "https://arxiv.org/abs/2610.17184"], ["quote", "inbox-123"]], ["quote", "arxiv-2610-17184"]],
+        ["=", ["deriveResearchSlug", ["quote", "main"], ["quote", "https://example.org/x"], ["quote", "main"]], ["quote", "research-lead"]],
+        ["=", ["deriveShortPrefixFromSlug", ["quote", "duodiscover"]], ["quote", "duo"]],
+        ["=", ["deriveShortPrefixFromSlug", ["quote", "moldable-ux"]], ["quote", "mu"]]
+      ]
+    },
+    {
+      "name": "evaluateResearchQualityGates requires all 12 mechanical gates to pass before returning passedAll=true and ok tone",
       "goal": [
         "begin",
         [
           "define",
-          "gold",
-          {
-            "assumptionsTested": 3,
-            "candidatesWeighed": 5,
-            "closedObligations": 4,
-            "comprehensivenessProofValid": true,
-            "docsSynced": true,
-            "explorerOk": true,
-            "incompleteComprehensivenessCount": 0,
-            "independentPublishers": 3,
-            "invertedConcernCount": 0,
-            "liveCapabilityProbes": 4,
-            "misquotedCount": 0,
-            "openObligationsCount": 0,
-            "policyOk": true,
-            "probeContradictionCount": 0,
-            "quoteCount": 25,
-            "quotesOk": true,
-            "replayOk": true,
-            "reportProseOk": true,
-            "unexaminedAdoptionCount": 0,
-            "unmappedClaimsCount": 0,
-            "unquotedCount": 0,
-            "unreadCount": 0
-          }
+          "allPass",
+          [
+            "evaluateResearchQualityGates",
+            {
+              "artifactsOk": true,
+              "corroboratedPublishersOk": true,
+              "formalProofPresent": true,
+              "hostProbePresent": true,
+              "liveCapProbesPresent": true,
+              "obligationsClosed": true,
+              "pageBuiltOk": true,
+              "policyOk": true,
+              "quotesOk": true,
+              "replayOk": true,
+              "reportSubstantive": true,
+              "zeroMisquoted": true,
+              "zeroUnexamined": true,
+              "zeroUnquoted": true
+            }
+          ]
         ],
         [
           "define",
-          "singleOrigin",
-          {
-            "assumptionsTested": 3,
-            "candidatesWeighed": 5,
-            "closedObligations": 4,
-            "comprehensivenessProofValid": true,
-            "docsSynced": true,
-            "explorerOk": true,
-            "incompleteComprehensivenessCount": 0,
-            "independentPublishers": 1,
-            "invertedConcernCount": 0,
-            "liveCapabilityProbes": 4,
-            "misquotedCount": 0,
-            "openObligationsCount": 0,
-            "policyOk": true,
-            "probeContradictionCount": 0,
-            "quoteCount": 25,
-            "quotesOk": true,
-            "replayOk": true,
-            "reportProseOk": true,
-            "unexaminedAdoptionCount": 0,
-            "unmappedClaimsCount": 0,
-            "unquotedCount": 0,
-            "unreadCount": 0
-          }
-        ],
-        [
-          "define",
-          "unexamined",
-          {
-            "assumptionsTested": 3,
-            "candidatesWeighed": 5,
-            "closedObligations": 4,
-            "comprehensivenessProofValid": true,
-            "docsSynced": true,
-            "explorerOk": true,
-            "incompleteComprehensivenessCount": 0,
-            "independentPublishers": 3,
-            "invertedConcernCount": 0,
-            "liveCapabilityProbes": 4,
-            "misquotedCount": 0,
-            "openObligationsCount": 0,
-            "policyOk": true,
-            "probeContradictionCount": 0,
-            "quoteCount": 25,
-            "quotesOk": true,
-            "replayOk": true,
-            "reportProseOk": true,
-            "unexaminedAdoptionCount": 1,
-            "unmappedClaimsCount": 0,
-            "unquotedCount": 0,
-            "unreadCount": 0
-          }
+          "oneFail",
+          [
+            "evaluateResearchQualityGates",
+            {
+              "artifactsOk": true,
+              "corroboratedPublishersOk": true,
+              "formalProofPresent": false,
+              "hostProbePresent": true,
+              "liveCapProbesPresent": true,
+              "obligationsClosed": true,
+              "pageBuiltOk": true,
+              "policyOk": true,
+              "quotesOk": true,
+              "replayOk": true,
+              "reportSubstantive": true,
+              "zeroMisquoted": true,
+              "zeroUnexamined": true,
+              "zeroUnquoted": true
+            }
+          ]
         ],
         [
           "and",
-          ["=", ["evaluateResearchQualityGate", "gold"], true],
-          ["=", ["computeResearchQualityScore", "gold"], 100],
-          ["=", ["evaluateResearchQualityGate", "singleOrigin"], false],
-          ["=", ["computeResearchQualityScore", "singleOrigin"], 90],
-          ["=", ["evaluateResearchQualityGate", "unexamined"], false],
-          ["=", ["computeResearchQualityScore", "unexamined"], 90]
+          ["=", ["object/get", "allPass", ["quote", "passedAll"]], true],
+          ["=", ["object/get", "allPass", ["quote", "passedCount"]], 12],
+          ["=", ["object/get", "allPass", ["quote", "totalCount"]], 12],
+          ["=", ["object/get", "allPass", ["quote", "badgeTone"]], ["quote", "ok"]],
+          ["=", ["object/get", "oneFail", ["quote", "passedAll"]], false],
+          ["=", ["object/get", "oneFail", ["quote", "passedCount"]], 11],
+          ["=", ["object/get", "oneFail", ["quote", "badgeTone"]], ["quote", "warn"]]
         ]
+      ]
+    },
+    {
+      "name": "selectResearchRunDecision never commits a failing run and runs at most one self-repair pass",
+      "goal": [
+        "and",
+        ["=", ["selectResearchRunDecision", true, false], ["quote", "commit_staged"]],
+        ["=", ["selectResearchRunDecision", true, true], ["quote", "commit_staged"]],
+        ["=", ["selectResearchRunDecision", false, false], ["quote", "run_repair"]],
+        ["=", ["selectResearchRunDecision", false, true], ["quote", "save_wip_fail"]]
+      ]
+    },
+    {
+      "name": "extractVerdictExcerpt skips **Run:** metadata headers and strips inline markdown from ## Verdict prose",
+      "goal": [
+        "begin",
+        [
+          "define",
+          "sample",
+          ["quote", "# Title\n\n**Run:** `duodiscover` (steps 1, 2, 3, 4, 5, 6, 7, 8)\n\n## Verdict\n\n**Adopt** `yardstick` co-discovery cleanly in `@lionlang/metrics` with zero core LOC.\n"]
+        ],
+        ["define", "out", ["extractVerdictExcerpt", "sample"]],
+        [
+          "and",
+          ["string/startsWith", "out", ["quote", "Adopt yardstick co-discovery cleanly"]],
+          ["not", ["string/includes", "out", ["quote", "**"]]],
+          ["not", ["string/includes", "out", ["quote", "`"]]]
+        ]
+      ]
+    },
+    {
+      "name": "estimateResearchRunCostCents uses exact reportedCostUsd when positive, token estimates when agy reports 0, and fallback when tokens are 0",
+      "goal": [
+        "and",
+        ["=", ["estimateResearchRunCostCents", 2.75, 0, 0, 0, 0, 400], 275],
+        ["=", ["estimateResearchRunCostCents", 0, 200000, 50000, 100000, 350000, 400], 78],
+        ["=", ["estimateResearchRunCostCents", 0, 0, 0, 0, 447455, 400], 112],
+        ["=", ["estimateResearchRunCostCents", 0, 0, 0, 0, 0, 400], 400]
       ]
     }
   ]

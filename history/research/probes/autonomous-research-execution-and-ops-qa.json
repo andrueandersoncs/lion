@@ -1,83 +1,27 @@
 [
   {
     "area": "metrics",
-    "case": "research-quality-kernel-verified",
+    "case": "autonomous-research-execution-and-ops-qa-ready",
     "program": [
       "begin",
-      ["define", "exports", ["repo/exports", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
-      ["cond",
+      ["define", "qk", ["repo/files", "specs/metrics/research-quality-kernel.lion.json"]],
+      ["define", "ex", ["repo/files", "specs/metrics/research-execute.lion.json"]],
+      ["define", "prom", ["repo/read", "packages/metrics/src/research-promote.ts"]],
+      ["define", "srv", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "app", ["repo/read", "packages/metrics/ops/app.lion.json"]],
+      ["define", "tla", ["repo/read", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "cond",
         [
-          ["and",
-            ["array/includes?", "exports", ["quote", "deriveCleanRunSlug"]],
-            ["array/includes?", "exports", ["quote", "evaluateResearchQualityGate"]],
-            ["array/includes?", "exports", ["quote", "computeResearchQualityScore"]],
-            ["array/includes?", "exports", ["quote", "shouldRunRepairRound"]]
-          ],
-          ["quote", "supported"]
-        ],
-        ["else", ["quote", "missing"]]
-      ]
-    ]
-  },
-  {
-    "area": "metrics",
-    "case": "autonomous-research-deep-dive-executor",
-    "program": [
-      "begin",
-      ["define", "exports", ["repo/exports", ["quote", "packages/metrics/src/research-deep-dive.ts"]]],
-      ["define", "runner", ["repo/read", ["quote", "packages/metrics/src/research-runner.ts"]]],
-      ["cond",
-        [
-          ["and",
-            ["array/includes?", "exports", ["quote", "executeAutonomousResearchRun"]],
-            ["array/includes?", "exports", ["quote", "verifyResearchWorktree"]],
-            ["array/includes?", "exports", ["quote", "buildAutonomousResearchPrompt"]],
-            ["array/includes?", "exports", ["quote", "buildRepairPrompt"]],
-            ["string/includes", "runner", ["quote", "executeAutonomousResearchRun"]]
-          ],
-          ["quote", "supported"]
-        ],
-        ["else", ["quote", "missing"]]
-      ]
-    ]
-  },
-  {
-    "area": "metrics",
-    "case": "ops-mission-control-research-ux-fixed",
-    "program": [
-      "begin",
-      ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
-      ["define", "tla", ["repo/read", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
-      ["define", "css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],
-      ["define", "dom", ["repo/read", ["quote", "packages/ui/src/dom.ts"]]],
-      ["cond",
-        [
-          ["and",
-            ["string/includes", "app", ["quote", "run-research-lead"]],
-            ["string/includes", "app", ["quote", "ops-research-runs-card"]],
-            ["string/includes", "app", ["quote", "ops-in-notes"]],
-            ["string/includes", "tla", ["quote", "research_exec_wip_safety"]],
-            ["string/includes", "css", ["quote", "is-dropup"]],
-            ["string/includes", "dom", ["quote", "is-dropup"]]
-          ],
-          ["quote", "supported"]
-        ],
-        ["else", ["quote", "missing"]]
-      ]
-    ]
-  },
-  {
-    "area": "metrics",
-    "case": "eventcatalog-autonomous-research-verified",
-    "program": [
-      "begin",
-      ["define", "files", ["repo/files", ["quote", "research"]]],
-      ["cond",
-        [
-          ["and",
-            ["array/includes?", "files", ["quote", "research/runs/eventcatalog/report.md"]],
-            ["array/includes?", "files", ["quote", "research/runs/eventcatalog/page.json"]],
-            ["array/includes?", "files", ["quote", "research/probes/capabilities/eventcatalog.json"]]
+          [
+            "and",
+            ["number/greaterThan", ["array/length", "qk"], 0],
+            ["number/greaterThan", ["array/length", "ex"], 0],
+            ["string/includes", "prom", "loadResearchRoadmapAsync"],
+            ["string/includes", "srv", "run-inbox-research"],
+            ["string/includes", "srv", "autofill-inbox-url"],
+            ["string/includes", "app", "ops-research-runs-card"],
+            ["string/includes", "tla", "research_execution_gate_safety"]
           ],
           ["quote", "supported"]
         ],

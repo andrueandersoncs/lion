@@ -1,102 +1,56 @@
 {
   "alternatives": [
     {
-      "option": "Keep research-runner stage as a digest-only branch skeleton and perform EventCatalog research manually in chat",
-      "rejected": "Leaves Lion's autonomous research pipeline unable to actually execute verified research runs from Mission Control, leaves the Researchers tab jumping to Workers with stuck roadmaps and unconsumed inbox leads, and fails the QA/dogfooding goal."
+      "option": "Leave Run Research Cycle staging template-only digest worktrees without executing deep research or quality audits",
+      "rejected": "Fails to research submitted links (such as arXiv papers), leaves staged branches empty of Lion ontology/probes/reports, and blocks Mission Control event loop on roadmap refresh."
     },
     {
-      "option": "Invoke an unverified single-shot LLM prompt without mechanical replay, quote, prose, policy, comprehensiveness, and reflexion repair gates",
-      "rejected": "Produces shallow single-origin summaries with hallucinated numbers, unquoted figures, missing comprehensiveness proofs, or broken replay/policy invariants — strictly worse than manual Lion proof-building research."
+      "option": "Run ad-hoc manual research without upgrading the autonomous research system",
+      "rejected": "Leaves the structural pipeline gap unfixed and fails dogfooding parity with manual Lion research."
     }
   ],
   "claims": [
     {
-      "quote": "Upgrade Lion's autonomous research system and Mission Control (bun run ops) with a formally verified research quality gate & bounded reflexion repair loop, real end-to-end headless agent execution (bun run research-runner run), fast non-blocking startup, self-bootstrapping roadmap sync, full Researchers/Merge UX, and @lionlang/ui select/table fixes, validated by dogfooding https://www.eventcatalog.dev/ end-to-end through the web app with zero @lionlang/core changes.",
+      "quote": "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection",
       "says": {
         "area": "metrics",
-        "because": "Live browser QA of bun run ops exposed six root-cause gaps (stub-only research-runner stage, ~50s blocking startup, permanently stuck fresh-worktree roadmap, Researchers->Workers tab jump with missing research logs/scorecards/inbox Research Now, read-only Merge research branches, and @lionlang/ui select viewport overflow + table badge wrapping); fixing every class structurally with Lion-verified kernels, TLA+ models, and mechanical quality/repair gates ensures autonomous runs match or exceed manual Lion proof-building research.",
-        "chose": "verified-autonomous-research-executor-and-ops-ux",
+        "because": "dogfooding Lion Mission Control on arXiv:2610.17184 exposed that Run Research Cycle only staged template digests without executing research, lacked URL auto-fill/report inspection, and blocked the HTTP server on cold roadmap replay",
+        "chose": "autonomous-research-execution-pipeline-with-quality-gates",
         "decision": "autonomous-research-execution-and-ops-qa-design",
         "over": [
-          "digest-only-skeleton-and-manual-research",
-          "unverified-single-shot-llm-research"
+          "template-only-stage-worktree"
         ]
       }
     },
     {
-      "quote": "Upgrade Lion's autonomous research system and Mission Control (bun run ops) with a formally verified research quality gate & bounded reflexion repair loop, real end-to-end headless agent execution (bun run research-runner run), fast non-blocking startup, self-bootstrapping roadmap sync, full Researchers/Merge UX, and @lionlang/ui select/table fixes, validated by dogfooding https://www.eventcatalog.dev/ end-to-end through the web app with zero @lionlang/core changes.",
+      "quote": "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection",
       "says": {
         "area": "metrics",
         "holds": true,
         "predicts": [
           {
-            "behavior": "research-quality-kernel-verified",
-            "is": "supported"
-          },
-          {
-            "behavior": "autonomous-research-deep-dive-executor",
-            "is": "supported"
-          },
-          {
-            "behavior": "ops-mission-control-research-ux-fixed",
-            "is": "supported"
-          },
-          {
-            "behavior": "eventcatalog-autonomous-research-verified",
+            "behavior": "autonomous-research-execution-and-ops-qa-ready",
             "is": "supported"
           }
         ],
         "rule": "autonomous-research-execution-and-ops-qa-invariant",
-        "statement": "Autonomous research runs execute inside isolated research/auto/* worktrees, enforce mechanical Lion replay/quote/checks/prose/comprehensiveness/policy gates with bounded reflexion self-repair and WIP checkpointing, surface full controls and scorecards directly in Mission Control, and never auto-merge to main."
+        "statement": "The autonomous research system executes full Lion proof-building deep research on isolated research/auto/* branches with formally verified quality gates, async roadmap loading, URL auto-fill, and Mission Control report inspection while preserving HITL allowAutoMergeToMain = false."
       }
     },
     {
       "commits": [
-        "ee048f52"
+        "1adee857"
       ],
-      "quote": "Upgrade Lion's autonomous research system and Mission Control (bun run ops) with a formally verified research quality gate & bounded reflexion repair loop, real end-to-end headless agent execution (bun run research-runner run), fast non-blocking startup, self-bootstrapping roadmap sync, full Researchers/Merge UX, and @lionlang/ui select/table fixes, validated by dogfooding https://www.eventcatalog.dev/ end-to-end through the web app with zero @lionlang/core changes.",
+      "quote": "execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection",
       "says": {
         "area": "metrics",
-        "behavior": "research-quality-kernel-verified",
-        "is": "supported"
-      }
-    },
-    {
-      "commits": [
-        "ee048f52"
-      ],
-      "quote": "Upgrade Lion's autonomous research system and Mission Control (bun run ops) with a formally verified research quality gate & bounded reflexion repair loop, real end-to-end headless agent execution (bun run research-runner run), fast non-blocking startup, self-bootstrapping roadmap sync, full Researchers/Merge UX, and @lionlang/ui select/table fixes, validated by dogfooding https://www.eventcatalog.dev/ end-to-end through the web app with zero @lionlang/core changes.",
-      "says": {
-        "area": "metrics",
-        "behavior": "autonomous-research-deep-dive-executor",
-        "is": "supported"
-      }
-    },
-    {
-      "commits": [
-        "ee048f52"
-      ],
-      "quote": "Upgrade Lion's autonomous research system and Mission Control (bun run ops) with a formally verified research quality gate & bounded reflexion repair loop, real end-to-end headless agent execution (bun run research-runner run), fast non-blocking startup, self-bootstrapping roadmap sync, full Researchers/Merge UX, and @lionlang/ui select/table fixes, validated by dogfooding https://www.eventcatalog.dev/ end-to-end through the web app with zero @lionlang/core changes.",
-      "says": {
-        "area": "metrics",
-        "behavior": "ops-mission-control-research-ux-fixed",
-        "is": "supported"
-      }
-    },
-    {
-      "commits": [
-        "ee048f52"
-      ],
-      "quote": "Upgrade Lion's autonomous research system and Mission Control (bun run ops) with a formally verified research quality gate & bounded reflexion repair loop, real end-to-end headless agent execution (bun run research-runner run), fast non-blocking startup, self-bootstrapping roadmap sync, full Researchers/Merge UX, and @lionlang/ui select/table fixes, validated by dogfooding https://www.eventcatalog.dev/ end-to-end through the web app with zero @lionlang/core changes.",
-      "says": {
-        "area": "metrics",
-        "behavior": "eventcatalog-autonomous-research-verified",
+        "behavior": "autonomous-research-execution-and-ops-qa-ready",
         "is": "supported"
       }
     }
   ],
-  "consequences": "Turns Lion Mission Control's Researchers tab into a real end-to-end autonomous proof-building research workbench: fast non-blocking startup, self-bootstrapping roadmap sync, one-click Research Now on Inbox items with clean slugs and focus notes, live Research process logs and quality scorecards right on the Researchers tab, bounded reflexion repair against Lion's full mechanical verification gate suite (replay, quotes, checks, prose grounding, explorer, comprehensiveness proof, live capability probes, and policy), WIP checkpoints on failure, interactive Merge tab research branch inspection/cleanup, @lionlang/ui select viewport dropup and nowrap table badges, and a dogfooded EventCatalog research run verified through the web app itself.",
-  "context": "Live browser QA dogfooding of Lion Mission Control (bun run ops) on https://www.eventcatalog.dev/ revealed six structural issues: (1) Run Research Cycle only invoked research-runner stage creating an uncommitted digest skeleton without executing research or committing, (2) startup blocked ~50s running formal verification synchronously before server.listen, (3) Adoption Roadmap spun forever when research/model.json did not yet exist in a fresh worktree, (4) Researchers tab jumped to Workers on Run Research Cycle and lacked Inbox Notes, URL links, Research Now buttons, live research logs, and Research Run scorecards, (5) Merge tab listed research branches as read-only text with a 0 badge, and (6) @lionlang/ui select menus opened downward off-screen without scroll/flip while Proofs table badges wrapped onto two lines.",
-  "decision": "Upgrade Lion's autonomous research system and Mission Control (bun run ops) with a formally verified research quality gate & bounded reflexion repair loop, real end-to-end headless agent execution (bun run research-runner run), fast non-blocking startup, self-bootstrapping roadmap sync, full Researchers/Merge UX, and @lionlang/ui select/table fixes, validated by dogfooding https://www.eventcatalog.dev/ end-to-end through the web app with zero @lionlang/core changes.",
-  "title": "Autonomous deep-dive research execution, quality/repair gates, Mission Control QA fixes, and EventCatalog dogfooding"
+  "consequences": "Upgrades bun run research-runner and bun run ops to execute end-to-end autonomous deep research with formally verified 12-gate quality checks, automatic self-repair, non-blocking roadmap loading, arXiv/URL auto-fill, inline report inspection, and HITL merge/discard actions.",
+  "context": "Live browser QA dogfooding of Lion Mission Control (bun run ops) on https://arxiv.org/abs/2610.17184 revealed that Run Research Cycle only staged an empty worktree and 35-line template digest without actually executing research, Load/Refresh Adoption Roadmap blocked the HTTP event loop synchronously, Research Inbox had zero URL metadata auto-fill or Research Now trigger, and Staged Research Branches were read-only dead ends.",
+  "decision": "We will execute full branch-isolated autonomous deep research with 12-gate mechanical quality auditing, self-repair, async roadmap loading, URL metadata auto-fill, and Mission Control report inspection by implementing specs/metrics/research-quality-kernel.lion.json and specs/metrics/research-execute.lion.json, wiring bun run research-runner execute into Mission Control, adding loadResearchRoadmapAsync, upgrading Mission Control's pure Lion app/formal-spec/tla-model, and dogfooding end-to-end on arXiv:2610.17184.",
+  "title": "Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades"
 }
