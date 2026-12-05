@@ -1,0 +1,835 @@
+{
+  "sources": [
+    {
+      "id": "poco-coherence-readme",
+      "url": "https://github.com/PostHog/coherence/blob/87b7723962aa25f0bdb6e7d045e7a0a4c07e631f/README.md",
+      "title": "PostHog/coherence README and package.json (v1.18.0 @ 87b77239)",
+      "publisher": "PostHog (Coherence)",
+      "kind": "primary",
+      "published": 20261204,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-coherence-docs",
+      "url": "https://github.com/PostHog/coherence/tree/87b7723962aa25f0bdb6e7d045e7a0a4c07e631f/docs",
+      "title": "PostHog/coherence Architecture Docs (how-coherence-works, recomposition, economy, self-correction)",
+      "publisher": "PostHog (Coherence)",
+      "kind": "primary",
+      "published": 20261204,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-coherence-enforcement-and-spec",
+      "url": "https://github.com/PostHog/coherence/blob/87b7723962aa25f0bdb6e7d045e7a0a4c07e631f/docs/enforcement.md",
+      "title": "PostHog/coherence Enforcement, Spec, and Records-Layout Specifications",
+      "publisher": "PostHog (Coherence)",
+      "kind": "primary",
+      "published": 20261204,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-coherence-adversarial-review",
+      "url": "https://github.com/PostHog/coherence/blob/87b7723962aa25f0bdb6e7d045e7a0a4c07e631f/docs/reviews/2026-09-18-adversarial-union.md",
+      "title": "PostHog/coherence Blind Adversarial Review Union (2026-09-18)",
+      "publisher": "PostHog (Coherence)",
+      "kind": "primary",
+      "published": 20260918,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-coherence-code-extracts",
+      "url": "https://github.com/PostHog/coherence/tree/87b7723962aa25f0bdb6e7d045e7a0a4c07e631f/src",
+      "title": "PostHog/coherence Source and Spec Extracts (boundaries, mirrors, floor, antigravity, enforcement, quint)",
+      "publisher": "PostHog (Coherence)",
+      "kind": "primary",
+      "published": 20261204,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-coherence-deep-code",
+      "url": "https://github.com/PostHog/coherence/tree/87b7723962aa25f0bdb6e7d045e7a0a4c07e631f/src",
+      "title": "PostHog/coherence Deep Code Extracts (server.ts admitHttp & timeouts, hook.ts runContributors, install.ts/hook-command.ts, verbs.ts retract)",
+      "publisher": "PostHog (Coherence)",
+      "kind": "primary",
+      "published": 20261204,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-coherence-repo-audit",
+      "url": "https://github.com/PostHog/coherence/tree/87b7723962aa25f0bdb6e7d045e7a0a4c07e631f",
+      "title": "Static Read-Only Repository Audit of PostHog/coherence @ 87b77239 (v1.18.0)",
+      "publisher": "Lion research audit",
+      "kind": "primary",
+      "published": 20261205,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-claude-hooks",
+      "url": "https://code.claude.com/docs/en/hooks.md",
+      "title": "Claude Code Hooks Reference",
+      "publisher": "Anthropic / Claude Code",
+      "kind": "primary",
+      "published": 20261201,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-tach-readme",
+      "url": "https://github.com/gauge-sh/tach/blob/main/README.md",
+      "title": "Tach: Python Dependency and Interface Enforcement",
+      "publisher": "Gauge (Tach)",
+      "kind": "primary",
+      "published": 20261101,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-cnm-2004",
+      "url": "https://arxiv.org/abs/cond-mat/0408187",
+      "title": "Finding community structure in very large networks (Phys. Rev. E 70, 066111)",
+      "publisher": "Clauset, Newman & Moore (2004)",
+      "kind": "primary",
+      "published": 20040830,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-rfc7464",
+      "url": "https://www.rfc-editor.org/rfc/rfc7464.txt",
+      "title": "RFC 7464: JavaScript Object Notation (JSON) Text Sequences",
+      "publisher": "IETF",
+      "kind": "primary",
+      "published": 20150201,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-w3c-fetch-metadata",
+      "url": "https://www.w3.org/TR/fetch-metadata/",
+      "title": "Fetch Metadata Request Headers (W3C Working Draft)",
+      "publisher": "W3C",
+      "kind": "primary",
+      "published": 20260921,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-quint-readme",
+      "url": "https://github.com/informalsystems/quint/blob/main/quint/README.md",
+      "title": "Quint Specification Language README",
+      "publisher": "Informal Systems",
+      "kind": "primary",
+      "published": 20261101,
+      "for": ["poco-lead-coherence-arch"]
+    },
+    {
+      "id": "poco-lsp-references",
+      "url": "https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/",
+      "title": "Language Server Protocol 3.17 Specification: Find References Request",
+      "publisher": "Microsoft LSP",
+      "kind": "primary",
+      "published": 20220512,
+      "for": ["poco-lead-coherence-arch"]
+    }
+  ],
+  "claims": [
+    {
+      "id": "poco-c01",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"ts_prod_loc\": 88825,",
+      "says": { "counted": "poco coherence prod ts loc", "n": 88825 }
+    },
+    {
+      "id": "poco-c02",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"ts_test_loc\": 41339,",
+      "says": { "counted": "poco coherence test ts loc", "n": 41339 }
+    },
+    {
+      "id": "poco-c03",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"total_files\": 1438,",
+      "says": { "counted": "poco coherence total files", "n": 1438 }
+    },
+    {
+      "id": "poco-c04",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"spec_md_files\": 19,",
+      "says": { "counted": "poco coherence spec md files", "n": 19 }
+    },
+    {
+      "id": "poco-c05",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"bullets\": 663,",
+      "says": { "counted": "poco coherence spec bullets total", "n": 663 }
+    },
+    {
+      "id": "poco-c06",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"chokepoints\": 35,",
+      "says": { "counted": "poco coherence spec chokepoints total", "n": 35 }
+    },
+    {
+      "id": "poco-c07",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"vias\": 659,",
+      "says": { "counted": "poco coherence spec vias total", "n": 659 }
+    },
+    {
+      "id": "poco-c08",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"bytes\": 50402759,",
+      "says": { "counted": "poco coherence dot coherence total bytes", "n": 50402759 }
+    },
+    {
+      "id": "poco-c09",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"bytes\": 47529571,",
+      "says": { "counted": "poco coherence dot coherence runs bytes", "n": 47529571 }
+    },
+    {
+      "id": "poco-c10",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"files\": 623,",
+      "says": { "counted": "poco coherence dot coherence total files", "n": 623 }
+    },
+    {
+      "id": "poco-c11",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"bytes\": 1087025,",
+      "says": { "counted": "poco coherence spec md total bytes", "n": 1087025 }
+    },
+    {
+      "id": "poco-c12",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"lines\": 2737",
+      "says": { "counted": "poco coherence hook ts lines", "n": 2737 }
+    },
+    {
+      "id": "poco-c13",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"subpath_exports_count\": 9,",
+      "says": { "counted": "poco coherence subpath exports", "n": 9 }
+    },
+    {
+      "id": "poco-c14",
+      "source": "poco-coherence-docs",
+      "quote": "Production `runHook` executes `DEFAULT_CONTRIBUTORS` through one shared contributor pipeline. An adopter or custom agent host can compose a focused subset of checks or append project-specific contributors alongside `DEFAULT_CONTRIBUTORS` without forking `hook.ts`:",
+      "says": {
+        "covers": "composable multi-host agent hook runner (SessionStart, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation and once-per-session deduplication",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c15",
+      "source": "poco-coherence-docs",
+      "quote": "Enforcing contributors (`enforces: true`) fail closed on throw or timeout at `SubagentStop`; advisory contributors stay advisory.",
+      "says": {
+        "covers": "fail-closed SubagentStop refusal gate (exit 2, cleared by stop_hook_active) for enforcing policy and boundary checks while keeping advisory hooks non-blocking",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c16",
+      "source": "poco-coherence-readme",
+      "quote": "| **Supported agents** | <!-- generated: agents -->Claude Code, Codex, Antigravity<!-- /generated --> |",
+      "says": {
+        "covers": "Antigravity, Claude Code, and Codex hook installation and drift check with ownership-safe settings merging",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c17",
+      "source": "poco-coherence-docs",
+      "quote": "`createHookRunner` delegates through `runHook`, so project root confinement (exit 78), work metering, hook voice files, commit-after-write callbacks, `Stop` deduplication/carry-over, nested-project lazy orient (when `orient` is in the contributor list), whole-hook deadlines with `ctx.signal` cancellation (`deadlineMs`, default 50 s), and `SubagentStop` refusals (exit 2 when `stop_hook_active` is not set) stay enforced in one chokepoint.",
+      "says": {
+        "adopted": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "in": "PostHog/coherence"
+      }
+    },
+    {
+      "id": "poco-c18",
+      "source": "poco-claude-hooks",
+      "quote": "* on every tool call inside the agentic loop: `PreToolUse` and `PostToolUse`, except [`EndConversation`](https://code.claude.com/docs/en/tools-reference#endconversation-tool-behavior) calls, which skip both",
+      "says": {
+        "covers": "composable multi-host agent hook runner (SessionStart, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation and once-per-session deduplication",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c19",
+      "source": "poco-claude-hooks",
+      "quote": "* **Blocking error**: your hook exits 2. On [events that can block](#exit-code-2-behavior-per-event), Claude Code stops the action.",
+      "says": {
+        "covers": "fail-closed SubagentStop refusal gate (exit 2, cleared by stop_hook_active) for enforcing policy and boundary checks while keeping advisory hooks non-blocking",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c20",
+      "source": "poco-claude-hooks",
+      "quote": "In addition to the [common input fields](#common-input-fields), SubagentStop hooks receive `stop_hook_active`, `agent_id`, `agent_type`, `agent_transcript_path`, and `last_assistant_message`.",
+      "says": {
+        "adopted": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "in": "Claude Code"
+      }
+    },
+    {
+      "id": "poco-c21",
+      "source": "poco-coherence-code-extracts",
+      "quote": "// agy drops a PostToolUse injection, and a PreToolUse allow would skip its permission prompt: tool-time context waits for the next model call.",
+      "says": {
+        "covers": "poco-c-hook-latency-context-spill-and-agy-spool",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c22",
+      "source": "poco-claude-hooks",
+      "quote": "A hook's `additionalContext`, `systemMessage`, and `initialUserMessage` strings, and its plain stdout, are capped at 10,000 characters:",
+      "says": {
+        "covers": "poco-c-hook-latency-context-spill-and-agy-spool",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c23",
+      "source": "poco-coherence-code-extracts",
+      "quote": "A group of copies shares at least this many bits, about one chance in sixteen million under the background.",
+      "says": {
+        "covers": "IDF-surprisal repeated hand-list, constant, regex, and parser restatement detector filtering platform, test, and generated literals",
+        "by": "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c24",
+      "source": "poco-coherence-code-extracts",
+      "quote": "Unlike static snapshots, git history records directionality: when files\n * repeatedly drop import `A` and add import `B` in the same commit (and almost\n * never reverse it), the project has already voted on which paradigm replaces\n * which.",
+      "says": {
+        "covers": "scoped git-history directional import migration arrow miner (A ==> B) flagging retired imports per folder",
+        "by": "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c25",
+      "source": "poco-coherence-readme",
+      "quote": "On every edit (`PreToolUse`), Coherence runs a ~2 ms plain-text check against `advice.json` (no LLM, no compiler pass), speaks once per issue per session, never blocks, and can be tuned in `coherence.config.json` or extended to new languages and custom policies via plugins",
+      "says": {
+        "covers": "precomputed sub-10ms write-time advice snapshot (.lion/advice.json) queried at PreToolUse without loading TypeScript or tree-sitter",
+        "by": "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c26",
+      "source": "poco-coherence-readme",
+      "quote": "**Mirrors**, hand-list, restatement, migration, and motif reading with write-time advice",
+      "says": {
+        "adopted": "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot",
+        "in": "PostHog/coherence"
+      }
+    },
+    {
+      "id": "poco-c27",
+      "source": "cc-roy-cordy-2007",
+      "quote": "Type-3 (Near-Miss / Modified Clones): Copied fragments that have been further modified with statements, types, or variables added, modified, or removed.",
+      "says": {
+        "covers": "IDF-surprisal repeated hand-list, constant, regex, and parser restatement detector filtering platform, test, and generated literals",
+        "by": "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c28",
+      "source": "poco-coherence-code-extracts",
+      "quote": "the held-out test with the rules frozen (four repos never used) gave 6 of 19 real with a valid home by the coordinator's blind labels and 9 by this session's: the false ones were Tailwind class tokens and a story's fixture data",
+      "says": {
+        "covers": "poco-c-mirrors-false-positives-and-stale-advice",
+        "by": "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c29",
+      "source": "poco-coherence-docs",
+      "quote": "**Exposed surfaces**: when a component declares `exposes:`, imports from\n  other components must target one of its exposed files rather than internals.",
+      "says": {
+        "covers": "component-level public exposes surface enforcement and intra-package component cycle detection in Lion Datalog",
+        "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c30",
+      "source": "poco-coherence-docs",
+      "quote": "**gravity wells** (non-exposed files imported\nby three or more other components) and **split clusters** (components of twelve\nor more files whose internal imports separate into weakly connected clusters).",
+      "says": {
+        "covers": "gravity-well fan-in (>= 3 external components) and Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) cohesion diagnostics",
+        "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c31",
+      "source": "poco-coherence-code-extracts",
+      "quote": "Clauset-Newman-Moore greedy modularity over internal undirected file imports.",
+      "says": {
+        "adopted": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+        "in": "PostHog/coherence"
+      }
+    },
+    {
+      "id": "poco-c32",
+      "source": "poco-tach-readme",
+      "quote": "- 🤝 Cross-module calls use the [public interface](https://docs.gauge.sh/usage/configuration#interfaces)\n- ⛓️‍💥 [No cycles](https://docs.gauge.sh/usage/configuration) in the dependency graph",
+      "says": {
+        "covers": "component-level public exposes surface enforcement and intra-package component cycle detection in Lion Datalog",
+        "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c33",
+      "source": "poco-tach-readme",
+      "quote": "- [Layered architecture](https://docs.gauge.sh/usage/layers)",
+      "says": {
+        "adopted": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+        "in": "Tach"
+      }
+    },
+    {
+      "id": "poco-c34",
+      "source": "poco-cnm-2004",
+      "quote": "its running time on a network with n vertices and m edges is O(m d log n) where d is the depth of the dendrogram describing the community structure.",
+      "says": {
+        "covers": "gravity-well fan-in (>= 3 external components) and Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) cohesion diagnostics",
+        "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c35",
+      "source": "poco-coherence-code-extracts",
+      "quote": "export const SPLIT_MIN_FILES = 12;\n/** Minimum modularity Q (Clauset-Newman-Moore) before a component is flagged as holding separable clusters. */\nexport const SPLIT_MIN_MODULARITY = 0.3;",
+      "says": {
+        "covers": "poco-c-boundary-modularity-resolution-limit",
+        "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c36",
+      "source": "poco-coherence-docs",
+      "quote": "each subsequent `boundaries baseline` only intersects with current findings so\nthe baseline can shrink as coupling is removed and never widen.",
+      "says": {
+        "covers": "SHA-256 verified shrink-only baseline intersected oldest-first from append-only decisions that fails closed on widening or tampering",
+        "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c37",
+      "source": "poco-coherence-code-extracts",
+      "quote": "The invariant floor: a bullet the run store graded an invariant is not\n * demoted silently (df-f3826eaa).",
+      "says": {
+        "covers": "invariant floor anti-demotion check forbidding silent deletion or weakening of verified policies and ratchet ceilings without a cited decision",
+        "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c38",
+      "source": "poco-coherence-code-extracts",
+      "quote": "The project's boundary baseline from the journal, verified and intersected oldest-first so it only shrinks.",
+      "says": {
+        "adopted": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "in": "PostHog/coherence"
+      }
+    },
+    {
+      "id": "poco-c39",
+      "source": "poco-tach-readme",
+      "quote": "- [Deprecating individual dependencies](https://docs.gauge.sh/usage/deprecate)\n- [Layered architecture](https://docs.gauge.sh/usage/layers)\n- [Incremental adoption](https://docs.gauge.sh/usage/unchecked-modules)",
+      "says": {
+        "covers": "SHA-256 verified shrink-only baseline intersected oldest-first from append-only decisions that fails closed on widening or tampering",
+        "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c40",
+      "source": "poco-coherence-code-extracts",
+      "quote": "An entry from before\n * `enforces` was recorded names no enforcement, so such a rename needs the\n * decision.",
+      "says": {
+        "covers": "poco-c-floor-rename-friction-and-legitimate-retirement",
+        "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c41",
+      "source": "poco-coherence-code-extracts",
+      "quote": "The warm server answers HTTP on 127.0.0.1 alone, and its one guard admits a request only when its `Host` header names that address or localhost with the server's port, its method is GET or HEAD, any `Origin` header names the server itself and no fetch is marked cross-site, and it carries the root's token (in the query for the page itself, in the Authorization header for everything else); no answer carries a CORS header.",
+      "says": {
+        "covers": "loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, and no wildcard CORS on bun run ops and lion serve",
+        "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c42",
+      "source": "poco-coherence-code-extracts",
+      "quote": "An HTTP client has a few seconds to send its headers and its request, and the server holds a bounded number of connections, so a client that never finishes cannot hold one open.",
+      "says": {
+        "covers": "bounded HTTP headersTimeout, requestTimeout, and maxConnections limits on local Lion HTTP servers",
+        "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c43",
+      "source": "poco-coherence-code-extracts",
+      "quote": "HTTP is loopback, tokened and same-origin:",
+      "says": {
+        "adopted": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "in": "PostHog/coherence"
+      }
+    },
+    {
+      "id": "poco-c44",
+      "source": "poco-w3c-fetch-metadata",
+      "quote": "The Sec-Fetch-Site HTTP request header exposes the relationship\nbetween a request initiator’s origin and its target’s origin.",
+      "says": {
+        "covers": "loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, and no wildcard CORS on bun run ops and lion serve",
+        "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c45",
+      "source": "poco-w3c-fetch-metadata",
+      "quote": "Valid Sec-Fetch-Site values include \" cross-site \", \" same-origin \", \" same-site \", and \" none \".",
+      "says": {
+        "adopted": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "in": "W3C Fetch Metadata"
+      }
+    },
+    {
+      "id": "poco-c46",
+      "source": "poco-coherence-code-extracts",
+      "quote": "removing http.json rotates the token at the next start; a page must then be opened again from the new address",
+      "says": {
+        "covers": "poco-c-loopback-token-ux-and-browser-compat",
+        "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c47",
+      "source": "poco-coherence-code-extracts",
+      "quote": "The start injection stays under the host budget, and the vocabulary it presents stays under 2,000 tokens while the lexicon itself has no ceiling: the vocabulary gives way one concept at a time, from the least recently named, to its name and then out",
+      "says": {
+        "covers": "project-scoped settled lexicon with rejected-name checking across identifiers and prose plus recency-decayed token-budgeted injection",
+        "by": "project-scoped settled lexicon with recency-decayed token-budgeted injection plus unreached mass and automatic read-trace economy calibration",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c48",
+      "source": "poco-coherence-docs",
+      "quote": "For every trace with a snapshot, calibrate reports the predicted closure of\nthe files the session changed, the files it read, their overlap, what was\nread outside the prediction, and what was predicted but never read. Coverage\nis the share of what was read that the prediction named. The outcome label\nis automatic, and only automatic:",
+      "says": {
+        "covers": "unreached production-file mass reporting and automatic read-trace context economy calibration labeled from later defects and runs",
+        "by": "project-scoped settled lexicon with recency-decayed token-budgeted injection plus unreached mass and automatic read-trace economy calibration",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c49",
+      "source": "poco-coherence-docs",
+      "quote": "Unreached prints first. A large object with no definition is a wobbly load,\nand the way down is an invariant, not a deletion: never a threshold, never a\nbaseline, never a failure on growth.",
+      "says": {
+        "adopted": "project-scoped settled lexicon with recency-decayed token-budgeted injection plus unreached mass and automatic read-trace economy calibration",
+        "in": "PostHog/coherence"
+      }
+    },
+    {
+      "id": "poco-c50",
+      "source": "poco-coherence-code-extracts",
+      "quote": "on Coherence's lexicon taking 1,979 of 1,999 tokens in an adopter with no lexicon of its own: \"that's probably unnecessary ... do that\"",
+      "says": {
+        "covers": "poco-c-lexicon-false-rejections-and-trace-privacy",
+        "by": "project-scoped settled lexicon with recency-decayed token-budgeted injection plus unreached mass and automatic read-trace economy calibration",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c51",
+      "source": "poco-coherence-enforcement-and-spec",
+      "quote": "A commit moves HEAD, so it seals every\nshard written before it: a committed shard is never appended again, and no\nfile is ever written from two branches.",
+      "says": {
+        "covers": "git-tracked per-edit run transcripts and full LSP reference site shards",
+        "by": "git-committed append-only per-edit run and LSP reference site JSONL shards",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c52",
+      "source": "poco-rfc7464",
+      "quote": "in UTF-8, each prefixed by an ASCII Record Separator (0x1E), and each",
+      "says": {
+        "defines": "RFC 7464 JSON Text Sequences"
+      }
+    },
+    {
+      "id": "poco-c53",
+      "source": "poco-coherence-enforcement-and-spec",
+      "quote": "Its cost is the first run of each enforcement written in\nfull once per shard. For this repository's history that is 18.3 MB to 19.5 MB\n(+7%).",
+      "says": {
+        "covers": "poco-c-git-run-shard-bloat-breaks-repo-hygiene",
+        "by": "git-committed append-only per-edit run and LSP reference site JSONL shards",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c54",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"bytes\": 50402759,",
+      "says": {
+        "disables": "compact git repository history and PR diff hygiene separating ephemeral telemetry from declarative records",
+        "by": "git-committed append-only per-edit run and LSP reference site JSONL shards",
+        "scope": "always_on"
+      }
+    },
+    {
+      "id": "poco-c55",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"bytes\": 47529571,",
+      "says": {
+        "covers": "compact git footprint for committed per-edit run and LSP-site shards",
+        "by": "git-committed append-only per-edit run and LSP reference site JSONL shards",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c56",
+      "source": "poco-lsp-references",
+      "quote": "The references request is sent from the client to the server to resolve project-wide references for the symbol denoted by the given text document position.",
+      "says": {
+        "covers": "LSP-only chokepoint verification with blocking heuristic write hooks",
+        "by": "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c57",
+      "source": "poco-coherence-adversarial-review",
+      "quote": "The TypeScript adapter's forget() does not re-send the text of an already-open document, so under load the references query answers from stale content: A measured 160 wrong verdicts in 320 checks; B saw a pass recorded while a bypass was on disk.",
+      "says": {
+        "covers": "poco-c-lsp-blind-spot-and-advisory-blocking-break-soundness",
+        "by": "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c58",
+      "source": "poco-coherence-adversarial-review",
+      "quote": "any path named *.test.* or under a test folder is exempt, so renaming a file silences a bypass.",
+      "says": {
+        "disables": "sound bypass detection across dynamic dispatch, generated APIs, and test-renamed files without blocking on heuristic false positives",
+        "by": "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks",
+        "scope": "always_on"
+      }
+    },
+    {
+      "id": "poco-c59",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"chokepoints\": 35,",
+      "says": {
+        "covers": "majority LSP chokepoint enforcement across Coherence's own spec invariants",
+        "by": "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c60",
+      "source": "poco-coherence-enforcement-and-spec",
+      "quote": "A component is any folder with a spec file, `<Name>.spec.md`.",
+      "says": {
+        "covers": "human-prose Markdown .spec.md invariant syntax with external Quint/Apalache BMC",
+        "by": "prose Markdown .spec.md grammar parsed by regex paired with disconnected external Quint/Apalache 10-step BMC",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c61",
+      "source": "poco-coherence-adversarial-review",
+      "quote": "Quadratic backtracking in the refuted: regex: 156 KB of value takes 16 s, and loadSpecModel runs on every hook event.",
+      "says": {
+        "covers": "every program is valid JSON",
+        "by": "prose Markdown .spec.md grammar parsed by regex paired with disconnected external Quint/Apalache 10-step BMC",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c62",
+      "source": "poco-quint-readme",
+      "quote": "Quint combines the robust theoretical basis of the [Temporal\nLogic of Actions (TLA)][TLA] with state-of-the-art type checking and\ndevelopment tooling.",
+      "says": {
+        "defines": "Quint TLA specification language"
+      }
+    },
+    {
+      "id": "poco-c63",
+      "source": "poco-coherence-code-extracts",
+      "quote": "and none in Apalache's bounded model check within ${config.verifySteps} steps, a bound, not every reachable state",
+      "says": {
+        "raises": "Quint Apalache 10-step bounded verification disconnected from production code"
+      }
+    },
+    {
+      "id": "poco-c64",
+      "source": "poco-coherence-enforcement-and-spec",
+      "quote": "The warm server holds the language server open across hook invocations:\n`serve` runs it in the foreground; a client connects over a unix socket\nunder `.coherence/run/` and spawns it detached when none listens",
+      "says": {
+        "covers": "in-core warm language-server daemon for chokepoint queries",
+        "by": "persistent background language-server daemon processes and Unix sockets built into @lionlang/core",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c65",
+      "source": "poco-coherence-enforcement-and-spec",
+      "quote": "a client connects over a unix socket\nunder `.coherence/run/` and spawns it detached when none listens",
+      "says": {
+        "covers": "evaluates entirely in memory",
+        "by": "persistent background language-server daemon processes and Unix sockets built into @lionlang/core",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c66",
+      "source": "poco-coherence-code-extracts",
+      "quote": "if (lastCount !== undefined && count > lastCount) {\n        throw new Error(`boundaries baseline ${r.id} widened from ${lastCount} to ${count} keys; baselines only shrink — revert the widening decision`);\n      }\n      latestFile = { id: r.id, hash: fileMatch[2]!, count, file: fileMatch[4]! };",
+      "says": {
+        "covers": "poco-c-baseline-key-swap-and-retraction-bypass",
+        "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c67",
+      "source": "poco-coherence-code-extracts",
+      "quote": "if (lastCount !== undefined && count > lastCount) {\n        throw new Error(`boundaries baseline ${r.id} widened from ${lastCount} to ${count} keys; baselines only shrink — revert the widening decision`);\n      }\n      latestFile = { id: r.id, hash: fileMatch[2]!, count, file: fileMatch[4]! };",
+      "says": {
+        "covers": "read-time set-inclusion verification across consecutive file baselines",
+        "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c68",
+      "source": "poco-coherence-deep-code",
+      "quote": "if (found.kind === \"retraction\") throw new JournalError(`retract: ${of} is itself a retraction`);",
+      "says": {
+        "covers": "poco-c-baseline-key-swap-and-retraction-bypass",
+        "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c69",
+      "source": "poco-coherence-deep-code",
+      "quote": "if (host === undefined || !own.includes(host.toLowerCase())) return { ok: false, status: 421, reason: \"refused: the Host header names another server\" };",
+      "says": {
+        "covers": "loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, and no wildcard CORS on bun run ops and lion serve",
+        "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c70",
+      "source": "poco-coherence-deep-code",
+      "quote": "const HTTP_HEADERS_MS = 5_000;\nconst HTTP_REQUEST_MS = 10_000;\n/** HTTP: the most connections at once; a page holds two or three. */\nconst HTTP_MAX_CONNECTIONS = 64;",
+      "says": {
+        "covers": "bounded HTTP headersTimeout, requestTimeout, and maxConnections limits on local Lion HTTP servers",
+        "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c71",
+      "source": "poco-coherence-deep-code",
+      "quote": "const CODEX_CONTEXT_LIMIT = 4000;",
+      "says": {
+        "covers": "poco-c-hook-latency-context-spill-and-agy-spool",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c72",
+      "source": "poco-coherence-deep-code",
+      "quote": "if (event === \"SubagentStop\" && contributor.enforces === true) hasRefuse = true;",
+      "says": {
+        "covers": "fail-closed SubagentStop refusal gate (exit 2, cleared by stop_hook_active) for enforcing policy and boundary checks while keeping advisory hooks non-blocking",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c73",
+      "source": "poco-coherence-code-extracts",
+      "quote": "// agy keeps continuationActive false through forced continuations; executionNum is what counts them.",
+      "says": {
+        "covers": "poco-c-hook-latency-context-spill-and-agy-spool",
+        "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+        "is": false
+      }
+    },
+    {
+      "id": "poco-c74",
+      "source": "poco-coherence-code-extracts",
+      "quote": "A follow-up 350-commit replay (1,285 non-test production diffs across Coherence, Mnemion and PostHog) verified that unnamed inline lists of 3+ rare non-platform strings repeated in 2+ live non-story files of the same package hit 7 of 7 real with 0 false positives",
+      "says": {
+        "covers": "precomputed sub-10ms write-time advice snapshot (.lion/advice.json) queried at PreToolUse without loading TypeScript or tree-sitter",
+        "by": "IDF-surprisal restatement detection, git-history directional import migration mining, and sub-10ms precomputed write-time advice snapshot",
+        "is": true
+      }
+    },
+    {
+      "id": "poco-c75",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"ts_test_files\": 174,",
+      "says": { "counted": "poco coherence test ts files", "n": 174 }
+    },
+    {
+      "id": "poco-c76",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"files\": 298,",
+      "says": { "counted": "poco coherence dot coherence runs files", "n": 298 }
+    },
+    {
+      "id": "poco-c77",
+      "source": "poco-coherence-repo-audit",
+      "quote": "\"bytes\": 314480,",
+      "says": { "counted": "poco coherence largest spec bytes", "n": 314480 }
+    },
+    {
+      "id": "poco-c78",
+      "source": "poco-coherence-deep-code",
+      "quote": "if (request.method !== \"GET\" && request.method !== \"HEAD\") return { ok: false, status: 405, reason: \"refused: this server answers GET and HEAD only\" };",
+      "says": { "counted": "poco coherence admitHttp method refused status", "n": 405 }
+    },
+    {
+      "id": "poco-c79",
+      "source": "poco-coherence-deep-code",
+      "quote": "if (!sameSecret(given, token)) return { ok: false, status: 401, reason: \"refused: the token is missing or wrong; open the address `coherence scope` prints\" };",
+      "says": { "counted": "poco coherence admitHttp token refused status", "n": 401 }
+    }
+  ]
+}

@@ -1,0 +1,1636 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion"
+   ],
+   [
+    "quote",
+    "Lion formal proofs, store/enforcement bounds, and Datalog boundary verification for PostHog/coherence (commit db3f4192)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205153500
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "https://github.com/andrueandersoncs/lion"
+   ],
+   [
+    "quote",
+    "Lion live host audit of agent hooks, repeated hand-lists, ratchet ceilings, and ops-server/cli-server HTTP security (commit db3f4192)"
+   ],
+   [
+    "quote",
+    "Lion probes"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205153501
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l01"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"coherence_runs_to_lion_ratio_min\": 3620.2,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence .coherence store vs Lion .lion",
+     "measure": "committed store byte ratio min (runs only vs .lion)",
+     "bound": "at least",
+     "times": 3620.2
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l02"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"coherence_total_to_lion_ratio_max\": 3839.04,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence .coherence store vs Lion .lion",
+     "measure": "committed store byte ratio max (total .coherence vs .lion)",
+     "bound": "up to",
+     "times": 3839.04
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l03"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"runs_share_pct_exact_rounded\": 94.3,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence .coherence store",
+     "measure": "runs directory share of committed .coherence bytes",
+     "bound": "exact",
+     "percent": 94.3
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l04"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"sealed_shard_bloat_kib_min\": 78000,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence sealed run shards",
+     "measure": "projected committed run-shard growth over 500-2000 commits min KiB",
+     "bound": "at least",
+     "count": 78000
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l05"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"sealed_shard_bloat_kib_max\": 312000,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence sealed run shards",
+     "measure": "projected committed run-shard growth over 500-2000 commits max KiB",
+     "bound": "up to",
+     "count": 312000
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l06"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"chokepoint_share_pct\": 5.28,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence spec enforcement mix",
+     "measure": "chokepoint share of declared spec bullets",
+     "bound": "exact",
+     "percent": 5.28
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l07"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"via_share_pct\": 99.4,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence spec enforcement mix",
+     "measure": "via test-oracle share of declared spec bullets",
+     "bound": "exact",
+     "percent": 99.4
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l08"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"set_inclusion_ratchet_invariant_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven shrink-only baseline monotonicity without widening",
+     "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l09"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"invariant_floor_inductive_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven invariant-floor anti-demotion requiring cited decision",
+     "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l10"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"hook_pipeline_refines_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven hook contributor refinement preserving non-blocking advisory writes and fail-closed SubagentStop refusal",
+     "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l11"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"hardened_loopback_guard_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven loopback HTTP admission safety under exact Host, bearer token, and Sec-Fetch-Site guards",
+     "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l12"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"lsp_only_incompleteness_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven zero bypass detection recall for LSP-only chokepoints under dynamic or unindexed indirection",
+     "by": "LSP-reference-only chokepoints with manual via test fallback and blocking advisory hooks",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l13"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"file_cycles_on_split_pair_count\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion datalog file cycles on split pair",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l14"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"comp_cycles_on_split_pair_count\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion datalog comp cycles on split pair",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l15"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"layer_violations_count\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion datalog layer violations caught",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l16"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"surface_violations_count\": 3,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion datalog surface violations caught",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l17"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"gravity_wells_count\": 1,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion datalog gravity wells caught",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l18"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"all_kernel_proofs_valid_count\": 12"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion kernel proofs valid count",
+     "n": 12
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l19"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"layer_why_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "executable JSON specs with verified extraction, 8 in-memory proof primitives (prove, bounds, invariant, bmc, liveness, refines, valid?, sensitivity), and automated scratch-copy mutation testing",
+     "by": "executable Lion JSON specs with self-hosted TS extraction, 8 in-memory proof primitives, and automated scratch-copy mutation testing",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l20"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_core_proof_primitives_count=8"
+   ],
+   [
+    "quote",
+    {
+     "lion": "executable JSON specs with verified extraction, 8 in-memory proof primitives (prove, bounds, invariant, bmc, liveness, refines, valid?, sensitivity), and automated scratch-copy mutation testing",
+     "has": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l21"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "claude_configured_hook_events_count=1"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion claude configured hook events",
+     "n": 1
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l22"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "has_composable_hook_pipeline=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "composable multi-host agent hook runner (SessionStart, PreToolUse, PostToolUse, Stop, SubagentStop) with per-contributor isolation and once-per-session deduplication",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l23"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "claude_has_stop_or_subagent_stop_hook=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "fail-closed SubagentStop refusal gate (exit 2, cleared by stop_hook_active) for enforcing policy and boundary checks while keeping advisory hooks non-blocking",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l24"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "has_antigravity_hooks_json=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "Antigravity, Claude Code, and Codex hook installation and drift check with ownership-safe settings merging",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l25"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "quality_has_hand_list_detector=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "IDF-surprisal repeated hand-list, constant, regex, and parser restatement detector filtering platform, test, and generated literals",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l26"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "quality_has_git_migration_arrows=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "scoped git-history directional import migration arrow miner (A ==> B) flagging retired imports per folder",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l27"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "has_precomputed_advice_snapshot=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "precomputed sub-10ms write-time advice snapshot (.lion/advice.json) queried at PreToolUse without loading TypeScript or tree-sitter",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l28"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_repeated_non_var_string_arrays_count=22"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion repeated non-var string arrays",
+     "n": 22
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l29"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_repeated_cross_file_string_arrays_count=57"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion repeated cross-file string arrays total",
+     "n": 57
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l30"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "dot_lion_committed_bytes=13129"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion dot lion committed bytes",
+     "n": 13129
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l31"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "dot_lion_model_has_component_exposes=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "component-level public exposes surface enforcement and intra-package component cycle detection in Lion Datalog",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l32"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "quality_has_gravity_wells_or_split_clusters=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "gravity-well fan-in (>= 3 external components) and Clauset-Newman-Moore split-cluster modularity (Q >= 0.30) cohesion diagnostics",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l33"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_has_shrink_only_baseline_or_invariant_floor=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "SHA-256 verified shrink-only baseline intersected oldest-first from append-only decisions that fails closed on widening or tampering",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l34"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_quality_ratchet_hardcoded_ceilings_count=6"
+   ],
+   [
+    "quote",
+    {
+     "lion": "invariant floor anti-demotion check forbidding silent deletion or weakening of verified policies and ratchet ceilings without a cited decision",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l35"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "ops_server_live_dns_rebind_get_status=200"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion ops server live dns rebind get status",
+     "n": 200
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l36"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "ops_server_live_dns_rebind_post_status=200"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion ops server live dns rebind post status",
+     "n": 200
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l37"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "ops_server_has_host_check=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, and no wildcard CORS on bun run ops and lion serve",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l38"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "ops_server_has_http_timeouts=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "bounded HTTP headersTimeout, requestTimeout, and maxConnections limits on local Lion HTTP servers",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l39"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_vocabulary_has_rejected_names_and_budgeted_injection=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "project-scoped settled lexicon with rejected-name checking across identifiers and prose plus recency-decayed token-budgeted injection",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l40"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_has_unreached_mass_and_read_trace_calibration=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "unreached production-file mass reporting and automatic read-trace context economy calibration labeled from later defects and runs",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l41"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_specs_total_count=455"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion specs total count",
+     "n": 455
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l42"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_modular_policy_invariants_count=37"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion modular policy invariants count",
+     "n": 37
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l43"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_core_spec_generated_count=153"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion core spec generated count",
+     "n": 153
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l44"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_core_prod_ts_count=163"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion core prod ts count",
+     "n": 163
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l45"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "dot_lion_committed_files_count=3"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion dot lion committed files",
+     "n": 3
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l46"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_quality_ratchet_hardcoded_ceilings_count=6"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion quality ratchet hardcoded ceilings",
+     "n": 6
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l47"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "cli_server_sets_wildcard_cors=true"
+   ],
+   [
+    "quote",
+    {
+     "covers": "loopback HTTP admission guard enforcing exact Host pinning, per-instance 0600 bearer token, Sec-Fetch-Site cross-site rejection, and no wildcard CORS on bun run ops and lion serve",
+     "by": "loopback Host pinning, 0600 per-instance bearer token, W3C Sec-Fetch-Site cross-site rejection, zero wildcard CORS, and bounded HTTP timeouts",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l48"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_has_shrink_only_baseline_or_invariant_floor=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "git-tracked per-edit run transcripts and full LSP reference site shards",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l49"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "has_composable_hook_pipeline=false"
+   ],
+   [
+    "quote",
+    {
+     "lion": "LSP-only chokepoint verification with blocking heuristic write hooks",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l50"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_specs_total_count=455"
+   ],
+   [
+    "quote",
+    {
+     "lion": "human-prose Markdown .spec.md invariant syntax with external Quint/Apalache BMC",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l51"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_core_spec_generated_count=153"
+   ],
+   [
+    "quote",
+    {
+     "lion": "in-core warm language-server daemon for chokepoint queries",
+     "has": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l52"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"via_dependency_floor_pct_min\": 94.72,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence spec enforcement mix",
+     "measure": "minimum via test-oracle dependency floor given <= 35 chokepoints across 663 bullets",
+     "bound": "at least",
+     "percent": 94.72
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l53"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"raw_mirrors_fp_rate_pct_min\": 52.63,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence raw Mirrors heuristics",
+     "measure": "held-out false-positive rate min across 6-9 real of 19",
+     "bound": "at least",
+     "percent": 52.63
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l54"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"raw_mirrors_fp_rate_pct_max\": 68.42,"
+   ],
+   [
+    "quote",
+    {
+     "result": "PostHog/coherence raw Mirrors heuristics",
+     "measure": "held-out false-positive rate max across 6-9 real of 19",
+     "bound": "up to",
+     "percent": 68.42
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l55"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"lsp_recall_ratio_pct_max\": 75,"
+   ],
+   [
+    "quote",
+    {
+     "result": "LSP-only chokepoint bypass recall",
+     "measure": "max static recall pct for S in [0,3] and D in [1,5]",
+     "bound": "up to",
+     "percent": 75
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l56"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"hook_refusal_liveness_wf_valid\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven SubagentStop refusal liveness under weak fairness on stop_hook_active release",
+     "by": "composable multi-host hook contributor pipeline with once-per-session deduplication, fail-closed SubagentStop refusal, and ownership-safe settings installation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l57"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"retract_bypass_bmc_caught_bug\": true,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "proven BMC counterexample catching unprotected retract demotion bypass",
+     "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l58"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_component_scc_cycles_count=2"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion component scc cycles count",
+     "n": 2
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l59"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_component_scc_cycles_count=2"
+   ],
+   [
+    "quote",
+    {
+     "covers": "poco-c-brownfield-component-cycles-and-facade-allowlist",
+     "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l60"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_non_index_gravity_wells_count=27"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion non-index gravity wells count",
+     "n": 27
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l61"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_policy_total_mutable_ceilings_count=62"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion policy total mutable ceilings",
+     "n": 62
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l62"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_loopback_http_servers_count=4"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion loopback http servers count",
+     "n": 4
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l63"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "ops_server_spawn_actions_count=5"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion ops server spawn actions count",
+     "n": 5
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l64"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "cli_server_live_cross_site_eval_status=200"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion cli server live cross-site eval status",
+     "n": 200
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l65"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"after_exposing_internal_gravity_wells_count\": 0,"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion datalog gravity wells after exposes",
+     "n": 0
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l66"
+   ],
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "\"coherence_cardinality_key_swap_proved_safe\": false,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "poco-c-baseline-key-swap-and-retraction-bypass",
+     "by": "SHA-256 verified shrink-only baseline intersection from append-only decisions and invariant-floor anti-demotion checking",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l67"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_non_test_pkg_ts_files_count=554"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion non-test pkg ts files",
+     "n": 554
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l68"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "lion_runtime_import_edges_count=1620"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion runtime import edges",
+     "n": 1620
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "poco-l69"
+   ],
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "ops_server_live_no_token_snapshot_bytes=2498"
+   ],
+   [
+    "quote",
+    {
+     "counted": "poco lion ops server no-token snapshot bytes",
+     "n": 2498
+    }
+   ]
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-probes-poco-2026-12-05"
+   ],
+   [
+    "quote",
+    "poco-lead-lion-audit"
+   ],
+   73
+  ],
+  [
+   "read_for",
+   [
+    "quote",
+    "lion-host-poco-20261205"
+   ],
+   [
+    "quote",
+    "poco-lead-lion-audit"
+   ],
+   74
+  ]
+ ],
+ "recorded"
+]
