@@ -1,0 +1,219 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "doc_page",
+      "mission-control",
+      "how-to",
+      29,
+      "Operate Lion Mission Control",
+      "Run Lion Mission Control (bun run ops) to automatically drain the CALM work queue with isolated worktree workers, auto-land branches via the speculative merge queue, run 12-gate autonomous research, and inspect live formal/TLA+ proofs."
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      1,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p><strong>Lion Mission Control</strong> (<code>bun run ops</code>) is a pure-Lion web application (<code>packages/metrics/ops/app.lion.json</code>) over a hardened loopback HTTP+SSE host (<code>127.0.0.1:3040</code>). All linked git worktrees share one SQLite WAL database at <code>&lt;git-common-dir&gt;/lion-project.sqlite</code>, so Mission Control gives you one live control plane across research, queued work, autonomous workers, speculative merges, and formal proofs.</p>\n\n<h2>Start Mission Control and authenticate</h2>\n<p>Run from your repository checkout (ideally <code>main</code>):</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      2,
+      "code",
+      [
+        "quote",
+        {
+          "code": "# Start Mission Control with auto-draining workers, auto-landing merges, and preloaded roadmap\nbun run ops --port 3040 --with-roadmap\n\n# Start in observation-only mode for workers (auto-drain paused on boot; toggleable in the Workers tab)\nbun run ops --port 3040 --no-auto-drain\n\n# Print one live OpsSnapshot JSON and exit without starting an HTTP server\nbun run ops --once-snapshot --json",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      3,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<p>On startup, <code>bun run ops</code> prints a one-click browser launch URL containing a per-instance secret token (<code>http://127.0.0.1:3040/?token=&lt;secret&gt;</code>) and persists that token with mode <code>0600</code> at <code>.cache/ops-server/token-&lt;port&gt;</code>. Open the printed launch URL once in your browser to establish an <code>HttpOnly; SameSite=Strict</code> session cookie; Mission Control enforces a 4-predicate loopback guard (<code>Host</code> pinning, <code>Sec-Fetch-Site</code> / <code>Origin</code> rejection, bearer/cookie token, and <code>X-Lion-Ops: 1</code> CSRF header on all <code>POST /api/ops/action</code> calls).</p>\n\n<h2>How the end-to-end autonomous loop works</h2>\n<p>Mission Control runs a 2.5-second background loop (<code>runBackgroundTick</code>) with four coordinated stages:</p>\n<ol>\n  <li><strong>Research → Auto-Promote &amp; Auto-Land:</strong> Deep dives started from the <strong>Researchers</strong> tab (or on an optional <code>30m</code>/<code>60m</code>/<code>6h</code> schedule) run in isolated <code>research/auto/&lt;date&gt;-&lt;slug&gt;</code> worktrees. When all 12 mechanical quality gates pass, <code>research/charter.json</code> (<code>autoPromoteToQueue: true</code>, <code>allowAutoMergeToMain: true</code>) automatically enqueues verified <code>to_build</code> adoption candidates into <code>work/task</code> (wiring Stage-2 <code>builds_on</code> dependencies as <code>blockedBy</code>) and enqueues the research branch for merge onto <code>main</code>.</li>\n  <li><strong>Work Queue → Auto-Drain Workers (ON by default):</strong> Whenever claimable <code>open</code> tasks exist, Mission Control's verified guard (<code>shouldAutoDrainWorkers</code>) automatically launches a bounded worker wave (<code>computeAutoDrainSlots</code>, capped by your <strong>Concurrency (Slots)</strong> draft setting minus any alive external CLI workers, with a 30-second cooldown and strict non-overlap). Workers execute in isolated git worktrees, run verification gates with bounded self-repair, and enqueue passing branches into the merge queue. Toggle <strong>Auto-drain open queue</strong> in the <strong>Workers</strong> tab (or pass <code>--no-auto-drain</code>) to pause/resume at any time.</li>\n  <li><strong>Lease &amp; Branch Hygiene (Always ON):</strong> Every background tick automatically reclaims expired leases (<code>advanceWorkClock</code>) so crashed workers never stall tasks, and prunes 0-commit orphan <code>worker/*</code> branches.</li>\n  <li><strong>Merge Queue → Auto-Land on <code>main</code> (ON by default):</strong> Whenever <code>queued</code> merge items exist, <code>shouldAutoLandMergeQueue</code> automatically runs <code>bun run merge-queue --drain-all --auto-resolve-conflicts</code> (TCP-AIMD batching, single-batch regen, bounded conflict resolution, atomic CAS fast-forward onto <code>main</code>). Once a Stage-1 task lands, any Stage-2 task <code>blockedBy</code> it automatically becomes claimable on the next tick.</li>\n</ol>\n\n<h2>Autonomy defaults at a glance</h2>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      4,
+      "ui",
+      [
+        "quote",
+        {
+          "name": "Mission Control autonomy matrix",
+          "program": [
+            "ui/table",
+            {
+              "columns": [
+                "quote",
+                [
+                  { "key": "stage", "label": "Subsystem" },
+                  { "key": "boot", "label": "Auto on Boot?" },
+                  { "key": "guard", "label": "Verified Guard / Control" }
+                ]
+              ],
+              "id": ["quote", "doc-ops-autonomy-table"],
+              "rowKey": ["quote", "stage"],
+              "rows": [
+                "quote",
+                [
+                  {
+                    "boot": "Yes (always)",
+                    "guard": "advanceWorkClock + 0-commit orphan branch pruning on every 2.5s tick",
+                    "stage": "Expired leases & orphan branches"
+                  },
+                  {
+                    "boot": "Yes (default ON)",
+                    "guard": "shouldAutoDrainWorkers + computeAutoDrainSlots · Workers tab Auto-drain toggle / --no-auto-drain",
+                    "stage": "Queue-draining workers"
+                  },
+                  {
+                    "boot": "Yes (default ON)",
+                    "guard": "shouldAutoLandMergeQueue (30s cooldown) · Merge tab Auto-land toggle",
+                    "stage": "Speculative merge landing"
+                  },
+                  {
+                    "boot": "Yes (on 12/12 pass)",
+                    "guard": "shouldAutoPromoteResearchRun + canAutoLandResearchBranch · research/charter.json",
+                    "stage": "Research auto-promote & branch queue"
+                  },
+                  {
+                    "boot": "Opt-in (Off by default)",
+                    "guard": "shouldTriggerScheduledResearch (budget-capped) · Researchers tab schedule selector",
+                    "stage": "Scheduled autonomous research"
+                  }
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      5,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>What each of the 6 tabs does</h2>\n<ul>\n  <li><strong>Overview:</strong> Live KPI strip (claimable queue, active workers, frontier coverage, daily spend), live activity across local and external workers, recent worker runs, and 1-click <strong>Trace Memory &amp; Proposals</strong> approval/rejection.</li>\n  <li><strong>Queue:</strong> Enqueue new tasks with comma-separated <code>blockedBy</code> dependencies, inspect the dependency DAG SVG, trigger a targeted single-task <strong>Run</strong>, and view active <code>work/scope_lock</code>s.</li>\n  <li><strong>Workers:</strong> Inspect <strong>Active Workers</strong> (including external CLI <code>bun run worker</code> processes via SQLite heartbeats with live log tails), toggle <strong>Auto-drain open queue</strong>, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review <strong>Friction Events</strong>.</li>\n  <li><strong>Researchers:</strong> Drop primary + companion <strong>Related URLs</strong> into the <strong>Research Inbox</strong> (with <strong>Auto-Fill from URL</strong> and <strong>Research Now</strong>), monitor charter budget &amp; optional scheduled loops, inspect live phase pills (<code>1. Fetch</code> · <code>2. Agent</code> · <code>3. Gate/Repair</code> · <code>4. Staged</code> + <code>Auto-Promoted N tasks</code>) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open <strong>Adoption Roadmap</strong> items.</li>\n  <li><strong>Merge:</strong> Toggle <strong>Auto-land queued branches</strong>, trigger manual or dry-run merge cycles, inspect staged <code>research/auto/*</code> and <code>worker/*</code> branches, and run 1-click <strong>Auto-Resolve Conflicts</strong> or <strong>Prune</strong>.</li>\n  <li><strong>Proofs:</strong> Live readout of all 60+ machine-checked Lion formal proofs (<code>proof/prove</code>, <code>proof/smt</code>) and TLA+ models (<code>proof/invariant</code>, negative <code>proof/bmc</code>, <code>proof/liveness</code> with <code>wf</code>, <code>proof/refines</code>) governing Mission Control itself.</li>\n</ul>\n\n<h2>Verify the auto-drain slot guard directly in Lion</h2>\n<p>Mission Control's auto-drain concurrency logic is a verified Lion kernel (<code>specs/metrics/ops-kernel.lion.json</code>). You can evaluate the exact bounded-slot calculation directly in Lion:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      6,
+      "example",
+      [
+        "quote",
+        {
+          "name": "Auto-drain worker guard and external-worker-aware slot allocation",
+          "program": [
+            "begin",
+            [
+              "define",
+              "compute_auto_drain_slots",
+              [
+                "lambda",
+                ["claimable", "alive_external", "target"],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "cap",
+                    [
+                      "cond",
+                      [["number/lessThanOrEqualTo", "target", 0], 0],
+                      [["number/greaterThan", "target", 16], 16],
+                      ["else", "target"]
+                    ]
+                  ],
+                  ["define", "headroom", ["number/subtract", "cap", "alive_external"]],
+                  [
+                    "cond",
+                    [["or", ["number/lessThanOrEqualTo", "claimable", 0], ["number/lessThanOrEqualTo", "headroom", 0]], 0],
+                    [["number/lessThan", "claimable", "headroom"], "claimable"],
+                    ["else", "headroom"]
+                  ]
+                ]
+              ]
+            ],
+            {
+              "freshQueueTwoSlots": ["compute_auto_drain_slots", 6, 0, 2],
+              "oneExternalRunning": ["compute_auto_drain_slots", 6, 1, 2],
+              "saturatedByExternal": ["compute_auto_drain_slots", 6, 2, 2],
+              "singleTaskRemaining": ["compute_auto_drain_slots", 1, 0, 4]
+            }
+          ],
+          "source": "[\"begin\",\n  [\"define\", \"compute_auto_drain_slots\",\n    [\"lambda\", [\"claimable\", \"alive_external\", \"target\"],\n      [\"begin\",\n        [\"define\", \"cap\",\n          [\"cond\",\n            [[\"number/lessThanOrEqualTo\", \"target\", 0], 0],\n            [[\"number/greaterThan\", \"target\", 16], 16],\n            [\"else\", \"target\"]]],\n        [\"define\", \"headroom\", [\"number/subtract\", \"cap\", \"alive_external\"]],\n        [\"cond\",\n          [[\"or\", [\"number/lessThanOrEqualTo\", \"claimable\", 0], [\"number/lessThanOrEqualTo\", \"headroom\", 0]], 0],\n          [[\"number/lessThan\", \"claimable\", \"headroom\"], \"claimable\"],\n          [\"else\", \"headroom\"]]]]],\n  {\"freshQueueTwoSlots\": [\"compute_auto_drain_slots\", 6, 0, 2],\n   \"oneExternalRunning\": [\"compute_auto_drain_slots\", 6, 1, 2],\n   \"saturatedByExternal\": [\"compute_auto_drain_slots\", 6, 2, 2],\n   \"singleTaskRemaining\": [\"compute_auto_drain_slots\", 1, 0, 4]}]"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      7,
+      "html",
+      [
+        "quote",
+        {
+          "html": "<h2>Running external CLI workers alongside Mission Control</h2>\n<p>You can also run workers directly from any terminal (for example targeting a specific research run). Because Mission Control counts alive external workers from SQLite heartbeats, auto-drain respects your concurrency cap and never double-spawns over them:</p>"
+        }
+      ]
+    ]
+  ],
+  [
+    "fact",
+    [
+      "doc_block",
+      "mission-control",
+      8,
+      "code",
+      [
+        "quote",
+        {
+          "code": "# Continuously drain all claimable tasks with 2 parallel worktree workers\nbun run worker --concurrency 2 --watch\n\n# Drain only tasks from a specific research run\nbun run worker --concurrency 2 --run laws-of-physics-and-kolmogorov-complexity --watch",
+          "lang": "shell"
+        }
+      ]
+    ]
+  ]
+]

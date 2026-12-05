@@ -2253,6 +2253,168 @@
     ]
   ],
   [
+    "define",
+    "auto_drain_workers_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "enabled"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "claimable"], 0],
+            ["=", ["object/get", "s", "running"], 0],
+            ["=", ["object/get", "s", "alive"], 0],
+            ["=", ["object/get", "s", "maxSlots"], 4]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "enabled"], 0], ["=", ["object/get", "s", "enabled"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "claimable"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "running"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "alive"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]],
+            ["=", ["object/get", "s", "maxSlots"], 4]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "enabled"], 1],
+              ["number/greaterThan", ["object/get", "s", "claimable"], 0],
+              ["=", ["object/get", "s", "running"], 0],
+              ["number/lessThan", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]],
+              ["=", ["object/get", "s2", "enabled"], 1],
+              ["=", ["object/get", "s2", "claimable"], ["number/subtract", ["object/get", "s", "claimable"], 1]],
+              ["=", ["object/get", "s2", "running"], 1],
+              ["=", ["object/get", "s2", "alive"], ["number/add", ["object/get", "s", "alive"], 1]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "running"], 1],
+              ["number/greaterThan", ["object/get", "s", "alive"], 0],
+              ["=", ["object/get", "s2", "enabled"], ["object/get", "s", "enabled"]],
+              ["=", ["object/get", "s2", "claimable"], ["object/get", "s", "claimable"]],
+              ["=", ["object/get", "s2", "running"], 0],
+              ["=", ["object/get", "s2", "alive"], ["number/subtract", ["object/get", "s", "alive"], 1]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "enabled"], ["number/subtract", 1, ["object/get", "s", "enabled"]]],
+              ["=", ["object/get", "s2", "claimable"], ["object/get", "s", "claimable"]],
+              ["=", ["object/get", "s2", "running"], ["object/get", "s", "running"]],
+              ["=", ["object/get", "s2", "alive"], ["object/get", "s", "alive"]],
+              ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]]
+          ]
+        ],
+        "vars": {
+          "alive": "value/integer?",
+          "claimable": "value/integer?",
+          "enabled": "value/integer?",
+          "maxSlots": "value/integer?",
+          "running": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_overlap_storm_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "running"], 1],
+            ["=", ["object/get", "s", "alive"], 4],
+            ["=", ["object/get", "s", "maxSlots"], 4]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "running"], ["number/add", ["object/get", "s", "running"], 1]],
+            ["=", ["object/get", "s2", "alive"], ["number/add", ["object/get", "s", "alive"], 1]],
+            ["=", ["object/get", "s2", "maxSlots"], ["object/get", "s", "maxSlots"]]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "running"], 1],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "alive"], ["object/get", "s", "maxSlots"]]
+          ]
+        ],
+        "vars": {
+          "alive": "value/integer?",
+          "maxSlots": "value/integer?",
+          "running": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "spawn_wave"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "complete_wave"], ["=", "s", 1]], 2],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_workers_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "spawn_wave", "complete_wave"],
+        "init": ["array/make", 0],
+        "p": ["lambda", ["s"], ["=", "s", 0]],
+        "q": ["lambda", ["s"], ["=", "s", 2]],
+        "step": "auto_drain_step",
+        "wf": ["array/make", "spawn_wave", "complete_wave"]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -2533,6 +2695,27 @@
       "kind": ["quote", "TLA+ proof/refines"],
       "name": ["quote", "gated_task_refinement"],
       "valid": ["proof/valid?", "gated_task_refines"]
+    },
+    {
+      "detail": ["quote", "Auto-drain worker waves maintain <= 1 managed worker subprocess and total alive slots <= maxSlots across enable/pause toggles"],
+      "holds": ["=", ["object/get", "auto_drain_workers_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "auto_drain_workers_safety"],
+      "valid": ["proof/valid?", "auto_drain_workers_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC catches injected overlap/storm bug spawning an extra worker wave while slots are already saturated"],
+      "holds": ["and", ["=", ["object/get", "auto_drain_overlap_storm_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "auto_drain_overlap_storm_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "auto_drain_overlap_storm_caught"],
+      "valid": ["=", ["object/get", "auto_drain_overlap_storm_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(spawn_wave, complete_wave), enabled auto-drain always advances open queue items to drained state ([] (p => <> q))"],
+      "holds": ["=", ["object/get", "auto_drain_workers_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "auto_drain_workers_liveness"],
+      "valid": ["proof/valid?", "auto_drain_workers_liveness"]
     }
   ]
 ]

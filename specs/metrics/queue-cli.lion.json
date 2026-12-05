@@ -50,6 +50,13 @@
       ]
     },
     {
+      "from": "./merge-queue-lock-kernel.ts",
+      "names": [
+        "computeSharedQueueBackoffMs",
+        "SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS"
+      ]
+    },
+    {
       "from": "./project-db-collectors.ts",
       "names": [
         "resolveSharedProjectDbPath"
@@ -731,7 +738,7 @@
         [
           "maxAttempts",
           "number",
-          6
+          "SHARED_QUEUE_RETRY_DEFAULT_ATTEMPTS"
         ]
       ],
       "returns": "Promise<T>",
@@ -865,12 +872,22 @@
                     [
                       "sleepWatchMs",
                       [
-                        "number/multiply",
-                        25,
+                        "computeSharedQueueBackoffMs",
+                        "attempt",
                         [
-                          "number/add",
-                          "attempt",
-                          1
+                          "number/floor",
+                          [
+                            "number/multiply",
+                            [
+                              ".call",
+                              [
+                                "global",
+                                "Math"
+                              ],
+                              "random"
+                            ],
+                            40
+                          ]
                         ]
                       ]
                     ]
