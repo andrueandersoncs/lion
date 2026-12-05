@@ -62,6 +62,12 @@
       ]
     },
     {
+      "from": "@/logic/range-index-kernel",
+      "names": [
+        "normalizeComparisonOp"
+      ]
+    },
+    {
       "from": "@/logic/sat",
       "names": [
         "checkRupCertificate",
@@ -200,71 +206,6 @@
       "export": false,
       "runtimeOnly": true,
       "value": 256
-    },
-    {
-      "name": "CMP_OP_MAP",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "type": "Readonly<Record<string, CmpOp>>",
-      "value": [
-        "object/spread",
-        [
-          "kv",
-          "!=",
-          "!="
-        ],
-        [
-          "kv",
-          "<",
-          "<"
-        ],
-        [
-          "kv",
-          "<=",
-          "<="
-        ],
-        [
-          "kv",
-          "=",
-          "="
-        ],
-        [
-          "kv",
-          ">",
-          ">"
-        ],
-        [
-          "kv",
-          ">=",
-          ">="
-        ],
-        [
-          "kv",
-          "number/equals?",
-          "="
-        ],
-        [
-          "kv",
-          "number/greaterThan",
-          ">"
-        ],
-        [
-          "kv",
-          "number/greaterThanOrEqualTo",
-          ">="
-        ],
-        [
-          "kv",
-          "number/lessThan",
-          "<"
-        ],
-        [
-          "kv",
-          "number/lessThanOrEqualTo",
-          "<="
-        ]
-      ]
     },
     {
       "name": "NEGATE_CMP",
@@ -424,8 +365,7 @@
                 "define",
                 "cmp",
                 [
-                  "index",
-                  "CMP_OP_MAP",
+                  "normalizeComparisonOp",
                   "head"
                 ]
               ],
@@ -833,9 +773,17 @@
           "head"
         ],
         [
-          "in-op",
-          "head",
-          "CMP_OP_MAP"
+          "not",
+          [
+            "=",
+            [
+              "normalizeComparisonOp",
+              "head"
+            ],
+            [
+              "undefined"
+            ]
+          ]
         ]
       ]
     },
@@ -9825,11 +9773,13 @@
         [
           "and",
           [
-            "not",
+            "=",
             [
-              "in-op",
-              "head",
-              "CMP_OP_MAP"
+              "normalizeComparisonOp",
+              "head"
+            ],
+            [
+              "undefined"
             ]
           ],
           [

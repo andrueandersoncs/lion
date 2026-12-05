@@ -8008,16 +8008,16 @@
             "core",
             [
               "quote",
-              "logic/fit.ts"
+              "logic/terms.ts"
             ]
           ],
           "find": [
             "quote",
-            ": unnamed(named.shape, seen.add(schema));"
+            "  return throughNames(named.shape, seen);"
           ],
           "replace": [
             "quote",
-            "    : schema;"
+            "  return schema;"
           ],
           "tests": [
             "array/make",
@@ -9288,16 +9288,16 @@
             "core",
             [
               "quote",
-              "logic/fit.ts"
+              "logic/terms.ts"
             ]
           ],
           "find": [
             "quote",
-            "return (named?.definition === undefined) || seen.has(schema)"
+            "  if ((named === undefined) || ((named.definition === undefined) && (named.shape === undefined)) || seen.has(schema)) {"
           ],
           "replace": [
             "quote",
-            "  return named?.definition === undefined"
+            "  if ((named === undefined) || ((named.definition === undefined) && (named.shape === undefined))) {"
           ],
           "tests": [
             "array/make",

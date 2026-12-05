@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 573 questions have been decided, 331 records explain them, and of what the records assert, 1740 hold when Lion is run, 0 are broken, 745 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 576 questions have been decided, 332 records explain them, and of what the records assert, 1746 hold when Lion is run, 0 are broken, 748 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -579,6 +579,9 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
+| 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 
 <a id="program-representation"></a>
 
@@ -14207,3 +14210,56 @@ Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
 - Stated, not checked by running Lion: decided `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+
+<a id="single-source-ast-walk-and-primitives"></a>
+
+## single-source-ast-walk-and-primitives
+
+Now: `shared-eval-ast-walker-and-terms-primitives`.
+
+- 2026-12-05 `single-source-ast-walk-and-primitives`: `shared-eval-ast-walker-and-terms-primitives` over `per-module-raw-ast-walkers-and-micro-primitives`: "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="single-source-core-grammar-tables-and-ast-walk"></a>
+
+### Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker
+
+Recorded 2026-12-05 in `history/notes/single-source-core-grammar-tables-and-ast-walk.json`.
+
+**Context.** The code-redundancy architectural audit (pillar 4: single-source-core-grammar-tables-and-ast-walk) identified duplicated grammar/option tables in json-schema.ts (missing QueryOptions.stats and 7 RelationOptions keys), drifted effect-purity tables in lint.ts and induction.ts (missing fact, retract, shared/write, shared/update from calm-kernel.ts), 4 scattered aggregate lists, duplicated comparison-op maps, 10+ ad-hoc AST walkers (including proof.ts walking into quote), buggy fit.ts isRecord, and duplicated micro-primitives (lowerBound, BinaryHeap, RENAMED regex, throughNames/optionalInner, SchemaDescriptor).
+
+**Decision.** Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts. Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts. Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts.
+
+**Consequences.** Eliminates grammar option drift in json-schema.ts, fixes missing linear effect ops in analysis/lint.ts and induction.ts, fixes fit.ts isRecord accepting Exact/ScalarsetAtom/Delayed, fixes proof.ts walking into quoted forms, and consolidates aggregate flags, comparison ops, schema combinator descriptors, AST walking, and core micro-primitives under verified Lion specs while respecting forbidden_layer_edge, pure_kernel_file, and compiled.ts zero-allocation hot paths.
+
+**Alternatives considered.**
+
+- Patch json-schema.ts and lint.ts point-by-point while leaving duplicate tables and AST walkers intact. Leaves k >= 2 independent copies of grammar options, effect purity tables, aggregate capabilities, comparison ops, schema combinator dispatches, and Lion AST walkers that mechanically drift apart.
+- Move shared AST walker into analysis/ or pull core tables into compiled.ts. Violates forbidden_layer_edge (evaluation/logic cannot import analysis) or adds allocation overhead to compiled.ts hot paths.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `single-source-core-grammar-tables-design`: `single-source-json-schema-derivation`. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Stated, not checked by running Lion: decided `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables`. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Stated, not checked by running Lion: decided `single-source-ast-walk-and-primitives`: `shared-eval-ast-walker-and-terms-primitives`. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+- Holds when Lion is run: rule `json-schema-derives-from-query-options-and-special-forms` holds. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Holds when Lion is run: rule `lint-and-induction-derive-purity-from-calm-kernel` holds. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Holds when Lion is run: rule `shared-scope-aware-ast-walker-and-primitives` holds. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+- Holds when Lion is run: `json-schema-derived-from-core-tables` is `supported`. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Holds when Lion is run: `purity-and-aggregate-tables-from-kernels` is `supported`. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Holds when Lion is run: `shared-ast-walk-and-core-micro-primitives` is `supported`. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+
+<a id="single-source-core-grammar-tables-design"></a>
+
+## single-source-core-grammar-tables-design
+
+Now: `single-source-json-schema-derivation`.
+
+- 2026-12-05 `single-source-core-grammar-tables-design`: `single-source-json-schema-derivation` over `hand-duplicated-json-schema-tables`: "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="single-source-effect-and-aggregate-kernels"></a>
+
+## single-source-effect-and-aggregate-kernels
+
+Now: `verified-kernel-capability-tables`.
+
+- 2026-12-05 `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`: "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
