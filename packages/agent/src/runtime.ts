@@ -52,11 +52,6 @@ import {
   createOsc7501Reporter,
   createOsc7577Reporter,
 } from "@lionlang/rex/osc";
-import {
-  createRexShellAdapter,
-  type RexShellAdapter,
-  type RexShellAdapterOptions,
-} from "@lionlang/rex/shell-adapter";
 import { Effect, Semaphore } from "effect";
 import {
   computeEpochMemory,
@@ -127,6 +122,7 @@ import {
   extractRecordedTurnsFromJournal,
   type RecordedModelTurn,
 } from "./replay.ts";
+import { resolveForkedChildShell } from "./rex-shell-wiring.ts";
 import {
   type AgentAutoCompactMode,
   type AgentCodeletFact,
@@ -262,10 +258,12 @@ export const auditSentenceGrounding = (
 
 const SIGNED_STEER_RE = /^\[user-steer:([0-9a-f]+)\] ([\s\S]*)$/;
 
-/** Creates a watchable, human-interruptible Rex ShellAdapter bound to `@lionlang/agent`. */
-export const createAgentRexShellAdapter = (
-  options?: RexShellAdapterOptions
-): RexShellAdapter => createRexShellAdapter(options);
+export {
+  createAgentRexShellAdapter,
+  isRexShellAdapter,
+  type ResolveAgentRexShellOptions,
+  resolveDefaultAgentShellAdapter,
+} from "./rex-shell-wiring.ts";
 
 export const AGENT_HARNESS_PROGRAM: readonly unknown[] = harnessProgram;
 export const AGENT_CONTRACT_REFINEMENT_PROGRAM: readonly unknown[] =
@@ -1271,11 +1269,12 @@ const buildAgentHost = (
       (forkOpts.workspaceRoot === undefined
         ? options.workspace
         : createNodeWorkspace(forkOpts.workspaceRoot));
-    const isolatedShell =
-      forkOpts.shell ??
-      (forkOpts.workspaceRoot !== undefined && options.shell !== undefined
-        ? createNodeShellAdapter({ cwd: forkOpts.workspaceRoot })
-        : options.shell);
+    const isolatedShell = resolveForkedChildShell(
+      forkOpts.shell,
+      forkOpts.workspaceRoot,
+      options.shell,
+      (cwd) => createNodeShellAdapter({ cwd })
+    );
     return {
       ...options,
       ...omitUndefined({

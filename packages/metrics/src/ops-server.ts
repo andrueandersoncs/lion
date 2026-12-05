@@ -9,6 +9,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { dirname, join } from "node:path";
+import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
@@ -24,6 +25,8 @@ export interface OpsServerOptions {
   readonly pollIntervalMs?: number | undefined;
   readonly port?: number | undefined;
   readonly repoRoot?: string | undefined;
+  readonly rex?: boolean | undefined;
+  readonly rexOscStream?: OscStreamWriter | undefined;
   readonly storePath?: string | undefined;
 }
 
@@ -107,6 +110,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let procSeq: number = 0;
   const procs = [] as ManagedProcRecord[];
   const sseClients = new Set<ServerResponse>();
+  const rexEnabled = shouldEnableRexSupervision((options.rex === true), (process.env.REX_BLOCK ?? ""), (process.env.REX_SERVER ?? ""));
+  const osc7501 = createOsc7501Reporter({ "app": "lion-ops", "disabled": !(rexEnabled), ...((options.rexOscStream === undefined ? {  } : { "stream": options.rexOscStream })) });
   const snapshotProcs = () => procs.map(((p: ManagedProcRecord) => ({ "command": p.command, "exitCode": p.exitCode, "id": p.id, "kind": p.kind, "logLines": p.logLines.slice(), "pid": p.pid, "startedAt": p.startedAt, "status": p.status })));
   const buildCurrentSnapshot = async () => {
   try {
@@ -178,6 +183,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (procs.length > 20) {
     procs.pop();
   }
+  osc7501.reportSubagent(id, "inferring", cmdText);
   const appendChunk = (chunk: Buffer) => {
   for (const line of (chunk.toString("utf8")).split("\n")) {
     if ((line.trim()).length > 0) {
@@ -204,6 +210,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     rec.status = "exited";
   }
   rec.logLines.push(`[exited code=${code ?? -1}]`);
+  osc7501.reportSubagent(id, (code === 0 ? "completed" : "error"), cmdText);
   return (buildCurrentSnapshot()).then(((s: OpsSnapshot) => {
   latestSnap = s;
   return broadcastUi();
@@ -373,6 +380,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       if (d.workerDrainMerge) {
         cmdArgs.push("--drain-merge-queue");
+      }
+      if (options.rex === true) {
+        cmdArgs.push("--rex");
       }
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
@@ -638,6 +648,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     }
   }
   sseClients.clear();
+  osc7501.clearAll();
   try {
     replicaHandle.close();
   } catch (repCloseErr) {

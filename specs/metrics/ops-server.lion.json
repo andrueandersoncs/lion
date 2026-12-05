@@ -23,6 +23,11 @@
       "names": ["dirname", "join"]
     },
     {
+      "from": "@lionlang/rex",
+      "names": ["createOsc7501Reporter", "shouldEnableRexSupervision"],
+      "typeNames": ["OscStreamWriter"]
+    },
+    {
       "from": "./git-env.ts",
       "names": ["cleanGitEnv"]
     },
@@ -60,7 +65,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly rex?: boolean | undefined;\n  readonly rexOscStream?: OscStreamWriter | undefined;\n  readonly storePath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
@@ -215,6 +220,26 @@
         ["let", "procSeq", 0, "number"],
         ["define", "procs", ["as", ["array/make"], "ManagedProcRecord[]"]],
         ["define", "sseClients", ["new", "Set<ServerResponse>"]],
+        ["define", "rexEnabled", ["shouldEnableRexSupervision", ["=", [".", "options", "rex"], true], ["??", [".", [".", ["global", "process"], "env"], "REX_BLOCK"], ["quote", ""]], ["??", [".", [".", ["global", "process"], "env"], "REX_SERVER"], ["quote", ""]]]],
+        [
+          "define",
+          "osc7501",
+          [
+            "createOsc7501Reporter",
+            [
+              "object/spread",
+              { "app": ["quote", "lion-ops"], "disabled": ["not", "rexEnabled"] },
+              [
+                "...",
+                [
+                  "cond",
+                  [["=", [".", "options", "rexOscStream"], ["undefined"]], {}],
+                  ["else", { "stream": [".", "options", "rexOscStream"] }]
+                ]
+              ]
+            ]
+          ]
+        ],
         [
           "define",
           "snapshotProcs",
@@ -389,6 +414,7 @@
               ],
               [".call", "procs", "unshift", "rec"],
               ["if", ["number/greaterThan", [".", "procs", "length"], 20], [".call", "procs", "pop"]],
+              [".call", "osc7501", "reportSubagent", "id", ["quote", "inferring"], "cmdText"],
               [
                 "define",
                 "appendChunk",
@@ -431,6 +457,7 @@
                     ["set!", [".", "rec", "exitCode"], "code"],
                     ["if", ["=", [".", "rec", "status"], ["quote", "running"]], ["set!", [".", "rec", "status"], ["quote", "exited"]]],
                     [".call", [".", "rec", "logLines"], "push", ["template", ["quote", "[exited code="], ["??", "code", -1], ["quote", "]"]]],
+                    [".call", "osc7501", "reportSubagent", "id", ["cond", [["=", "code", 0], ["quote", "completed"]], ["else", ["quote", "error"]]], "cmdText"],
                     [
                       ".call",
                       ["ts/call", "buildCurrentSnapshot"],
@@ -678,6 +705,7 @@
                   ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
                   ["if", [".", "d", "workerOnce"], [".call", "cmdArgs", "push", ["quote", "--once"]]],
                   ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["if", ["=", [".", "options", "rex"], true], [".call", "cmdArgs", "push", ["quote", "--rex"]]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -1022,6 +1050,7 @@
                   ["try", [".call", "c", "end"], "endErr", ["undefined"]]
                 ],
                 [".call", "sseClients", "clear"],
+                [".call", "osc7501", "clearAll"],
                 ["try", ["ts/call", [".", "replicaHandle", "close"]], "repCloseErr", ["undefined"]],
                 [
                   "ts/await",

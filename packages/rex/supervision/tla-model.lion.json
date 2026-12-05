@@ -1,0 +1,377 @@
+[
+  "begin",
+  [
+    "define",
+    "rex_supervision_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "activePanes"], 0],
+            ["=", ["object/get", "s", "rexEnabled"], 0],
+            ["=", ["object/get", "s", "oscEmitted"], 0],
+            ["=", ["object/get", "s", "secretLeaked"], 0],
+            ["=", ["object/get", "s", "running"], 0],
+            ["=", ["object/get", "s", "reqMs"], 0],
+            ["=", ["object/get", "s", "forwardedMs"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "activePanes"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "activePanes"], 10],
+            ["or", ["=", ["object/get", "s", "rexEnabled"], 0], ["=", ["object/get", "s", "rexEnabled"], 1]],
+            ["or", ["=", ["object/get", "s", "rexEnabled"], 1], ["and", ["=", ["object/get", "s", "activePanes"], 0], ["=", ["object/get", "s", "oscEmitted"], 0]]],
+            ["=", ["object/get", "s", "secretLeaked"], 0],
+            ["or", ["=", ["object/get", "s", "running"], 0], ["=", ["object/get", "s", "running"], 1]],
+            ["or", ["=", ["object/get", "s", "running"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "forwardedMs"], ["object/get", "s", "reqMs"]]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s", "rexEnabled"], 0],
+              ["=", ["object/get", "s2", "rexEnabled"], 1],
+              ["=", ["object/get", "s2", "activePanes"], ["object/get", "s", "activePanes"]],
+              ["=", ["object/get", "s2", "oscEmitted"], ["object/get", "s", "oscEmitted"]],
+              ["=", ["object/get", "s2", "secretLeaked"], 0],
+              ["=", ["object/get", "s2", "running"], ["object/get", "s", "running"]],
+              ["=", ["object/get", "s2", "reqMs"], ["object/get", "s", "reqMs"]],
+              ["=", ["object/get", "s2", "forwardedMs"], ["object/get", "s", "forwardedMs"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "rexEnabled"], 1],
+              ["number/lessThan", ["object/get", "s", "activePanes"], 10],
+              ["=", ["object/get", "s2", "rexEnabled"], 1],
+              ["=", ["object/get", "s2", "activePanes"], ["number/add", ["object/get", "s", "activePanes"], 1]],
+              ["=", ["object/get", "s2", "oscEmitted"], 1],
+              ["=", ["object/get", "s2", "secretLeaked"], 0],
+              ["=", ["object/get", "s2", "running"], 1],
+              ["=", ["object/get", "s2", "reqMs"], 60000],
+              ["=", ["object/get", "s2", "forwardedMs"], 60000]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "rexEnabled"], 1],
+              ["number/greaterThan", ["object/get", "s", "activePanes"], 0],
+              ["=", ["object/get", "s2", "rexEnabled"], 1],
+              ["=", ["object/get", "s2", "activePanes"], ["number/subtract", ["object/get", "s", "activePanes"], 1]],
+              ["=", ["object/get", "s2", "oscEmitted"], 1],
+              ["=", ["object/get", "s2", "secretLeaked"], 0],
+              ["=", ["object/get", "s2", "running"], 0],
+              ["=", ["object/get", "s2", "reqMs"], 0],
+              ["=", ["object/get", "s2", "forwardedMs"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "rexEnabled"], 0],
+              ["=", ["object/get", "s2", "rexEnabled"], 0],
+              ["=", ["object/get", "s2", "activePanes"], 0],
+              ["=", ["object/get", "s2", "oscEmitted"], 0],
+              ["=", ["object/get", "s2", "secretLeaked"], 0],
+              ["=", ["object/get", "s2", "running"], 1],
+              ["=", ["object/get", "s2", "reqMs"], 120000],
+              ["=", ["object/get", "s2", "forwardedMs"], 120000]
+            ]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/lessThanOrEqualTo", ["object/get", "s", "activePanes"], 10],
+            ["or", ["=", ["object/get", "s", "rexEnabled"], 1], ["and", ["=", ["object/get", "s", "activePanes"], 0], ["=", ["object/get", "s", "oscEmitted"], 0]]],
+            ["=", ["object/get", "s", "secretLeaked"], 0],
+            ["or", ["=", ["object/get", "s", "running"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "forwardedMs"], ["object/get", "s", "reqMs"]]]
+          ]
+        ],
+        "vars": {
+          "activePanes": "value/integer?",
+          "forwardedMs": "value/integer?",
+          "oscEmitted": "value/integer?",
+          "reqMs": "value/integer?",
+          "rexEnabled": "value/integer?",
+          "running": "value/integer?",
+          "secretLeaked": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "buggy_15s_timeout_drop_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "running"], 0],
+            ["=", ["object/get", "s", "reqMs"], 0],
+            ["=", ["object/get", "s", "forwardedMs"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "running"], 0],
+            ["=", ["object/get", "s2", "running"], 1],
+            ["=", ["object/get", "s2", "reqMs"], 60000],
+            ["=", ["object/get", "s2", "forwardedMs"], 15000]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "running"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "forwardedMs"], ["object/get", "s", "reqMs"]]]
+        ],
+        "vars": {
+          "forwardedMs": "value/integer?",
+          "reqMs": "value/integer?",
+          "running": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "buggy_allowlist_secret_leak_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "extraAllowsSecret"], 0],
+            ["=", ["object/get", "s", "secretLeaked"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "secretLeaked"], 0],
+            ["=", ["object/get", "s2", "extraAllowsSecret"], 1],
+            ["=", ["object/get", "s2", "secretLeaked"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "secretLeaked"], 0]
+        ],
+        "vars": {
+          "extraAllowsSecret": "value/integer?",
+          "secretLeaked": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "buggy_headless_ci_osc_leak_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "rexEnabled"], 0],
+            ["=", ["object/get", "s", "oscEmitted"], 0]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "rexEnabled"], 0],
+            ["=", ["object/get", "s2", "rexEnabled"], 0],
+            ["=", ["object/get", "s2", "oscEmitted"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "rexEnabled"], 1], ["=", ["object/get", "s", "oscEmitted"], 0]]
+        ],
+        "vars": {
+          "oscEmitted": "value/integer?",
+          "rexEnabled": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "supervision_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [
+          ["and", ["=", "act", "start_local"], ["=", ["object/get", "s", "phase"], "idle"]],
+          { "panes": 0, "phase": "running_local" }
+        ],
+        [
+          ["and", ["=", "act", "start_rex_pane"], ["=", ["object/get", "s", "phase"], "idle"]],
+          { "panes": 1, "phase": "running_rex_pane" }
+        ],
+        [
+          ["and", ["=", "act", "report_done"], ["or", ["=", ["object/get", "s", "phase"], "running_local"], ["=", ["object/get", "s", "phase"], "running_rex_pane"]]],
+          { "panes": ["object/get", "s", "panes"], "phase": "reporting_done" }
+        ],
+        [
+          ["and", ["=", "act", "report_error"], ["or", ["=", ["object/get", "s", "phase"], "running_local"], ["=", ["object/get", "s", "phase"], "running_rex_pane"]]],
+          { "panes": ["object/get", "s", "panes"], "phase": "reporting_error" }
+        ],
+        [
+          ["and", ["=", "act", "clear_supervision"], ["or", ["=", ["object/get", "s", "phase"], "reporting_done"], ["=", ["object/get", "s", "phase"], "reporting_error"]]],
+          { "panes": 0, "phase": "idle" }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "rex_supervision_liveness_wf",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "start_local", "start_rex_pane", "report_done", "report_error", "clear_supervision"],
+        "init": ["array/make", { "panes": 0, "phase": "idle" }],
+        "p": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "phase"], "running_local"], ["=", ["object/get", "s", "phase"], "running_rex_pane"]]
+        ],
+        "q": [
+          "lambda",
+          ["s"],
+          ["and", ["=", ["object/get", "s", "phase"], "idle"], ["=", ["object/get", "s", "panes"], 0]]
+        ],
+        "sf": ["array/make", "clear_supervision"],
+        "step": "supervision_step",
+        "wf": ["array/make", "report_done", "clear_supervision"]
+      }
+    ]
+  ],
+  [
+    "define",
+    "rex_supervision_refines_idle_busy",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a2", "a1"],
+              ["and", ["=", "a1", "idle"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "idle"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": ["array/make", "start_local", "start_rex_pane", "report_done", "report_error", "clear_supervision"],
+          "init": ["array/make", { "panes": 0, "phase": "idle" }],
+          "step": "supervision_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", ["object/get", "s", "phase"], "idle"], "idle"], ["else", "busy"]]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  [
+    "array/make",
+    {
+      "detail": ["quote", "Inductive invariant proves <=10 panes, zero leaked secrets, gated headless CI, and forwardedMs >= reqMs"],
+      "holds": ["=", ["object/get", "rex_supervision_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "rex_supervision_safety"],
+      "valid": ["proof/valid?", "rex_supervision_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches old 15s hardcoded timeout drop for 60s command with concrete trace"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "buggy_15s_timeout_drop_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "buggy_15s_timeout_drop_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "buggy_15s_timeout_drop_caught"],
+      "valid": ["=", ["object/get", "buggy_15s_timeout_drop_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches allowlist bypassing SECRET_ENV_NAME_RE with concrete trace"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "buggy_allowlist_secret_leak_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "buggy_allowlist_secret_leak_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "buggy_allowlist_secret_leak_caught"],
+      "valid": ["=", ["object/get", "buggy_allowlist_secret_leak_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches headless CI emitting OSC 7501 without --rex/$REX_BLOCK"],
+      "holds": [
+        "and",
+        ["=", ["object/get", "buggy_headless_ci_osc_leak_bmc", "proved"], false],
+        ["number/greaterThan", ["array/length", ["object/get", "buggy_headless_ci_osc_leak_bmc", "trace"]], 0]
+      ],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "buggy_headless_ci_osc_leak_caught"],
+      "valid": ["=", ["object/get", "buggy_headless_ci_osc_leak_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Under WF(report_done, clear_supervision) and SF(clear_supervision), every running task eventually clears back to idle with 0 panes"],
+      "holds": ["=", ["object/get", "rex_supervision_liveness_wf", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "rex_supervision_liveness_wf_sf"],
+      "valid": ["proof/valid?", "rex_supervision_liveness_wf"]
+    },
+    {
+      "detail": ["quote", "Concrete local/Rex-pane supervision state machine refines abstract {idle, busy} contract"],
+      "holds": ["=", ["object/get", "rex_supervision_refines_idle_busy", "refines"], true],
+      "kind": ["quote", "TLA+ proof/refines"],
+      "name": ["quote", "rex_supervision_refines_idle_busy"],
+      "valid": ["proof/valid?", "rex_supervision_refines_idle_busy"]
+    }
+  ]
+]

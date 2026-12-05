@@ -28,6 +28,7 @@
     "./osc-kernel": "./dist/osc-kernel.mjs",
     "./protocol-kernel": "./dist/protocol-kernel.mjs",
     "./shell-adapter": "./dist/shell-adapter.mjs",
+    "./supervision-kernel": "./dist/supervision-kernel.mjs",
     "./vt-kernel": "./dist/vt-kernel.mjs",
     "./package.json": "./package.json",
     "./canvas": "./dist/canvas-element.mjs",

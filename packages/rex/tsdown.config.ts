@@ -12,6 +12,7 @@ export default defineConfig({
     "src/events.ts",
     "src/conductor.ts",
     "src/shell-adapter.ts",
+    "src/supervision-kernel.ts",
     "src/bridge.ts",
     "src/canvas-controller.ts",
     "src/canvas-element.ts",

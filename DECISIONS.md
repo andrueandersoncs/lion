@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 563 questions have been decided, 321 records explain them, and of what the records assert, 1696 hold when Lion is run, 0 are broken, 735 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 564 questions have been decided, 322 records explain them, and of what the records assert, 1701 hold when Lion is run, 0 are broken, 736 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -569,6 +569,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
 | 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
 | 2026-12-05 | [`research-comprehensiveness-proof-mandate`](#research-comprehensiveness-proof-mandate) | `mandatory-lion-research-comprehensiveness-proof` | [Require a Lion proof of comprehensiveness for every research run](#research-comprehensiveness-proof) |
+| 2026-12-05 | [`rex-supervision-and-shell-adapter-fix-design`](#rex-supervision-and-shell-adapter-fix-design) | `timeout-safe-gated-rex-supervision` | [Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision](#rex-supervision-and-shell-adapter-fix) |
 
 <a id="program-representation"></a>
 
@@ -13864,3 +13865,37 @@ Recorded 2026-12-05 in `history/notes/research-comprehensiveness-proof.json`.
 - Stated, not checked by running Lion: decided `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
 - Holds when Lion is run: rule `research-comprehensiveness-proof-mandatory` holds. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
 - Holds when Lion is run: `research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+
+<a id="rex-supervision-and-shell-adapter-fix-design"></a>
+
+## rex-supervision-and-shell-adapter-fix-design
+
+Now: `timeout-safe-gated-rex-supervision`.
+
+- 2026-12-05 `rex-supervision-and-shell-adapter-fix-design`: `timeout-safe-gated-rex-supervision` over `bump-global-15s-default-only`, `unconditional-rex-activation`: "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent." (`rex-supervision-and-shell-adapter-fix.json`)
+
+<a id="rex-supervision-and-shell-adapter-fix"></a>
+
+### Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision
+
+Recorded 2026-12-05 in `history/notes/rex-supervision-and-shell-adapter-fix.json`.
+
+**Context.** The dogfooding audit (research/runs/dogfooding/report.md) proved via proof/prove that RexShellAdapter drops effectiveTimeout while RexClient.defaultRunner kills commands at 15,000ms (witness {?req_s: 16}), filterRexSafeEnv strips LION_* vars without an allowlist option, and @lionlang/rex has 0 imports in @lionlang/metrics and no default wiring in @lionlang/agent.
+
+**Decision.** Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.
+
+**Consequences.** Eliminates 15s RexShellAdapter command kills up to 600s+, preserves non-secret LION_* and caller extraAllowlist keys without ever leaking secrets, proves safety/liveness/refinement in Lion formal-spec + TLA+ models, wires gated @lionlang/rex supervision across worker-cli, ops-server, proc-eval, and agent with zero headless CI cost, and flips both dogfooding Rex capability probes.
+
+**Alternatives considered.**
+
+- Raise RexClient's hardcoded 15s default timeout without forwarding per-call timeoutMs or adding env allowlist support. Still violates caller timeout semantics (truncating long commands or stalling short ones), continues stripping LION_* env vars, and leaves @lionlang/rex unwired across metrics workers, ops, proc-eval, and agent.
+- Unconditionally enable Rex panes and OSC 7501 emission across metrics and agent. Violates Gate df-c-rex-optional-external-runtime by breaking headless CI, non-TTY pipes, and --json machine output when Rex is not installed.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `rex-supervision-and-shell-adapter-fix-design`: `timeout-safe-gated-rex-supervision`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: rule `rex-supervision-and-shell-adapter-invariant` holds. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-client-timeout-and-allowlist-fixed` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-formal-and-tla-triple` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-wired-metrics-and-agent` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."
+- Holds when Lion is run: `rex-supervision-blog-published` is `supported`. "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent."

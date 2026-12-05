@@ -75,6 +75,10 @@
         ],
         [
           "quote",
+          "rex"
+        ],
+        [
+          "quote",
           "shared"
         ]
       ]
@@ -361,6 +365,15 @@
               [
                 "quote",
                 "record-db"
+              ]
+            ],
+            "rex": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "rex"
               ]
             ],
             "rounds": [

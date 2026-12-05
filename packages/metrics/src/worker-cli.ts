@@ -9,6 +9,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_AGENT_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
@@ -55,6 +56,7 @@ export interface WorkerPoolOptions {
   readonly customCmd?: string | undefined;
   readonly drainMergeQueue?: boolean | undefined;
   readonly executeTask?: WorkerTaskExecutor | undefined;
+  readonly json?: boolean | undefined;
   readonly maxIdlePolls?: number | undefined;
   readonly maxTasks?: number | undefined;
   readonly maxTurns?: number | undefined;
@@ -63,6 +65,9 @@ export interface WorkerPoolOptions {
   readonly pollMs?: number | undefined;
   readonly printTimeout?: string | undefined;
   readonly repoRoot?: string | undefined;
+  readonly rex?: boolean | undefined;
+  readonly rexClient?: RexClient | undefined;
+  readonly rexOscStream?: OscStreamWriter | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
   readonly scopes?: readonly string[] | undefined;
@@ -102,6 +107,7 @@ export interface WorkerCliOptions {
   readonly pollMs?: number | undefined;
   readonly printTimeout: string;
   readonly repoRoot?: string | undefined;
+  readonly rex?: boolean | undefined;
   readonly runner: AgentRunnerKind;
   readonly runnerBin?: string | undefined;
   readonly scopes?: readonly string[] | undefined;
@@ -119,7 +125,7 @@ export type WorkerTaskExecutor = (ctx: { readonly agentId: string; readonly bran
 
 export const DEFAULT_WORKER_PRINT_TIMEOUT: string = "0s";
 
-const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss history note, blog post, or property tests\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
+const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-medium)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss history note, blog post, or property tests\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
 const LOCAL_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
 
@@ -365,19 +371,34 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
           }
         }
         process.stderr.write(`[${agentId}] invoking ${options.runner ?? "agy"} (timeout ${options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT})...\n`);
-        const runRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_AGENT_MODEL), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext), "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin });
-        ok = runRes.exitCode === 0;
-        turns = runRes.parsed.turns;
-        tokens = runRes.parsed.totalTokens;
-        costUsd = runRes.parsed.costUsd;
-        extractBounces = runRes.parsed.extractBounces;
-        policyBounces = runRes.parsed.policyBounces;
-        lintBounces = runRes.parsed.lintBounces;
-        queriedBeforeFirstEdit = runRes.parsed.queriedBeforeFirstEdit;
-        finalText = runRes.parsed.finalText;
-        process.stderr.write(`[${agentId}] finished ${receipt.taskId}: ok=${ok} turns=${turns} tokens=${tokens}\n`);
-        if (!(ok)) {
-          errMsg = `agent-exit-${runRes.exitCode}:${runRes.rawStderr.slice(0, 180)}`;
+        if ((options.rex === true) && (options.runner === "cmd") && (options.customCmd !== undefined) && ((options.rexClient !== undefined) || (findRexBinary() !== null))) {
+          {
+            const rexShell = createRexShellAdapter({ "cwd": wtDir, "env": { ...(cleanGitEnv()), "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": taskTitle ?? receipt.taskId, "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "sessionLabel": "lion-worker", ...((options.rexClient === undefined ? {  } : { "client": options.rexClient })) });
+            const rexRes = await Effect.runPromise(rexShell.exec(options.customCmd, 600));
+            ok = rexRes.exitCode === 0;
+            turns = 1;
+            finalText = rexRes.output;
+            if (!(ok)) {
+              errMsg = `rex-pane-exit-${rexRes.exitCode}:${rexRes.output.slice(0, 180)}`;
+            }
+          }
+        } else {
+          {
+            const runRes = await runAgentPromptAsync({ "customCmd": options.customCmd, "cwd": wtDir, "extraEnv": { "LION_PROJECT_DB": storePath, "LION_TASK_ID": receipt.taskId, "LION_TASK_TITLE": (taskTitle ?? receipt.taskId), "LION_WORKER_BRANCH": branch, "LION_WORKER_EPOCH": String(receipt.epoch), "LION_WORKER_ID": agentId }, "maxTurns": options.maxTurns, "model": (options.model ?? DEFAULT_AGENT_MODEL), "printTimeout": (options.printTimeout ?? DEFAULT_WORKER_PRINT_TIMEOUT), "prompt": buildWorkerPrompt(receipt.taskId, taskTitle, agentId, receipt.epoch, branch, magnitude, resumeContext), "rolloutId": `${receipt.taskId}#e${receipt.epoch}`, "runner": (options.runner ?? "agy"), "runnerBin": options.runnerBin });
+            ok = runRes.exitCode === 0;
+            turns = runRes.parsed.turns;
+            tokens = runRes.parsed.totalTokens;
+            costUsd = runRes.parsed.costUsd;
+            extractBounces = runRes.parsed.extractBounces;
+            policyBounces = runRes.parsed.policyBounces;
+            lintBounces = runRes.parsed.lintBounces;
+            queriedBeforeFirstEdit = runRes.parsed.queriedBeforeFirstEdit;
+            finalText = runRes.parsed.finalText;
+            process.stderr.write(`[${agentId}] finished ${receipt.taskId}: ok=${ok} turns=${turns} tokens=${tokens}\n`);
+            if (!(ok)) {
+              errMsg = `agent-exit-${runRes.exitCode}:${runRes.rawStderr.slice(0, 180)}`;
+            }
+          }
         }
       }
     }
@@ -528,6 +549,9 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   let mergeReport: GitMergeCycleReport | undefined = undefined;
   let idlePolls: number = 0;
   let watchWaves: number = 0;
+  const rexEnabled = shouldEnableRexSupervision((options.rex === true), (process.env.REX_BLOCK ?? ""), (process.env.REX_SERVER ?? ""));
+  const osc7501 = createOsc7501Reporter({ "app": "lion-worker", "disabled": !(rexEnabled), "jsonMode": options.json === true, ...((options.rexOscStream === undefined ? {  } : { "stream": options.rexOscStream })) });
+  osc7501.reportAgentPhase("inferring", `Worker pool (${concurrency} slot(s))`);
   while (true) {
     watchWaves += 1;
     const beforeWave = outcomes.length;
@@ -552,7 +576,9 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
     if (claimed === undefined) {
       break;
     }
+    osc7501.reportSubagent(agentId, "inferring", `${claimed.receipt.taskId}#e${claimed.receipt.epoch}`);
     const outcome = await executeSingleClaimedTask(repoRoot, storePath, targetBranch, agentId, claimed.receipt, claimed.title, claimed.magnitude, ttlMs, options);
+    osc7501.reportSubagent(agentId, (outcome.ok ? "completed" : "error"), claimed.receipt.taskId);
     outcomes.push(outcome);
   }
 })));
@@ -584,6 +610,7 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
       staleCount += ((o.stalePaths ?? [])).length;
     }
   }
+  osc7501.clearAll();
   return { completed, concurrency, "failed": (outcomes.length - completed), mergeReport, outcomes, staleCount, storePath, targetBranch, totalTokens, watchWaves };
 };
 
@@ -602,7 +629,7 @@ export const runWorkerCli = async (args: WorkerCliOptions): Promise<WorkerPoolRe
       return undefined;
     }
   }
-  const report = await runWorkerPool({ "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "maxIdlePolls": args.maxIdlePolls, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "model": args.model, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "repoRoot": args.repoRoot, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "watch": args.watch, "workerPrefix": args.workerPrefix });
+  const report = await runWorkerPool({ "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "json": args.json, "maxIdlePolls": args.maxIdlePolls, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "model": args.model, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "repoRoot": args.repoRoot, "rex": args.rex, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "watch": args.watch, "workerPrefix": args.workerPrefix });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

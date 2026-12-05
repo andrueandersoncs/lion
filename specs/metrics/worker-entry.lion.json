@@ -65,6 +65,10 @@
         ],
         [
           "quote",
+          "rex"
+        ],
+        [
+          "quote",
           "strict-procedure"
         ],
         [
@@ -374,6 +378,15 @@
                 ]
               ],
               "DEFAULT_WORKER_PRINT_TIMEOUT"
+            ],
+            "rex": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "rex"
+              ]
             ],
             "runner": [
               "resolveRunnerKind",
