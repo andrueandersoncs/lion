@@ -71,6 +71,7 @@
 - Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls. (`ops-merge-sweeper-and-auto-resolve-ui` is `supported`)
 - refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime. (`schema-evolution-relation-preservation` is `supported`)
 - build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX (`autonomous-research-executor-kernel` is `supported`; `mission-control-real-research-ux` is `supported`; `posthog-coherence-autonomous-run` is `supported`)
+- activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC (`duodiscover-live-fleet-and-ops-ready` is `supported`)
 
 ### Documentation
 
@@ -110,6 +111,7 @@
 - implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model (`duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel` over `uncoordinated-fleet-and-single-fidelity-gepa`, `repo-wide-proxy-and-unverified-combine`)
 - Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates. (`merge-queue-auto-conflict-resolver-design`: `bounded-conflict-resolver-and-sweeper` over `manual-conflict-rebase-only`)
 - build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX (`autonomous-research-execution-qa-design`: `verified-autonomous-research-executor-and-ops-ux` over `digest-only-stage-stub`, `single-pass-unverified-agent`)
+- activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC (`duodiscover-live-fleet-and-ops-activation-design`: `duodiscover-live-fleet-and-ops-activation` over `library-only-stage12-exports`, `inlined-worker-cli-monolith`)
 
 ### Rules
 
@@ -144,6 +146,7 @@
 - implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model (rule `duodiscover-stage2-fleet-and-funnel-invariant`)
 - Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates. (rule `merge-queue-auto-conflict-resolver-invariant`)
 - build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX (rule `autonomous-research-execution-qa-invariant`)
+- activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC (rule `duodiscover-live-fleet-and-ops-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 
