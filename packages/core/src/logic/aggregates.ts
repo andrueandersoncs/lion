@@ -8,7 +8,7 @@
 
 import { Effect, Exit, Option } from "effect";
 import { asLogicFailure, expectsSuffix } from "@/errors/evaluation";
-import { medianLowerIndex, medianUpperIndex, prefersByKey, prefersShortest } from "@/logic/aggregate-kernel";
+import { LATTICE_AGGREGATE_KINDS, medianLowerIndex, medianUpperIndex, prefersByKey, prefersShortest } from "@/logic/aggregate-kernel";
 import { isBuiltinLatticeAggregate } from "@/logic/calm-kernel";
 import { compareValues, type CustomMerge, DeferredCall, invoke, type LionFunction, type MergeKind, show, valueKey } from "@/logic/terms";
 import { compareNumbers, isNumber, type LionNumber, quotient, sum as add } from "@/numbers/exact";
@@ -190,4 +190,4 @@ export const AGGREGATORS: Readonly<Record<string, Aggregator>> = { "count": { "c
 })), "union": { "check": onlyArrays, "fold": union, "join": ((current, value) => union([current, value])), "selects": false }, "collect": { "check": anyValues, "fold": sorted, "selects": false }, "unique": { "check": anyValues, "fold": ((values) => sorted(distinct(values))), "selects": false } };
 
 /** Aggregates that can go through recursion. */
-export const LATTICE_AGGREGATES: readonly string[] = (Object.keys(AGGREGATORS)).filter(((kind) => AGGREGATORS[kind]?.join !== undefined));
+export const LATTICE_AGGREGATES: readonly string[] = LATTICE_AGGREGATE_KINDS;

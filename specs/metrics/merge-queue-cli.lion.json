@@ -1072,11 +1072,11 @@
         ["define", "conflicted", ["if", ["and", [".", "uRes", "ok"], ["number/greaterThan", [".", [".", "uRes", "stdout"], "length"], 0]], [".call", [".call", [".call", [".", "uRes", "stdout"], "split", ["quote", "\n"]], "map", ["lambda", [["l", "string"]], [".call", "l", "trim"]]], "filter", ["lambda", [["l", "string"]], ["number/greaterThan", [".", "l", "length"], 0]]], ["as", ["array/make"], "string[]"]]],
         ["if", ["=", [".", "conflicted", "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "git-merge-conflict:"], "branch"], "ok": false, "resolvedGenerated": 0 }]]],
         ["define", "sem", ["resolveFrictionConflictsInRepo", "wtDir", "conflicted", "mergeFrictionJson"]],
-        ["if", ["number/greaterThan", [".", [".", "sem", "failed"], "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "semantic-merge-conflict:"], "branch", ["quote", ":"], [".call", [".call", [".", "sem", "failed"], "map", ["lambda", [["f", "{ readonly path: string }"]], [".", "f", "path"]]], "join", ["quote", ","]]], "ok": false, "resolvedGenerated": 0 }]]],
         ["define", "wtGenSet", ["new", "Set<string>", ["generatedPathsOf", "wtDir"]]],
         [".call", "wtGenSet", "add", ["quote", "packages/examples/capability-atlas.json"]],
         ["define", "classified", ["classifyConflicts", [".", "sem", "remaining"], "wtGenSet"]],
-        ["if", ["number/greaterThan", [".", [".", "classified", "handwritten"], "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "git-merge-conflict:"], "branch", ["quote", " ("], [".call", [".call", [".", "classified", "handwritten"], "slice", 0, 4], "join", ["quote", ","]], ["quote", ")"]], "handwritten": [".", "classified", "handwritten"], "ok": false, "resolvedGenerated": 0 }]]],
+        ["define", "allHandwritten", ["array/make", ["spread", [".", "classified", "handwritten"]], ["spread", [".call", [".", "sem", "failed"], "map", ["lambda", [["f", "{ readonly path: string }"]], [".", "f", "path"]]]]]],
+        ["if", ["number/greaterThan", [".", "allHandwritten", "length"], 0], ["block", ["stmt", ["gitExec", "wtDir", ["array/make", ["quote", "merge"], ["quote", "--abort"]]]], ["return", { "error": ["template", ["quote", "git-merge-conflict:"], "branch", ["quote", " ("], [".call", [".call", "allHandwritten", "slice", 0, 4], "join", ["quote", ","]], ["quote", ")"]], "handwritten": "allHandwritten", "ok": false, "resolvedGenerated": 0 }]]],
         [
           "for-of",
           "genPath",
@@ -2263,31 +2263,32 @@
                       ],
                       [
                         "block",
+                        ["let", "shaToLand", [".", "entry", "mergedSha"], "string"],
+                        ["let", "expectedBase", [".", "entry", "expectedBase"], "string"],
+                        ["define", "liveTargetSha", ["resolveGitSha", "repoRoot", "targetBranch"]],
                         [
-                          "advanceTargetRefCas",
-                          "repoRoot",
-                          "targetBranch",
+                          "if",
+                          ["!=", "liveTargetSha", "expectedBase"],
                           [
-                            ".",
-                            "entry",
-                            "mergedSha"
-                          ],
-                          [
-                            ".",
-                            "entry",
-                            "expectedBase"
+                            "block",
+                            ["define", "retryWt", ["mkdtempSync", ["join", ["tmpdir"], ["quote", "lion-mq-cas-"]]]],
+                            [
+                              "try",
+                              [
+                                "begin",
+                                ["define", "retryRes", ["ts/await", ["validateBatchInWorktree", "repoRoot", "retryWt", "liveTargetSha", "batch", "options", "validatedShas", "resolveStats"]]],
+                                ["cleanupDetachedWorktree", "repoRoot", "retryWt"],
+                                ["if", ["not", [".", "retryRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "CAS-race re-validation failed for "], "targetBranch", ["quote", ": "], ["??", [".", "retryRes", "error"], ["quote", "unknown"]]]]]],
+                                ["define", "nextEntry", [".call", "validatedShas", "get", ["batchKey", "batch"]]],
+                                ["if", ["!=", "nextEntry", ["undefined"]], ["block", ["set!", "shaToLand", [".", "nextEntry", "mergedSha"]], ["set!", "expectedBase", [".", "nextEntry", "expectedBase"]]]]
+                              ],
+                              "casErr",
+                              ["block", ["cleanupDetachedWorktree", "repoRoot", "retryWt"], ["throw", "casErr"]]
+                            ]
                           ]
                         ],
-                        [
-                          "assign",
-                          "currentTargetSha",
-                          "=",
-                          [
-                            ".",
-                            "entry",
-                            "mergedSha"
-                          ]
-                        ]
+                        ["advanceTargetRefCas", "repoRoot", "targetBranch", "shaToLand", "expectedBase"],
+                        ["set!", "currentTargetSha", "shaToLand"]
                       ]
                     ],
                     [

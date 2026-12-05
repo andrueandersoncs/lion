@@ -5,6 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { walkLionAst } from "@lionlang/core/evaluation/ast-walk";
 import type { Probe } from "./probes.ts";
 
 /** Canonical probe builtins printed by `history new-note` and on unbound-name probe errors. */
@@ -13,43 +14,38 @@ export const PROBE_BUILTIN_CHEATSHEET = "Probe builtins: [\"begin\", [\"define\"
 /** Common Scheme/kebab-case/dialect probe operator mistakes mapped to canonical Lion stdlib names. */
 export const PROBE_ALIAS_SUGGESTIONS: Readonly<Record<string, string>> = { "<": "number/lessThan", "<=": "number/lessThanOrEqualTo", ">": "number/greaterThan", ">=": "number/greaterThanOrEqualTo", "array/contains": "array/includes?", "array/get": "array/at", "if": "cond", "let": "begin + define", "number/<": "number/lessThan", "number/<=": "number/lessThanOrEqualTo", "number/>": "number/greaterThan", "number/>=": "number/greaterThanOrEqualTo", "number/greater-than": "number/greaterThan", "number/less-than": "number/lessThan", "object/has": "object/has?", "record/get": "object/get", "record/has?": "object/has?", "record/keys": "object/keys", "repo/list": "repo/files", "string/contains": "string/includes", "string/ends-with": "string/endsWith", "string/index-of": "string/indexOf", "string/starts-with": "string/startsWith", "value/equals": "value/equals?" };
 
-const isRecordValue = (value: unknown): value is Record<string, unknown> =>
-  ((typeof value) === "object") && (value !== null) && !(Array.isArray(value));
-
 const containsProbeFormHead = (expr: unknown, head: string): boolean => {
-  if (Array.isArray(expr)) {
-    return (expr[0] === head) || expr.some(((item) => containsProbeFormHead(item, head)));
-  }
-  if (isRecordValue(expr)) {
-    return (Object.values(expr)).some(((item) => containsProbeFormHead(item, head)));
-  }
-  return false;
-};
-
-const firstAliasInValues = (values: readonly unknown[]): readonly [mistake: string, replacement: string] | undefined => {
-  for (const value of values) {
+  let found = false;
+  walkLionAst(expr, ((node) => {
+  if (found || (Array.isArray(node) && (node[0] === head))) {
     {
-      const nested = findProbeAliasMistake(value);
-      if (nested !== undefined) {
-        return nested;
-      }
+      found = true;
+      return false;
     }
   }
-  return undefined;
+}), { "trackScope": false, "visitQuoted": true });
+  return found;
 };
 
 export const findProbeAliasMistake = (expr: unknown): readonly [mistake: string, replacement: string] | undefined => {
-  if (Array.isArray(expr)) {
+  let found: readonly [string, string] | undefined = undefined;
+  walkLionAst(expr, ((node) => {
+  if (found !== undefined) {
+    return false;
+  }
+  if (Array.isArray(node) && (node.length > 0)) {
     {
-      const head = expr[0];
-      if ((expr.length === 0) || (head === "quote")) {
-        return undefined;
+      const head = node[0];
+      if (((typeof head) === "string") && Object.hasOwn(PROBE_ALIAS_SUGGESTIONS, head)) {
+        {
+          found = [head, PROBE_ALIAS_SUGGESTIONS[head]] as readonly [string, string];
+          return false;
+        }
       }
-      const replacement = ((typeof head) === "string") && Object.hasOwn(PROBE_ALIAS_SUGGESTIONS, head) ? PROBE_ALIAS_SUGGESTIONS[head] : undefined;
-      return replacement === undefined ? firstAliasInValues(expr.slice(1)) : ([(head as string), replacement] as readonly [string, string]);
     }
   }
-  return isRecordValue(expr) ? firstAliasInValues(Object.values(expr)) : undefined;
+}), { "trackScope": false });
+  return found;
 };
 
 /** Formats an actionable diagnostic hint for a pending plan probe (binary boolean arity, quoted token lists, Scheme/dialect aliases, builtin cheatsheet, or literal string/includes). */

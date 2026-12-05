@@ -353,15 +353,29 @@ export const reopenOrQuarantineWorkTask = async (session: LionRuntimeSession, re
   const nextStatus = quarantined ? "quarantined" : "open";
   const taskRows = await queryRows(session, ["query", ["work/task", qStr(taskId), "?title", "?mag", "?status", "?created"]]);
   const taskRow = taskRows[0];
-  if (taskRow === undefined) {
-    return { quarantined, "revision": baseRev };
+  if ((taskRow === undefined) || (String((taskRow.status ?? "")) === "done")) {
+    return { "quarantined": false, "revision": baseRev };
+  }
+  const existingLeases = await queryRows(session, ["query", ["work/lease", qStr(taskId), "?agent", "?ep", "?_exp"]]);
+  let leaseAgent: string = req.agentId;
+  let leaseEpoch: number = req.epoch;
+  for (const lr of existingLeases) {
+    {
+      const lep = Number((lr.ep ?? 0));
+      if (lep >= leaseEpoch) {
+        {
+          leaseEpoch = lep;
+          leaseAgent = String((lr.agent ?? req.agentId));
+        }
+      }
+    }
   }
   const locks = await queryRows(session, ["query", ["work/scope_lock", qStr(taskId), "?agent", "?prefix", "?mode"]]);
   const forms: unknown[] = [];
   for (const lock of locks) {
     forms.push(["retract", ["work/scope_lock", qStr(taskId), qStr(String((lock.agent ?? ""))), qStr(String((lock.prefix ?? ""))), qStr(String((lock.mode ?? "")))]]);
   }
-  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextStatus), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(req.agentId), req.epoch, 0], ["work/friction_event", qStr(`fr-${quarantined ? "quarantine-" : "reopen-"}${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr((quarantined ? "task-quarantined" : "task-reopened")), qStr(req.reason), req.epoch]];
+  const facts: unknown[] = [["work/task", qStr(taskId), qStr(String((taskRow.title ?? ""))), qStr(String((taskRow.mag ?? "S"))), qStr(nextStatus), Number((taskRow.created ?? 0))], ["work/lease", qStr(taskId), qStr(leaseAgent), leaseEpoch, 0], ["work/friction_event", qStr(`fr-${quarantined ? "quarantine-" : "reopen-"}${taskId}-e${req.epoch}`), qStr(req.agentId), qStr("agent"), qStr((quarantined ? "task-quarantined" : "task-reopened")), qStr(req.reason), req.epoch]];
   forms.push(["fact", ...(facts)]);
   const res = await Effect.runPromise(session.commit(["begin", ...(forms)], { "expectedRevision": baseRev }));
   return { quarantined, "revision": Number((res.revision ?? session.revision)) };

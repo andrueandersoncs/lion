@@ -22,6 +22,7 @@
     {
       "from": "@/logic/aggregate-kernel",
       "names": [
+        "LATTICE_AGGREGATE_KINDS",
         "medianLowerIndex",
         "medianUpperIndex",
         "prefersByKey",
@@ -378,37 +379,7 @@
       "doc": "Aggregates that can go through recursion.",
       "runtimeOnly": true,
       "type": "readonly string[]",
-      "value": [
-        "array/filter",
-        [
-          "object/keys",
-          "AGGREGATORS"
-        ],
-        [
-          "lambda",
-          [
-            "kind"
-          ],
-          [
-            "not",
-            [
-              "=",
-              [
-                "?.",
-                [
-                  "index",
-                  "AGGREGATORS",
-                  "kind"
-                ],
-                "join"
-              ],
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ]
-      ]
+      "value": "LATTICE_AGGREGATE_KINDS"
     }
   ],
   "functions": [
