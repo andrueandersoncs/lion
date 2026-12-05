@@ -22,6 +22,9 @@
 - upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly (`stage12-lifter-and-reanchor-roots` is `enforced`)
 - extract another clean wave of workspace library modules using the upgraded lifter so unextracted-surface-rate < 18% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 1800 (`stage12-sub18-extraction-wave` is `enforced`)
 - centralize scattered @lionlang/core error topics into canonical owning specs so readings <= 300 (message-wording-excess-rate < 30%) and tighten MESSAGE_READINGS_CEILING <= 300 (`stage12-sub30-messages-and-cohesion` is `enforced`)
+- centralize scattered @lionlang/core error topics (objects, match, aggregates, recursion, names, unknowns, logic, numbers) into single canonical owning specs and collapse redundant wordings so MESSAGE_READINGS_CEILING <= 265 (`stage13-high-locality-and-sub20-messages` is `enforced`)
+- upgrade specs/metrics/spec-lift.lion.json with native for-await and default-import lowering plus fail-closed warnings on unsupported accessors/classes, and extract another wave of workspace library modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1500 (`stage13-lifter-fail-closed-and-sub15-wave` is `enforced`)
+- deduplicate shared helpers across Lion skill and research scripts without violating immutable-research-sources and ratchet script clone headroom (`stage13-script-clone-dedup-and-ratchets` is `enforced`)
 
 ### Documentation
 
@@ -42,6 +45,7 @@
 - Execute Stage 10 across three structural pillars: push unextracted-surface-rate below 25% with an 18-module history and metrics extraction wave, push core message-wording-excess-rate below 50%, and add static 1-arg .replace() and satisfies lifting guards (`quality-stage10-sub25-extraction-and-sub50-messages`: `stage10-sub25-extraction-and-sub50-messages` over `leave-history-at-99pct-ceiling`, `couple-standalone-skill-scripts`)
 - Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store (`quality-stage11-sub20-extraction-and-sub40-messages`: `stage11-sub20-extraction-and-sub40-messages` over `keep-prose-regex-fence-matching`, `stop-above-20pct-unextracted-and-40pct-messages`)
 - Execute Stage 12 to cross 90%+ Unified Pareto Health across three structural pillars: fix spec-lift (try/finally + computed keys) and mutate --reanchor --write (mutations.lion.json) at the root, centralize scattered @lionlang/core error topics for <= 300 readings (<30% wording excess) and higher conceptual cohesion, and lift another clean library wave below 18% unextracted surface (`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`: `stage12-90pct-pareto-cohesion-and-lifter-roots` over `leave-lifter-and-reanchor-friction-unfixed`, `stop-below-90pct-pareto-health`)
+- Execute Stage 13 to cross 92%+ Unified Pareto Health across three structural pillars: fail-closed spec-lift with native for-await and default imports plus sub-15% unextracted extraction, core error topic centralization for >= 65% topic locality and <= 265 readings (<20% wording excess), and deduplicating eligible JS/MJS script clones with tightened ratchets (`quality-stage13-92pct-pareto-locality-and-sub15-extraction`: `stage13-92pct-pareto-locality-and-sub15-extraction` over `leave-spec-lift-silent-drops`, `stop-at-90pct-pareto-health`)
 
 ### Rules
 
@@ -59,6 +63,7 @@
 - guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests (rule `stage10-spec-grammar-replace-and-satisfies-live`)
 - export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts (rule `stage11-structured-fence-predicate-live`)
 - upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly (rule `stage12-lifter-and-reanchor-roots-live`)
+- upgrade specs/metrics/spec-lift.lion.json with native for-await and default-import lowering plus fail-closed warnings on unsupported accessors/classes, and extract another wave of workspace library modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1500 (rule `stage13-lifter-fail-closed-and-sub15-wave-live`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

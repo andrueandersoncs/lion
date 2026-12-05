@@ -60,7 +60,8 @@
     {
       "from": "@/logic/reasons",
       "names": [
-        "notRecord"
+        "notRecord",
+        "schemaBeingDeclaredMsg"
       ]
     },
     {
@@ -4652,20 +4653,13 @@
                   [
                     "logicError",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "Schema \""
-                      ],
+                      "schemaBeingDeclaredMsg",
                       [
                         ".",
                         "named",
                         "name"
                       ],
-                      [
-                        "quote",
-                        "\" is still being declared, so nothing can be checked against it yet. Its shape can name it, but cannot call it."
-                      ]
+                      true
                     ]
                   ]
                 ]

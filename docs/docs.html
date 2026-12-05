@@ -23,7 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=edcb27ede0">
+    <link rel="stylesheet" href="styles.css?v=0018aadbe4">
     <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link
       rel="icon"
@@ -33,9 +33,9 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=edcb27ede0"></script>
-    <script type="module" src="playground.js?v=edcb27ede0"></script>
-    <script type="module" src="docs.js?v=edcb27ede0"></script>
+    <script type="module" src="script.js?v=0018aadbe4"></script>
+    <script type="module" src="playground.js?v=0018aadbe4"></script>
+    <script type="module" src="docs.js?v=0018aadbe4"></script>
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
@@ -2981,7 +2981,7 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-error">error</span>
-    <pre class="playground-result is-error"><code>LogicError: Rule ["rule",["listed","?c","?m"],["mother","?c","?m"],["not",["private","?c"]]] asks about "private", which depends on "listed". A question, such as a find or a goal used as a value, cannot go through recursion.</code></pre>
+    <pre class="playground-result is-error"><code>LogicError: "private (in rule ["rule",["listed","?c","?m"],["mother","?c","?m"],["not",["private","?c"]]] depending on "listed")" cannot be queried recursively: a question, such as a find or a goal used as a value, cannot go through recursion.</code></pre>
   </div>
 </div>
 <p>Lion follows each value through the columns of the rules, so a question beside the unknowns, about columns no invented value reaches, is allowed. An unknown that a fact holds is a stated value, and no equality rule changes it; the invariant reports such a pair.</p>
@@ -3026,7 +3026,7 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-error">error</span>
-    <pre class="playground-result is-error"><code>LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] invents a value for "?m" in its head while recursing, which may never finish. Invent the value in a rule that does not recurse.</code></pre>
+    <pre class="playground-result is-error"><code>LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] introduces a new value (some "?m") in its head while recursing, which may never finish; compute or invent it outside recursion, or aggregate with aggregate/min, aggregate/max, aggregate/shortest, or aggregate/union.</code></pre>
   </div>
 </div>
 <p>Invent the value in a rule that does not recurse. A rule that invents also cannot aggregate. See <a href="#guarantee-termination">Termination</a> for the rule.</p>
@@ -10128,7 +10128,7 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-error">error</span>
-    <pre class="playground-result is-error"><code>LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] invents a value for "?m" in its head while recursing, which may never finish. Invent the value in a rule that does not recurse.</code></pre>
+    <pre class="playground-result is-error"><code>LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] introduces a new value (some "?m") in its head while recursing, which may never finish; compute or invent it outside recursion, or aggregate with aggregate/min, aggregate/max, aggregate/shortest, or aggregate/union.</code></pre>
   </div>
 </div>
 <h2 id="guarantee-keys">Keys</h2>
@@ -10154,7 +10154,7 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-error">error</span>
-    <pre class="playground-result is-error"><code>LogicError: "mother" is keyed by ["child"], but ["rule",["mother","?a","?m"],["twin","?a","?b"],["mother","?b","?m"]] derived ["mother","ann","fay"] while ["mother","ann","eve"] holds.</code></pre>
+    <pre class="playground-result is-error"><code>LogicError: "mother" is keyed by ["child"], conflict: ["rule",["mother","?a","?m"],["twin","?a","?b"],["mother","?b","?m"]] derived ["mother","ann","fay"] while ["mother","ann","eve"] holds.</code></pre>
   </div>
 </div>
 <h2 id="guarantee-changes">Changes are all or nothing</h2>

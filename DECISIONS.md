@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 560 questions have been decided, 318 records explain them, and of what the records assert, 1686 hold when Lion is run, 0 are broken, 732 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 561 questions have been decided, 319 records explain them, and of what the records assert, 1690 hold when Lion is run, 0 are broken, 733 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -566,6 +566,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`quality-stage10-sub25-extraction-and-sub50-messages`](#quality-stage10-sub25-extraction-and-sub50-messages) | `stage10-sub25-extraction-and-sub50-messages` | [Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards](#quality-stage10-sub25-extraction-and-sub50-messages) |
 | 2026-12-04 | [`quality-stage11-sub20-extraction-and-sub40-messages`](#quality-stage11-sub20-extraction-and-sub40-messages) | `stage11-sub20-extraction-and-sub40-messages` | [Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate](#quality-stage11-sub20-extraction-and-sub40-messages) |
 | 2026-12-05 | [`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) | `stage12-90pct-pareto-cohesion-and-lifter-roots` | [Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) |
+| 2026-12-05 | [`quality-stage13-92pct-pareto-locality-and-sub15-extraction`](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) | `stage13-92pct-pareto-locality-and-sub15-extraction` | [Stage 13: Crossing 92%+ Unified Pareto Health via fail-closed spec-lift, core error locality centralization, sub-15% extraction, and script deduplication](#quality-stage13-92pct-pareto-locality-and-sub15-extraction) |
 
 <a id="program-representation"></a>
 
@@ -13767,3 +13768,36 @@ Recorded 2026-12-05 in `history/notes/quality-stage12-90pct-pareto-cohesion-and-
 - Holds when Lion is run: `stage12-lifter-and-reanchor-roots` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly"
 - Holds when Lion is run: `stage12-sub30-messages-and-cohesion` is `enforced`. "centralize scattered @lionlang/core error topics into canonical owning specs so readings <= 300 (message-wording-excess-rate < 30%) and tighten MESSAGE_READINGS_CEILING <= 300"
 - Holds when Lion is run: `stage12-sub18-extraction-wave` is `enforced`. "extract another clean wave of workspace library modules using the upgraded lifter so unextracted-surface-rate < 18% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 1800"
+
+<a id="quality-stage13-92pct-pareto-locality-and-sub15-extraction"></a>
+
+## quality-stage13-92pct-pareto-locality-and-sub15-extraction
+
+Now: `stage13-92pct-pareto-locality-and-sub15-extraction`.
+
+- 2026-12-05 `quality-stage13-92pct-pareto-locality-and-sub15-extraction`: `stage13-92pct-pareto-locality-and-sub15-extraction` over `leave-spec-lift-silent-drops`, `stop-at-90pct-pareto-health`: "Execute Stage 13 to cross 92%+ Unified Pareto Health across three structural pillars: fail-closed spec-lift with native for-await and default imports plus sub-15% unextracted extraction, core error topic centralization for >= 65% topic locality and <= 265 readings (<20% wording excess), and deduplicating eligible JS/MJS script clones with tightened ratchets" (`quality-stage13-92pct-pareto-locality-and-sub15-extraction.json`)
+
+<a id="quality-stage13-92pct-pareto-locality-and-sub15-extraction"></a>
+
+### Stage 13: Crossing 92%+ Unified Pareto Health via fail-closed spec-lift, core error locality centralization, sub-15% extraction, and script deduplication
+
+Recorded 2026-12-05 in `history/notes/quality-stage13-92pct-pareto-locality-and-sub15-extraction.json`.
+
+**Context.** Stage 12 landed at 90.15% Unified Pareto Health (454 specs, 17.90% unextracted surface, 287 core error readings / 27.87% excess, 44.55% topic locality, 71.10% conceptual cohesion) and exposed three remaining spec-lift silent-drop classes (for-await, default imports, object accessors) plus 10 multi-file core error topics and 20 JS/MJS script clone groups.
+
+**Decision.** Execute Stage 13 to cross 92%+ Unified Pareto Health across three structural pillars: fail-closed spec-lift with native for-await and default imports plus sub-15% unextracted extraction, core error topic centralization for >= 65% topic locality and <= 265 readings (<20% wording excess), and deduplicating eligible JS/MJS script clones with tightened ratchets: (1) upgrade specs/metrics/spec-lift.lion.json with native for-await and default-import lowering plus fail-closed warnings on unsupported accessors/classes, and extract another wave of workspace library modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1500; (2) centralize scattered @lionlang/core error topics (objects, match, aggregates, recursion, names, unknowns, logic, numbers) into single canonical owning specs and collapse redundant wordings so MESSAGE_READINGS_CEILING <= 265; and (3) deduplicate shared helpers across Lion skill and research scripts without violating immutable-research-sources and ratchet script clone headroom.
+
+**Consequences.** Unified Pareto Health crosses 92%+, spec-lift lowers for-await and default imports natively while warning fail-closed on unsupported AST nodes, unextracted surface drops below 15% (ratcheted <= 1500 bps), core error topic locality jumps above 65% with message readings <= 265, and eligible skill/research script clones are eliminated cleanly.
+
+**Alternatives considered.**
+
+- Leave spec-lift silently mis-lowering for-await loops and dropping default imports and object accessors without diagnostic warnings. Stage 12 surfaced all three as a recurring silent-fidelity bug class in spec-lift; making spec-lift lower for-await and default imports natively while emitting fail-closed warnings on unsupported accessors/classes eliminates the class permanently.
+- Stop at 90.15% Unified Pareto Health with 44.55% topic locality, 27.87% message excess, and 17.90% unextracted surface. Centralizing 8+ remaining multi-file error topics into canonical owning specs drives topic-locality-cohesion past 65% and conceptual/cohesion past 80% while dropping message-wording-excess-rate below 20% and lifting unextracted surface below 15%, pushing Unified Pareto Health past 92%.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage13-92pct-pareto-locality-and-sub15-extraction`: `stage13-92pct-pareto-locality-and-sub15-extraction`. "Execute Stage 13 to cross 92%+ Unified Pareto Health across three structural pillars: fail-closed spec-lift with native for-await and default imports plus sub-15% unextracted extraction, core error topic centralization for >= 65% topic locality and <= 265 readings (<20% wording excess), and deduplicating eligible JS/MJS script clones with tightened ratchets"
+- Holds when Lion is run: rule `stage13-lifter-fail-closed-and-sub15-wave-live` holds. "upgrade specs/metrics/spec-lift.lion.json with native for-await and default-import lowering plus fail-closed warnings on unsupported accessors/classes, and extract another wave of workspace library modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1500"
+- Holds when Lion is run: `stage13-lifter-fail-closed-and-sub15-wave` is `enforced`. "upgrade specs/metrics/spec-lift.lion.json with native for-await and default-import lowering plus fail-closed warnings on unsupported accessors/classes, and extract another wave of workspace library modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1500"
+- Holds when Lion is run: `stage13-high-locality-and-sub20-messages` is `enforced`. "centralize scattered @lionlang/core error topics (objects, match, aggregates, recursion, names, unknowns, logic, numbers) into single canonical owning specs and collapse redundant wordings so MESSAGE_READINGS_CEILING <= 265"
+- Holds when Lion is run: `stage13-script-clone-dedup-and-ratchets` is `enforced`. "deduplicate shared helpers across Lion skill and research scripts without violating immutable-research-sources and ratchet script clone headroom"

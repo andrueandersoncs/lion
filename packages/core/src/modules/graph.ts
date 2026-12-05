@@ -12,6 +12,7 @@ import { stronglyConnected as stronglyConnectedGroups } from "@/logic/strata";
 import { addMapSet, compareValues, getMapMap, pushMap, valueKey } from "@/logic/terms";
 import { heapLeft, heapParent, heapRight, isCyclicScc, pageRankBaseMass, prefersRoute, roundMicro } from "@/modules/graph-kernel";
 import { add as addRat, compareNumbers, fromRational, isNumber, type LionNumber, multiply as mulRat, ONE as ONE_RAT, type Rational, sum, toRational, ZERO as ZERO_RAT } from "@/numbers/exact";
+import { graphInfluenceLimitMsg, graphSimplePathsLimitMsg } from "@/logic/solver";
 
 interface Edge {
   readonly from: unknown;
@@ -484,7 +485,7 @@ const simplePaths = (edges: readonly Edge[], start: unknown, end: unknown, maxHo
 };
   dfs(startKey, 0, 0);
   if (exceeded) {
-    return `graph/simplePaths found more than ${MAX_SIMPLE_PATHS} paths; lower maxHops to bound the search.`;
+    return graphSimplePathsLimitMsg(MAX_SIMPLE_PATHS);
   }
   return rows.sort(((a, b) => {
   const order = compareNumbers((a[0] as LionNumber), (b[0] as LionNumber));
@@ -636,7 +637,7 @@ const influenceCyclic = (subOut: InfluenceAdj, startKey: string): Map<string, Ra
   for (const { to, weight } of subOut.get(u) ?? []) {
     visitedPaths += 1;
     if (visitedPaths > MAX_INFLUENCE_PATHS) {
-      return `graph/influence exceeded ${MAX_INFLUENCE_PATHS} simple paths in a cyclic graph.`;
+      return graphInfluenceLimitMsg(MAX_INFLUENCE_PATHS);
     }
     const next = mulRat(product, weight);
     if (to === startKey) {

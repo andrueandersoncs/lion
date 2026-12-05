@@ -13,7 +13,7 @@ import { compilable, type CompiledRule, headsOf, isPlainRule, type Literal, make
 import { guarded } from "@/logic/magic";
 import { originalName } from "@/logic/magic-kernel";
 import { addNet, aggregateKind, aggregateProblem, changedEach, compareAnswers, compareMatches, complete, depthOf, type Derivation, derivedRow, each, inventedBy, type Inventions, justify, keeping, keyColumns, type LogicEffect, type Match, matchValues, MAX_LATTICE_ROUNDS, type Model, NO_VARS, occurs, plainRow, plainTuple, type Reader, registerRowDeriver, rewriteInventedUnknowns, rowProblem, type Rows, rowsOf, selectsAlone, type Sink, splitNet, startingFacts, type Tuple, tupleOf, TupleSet, tupleSetOf, type Vars } from "@/logic/model";
-import type { Stratum } from "@/logic/strata";
+import { aggregateConvergesMsg, type Stratum } from "@/logic/strata";
 import { addMapSet, answerKey, Atom, callsOf, compareValues, getMapMap, getOrSet, isForm, isGroundValue, isPlainObject, LogicValue, LogicVariable, memoWeak, mentioned, type MergeKind, ownVariables, patternParts, pushMap, type RelationInfo, sameValue, show, Unknown, valueChildren, valueKey } from "@/logic/terms";
 import { candidateLevel, endOf, intersectFrom, intersectUntil, isHiddenRelation, nextStageStart, stageOf } from "@/logic/weights-kernel";
 import { isNumber, type LionNumber, product, quotient, sum } from "@/numbers/exact";
@@ -1386,7 +1386,7 @@ const improving = ({ stratum }: Run, level: number) => {
     return;
   }
   const names = [...(new Set(stratum.rules.map(((rule) => `"${rule.head.relation.name}"`))))];
-  return `${names.join(" and ")} kept improving after ${MAX_LATTICE_ROUNDS} rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min.`;
+  return aggregateConvergesMsg(names.join(" and "), MAX_LATTICE_ROUNDS);
 };
 
 /** Settles every level that has something to settle, lowest first, and asks the rules that invent at the end of each stage. The rows of a group of candidates that changed are worked out before the next level is chosen. */

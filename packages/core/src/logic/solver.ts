@@ -83,9 +83,6 @@ type End = Range["low"];
 export type Enumerated = | { readonly solutions: readonly Values[] }
   | { readonly infinite: string };
 
-export const solverLimitMsg = (kind: string, limit: string): string =>
-  `Solver limit exceeded (${kind}): ${limit}. Narrow the question.`;
-
 export const proofSpecMsg = (op: string, kind: string, detail: string): string =>
   `${op} invalid spec (${kind}): ${detail}.`;
 
@@ -1388,6 +1385,34 @@ export const quadraticBoundsOf = (constraints: readonly Constraint[], sorts: Rea
   return (mainBounds === undefined) || !(hasRest) ? mainBounds : addBounds(mainBounds, linearBoundsOf(branch, sorts, restLinear));
 }))), false);
 };
+
+/** Canonical [limits] message when symbolic solving or schema listing exceeds a configured bound. */
+export const solverLimitMsg = (kind: string, detail: string): string =>
+  `Solver limit exceeded (${kind}): ${detail}. Narrow the question.`;
+
+/** Canonical [limits] message when a JSON number exceeds DIGITS. */
+export const numberDigitsLimitMsg = (place: string, digits: number): string =>
+  `The number at ${place} has more than ${digits} digits, more than a number read from text may have.`;
+
+/** Canonical [limits] message when array/range exceeds MAX_RANGE. */
+export const rangeLimitMsg = (maxRange: number, asked: number): string =>
+  `array/range can make at most ${maxRange} numbers, but was asked for ${asked}.`;
+
+/** Canonical [limits] message when graph/simplePaths exceeds path cap. */
+export const graphSimplePathsLimitMsg = (maxPaths: number): string =>
+  `graph/simplePaths found more than ${maxPaths} paths; lower maxHops to bound the search.`;
+
+/** Canonical [limits] message when graph/influence exceeds path cap. */
+export const graphInfluenceLimitMsg = (maxPaths: number): string =>
+  `graph/influence exceeded ${maxPaths} simple paths in a cyclic graph.`;
+
+/** Canonical [limits] message for denied sandbox permissions. */
+export const sandboxPermissionMsg = (permission: string): string =>
+  `Permission denied for ${permission}.`;
+
+/** Canonical [limits] message when a sandbox resource cap is exceeded. */
+export const sandboxLimitMsg = (kind: string, used: unknown, detail: unknown): string =>
+  `Sandbox exceeded limit (${kind}): ${used} ${detail}.`;
 
 class TooHard extends Error {}
 

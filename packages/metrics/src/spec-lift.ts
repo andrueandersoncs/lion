@@ -5,9 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isComputedPropertyName, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isSatisfiesExpression, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
+import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isCaseClause, isComputedPropertyName, isConditionalExpression, isContinueStatement, isDefaultClause, isDeleteExpression, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isGetAccessorDeclaration, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isMethodDeclaration, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isSatisfiesExpression, isSetAccessorDeclaration, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isSwitchStatement, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
 import type { LionConstantSpec, LionFunctionSpec, LionImportSpec, LionModuleSpec, LionParamSpec, LionReExportSpec } from "./extract-ts-core.ts";
-import { extractLeadingJsDoc, type NamespaceBinding, rewriteSpecNamespaces } from "./spec-lift-helpers.ts";
+import { astReferencesAny, extractLeadingJsDoc, hasModifier, KNOWN_JS_GLOBALS, liftRegexLiteral, type NamespaceBinding, prependPreludeToBody, rewriteSpecNamespaces } from "./spec-lift-helpers.ts";
 
 export interface LiftSpecOptions {
   readonly description?: string | undefined;
@@ -25,12 +25,6 @@ interface LiftCtx {
   tempIdx: number;
   readonly warnings: string[];
 }
-
-const KNOWN_JS_GLOBALS: ReadonlySet<string> = new Set(["Array", "BigInt", "Boolean", "Buffer", "clearTimeout", "console", "Date", "document", "Error", "globalThis", "JSON", "Map", "Math", "Number", "Object", "performance", "process", "Promise", "RegExp", "Set", "setTimeout", "String", "Symbol", "Uint8Array", "URL", "URLSearchParams", "window"]);
-
-const hasModifier = (mods: NodeArray<ModifierLike> | undefined, kind: SyntaxKind): boolean => {
-  return !((mods) === undefined) && mods.some(((m) => m.kind === kind));
-};
 
 const nextTempName = (prefix: string, ctx: LiftCtx): string => {
   const n = ctx.tempIdx;
@@ -113,16 +107,6 @@ const liftDestructuringPrelude = (pattern: Node, sourceVar: string, isConst: boo
   return prelude;
 };
 
-const prependPreludeToBody = (prelude: readonly unknown[], body: unknown, isBlockBody: boolean): unknown => {
-  if (prelude.length === 0) {
-    return body;
-  }
-  if (isBlockBody) {
-    return ["begin", ...(prelude), ...(((body as readonly unknown[])).slice(1))];
-  }
-  return ["begin", ...(prelude), ["return", body]];
-};
-
 const extractParamSpecsWithPrelude = (params: NodeArray<ParameterDeclaration>, ctx: LiftCtx): { readonly params: readonly LionParamSpec[]; readonly prelude: readonly unknown[] } => {
   const out = [] as LionParamSpec[];
   const prelude = [] as unknown[];
@@ -132,7 +116,7 @@ const extractParamSpecsWithPrelude = (params: NodeArray<ParameterDeclaration>, c
       const pNode = p.name;
       const prefix = !(((p.dotDotDotToken) === undefined)) ? "..." : "";
       const suffix = !(((p.questionToken) === undefined)) ? "?" : "";
-      const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : "unknown";
+      const pType = !(((p.type) === undefined)) ? p.type.getText(ctx.sf) : (!(((p.initializer) === undefined)) ? "" : "unknown");
       if (isObjectBindingPattern(pNode) || isArrayBindingPattern(pNode)) {
         {
           const synth = `__p${idx}`;
@@ -161,16 +145,6 @@ const extractParamSpecsWithPrelude = (params: NodeArray<ParameterDeclaration>, c
     }
   }
   return { "params": out, prelude };
-};
-
-const liftRegexLiteral = (rawText: string): unknown => {
-  const lastSlash = rawText.lastIndexOf("/");
-  if (lastSlash <= 0) {
-    return ["raw", rawText];
-  }
-  const pat = rawText.slice(1, lastSlash);
-  const flags = rawText.slice((lastSlash + 1));
-  return ["regex", pat, flags];
 };
 
 const liftAssignment = (node: BinaryExpression, ctx: LiftCtx): unknown => {
@@ -326,7 +300,7 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   }
   if (isObjectLiteralExpression(node)) {
     {
-      const hasSpread = node.properties.some(((p) => isSpreadAssignment(p) || (isPropertyAssignment(p) && isComputedPropertyName(p.name))));
+      const hasSpread = node.properties.some(((p) => (isSpreadAssignment(p) || (isPropertyAssignment(p) && isComputedPropertyName(p.name))) || isGetAccessorDeclaration(p)));
       if (hasSpread) {
         {
           const entries = ["object/spread"] as unknown[];
@@ -341,6 +315,10 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
               } else {
                 (entries).push(["prop", (isStringLiteral(prop.name) ? prop.name.text : (isIdentifier(prop.name) ? prop.name.text : prop.name.getText(ctx.sf))), liftExpr(prop.initializer, ctx)]);
               }
+            } else if (isGetAccessorDeclaration(prop) && !(((prop.body) === undefined))) {
+              (entries).push(["getter", prop.name.getText(ctx.sf), liftBlock(prop.body, ctx, true)]);
+            } else if (isSetAccessorDeclaration(prop) || isMethodDeclaration(prop)) {
+              (ctx.warnings).push(`Unsupported object literal accessor/method skipped: ${prop.getText(ctx.sf)}`);
             }
           }
           return entries;
@@ -356,6 +334,8 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
             const k = isStringLiteral(rawK) ? rawK.text : (isIdentifier(rawK) ? rawK.text : rawK.getText(ctx.sf));
             obj[k] = liftExpr(prop.initializer, ctx);
           }
+        } else if (isGetAccessorDeclaration(prop) || isSetAccessorDeclaration(prop) || isMethodDeclaration(prop)) {
+          (ctx.warnings).push(`Unsupported object literal accessor/method skipped: ${prop.getText(ctx.sf)}`);
         }
       }
       return obj;
@@ -365,12 +345,18 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
     return [(!(((node.questionDotToken) === undefined)) ? "?." : "."), liftExpr(node.expression, ctx), node.name.text];
   }
   if (isElementAccessExpression(node)) {
-    return ["index", liftExpr(node.expression, ctx), liftExpr(node.argumentExpression, ctx)];
+    return [(!(((node.questionDotToken) === undefined)) ? "ts/opt-index" : "index"), liftExpr(node.expression, ctx), liftExpr(node.argumentExpression, ctx)];
   }
   if (isCallExpression(node)) {
     {
       const args = node.arguments.map(((a) => isSpreadElement(a) ? ["spread", liftExpr(a.expression, ctx)] : liftExpr(a, ctx)));
       const callee = node.expression;
+      if (callee.kind === SyntaxKind.ImportKeyword) {
+        return ["ts/call", ["global", "import"], ...(args)];
+      }
+      if (!(((node.questionDotToken) === undefined))) {
+        return ["ts/opt-call", liftExpr(callee, ctx), ...(args)];
+      }
       if (isPropertyAccessExpression(callee) && isIdentifier(callee.expression) && (callee.expression.text === "Effect") && (callee.name.text === "gen") && (node.arguments.length === 1)) {
         {
           const genArg = node.arguments[0];
@@ -420,6 +406,17 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   if (isTypeOfExpression(node)) {
     return ["typeof", liftExpr(node.expression, ctx)];
   }
+  if (isDeleteExpression(node)) {
+    {
+      const target = node.expression;
+      if (isElementAccessExpression(target)) {
+        return [".call", ["global", "Reflect"], "deleteProperty", liftExpr(target.expression, ctx), liftExpr(target.argumentExpression, ctx)];
+      }
+      if (isPropertyAccessExpression(target)) {
+        return [".call", ["global", "Reflect"], "deleteProperty", liftExpr(target.expression, ctx), ["quote", target.name.text]];
+      }
+    }
+  }
   if (isPrefixUnaryExpression(node)) {
     {
       const op = node.operator;
@@ -448,7 +445,16 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
       const lp = liftLambdaParams(node.parameters, ctx);
       const rawBody = isBlock(node.body) ? liftBlock(node.body, ctx, true) : liftExpr(node.body, ctx);
       const body = prependPreludeToBody(lp.prelude, rawBody, isBlock(node.body));
-      return [(isAsync ? "ts/async-lambda" : "lambda"), lp.names, body];
+      {
+        const retTy = !(((node.type) === undefined)) ? node.type.getText(ctx.sf) : "";
+        if (!(((node.typeParameters) === undefined)) && (node.typeParameters.length > 0)) {
+          return [(isFunctionExpression(node) && !(((node.asteriskToken) === undefined)) ? "ts/gen" : (isAsync ? "ts/async-lambda" : "lambda")), lp.names, body, retTy, [], (node.typeParameters.map(((tp) => tp.getText(ctx.sf)))).join(", ")];
+        }
+        if (retTy.length > 0) {
+          return [(isFunctionExpression(node) && !(((node.asteriskToken) === undefined)) ? "ts/gen" : (isAsync ? "ts/async-lambda" : "lambda")), lp.names, body, retTy];
+        }
+        return [(isFunctionExpression(node) && !(((node.asteriskToken) === undefined)) ? "ts/gen" : (isAsync ? "ts/async-lambda" : "lambda")), lp.names, body];
+      }
     }
   }
   if (isMetaProperty(node)) {
@@ -571,6 +577,8 @@ const liftStatementToList = (stmt: Statement, ctx: LiftCtx): readonly unknown[] 
               const vName = dName.getText(ctx.sf);
               if ((decl.initializer) === undefined) {
                 (out).push(["let-decl", vName, (!(((decl.type) === undefined)) ? decl.type.getText(ctx.sf) : "unknown")]);
+              } else if (!(((decl.type) === undefined))) {
+                (out).push([(isConst ? "define" : "let"), vName, liftVariableInit(decl, ctx), decl.type.getText(ctx.sf)]);
               } else {
                 (out).push([(isConst ? "define" : "let"), vName, liftVariableInit(decl, ctx)]);
               }
@@ -629,6 +637,7 @@ const liftStatement = (stmt: Statement, ctx: LiftCtx): unknown => {
   }
   if (isForOfStatement(stmt)) {
     {
+      const loopHead = !(((stmt.awaitModifier) === undefined)) ? "for-await" : "for-of";
       const init = stmt.initializer;
       if (isVariableDeclarationList(init) && !(((init.declarations[0]) === undefined))) {
         {
@@ -641,13 +650,13 @@ const liftStatement = (stmt: Statement, ctx: LiftCtx): unknown => {
               const prelude = liftDestructuringPrelude(d0Name, itemVar, isConst, ctx);
               const rawBody = liftStatement(stmt.statement, ctx);
               const loopBody = isBlock(stmt.statement) ? ["block", ...(prelude), ...(((rawBody as readonly unknown[])).slice(1))] : ["block", ...(prelude), rawBody];
-              return ["for-of", itemVar, liftExpr(stmt.expression, ctx), loopBody];
+              return [loopHead, itemVar, liftExpr(stmt.expression, ctx), loopBody];
             }
           }
-          return ["for-of", d0Name.getText(ctx.sf), liftExpr(stmt.expression, ctx), liftStatement(stmt.statement, ctx)];
+          return [loopHead, d0Name.getText(ctx.sf), liftExpr(stmt.expression, ctx), liftStatement(stmt.statement, ctx)];
         }
       }
-      return ["for-of", init.getText(ctx.sf), liftExpr(stmt.expression, ctx), liftStatement(stmt.statement, ctx)];
+      return [loopHead, init.getText(ctx.sf), liftExpr(stmt.expression, ctx), liftStatement(stmt.statement, ctx)];
     }
   }
   if (isForStatement(stmt)) {
@@ -663,6 +672,43 @@ const liftStatement = (stmt: Statement, ctx: LiftCtx): unknown => {
       const condLifted = !(((stmt.condition) === undefined)) ? liftExpr(stmt.condition, ctx) : true;
       const incrLifted = !(((stmt.incrementor) === undefined)) ? liftExpr(stmt.incrementor, ctx) : ["block"];
       return ["for", initLifted, condLifted, incrLifted, liftStatement(stmt.statement, ctx)];
+    }
+  }
+  if (isSwitchStatement(stmt)) {
+    {
+      const out = ["switch", liftExpr(stmt.expression, ctx)] as unknown[];
+      let pendingCases = [] as unknown[];
+      for (const cl of stmt.caseBlock.clauses) {
+        {
+          if (isCaseClause(cl)) {
+            {
+              (pendingCases).push(liftExpr(cl.expression, ctx));
+              if (cl.statements.length > 0) {
+                {
+                  const stmts = [] as unknown[];
+                  for (const cs of cl.statements) {
+                    (stmts).push(liftStatement(cs, ctx));
+                  }
+                  (out).push(["case", pendingCases, ...(stmts)]);
+                  pendingCases = [] as unknown[];
+                }
+              }
+            }
+          } else if (isDefaultClause(cl)) {
+            {
+              const stmts = [] as unknown[];
+              for (const cs of cl.statements) {
+                (stmts).push(liftStatement(cs, ctx));
+              }
+              (out).push(["default", ...(stmts)]);
+            }
+          }
+        }
+      }
+      if (pendingCases.length > 0) {
+        (out).push(["case", pendingCases, ["block"]]);
+      }
+      return out;
     }
   }
   if (isTryStatement(stmt)) {
@@ -695,36 +741,6 @@ const liftStatement = (stmt: Statement, ctx: LiftCtx): unknown => {
   }
   (ctx.warnings).push(`Unsupported statement lifted as raw: ${stmt.getText(ctx.sf)}`);
   return ["raw", stmt.getText(ctx.sf)];
-};
-
-const astReferencesAny = (node: unknown, names: ReadonlySet<string>): boolean => {
-  if ((typeof node) === "string") {
-    return names.has(node);
-  }
-  if (Array.isArray(node)) {
-    {
-      if (node[0] === "quote") {
-        return false;
-      }
-      for (const item of node) {
-        if (astReferencesAny(item, names)) {
-          return true;
-        }
-      }
-      return false;
-    }
-  }
-  if ((node !== null) && ((typeof node) === "object")) {
-    {
-      for (const val of Object.values((node as Record<string, unknown>))) {
-        if (astReferencesAny(val, names)) {
-          return true;
-        }
-      }
-      return false;
-    }
-  }
-  return false;
 };
 
 /** Parses strict TypeScript source code via the TypeScript compiler API and lifts imports, re-exports, interfaces, type aliases, constants, and functions into a canonical LionModuleSpec JSON structure. */
@@ -780,6 +796,9 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
           if ((typeNames).length > 0) {
             imp.typeNames = typeNames;
           }
+          if (!(((clause) === undefined)) && !(((clause.name) === undefined))) {
+            imp.defaultName = clause.name.text;
+          }
           (imports).push(((imp as unknown) as LionImportSpec));
           continue;
         }
@@ -830,7 +849,8 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
         {
           const isExp = hasModifier(stmt.modifiers, SyntaxKind.ExportKeyword);
           const key = isExp ? stmt.name.text : `private:${stmt.name.text}`;
-          types[key] = stmt.type.getText(sf);
+          const tpSuffix = !(((stmt.typeParameters) === undefined)) && (stmt.typeParameters.length > 0) ? `<${(stmt.typeParameters.map(((tp) => tp.getText(sf)))).join(", ")}>` : "";
+          types[`${key}${tpSuffix}`] = stmt.type.getText(sf);
           continue;
         }
       }

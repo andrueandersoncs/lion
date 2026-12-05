@@ -878,6 +878,42 @@ const compileTemplate = (args: readonly unknown[], env: CompileEnv): string => {
 const formatKeyProp = (k: string, valTs: string): string =>
   IDENT_REGEX.test(k) && valTs === k ? k : `${JSON.stringify(k)}: ${valTs}`;
 
+const compileObjectSpreadTuple = (
+  entry: readonly unknown[],
+  env: CompileEnv
+): string | undefined => {
+  const [tag] = entry;
+  if (tag === "...") {
+    return `...(${compileExpr(entry[1], env)})`;
+  }
+  if (tag === "computed" && entry.length === 3) {
+    return `[${stripOuterParens(compileExpr(entry[1], env))}]: ${stripOuterParens(compileExpr(entry[2], env))}`;
+  }
+  if (tag === "getter" && entry.length === 3) {
+    const bodyTs =
+      emitStmtOrBlockBody(entry[2], env, "  ") ??
+      emitStatementReturn(entry[2], env, "  ");
+    return `get ${String(entry[1])}() {\n${bodyTs}\n}`;
+  }
+  if ((tag === "when" || tag === "unless") && entry.length === 4) {
+    const keyProp = formatKeyProp(
+      String(entry[2]),
+      stripOuterParens(compileExpr(entry[3], env))
+    );
+    const condTs = stripOuterParens(compileExpr(entry[1], env));
+    return tag === "unless"
+      ? `...(${condTs} ? {} : { ${keyProp} })`
+      : `...(${condTs} ? { ${keyProp} } : {})`;
+  }
+  if ((tag === "kv" || tag === "prop") && entry.length === 3) {
+    return formatKeyProp(
+      String(entry[1]),
+      stripOuterParens(compileExpr(entry[2], env))
+    );
+  }
+  return undefined;
+};
+
 const compileObjectSpreadEntry = (entry: unknown, env: CompileEnv): string => {
   if (typeof entry === "object" && entry !== null && !Array.isArray(entry)) {
     return Object.entries(entry)
@@ -885,27 +921,9 @@ const compileObjectSpreadEntry = (entry: unknown, env: CompileEnv): string => {
       .join(", ");
   }
   if (Array.isArray(entry) && entry.length >= 2) {
-    if (entry[0] === "...") {
-      return `...(${compileExpr(entry[1], env)})`;
-    }
-    if (entry[0] === "computed" && entry.length === 3) {
-      return `[${stripOuterParens(compileExpr(entry[1], env))}]: ${stripOuterParens(compileExpr(entry[2], env))}`;
-    }
-    if ((entry[0] === "when" || entry[0] === "unless") && entry.length === 4) {
-      const keyProp = formatKeyProp(
-        String(entry[2]),
-        stripOuterParens(compileExpr(entry[3], env))
-      );
-      const condTs = stripOuterParens(compileExpr(entry[1], env));
-      return entry[0] === "unless"
-        ? `...(${condTs} ? {} : { ${keyProp} })`
-        : `...(${condTs} ? { ${keyProp} } : {})`;
-    }
-    if ((entry[0] === "kv" || entry[0] === "prop") && entry.length === 3) {
-      return formatKeyProp(
-        String(entry[1]),
-        stripOuterParens(compileExpr(entry[2], env))
-      );
+    const compiled = compileObjectSpreadTuple(entry, env);
+    if (compiled !== undefined) {
+      return compiled;
     }
   }
   return `...(${compileExpr(entry, env)})`;
@@ -1675,7 +1693,8 @@ const emitForOfStmt = (
     `${indent}  `,
     tailTarget
   );
-  return `${indent}for (const ${bindTs} of ${iterTs}) {\n${bodyTs}\n${indent}}`;
+  const loopKw = form[0] === "for-await" ? "for await" : "for";
+  return `${indent}${loopKw} (const ${bindTs} of ${iterTs}) {\n${bodyTs}\n${indent}}`;
 };
 
 const emitForRangeStmt = (
@@ -1843,7 +1862,7 @@ const emitControlStmt = (
   if (head === "for" && form.length >= 5) {
     return emitForStmt(form, env, indent, tailTarget);
   }
-  if (head === "for-of" && form.length >= 4) {
+  if ((head === "for-of" || head === "for-await") && form.length >= 4) {
     return emitForOfStmt(form, env, indent, tailTarget);
   }
   if (head === "for-range" && form.length >= 5) {

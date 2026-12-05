@@ -431,7 +431,7 @@ export const hasQuote = (text, quote) =>
 
 // --------------------------------------------------------------- the model
 
-const unquoted = (value) =>
+export const unquoted = (value) =>
   Array.isArray(value) && value[0] === "quote" && value.length === 2
     ? value[1]
     : value;
