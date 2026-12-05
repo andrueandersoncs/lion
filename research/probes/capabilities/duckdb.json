@@ -42,9 +42,15 @@
     "id": "cap-dk-levenshtein-autofix",
     "program": [
       "begin",
+      ["define", "e", ["repo/read", "packages/core/src/errors/evaluation.ts"]],
       ["define", "c", ["repo/read", "packages/core/src/analysis/checks.ts"]],
       ["define", "a", ["repo/read", "packages/core/src/analysis/autofix.ts"]],
-      ["and", ["string/includes", "c", "Did you mean"], ["string/includes", "a", "suggestFixes"]]
+      [
+        "and",
+        ["string/includes", "e", "Did you mean"],
+        ["string/includes", "c", "callHeadTypoMessage"],
+        ["string/includes", "a", "suggestFixes"]
+      ]
     ],
     "run": "duckdb"
   },

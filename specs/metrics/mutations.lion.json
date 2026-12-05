@@ -3569,7 +3569,7 @@
           ],
           "find": [
             "quote",
-            "  if (proved && met.length > 0) {"
+            "if (proved && (met.length > 0)) {"
           ],
           "replace": [
             "quote",
@@ -4263,11 +4263,11 @@
           ],
           "find": [
             "quote",
-            "  } catch {\n    return false;\n  }\n};"
+            "  } catch (_err) {\n    {\n      return false;\n    }\n  }\n};"
           ],
           "replace": [
             "quote",
-            "  } catch {\n    return true;\n  }\n};"
+            "  } catch (_err) {\n    {\n      return true;\n    }\n  }\n};"
           ],
           "package": [
             "quote",
@@ -4696,7 +4696,7 @@
           ],
           "find": [
             "quote",
-            "const variable = form.startsWith(\"?\") && form !== X && form !== \"?_\";"
+            "const variable = (form.startsWith(\"?\") && (form !== X)) && (form !== \"?_\");"
           ],
           "replace": [
             "quote",
@@ -4725,7 +4725,7 @@
           ],
           "find": [
             "quote",
-            "return verdict === \"same\" || verdict === \"skipped\";"
+            "return (verdict === \"same\") || (verdict === \"skipped\");"
           ],
           "replace": [
             "quote",
@@ -6456,11 +6456,11 @@
           ],
           "find": [
             "quote",
-            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  expectBoolean(assumed(model, goal, vars), ((value) => `As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]].`));"
+            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  expectBoolean(assumed(model, goal, vars), ((value) => conditionGoalMsg(show(instantiate(goal, vars)), show(value))));"
           ],
           "replace": [
             "quote",
-            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  Effect.flatMap(assumed(model, goal, vars), ((value) => (typeof value) === \"boolean\" ? Effect.succeed(true) : logicError(`As a goal, ${show(instantiate(goal, vars))} must be true or false, but its expression gives ${show(value)}. Use it as a value, as in [\"=\", \"?found\", [\"assuming\", ...]].`)));"
+            "const holdsAssuming = (model: Model, goal: LogicForm, vars: Vars): LogicEffect<boolean> =>\n  Effect.map(assumed(model, goal, vars), (() => true));"
           ],
           "tests": "ASSUMING_TESTS"
         },
@@ -14309,25 +14309,35 @@
             "scripts/check-quotes.mjs"
           ]
         ],
-        [
-          "research",
-          [
+        {
+          "name": [
             "quote",
             "spacing at the start of a saved text counts when a quote is looked for"
           ],
-          [
+          "file": [
             "quote",
-            "    .trim();"
+            "skills/lion-reasoning/scripts/lib.mjs"
           ],
-          [
+          "find": [
             "quote",
-            "    .trimEnd();"
+            "    .replace(WHITESPACE, \" \")\n    .trim();"
           ],
-          [
+          "replace": [
             "quote",
-            "scripts/check-quotes.mjs"
+            "    .replace(WHITESPACE, \" \")\n    .trimEnd();"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/research-skill.test.ts"
+            ]
           ]
-        ],
+        },
         [
           "research",
           [
@@ -15729,7 +15739,7 @@
           ],
           "find": [
             "quote",
-            "          ran.set(name, res.ran);"
+            "ran.set(name, res.ran);"
           ],
           "replace": [
             "quote",
@@ -15758,7 +15768,7 @@
           ],
           "find": [
             "quote",
-            "        ran: { exit: code, output:"
+            "\"ran\": { \"exit\": code, \"output\":"
           ],
           "replace": [
             "quote",
@@ -15845,7 +15855,7 @@
           ],
           "find": [
             "quote",
-            "    .filter((entry) => !SKIPPED.has(entry.name))"
+            ".filter(((entry) => !(SKIPPED.has(entry.name))))"
           ],
           "replace": [
             "quote",

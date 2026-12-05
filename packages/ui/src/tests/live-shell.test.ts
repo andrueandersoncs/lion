@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { renderUi } from "../dom.ts";
-import { mountLiveUiShell } from "../live-shell.ts";
+import { mountLiveUiShell, readTabFromHash } from "../live-shell.ts";
 import type { UiNode } from "../types.ts";
 
 const DASH_CHAR_RE = /-([a-z])/g;
@@ -419,5 +419,128 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
       expect(selectRoot?.classList.contains("is-open")).toBe(false);
     },
     { arbitrary: { runs: 15 } }
+  );
+
+  it.effect.prop(
+    "isolates multi-tab state via URL hash (?tab= on /ui, /events, /action) and reconnects SSE on hashchange",
+    {
+      initialTab: Arbitrary.schema(
+        Schema.Literals(["overview", "queue", "workers", "proofs"])
+      ),
+      nextTab: Arbitrary.schema(
+        Schema.Literals(["researchers", "merge", "queue", "workers"])
+      ),
+    },
+    ({ initialTab, nextTab }) =>
+      Effect.promise(async () => {
+        expect(readTabFromHash(`#${initialTab}`)).toBe(initialTab);
+        expect(readTabFromHash(`  ##${nextTab.toUpperCase()}  `)).toBe(nextTab);
+        expect(readTabFromHash("#bad/tab?x=1")).toBeUndefined();
+        expect(readTabFromHash("")).toBeUndefined();
+
+        const fakeDoc: Record<string, unknown> = {
+          addEventListener() {
+            // noop
+          },
+          createElement(tag: string) {
+            return makeFakeNode(tag, fakeDoc);
+          },
+          createElementNS(_ns: string, tag: string) {
+            return makeFakeNode(tag, fakeDoc);
+          },
+          createTextNode(text: string) {
+            const n = makeFakeNode("#text", fakeDoc);
+            n.textContent = text;
+            return n;
+          },
+        };
+        const body = makeFakeNode("body", fakeDoc);
+        const root = makeFakeNode("main", fakeDoc);
+        root.setAttribute("data-lion-tab-hash", "1");
+        body.appendChild(root);
+
+        const hashListeners: (() => void)[] = [];
+        const fakeWindow = {
+          addEventListener(ev: string, fn: () => void) {
+            if (ev === "hashchange") {
+              hashListeners.push(fn);
+            }
+          },
+          history: {
+            replaceState(_s: unknown, _t: string, url: string) {
+              fakeWindow.location.hash = url;
+            },
+          },
+          location: { hash: `#${initialTab}` },
+          removeEventListener(ev: string, fn: () => void) {
+            if (ev === "hashchange") {
+              const idx = hashListeners.indexOf(fn);
+              if (idx >= 0) {
+                hashListeners.splice(idx, 1);
+              }
+            }
+          },
+        };
+
+        const sseUrls: string[] = [];
+        const fetchedUrls: string[] = [];
+        class FakeEventSource {
+          constructor(url: string) {
+            sseUrls.push(url);
+          }
+          addEventListener() {
+            // noop
+          }
+          close() {
+            // noop
+          }
+        }
+
+        const origWindow = (globalThis as Record<string, unknown>).window;
+        const origFetch = globalThis.fetch;
+        const origEventSource = globalThis.EventSource;
+        (globalThis as Record<string, unknown>).window = fakeWindow;
+        globalThis.EventSource =
+          FakeEventSource as unknown as typeof EventSource;
+        globalThis.fetch = ((url: string | URL | Request) => {
+          fetchedUrls.push(String(url));
+          return Promise.resolve({
+            json: () =>
+              Promise.resolve({
+                activeTab: String(url).split("tab=")[1] ?? "overview",
+                rev: fetchedUrls.length,
+                tree: makeTextTree(`view-${String(url)}`),
+              }),
+          });
+        }) as unknown as typeof fetch;
+
+        const dispose = mountLiveUiShell(
+          root as unknown as HTMLElement,
+          "/api/ops",
+          "light"
+        );
+        try {
+          await new Promise((r) => setTimeout(r, 10));
+          expect(fetchedUrls[0]).toBe(`/api/ops/ui?tab=${initialTab}`);
+          expect(sseUrls[0]).toBe(`/api/ops/events?tab=${initialTab}`);
+
+          if (nextTab !== initialTab) {
+            fakeWindow.location.hash = `#${nextTab}`;
+            for (const fn of [...hashListeners]) {
+              fn();
+            }
+            await new Promise((r) => setTimeout(r, 10));
+            expect(fetchedUrls.at(-1)).toBe(`/api/ops/ui?tab=${nextTab}`);
+            expect(sseUrls.at(-1)).toBe(`/api/ops/events?tab=${nextTab}`);
+          }
+        } finally {
+          dispose();
+          expect(hashListeners).toHaveLength(0);
+          (globalThis as Record<string, unknown>).window = origWindow;
+          globalThis.fetch = origFetch;
+          globalThis.EventSource = origEventSource;
+        }
+      }),
+    { arbitrary: { runs: 10 } }
   );
 });

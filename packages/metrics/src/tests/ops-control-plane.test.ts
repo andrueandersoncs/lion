@@ -1,24 +1,38 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
+import { parseWorkerArgs } from "../../worker.ts";
 import {
   ALLOWED_OPS_ACTIONS,
   clampOpsPort,
   frontierCellTone,
   isAllowedOpsAction,
   isLoopbackHost,
+  shouldTriggerScheduledResearch,
   taskStatusTone,
   validateInboxUrl,
 } from "../ops-kernel.ts";
-import { startOpsServer } from "../ops-server.ts";
+import {
+  archiveWorkerRunReport,
+  normalizeOpsTab,
+  startOpsServer,
+} from "../ops-server.ts";
 import {
   collectOpsSnapshot,
   isLocalPidAlive,
   type OpsSnapshot,
+  readWorkerLogTail,
 } from "../ops-snapshot.ts";
 import {
   buildOpsDashboardUi,
@@ -32,7 +46,9 @@ import {
   recordWorkerHeartbeat,
 } from "../work-queue.ts";
 import {
+  appendWorkerLogLine,
   buildWorkerRunTraceIngestProgram,
+  formatAgentStreamLogLines,
   recordWorkerRunTrace,
 } from "../worker-cli.ts";
 
@@ -119,6 +135,7 @@ const makeSyntheticSnapshot = (
       alive: true,
       branch: `worker/task-${taskSlug}-e2`,
       epoch: 2,
+      logTail: [`[10:00:00] [worker-slot-1] claimed task-${taskSlug}`],
       phase: "running",
       pid: process.pid,
       source: "heartbeat",
@@ -316,23 +333,63 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       expect(parsed.onceSnapshot).toBe(true);
       expect(parsed.unknownFlags).toEqual([]);
       expect(parseOpsArgs([`--bogus-${slug}`]).unknownFlags).toHaveLength(1);
+
+      const wParsed = parseWorkerArgs(["--task", `task-${slug}`, "--watch"]);
+      expect(wParsed.taskId).toBe(`task-${slug}`);
+      expect(wParsed.watch).toBe(true);
+      expect(wParsed.unknownFlags).toEqual([]);
+
+      expect(
+        shouldTriggerScheduledResearch(0, 0, 0, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 1, 0, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 1200, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(
+          30,
+          0,
+          0,
+          1200,
+          10_000,
+          10_000,
+          9_999_999
+        )
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 0, 1200, 0, 10_000, 1_799_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 100, 1200, 100, 10_000, 1_800_000)
+      ).toBe(true);
+      expect(normalizeOpsTab("workers")).toBe("workers");
+      expect(normalizeOpsTab(`bogus-${slug}`)).toBeUndefined();
     },
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 23 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 29 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(23);
+    expect(checks.length).toBeGreaterThanOrEqual(29);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
       "external_worker_visibility_soundness",
+      "lease_active_claimed_only",
+      "autonomy_budget_and_overlap_guard",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
       "auto_background_sync_safety",
       "worker_restart_visibility_safety",
       "worker_restart_blind_spot_bug_caught",
+      "multitab_view_isolation_safety",
+      "multitab_shared_clobber_bug_caught",
+      "run_archive_non_destructive_safety",
+      "external_worker_log_tail_liveness",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -599,6 +656,66 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
 
           const verifyRes = await postAction({ type: "verify-models" });
           expect(verifyRes.status).toBe(200);
+
+          // Multi-tab ?tab= isolation: /api/ops/ui?tab=queue and ?tab=proofs stay independent
+          const qUi = (await (
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=queue`)
+          ).json()) as { readonly activeTab?: string; readonly tree: unknown };
+          const pUi = (await (
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=proofs`)
+          ).json()) as { readonly activeTab?: string; readonly tree: unknown };
+          expect(qUi.activeTab).toBe("queue");
+          expect(JSON.stringify(qUi.tree)).toContain("ops-tab-queue");
+          expect(pUi.activeTab).toBe("proofs");
+          expect(JSON.stringify(pUi.tree)).toContain("ops-tab-proofs");
+
+          // Autonomy schedule toggle persists cleanly
+          const autoOn = await postAction({ type: "set-autonomy" }, "60");
+          expect(autoOn.status).toBe(200);
+          const autoOff = await postAction({ type: "set-autonomy" }, "0");
+          expect(autoOff.status).toBe(200);
+
+          // Non-destructive archive-run moves .json and .log to .cache/worker-runs/archived/
+          const runsDir = join(tmpDir, ".cache/worker-runs");
+          mkdirSync(runsDir, { recursive: true });
+          const repFile = join(runsDir, `arch-${slug}-e1.json`);
+          const logFile = join(runsDir, `arch-${slug}-e1.log`);
+          writeFileSync(
+            repFile,
+            JSON.stringify({
+              agentId: "worker-1",
+              branch: `worker/arch-${slug}-e1`,
+              epoch: 1,
+              ok: false,
+              taskId: `arch-${slug}`,
+            })
+          );
+          appendWorkerLogLine(logFile, `started arch-${slug}`);
+          expect(
+            formatAgentStreamLogLines(
+              "stdout",
+              '{"type":"tool_use","name":"read_file"}\n'
+            )
+          ).toEqual(["tool: read_file"]);
+          expect(readWorkerLogTail(tmpDir, `arch-${slug}`, 1)).toHaveLength(1);
+
+          const archRes = await postAction({
+            epoch: 1,
+            taskId: `arch-${slug}`,
+            type: "archive-run",
+          });
+          expect(archRes.status).toBe(200);
+          expect(existsSync(repFile)).toBe(false);
+          expect(existsSync(logFile)).toBe(false);
+          expect(
+            existsSync(join(runsDir, "archived", `arch-${slug}-e1.json`))
+          ).toBe(true);
+          expect(
+            existsSync(join(runsDir, "archived", `arch-${slug}-e1.log`))
+          ).toBe(true);
+          expect(archiveWorkerRunReport(tmpDir, `missing-${slug}`, 9)).toBe(
+            false
+          );
 
           // Seed a dummy file just to ensure cleanup handles nested artifacts
           writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");

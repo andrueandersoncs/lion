@@ -69,7 +69,7 @@
     "OpsFrontierSummary": "{\n  readonly coveredNiches: number;\n  readonly domains: readonly string[];\n  readonly levels: readonly string[];\n  readonly rows: readonly OpsFrontierMatrixRow[];\n  readonly totalNiches: number;\n  readonly uncoveredNiches: number;\n}",
     "OpsResearchBudget": "{\n  readonly dailyCapCents: number;\n  readonly dateCompact: string;\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weeklyCapCents: number;\n}",
     "OpsBranchSummary": "{\n  readonly researchBranches: readonly string[];\n  readonly workerBranches: readonly string[];\n}",
-    "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
+    "OpsLiveWorkerItem": "{\n  readonly agentId: string;\n  readonly alive: boolean;\n  readonly branch: string;\n  readonly epoch: number;\n  readonly logTail: readonly string[];\n  readonly phase: string;\n  readonly pid: number | undefined;\n  readonly source: \"heartbeat\" | \"lease\";\n  readonly taskId: string;\n  readonly updatedAtMs: number;\n}",
     "OpsPendingProposalItem": "{\n  readonly id: string;\n  readonly kind: string;\n  readonly proposalKey: string;\n  readonly status: string;\n}",
     "OpsTraceMemorySummary": "{\n  readonly attestationCount: number;\n  readonly cleanPassCount: number;\n  readonly compiledWorkflowCount: number;\n  readonly contaminatedPassCount: number;\n  readonly guardrailCount: number;\n  readonly pendingProposalCount: number;\n  readonly pendingProposals: readonly OpsPendingProposalItem[];\n  readonly proceduralCount: number;\n  readonly semanticCount: number;\n  readonly traceCount: number;\n}",
     "OpsSnapshot": "{\n  readonly branches: OpsBranchSummary;\n  readonly budget: OpsResearchBudget;\n  readonly claimableCount: number;\n  readonly frictionEvents: readonly OpsFrictionItem[];\n  readonly frontier: OpsFrontierSummary;\n  readonly inboxItems: readonly OpsInboxItem[];\n  readonly liveWorkers: readonly OpsLiveWorkerItem[];\n  readonly mergeItems: readonly OpsMergeItem[];\n  readonly processes: readonly OpsManagedProcess[];\n  readonly roadmap: readonly RoadmapCandidateItem[];\n  readonly roadmapLoaded: boolean;\n  readonly scopeLocks: readonly OpsScopeLockItem[];\n  readonly scoutLeads: readonly OpsScoutLeadItem[];\n  readonly storePath: string;\n  readonly tasks: readonly OpsTaskItem[];\n  readonly telemetry: readonly OpsTelemetryItem[];\n  readonly traceMemory?: OpsTraceMemorySummary | undefined;\n  readonly updatedAt: string;\n  readonly workerRuns: readonly OpsWorkerRunReport[];\n}"
@@ -393,6 +393,37 @@
       ]
     },
     {
+      "name": "readWorkerLogTail",
+      "export": true,
+      "doc": "Reads the last maxLines lines from .cache/worker-runs/<sanitized-task>-e<epoch>.log so Mission Control can stream live logs for external and surviving workers.",
+      "params": [
+        ["repoRoot", "string"],
+        ["taskId", "string"],
+        ["epoch", "number"],
+        ["maxLines", "number = 80"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
+        ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
+        ["define", "logPath", ["join", "repoRoot", ["quote", ".cache/worker-runs"], ["template", "slug", ["quote", "-e"], "epoch", ["quote", ".log"]]]],
+        ["if", ["not", ["existsSync", "logPath"]], ["return", ["array/make"]]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "lines", [".call", [".call", ["readFileSync", "logPath", ["quote", "utf8"]], "split", ["quote", "\n"]], "filter", ["lambda", [["ln", "string"]], ["number/greaterThan", [".", [".call", "ln", "trim"], "length"], 0]]]],
+            ["define", "lim", ["if", ["number/greaterThan", "maxLines", 0], "maxLines", 80]],
+            ["return", ["if", ["number/greaterThan", [".", "lines", "length"], "lim"], [".call", "lines", "slice", ["number/subtract", [".", "lines", "length"], "lim"]], "lines"]]
+          ],
+          "tailErr",
+          ["return", ["array/make"]]
+        ]
+      ]
+    },
+    {
       "name": "isLocalPidAlive",
       "export": true,
       "doc": "Checks whether a positive local OS process ID is currently alive using signal 0 (treating EPERM as alive and ESRCH as exited).",
@@ -703,6 +734,7 @@
             ["define", "pidOpt", ["if", ["number/greaterThan", "rawPid", 0], "rawPid", ["undefined"]]],
             ["define", "alive", ["if", ["!=", "pidOpt", ["undefined"]], ["isLocalPidAlive", "pidOpt"], true]],
             ["if", ["not", "alive"], ["continue"]],
+            ["define", "hbEpoch", ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "epoch"]], 1]]],
             [".call", "seenWorkerTasks", "add", "tid"],
             [
               ".call",
@@ -712,7 +744,8 @@
                 "agentId": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "agent"]], ["quote", "worker"]]],
                 "alive": true,
                 "branch": ["ts/call", ["global", "String"], ["??", ["index", "hbr", ["quote", "branch"]], ["quote", ""]]],
-                "epoch": ["ts/call", ["global", "Number"], ["??", ["index", "hbr", ["quote", "epoch"]], 1]],
+                "epoch": "hbEpoch",
+                "logTail": ["readWorkerLogTail", "repoRoot", "tid", "hbEpoch", 80],
                 "phase": "ph",
                 "pid": "pidOpt",
                 "source": ["quote", "heartbeat"],
@@ -743,6 +776,7 @@
                   "alive": true,
                   "branch": ["??", "matchedBranch", ["template", ["quote", "worker/"], [".", "ti", "id"], ["quote", "-e"], "ep"]],
                   "epoch": "ep",
+                  "logTail": ["readWorkerLogTail", "repoRoot", [".", "ti", "id"], "ep", 80],
                   "phase": ["quote", "running"],
                   "pid": ["undefined"],
                   "source": ["quote", "lease"],

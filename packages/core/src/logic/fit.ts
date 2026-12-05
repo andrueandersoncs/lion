@@ -12,7 +12,7 @@ import { boundNames } from "@/evaluation/environment";
 import { apply, call } from "@/evaluation/special-forms/function";
 import { lambdaOf, suspendArguments } from "@/evaluation/special-forms/lambda";
 import type { Vars } from "@/logic/model";
-import { notRecord } from "@/logic/reasons";
+import { notRecord, schemaBeingDeclaredMsg } from "@/logic/reasons";
 import { answerKey, buildOf, builtBy, compareValues, DeferredCall, expression, isArgumentsOnly, isForm, isListTerm, isPlainObject, isQuestion, lambdaInfo, type LionFunction, LogicForm, logicFunction, LogicValue, LogicVariable, memoWeak, nameFunctions, nameOf, patternParts, readsOnlyArguments, recordKeys, registerSchema, relationOf, render, sameValue, ScalarsetAtom, scalarsetSpec, schemaBuilder, type SchemaInfo, schemaOf, show, Unknown, valueChildren } from "@/logic/terms";
 import { type Checking, LionCheckingService } from "@/services/checking";
 import { LionEnvironmentService } from "@/services/evaluation";
@@ -296,7 +296,7 @@ const checkFunction = (schema: LionFunction, value: unknown, at: Check, vars: Va
   const named = schemaOf(schema);
   if (named !== undefined) {
     if (named.definition === undefined) {
-      return logicError(`Schema "${named.name}" is still being declared, so nothing can be checked against it yet. Its shape can name it, but cannot call it.`);
+      return logicError(schemaBeingDeclaredMsg(named.name, true));
     }
     return checkNamed(schema, named, value, at, vars);
   }

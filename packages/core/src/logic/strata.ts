@@ -306,6 +306,40 @@ const computeStrataOf = (rules: readonly CompiledRule[]): ReadonlyMap<string, St
   return strata;
 };
 
+/** Canonical [recursion] error when a non-lattice aggregate crosses recursion. */
+export const aggregateThroughRecursionMsg = (shownRule: string, aggLabel: string, dependency: string, head: string, latticeNames: string, isCustom: boolean): string => {
+  const label = isCustom ? aggLabel : `aggregate/${aggLabel}`;
+  return `Rule ${shownRule} aggregates with ${label} over "${dependency}", which depends on "${head}". Only ${latticeNames}, or a solver-certified associative, commutative, idempotent merge lambda, can go through recursion.`;
+};
+
+/** Canonical [recursion] error when a plain relation participates in an aggregate cycle. */
+export const aggregateCycleMsg = (plain: string, head: string, latticeNames: string): string =>
+  `"${plain}" and "${head}" depend on each other, so "${plain}" must aggregate too. Every relation in a recursive cycle through an aggregate must aggregate with ${latticeNames}.`;
+
+/** Canonical [recursion] error when a computed relation depends on itself. */
+export const computedNotRecursiveMsg = (call: string, othersList: string): string =>
+  `${call} reads relations that depend on its own results, through ${othersList}. A computed relation cannot be part of a recursive cycle.`;
+
+/** Canonical [recursion] error when a question depends on a recursive relation. */
+export const questionThroughRecursionMsg = (shownRule: string, dep: string, head: string): string =>
+  questionWhileDerivingMsg(`${dep}${" (in rule "}${shownRule}${" depending on \""}${head}${"\")"}`);
+
+/** Canonical [recursion] error when a relation is queried through recursion. */
+export const questionWhileDerivingMsg = (name: string): string =>
+  `"${name}" cannot be queried recursively: a question, such as a find or a goal used as a value, cannot go through recursion.`;
+
+/** Canonical [recursion] error when a recursive rule invents or computes a new value in its head. */
+export const newValueInRecursionMsg = (shownRule: string, action: string, _isInvent: boolean, latticeNamesOr: string): string =>
+  `Rule ${shownRule} introduces a new value (${action}) in its head while recursing, which may never finish; compute or invent it outside recursion, or aggregate with ${latticeNamesOr}.`;
+
+/** Canonical [recursion] label describing invented/computed value in a recursive head. */
+export const makingRecursionActionLabel = (isSome: boolean, detail: string): string =>
+  isSome ? `some ${detail}` : `computed${detail}`;
+
+/** Canonical [recursion] error when a lattice aggregate fails to converge within MAX_LATTICE_ROUNDS. */
+export const aggregateConvergesMsg = (namesList: string, maxRounds: number): string =>
+  `${namesList} kept improving after ${maxRounds} rounds, so evaluation stopped. A cycle can improve a value forever, such as a negative-weight cycle under aggregate/min.`;
+
 /** The values a rule puts in the columns of its head, and where each comes from. */
 export const flowsOf: (rule: CompiledRule) => readonly Flow[] = memoWeak(computeFlowsOf);
 

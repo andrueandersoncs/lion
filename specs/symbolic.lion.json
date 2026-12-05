@@ -208,7 +208,8 @@
         "negate",
         "ONE",
         "ratio",
-        "ZERO"
+        "ZERO",
+        "divByZeroMsg"
       ],
       "typeNames": [
         "Rational"
@@ -6606,7 +6607,10 @@
                 "holdsWhere",
                 [
                   "array/make",
-                  ["quote", "="],
+                  [
+                    "quote",
+                    "="
+                  ],
                   [
                     "index",
                     "rest",
@@ -10389,12 +10393,8 @@
                     "kv",
                     "message",
                     [
-                      "template",
-                      "name",
-                      [
-                        "quote",
-                        " by zero has no finite result."
-                      ]
+                      "divByZeroMsg",
+                      "name"
                     ]
                   ]
                 ]
@@ -11178,12 +11178,8 @@
                     "kv",
                     "message",
                     [
-                      "template",
-                      "name",
-                      [
-                        "quote",
-                        " by zero has no finite result."
-                      ]
+                      "divByZeroMsg",
+                      "name"
                     ]
                   ]
                 ]

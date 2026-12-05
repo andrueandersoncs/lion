@@ -2702,7 +2702,7 @@
     },
     {
       "name": "completeWorkTask",
-      "doc": "Fenced task completion: marks work/task done and retracts its work/scope_lock facts.",
+      "doc": "Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts.",
       "export": true,
       "async": true,
       "params": [
@@ -2725,7 +2725,7 @@
           "quote",
           "done"
         ],
-        false
+        true
       ]
     },
     {

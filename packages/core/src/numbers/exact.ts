@@ -352,6 +352,26 @@ export const power = (a: LionNumber, b: LionNumber): LionNumber | undefined => {
 export const toNearest = (a: LionNumber): number =>
   (typeof a) === "number" ? a : nearest(a);
 
+/** Canonical [numbers] message when JSON text cannot be parsed. */
+export const notJsonMsg = (detail: string): string =>
+  `The text is not JSON: ${detail}`;
+
+/** Canonical [numbers] source location label (line N, column M). */
+export const readingPlaceMsg = (line: number, col: number): string =>
+  `line ${line}, column ${col}`;
+
+/** Canonical [numbers] message for symbolic division/remainder by zero. */
+export const divByZeroMsg = (name: string): string =>
+  noFiniteResultReason(undefined, `${name}${" by zero "}`);
+
+/** Canonical [numbers] reason suffix for non-finite arithmetic or power digit overflow. */
+export const noFiniteResultReason = (maxDigits: number | undefined = undefined, prefix = ""): string =>
+  `${prefix}has no finite result${(maxDigits) === undefined ? "" : ` (max ${maxDigits} digits)`}`;
+
+/** Canonical [numbers] operator label for exponentiation. */
+export const powerOperatorLabel = (): string =>
+  "power";
+
 /** A number no JavaScript number writes. Each value is made once, so two `Exact`s are the same value exactly when they are the same object. */
 export class Exact implements Rational {
   readonly d: bigint;

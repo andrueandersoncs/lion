@@ -9,6 +9,10 @@
 // Runs under node or bun.
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import {
+  normalize as normalizeText,
+  unquoted,
+} from "../../lion-reasoning/scripts/lib.mjs";
 import { isMain } from "./lion.mjs";
 
 const SINGLE_QUOTES = /[‘’‚‛′]/g;
@@ -60,17 +64,7 @@ const indexed = (text) => {
   };
 };
 
-const normalizeFast = (text) =>
-  text
-    .normalize("NFKC")
-    .replace(SINGLE_QUOTES, "'")
-    .replace(DOUBLE_QUOTES, '"')
-    .replace(DASHES, "-")
-    .replace(ELLIPSIS, "...")
-    .replace(WHITESPACE, " ")
-    .trim();
-
-export const normalize = (text) => normalizeFast(text);
+export const normalize = normalizeText;
 
 // Claims in model.json frequently interleave sources, so normalized and
 // indexed source texts are cached in bounded Maps: each long source is
@@ -103,7 +97,7 @@ const normalizedSource = (text) => {
   if (cached !== undefined) {
     return cached;
   }
-  return cachePut(normalizedCache, text, normalizeFast(text));
+  return cachePut(normalizedCache, text, normalize(text));
 };
 
 /** Whether the quote is in the text, word for word. */
@@ -122,11 +116,6 @@ export const whereIn = (text, quote) => {
   const at = wanted === "" ? -1 : compared.indexOf(wanted);
   return at === -1 ? undefined : [from[at], to[at + wanted.length - 1]];
 };
-
-const unquoted = (value) =>
-  Array.isArray(value) && value[0] === "quote" && value.length === 2
-    ? value[1]
-    : value;
 
 /** The claims a saved model holds: each one's id, source, and quote. */
 export const claimsOf = (model) =>
