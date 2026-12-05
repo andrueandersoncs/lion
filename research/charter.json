@@ -5,10 +5,12 @@
     "circuitBreakerMinPromotions": 1,
     "circuitBreakerWindow": 3,
     "dailyMaxCents": 1200,
+    "dailyMaxTokens": 3000000,
     "perRunMaxCents": 400,
     "tier1TriageCostCents": 10,
     "tier2DeepDiveCostCents": 400,
-    "weeklyMaxCents": 10000
+    "weeklyMaxCents": 10000,
+    "weeklyMaxTokens": 15000000
   },
   "channels": {
     "demandPullEnabled": true,

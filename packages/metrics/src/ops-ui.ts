@@ -14,7 +14,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
-import type { OpsInboxItem, OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "./ops-snapshot.ts";
+import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface OpsAutonomyState {
@@ -188,25 +188,9 @@ export const readOpsRequestBody = (req: IncomingMessage): Promise<string> =>
   return req.on("error", reject);
 }));
 
-/** Writes a JSON response with loopback-only CORS headers for Lion Mission Control. */
-export const sendOpsJson = (res: ServerResponse, status: number, payload: unknown, origin: string | undefined = undefined): void => {
-  res.statusCode = status;
-  res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", "no-store");
-  if ((origin !== undefined) && (origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:"))) {
-    {
-      res.setHeader("Access-Control-Allow-Origin", origin);
-      res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Lion-Ops");
-      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-    }
-  }
-  res.end(JSON.stringify(payload));
-  return;
-};
-
-/** Serves Mission Control static HTML, JS shell, and CSS assets, returning true if handled. */
-export const serveOpsStaticAsset = (method: string | undefined, pathOnly: string, res: ServerResponse, shellJsPath: string, uiCssPath: string, origin: string | undefined): boolean => {
-  if ((method === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"))) {
+/** Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId), returning true if handled. */
+export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repoRoot: string, shellJsPath: string, uiCssPath: string, origin: string | undefined): boolean => {
+  if ((pathOnly === "/") || (pathOnly === "/index.html")) {
     {
       res.statusCode = 200;
       res.setHeader("Content-Type", "text/html; charset=utf-8");
@@ -214,7 +198,7 @@ export const serveOpsStaticAsset = (method: string | undefined, pathOnly: string
       return true;
     }
   }
-  if ((method === "GET") && (pathOnly === "/ops-shell.js")) {
+  if (pathOnly === "/ops-shell.js") {
     {
       if (!(existsSync(shellJsPath))) {
         {
@@ -229,7 +213,7 @@ export const serveOpsStaticAsset = (method: string | undefined, pathOnly: string
       return true;
     }
   }
-  if ((method === "GET") && (pathOnly === "/ui-styles.css")) {
+  if (pathOnly === "/ui-styles.css") {
     {
       const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
       res.statusCode = 200;
@@ -239,7 +223,43 @@ export const serveOpsStaticAsset = (method: string | undefined, pathOnly: string
       return true;
     }
   }
+  if (pathOnly.startsWith("/api/ops/research-explorer/")) {
+    {
+      serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), origin);
+      return true;
+    }
+  }
   return false;
+};
+
+/** Serves a persisted interactive research explorer HTML file with fail-closed runId validation. */
+export const serveOpsResearchExplorer = (res: ServerResponse, repoRoot: string, runIdParam: string, origin: string | undefined): void => {
+  const exp = readResearchExplorerHtml(repoRoot, runIdParam);
+  if (exp.status !== 200) {
+    {
+      sendOpsJson(res, exp.status, { "error": (exp.error ?? "Unavailable") }, origin);
+      return;
+    }
+  }
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.end((exp.html ?? ""));
+};
+
+/** Writes a JSON response with loopback-only CORS headers for Lion Mission Control. */
+export const sendOpsJson = (res: ServerResponse, status: number, payload: unknown, origin: string | undefined = undefined): void => {
+  res.statusCode = status;
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Cache-Control", "no-store");
+  if ((origin !== undefined) && (origin.startsWith("http://localhost:") || origin.startsWith("http://127.0.0.1:"))) {
+    {
+      res.setHeader("Access-Control-Allow-Origin", origin);
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-Lion-Ops");
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    }
+  }
+  res.end(JSON.stringify(payload));
+  return;
 };
 
 /** Builds CLI arguments for retrying a single failed worker task from Mission Control. */

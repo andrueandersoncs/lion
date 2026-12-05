@@ -42,6 +42,7 @@
     },
     {
       "from": "./ops-snapshot.ts",
+      "names": ["readResearchExplorerHtml"],
       "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot", "OpsTaskItem"]
     },
     {
@@ -450,6 +451,92 @@
       ]
     },
     {
+      "name": "tryServeOpsStaticGet",
+      "export": true,
+      "doc": "Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId), returning true if handled.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["pathOnly", "string"],
+        ["repoRoot", "string"],
+        ["shellJsPath", "string"],
+        ["uiCssPath", "string"],
+        ["origin", "string | undefined"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]],
+          [
+            "block",
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+            [".call", "res", "end", "OPS_INDEX_HTML"],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          ["=", "pathOnly", ["quote", "/ops-shell.js"]],
+          [
+            "block",
+            ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendOpsJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return", true]]],
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
+            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+            [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          ["=", "pathOnly", ["quote", "/ui-styles.css"]],
+          [
+            "block",
+            ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
+            ["set!", [".", "res", "statusCode"], 200],
+            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
+            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+            [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
+            ["return", true]
+          ]
+        ],
+        [
+          "if",
+          [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]],
+          [
+            "block",
+            ["serveOpsResearchExplorer", "res", "repoRoot", [".call", "pathOnly", "slice", 27], "origin"],
+            ["return", true]
+          ]
+        ],
+        ["return", false]
+      ]
+    },
+    {
+      "name": "serveOpsResearchExplorer",
+      "export": true,
+      "doc": "Serves a persisted interactive research explorer HTML file with fail-closed runId validation.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["repoRoot", "string"],
+        ["runIdParam", "string"],
+        ["origin", "string | undefined"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "exp", ["readResearchExplorerHtml", "repoRoot", "runIdParam"]],
+        ["if", ["!=", [".", "exp", "status"], 200], ["block", ["sendOpsJson", "res", [".", "exp", "status"], { "error": ["??", [".", "exp", "error"], ["quote", "Unavailable"]] }, "origin"], ["return"]]],
+        ["set!", [".", "res", "statusCode"], 200],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+        [".call", "res", "end", ["??", [".", "exp", "html"], ["quote", ""]]]
+      ]
+    },
+    {
       "name": "sendOpsJson",
       "export": true,
       "doc": "Writes a JSON response with loopback-only CORS headers for Lion Mission Control.",
@@ -478,62 +565,6 @@
         ],
         [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
         ["return"]
-      ]
-    },
-    {
-      "name": "serveOpsStaticAsset",
-      "export": true,
-      "doc": "Serves Mission Control static HTML, JS shell, and CSS assets, returning true if handled.",
-      "params": [
-        ["method", "string | undefined"],
-        ["pathOnly", "string"],
-        ["res", "ServerResponse"],
-        ["shellJsPath", "string"],
-        ["uiCssPath", "string"],
-        ["origin", "string | undefined"]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        [
-          "if",
-          ["and", ["=", "method", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]],
-          [
-            "block",
-            ["set!", [".", "res", "statusCode"], 200],
-            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
-            [".call", "res", "end", "OPS_INDEX_HTML"],
-            ["return", true]
-          ]
-        ],
-        [
-          "if",
-          ["and", ["=", "method", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
-          [
-            "block",
-            ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendOpsJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return", true]]],
-            ["set!", [".", "res", "statusCode"], 200],
-            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
-            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-            [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
-            ["return", true]
-          ]
-        ],
-        [
-          "if",
-          ["and", ["=", "method", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
-          [
-            "block",
-            ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
-            ["set!", [".", "res", "statusCode"], 200],
-            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
-            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-            [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
-            ["return", true]
-          ]
-        ],
-        ["return", false]
       ]
     },
     {

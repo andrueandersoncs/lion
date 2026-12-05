@@ -49,7 +49,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryWorkerArgs", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "serveOpsStaticAsset", "writeInboxItems"],
+      "names": ["buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryWorkerArgs", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -998,7 +998,11 @@
                       ["return"]
                     ]
                   ],
-                  ["if", ["serveOpsStaticAsset", [".", "req", "method"], "pathOnly", "res", "shellJsPath", "uiCssPath", "origin"], ["return"]],
+                  [
+                    "if",
+                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["tryServeOpsStaticGet", "res", "pathOnly", "repoRoot", "shellJsPath", "uiCssPath", "origin"]],
+                    ["return"]
+                  ],
                   [
                     "if",
                     ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/snapshot"]]],

@@ -76,7 +76,7 @@ bun run extract --changed                              # verify specs & regenera
 bun run extract --check && bun run extract --bootstrap # full drift check & 3-stage bootstrap
 bun run policy && bun run variants && bun run oracle   # repo invariants, lints, numeric oracle
 bun run pairs && bun run stale                         # interop pairs & stale research check
-bun run research-scout status && bun run research-runner digest # nonstop research frontier & digest
+bun run research-scout status && bun run research-runner run --url <url> # autonomous 12-gate research & frontier
 bun run capability [--agents --budget 25]              # capability corpus grading
 bun run proc-eval [--from-db|--agents --concurrency 3 --compare-baseline --compare-v2 --gepa-step --shared] # GEPA eval
 bun run jaz-eval [--provider claude|subq|fireworks|dry-run --budget 10] # multi-seed paired agent harness eval

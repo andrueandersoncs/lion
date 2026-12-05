@@ -414,6 +414,7 @@ const spawnDeclaredCommand = (name: string, program: string, args: readonly stri
   let stdout = "";
   let stderr = "";
   let settled = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const finish = (outcome: | { readonly ok: true; readonly ran: Ran }
         | { readonly error: string; readonly ok: false }) => {
   if (settled) {
@@ -422,10 +423,10 @@ const spawnDeclaredCommand = (name: string, program: string, args: readonly stri
     }
   }
   settled = true;
-  clearTimeout("timer");
+  clearTimeout(timer);
   return resolvePromise(outcome);
 };
-  const timer = setTimeout((() => {
+  timer = setTimeout((() => {
   child.kill("SIGTERM");
   return finish({ "error": `repo/run: the command "${name}" did not finish: timed out after ${COMMAND_TIMEOUT}ms.`, "ok": false });
 }), COMMAND_TIMEOUT);
