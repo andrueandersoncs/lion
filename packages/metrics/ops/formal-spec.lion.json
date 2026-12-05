@@ -187,6 +187,26 @@
     ]
   ],
   [
+    "define",
+    "card_sibling_vertical_separation_smt",
+    [
+      "proof/smt",
+      {
+        "formula": [
+          "quote",
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", "prev_bottom", 0],
+            ["number/greaterThanOrEqualTo", "card_gap", 12],
+            ["=", "next_top", ["number/add", "prev_bottom", "card_gap"]],
+            ["number/lessThan", ["number/subtract", "next_top", "prev_bottom"], 12]
+          ]
+        ],
+        "sorts": ["quote", { "card_gap": "real", "next_top": "real", "prev_bottom": "real" }]
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -229,6 +249,13 @@
       "kind": ["quote", "proof/smt"],
       "name": ["quote", "responsive_grid_continuum_smt"],
       "valid": ["proof/valid?", ["object/get", "responsive_grid_continuum_smt", "proof"]]
+    },
+    {
+      "detail": ["quote", "Flex-column card body gap >= 12px guarantees >= 12px vertical separation between form controls and buttons (UNSAT touch)"],
+      "holds": ["=", ["object/get", "card_sibling_vertical_separation_smt", "satisfiable"], false],
+      "kind": ["quote", "proof/smt"],
+      "name": ["quote", "card_sibling_vertical_separation_smt"],
+      "valid": ["proof/valid?", ["object/get", "card_sibling_vertical_separation_smt", "proof"]]
     }
   ]
 ]

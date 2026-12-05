@@ -291,9 +291,17 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 15 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 16 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(15);
+    expect(checks.length).toBeGreaterThanOrEqual(16);
+    expect(
+      checks.some(
+        (c) =>
+          c.name === "card_sibling_vertical_separation_smt" &&
+          c.holds &&
+          c.valid
+      )
+    ).toBe(true);
     for (const c of checks) {
       expect(c.holds).toBe(true);
       expect(c.valid).toBe(true);

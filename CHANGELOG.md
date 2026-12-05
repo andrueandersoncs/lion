@@ -22,6 +22,7 @@
 - upgrade specs/metrics/spec-lift.lion.json to emit try-finally, 5-arg try/catch/finally, and computed object keys natively (with property tests) and teach packages/metrics/mutate.ts --reanchor --write to update specs/metrics/mutations.lion.json directly (`stage12-lifter-and-reanchor-roots` is `enforced`)
 - extract another clean wave of workspace library modules using the upgraded lifter so unextracted-surface-rate < 18% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 1800 (`stage12-sub18-extraction-wave` is `enforced`)
 - centralize scattered @lionlang/core error topics into canonical owning specs so readings <= 300 (message-wording-excess-rate < 30%) and tighten MESSAGE_READINGS_CEILING <= 300 (`stage12-sub30-messages-and-cohesion` is `enforced`)
+- All multi-child @lionlang/ui container bodies (.lion-ui-card-body, .lion-ui-tabs-panel, .lion-ui-alert-body, .lion-ui-popover) enforce flex-column vertical gap via verifyUiStylesheet Datalog (css/missing-container-body-gap) and SMT separation proof, while @container table typography keeps desktop headers and badges unbroken. (`ui-container-body-gap-enforced` is `fixed`)
 
 ### Documentation
 

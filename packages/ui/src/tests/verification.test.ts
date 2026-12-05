@@ -1105,6 +1105,7 @@ describe("@lionlang/ui/verify formal properties", () => {
   it.effect.prop(
     "verifyUiStylesheet proves universal containment, [hidden] safety, and symmetric theme scoping with why provenance",
     {
+      missingContainerBodyGap: pick([false, true] as const),
       missingHiddenGuard: pick([false, true] as const),
       missingUniversalMinW: pick([false, true] as const),
       missingUniversalWrap: pick([false, true] as const),
@@ -1114,6 +1115,7 @@ describe("@lionlang/ui/verify formal properties", () => {
       uncontainedNowrap: pick([false, true] as const),
     },
     ({
+      missingContainerBodyGap,
       missingHiddenGuard,
       missingUniversalMinW,
       missingUniversalWrap,
@@ -1139,6 +1141,14 @@ describe("@lionlang/ui/verify formal properties", () => {
             ${missingUniversalMinW ? "" : "min-width: 0;"}
             ${missingUniversalWrap ? "" : "overflow-wrap: anywhere;"}
           }
+          .lion-ui-card {
+            padding: 1rem;
+          }
+          ${
+            missingContainerBodyGap
+              ? ""
+              : ".lion-ui-card-body { display: flex; flex-direction: column; gap: 0.85rem; }"
+          }
           .lion-ui-kv-grid {
             display: grid;
             grid-template-columns: ${
@@ -1157,6 +1167,9 @@ describe("@lionlang/ui/verify formal properties", () => {
         `;
         const res = yield* verifyUiStylesheet(css);
         const rules = new Set(res.violations.map((v) => v.rule));
+        expect(rules.has("css/missing-container-body-gap")).toBe(
+          missingContainerBodyGap
+        );
         expect(rules.has("css/missing-universal-text-containment")).toBe(
           missingUniversalWrap
         );
