@@ -14,7 +14,7 @@ import { buildDiagnosticBundle, type DiagnosticBundle } from "./diagnostics.ts";
 import { type BudgetPool, ReturnValidationError } from "./governance.ts";
 import { type PersistedHelperInfo, readLatestSystemPromptEpoch } from "./meta-optimize.ts";
 import { buildCurationForms } from "./protocol-and-consolidation.ts";
-import { listMemoryEntries } from "./runtime-helpers.ts";
+import { globMemoryFiles, grepMemoryFiles, listMemoryEntries } from "./runtime-helpers.ts";
 import { estimateTokenCountFromLength, shouldEmitContextWindowWarning } from "./runtime-kernel.ts";
 import type { AgentApprovalAction, AgentContextMessage, AgentHostOptions, AgentModelPricing, AgentModelResponse, AgentPendingApproval, AgentResourceMeter, AgentStatus, AgentUsageSummary, ContextCurationRequest, ContextCurationResult, ExportDiagnosticBundleOptions, ShellAdapter, WorkspaceAdapter } from "./runtime.ts";
 
@@ -81,7 +81,7 @@ export const buildMemoryWorkspace = (initialFiles: Readonly<Record<string, strin
   const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
   files.set(path, updated);
   return updated;
-}) })), files, "readDirectory": ((prefix: string) => Effect.sync((() => listMemoryEntries(files, prefix)))), "readFile": ((path: string) => Effect.try({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+}) })), files, "globFiles": ((pattern: string, prefix = ".", maxResults = 100) => Effect.sync((() => globMemoryFiles(files, pattern, prefix, maxResults)))), "grepFiles": ((pattern: string, prefix = ".", maxMatches = 50) => Effect.sync((() => grepMemoryFiles(files, pattern, prefix, maxMatches)))), "readDirectory": ((prefix: string) => Effect.sync((() => listMemoryEntries(files, prefix)))), "readFile": ((path: string) => Effect.try({ "catch": ((err: unknown) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
   const content = files.get(path);
   if (content === undefined) {
     throw new Error(`File not found: ${path}`);

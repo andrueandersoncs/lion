@@ -15,7 +15,7 @@
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync"]
+      "names": ["existsSync", "statSync"]
     },
     {
       "from": "node:http",
@@ -36,7 +36,7 @@
     },
     {
       "from": "./merge-queue-cli.ts",
-      "names": ["gitExec", "resolveGitSha"]
+      "names": ["gitExec"]
     },
     {
       "from": "./ops-kernel.ts",
@@ -49,8 +49,12 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["OPS_EXTRA_CSS", "OPS_INDEX_HTML", "buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "writeInboxItems"],
+      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "readOpsRequestBody as readRequestBody", "runOpsFormalVerification", "sendOpsJson as sendJson", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
+    },
+    {
+      "from": "./ops-server-helpers.ts",
+      "names": ["archiveWorkerRunReport", "buildMergeQueueActionArgs", "buildWorkerStartArgs", "normalizeOpsTab", "resolveOpsActionResponseTab", "runOpsBranchAction", "shouldShowOpsActionToast", "tryServeOpsStaticAsset"]
     },
     {
       "from": "./queue-cli.ts",
@@ -67,20 +71,22 @@
       "typeNames": ["RoadmapCandidateItem"]
     },
     {
-      "from": "./research-runner-kernel.ts",
-      "names": ["assertBranchIsolatedSafety"]
-    },
-    {
       "from": "./sources.ts",
       "names": ["REPOSITORY"]
     },
     {
       "from": "./work-queue.ts",
-      "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
+      "names": ["advanceWorkClock", "enqueueWorkTask", "releaseWorkLease"]
     },
     {
       "from": "./worker-memory-loop.ts",
       "names": ["curateOpsProposalOnSession"]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "./ops-server-helpers.ts",
+      "names": ["archiveWorkerRunReport", "normalizeOpsTab"]
     }
   ],
   "interfaces": {
@@ -90,69 +96,6 @@
   },
   "constants": [],
   "functions": [
-    {
-      "name": "normalizeOpsTab",
-      "export": true,
-      "doc": "Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise.",
-      "params": [["raw", "unknown"]],
-      "returns": "OpsUiState[\"activeTab\"] | undefined",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["if", ["!=", ["typeof", "raw"], ["quote", "string"]], ["return", ["undefined"]]],
-        ["define", "s", [".call", [".call", "raw", "trim"], "toLowerCase"]],
-        [
-          "if",
-          ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]],
-          ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]
-        ],
-        ["return", ["undefined"]]
-      ]
-    },
-    {
-      "name": "archiveWorkerRunReport",
-      "export": true,
-      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/.",
-      "params": [
-        ["repoRoot", "string"],
-        ["taskId", "string"],
-        ["epoch", "number"]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
-        ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
-        ["define", "runsDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
-        ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
-        ["define", "base", ["template", "slug", ["quote", "-e"], "epoch"]],
-        ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
-        ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
-        ["let", "moved", false, "boolean"],
-        [
-          "if",
-          ["existsSync", "jsonSrc"],
-          [
-            "block",
-            ["mkdirSync", "archDir", { "recursive": true }],
-            ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]],
-            ["set!", "moved", true]
-          ]
-        ],
-        [
-          "if",
-          ["existsSync", "logSrc"],
-          [
-            "block",
-            ["mkdirSync", "archDir", { "recursive": true }],
-            ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]],
-            ["set!", "moved", true]
-          ]
-        ],
-        ["return", "moved"]
-      ]
-    },
     {
       "name": "startOpsServer",
       "export": true,
@@ -533,10 +476,7 @@
                   ["archiveWorkerRunReport", "repoRoot", "tid", "ep"],
                   ["try", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], [".call", ["global", "Date"], "now"]]]]]], "clkErr", ["undefined"]],
                   ["define", "d", [".", "uiState", "drafts"]],
-                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "tid", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
-                  ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-                  ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["define", "cmdArgs", ["buildWorkerStartArgs", "d", "storePath", ["quote", "retry-run"], "tid"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"], "selectedRunId": ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["undefined"], [".", "uiState", "selectedRunId"]] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -803,14 +743,7 @@
                   "block",
                   ["define", "d", [".", "uiState", "drafts"]],
                   ["define", "explicitTask", ["if", ["=", "type", ["quote", "run-task"]], [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["quote", ""]]], "trim"], [".call", ["??", [".", "d", "workerTaskFilter"], ["quote", ""]], "trim"]]],
-                  ["define", "conc", ["if", ["=", "type", ["quote", "run-task"]], ["quote", "1"], [".", "d", "workerConcurrency"]]],
-                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], "conc", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--model"], ["??", [".", "d", "workerModel"], ["quote", "gemini-4-neon-high"]], ["quote", "--effort"], ["??", [".", "d", "workerEffort"], ["quote", "high"]], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
-                  ["if", ["number/greaterThan", [".", "explicitTask", "length"], 0], [".call", "cmdArgs", "push", ["quote", "--task"], "explicitTask"]],
-                  ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-                  ["if", ["=", [".", "d", "workerVerifyGate"], false], [".call", "cmdArgs", "push", ["quote", "--no-default-validate"]]],
-                  ["if", ["and", [".", "d", "workerWatch"], ["not", ["=", "type", ["quote", "run-task"]]]], [".call", "cmdArgs", "push", ["quote", "--watch"]], ["if", ["or", [".", "d", "workerOnce"], ["=", "type", ["quote", "run-task"]]], [".call", "cmdArgs", "push", ["quote", "--once"]]]],
-                  ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+                  ["define", "cmdArgs", ["buildWorkerStartArgs", "d", "storePath", ["if", ["=", "type", ["quote", "run-task"]], ["quote", "run-task"], ["quote", "start-worker"]], "explicitTask"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "worker"], "cmdArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -818,40 +751,17 @@
                 ]
               ],
               [
-                "if",
-                ["=", "type", ["quote", "prune-branch"]],
-                [
-                  "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be pruned from Mission Control."]]]],
-                  ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], "br"]]],
-                  ["if", ["not", [".", "delRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "Failed to prune branch "], "br", ["quote", ": "], [".", "delRes", "stderr"]]]]],
-                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Pruned orphaned branch "], "br"]]
-                ]
+                "define",
+                "branchMsg",
+                ["ts/await", ["runOpsBranchAction", "repoRoot", "storePath", "type", "action"]]
               ],
               [
                 "if",
-                ["=", "type", ["quote", "queue-branch"]],
+                ["!=", "branchMsg", ["undefined"]],
                 [
                   "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be queued for merge from Mission Control."]]]],
-                  ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "main"]]],
-                  ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
-                  ["if", ["=", "headSha", "baseSha"], ["throw", ["new", "Error", ["template", ["quote", "Branch "], "br", ["quote", " has 0 commits ahead of main."]]]]],
-                  ["define", "miId", ["template", ["quote", "mq-manual-"], [".call", "br", "slice", 7]]],
-                  [
-                    "ts/await",
-                    [
-                      "withSharedQueueRetry",
-                      "repoRoot",
-                      "storePath",
-                      ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "br", "epoch": 1, "headSha": "headSha", "id": "miId", "status": ["quote", "queued"] }]]]
-                    ]
-                  ],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Queued "], "br", ["quote", " into speculative merge queue"]]]
+                  ["return", "branchMsg"]
                 ]
               ],
               [
@@ -883,34 +793,6 @@
               ],
               [
                 "if",
-                ["=", "type", ["quote", "enqueue-research-merge"]],
-                [
-                  "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branchName"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", ["assertBranchIsolatedSafety", "br", false]], ["throw", ["new", "Error", ["template", ["quote", "Refused non-research branch for HITL merge enqueue: "], "br"]]]],
-                  ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "HEAD"]]],
-                  ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
-                  ["define", "mqId", ["template", ["quote", "mq-res-"], [".call", "br", "slice", 14]]],
-                  ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "br", "epoch": 1, "headSha": "headSha", "id": "mqId", "status": ["quote", "queued"] }]]]]],
-                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Enqueued HITL-reviewed research branch "], "br", ["quote", " into merge queue (run Drain Merge Queue or bun run merge-main to land)"]]]
-                ]
-              ],
-              [
-                "if",
-                ["=", "type", ["quote", "discard-research-branch"]],
-                [
-                  "block",
-                  ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branchName"]], ["quote", ""]]], "trim"]],
-                  ["if", ["not", ["assertBranchIsolatedSafety", "br", false]], ["throw", ["new", "Error", ["template", ["quote", "Refused to discard non-research branch: "], "br"]]]],
-                  ["define", "delRes", ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-D"], "br"]]],
-                  ["if", ["not", [".", "delRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "Failed to delete branch "], "br", ["quote", ": "], [".", "delRes", "stderr"]]]]],
-                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Discarded staged research branch "], "br"]]
-                ]
-              ],
-              [
-                "if",
                 ["=", "type", ["quote", "run-scout-harvest"]],
                 [
                   "block",
@@ -936,23 +818,7 @@
                 ["or", ["=", "type", ["quote", "run-merge-queue"]], ["=", "type", ["quote", "auto-resolve-branch"]]],
                 [
                   "block",
-                  ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"]]],
-                  ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-                  [
-                    "if",
-                    ["=", "type", ["quote", "auto-resolve-branch"]],
-                    [
-                      "block",
-                      ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
-                      ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be auto-resolved from Mission Control."]]]],
-                      [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
-                    ],
-                    [
-                      "block",
-                      ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
-                      ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
-                    ]
-                  ],
+                  ["define", "mqArgs", ["buildMergeQueueActionArgs", "action", "storePath", "type"]],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
@@ -1005,52 +871,7 @@
                   ["define", "rawUrl", ["??", [".", "req", "url"], ["quote", "/"]]],
                   ["define", "pathOnly", ["??", ["index", [".call", "rawUrl", "split", ["quote", "?"]], 0], ["quote", "/"]]],
                   ["define", "origin", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "origin"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "origin"]], "string"], ["undefined"]]],
-                  [
-                    "if",
-                    ["=", [".", "req", "method"], ["quote", "OPTIONS"]],
-                    [
-                      "block",
-                      ["sendJson", "res", 204, { "ok": true }, "origin"],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]],
-                    [
-                      "block",
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
-                      [".call", "res", "end", "OPS_INDEX_HTML"],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
-                    [
-                      "block",
-                      ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return"]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
-                    [
-                      "block",
-                      ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
-                      ["set!", [".", "res", "statusCode"], 200],
-                      [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
-                      [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-                      [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
-                      ["return"]
-                    ]
-                  ],
+                  ["if", ["tryServeOpsStaticAsset", "req", "res", "pathOnly", "origin", "shellJsPath", "uiCssPath"], ["return"]],
                   [
                     "if",
                     ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/snapshot"]]],
@@ -1105,10 +926,8 @@
                           "block",
                           ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
                           ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "origin"], ["return"]]],
-                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-research-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "select-live-worker"]], ["!=", "actType", ["quote", "clear-toast"]]], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
-                          ["define", "jumpsToWorkers", ["or", ["=", "actType", ["quote", "select-run"]], ["=", "actType", ["quote", "select-process"]], ["=", "actType", ["quote", "select-live-worker"]], ["=", "actType", ["quote", "start-worker"]], ["=", "actType", ["quote", "retry-run"]], ["=", "actType", ["quote", "run-research-cycle"]], ["=", "actType", ["quote", "run-inbox-research"]], ["=", "actType", ["quote", "auto-resolve-branch"]]]],
-                          ["define", "jumpsToResearchers", ["=", "actType", ["quote", "select-research-run"]]],
-                          ["define", "responseTab", ["if", ["=", "actType", ["quote", "set-tab"]], [".", "uiState", "activeTab"], ["if", "jumpsToWorkers", ["quote", "workers"], ["if", "jumpsToResearchers", ["quote", "researchers"], ["??", "queryTab", [".", "uiState", "activeTab"]]]]]],
+                          ["if", ["shouldShowOpsActionToast", "actType"], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
+                          ["define", "responseTab", ["resolveOpsActionResponseTab", "actType", [".", "uiState", "activeTab"], "queryTab"]],
                           ["define", "tree", ["if", ["=", "actType", ["quote", "set-tab"]], ["ts/call", "renderForTab", "responseTab"], ["ts/call", "broadcastUi", "responseTab"]]],
                           ["sendJson", "res", 200, { "activeTab": "responseTab", "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
                         ],

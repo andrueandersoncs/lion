@@ -7,22 +7,24 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
-import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { gitExec } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldRunScheduledMergeSweep, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState, OPS_EXTRA_CSS, OPS_INDEX_HTML, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, writeInboxItems } from "./ops-ui.ts";
+import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, readOpsRequestBody as readRequestBody, runOpsFormalVerification, sendOpsJson as sendJson, writeInboxItems } from "./ops-ui.ts";
+import { archiveWorkerRunReport, buildMergeQueueActionArgs, buildWorkerStartArgs, normalizeOpsTab, resolveOpsActionResponseTab, runOpsBranchAction, shouldShowOpsActionToast, tryServeOpsStaticAsset } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
-import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
+
+export { archiveWorkerRunReport, normalizeOpsTab } from "./ops-server-helpers.ts";
 
 export interface OpsServerOptions {
   readonly autoLandBranches?: boolean | undefined;
@@ -53,45 +55,6 @@ interface ManagedProcRecord {
   startedAt: string;
   status: "exited" | "running" | "stopped";
 }
-
-/** Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise. */
-export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined => {
-  if ((typeof raw) !== "string") {
-    return undefined;
-  }
-  const s = (raw.trim()).toLowerCase();
-  if ((s === "overview") || (s === "queue") || (s === "workers") || (s === "researchers") || (s === "merge") || (s === "proofs")) {
-    return s as OpsUiState["activeTab"];
-  }
-  return undefined;
-};
-
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean => {
-  const safeId = ((taskId.toLowerCase()).replace(/[^a-z0-9._-]+/g, "-")).replace(/^-+|-+$/g, "");
-  const slug = safeId.length > 0 ? safeId : "task";
-  const runsDir = join(repoRoot, ".cache/worker-runs");
-  const archDir = join(runsDir, "archived");
-  const base = `${slug}-e${epoch}`;
-  const jsonSrc = join(runsDir, `${base}.json`);
-  const logSrc = join(runsDir, `${base}.log`);
-  let moved: boolean = false;
-  if (existsSync(jsonSrc)) {
-    {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(jsonSrc, join(archDir, `${base}.json`));
-      moved = true;
-    }
-  }
-  if (existsSync(logSrc)) {
-    {
-      mkdirSync(archDir, { "recursive": true });
-      renameSync(logSrc, join(archDir, `${base}.log`));
-      moved = true;
-    }
-  }
-  return moved;
-};
 
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
@@ -301,16 +264,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
         undefined;
       }
       const d = uiState.drafts;
-      const cmdArgs = ["run", "worker", "--concurrency", "1", "--once", "--task", tid, "--runner", d.workerRunner, "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-      if (storePath !== undefined) {
-        cmdArgs.push("--store", storePath);
-      }
-      if (d.workerStrictProcedure) {
-        cmdArgs.push("--strict-procedure");
-      }
-      if (d.workerDrainMerge) {
-        cmdArgs.push("--drain-merge-queue");
-      }
+      const cmdArgs = buildWorkerStartArgs(d, storePath, "retry-run", tid);
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rid ? undefined : uiState.selectedRunId };
       latestSnap = await buildCurrentSnapshot();
@@ -497,63 +451,18 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     {
       const d = uiState.drafts;
       const explicitTask = type === "run-task" ? (String((action["taskId"] ?? ""))).trim() : ((d.workerTaskFilter ?? "")).trim();
-      const conc = type === "run-task" ? "1" : d.workerConcurrency;
-      const cmdArgs = ["run", "worker", "--concurrency", conc, "--runner", d.workerRunner, "--model", (d.workerModel ?? "gemini-4-neon-high"), "--effort", (d.workerEffort ?? "high"), "--print-timeout", `${d.workerTimeoutSec ?? "0"}s`];
-      if (storePath !== undefined) {
-        cmdArgs.push("--store", storePath);
-      }
-      if (explicitTask.length > 0) {
-        cmdArgs.push("--task", explicitTask);
-      }
-      if (d.workerStrictProcedure) {
-        cmdArgs.push("--strict-procedure");
-      }
-      if (d.workerVerifyGate === false) {
-        cmdArgs.push("--no-default-validate");
-      }
-      if (d.workerWatch && (type !== "run-task")) {
-        cmdArgs.push("--watch");
-      } else if (d.workerOnce || (type === "run-task")) {
-        cmdArgs.push("--once");
-      }
-      if (d.workerDrainMerge) {
-        cmdArgs.push("--drain-merge-queue");
-      }
+      const cmdArgs = buildWorkerStartArgs(d, storePath, (type === "run-task" ? "run-task" : "start-worker"), explicitTask);
       const proc = spawnManaged("worker", cmdArgs);
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
       return `Started ${proc.id}${explicitTask.length > 0 ? ` targeting ${explicitTask}` : ""} (PID ${proc.pid ?? "?"})`;
     }
   }
-  if (type === "prune-branch") {
+  const branchMsg = await runOpsBranchAction(repoRoot, storePath, type, action);
+  if (branchMsg !== undefined) {
     {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/"))) {
-        throw new Error("Only worker/* branches may be pruned from Mission Control.");
-      }
-      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-      if (!(delRes.ok)) {
-        throw new Error(`Failed to prune branch ${br}: ${delRes.stderr}`);
-      }
       latestSnap = await buildCurrentSnapshot();
-      return `Pruned orphaned branch ${br}`;
-    }
-  }
-  if (type === "queue-branch") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/"))) {
-        throw new Error("Only worker/* branches may be queued for merge from Mission Control.");
-      }
-      const baseSha = resolveGitSha(repoRoot, "main");
-      const headSha = resolveGitSha(repoRoot, br);
-      if (headSha === baseSha) {
-        throw new Error(`Branch ${br} has 0 commits ahead of main.`);
-      }
-      const miId = `mq-manual-${br.slice(7)}`;
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": miId, "status": "queued" })));
-      latestSnap = await buildCurrentSnapshot();
-      return `Queued ${br} into speculative merge queue`;
+      return branchMsg;
     }
   }
   if (type === "run-research-cycle") {
@@ -579,34 +488,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Started autonomous deep research for ${lid} (${proc.id})`;
     }
   }
-  if (type === "enqueue-research-merge") {
-    {
-      const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Refused non-research branch for HITL merge enqueue: ${br}`);
-      }
-      const baseSha = resolveGitSha(repoRoot, "HEAD");
-      const headSha = resolveGitSha(repoRoot, br);
-      const mqId = `mq-res-${br.slice(14)}`;
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": mqId, "status": "queued" })));
-      latestSnap = await buildCurrentSnapshot();
-      return `Enqueued HITL-reviewed research branch ${br} into merge queue (run Drain Merge Queue or bun run merge-main to land)`;
-    }
-  }
-  if (type === "discard-research-branch") {
-    {
-      const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Refused to discard non-research branch: ${br}`);
-      }
-      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-      if (!(delRes.ok)) {
-        throw new Error(`Failed to delete branch ${br}: ${delRes.stderr}`);
-      }
-      latestSnap = await buildCurrentSnapshot();
-      return `Discarded staged research branch ${br}`;
-    }
-  }
   if (type === "run-scout-harvest") {
     {
       const proc = spawnManaged("scout", ["run", "research-scout", "harvest", "--limit", "5"]);
@@ -625,28 +506,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if ((type === "run-merge-queue") || (type === "auto-resolve-branch")) {
     {
-      const mqArgs = ["run", "merge-queue", "--drain-all"];
-      if (storePath !== undefined) {
-        mqArgs.push("--store", storePath);
-      }
-      if (type === "auto-resolve-branch") {
-        {
-          const br = (String((action["branch"] ?? ""))).trim();
-          if (!(br.startsWith("worker/"))) {
-            throw new Error("Only worker/* branches may be auto-resolved from Mission Control.");
-          }
-          mqArgs.push("--branches", br, "--auto-resolve-conflicts");
-        }
-      } else {
-        {
-          if (action["dryRun"] === true) {
-            mqArgs.push("--dry-run");
-          }
-          if (action["autoResolve"] === true) {
-            mqArgs.push("--auto-resolve-conflicts");
-          }
-        }
-      }
+      const mqArgs = buildMergeQueueActionArgs(action, storePath, type);
       const proc = spawnManaged("merge-queue", mqArgs);
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
@@ -687,44 +547,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const rawUrl = req.url ?? "/";
       const pathOnly = (rawUrl.split("?"))[0] ?? "/";
       const origin = (typeof req.headers["origin"]) === "string" ? (req.headers["origin"] as string) : undefined;
-      if (req.method === "OPTIONS") {
-        {
-          sendJson(res, 204, { "ok": true }, origin);
-          return;
-        }
-      }
-      if ((req.method === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"))) {
-        {
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/html; charset=utf-8");
-          res.end(OPS_INDEX_HTML);
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ops-shell.js")) {
-        {
-          if (!(existsSync(shellJsPath))) {
-            {
-              sendJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, origin);
-              return;
-            }
-          }
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "application/javascript; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(readFileSync(shellJsPath, "utf8"));
-          return;
-        }
-      }
-      if ((req.method === "GET") && (pathOnly === "/ui-styles.css")) {
-        {
-          const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
-          res.statusCode = 200;
-          res.setHeader("Content-Type", "text/css; charset=utf-8");
-          res.setHeader("Cache-Control", "no-store");
-          res.end(`${baseCss}${OPS_EXTRA_CSS}`);
-          return;
-        }
+      if (tryServeOpsStaticAsset(req, res, pathOnly, origin, shellJsPath, uiCssPath)) {
+        return;
       }
       if ((req.method === "GET") && (pathOnly === "/api/ops/snapshot")) {
         {
@@ -776,15 +600,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
                   return;
                 }
               }
-              if ((actType !== "update-draft") && (actType !== "set-tab") && (actType !== "select-run") && (actType !== "select-research-run") && (actType !== "select-process") && (actType !== "select-live-worker") && (actType !== "clear-toast")) {
+              if (shouldShowOpsActionToast(actType)) {
                 {
                   toastSetAtMs = Date.now();
                   uiState = { ...(uiState), "toast": { "message": msg, "tone": "ok" } };
                 }
               }
-              const jumpsToWorkers = (actType === "select-run") || (actType === "select-process") || (actType === "select-live-worker") || (actType === "start-worker") || (actType === "retry-run") || (actType === "run-research-cycle") || (actType === "run-inbox-research") || (actType === "auto-resolve-branch");
-              const jumpsToResearchers = actType === "select-research-run";
-              const responseTab = actType === "set-tab" ? uiState.activeTab : (jumpsToWorkers ? "workers" : (jumpsToResearchers ? "researchers" : (queryTab ?? uiState.activeTab)));
+              const responseTab = resolveOpsActionResponseTab(actType, uiState.activeTab, queryTab);
               const tree = actType === "set-tab" ? renderForTab(responseTab) : broadcastUi(responseTab);
               sendJson(res, 200, { "activeTab": responseTab, "message": msg, "ok": true, rev, tree }, origin);
             }

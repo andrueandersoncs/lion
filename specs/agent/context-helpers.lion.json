@@ -161,6 +161,16 @@
             "parametersJson": "{\"path\":\"string\",\"old-string\":\"string\",\"new-string\":\"string\"}"
           },
           {
+            "description": "Find files matching a glob pattern inside the confined workspace root.",
+            "name": "glob-files",
+            "parametersJson": "{\"pattern\":\"string\",\"path\":\"string|null\",\"maxResults\":\"int|null\"}"
+          },
+          {
+            "description": "Search UTF-8 file contents inside the confined workspace root with a regex or substring pattern.",
+            "name": "grep-files",
+            "parametersJson": "{\"pattern\":\"string\",\"path\":\"string|null\",\"maxMatches\":\"int|null\"}"
+          },
+          {
             "description": "Create or overwrite a UTF-8 workspace file inside the confined workspace root.",
             "name": "write-file",
             "parametersJson": "{\"path\":\"string\",\"content\":\"string\"}"

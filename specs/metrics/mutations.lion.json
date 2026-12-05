@@ -22657,6 +22657,93 @@
               "src/tests/dogfood-runner.test.ts"
             ]
           ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-models: parseAgyCliJsonOutput drops response text"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/models.ts"
+          ],
+          "find": [
+            "quote",
+            "const resultText = (structured !== undefined) && (structured !== null) ? ((typeof structured) === \"string\" ? structured : JSON.stringify(structured)) : String((rec.response ?? \"\"));"
+          ],
+          "replace": [
+            "quote",
+            "const resultText = \"\";"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "agent-runtime: grep-files skips workspace.grepFiles dispatch"
+          ],
+          "package": [
+            "quote",
+            "agent"
+          ],
+          "file": [
+            "quote",
+            "packages/agent/src/runtime.ts"
+          ],
+          "find": [
+            "quote",
+            "    case \"grep-files\":\n      return options.workspace.grepFiles === undefined ? Effect.fail(new Error(\"grep-files is not supported by the configured WorkspaceAdapter.\")) : Effect.map(options.workspace.grepFiles(String((args.pattern ?? \"\")), ((args.path === undefined) || (args.path === null) ? \".\" : String(args.path)), ((typeof args.maxMatches) === \"number\" ? args.maxMatches : 50)), ((hits) => capAndSpillOutput(\"grep-files\", hits)));"
+          ],
+          "replace": [
+            "quote",
+            "    case \"grep-files\":\n      return Effect.succeed(\"No matches found.\");"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/dogfood-runner.test.ts"
+            ]
+          ]
+        },
+        {
+          "name": [
+            "quote",
+            "metrics-agent-runner: extractAtifBounceTelemetry skips policyBounces increment"
+          ],
+          "package": [
+            "quote",
+            "metrics"
+          ],
+          "file": [
+            "quote",
+            "packages/metrics/src/agent-runner.ts"
+          ],
+          "find": [
+            "quote",
+            "                } else if (cmdLine.includes(\"bun run policy\")) {\n                  {\n                    policyBounces += 1;"
+          ],
+          "replace": [
+            "quote",
+            "                } else if (cmdLine.includes(\"bun run policy\")) {\n                  {\n                    policyBounces += 0;"
+          ],
+          "tests": [
+            "array/make",
+            [
+              "quote",
+              "src/tests/worker-memory-loop.test.ts"
+            ]
+          ]
         }
       ],
       "afterFunctions": true

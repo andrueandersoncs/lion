@@ -66,6 +66,7 @@
 .blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
 .blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
 .blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
 .blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
 .blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
 .blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
@@ -160,6 +161,13 @@
           <h2 class="blog-card-title">Dogfooding Lion Agent End-to-End: Closing the Trace-to-Memory Loop Across Workers, Preflight, and Mission Control</h2>
           <p class="blog-card-summary">Stage 4 activates Lion's trace-to-memory loop in daily engineering and promotes @lionlang/agent to a first-class worker runner (--runner lion): confined write-file + hermetic local Claude CLI adapter, live dogfooding that caught and fixed cross-turn tool-call ID collisions and external MCP schema leakage at the root (4 turns, $0.00141, 9 native ATIF-v1.6 steps), verified auto-distillation &amp; hybrid BM25+RaBitQ preflight/worker guardrail injection, 1-click CSRF-gated Mission Control proposal curation, lion mcp --operator-token plumbing, 5/5 mutation anchors killed, and still 0 LOC in @lionlang/core.</p>
           <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">dogfooding</span><span class="blog-tag">memory</span><span class="blog-tag">workflows</span><span class="blog-tag">mission-control</span><span class="blog-tag">security</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/agent-trace-memory-stage5.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Dogfooding Lion Agent on Antigravity and Gemini 4 Neon: Confined Search, Real ATIF Bounce Telemetry, and Root-Cause Hardening</h2>
+          <p class="blog-card-summary">Stage 5 aligns @lionlang/agent dogfooding, Mission Control, and jaz-eval strictly with Antigravity (agy) and Gemini 4 Neon (zero Claude models), adds confined glob-files/grep-files tools and real ATIF-v1.6 bounce telemetry for --runner lion, fixes two real live-dogfooding bugs (--effort suffix conflicts and silent failedActs in dogfood-runner), cuts worker-cli.ts (997 -&gt; 766 LOC) and ops-server.ts (996 -&gt; 818 LOC) via leaf helper specs, fixes numeric 16-digit sessionNonce redaction, and brings browser-overflow.test.ts to 5/5 (0 overflows across all 21 apps, docs/research.html, and every blog post) — still with 0 LOC changed in @lionlang/core.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">dogfooding</span><span class="blog-tag">antigravity</span><span class="blog-tag">gemini-4-neon</span><span class="blog-tag">memory</span><span class="blog-tag">telemetry</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/autonomous-research-execution.html">
