@@ -2032,6 +2032,10 @@
         [
           "outcome",
           "ActOutcome"
+        ],
+        [
+          "seenToolIds",
+          "Set<string>"
         ]
       ],
       "returns": "unknown",
@@ -2355,6 +2359,7 @@
           "turnSeq",
           "res"
         ],
+        ["let", "callIdx", 0, "number"],
         [
           "for-of",
           "call",
@@ -2370,37 +2375,47 @@
             ]
           ],
           [
-            "array/push!",
-            "forms",
+            "block",
+            ["let", "cid", [".", "call", "id"], "string"],
             [
-              "array/make",
+              "while",
+              [".call", "seenToolIds", "has", "cid"],
               [
-                "quote",
-                "fact"
-              ],
+                "block",
+                ["set!", "callIdx", ["number/add", "callIdx", 1]],
+                ["set!", "cid", ["template", [".", "call", "id"], ["quote", "#t"], "turnSeq", ["quote", "-"], "callIdx"]]
+              ]
+            ],
+            [".call", "seenToolIds", "add", "cid"],
+            [
+              "array/push!",
+              "forms",
               [
                 "array/make",
                 [
                   "quote",
-                  "tool_request"
+                  "fact"
                 ],
                 [
-                  ".",
-                  "call",
-                  "id"
-                ],
-                "turnSeq",
-                [
-                  ".",
-                  "call",
-                  "tool"
-                ],
-                [
-                  "quoteData",
+                  "array/make",
+                  [
+                    "quote",
+                    "tool_request"
+                  ],
+                  "cid",
+                  "turnSeq",
                   [
                     ".",
                     "call",
-                    "args"
+                    "tool"
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      ".",
+                      "call",
+                      "args"
+                    ]
                   ]
                 ]
               ]
@@ -2720,15 +2735,20 @@
         ]
       ],
       "returns": "{ readonly onResult: (outcome: ActOutcome) => unknown }",
-      "body": {
-        "onResult": [
-          "lambda",
-          [
-            [
-              "outcome",
-              "ActOutcome"
-            ]
-          ],
+      "body": [
+        "begin",
+        ["define", "seenToolIds", ["new", "Set<string>"]],
+        [
+          "return",
+          {
+            "onResult": [
+              "lambda",
+              [
+                [
+                  "outcome",
+                  "ActOutcome"
+                ]
+              ],
           [
             "begin",
             [
@@ -3103,7 +3123,8 @@
                 [
                   "buildInferOutcome",
                   "deps",
-                  "outcome"
+                  "outcome",
+                  "seenToolIds"
                 ]
               ]
             ],
@@ -3144,6 +3165,8 @@
           ]
         ]
       }
+      ]
+      ]
     },
     {
       "name": "evaluateConsolidationVariant",

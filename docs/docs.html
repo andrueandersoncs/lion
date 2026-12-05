@@ -23,7 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=014ca26247">
+    <link rel="stylesheet" href="styles.css?v=ab99a7a2f6">
     <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link
       rel="icon"
@@ -33,9 +33,9 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=014ca26247"></script>
-    <script type="module" src="playground.js?v=014ca26247"></script>
-    <script type="module" src="docs.js?v=014ca26247"></script>
+    <script type="module" src="script.js?v=ab99a7a2f6"></script>
+    <script type="module" src="playground.js?v=ab99a7a2f6"></script>
+    <script type="module" src="docs.js?v=ab99a7a2f6"></script>
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
@@ -10474,8 +10474,8 @@ lion ui calibrate calibration-suite.json</code></pre></div>
 </table></div>
 
 <h2 id="cli-mcp"><code>lion mcp</code></h2>
-<div class="code-block terminal"><pre><code>lion mcp [--store &lt;spec&gt;] [--replica] [--read-only] [--max-steps &lt;n&gt;] [--max-facts &lt;n&gt;]</code></pre></div>
-<p>Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing <code>lion_check</code>, <code>lion_eval</code>, <code>lion_commit</code>, <code>lion_inspect</code>, <code>lion_schema</code>, <code>lion_search</code> (<code>scope</code>: <code>ontology</code>, <code>content</code>, or <code>all</code>), <code>lion_describe</code>, <code>lion_answerable</code>, <code>lion_branch</code>, <code>lion_calm</code>, <code>lion_sync</code> (<code>extract</code>, <code>merge</code>, <code>prolly</code>, <code>pull</code>), <code>lion_compact</code>, <code>lion_facts_since_written</code> (reporting <code>facts_since_written</code> deltas, retracted/withdrawn/superseded citations, and cooldown-bypassing refresh triggers), six strict-schema tenant-partitioned trace-to-memory tools (<code>lion_trace_ingest</code>, <code>lion_memory_distill</code>, <code>lion_memory_query</code> with optional hybrid BM25 + RaBitQ ANN <code>semanticQuery</code>, operator-gated <code>lion_memory_approve</code> checked via <code>timingSafeEqual</code>, <code>lion_memory_audit</code>, and <code>lion_workflow_compile</code>), plus three focused Superlogical Rex workspace tools: <code>lion_rex_status</code>, <code>lion_rex_attention</code>, and <code>lion_rex_propose_write</code> (enforcing Lion's <code>unsafe_rex_write</code> Datalog invariant with kernel-verified <code>why</code> provenance). Every tool schema sets <code>additionalProperties: false</code> and rejects unknown argument keys before dispatch with <code>InvalidArgumentsError</code>, serializes responses as compact JSON, and attaches explicit <code>data_not_instructions</code> untrusted-data framing to <code>lion_eval</code>, <code>lion_search</code>, <code>lion_describe</code>, <code>lion_memory_query</code>, and <code>lion_memory_audit</code> payloads.</p>
+<div class="code-block terminal"><pre><code>lion mcp [--store &lt;spec&gt;] [--replica] [--read-only] [--max-steps &lt;n&gt;] [--max-facts &lt;n&gt;] [--operator-token &lt;secret&gt;]</code></pre></div>
+<p>Runs a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio exposing <code>lion_check</code>, <code>lion_eval</code>, <code>lion_commit</code>, <code>lion_inspect</code>, <code>lion_schema</code>, <code>lion_search</code> (<code>scope</code>: <code>ontology</code>, <code>content</code>, or <code>all</code>), <code>lion_describe</code>, <code>lion_answerable</code>, <code>lion_branch</code>, <code>lion_calm</code>, <code>lion_sync</code> (<code>extract</code>, <code>merge</code>, <code>prolly</code>, <code>pull</code>), <code>lion_compact</code>, <code>lion_facts_since_written</code> (reporting <code>facts_since_written</code> deltas, retracted/withdrawn/superseded citations, and cooldown-bypassing refresh triggers), six strict-schema tenant-partitioned trace-to-memory tools (<code>lion_trace_ingest</code>, <code>lion_memory_distill</code>, <code>lion_memory_query</code> with optional hybrid BM25 + RaBitQ ANN <code>semanticQuery</code>, operator-gated <code>lion_memory_approve</code> checked via <code>timingSafeEqual</code> (enabled via <code>--operator-token</code> or <code>$LION_MCP_OPERATOR_TOKEN</code>), <code>lion_memory_audit</code>, and <code>lion_workflow_compile</code>), plus three focused Superlogical Rex workspace tools: <code>lion_rex_status</code>, <code>lion_rex_attention</code>, and <code>lion_rex_propose_write</code> (enforcing Lion's <code>unsafe_rex_write</code> Datalog invariant with kernel-verified <code>why</code> provenance). Every tool schema sets <code>additionalProperties: false</code> and rejects unknown argument keys before dispatch with <code>InvalidArgumentsError</code>, serializes responses as compact JSON, and attaches explicit <code>data_not_instructions</code> untrusted-data framing to <code>lion_eval</code>, <code>lion_search</code>, <code>lion_describe</code>, <code>lion_memory_query</code>, and <code>lion_memory_audit</code> payloads.</p>
 
 <h2 id="cli-diff"><code>lion diff &lt;left&gt; &lt;right&gt;</code></h2>
 <div class="code-block terminal"><pre><code>lion diff [--derived] [--format json|markdown] [--git-base &lt;ref&gt;] [--evidence-before &lt;path&gt;] [--evidence-after &lt;path&gt;] [--link] [--viewer-url &lt;url&gt;] &lt;left&gt; [&lt;right&gt;]</code></pre></div>

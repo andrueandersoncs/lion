@@ -7,7 +7,7 @@
 
 import { type ChildProcess, spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { existsSync, readFileSync, statSync, unlinkSync } from "node:fs";
+import { existsSync, statSync, unlinkSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
 import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, parseCookieValue } from "../../cli/src/admission.ts";
@@ -16,13 +16,14 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldRunScheduledMergeSweep, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, OPS_EXTRA_CSS, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, sendOpsRootHtml, sendOpsStaticAsset, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
@@ -96,6 +97,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let tokenFilePath: string = "";
   const storePath = options.storePath;
   const pollMs = options.pollIntervalMs ?? 2500;
+  const opsOperatorToken = (randomBytes(16)).toString("hex");
   let replicaHandle: SharedQueueSessionHandle = await openSharedQueueSession(repoRoot, storePath, { "readOnly": true });
   let pollInFlight: boolean = false;
   let uiState: OpsUiState = createDefaultOpsUiState();
@@ -629,6 +631,14 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Sent SIGTERM to ${pidTarget}`;
     }
   }
+  if ((type === "approve-proposal") || (type === "reject-proposal")) {
+    {
+      const dec = type === "approve-proposal" ? "approved" : "rejected";
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await curateOpsProposalOnSession(h.session, opsOperatorToken, dec, action)));
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
+    }
+  }
   return "OK";
 };
   const localShellJs = join(repoRoot, "packages/ui/dist/live-shell.js");
@@ -652,7 +662,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
       const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
       const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
-      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events"));
+      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
       const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
       const requireAuth = reqMethod !== "OPTIONS";
       const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
@@ -669,30 +679,8 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
           return;
         }
       }
-      if (isDocRoot) {
-        {
-          sendOpsRootHtml(res, authToken);
-          return;
-        }
-      }
-      if ((reqMethod === "GET") && (pathOnly === "/ops-shell.js")) {
-        {
-          if (!(existsSync(shellJsPath))) {
-            {
-              sendJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, corsHeaderOrigin);
-              return;
-            }
-          }
-          sendOpsStaticAsset(res, "application/javascript; charset=utf-8", readFileSync(shellJsPath, "utf8"));
-          return;
-        }
-      }
-      if ((reqMethod === "GET") && (pathOnly === "/ui-styles.css")) {
-        {
-          const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
-          sendOpsStaticAsset(res, "text/css; charset=utf-8", `${baseCss}${OPS_EXTRA_CSS}`);
-          return;
-        }
+      if ((reqMethod === "GET") && tryServeOpsStaticGet(res, pathOnly, repoRoot, shellJsPath, uiCssPath, corsHeaderOrigin, authToken)) {
+        return;
       }
       if ((reqMethod === "GET") && (pathOnly === "/api/ops/snapshot")) {
         {

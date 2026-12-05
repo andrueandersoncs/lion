@@ -15,7 +15,7 @@
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync", "statSync", "unlinkSync"]
+      "names": ["existsSync", "statSync", "unlinkSync"]
     },
     {
       "from": "node:http",
@@ -53,7 +53,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["OPS_EXTRA_CSS", "archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "sendOpsRootHtml", "sendOpsStaticAsset", "writeInboxItems", "writeOpsSseHandshake"],
+      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -81,6 +81,10 @@
     {
       "from": "./work-queue.ts",
       "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": ["curateOpsProposalOnSession"]
     }
   ],
   "interfaces": {
@@ -152,6 +156,7 @@
         ["let", "tokenFilePath", ["quote", ""], "string"],
         ["define", "storePath", [".", "options", "storePath"]],
         ["define", "pollMs", ["??", [".", "options", "pollIntervalMs"], 2500]],
+        ["define", "opsOperatorToken", [".call", ["randomBytes", 16], "toString", ["quote", "hex"]]],
         ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
@@ -943,6 +948,17 @@
                   ["return", ["template", ["quote", "Sent SIGTERM to "], "pidTarget"]]
                 ]
               ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-proposal"]], ["=", "type", ["quote", "reject-proposal"]]],
+                [
+                  "block",
+                  ["define", "dec", ["if", ["=", "type", ["quote", "approve-proposal"]], ["quote", "approved"], ["quote", "rejected"]]],
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["curateOpsProposalOnSession", [".", "h", "session"], "opsOperatorToken", "dec", "action"]]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
+                ]
+              ],
               ["return", ["quote", "OK"]]
             ]
           ]
@@ -977,7 +993,7 @@
                   ["define", "cookieHeader", ["if", ["=", ["typeof", ["index", [".", "req", "headers"], ["quote", "cookie"]]], ["quote", "string"]], ["as", ["index", [".", "req", "headers"], ["quote", "cookie"]], "string"], ["quote", ""]]],
                   ["define", "cookieOk", ["matchesOpsToken", ["parseCookieValue", "cookieHeader", ["quote", "lion_ops_session"]], "authToken"]],
                   ["define", "isDocRoot", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]]]],
-                  ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]]]]],
+                  ["define", "isSessionAssetOrSse", ["and", ["=", "reqMethod", ["quote", "GET"]], ["or", ["=", "pathOnly", ["quote", "/ops-shell.js"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]], ["=", "pathOnly", ["quote", "/api/ops/events"]], [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]]]]],
                   ["define", "queryOk", ["and", "isDocRoot", ["matchesOpsToken", ["parseOpsQueryToken", "rawUrl"], "authToken"]]],
                   ["define", "requireAuth", ["!=", "reqMethod", ["quote", "OPTIONS"]]],
                   ["define", "tokenOk", ["if", "isDocRoot", ["or", "bearerOk", "cookieOk", "queryOk"], ["if", "isSessionAssetOrSse", ["or", "bearerOk", "cookieOk"], "bearerOk"]]],
@@ -1005,26 +1021,10 @@
                     ]
                   ],
                   ["if", ["=", "reqMethod", ["quote", "OPTIONS"]], ["block", ["sendJson", "res", 204, { "ok": true }, "corsHeaderOrigin"], ["return"]]],
-                  ["if", "isDocRoot", ["block", ["sendOpsRootHtml", "res", "authToken"], ["return"]]],
                   [
                     "if",
-                    ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ops-shell.js"]]],
-                    [
-                      "block",
-                      ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "corsHeaderOrigin"], ["return"]]],
-                      ["sendOpsStaticAsset", "res", ["quote", "application/javascript; charset=utf-8"], ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
-                      ["return"]
-                    ]
-                  ],
-                  [
-                    "if",
-                    ["and", ["=", "reqMethod", ["quote", "GET"]], ["=", "pathOnly", ["quote", "/ui-styles.css"]]],
-                    [
-                      "block",
-                      ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
-                      ["sendOpsStaticAsset", "res", ["quote", "text/css; charset=utf-8"], ["template", "baseCss", "OPS_EXTRA_CSS"]],
-                      ["return"]
-                    ]
+                    ["and", ["=", "reqMethod", ["quote", "GET"]], ["tryServeOpsStaticGet", "res", "pathOnly", "repoRoot", "shellJsPath", "uiCssPath", "corsHeaderOrigin", "authToken"]],
+                    ["return"]
                   ],
                   [
                     "if",

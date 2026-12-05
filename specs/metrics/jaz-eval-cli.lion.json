@@ -510,7 +510,7 @@
     },
     {
       "name": "createClaudeCliModelAdapter",
-      "export": true,
+      "export": false,
       "doc": "Creates a live Effect-native ModelAdapter backed by isolated `claude -p --output-format json` calls with real token and USD cost accounting.",
       "params": [
         ["model", "string"],

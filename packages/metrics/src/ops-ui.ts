@@ -14,7 +14,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
-import type { OpsInboxItem, OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "./ops-snapshot.ts";
+import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface OpsAutonomyState {
@@ -46,7 +46,7 @@ export interface OpsDraftState {
   readonly workerEffort: string;
   readonly workerModel: string;
   readonly workerOnce: boolean;
-  readonly workerRunner: "agy" | "claude";
+  readonly workerRunner: "agy" | "claude" | "lion";
   readonly workerStrictProcedure: boolean;
   readonly workerTaskFilter: string;
   readonly workerTimeoutSec: string;
@@ -210,6 +210,60 @@ export const parseOpsQueryToken = (rawUrl: string): string => {
 export const renderOpsIndexHtml = (authToken: string): string => {
   const safeTok = (((authToken.replace(/&/g, "&amp;")).replace(/"/g, "&quot;")).replace(/</g, "&lt;")).replace(/>/g, "&gt;");
   return OPS_INDEX_HTML.replace("data-api-base=\"/api/ops\"", `data-api-base="/api/ops" data-auth-token="${safeTok}"`);
+};
+
+/** Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId) with security headers and optional authenticated root cookie bootstrap, returning true if handled. */
+export const tryServeOpsStaticGet = (res: ServerResponse, pathOnly: string, repoRoot: string, shellJsPath: string, uiCssPath: string, allowedCorsOrigin: string | undefined, authToken?: string): boolean => {
+  if ((pathOnly === "/") || (pathOnly === "/index.html")) {
+    {
+      if ((authToken !== undefined) && (authToken.length > 0)) {
+        {
+          sendOpsRootHtml(res, authToken);
+          return true;
+        }
+      }
+      sendOpsStaticAsset(res, "text/html; charset=utf-8", OPS_INDEX_HTML);
+      return true;
+    }
+  }
+  if (pathOnly === "/ops-shell.js") {
+    {
+      if (!(existsSync(shellJsPath))) {
+        {
+          sendOpsJson(res, 503, { "error": "Missing packages/ui/dist/live-shell.js — run bun run build first." }, allowedCorsOrigin);
+          return true;
+        }
+      }
+      sendOpsStaticAsset(res, "application/javascript; charset=utf-8", readFileSync(shellJsPath, "utf8"));
+      return true;
+    }
+  }
+  if (pathOnly === "/ui-styles.css") {
+    {
+      const baseCss = existsSync(uiCssPath) ? readFileSync(uiCssPath, "utf8") : "";
+      sendOpsStaticAsset(res, "text/css; charset=utf-8", `${baseCss}${OPS_EXTRA_CSS}`);
+      return true;
+    }
+  }
+  if (pathOnly.startsWith("/api/ops/research-explorer/")) {
+    {
+      serveOpsResearchExplorer(res, repoRoot, pathOnly.slice(27), allowedCorsOrigin);
+      return true;
+    }
+  }
+  return false;
+};
+
+/** Serves a persisted interactive research explorer HTML file with fail-closed runId validation and security headers. */
+export const serveOpsResearchExplorer = (res: ServerResponse, repoRoot: string, runIdParam: string, allowedCorsOrigin: string | undefined): void => {
+  const exp = readResearchExplorerHtml(repoRoot, runIdParam);
+  if (exp.status !== 200) {
+    {
+      sendOpsJson(res, exp.status, { "error": (exp.error ?? "Unavailable") }, allowedCorsOrigin);
+      return;
+    }
+  }
+  sendOpsStaticAsset(res, "text/html; charset=utf-8", (exp.html ?? ""));
 };
 
 /** Writes a JSON response with strict security headers and explicit opt-in non-wildcard CORS headers for Lion Mission Control. */

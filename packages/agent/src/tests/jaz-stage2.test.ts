@@ -13,6 +13,7 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { stdlib } from "@lionlang/core/modules";
 import { Arbitrary, Effect, Schema } from "effect";
 import agentProgram from "../agent.json" with { type: "json" };
+import { DEFAULT_TOOL_CATALOG } from "../context-helpers.ts";
 import { BudgetPoolExhaustedError, createBudgetPool } from "../governance.ts";
 import {
   atifToRecordedTurns,
@@ -309,7 +310,7 @@ describe("@lionlang/agent JAZ Stage-2 properties", () => {
         expect(meta.subagentRuns?.length).toBe(5);
         expect(meta.budgetSnapshot?.usedCalls).toBeGreaterThanOrEqual(6);
         expect(meta.systemPromptEpoch).toBe(0);
-        expect(meta.toolSchemaCount).toBe(16);
+        expect(meta.toolSchemaCount).toBe(DEFAULT_TOOL_CATALOG.length);
         expect(meta.persistedHelperCount).toBe(0);
 
         // 4. Tight BudgetPool fails fast with uncatchable BudgetPoolExhaustedError across parallel siblings.

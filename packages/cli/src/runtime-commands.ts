@@ -96,6 +96,8 @@ const readOssieBundleFromPath = async (sourcePath: string): Promise<{ readonly "
 
 const dbOptFlag = (Flag.String("database")).pipe(Flag.withDescription("Path to a saved Lion database file"), Flag.optional);
 
+const operatorTokenFlag = (Flag.String("operator-token")).pipe(Flag.withDescription("Operator approval token enabling lion_memory_approve (falls back to $LION_MCP_OPERATOR_TOKEN)"), Flag.optional);
+
 const maxStepsFlag = (Flag.Int("max-steps")).pipe(Flag.withDescription("Maximum evaluation steps per request"), Flag.optional);
 
 const maxFactsFlag = (Flag.Int("max-facts")).pipe(Flag.withDescription("Maximum base facts allowed in the database"), Flag.optional);
@@ -226,7 +228,7 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
   return yield* Effect.never;
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with --store, --replica, --multi-tenant, --group-commit-ms, --compact-every, --peer gossip, and --auth-token)"));
 
-export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
+export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "operatorToken": operatorTokenFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
   const storeSpec = Option.getOrUndefined(args.store);
   if (args.replica && ((storeSpec) === undefined)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("--replica requires --store <path-or-s3-url>.") }));
@@ -258,6 +260,10 @@ export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxS
   }
   if (args.replica) {
     mcpOpts.replica = true;
+  }
+  const operatorTokenVal = Option.getOrUndefined(args.operatorToken) ?? process.env.LION_MCP_OPERATOR_TOKEN;
+  if (!(((operatorTokenVal) === undefined)) && (operatorTokenVal.length > 0)) {
+    mcpOpts.operatorToken = operatorTokenVal;
   }
   return yield* (serveMcpStdio(((mcpOpts as unknown) as Parameters<typeof serveMcpStdio>[0]))).pipe(Effect.mapError(toUserError));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio (with optional --store durability and --replica SWMR mode)"));

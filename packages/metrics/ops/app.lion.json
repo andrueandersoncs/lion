@@ -413,6 +413,8 @@
       ["sel_rr", "show_close"],
       [
         "begin",
+        ["define", "srr_id", ["object/get", "sel_rr", ["quote", "id"], ["quote", ""]]],
+        ["define", "srr_exp", ["=", ["object/get", "sel_rr", ["quote", "explorerAvailable"], false], true]],
         ["define", "srr_ok", ["object/get", "sel_rr", ["quote", "ok"]]],
         ["define", "srr_br", ["object/get", "sel_rr", ["quote", "branchName"]]],
         ["define", "srr_url", ["object/get", "sel_rr", ["quote", "url"]]],
@@ -455,6 +457,11 @@
             "ui/row",
             { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-rr-actions"] },
             ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": "srr_url", "id": ["quote", "ops-rr-src-link"] }, ["quote", "Open Source Paper"]],
+            [
+              "cond",
+              ["srr_exp", ["ui/link", { "className": ["quote", "ops-btn-link"], "external": true, "href": ["string/concat", ["quote", "/api/ops/research-explorer/"], "srr_id"], "id": ["quote", "ops-rr-exp-link"] }, ["quote", "Open Interactive Explorer"]]],
+              ["else", null]
+            ],
             [
               "cond",
               ["srr_ok", ["ui/button", { "action": { "branchName": "srr_br", "type": ["quote", "enqueue-research-merge"] }, "id": ["quote", "ops-rr-enqueue-merge"], "label": ["quote", "Enqueue Branch for Merge (HITL)"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
@@ -652,6 +659,7 @@
         ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
         ["define", "procs", ["object/get", "snap", ["quote", "processes"]]],
         ["define", "live_workers", ["object/get", "snap", ["quote", "liveWorkers"], ["array/make"]]],
+        ["define", "fleet_state", ["object/get", "snap", ["quote", "fleetState"], null]],
         ["define", "runs", ["object/get", "snap", ["quote", "workerRuns"]]],
         ["define", "trace_mem", ["object/get", "snap", ["quote", "traceMemory"], null]],
         ["define", "live_worker_tasks", ["array/map", "live_workers", ["lambda", ["w"], ["object/get", "w", ["quote", "taskId"]]]]],
@@ -886,7 +894,7 @@
                       [
                         "ui/table",
                         {
-                          "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Proposal"] }, { "key": ["quote", "kind"], "label": ["quote", "Kind"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }],
+                          "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Proposal"] }, { "key": ["quote", "kind"], "label": ["quote", "Kind"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "actions"], "label": ["quote", "Review"] }],
                           "id": ["quote", "ops-ov-tm-props-table"],
                           "rowKey": ["quote", "id"],
                           "rows": [
@@ -899,6 +907,12 @@
                                 "begin",
                                 ["define", "prid", ["object/get", "pr", ["quote", "id"]]],
                                 {
+                                  "actions": [
+                                    "ui/row",
+                                    { "gap": ["quote", "sm"], "id": ["string/concat", ["quote", "ov-tm-act-"], "prid"] },
+                                    ["ui/button", { "action": { "proposalId": "prid", "type": ["quote", "approve-proposal"] }, "id": ["string/concat", ["quote", "ov-tm-app-"], "prid"], "label": ["quote", "Approve"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+                                    ["ui/button", { "action": { "proposalId": "prid", "type": ["quote", "reject-proposal"] }, "id": ["string/concat", ["quote", "ov-tm-rej-"], "prid"], "label": ["quote", "Reject"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]
+                                  ],
                                   "id": ["short_text", "prid", 36],
                                   "kind": ["object/get", "pr", ["quote", "kind"]],
                                   "status": ["ui/badge", { "id": ["string/concat", ["quote", "ov-tm-st-"], "prid"], "tone": ["quote", "warn"] }, ["object/get", "pr", ["quote", "status"]]]
@@ -1073,6 +1087,7 @@
         ],
         ["define", "procs", ["object/get", "snap", ["quote", "processes"]]],
         ["define", "live_workers", ["object/get", "snap", ["quote", "liveWorkers"], ["array/make"]]],
+        ["define", "fleet_state", ["object/get", "snap", ["quote", "fleetState"], null]],
         ["define", "runs", ["object/get", "snap", ["quote", "workerRuns"]]],
         ["define", "frics", ["object/get", "snap", ["quote", "frictionEvents"]]],
         ["define", "sel_proc_id", ["object/get", "state", ["quote", "selectedProcessId"], null]],
@@ -1206,8 +1221,8 @@
               "ui/grid",
               { "columns": 3, "gap": ["quote", "md"], "id": ["quote", "ops-worker-form-grid"] },
               ["ui/select", { "id": ["quote", "ops-w-conc"], "label": ["quote", "Concurrency (Slots)"], "onChange": { "field": ["quote", "workerConcurrency"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "1"], ["quote", "2"], ["quote", "3"], ["quote", "4"]], "value": ["object/get", "d", ["quote", "workerConcurrency"]] }],
-              ["ui/select", { "id": ["quote", "ops-w-runner"], "label": ["quote", "Agent Runner"], "onChange": { "field": ["quote", "workerRunner"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "agy"], ["quote", "claude"]], "value": ["object/get", "d", ["quote", "workerRunner"]] }],
-              ["ui/select", { "id": ["quote", "ops-w-model"], "label": ["quote", "Model"], "onChange": { "field": ["quote", "workerModel"], "type": ["quote", "update-draft"] }, "options": ["array/make", { "label": ["quote", "Gemini 4 Neon (High)"], "value": ["quote", "gemini-4-neon-high"] }, { "label": ["quote", "Gemini 4 Neon (XHigh)"], "value": ["quote", "gemini-4-neon-xhigh"] }, { "label": ["quote", "Gemini 4 Neon (Medium)"], "value": ["quote", "gemini-4-neon-medium"] }, { "label": ["quote", "Claude Opus 5.5 (High)"], "value": ["quote", "claude-opus-5-5-high"] }, { "label": ["quote", "Claude Sonnet 5.5 (High)"], "value": ["quote", "claude-sonnet-5-5-high"] }, { "label": ["quote", "Claude Sonnet (claude CLI)"], "value": ["quote", "sonnet"] }], "value": ["object/get", "d", ["quote", "workerModel"], ["quote", "gemini-4-neon-high"]] }],
+              ["ui/select", { "id": ["quote", "ops-w-runner"], "label": ["quote", "Agent Runner"], "onChange": { "field": ["quote", "workerRunner"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "agy"], ["quote", "claude"], ["quote", "lion"]], "value": ["object/get", "d", ["quote", "workerRunner"]] }],
+              ["ui/select", { "id": ["quote", "ops-w-model"], "label": ["quote", "Model"], "onChange": { "field": ["quote", "workerModel"], "type": ["quote", "update-draft"] }, "options": ["array/make", { "label": ["quote", "Gemini 4 Neon (High)"], "value": ["quote", "gemini-4-neon-high"] }, { "label": ["quote", "Gemini 4 Neon (XHigh)"], "value": ["quote", "gemini-4-neon-xhigh"] }, { "label": ["quote", "Gemini 4 Neon (Medium)"], "value": ["quote", "gemini-4-neon-medium"] }, { "label": ["quote", "Claude Opus 5.5 (High)"], "value": ["quote", "claude-opus-5-5-high"] }, { "label": ["quote", "Claude Sonnet 5.5 (High)"], "value": ["quote", "claude-sonnet-5-5-high"] }, { "label": ["quote", "Claude Sonnet (claude / lion)"], "value": ["quote", "sonnet"] }, { "label": ["quote", "Claude Haiku (claude / lion)"], "value": ["quote", "haiku"] }], "value": ["object/get", "d", ["quote", "workerModel"], ["quote", "gemini-4-neon-high"]] }],
               ["ui/select", { "id": ["quote", "ops-w-effort"], "label": ["quote", "Reasoning Effort"], "onChange": { "field": ["quote", "workerEffort"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "high"], ["quote", "xhigh"], ["quote", "medium"], ["quote", "low"]], "value": ["object/get", "d", ["quote", "workerEffort"], ["quote", "high"]] }],
               ["ui/select", { "id": ["quote", "ops-w-task"], "label": ["quote", "Target Task / Prefix"], "onChange": { "field": ["quote", "workerTaskFilter"], "type": ["quote", "update-draft"] }, "options": "task_filter_opts", "value": ["object/get", "d", ["quote", "workerTaskFilter"], ["quote", ""]] }],
               ["ui/select", { "id": ["quote", "ops-w-timeout"], "label": ["quote", "Timeout (0 = unlimited)"], "onChange": { "field": ["quote", "workerTimeoutSec"], "type": ["quote", "update-draft"] }, "options": ["array/make", { "label": ["quote", "No timeout (0s)"], "value": ["quote", "0"] }, { "label": ["quote", "30m (1800s)"], "value": ["quote", "1800"] }, { "label": ["quote", "60m (3600s)"], "value": ["quote", "3600"] }, { "label": ["quote", "90m (5400s)"], "value": ["quote", "5400"] }, { "label": ["quote", "120m (7200s)"], "value": ["quote", "7200"] }], "value": ["object/get", "d", ["quote", "workerTimeoutSec"], ["quote", "0"]] }]
@@ -1225,6 +1240,91 @@
               "ui/row",
               { "gap": ["quote", "sm"], "id": ["quote", "ops-worker-submit-row"] },
               ["ui/button", { "action": { "type": ["quote", "start-worker"] }, "id": ["quote", "ops-btn-launch-worker"], "label": ["quote", "Start Workers"], "variant": ["quote", "primary"] }]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-fleet-card"],
+              "subtitle": [
+                "cond",
+                [
+                  ["not", ["=", "fleet_state", null]],
+                  ["string/concat", ["quote", "DuoDiscover bottom-up fleet orchestration · wave "], ["number/toString", ["object/get", "fleet_state", ["quote", "wave"], 0]], ["quote", " · updated "], ["object/get", "fleet_state", ["quote", "updatedAt"], ["quote", ""]]]
+                ],
+                ["else", ["quote", "DuoDiscover Stage 1+2 active: stall/budget termination, target deduplication, progress-weighted compute slots, and cross-worker briefings run automatically on every worker wave."]]
+              ],
+              "title": ["quote", "DuoDiscover Live Fleet & Yardsticks"]
+            },
+            [
+              "cond",
+              [
+                ["not", ["=", "fleet_state", null]],
+                [
+                  "begin",
+                  ["define", "fs_plan", ["object/get", "fleet_state", ["quote", "plan"], {}]],
+                  ["define", "fs_slots", ["object/get", "fs_plan", ["quote", "slotAllocations"], ["array/make"]]],
+                  ["define", "fs_briefs", ["object/get", "fs_plan", ["quote", "briefings"], ["array/make"]]],
+                  [
+                    "ui/stack",
+                    { "gap": ["quote", "sm"], "id": ["quote", "ops-fleet-body"] },
+                    [
+                      "ui/grid",
+                      { "columns": 4, "gap": ["quote", "sm"], "id": ["quote", "ops-fleet-kpi-grid"] },
+                      ["ui/metric", { "id": ["quote", "ops-fleet-m-active"], "label": ["quote", "Active / Slots"], "value": ["string/concat", ["number/toString", ["object/get", "fleet_state", ["quote", "activeCount"], 0]], ["quote", " / "], ["number/toString", ["object/get", "fleet_state", ["quote", "totalComputeSlots"], 0]]] }],
+                      ["ui/metric", { "id": ["quote", "ops-fleet-m-term"], "label": ["quote", "Terminated (Stall/Cap)"], "value": ["number/toString", ["object/get", "fleet_state", ["quote", "terminatedCount"], 0]] }],
+                      ["ui/metric", { "id": ["quote", "ops-fleet-m-dedup"], "label": ["quote", "Deduplicated Targets"], "value": ["number/toString", ["object/get", "fleet_state", ["quote", "deduplicatedCount"], 0]] }],
+                      ["ui/metric", { "id": ["quote", "ops-fleet-m-comb"], "label": ["quote", "Combine Ready / Transfers"], "value": ["string/concat", ["number/toString", ["object/get", "fleet_state", ["quote", "combineReadyCount"], 0]], ["quote", " / "], ["number/toString", ["object/get", "fleet_state", ["quote", "transferCount"], 0]]] }]
+                    ],
+                    [
+                      "cond",
+                      [
+                        ["number/greaterThan", ["array/length", "fs_slots"], 0],
+                        [
+                          "ui/table",
+                          {
+                            "columns": ["array/make", { "key": ["quote", "worker"], "label": ["quote", "Worker"] }, { "key": ["quote", "target"], "label": ["quote", "Target"] }, { "key": ["quote", "weight"], "label": ["quote", "Weight"] }, { "key": ["quote", "slots"], "label": ["quote", "Slots"] }],
+                            "id": ["quote", "ops-fleet-slots-table"],
+                            "rowKey": ["quote", "worker"],
+                            "rows": [
+                              "array/map",
+                              "fs_slots",
+                              [
+                                "lambda",
+                                ["sl"],
+                                {
+                                  "slots": ["number/toString", ["object/get", "sl", ["quote", "allocatedSlots"], 0]],
+                                  "target": ["short_text", ["object/get", "sl", ["quote", "targetPath"], ["quote", "—"]], 48],
+                                  "weight": ["number/toString", ["object/get", "sl", ["quote", "weight"], 1]],
+                                  "worker": ["object/get", "sl", ["quote", "workerId"], ["quote", "worker"]]
+                                }
+                              ]
+                            ]
+                          }
+                        ]
+                      ],
+                      ["else", null]
+                    ],
+                    [
+                      "cond",
+                      [
+                        ["number/greaterThan", ["array/length", "fs_briefs"], 0],
+                        ["ui/text", { "id": ["quote", "ops-fleet-brief-preview"], "tone": ["quote", "muted"] }, ["object/get", ["array/head", "fs_briefs"], ["quote", "summary"], ["quote", ""]]]
+                      ],
+                      ["else", null]
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ui/row",
+                  { "gap": ["quote", "sm"], "id": ["quote", "ops-fleet-ready-row"] },
+                  ["ui/badge", { "id": ["quote", "ops-fleet-ready-badge"], "tone": ["quote", "ok"] }, ["quote", "Stage 1+2 Active"]],
+                  ["ui/text", { "id": ["quote", "ops-fleet-ready-text"], "tone": ["quote", "muted"] }, ["quote", "Noise-resolved Kendall-tau yardsticks, Student-t LCB benchmarks, and bottom-up fleet briefings are armed — awaiting next worker wave."]]
+                ]
+              ]
             ]
           ],
           [
