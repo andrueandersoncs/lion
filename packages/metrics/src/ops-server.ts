@@ -14,16 +14,16 @@ import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMet
 import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
-import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { gitExec } from "./merge-queue-cli.ts";
 import { clampOpsPort, computeAutoDrainSlots, isAllowedOpsAction, isLoopbackHost, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { runOpsBranchAction } from "./ops-server-helpers.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
-import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
+import { advanceWorkClock, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
@@ -82,9 +82,9 @@ const matchesOpsToken = (candidate: string, expected: string): boolean => {
 export const normalizeOpsTab = (raw: unknown): OpsUiState["activeTab"] | undefined =>
   normalizeOpsTabValue(raw);
 
-/** Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/. */
-export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number): boolean =>
-  archiveWorkerRunReportFiles(repoRoot, taskId, epoch);
+/** Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into archived/. */
+export const archiveWorkerRunReport = (repoRoot: string, taskId: string, epoch: number, storePath: string | undefined = undefined): boolean =>
+  archiveWorkerRunReportFiles(repoRoot, taskId, epoch, storePath);
 
 /** Starts Lion Mission Control loopback HTTP+SSE server with live @lionlang/ui rendering, read-only WAL polling, direct queue/research mutations, and managed local worker/researcher process supervision. */
 export const startOpsServer = async (options: OpsServerOptions = {}): Promise<OpsServerHandle> => {
@@ -270,7 +270,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     const tid = String((action["taskId"] ?? ""));
     const ep = Number((action["epoch"] ?? 1));
     const rid = `${tid}-e${ep}`;
-    const archived = archiveWorkerRunReport(repoRoot, tid, ep);
+    const archived = archiveWorkerRunReport(repoRoot, tid, ep, storePath);
     if (uiState.selectedRunId === rid) {
       uiState = { ...(uiState), "selectedRunId": undefined };
     }
@@ -285,7 +285,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
       const ep = Number((action["epoch"] ?? 1));
       const rid = `${tid}-e${ep}`;
-      archiveWorkerRunReport(repoRoot, tid, ep);
+      archiveWorkerRunReport(repoRoot, tid, ep, storePath);
       try {
         await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await advanceWorkClock(h.session, Date.now())));
       } catch (clkErr) {
@@ -497,35 +497,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Started ${proc.id}${explicitTask.length > 0 ? ` targeting ${explicitTask}` : ""} (PID ${proc.pid ?? "?"})`;
     }
   }
-  if (type === "prune-branch") {
+  const branchMsg = await runOpsBranchAction(repoRoot, storePath, type, action);
+  if (branchMsg !== undefined) {
     {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/"))) {
-        throw new Error("Only worker/* branches may be pruned from Mission Control.");
-      }
-      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-      if (!(delRes.ok)) {
-        throw new Error(`Failed to prune branch ${br}: ${delRes.stderr}`);
-      }
       latestSnap = await buildCurrentSnapshot();
-      return `Pruned orphaned branch ${br}`;
-    }
-  }
-  if (type === "queue-branch") {
-    {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/"))) {
-        throw new Error("Only worker/* branches may be queued for merge from Mission Control.");
-      }
-      const baseSha = resolveGitSha(repoRoot, "main");
-      const headSha = resolveGitSha(repoRoot, br);
-      if (headSha === baseSha) {
-        throw new Error(`Branch ${br} has 0 commits ahead of main.`);
-      }
-      const miId = `mq-manual-${br.slice(7)}`;
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": miId, "status": "queued" })));
-      latestSnap = await buildCurrentSnapshot();
-      return `Queued ${br} into speculative merge queue`;
+      return branchMsg;
     }
   }
   if (type === "run-research-cycle") {
@@ -558,34 +534,6 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return `Started autonomous deep research for ${lid} (${proc.id})`;
     }
   }
-  if (type === "enqueue-research-merge") {
-    {
-      const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, true))) {
-        throw new Error(`Refused non-research branch for merge enqueue: ${br}`);
-      }
-      const baseSha = resolveGitSha(repoRoot, "HEAD");
-      const headSha = resolveGitSha(repoRoot, br);
-      const mqId = `mq-res-${br.slice(14)}`;
-      await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": br, "epoch": 1, headSha, "id": mqId, "status": "queued" })));
-      latestSnap = await buildCurrentSnapshot();
-      return `Enqueued verified research branch ${br} into speculative merge queue for automatic landing`;
-    }
-  }
-  if (type === "discard-research-branch") {
-    {
-      const br = (String((action["branchName"] ?? ""))).trim();
-      if (!(assertBranchIsolatedSafety(br, false))) {
-        throw new Error(`Refused to discard non-research branch: ${br}`);
-      }
-      const delRes = gitExec(repoRoot, ["branch", "-D", br]);
-      if (!(delRes.ok)) {
-        throw new Error(`Failed to delete branch ${br}: ${delRes.stderr}`);
-      }
-      latestSnap = await buildCurrentSnapshot();
-      return `Discarded staged research branch ${br}`;
-    }
-  }
   if (type === "run-scout-harvest") {
     {
       const proc = spawnManaged("scout", ["run", "research-scout", "harvest", "--limit", "5"]);
@@ -609,6 +557,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       uiState = { ...(uiState), "selectedProcessId": proc.id };
       latestSnap = await buildCurrentSnapshot();
       return type === "auto-resolve-branch" ? `Started auto-resolve merge cycle (${proc.id})` : `Started merge-queue cycle (${proc.id})`;
+    }
+  }
+  if ((type === "requeue-merge-item") || (type === "dismiss-merge-item")) {
+    {
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsMergeItemAction(h.session, repoRoot, type, action)));
+      latestSnap = await buildCurrentSnapshot();
+      return msg;
     }
   }
   if (type === "stop-process") {

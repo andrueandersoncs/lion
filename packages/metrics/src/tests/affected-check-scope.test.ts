@@ -140,7 +140,7 @@ describe("affected --check --changed / --only scoping", () => {
         ],
         { cwd: REPO_ROOT, encoding: "utf8", env: cleanGitEnv() }
       );
-      expect(ran.status).toBe(0);
+      expect(ran.status, ran.stderr).toBe(0);
       expect(ran.stdout).toContain("0 of 0 mutations in scope");
     },
     { arbitrary: { runs: 2 } }

@@ -45,9 +45,17 @@
       "typeNames": ["UiNode"]
     },
     {
+      "from": "./merge-queue-cli.ts",
+      "names": ["resolveGitSha"]
+    },
+    {
       "from": "./ops-snapshot.ts",
       "names": ["readResearchExplorerHtml"],
       "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot", "OpsTaskItem"]
+    },
+    {
+      "from": "./project-db-collectors.ts",
+      "names": ["resolveSharedProjectDbPath"]
     },
     {
       "from": "./sources.ts",
@@ -55,12 +63,12 @@
     },
     {
       "from": "./work-queue.ts",
-      "names": ["approveWorkBrief", "postBoardMessage"]
+      "names": ["approveWorkBrief", "dismissMergeItem", "postBoardMessage", "requeueMergeItem"]
     }
   ],
   "interfaces": {
     "OpsAutonomyState": "{\n  readonly autoDrainWorkers: boolean;\n  readonly autoLandBranches: boolean;\n  readonly lastAutoDrainAtMs: number;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
-    "OpsDraftState": "{\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsDraftState": "{\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -764,11 +772,12 @@
     {
       "name": "archiveWorkerRunReportFiles",
       "export": true,
-      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/.",
+      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from shared <git-common-dir>/lion-worker-runs/ and legacy .cache/worker-runs/ into each directory's archived/ subdirectory.",
       "params": [
         ["repoRoot", "string"],
         ["taskId", "string"],
-        ["epoch", "number"]
+        ["epoch", "number"],
+        ["storePath", "string | undefined = undefined"]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
@@ -776,14 +785,24 @@
         "begin",
         ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
         ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
-        ["define", "runsDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
-        ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
+        ["define", "sharedDir", ["join", ["dirname", ["resolveSharedProjectDbPath", "repoRoot", "storePath"]], ["quote", "lion-worker-runs"]]],
+        ["define", "legacyDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
+        ["define", "dirs", ["if", ["=", "sharedDir", "legacyDir"], ["array/make", "sharedDir"], ["array/make", "sharedDir", "legacyDir"]]],
         ["define", "base", ["template", "slug", ["quote", "-e"], "epoch"]],
-        ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
-        ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
         ["let", "moved", false, "boolean"],
-        ["if", ["existsSync", "jsonSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]], ["set!", "moved", true]]],
-        ["if", ["existsSync", "logSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]], ["set!", "moved", true]]],
+        [
+          "for-of",
+          "runsDir",
+          "dirs",
+          [
+            "block",
+            ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
+            ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
+            ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
+            ["if", ["existsSync", "jsonSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]], ["set!", "moved", true]]],
+            ["if", ["existsSync", "logSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]], ["set!", "moved", true]]]
+          ]
+        ],
         ["return", "moved"]
       ]
     },
@@ -950,6 +969,41 @@
         ["if", ["=", [".", "d", "workerVerifyGate"], false], [".call", "cmdArgs", "push", ["quote", "--no-default-validate"]]],
         ["if", ["=", [".", "d", "workerDrainMerge"], false], [".call", "cmdArgs", "push", ["quote", "--no-drain-merge-queue"]]],
         ["return", "cmdArgs"]
+      ]
+    },
+    {
+      "name": "handleOpsMergeItemAction",
+      "export": true,
+      "async": true,
+      "doc": "Handles Mission Control requeue-merge-item and dismiss-merge-item mutations against the shared SQLite Project DB session.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["repoRoot", "string"],
+        ["type", "string"],
+        ["action", "Record<string, unknown>"]
+      ],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "type", ["quote", "requeue-merge-item"]],
+          [
+            "block",
+            ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
+            ["if", ["=", [".", "br", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing branch for requeue-merge-item."]]]],
+            ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "HEAD"]]],
+            ["define", "headSha", ["resolveGitSha", "repoRoot", "br"]],
+            ["define", "idOpt", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "id"]], ["quote", ""]]], "trim"]],
+            ["define", "rq", ["ts/await", ["requeueMergeItem", "session", { "baseSha": "baseSha", "branch": "br", "headSha": "headSha", "id": ["if", ["number/greaterThan", [".", "idOpt", "length"], 0], "idOpt", ["undefined"]] }]]],
+            ["return", ["template", ["quote", "Requeued "], "br", ["quote", " at epoch "], [".", "rq", "epoch"]]]
+          ]
+        ],
+        ["define", "target", [".call", ["ts/call", ["global", "String"], ["??", ["??", ["index", "action", ["quote", "branch"]], ["index", "action", ["quote", "id"]]], ["quote", ""]]], "trim"]],
+        ["if", ["=", [".", "target", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing branch or id for dismiss-merge-item."]]]],
+        ["define", "dm", ["ts/await", ["dismissMergeItem", "session", "target"]]],
+        ["return", ["template", ["quote", "Dismissed merge item "], "target", ["quote", " ("], [".", "dm", "dismissed"], ["quote", " row(s) retracted)"]]]
       ]
     },
     {

@@ -40,7 +40,7 @@
     "case": "mission-control-real-research-ux",
     "program": [
       "begin",
-      ["define", "srv", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      ["define", "srv", ["string/concat", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]], "\n", ["repo/read", ["quote", "packages/metrics/src/ops-server-helpers.ts"]]]],
       ["define", "app", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
       [
         "cond",

@@ -24,6 +24,22 @@ export interface AgentToolCall {
   readonly stepIndex: number;
 }
 
+export interface AtifBounceTelemetry {
+  readonly cacheReadTokens: number;
+  readonly commands: readonly TraceCommandRecord[];
+  readonly events: readonly TraceEventRecord[];
+  readonly extractBounces: number;
+  readonly inputTokens: number;
+  readonly lintBounces: number;
+  readonly outputTokens: number;
+  readonly policyBounces: number;
+  readonly queriedBeforeFirstEdit: boolean;
+  readonly retries: number;
+  readonly thinkingTokens: number;
+  readonly toolCalls: readonly AgentToolCall[];
+  readonly totalTokens: number;
+}
+
 export interface ParsedAgentTranscript {
   readonly cacheReadTokens: number;
   readonly commands: readonly TraceCommandRecord[];
@@ -85,6 +101,142 @@ export const DEFAULT_AGENT_MODEL: string = "gemini-4-neon-medium";
 export const DEFAULT_WORKER_MODEL: string = "gemini-4-neon-high";
 
 export const DEFAULT_PRINT_TIMEOUT: string = "180s";
+
+/** Extracts a numeric exit code from an @lionlang/agent shell-exec ATIF step content (structured JSON exitCode, formatShellCloseResult [exit N, Xs] / [killed after Xs timeout] footer, or legacy Command exited with code N). */
+export const parseAtifShellExitCode = (content: string, fallback: number): number => {
+  let rawText: string = content;
+  try {
+    {
+      const parsed = JSON.parse(content) as unknown;
+      if ((typeof parsed) === "string") {
+        rawText = parsed;
+      } else if (((typeof parsed) === "object") && (parsed !== null)) {
+        {
+          const obj = parsed as Record<string, unknown>;
+          if ((typeof obj.exitCode) === "number") {
+            return obj.exitCode as number;
+          }
+          if ((typeof obj.output) === "string") {
+            rawText = obj.output as string;
+          }
+        }
+      }
+    }
+  } catch (_jsonErr) {
+    undefined;
+  }
+  const footerMatch = rawText.match(/\[exit\s+(-?\d+),\s*[0-9.]+s\]\s*$/);
+  if ((footerMatch !== null) && (footerMatch[1] !== undefined)) {
+    {
+      const codeVal = Number.parseInt(footerMatch[1], 10);
+      if (Number.isFinite(codeVal)) {
+        return codeVal;
+      }
+    }
+  }
+  if ((/\[killed after \d+s timeout\]\s*$/).test(rawText)) {
+    return 124;
+  }
+  const legacyMatch = rawText.match(/Command exited with code\s+(-?\d+)/);
+  if ((legacyMatch !== null) && (legacyMatch[1] !== undefined)) {
+    {
+      const legacyCode = Number.parseInt(legacyMatch[1], 10);
+      if (Number.isFinite(legacyCode)) {
+        return legacyCode;
+      }
+    }
+  }
+  return fallback;
+};
+
+/** Derives real extract/policy/lint bounces, queriedBeforeFirstEdit, TraceCommandRecord[], TraceEventRecord[], and token breakdowns from a lossless @lionlang/agent ATIF-v1.6 trajectory. */
+export const extractAtifBounceTelemetry = (atif: AtifTrajectoryExport, rolloutId = "rollout#0"): AtifBounceTelemetry => {
+  const cmdByCallId = new Map<string, string>();
+  const commands = [] as TraceCommandRecord[];
+  const events = [] as TraceEventRecord[];
+  const toolCalls = [] as AgentToolCall[];
+  let extractBounces: number = 0;
+  let policyBounces: number = 0;
+  let lintBounces: number = 0;
+  let retries: number = 0;
+  let sawEdit: boolean = false;
+  let queriedBeforeFirstEdit: boolean = false;
+  let stepIdx: number = 0;
+  for (const step of atif.steps) {
+    {
+      if (step.toolCalls !== undefined) {
+        for (const tc of step.toolCalls) {
+          {
+            stepIdx += 1;
+            const tName = tc.tool;
+            const cmdStr = tName === "shell-exec" ? String((tc.args.command ?? "")) : "";
+            if (cmdStr.length > 0) {
+              cmdByCallId.set(tc.id, cmdStr);
+            }
+            if ((tName === "edit-file") || (tName === "write-file")) {
+              sawEdit = true;
+            } else if (!(sawEdit) && (((tName === "read-file") || (tName === "read-directory")) || ((tName === "glob-files") || (tName === "grep-files")) || ((tName === "memory-query") || (tName === "lion-eval")) || ((tName === "log-search") || (tName === "log-read")) || cmdStr.includes("project:prime") || cmdStr.includes("preflight"))) {
+              queriedBeforeFirstEdit = true;
+            }
+            toolCalls.push({ ...(cmdStr.length > 0 ? { "command": cmdStr } : {}), "name": tName, "stepIndex": stepIdx });
+          }
+        }
+      }
+      if (step.toolResult !== undefined) {
+        {
+          const tr = step.toolResult;
+          const resOk = tr.status === "ok";
+          if (tr.tool === "shell-exec") {
+            {
+              const cmdLine = cmdByCallId.get(tr.callId) ?? "";
+              const exitCode = parseAtifShellExitCode(step.content, (resOk ? 0 : 1));
+              const passed = resOk && (exitCode === 0);
+              commands.push({ passed, "rollout": rolloutId, "scope": "command", "step": step.seq, "text": (cmdLine.length > 0 ? cmdLine : "shell-exec") });
+              if (!(passed)) {
+                if (cmdLine.includes("bun run check") || cmdLine.includes("ultracite") || cmdLine.includes("biome")) {
+                  {
+                    lintBounces += 1;
+                    events.push({ "mode": "lint-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+                  }
+                } else if (cmdLine.includes("bun run policy")) {
+                  {
+                    policyBounces += 1;
+                    events.push({ "mode": "policy-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+                  }
+                } else if (cmdLine.includes("bun run extract")) {
+                  {
+                    extractBounces += 1;
+                    events.push({ "mode": "extract-bounce", "recovered": true, "rollout": rolloutId, "step": step.seq });
+                  }
+                } else {
+                  retries += 1;
+                }
+              }
+            }
+          } else if (!(resOk)) {
+            retries += 1;
+          }
+        }
+      }
+    }
+  }
+  if (!(sawEdit)) {
+    queriedBeforeFirstEdit = true;
+  }
+  let inputTokens: number = 0;
+  let outputTokens: number = 0;
+  let cacheReadTokens: number = 0;
+  let thinkingTokens: number = 0;
+  for (const u of atif.usage) {
+    {
+      inputTokens += u.promptTokens;
+      outputTokens += u.completionTokens;
+      cacheReadTokens += u.cachedTokens;
+      thinkingTokens += u.reasoningTokens;
+    }
+  }
+  return { cacheReadTokens, commands, events, extractBounces, inputTokens, lintBounces, outputTokens, policyBounces, queriedBeforeFirstEdit, retries, thinkingTokens, toolCalls, "totalTokens": (inputTokens + outputTokens + cacheReadTokens) };
+};
 
 /** Clamps parallel worker pool concurrency into [1, 16]. */
 export const clampWorkerConcurrency = (concurrency: number): number => {
@@ -350,7 +502,15 @@ const prepareAgentInvocation = (req: AgentRunRequest): { readonly argv: readonly
       bin = resolveAgentBinary("agy", req.runnerBin);
       argv = ["-p", req.prompt, "--output-format", "stream-json", "--model", (req.model ?? DEFAULT_AGENT_MODEL), "--dangerously-skip-permissions", "--print-timeout", (req.printTimeout ?? DEFAULT_PRINT_TIMEOUT)];
       if ((req.effort !== undefined) && ((req.effort.trim()).length > 0)) {
-        argv.push("--effort", req.effort.trim());
+        {
+          const effStr = req.effort.trim();
+          const agyModel = req.model ?? DEFAULT_AGENT_MODEL;
+          const hasSuffix = (/-(?:low|medium|high|xhigh|max)$/i).test(agyModel);
+          const matchesSuffix = (agyModel.toLowerCase()).endsWith(`-${effStr.toLowerCase()}`);
+          if (!(hasSuffix) || matchesSuffix) {
+            argv.push("--effort", effStr);
+          }
+        }
       }
       if (req.settingsJson !== undefined) {
         argv.push("--settings", req.settingsJson);
@@ -394,17 +554,12 @@ export const runAgentPromptAsync = async (req: AgentRunRequest): Promise<AgentRu
   if (resolveRunnerKind(req.runner) === "lion") {
     {
       const startedAt = Date.now();
-      const lionRes = await runLionAgentWorktreeTask({ "claudeBin": req.runnerBin, "cwd": req.cwd, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms });
+      const lionRes = await runLionAgentWorktreeTask({ "agyBin": req.runnerBin, "cwd": req.cwd, "effort": req.effort, "maxBudgetUsd": req.maxBudgetUsd, "maxTurns": req.maxTurns, "modelAdapter": req.lionModelAdapter, "modelId": req.model, "onLogChunk": req.onLogChunk, "prompt": req.prompt, "seedMemoryForms": req.seedMemoryForms });
       const durationSeconds = (Date.now() - startedAt) / 1000;
-      const toolCalls = [] as AgentToolCall[];
-      let stepIdx: number = 0;
-      for (const tName of lionRes.toolCalls) {
-        {
-          stepIdx += 1;
-          toolCalls.push({ "name": tName, "stepIndex": stepIdx });
-        }
-      }
-      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "default"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": 0, "commands": [], "costUsd": lionRes.costUsd, durationSeconds, "events": [], "extractBounces": 0, "finalText": lionRes.finalText, "inputTokens": lionRes.tokens, "lintBounces": 0, "outputTokens": 0, "policyBounces": 0, "queriedBeforeFirstEdit": true, "retries": 0, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": 0, toolCalls, "totalTokens": lionRes.tokens, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": lionRes.finalText, "runner": "lion" };
+      const tele = extractAtifBounceTelemetry(lionRes.atif, (req.rolloutId ?? "rollout#0"));
+      const totalTok = tele.totalTokens > 0 ? tele.totalTokens : lionRes.tokens;
+      const inTok = tele.inputTokens > 0 ? tele.inputTokens : lionRes.tokens;
+      return { "atifTrajectory": lionRes.atif, "commandLine": `@lionlang/agent (model=${req.model ?? "gemini-4-neon-medium"})`, "exitCode": (lionRes.ok ? 0 : 1), "parsed": { "cacheReadTokens": tele.cacheReadTokens, "commands": tele.commands, "costUsd": lionRes.costUsd, durationSeconds, "events": tele.events, "extractBounces": tele.extractBounces, "finalText": lionRes.finalText, "inputTokens": inTok, "lintBounces": tele.lintBounces, "outputTokens": tele.outputTokens, "policyBounces": tele.policyBounces, "queriedBeforeFirstEdit": tele.queriedBeforeFirstEdit, "retries": tele.retries, "status": (lionRes.ok ? "ok" : "error"), "thinkingTokens": tele.thinkingTokens, "toolCalls": tele.toolCalls, "totalTokens": totalTok, "turns": lionRes.turns }, "rawStderr": (lionRes.error ?? ""), "rawStdout": lionRes.finalText, "runner": "lion" };
     }
   }
   const inv = prepareAgentInvocation(req);
