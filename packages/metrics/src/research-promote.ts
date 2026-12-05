@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { gitEnvForCwd } from "./git-env.ts";
@@ -65,24 +65,29 @@ export interface PromoteCandidatesReport {
 
 export const ROADMAP_QUERY_JSON: string = JSON.stringify({ "caveats": ["find", { "candidate": "?c", "concern": "?k" }, ["caveat", "?c", "?k", "?_"]], "deps": ["find", { "candidate": "?c", "dep": "?d" }, ["builds_on", "?c", "?d", "?_"]], "mitigations": ["find", { "concern": "?k", "text": "?m" }, ["mitigation", "?k", "?m"]], "offers": ["find", { "candidate": "?c", "feature": "?f" }, ["offers", "?c", "?f"]], "open": ["find", { "candidate": "?c", "run": "?r", "title": "?t", "verdict": "?v" }, ["and", ["to_build", "?c"], ["weighed_in", "?c", "?r"], ["candidate", "?c", "?t"], ["verdict", "?c", "?v"]]], "probes": ["find", { "feature": "?f", "probeId": "?p" }, ["live_lion_has", "?f", "?_h", "?p"]], "stages": ["find", { "candidate": "?c", "stage": "?s" }, ["stage", "?c", "?s"]], "unexamined": ["find", "?c", ["unexamined_adoption", "?c"]] });
 
-/** Replays (using SHA-256 cache) and queries Lion's live research model for all open to_build adoption items with stage, builds_on prerequisites, caveats, mitigations, and live probe IDs. */
-export const loadResearchRoadmap = (repoRoot: string = REPOSITORY, runFilter: string | undefined = undefined): ResearchRoadmapReport => {
-  const researchDir = join(repoRoot, "research");
-  const modelPath = join(researchDir, "model.json");
-  const replayScript = join(repoRoot, "skills/lion-research/scripts/replay.mjs");
-  const cliBin = join(repoRoot, "packages/cli/dist/bin.mjs");
-  if (!(existsSync(cliBin))) {
-    throw new Error(`Missing built Lion CLI at ${cliBin}. Run bun run build first.`);
+const spawnCaptureAsync = (cmd: string, args: readonly string[], cwd: string, env: NodeJS.ProcessEnv): Promise<{ readonly status: number; readonly stderr: string; readonly stdout: string }> =>
+  new Promise(((resolve) => {
+  const child = spawn(cmd, [...(args)], { cwd, env, "stdio": ["ignore", "pipe", "pipe"] });
+  const outChunks = [] as string[];
+  const errChunks = [] as string[];
+  if (child.stdout !== null) {
+    {
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", ((c) => outChunks.push(String(c))));
+    }
   }
-  const replayRes = spawnSync("node", [replayScript], { "cwd": researchDir, "encoding": "utf8", "env": gitEnvForCwd(repoRoot) });
-  if (replayRes.status !== 0) {
-    throw new Error(`research replay failed: ${replayRes.stderr || replayRes.stdout || "unknown error"}`);
+  if (child.stderr !== null) {
+    {
+      child.stderr.setEncoding("utf8");
+      child.stderr.on("data", ((c) => errChunks.push(String(c))));
+    }
   }
-  const queryRes = spawnSync("bun", [cliBin, "-e", ROADMAP_QUERY_JSON, "--database", modelPath], { "cwd": repoRoot, "encoding": "utf8", "env": gitEnvForCwd(repoRoot), "maxBuffer": 67_108_864 });
-  if (queryRes.status !== 0) {
-    throw new Error(`research roadmap query failed: ${queryRes.stderr || queryRes.stdout || "unknown error"}`);
-  }
-  const raw = JSON.parse(queryRes.stdout) as { readonly caveats: readonly { readonly candidate: string; readonly concern: string }[]; readonly deps: readonly { readonly candidate: string; readonly dep: string }[]; readonly mitigations: readonly { readonly concern: string; readonly text: string }[]; readonly offers: readonly { readonly candidate: string; readonly feature: string }[]; readonly open: readonly { readonly candidate: string; readonly run: string; readonly title: string; readonly verdict: string }[]; readonly probes: readonly { readonly feature: string; readonly probeId: string }[]; readonly stages: readonly { readonly candidate: string; readonly stage: number }[]; readonly unexamined: readonly string[] };
+  child.on("error", ((err) => resolve({ "status": 1, "stderr": String(err), "stdout": outChunks.join("") })));
+  return child.on("close", ((code) => resolve({ "status": (code ?? 1), "stderr": errChunks.join(""), "stdout": outChunks.join("") })));
+}));
+
+const parseRawRoadmapReport = (rawStdout: string, modelPath: string, runFilter: string | undefined): ResearchRoadmapReport => {
+  const raw = JSON.parse(rawStdout) as { readonly caveats: readonly { readonly candidate: string; readonly concern: string }[]; readonly deps: readonly { readonly candidate: string; readonly dep: string }[]; readonly mitigations: readonly { readonly concern: string; readonly text: string }[]; readonly offers: readonly { readonly candidate: string; readonly feature: string }[]; readonly open: readonly { readonly candidate: string; readonly run: string; readonly title: string; readonly verdict: string }[]; readonly probes: readonly { readonly feature: string; readonly probeId: string }[]; readonly stages: readonly { readonly candidate: string; readonly stage: number }[]; readonly unexamined: readonly string[] };
   const stageMap = new Map<string, number>();
   for (const s of raw.stages) {
     stageMap.set(s.candidate, s.stage);
@@ -181,6 +186,47 @@ export const loadResearchRoadmap = (repoRoot: string = REPOSITORY, runFilter: st
   return 0;
 }));
   return { items, modelPath, runFilter, "totalOpen": items.length };
+};
+
+/** Replays (using SHA-256 cache) and queries Lion's live research model for all open to_build adoption items with stage, builds_on prerequisites, caveats, mitigations, and live probe IDs. */
+export const loadResearchRoadmap = (repoRoot: string = REPOSITORY, runFilter: string | undefined = undefined): ResearchRoadmapReport => {
+  const researchDir = join(repoRoot, "research");
+  const modelPath = join(researchDir, "model.json");
+  const replayScript = join(repoRoot, "skills/lion-research/scripts/replay.mjs");
+  const cliBin = join(repoRoot, "packages/cli/dist/bin.mjs");
+  if (!(existsSync(cliBin))) {
+    throw new Error(`Missing built Lion CLI at ${cliBin}. Run bun run build first.`);
+  }
+  const replayRes = spawnSync("node", [replayScript], { "cwd": researchDir, "encoding": "utf8", "env": gitEnvForCwd(repoRoot) });
+  if (replayRes.status !== 0) {
+    throw new Error(`research replay failed: ${replayRes.stderr || replayRes.stdout || "unknown error"}`);
+  }
+  const queryRes = spawnSync("bun", [cliBin, "-e", ROADMAP_QUERY_JSON, "--database", modelPath], { "cwd": repoRoot, "encoding": "utf8", "env": gitEnvForCwd(repoRoot), "maxBuffer": 67_108_864 });
+  if (queryRes.status !== 0) {
+    throw new Error(`research roadmap query failed: ${queryRes.stderr || queryRes.stdout || "unknown error"}`);
+  }
+  return parseRawRoadmapReport(queryRes.stdout, modelPath, runFilter);
+};
+
+/** Non-blocking async variant of loadResearchRoadmap using child_process.spawn so Mission Control HTTP/SSE handlers never block the event loop during cold research model replay. */
+export const loadResearchRoadmapAsync = async (repoRoot: string = REPOSITORY, runFilter: string | undefined = undefined): Promise<ResearchRoadmapReport> => {
+  const researchDir = join(repoRoot, "research");
+  const modelPath = join(researchDir, "model.json");
+  const replayScript = join(repoRoot, "skills/lion-research/scripts/replay.mjs");
+  const cliBin = join(repoRoot, "packages/cli/dist/bin.mjs");
+  if (!(existsSync(cliBin))) {
+    throw new Error(`Missing built Lion CLI at ${cliBin}. Run bun run build first.`);
+  }
+  const env = gitEnvForCwd(repoRoot);
+  const replayRes = await spawnCaptureAsync("node", [replayScript], researchDir, env);
+  if (replayRes.status !== 0) {
+    throw new Error(`research replay failed: ${replayRes.stderr || replayRes.stdout || "unknown error"}`);
+  }
+  const queryRes = await spawnCaptureAsync("bun", [cliBin, "-e", ROADMAP_QUERY_JSON, "--database", modelPath], repoRoot, env);
+  if (queryRes.status !== 0) {
+    throw new Error(`research roadmap query failed: ${queryRes.stderr || queryRes.stdout || "unknown error"}`);
+  }
+  return parseRawRoadmapReport(queryRes.stdout, modelPath, runFilter);
 };
 
 /** Promotes human-selected research roadmap items into Lion's shared SQLite WAL CALM work queue (work/task) with builds_on -> blockedBy wiring and fail-closed unexamined-adoption checks. */

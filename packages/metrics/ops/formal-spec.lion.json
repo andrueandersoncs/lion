@@ -337,6 +337,37 @@
   ],
   [
     "define",
+    "research_quality_gate_fail_closed_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?passed", "?repair"],
+          [
+            "and",
+            ["schema/fits?", "?passed", "value/integer?"],
+            ["schema/fits?", "?repair", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?passed", 0],
+            ["number/lessThan", "?passed", 12],
+            [
+              "=",
+              [
+                "cond",
+                [["=", "?passed", 12], 1],
+                [["=", "?repair", 0], 2],
+                ["else", 3]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
     "external_worker_visibility_soundness_proof",
     [
       "proof/prove",
@@ -534,6 +565,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "generated_conflict_regen_sound"],
       "valid": ["proof/valid?", "generated_conflict_regen_sound_proof"]
+    },
+    {
+      "detail": ["quote", "Autonomous research runs with passed_gates < 12 can never enter commit_staged (fail-closed 12-gate bar)"],
+      "holds": ["=", ["object/get", "research_quality_gate_fail_closed_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "research_quality_gate_fail_closed"],
+      "valid": ["proof/valid?", "research_quality_gate_fail_closed_proof"]
     },
     {
       "detail": ["quote", "Effective worker count max(live_db_workers, managed_procs) is always >= both and never 0 while external workers are live"],

@@ -369,62 +369,60 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
   const child = spawn(inv.bin, [...(inv.argv)], { "cwd": req.cwd, "env": inv.env, "stdio": ["ignore", "pipe", "pipe"] });
   const stdoutChunks: string[] = [];
   const stderrChunks: string[] = [];
+  let lineBuf: string = "";
+  const emitProgressLine = (rawLine: string) => {
+  if (req.onProgress === undefined) {
+    return;
+  }
+  const t = rawLine.trim();
+  if (!(t.startsWith("{"))) {
+    return;
+  }
+  try {
+    {
+      const obj = JSON.parse(t) as Record<string, unknown>;
+      if (obj["event"] === "step_update") {
+        {
+          const su = (obj["step_update"] ?? {  }) as Record<string, unknown>;
+          const st = String((su["state"] ?? ""));
+          const tp = String((su["step_type"] ?? ""));
+          const idx = Number((su["step_index"] ?? 0));
+          if ((tp === "tool") && (st === "DONE")) {
+            {
+              const ti = (su["tool_info"] ?? {  }) as Record<string, unknown>;
+              const tn = String((su["tool_name"] ?? (ti["name"] ?? "tool")));
+              req.onProgress(`[step ${idx}] tool: ${tn}`);
+            }
+          }
+          if ((tp === "agent_response") && (st === "DONE")) {
+            req.onProgress(`[step ${idx}] agent turn completed`);
+          }
+        }
+      }
+    }
+  } catch (progErr) {
+    undefined;
+  }
+};
   child.stdout.setEncoding("utf8");
   child.stderr.setEncoding("utf8");
-  let stdoutLineBuf: string = "";
   child.stdout.on("data", ((chunk) => {
-  const text = String(chunk);
-  stdoutChunks.push(text);
+  const txt = String(chunk);
+  stdoutChunks.push(txt);
   if (req.onLogChunk !== undefined) {
     try {
-      req.onLogChunk("stdout", text);
+      req.onLogChunk("stdout", txt);
     } catch (cbErr) {
       undefined;
     }
   }
   if (req.onProgress !== undefined) {
     {
-      stdoutLineBuf = `${stdoutLineBuf}${text}`;
-      const parts = stdoutLineBuf.split("\n");
-      stdoutLineBuf = parts.pop() ?? "";
-      for (const rawL of parts) {
-        {
-          const l = rawL.trim();
-          if (!(l.startsWith("{"))) {
-            continue;
-          }
-          try {
-            const ev = JSON.parse(l) as Record<string, unknown>;
-            if (ev.event === "step_update") {
-              const su = (ev.step_update ?? {  }) as Record<string, unknown>;
-              const st = String((su.state ?? ""));
-              const tp = String((su.step_type ?? ""));
-              const si = Number((su.step_index ?? 0));
-              if ((tp === "tool") && (st === "DONE")) {
-                const ti = (su.tool_info ?? {  }) as Record<string, unknown>;
-                const tn = String((su.tool_name ?? (ti.name ?? "tool")));
-                const pm = (ti.parameters ?? {  }) as Record<string, unknown>;
-                const cmd = pm.CommandLine;
-                const pth = pm.Path ?? pm.TargetFile;
-                const outStr = String((ti.output ?? ""));
-                const ec = parseExitCodeFromOutput(outStr);
-                const pthStr = (typeof pth) === "string" ? pth : "";
-                const wtIdx = pthStr.indexOf("/lion-worker-wt-");
-                const wtSlash = wtIdx >= 0 ? pthStr.indexOf("/", (wtIdx + 1)) : -1;
-                const cwdPrefix = `${req.cwd}/`;
-                const cleanPth = wtSlash > 0 ? pthStr.slice((wtSlash + 1)) : (pthStr.startsWith(cwdPrefix) ? pthStr.slice(cwdPrefix.length) : pthStr);
-                const detail = (typeof cmd) === "string" ? cmd.slice(0, 96) : (cleanPth.length > 0 ? cleanPth.slice(-72) : "");
-                const ecTag = ec !== undefined ? ` (exit ${ec})` : "";
-                req.onProgress(`step ${si} · ${tn}${detail.length > 0 ? `: ${detail}` : ""}${ecTag}`);
-              }
-              if ((tp === "agent_response") && (st === "DONE")) {
-                req.onProgress(`step ${si} · agent turn complete`);
-              }
-            }
-          } catch (progErr) {
-            undefined;
-          }
-        }
+      lineBuf = `${lineBuf}${txt}`;
+      const parts = lineBuf.split("\n");
+      lineBuf = parts.pop() ?? "";
+      for (const pl of parts) {
+        emitProgressLine(pl);
       }
     }
   }

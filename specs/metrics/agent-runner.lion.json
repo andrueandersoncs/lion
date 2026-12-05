@@ -3122,6 +3122,363 @@
                   "string[]"
                 ],
                 [
+                  "let",
+                  "lineBuf",
+                  [
+                    "quote",
+                    ""
+                  ],
+                  "string"
+                ],
+                [
+                  "define",
+                  "emitProgressLine",
+                  [
+                    "lambda",
+                    [
+                      [
+                        "rawLine",
+                        "string"
+                      ]
+                    ],
+                    [
+                      "begin",
+                      [
+                        "if",
+                        [
+                          "=",
+                          [
+                            ".",
+                            "req",
+                            "onProgress"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "return"
+                        ]
+                      ],
+                      [
+                        "define",
+                        "t",
+                        [
+                          ".call",
+                          "rawLine",
+                          "trim"
+                        ]
+                      ],
+                      [
+                        "if",
+                        [
+                          "not",
+                          [
+                            ".call",
+                            "t",
+                            "startsWith",
+                            [
+                              "quote",
+                              "{"
+                            ]
+                          ]
+                        ],
+                        [
+                          "return"
+                        ]
+                      ],
+                      [
+                        "try",
+                        [
+                          "block",
+                          [
+                            "define",
+                            "obj",
+                            [
+                              "as",
+                              [
+                                ".call",
+                                [
+                                  "global",
+                                  "JSON"
+                                ],
+                                "parse",
+                                "t"
+                              ],
+                              "Record<string, unknown>"
+                            ]
+                          ],
+                          [
+                            "if",
+                            [
+                              "=",
+                              [
+                                "index",
+                                "obj",
+                                [
+                                  "quote",
+                                  "event"
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "step_update"
+                              ]
+                            ],
+                            [
+                              "block",
+                              [
+                                "define",
+                                "su",
+                                [
+                                  "as",
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "obj",
+                                      [
+                                        "quote",
+                                        "step_update"
+                                      ]
+                                    ],
+                                    {}
+                                  ],
+                                  "Record<string, unknown>"
+                                ]
+                              ],
+                              [
+                                "define",
+                                "st",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "su",
+                                      [
+                                        "quote",
+                                        "state"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "tp",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "String"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "su",
+                                      [
+                                        "quote",
+                                        "step_type"
+                                      ]
+                                    ],
+                                    [
+                                      "quote",
+                                      ""
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "define",
+                                "idx",
+                                [
+                                  "ts/call",
+                                  [
+                                    "global",
+                                    "Number"
+                                  ],
+                                  [
+                                    "??",
+                                    [
+                                      "index",
+                                      "su",
+                                      [
+                                        "quote",
+                                        "step_index"
+                                      ]
+                                    ],
+                                    0
+                                  ]
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    "tp",
+                                    [
+                                      "quote",
+                                      "tool"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    "st",
+                                    [
+                                      "quote",
+                                      "DONE"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "block",
+                                  [
+                                    "define",
+                                    "ti",
+                                    [
+                                      "as",
+                                      [
+                                        "??",
+                                        [
+                                          "index",
+                                          "su",
+                                          [
+                                            "quote",
+                                            "tool_info"
+                                          ]
+                                        ],
+                                        {}
+                                      ],
+                                      "Record<string, unknown>"
+                                    ]
+                                  ],
+                                  [
+                                    "define",
+                                    "tn",
+                                    [
+                                      "ts/call",
+                                      [
+                                        "global",
+                                        "String"
+                                      ],
+                                      [
+                                        "??",
+                                        [
+                                          "index",
+                                          "su",
+                                          [
+                                            "quote",
+                                            "tool_name"
+                                          ]
+                                        ],
+                                        [
+                                          "??",
+                                          [
+                                            "index",
+                                            "ti",
+                                            [
+                                              "quote",
+                                              "name"
+                                            ]
+                                          ],
+                                          [
+                                            "quote",
+                                            "tool"
+                                          ]
+                                        ]
+                                      ]
+                                    ]
+                                  ],
+                                  [
+                                    "ts/call",
+                                    [
+                                      ".",
+                                      "req",
+                                      "onProgress"
+                                    ],
+                                    [
+                                      "template",
+                                      [
+                                        "quote",
+                                        "[step "
+                                      ],
+                                      "idx",
+                                      [
+                                        "quote",
+                                        "] tool: "
+                                      ],
+                                      "tn"
+                                    ]
+                                  ]
+                                ]
+                              ],
+                              [
+                                "if",
+                                [
+                                  "and",
+                                  [
+                                    "=",
+                                    "tp",
+                                    [
+                                      "quote",
+                                      "agent_response"
+                                    ]
+                                  ],
+                                  [
+                                    "=",
+                                    "st",
+                                    [
+                                      "quote",
+                                      "DONE"
+                                    ]
+                                  ]
+                                ],
+                                [
+                                  "ts/call",
+                                  [
+                                    ".",
+                                    "req",
+                                    "onProgress"
+                                  ],
+                                  [
+                                    "template",
+                                    [
+                                      "quote",
+                                      "[step "
+                                    ],
+                                    "idx",
+                                    [
+                                      "quote",
+                                      "] agent turn completed"
+                                    ]
+                                  ]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ],
+                        "progErr",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
                   ".call",
                   [
                     ".",
@@ -3148,12 +3505,6 @@
                   ]
                 ],
                 [
-                  "let",
-                  "stdoutLineBuf",
-                  ["quote", ""],
-                  "string"
-                ],
-                [
                   ".call",
                   [
                     ".",
@@ -3172,72 +3523,72 @@
                     ],
                     [
                       "begin",
-                      ["define", "text", ["ts/call", ["global", "String"], "chunk"]],
-                      [".call", "stdoutChunks", "push", "text"],
-                      ["if", ["!=", [".", "req", "onLogChunk"], ["undefined"]], ["try", ["ts/call", [".", "req", "onLogChunk"], ["quote", "stdout"], "text"], "cbErr", ["undefined"]]],
+                      ["define", "txt", ["ts/call", ["global", "String"], "chunk"]],
+                      [".call", "stdoutChunks", "push", "txt"],
+                      ["if", ["!=", [".", "req", "onLogChunk"], ["undefined"]], ["try", ["ts/call", [".", "req", "onLogChunk"], ["quote", "stdout"], "txt"], "cbErr", ["undefined"]]],
                       [
                         "if",
-                        ["!=", [".", "req", "onProgress"], ["undefined"]],
+                        [
+                          "!=",
+                          [
+                            ".",
+                            "req",
+                            "onProgress"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
                         [
                           "block",
-                          ["set!", "stdoutLineBuf", ["template", "stdoutLineBuf", "text"]],
-                          ["define", "parts", [".call", "stdoutLineBuf", "split", ["quote", "\n"]]],
-                          ["set!", "stdoutLineBuf", ["??", [".call", "parts", "pop"], ["quote", ""]]],
                           [
-                            "for-of",
-                            "rawL",
+                            "assign",
+                            "lineBuf",
+                            "=",
+                            [
+                              "template",
+                              "lineBuf",
+                              "txt"
+                            ]
+                          ],
+                          [
+                            "define",
                             "parts",
                             [
-                              "begin",
-                              ["define", "l", [".call", "rawL", "trim"]],
-                              ["if", ["not", [".call", "l", "startsWith", ["quote", "{"]]], ["continue"]],
+                              ".call",
+                              "lineBuf",
+                              "split",
                               [
-                                "try",
-                                [
-                                  "begin",
-                                  ["define", "ev", ["as", [".call", ["global", "JSON"], "parse", "l"], "Record<string, unknown>"]],
-                                  [
-                                    "if",
-                                    ["=", [".", "ev", "event"], ["quote", "step_update"]],
-                                    [
-                                      "begin",
-                                      ["define", "su", ["as", ["??", [".", "ev", "step_update"], {}], "Record<string, unknown>"]],
-                                      ["define", "st", ["ts/call", ["global", "String"], ["??", [".", "su", "state"], ["quote", ""]]]],
-                                      ["define", "tp", ["ts/call", ["global", "String"], ["??", [".", "su", "step_type"], ["quote", ""]]]],
-                                      ["define", "si", ["ts/call", ["global", "Number"], ["??", [".", "su", "step_index"], 0]]],
-                                      [
-                                        "if",
-                                        ["and", ["=", "tp", ["quote", "tool"]], ["=", "st", ["quote", "DONE"]]],
-                                        [
-                                          "begin",
-                                          ["define", "ti", ["as", ["??", [".", "su", "tool_info"], {}], "Record<string, unknown>"]],
-                                          ["define", "tn", ["ts/call", ["global", "String"], ["??", [".", "su", "tool_name"], ["??", [".", "ti", "name"], ["quote", "tool"]]]]],
-                                          ["define", "pm", ["as", ["??", [".", "ti", "parameters"], {}], "Record<string, unknown>"]],
-                                          ["define", "cmd", [".", "pm", "CommandLine"]],
-                                          ["define", "pth", ["??", [".", "pm", "Path"], [".", "pm", "TargetFile"]]],
-                                          ["define", "outStr", ["ts/call", ["global", "String"], ["??", [".", "ti", "output"], ["quote", ""]]]],
-                                          ["define", "ec", ["parseExitCodeFromOutput", "outStr"]],
-                                          ["define", "pthStr", ["if", ["=", ["typeof", "pth"], ["quote", "string"]], "pth", ["quote", ""]]],
-                                          ["define", "wtIdx", [".call", "pthStr", "indexOf", ["quote", "/lion-worker-wt-"]]],
-                                          ["define", "wtSlash", ["if", ["number/greaterThanOrEqualTo", "wtIdx", 0], [".call", "pthStr", "indexOf", ["quote", "/"], ["number/add", "wtIdx", 1]], -1]],
-                                          ["define", "cwdPrefix", ["template", [".", "req", "cwd"], ["quote", "/"]]],
-                                          ["define", "cleanPth", ["if", ["number/greaterThan", "wtSlash", 0], [".call", "pthStr", "slice", ["number/add", "wtSlash", 1]], ["if", [".call", "pthStr", "startsWith", "cwdPrefix"], [".call", "pthStr", "slice", [".", "cwdPrefix", "length"]], "pthStr"]]],
-                                          ["define", "detail", ["if", ["=", ["typeof", "cmd"], ["quote", "string"]], [".call", "cmd", "slice", 0, 96], ["if", ["number/greaterThan", [".", "cleanPth", "length"], 0], [".call", "cleanPth", "slice", -72], ["quote", ""]]]],
-                                          ["define", "ecTag", ["if", ["!=", "ec", ["undefined"]], ["template", ["quote", " (exit "], "ec", ["quote", ")"]], ["quote", ""]]],
-                                          ["ts/call", [".", "req", "onProgress"], ["template", ["quote", "step "], "si", ["quote", " · "], "tn", ["if", ["number/greaterThan", [".", "detail", "length"], 0], ["template", ["quote", ": "], "detail"], ["quote", ""]], "ecTag"]]
-                                        ]
-                                      ],
-                                      [
-                                        "if",
-                                        ["and", ["=", "tp", ["quote", "agent_response"]], ["=", "st", ["quote", "DONE"]]],
-                                        ["ts/call", [".", "req", "onProgress"], ["template", ["quote", "step "], "si", ["quote", " · agent turn complete"]]]
-                                      ]
-                                    ]
-                                  ]
-                                ],
-                                "progErr",
-                                ["undefined"]
+                                "quote",
+                                "\n"
                               ]
+                            ]
+                          ],
+                          [
+                            "assign",
+                            "lineBuf",
+                            "=",
+                            [
+                              "??",
+                              [
+                                ".call",
+                                "parts",
+                                "pop"
+                              ],
+                              [
+                                "quote",
+                                ""
+                              ]
+                            ]
+                          ],
+                          [
+                            "for-of",
+                            "pl",
+                            "parts",
+                            [
+                              "ts/call",
+                              "emitProgressLine",
+                              "pl"
                             ]
                           ]
                         ]
