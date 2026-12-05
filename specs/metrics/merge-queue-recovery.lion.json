@@ -215,6 +215,7 @@
                 "block",
                 [".call", "itemUpdates", "push", { "baseSha": "baseSha", "branch": "br", "epoch": "epoch", "headSha": "headSha", "id": "id", "status": ["quote", "merged"] }],
                 [".call", "supersededMerged", "push", "id"],
+                ["if", ["=", "st", ["quote", "testing"]], [".call", "recoveredTesting", "push", ["template", "id", ["quote", ":merged"]]]],
                 ["define", "tid", ["extractTaskIdFromMergeItem", "id", "br"]],
                 ["if", ["and", ["!=", "tid", ["undefined"]], ["!=", [".call", "taskStatusById", "get", "tid"], ["quote", "done"]], ["!=", [".call", "taskStatusById", "get", "tid"], ["undefined"]]], [".call", "tasksToComplete", "add", "tid"]],
                 ["continue"]
@@ -227,6 +228,7 @@
                 "block",
                 [".call", "itemUpdates", "push", { "baseSha": "baseSha", "branch": "br", "epoch": "epoch", "headSha": "headSha", "id": "id", "status": ["quote", "rejected"] }],
                 [".call", "prunedPhantoms", "push", "id"],
+                ["if", ["=", "st", ["quote", "testing"]], [".call", "recoveredTesting", "push", ["template", "id", ["quote", ":rejected"]]]],
                 ["define", "tid", ["extractTaskIdFromMergeItem", "id", "br"]],
                 ["if", ["and", ["!=", "tid", ["undefined"]], ["=", [".call", "taskStatusById", "get", "tid"], ["quote", "merging"]]], [".call", "phantomTasksToReopen", "push", { "epoch": "epoch", "taskId": "tid" }]],
                 ["continue"]
@@ -238,7 +240,7 @@
               [
                 "block",
                 [".call", "itemUpdates", "push", { "baseSha": "baseSha", "branch": "br", "epoch": "epoch", "headSha": "headSha", "id": "id", "status": ["quote", "queued"] }],
-                [".call", "recoveredTesting", "push", "id"]
+                [".call", "recoveredTesting", "push", ["template", "id", ["quote", ":requeued"]]]
               ]
             ]
           ]

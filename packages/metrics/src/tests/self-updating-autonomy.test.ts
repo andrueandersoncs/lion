@@ -440,7 +440,9 @@ describe("Self-updating autonomy, CPU-spin elimination, and crash-safe merge rec
             targetBranch: "main",
           });
 
-          expect(rep.recoveredTesting).toContain(`mq-crash-${slug}-e1`);
+          expect(rep.recoveredTesting).toContain(
+            `mq-crash-${slug}-e1:requeued`
+          );
           expect(rep.prunedPhantoms).toContain(
             `branch:worker/phantom-${slug}-e1`
           );

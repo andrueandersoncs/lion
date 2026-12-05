@@ -1,0 +1,428 @@
+Skip to main content
+Introducing EventCatalog v5: One product, everything included
+Open main menu
+Product
+Resources
+Documentation Pricing
+3.0k View demo Book a demo
+The architecture catalog for your engineering teams and AI agents.
+A living model of your domains, services and events, for docs, diagrams, governance and AI context.
+Get started Build with your agent
+Self-hosted · Private by default
+Document Every service and event, and who owns it. Visualize Understand any system at a glance. Self-updating Sync from code, specs and schema registries. Govern Catch architecture drift before it ships. AI agents Query your catalog from any MCP client.
+domains/payments/index.mdx
+1 ---
+2 id : payments
+3 name : Payments
+4 version : 1.0.0
+5 owners :
+6 - payments-team
+7 systems :
+8 - id: payment-processing
+9 - id: stripe
+10 - id: fraud-detection
+11 badges :
+12 - content: Core domain
+13 - content: Business Critical
+14 ---
+15
+16 The Payments domain is responsible for
+17 moving money. It authorizes and captures
+18 payment for orders, issues refunds...
+demo.eventcatalog.dev/docs/domains/payments/1.0.0
+A Payments Domain
+Quick Reference
+Overview
+Resources
+Ubiquitous Language
+Architecture
+Diagram
+Entity Diagram
+Guides
+Reacting to payment events
+Payment and fraud model
+PCI: what you must never log
+Integration Events 3
+Payment Succeeded
+Payment Failed
+Refund Processed
+Systems 3
+Payment Processing S…
+Stripe
+Fraud Detection
+Entities 5
+Currency
+Fraud Check
+Payment
+Payment Authorization
+Search… ⌘K
+Ask AI
+Architecture Docs Discover Resources
+Domains Payments Overview
+Payments
+Ask
+The Payments domain takes payment for orders and processes refunds. It orchestrates authorization and capture through an external payment processor, and screens payments for fraud.
+Overview
+The Payments domain is responsible for moving money. It authorizes and captures payment for orders, issues refunds, and screens payments for fraud. It owns one internal system and integrates with two external providers:
+Domain metadata
+Property Value
+Business Criticality mission-critical
+Compliance Frameworks PCI-DSS SOC2
+On This Page Overview
+How the systems work together
+Value Chain
+System Diagram
+Architecture Graph
+Tags Core domain Business Critical
+ESC
+All (27) Domains (2) Systems (3) Services (3) Messages (9) Data Stores (1) Entities (5) Flows (2) Teams & Users
+Cart Entity
+Cart API Service
+Cart Item Entity
+Cart System System
+Cart Database Container
+Cart Checked Out Event
+Checkout Cart Command
+Add Item To Cart Command
+Cart Entity The customer's active collection of items before an order exists.
+Domain
+Shopping
+Owner
+Shopping Platform
+Open ↵
+to select to navigate esc to close
+AWS
+Nike
+GOV.UK
+Eurostar
+Worldpay
+NHS
+Costco
+Deel
+Motorway
+Pfizer
+PayFit
+Booksy
+75,000+ events documented
+48,000+ services documented
+150,000+ commands & queries documented
+600,000+ catalog builds
+23,000+ channels mapped
+7,500+ flows documented
+7,000+ domains modelled
+75,000+ events documented
+48,000+ services documented
+150,000+ commands & queries documented
+600,000+ catalog builds
+23,000+ channels mapped
+7,500+ flows documented
+7,000+ domains modelled
+Explore your architecture from every angle
+Docs, diagrams, schemas and specs from one model. Always connected, always current.
+demo.eventcatalog.dev/docs/services/cart-api/1.0.0/spec/openapi
+A Cart API Service
+Quick Reference
+Overview
+Resources
+Architecture
+Diagram
+API & Contracts
+Cart API
+State and Persistence 1
+Cart Database
+Outbound Messages 2
+Cart Checked Out
+Calculate Discount
+Inbound Messages 3
+Add Item To Cart
+Remove Item From Cart
+Checkout Cart
+Channels 1
+Discount Commands
+Appears in flows 2
+Order to Doorstep
+Place an Order
+Owners 1
+Shopping Platform
+Search… ⌘K
+Ask AI
+Architecture Docs Discover Resources
+Search ⌘K
+Cart
+Add an item to the cart POST
+Remove an item from the cart DEL
+Check out the cart POST
+Models
+Cart
+CartItem
+AddItemRequest
+CheckoutRequest
+Error
+Generate SDKs & MCP
+v1.0.0 OAS 3.0.3
+Cart API
+Shopping Platform Download OpenAPI Document Public-facing API for the Cart System. Customers use it to build a cart — adding and removing items — and to check out. At checkout the cart is priced (including discounts from the Promotion System) and a CartCheckedOut event is published.
+Server https://api.acme.test Production
+Client Libraries >_ Shell Ruby Node.js PHP Python ··· More
+Shell Curl Generate SDK
+Cart
+Build and check out a shopping cart.
+Operations POST /carts/{cartId}/items
+DELETE /carts/{cartId}/items/{productId}
+POST /carts/{cartId}/checkout
+Copy as Markdown Add an item to the cart
+POST /carts/ {cartId} /items Shell Curl
+1 curl https://api.acme.test/carts/ 123e4567 -e89b-12d3-a456-426614174000/items \ 2 --request POST \ 3 --header 'Content-Type: application/json' \ 4 --data ' { 5 "productId": "", 6 "quantity": 1 7 } '
+Generate SDK Ask AI Agent Test Request
+200 400 404 Show Schema
+{ "cartId" : "123e4567-e89b-12d3-a456-426614174000" , "customerId" : "123e4567-e89b-12d3-a456-426614174000" , "status" : "OPEN" , "items" : [ { "productId" : "123e4567-e89b-12d3-a456-426614174000" , "quantity" : 1 , "unitPrice" : 1 } ], "subtotal" : 1 , "discount" : 1 , "total" : 1 }
+ESC
+All (27) Domains (2) Systems (3) Services (3) Messages (9) Data Stores (1) Entities (5) Flows (2) Teams & Users
+Cart Entity
+Cart API Service
+Cart Item Entity
+Cart System System
+Cart Database Container
+Cart Checked Out Event
+Checkout Cart Command
+Add Item To Cart Command
+Cart Entity The customer's active collection of items before an order exists.
+Domain
+Shopping
+Owner
+Shopping Platform
+Open ↵
+to select to navigate esc to close
+API specifications
+Render OpenAPI, AsyncAPI and GraphQL specs next to the services that own them.
+demo.eventcatalog.dev/visualiser/flows/place-an-order/1.0.0
+Place an Order (v1.0.0)
+Search nodes...
+Confirm Notify Step Customer places order
+Command Place Order v1.0.0
+Event Order Placed v1.2.0
+Event Payment Processed v1.0.0
+Event Payment Failed v1.0.0
+Step Order Confirmed
+Step Customer notified
+Walk through business flow Step 3 of 7 · Order Placed Back Next
+Steps (3) Commands (1) Events (3)
+Map business workflows
+Understand how your architecture fits the bigger picture in your organization.
+demo.eventcatalog.dev/visualiser/domains/payments/1.0.0
+Payments (v1.0.0)
+Level 1 Level 2 Level 3
+Level 1 · Domains
+Domain Orders
+Domain Payments
+Domain Fulfilment
+Level 3 · Services and messages
+service Order Service
+event OrderPlaced
+service Payment Worker
+event PaymentProcessed
+Data Payments DB
+service Notifications
+From the big picture to the details
+High-level diagrams for planning, detailed ones for building. Drawn from the same docs.
+demo.eventcatalog.dev/docs/teams/fulfilment-platform/resources
+Fulfilment Platform Team
+Quick Reference
+Overview
+Owned Resources
+Contact
+Slack · #fulfilment
+Members 4
+Sarah Chen
+Tom Walker
+Priya Patel
+Luis Romero
+Teams › Fulfilment Platform › Owned Resources
+Fulfilment Platform Owned Resources
+30 resources owned by Fulfilment Platform.
+Domains Systems Services Events Commands Queries
+Name Type Version Summary
+Carrier System v1.0.0 External carrier that delivers shipments to customers.
+Carrier Adapter Service v1.0.0 Translates shipment requests into the carrier's format.
+Create Shipment Command v1.0.0 Command to create a shipment for a packed order.
+Fulfilment Domain v1.0.0 Gets a confirmed order to the customer.
+Get Stock Level Query v1.0.0 Query to fetch the available stock for a product.
+Inventory Reserved Event v1.0.0 Published when stock is reserved for an order.
+Find who owns what
+See every team's domains, services and messages, and who to talk to before you change one.
+demo.eventcatalog.dev/schemas/explorer
+Search schemas...
+{x} Add Item To Cart v1.0.0
+Command to add an item to a shopping cart.
+JSON Schema
+{x} Authenticate Customer v1.0.0
+Command to authenticate a customer with their credentials.
+Protobuf
+{x} Authorize Payment v1.0.0
+Command to authorize payment for a checked-out cart.
+JSON Schema › checkout-orchestrator
+{x} Calculate Discount v1.0.0
+Command to calculate the discount that applies to a cart.
+Avro › cart-api
+{x} Cancel Order v1.0.0
+Command to cancel an existing order.
+JSON Schema
+{x} Carrier Shipment Schema v1.0.0
+Shipment requests sent to the external carrier.
+XML
+{x} Add Item To Cart v1.0.0
+Command to add an item to a shopping cart.
+Last updated on 29 Jun 2026
+Schema Properties Examples Producers & Consumers Flows (1) Versions (1) Details
+1 {
+2 " $schema " : "http://json-schema.org/draft-07/schema#",
+3 " title " : "AddItemToCart",
+4 " description " : "Command to add an item to a shopping cart",
+5 " type " : "object",
+6 " properties " : {
+7 " cartId " : {
+8 " description " : "Unique identifier of the cart",
+9 " type " : "string",
+10 " format " : "uuid"
+11 },
+12 " productId " : {
+13 " description " : "Identifier of the product to add",
+14 " type " : "string",
+15 " format " : "uuid"
+16 },
+17 " quantity " : {
+18 " description " : "Number of units to add",
+19 " type " : "integer",
+Sync and document your schemas
+Avro, JSON Schema, Protobuf or any format, alongside who produces and consumes each one.
+From tribal knowledge to shared understanding.
+Bring discoverability and understanding to your architecture, for product teams, architects and developers alike.
+Confluence Miro Slack OpenAPI Avro Payment Service
+Docs Overview
+Diagram Payments, L3
+Schema payment.avsc
+Decision ADR-012
+Owner Payments team
+All your architecture knowledge, in one place
+Docs, diagrams, schemas, decisions and owners, together in one platform designed for software architecture.
+Documentation
+architecture-docs #318 Approved
+docs: add PaymentRequested v2
+CI · publish-catalog.yml eventcatalog generate 8s
+Validate links 2s
+eventcatalog build 21s
+Deploy anywhere
+Fits the way you already work
+Your catalog lives in Git. Change it in a pull request, review it like code, and publish it from your CI/CD pipeline.
+Deployment
+EventCatalog Annual licence
+One price for the year Every feature included
+Seats $0
+Per-resource fees $0
+AI and MCP requests $0
+SSO add-on $0
+Hidden fees $0
+No hidden fees
+No seats, no per-resource fees, no usage meters. One price for the year, with every feature included.
+Pricing
+10x how fast your teams understand your architecture
+One connected model of your architecture.
+Answers in seconds, not meetings.
+Ask your architecture MCP
+demo.eventcatalog.dev
+A All resources
+Domains 8
+Catalog
+Customer
+Fulfilment
+Marketing
+Ordering
+Payments
+Reviews & Ratings
+Shopping
+Top level diagrams
+System Context Diagram
+Architecture Graph
+Global Entity Map
+Browse
+Domains
+Systems
+Services
+Messages
+Agents
+Channels
+Data Stores
+Decision Records
+Entities
+Flows
+Teams & Users
+Acme Inc Architecture Docs Discover Resources
+Acme Inc What are you looking for?
+Search everything documented across your architecture.
+Search services, events, schemas, teams ⌘K
+Browse Browse by type
+Domains
+11 Business areas and their boundaries
+Services
+34 What runs, and who owns it
+Messages
+72 Events, commands and queries
+Flows
+7 Business processes, step by step
+Schemas
+71 Contracts and API specs
+Teams
+8 Who to ask about what
+ESC
+All (27) Domains (2) Systems (3) Services (3) Messages (9) Data Stores (1) Entities (5) Flows (2) Teams & Users
+Cart Entity
+Cart API Service
+Cart Item Entity
+Cart System System
+Cart Database Container
+Cart Checked Out Event
+Checkout Cart Command
+Add Item To Cart Command
+Cart Entity The customer's active collection of items before an order exists.
+Domain
+Shopping
+Owner
+Shopping Platform
+Open ↵
+to select to navigate esc to close
+Assistant
+Who consumes Payment Requested, and who do I tell before I change it?
+Payment Requested is consumed by two services:
+Fraud API screens each payment before it's charged.
+Payments API on Stripe charges the card.
+Both are owned by the Payments Platform team, so tell them first.
+Show me the schema What happens when a payment fails?
+Ask, search, or explain... AI Explore your catalog with AI Send
+AI can make mistakes. Verify important info.
+Dennis Baerten , Freelance Lead Engineer at Nike
+With EventCatalog we now have a clear view of all events and schemas — and more importantly, we know who to reach out to when we want to consume data.
+Nike
+Essent
+PayFit
+AWS
+Datawake
+Private, internal and secure by default.
+Your catalog runs inside your network, behind your own sign-in, and its content stays on your infrastructure.
+Self-hosted in your network Run it on your own infrastructure, so your catalog stays in your network.
+Behind your own SSO Sign in with Okta, Azure AD, Google or GitHub, with roles for who sees what.
+Stored in your Git Every change versioned and reviewed in your own repository.
+Source-available Audit every line of what you run.
+33,000 + catalogs created
+3,000 + GitHub stars
+1,200 + community members
+“I built EventCatalog because I kept running into the same problem: the knowledge of how our systems fit together was scattered, and the documentation we did have never matched reality. It's built from those pain points, and the people who use it shape what we build next.”
+David Boyne Founder, EventCatalog
+One connected model of your architecture, for everyone.
+Start with one team. Scale when you're ready.
+Create your first catalog View on GitHub
+EventCatalog Documentation built around software architecture—not generic pages.
+Product Documentation Integrations Demo
+Resources Code to catalog streamview Learn Blog EventCatalog vs Confluence EventCatalog vs Backstage
+Company About Customers Contact us Work with us Pricing Partners Changelog Support
+Community GitHub Discord
+© 2026 EventCatalog Privacy Terms DPA Licensing FAQ

@@ -10,6 +10,33 @@
       "promoted",
       "history/notes/autonomous-research-execution-and-ops-qa.json",
       "probe:autonomous-research-execution-and-ops-qa-ready"
+    ],
+    [
+      "friction_lesson",
+      "ui-select-viewport-overflow-and-table-badge-wrap",
+      "human",
+      "ui",
+      "promoted",
+      "packages/ui/src/styles.css",
+      "probe:ui-select-dropup-and-live-shell-scrollto"
+    ],
+    [
+      "friction_lesson",
+      "spec-lambda-if-missing-return-and-metrics-typecheck",
+      "agent",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/policy/spec-lambda-return.ts",
+      "probe:spec-lambda-return-policy-and-metrics-build-tsc"
+    ],
+    [
+      "friction_lesson",
+      "research-verifier-global-vs-run-scoped-epistemic-gates",
+      "agent",
+      "metrics",
+      "promoted",
+      "research/runs/eventcatalog/report.md",
+      "probe:eventcatalog-autonomous-research-verified"
     ]
   ]
 ]

@@ -179,6 +179,9 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
         {
           itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "merged" });
           supersededMerged.push(id);
+          if (st === "testing") {
+            recoveredTesting.push(`${id}:merged`);
+          }
           const tid = extractTaskIdFromMergeItem(id, br);
           if ((tid !== undefined) && (taskStatusById.get(tid) !== "done") && (taskStatusById.get(tid) !== undefined)) {
             tasksToComplete.add(tid);
@@ -190,6 +193,9 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
         {
           itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "rejected" });
           prunedPhantoms.push(id);
+          if (st === "testing") {
+            recoveredTesting.push(`${id}:rejected`);
+          }
           const tid = extractTaskIdFromMergeItem(id, br);
           if ((tid !== undefined) && (taskStatusById.get(tid) === "merging")) {
             phantomTasksToReopen.push({ epoch, "taskId": tid });
@@ -200,7 +206,7 @@ export const recoverStaleMergeQueueItems = async (repoRoot: string, targetBranch
       if (lockHeld && (st === "testing") && bState.exists && !(bState.mergedIntoTarget)) {
         {
           itemUpdates.push({ baseSha, "branch": br, epoch, headSha, id, "status": "queued" });
-          recoveredTesting.push(id);
+          recoveredTesting.push(`${id}:requeued`);
         }
       }
     }
