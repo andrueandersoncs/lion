@@ -458,7 +458,7 @@ const checkEntries = (entries: Iterable<readonly [Step, unknown]>, item: unknown
 
 /** A function of the `schema` module that checks a value against a schema. */
 export const checking = <B, E, R>(check: (value: unknown, schema: unknown) => Effect.Effect<B, E, R>) =>
-  takes(2, check, "a value and a schema");
+  takes(2, check, "value, schema");
 
 const schemaSpecProblem = (subject: string, detail: string): string =>
   `invalid schema spec (${subject}): ${detail}`;
@@ -737,7 +737,7 @@ export const makeInductiveElim = (inductiveSchema: unknown, handlers: unknown): 
     return yield* logicError(bad);
   }
   return yield* elimStep(value, name, ctors, hMap);
-})), "a value fitting the inductive schema");
+})), "inductive value");
   return Effect.succeed(builtBy(recursor, elimValue, [inductiveSchema, handlers]));
 };
 
@@ -790,7 +790,7 @@ const writer = Effect.gen(function* () {
 const MAX_SHOWN = 5;
 
 /** What a schema's one argument is called in arity messages. */
-export const SCHEMA_ARGUMENT = "the value to check";
+export const SCHEMA_ARGUMENT = "a value";
 
 const ANY = atLeast(0);
 
@@ -807,7 +807,7 @@ export const builders = { "allOf": builder("schema/allOf", ANY, ((parts, value, 
     }
   }
   return found.size === 0 ? fail(at, { schema, value }) : [...(found.values())];
-}))), "arrayOf": builder("schema/arrayOf", [1, 2], (([item, most], value, at, schema, vars) => Array.isArray(value) && ((most === undefined) || (value.length <= (most as number))) ? checkEntries(value.entries(), item, at, vars) : Effect.succeed(fail(at, { schema, value }))), { "refuses": ([, most]) => (most === undefined) || ((((typeof most) === "number") && Number.isInteger(most)) && (most >= 0)) ? undefined : `takes as its second argument the most items a list may have, a whole number of at least 0, but found ${show(most)}`, "what": "the schema of each item, and the most items" }), "recordOf": builder("schema/recordOf", 1, (([item], value, at, schema, vars) => isRecord(value) ? checkEntries(Object.entries(value), item, at, vars) : Effect.succeed(fail(at, { schema, value })))), "optional": builder("schema/optional", 1, (([inner], value, at, _, vars) => check(inner, value, at, vars))), "open": builder("schema/open", [1, 2], (([shape, ...rest], value, at, schema, vars) => {
+}))), "arrayOf": builder("schema/arrayOf", [1, 2], (([item, most], value, at, schema, vars) => Array.isArray(value) && ((most === undefined) || (value.length <= (most as number))) ? checkEntries(value.entries(), item, at, vars) : Effect.succeed(fail(at, { schema, value }))), { "refuses": ([, most]) => (most === undefined) || ((((typeof most) === "number") && Number.isInteger(most)) && (most >= 0)) ? undefined : schemaSpecProblem("maxItems", show(most)), "what": "item schema, max" }), "recordOf": builder("schema/recordOf", 1, (([item], value, at, schema, vars) => isRecord(value) ? checkEntries(Object.entries(value), item, at, vars) : Effect.succeed(fail(at, { schema, value })))), "optional": builder("schema/optional", 1, (([inner], value, at, _, vars) => check(inner, value, at, vars))), "open": builder("schema/open", [1, 2], (([shape, ...rest], value, at, schema, vars) => {
   const left = rest.length === 0 ? ANYTHING_LEFT : rest[0];
   const items = listOf(shape);
   if (items !== undefined) {
@@ -817,13 +817,13 @@ export const builders = { "allOf": builder("schema/allOf", ANY, ((parts, value, 
 }), { "ofPattern": true, "refuses": ([shape]) => {
   const named = schemaOf(shape);
   return (((named !== undefined) && (named.definition === undefined)) || (recordOf(shape) !== undefined)) || (listOf(shape) !== undefined) ? undefined : notRecord(shape);
-}, "what": "a record or list of schemas, and the schema of its rest" }), "scalarset": builder("schema/scalarset", [1, 2], ((parts, value, at, schema, vars) => {
+}, "what": "schemas, rest" }), "scalarset": builder("schema/scalarset", [1, 2], ((parts, value, at, schema, vars) => {
   const spec = scalarsetSpec(parts);
   return Effect.succeed(((value instanceof ScalarsetAtom) && (value.domain === spec.domain) && (value.size === spec.size) && (value.index >= 0) && (value.index < spec.size) ? [vars] : fail(at, { schema, value })));
-}), { "pattern": false, "refuses": refuseScalarset, "what": "a domain size, or a domain name and size" }), "fn": builder("schema/fn", 2, checkFnValue, { "pattern": false, "refuses": refuseFn, "what": "a list of parameter schemas and a return schema" }), "dependent": builder("schema/dependent", 3, checkDependentValue, { "pattern": false, "refuses": refuseDependent, "what": "a field name, its schema, and a function for the rest" }), "inductive": builder("schema/inductive", 2, checkInductiveValue, { "pattern": false, "refuses": refuseInductive, "what": "a type name and a record of constructors" }) };
+}), { "pattern": false, "refuses": refuseScalarset, "what": "[name], size" }), "fn": builder("schema/fn", 2, checkFnValue, { "pattern": false, "refuses": refuseFn, "what": "params, return schema" }), "dependent": builder("schema/dependent", 3, checkDependentValue, { "pattern": false, "refuses": refuseDependent, "what": "field, schema, fn" }), "inductive": builder("schema/inductive", 2, checkInductiveValue, { "pattern": false, "refuses": refuseInductive, "what": "name, constructors" }) };
 
 /** `["schema/elim", inductiveSchema, handlers]`: constructs a total structural recursor over a `schema/inductive` descriptor. */
-export const elimValue: LionFunction = takes(2, makeInductiveElim, "an inductive schema and a record of constructor handlers");
+export const elimValue: LionFunction = takes(2, makeInductiveElim, "schema, handlers");
 
 /** `["schema/fits?", value, schema]`: whether the value fits the schema. Like "=" and "in", it is a goal when a logic variable is in it: in a rule or query it tests the value, and binds the variables that stand in the schema. */
 export const fitsValue: LionFunction = logicFunction(checking(((...args) => Effect.gen(function* () {

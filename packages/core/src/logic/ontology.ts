@@ -573,18 +573,27 @@ const matchesOperator = (actual: unknown, operator: FilterOp, expected: unknown)
   return (((typeof actual) === "number") && ((typeof expected) === "number")) && NUM_CMP[operator](actual, expected);
 };
 
+const emptyFilterHint = (relation: string, column: string, op: string, val: string, kind: string, detail: string): string =>
+  `Filter on ${relation}.${column} (${op} ${val}) ${kind}: ${detail}.`;
+
 const buildFilterHint = (filter: ExtractedFilter, summary: FilterSummary): string => {
-  const base = `Column "${filter.column}" of "${filter.relation}" has no row matching ${filter.operator} ${JSON.stringify(render(filter.value))}`;
+  const v = JSON.stringify(render(filter.value));
   if (summary.caseMatches.length > 0) {
-    return `${base}, but matches case-insensitively: ${JSON.stringify(summary.caseMatches)}.`;
+    {
+      return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "case-insensitive", JSON.stringify(summary.caseMatches));
+    }
   }
   if (summary.typeMismatches.length > 0) {
-    return `${base}, but has type-mismatched value(s): ${JSON.stringify(summary.typeMismatches)}.`;
+    {
+      return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "type-mismatched", JSON.stringify(summary.typeMismatches));
+    }
   }
-  if ((summary.numericRange !== undefined) && ((typeof filter.value) === "number")) {
-    return `${base} (actual numeric range: ${summary.numericRange.min}..${summary.numericRange.max}).`;
+  if (summary.numericRange !== undefined) {
+    {
+      return emptyFilterHint(filter.relation, filter.column, filter.operator, v, "numeric range", `${summary.numericRange.min}..${summary.numericRange.max}`);
+    }
   }
-  return summary.sampleValues.length > 0 ? `${base}. Sample values: ${JSON.stringify(summary.sampleValues)}.` : `${base} (relation has no rows).`;
+  return summary.sampleValues.length > 0 ? emptyFilterHint(filter.relation, filter.column, filter.operator, v, "sample values", JSON.stringify(summary.sampleValues)) : emptyFilterHint(filter.relation, filter.column, filter.operator, v, "no rows", "empty");
 };
 
 const recordDistinct = (cell: unknown, expected: unknown, expectedLower: string | undefined, summary: FilterSummary): void => {
@@ -641,7 +650,7 @@ const diagnoseSingleFilter = (rows: readonly (readonly unknown[])[], filter: Ext
     soloMatches,
     typeMismatches,
   } = summary;
-  return { ...((caseMatches.length === 0 ? {  } : { caseMatches })), "column": filter.column, "expected": render(filter.value), "hint": soloMatches === 0 ? buildFilterHint(filter, summary) : `Filter "${filter.relation}.${filter.column} ${filter.operator} ${JSON.stringify(render(filter.value))}" matched ${soloMatches} row(s) alone, so the combination of filters or joins eliminated all rows.`, "kind": soloMatches === 0 ? "empty-filter" : "conjunction-empty", ...((numericRange === undefined ? {  } : { numericRange })), "operator": filter.operator, "relation": filter.relation, sampleValues, soloMatches, ...((typeMismatches.length === 0 ? {  } : { typeMismatches })) };
+  return { ...((caseMatches.length === 0 ? {  } : { caseMatches })), "column": filter.column, "expected": render(filter.value), "hint": soloMatches === 0 ? buildFilterHint(filter, summary) : emptyFilterHint(filter.relation, filter.column, filter.operator, JSON.stringify(render(filter.value)), "joined empty", `${soloMatches} solo`), "kind": soloMatches === 0 ? "empty-filter" : "conjunction-empty", ...((numericRange === undefined ? {  } : { numericRange })), "operator": filter.operator, "relation": filter.relation, sampleValues, soloMatches, ...((typeMismatches.length === 0 ? {  } : { typeMismatches })) };
 };
 
 /** Probes an empty query by testing each single-relation literal filter on its own and reporting case mismatches, type mismatches, numeric ranges, sample values, or conjunction-only emptiness. */

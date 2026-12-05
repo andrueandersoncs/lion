@@ -1089,12 +1089,12 @@ describe("a schema used or declared wrongly", () => {
   > = {
     "a named schema": {
       call: (args) => ["Tree", ...args],
-      says: '"Tree" takes 1 argument (the value to check)',
+      says: '"Tree" takes 1 argument (a value)',
       takes: 1,
     },
     "a built schema": {
       call: (args) => [["schema/arrayOf", "value/number?"], ...args],
-      says: '["schema/arrayOf","value/number?"] takes 1 argument (the value to check)',
+      says: '["schema/arrayOf","value/number?"] takes 1 argument (a value)',
       takes: 1,
     },
     "schema/arrayOf": {
@@ -1103,7 +1103,7 @@ describe("a schema used or declared wrongly", () => {
         "schema/arrayOf",
         ...args.map((arg, at) => (at === 1 ? 2 : arg)),
       ],
-      says: '"schema/arrayOf" takes 1 to 2 arguments (the schema of each item, and the most items)',
+      says: '"schema/arrayOf" takes 1 to 2 arguments (item schema, max)',
       takes: [1, 2],
     },
     ...Object.fromEntries(
@@ -1118,7 +1118,7 @@ describe("a schema used or declared wrongly", () => {
     ),
     "schema/open": {
       call: (args: readonly Form[]) => ["schema/open", ...args],
-      says: '"schema/open" takes 1 to 2 arguments (a record or list of schemas, and the schema of its rest)',
+      says: '"schema/open" takes 1 to 2 arguments (schemas, rest)',
       takes: [1, 2],
     },
     ...Object.fromEntries(
@@ -1126,7 +1126,7 @@ describe("a schema used or declared wrongly", () => {
         `schema/${name}`,
         {
           call: (args: readonly Form[]) => [`schema/${name}`, ...args],
-          says: `"schema/${name}" takes 2 arguments (a value and a schema)`,
+          says: `"schema/${name}" takes 2 arguments (value, schema)`,
           takes: 2,
         },
       ])

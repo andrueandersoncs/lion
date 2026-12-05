@@ -57,6 +57,12 @@
         "base64ToBytes",
         "bytesToBase64"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "proofSpecLogicError"
+      ]
     }
   ],
   "interfaces": {
@@ -98,26 +104,16 @@
       ],
       "returns": "LogicError",
       "body": [
-        "new",
-        "LogicError",
-        {
-          "message": [
-            "template",
-            [
-              "quote",
-              "Envelope "
-            ],
-            "op",
-            [
-              "quote",
-              " failed: "
-            ],
-            [
-              "errorMessage",
-              "error"
-            ]
-          ]
-        }
+        "proofSpecLogicError",
+        [
+          "quote",
+          "envelope"
+        ],
+        "op",
+        [
+          "errorMessage",
+          "error"
+        ]
       ]
     },
     {

@@ -174,7 +174,7 @@
               true
             ]
           ],
-          "Payload hash mismatch (envelope was modified)."
+          "payload hash mismatch"
         ],
         [
           [
@@ -182,7 +182,7 @@
             "signatureValid",
             false
           ],
-          "Invalid or untrusted Ed25519 signature."
+          "invalid Ed25519 signature"
         ],
         [
           [
@@ -190,7 +190,7 @@
             "proofValid",
             false
           ],
-          "Attached proof failed trusted kernel verification."
+          "proof verification failed"
         ],
         [
           "else",
@@ -366,7 +366,7 @@
             true,
             true
           ],
-          "Payload hash mismatch (envelope was modified)."
+          "payload hash mismatch"
         ],
         [
           "=",
@@ -386,7 +386,7 @@
             false,
             true
           ],
-          "Invalid or untrusted Ed25519 signature."
+          "invalid Ed25519 signature"
         ],
         [
           "=",
@@ -406,7 +406,7 @@
             true,
             false
           ],
-          "Attached proof failed trusted kernel verification."
+          "proof verification failed"
         ],
         [
           "=",

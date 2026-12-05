@@ -682,4 +682,126 @@ export const ${fnName} = (base: Record<string, unknown>, v: number): Record<stri
     },
     OPTIONS
   );
+
+  it.prop(
+    "liftTypeScriptToSpec lowers try/finally, try/catch/finally, and computed object keys natively without silent drops",
+    {
+      fnName: identArb,
+      keyVar: identArb,
+      modSlug: identArb,
+    },
+    ({ fnName, keyVar, modSlug }) => {
+      const tsSource = `/** Validates try-finally and computed object keys. */
+export const ${fnName} = (${keyVar}: string, v: number): Record<string, number> => {
+  let cleaned = 0;
+  try {
+    return { [${keyVar}]: v, fixed: cleaned };
+  } finally {
+    cleaned = 1;
+  }
+};
+
+export const withCatchFinally = (x: number): number => {
+  let out = x;
+  try {
+    out += 1;
+  } catch (_e) {
+    out = 0;
+  } finally {
+    out += 2;
+  }
+  return out;
+};
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        moduleName: `try-comp-${modSlug}`,
+        targetPath: `packages/metrics/src/try-comp-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/try-comp-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      const emitted = verified.emitted ?? "";
+      expect(emitted).toContain(`[${keyVar}]: v`);
+      expect(emitted).toContain("} finally {");
+      expect(emitted).toContain("cleaned = 1;");
+      expect(emitted).toContain("out += 2;");
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "liftTypeScriptToSpec preserves interface extends heritage clauses without dropping inherited members",
+    {
+      baseName: identArb,
+      childName: identArb,
+      modSlug: identArb,
+    },
+    ({ baseName, childName, modSlug }) => {
+      if (baseName === childName) {
+        return;
+      }
+      const tsSource = `/** Validates interface extends preservation. */
+export interface ${baseName} {
+  readonly baseField: string;
+}
+export interface ${childName} extends ${baseName} {
+  readonly extra: number;
+}
+export const readBase = (item: ${childName}): string => item.baseField;
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        moduleName: `iface-ext-${modSlug}`,
+        targetPath: `packages/metrics/src/iface-ext-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/iface-ext-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      expect(verified.emitted ?? "").toContain(
+        `export interface ${childName} extends ${baseName}`
+      );
+    },
+    OPTIONS
+  );
+
+  it.prop(
+    "liftTypeScriptToSpec preserves default initializers, optional ?, and rest ... parameters on inner lambdas",
+    {
+      defVal: identArb,
+      modSlug: identArb,
+      paramName: identArb,
+    },
+    ({ defVal, modSlug, paramName }) => {
+      const tsSource = `/** Validates inner lambda default, optional, and rest parameter preservation. */
+export const makeApi = () => ({
+  withDefault: (${paramName} = "${defVal}") => ${paramName},
+  withOptional: (a: string, opt?: string) => opt ?? a,
+  withRest: (...items: readonly string[]) => items.length,
+});
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(tsSource, {
+        moduleName: `lambda-params-${modSlug}`,
+        targetPath: `packages/metrics/src/lambda-params-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/lambda-params-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      const emitted = verified.emitted ?? "";
+      expect(emitted).toContain(`${paramName} = "${defVal}"`);
+      expect(emitted).toContain("opt?: string");
+      expect(emitted).toContain("...items: readonly string[]");
+    },
+    OPTIONS
+  );
 });

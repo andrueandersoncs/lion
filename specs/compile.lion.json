@@ -67,6 +67,12 @@
         "MergeKind",
         "RelationInfo"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "solverLimitMsg"
+      ]
     }
   ],
   "interfaces": {
@@ -1653,15 +1659,18 @@
                       [
                         "problem",
                         [
-                          "template",
+                          "solverLimitMsg",
                           [
                             "quote",
-                            "Goal expands to more than "
+                            "goal alternatives"
                           ],
-                          "MAX_ALTERNATIVES",
                           [
-                            "quote",
-                            " alternatives; split it into separate rules."
+                            "ts/call",
+                            [
+                              "global",
+                              "String"
+                            ],
+                            "MAX_ALTERNATIVES"
                           ]
                         ]
                       ]

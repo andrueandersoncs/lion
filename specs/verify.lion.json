@@ -57,6 +57,13 @@
         "classifyVerdictCode",
         "meetsRequireProven"
       ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "proofSpecLogicError",
+        "proofSpecMsg"
+      ]
     }
   ],
   "constants": [
@@ -165,19 +172,17 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        ".call",
+        "Effect",
+        "fail",
         [
-          "template",
+          "proofSpecLogicError",
           "caller",
           [
             "quote",
-            " verification error: "
+            "verification"
           ],
-          "detail",
-          [
-            "quote",
-            "."
-          ]
+          "detail"
         ]
       ]
     },
@@ -3000,15 +3005,22 @@
                   "failures",
                   "push",
                   [
-                    "template",
+                    "proofSpecMsg",
                     [
                       "quote",
-                      "Kernel proof replay failed for "
+                      "proof/verify"
                     ],
-                    "eName",
                     [
                       "quote",
-                      "."
+                      "replay"
+                    ],
+                    [
+                      "ts/call",
+                      [
+                        "global",
+                        "String"
+                      ],
+                      "eName"
                     ]
                   ]
                 ]

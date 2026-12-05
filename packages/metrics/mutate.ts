@@ -29,13 +29,15 @@
 // The mutations are made in copies of the working tree under `out/`, as it
 // stood when the run began, uncommitted changes included. So the code can
 // be edited while this runs; what is edited meanwhile is not checked.
-import { readFileSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { checkedOf, pick } from "./src/affected.ts";
 import { copyWorkingTree, removeCheckout } from "./src/checkout.ts";
 import { load } from "./src/lion.ts";
 import {
+  applyReanchorsToMutationsSpec,
   applyReanchorsToSource,
   checkAll,
   DEFAULT_TESTS,
@@ -279,6 +281,44 @@ const run = async (chosen: readonly Mutation[], options: MutateCliOptions) => {
   }
 };
 
+const writeRecoverableReanchors = (
+  recoverable: ReturnType<typeof planMutationReanchors>["recoverable"]
+) => {
+  const specPath = join(REPOSITORY, "specs/metrics/mutations.lion.json");
+  if (existsSync(specPath)) {
+    const specText = readFileSync(specPath, "utf8");
+    const { applied, updated } = applyReanchorsToMutationsSpec(
+      specText,
+      recoverable
+    );
+    if (applied === 0) {
+      return;
+    }
+    writeFileSync(specPath, updated);
+    const extracted = spawnSync(
+      "bun",
+      ["run", "extract", "--spec", "specs/metrics/mutations.lion.json"],
+      { cwd: REPOSITORY, stdio: "inherit" }
+    );
+    if (extracted.status !== 0) {
+      process.exitCode = extracted.status ?? 1;
+    }
+    console.log(
+      `\nApplied ${applied} re-anchored mutation(s) to specs/metrics/mutations.lion.json.`
+    );
+    return;
+  }
+  const mutsPath = join(REPOSITORY, "packages/metrics/src/mutations.ts");
+  const source = readFileSync(mutsPath, "utf8");
+  const { applied, updated } = applyReanchorsToSource(source, recoverable);
+  if (applied > 0) {
+    writeFileSync(mutsPath, updated);
+    console.log(
+      `\nApplied ${applied} re-anchored mutation(s) to packages/metrics/src/mutations.ts.`
+    );
+  }
+};
+
 const runReanchor = (
   chosen: readonly Mutation[],
   options: MutateCliOptions
@@ -303,18 +343,7 @@ const runReanchor = (
     console.log(line);
   }
   if (options.write && plan.recoverable.length > 0) {
-    const mutsPath = join(REPOSITORY, "packages/metrics/src/mutations.ts");
-    const source = readFileSync(mutsPath, "utf8");
-    const { applied, updated } = applyReanchorsToSource(
-      source,
-      plan.recoverable
-    );
-    if (applied > 0) {
-      writeFileSync(mutsPath, updated);
-      console.log(
-        `\nApplied ${applied} re-anchored mutation(s) to packages/metrics/src/mutations.ts.`
-      );
-    }
+    writeRecoverableReanchors(plan.recoverable);
   }
 };
 

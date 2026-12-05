@@ -2786,7 +2786,7 @@
                   "template",
                   [
                     "quote",
-                    "Fact tuple for relation \""
+                    "Relation \""
                   ],
                   "name",
                   [
@@ -4240,7 +4240,7 @@
                 "template",
                 [
                   "quote",
-                  "Draft 2020-12 JSON Schema for Lion programs (mode: "
+                  "Lion Schema ("
                 ],
                 "mode",
                 [

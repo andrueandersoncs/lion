@@ -1602,20 +1602,54 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["label", "string"],
-        ["raw", "unknown"]
+        [
+          "name",
+          "string"
+        ],
+        [
+          "label",
+          "string"
+        ],
+        [
+          "raw",
+          "unknown"
+        ]
       ],
       "returns": "string | undefined",
       "body": [
         "cond",
         [
-          ["and", ["value/array?", "raw"], ["array/every?", "raw", "isNonEmptyString"]],
-          ["undefined"]
+          [
+            "and",
+            [
+              "value/array?",
+              "raw"
+            ],
+            [
+              "array/every?",
+              "raw",
+              "isNonEmptyString"
+            ]
+          ],
+          [
+            "undefined"
+          ]
         ],
         [
           "else",
-          ["relationMetaMsg", "name", "label", ["quote", "string[]"], ["show", "raw"]]
+          [
+            "relationMetaMsg",
+            "name",
+            "label",
+            [
+              "quote",
+              "string[]"
+            ],
+            [
+              "show",
+              "raw"
+            ]
+          ]
         ]
       ]
     },
@@ -1625,25 +1659,52 @@
       "functionDecl": true,
       "runtimeOnly": true,
       "params": [
-        ["name", "string"],
-        ["field", "string"],
-        ["expected", "string"],
-        ["found", "string"]
+        [
+          "name",
+          "string"
+        ],
+        [
+          "field",
+          "string"
+        ],
+        [
+          "expected",
+          "string"
+        ],
+        [
+          "found",
+          "string"
+        ]
       ],
       "returns": "string",
       "body": [
         "return",
         [
           "template",
-          ["quote", "The "],
+          [
+            "quote",
+            "The "
+          ],
           "field",
-          ["quote", " of \""],
+          [
+            "quote",
+            " of \""
+          ],
           "name",
-          ["quote", "\" expects "],
+          [
+            "quote",
+            "\" requires "
+          ],
           "expected",
-          ["quote", ", got "],
+          [
+            "quote",
+            ", got "
+          ],
           "found",
-          ["quote", "."]
+          [
+            "quote",
+            "."
+          ]
         ]
       ]
     },
@@ -1652,14 +1713,35 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["form", "string"],
-        ["option", "string"],
-        ["value", "unknown"]
+        [
+          "form",
+          "string"
+        ],
+        [
+          "option",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
       ],
       "returns": "Effect.Effect<never, LogicError>",
       "body": [
         "fail",
-        ["template", "The ", "form", " option \"", "option", "\" must be true or false, but found ", ["show", "value"], "."]
+        [
+          "template",
+          "The ",
+          "form",
+          " option \"",
+          "option",
+          "\" must be true or false, but found ",
+          [
+            "show",
+            "value"
+          ],
+          "."
+        ]
       ]
     },
     {
@@ -1667,14 +1749,35 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["option", "string"],
-        ["name", "string"],
-        ["value", "unknown"]
+        [
+          "option",
+          "string"
+        ],
+        [
+          "name",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
       ],
       "returns": "Effect.Effect<never, LogicError>",
       "body": [
         "fail",
-        ["relationMetaMsg", "name", "option", ["quote", "boolean"], ["show", "value"]]
+        [
+          "relationMetaMsg",
+          "name",
+          "option",
+          [
+            "quote",
+            "boolean"
+          ],
+          [
+            "show",
+            "value"
+          ]
+        ]
       ]
     },
     {
@@ -1826,9 +1929,49 @@
           ],
           [
             "block",
-            ["define", "err", ["validateStringListOption", "name", ["quote", "synonyms"], "synonyms"]],
-            ["if", ["not", ["=", "err", ["undefined"]]], ["return", ["fail", "err"]]],
-            ["set-prop!", "out", "synonyms", ["as", "synonyms", "readonly string[]"]]
+            [
+              "define",
+              "err",
+              [
+                "validateStringListOption",
+                "name",
+                [
+                  "quote",
+                  "synonyms"
+                ],
+                "synonyms"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "err",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "fail",
+                  "err"
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "out",
+              "synonyms",
+              [
+                "as",
+                "synonyms",
+                "readonly string[]"
+              ]
+            ]
           ]
         ],
         [
@@ -1845,9 +1988,49 @@
           ],
           [
             "block",
-            ["define", "err", ["validateStringListOption", "name", ["quote", "fulltext option"], "fulltext"]],
-            ["if", ["not", ["=", "err", ["undefined"]]], ["return", ["fail", "err"]]],
-            ["set-prop!", "out", "fulltext", ["as", "fulltext", "readonly string[]"]]
+            [
+              "define",
+              "err",
+              [
+                "validateStringListOption",
+                "name",
+                [
+                  "quote",
+                  "fulltext option"
+                ],
+                "fulltext"
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  "err",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "fail",
+                  "err"
+                ]
+              ]
+            ],
+            [
+              "set-prop!",
+              "out",
+              "fulltext",
+              [
+                "as",
+                "fulltext",
+                "readonly string[]"
+              ]
+            ]
           ]
         ],
         [
@@ -3447,21 +3630,74 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["cmp", "(a: Record<string, unknown>, b: Record<string, unknown>) => number"]
+        [
+          "cmp",
+          "(a: Record<string, unknown>, b: Record<string, unknown>) => number"
+        ]
       ],
       "returns": "(a: IndexedRow, b: IndexedRow) => number",
       "body": [
         "lambda",
-        [["a", "IndexedRow"], ["b", "IndexedRow"]],
+        [
+          [
+            "a",
+            "IndexedRow"
+          ],
+          [
+            "b",
+            "IndexedRow"
+          ]
+        ],
         [
           "begin",
-          ["define", "order", ["cmp", [".", "a", "row"], [".", "b", "row"]]],
+          [
+            "define",
+            "order",
+            [
+              "cmp",
+              [
+                ".",
+                "a",
+                "row"
+              ],
+              [
+                ".",
+                "b",
+                "row"
+              ]
+            ]
+          ],
           [
             "return",
             [
               "cond",
-              [["not", ["=", "order", 0]], "order"],
-              ["else", ["number/subtract", [".", "a", "index"], [".", "b", "index"]]]
+              [
+                [
+                  "not",
+                  [
+                    "=",
+                    "order",
+                    0
+                  ]
+                ],
+                "order"
+              ],
+              [
+                "else",
+                [
+                  "number/subtract",
+                  [
+                    ".",
+                    "a",
+                    "index"
+                  ],
+                  [
+                    ".",
+                    "b",
+                    "index"
+                  ]
+                ]
+              ]
             ]
           ]
         ],
@@ -3474,37 +3710,117 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["heap", "IndexedRow[]"],
-        ["idx", "number"],
-        ["less", "(a: IndexedRow, b: IndexedRow) => number"]
+        [
+          "heap",
+          "IndexedRow[]"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "less",
+          "(a: IndexedRow, b: IndexedRow) => number"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["let", "i", "idx"],
+        [
+          "let",
+          "i",
+          "idx"
+        ],
         [
           "while",
-          ["number/greaterThan", "i", 0],
+          [
+            "number/greaterThan",
+            "i",
+            0
+          ],
           [
             "define",
             "parent",
-            ["number/floor", ["number/divide", ["number/subtract", "i", 1], 2]]
+            [
+              "number/floor",
+              [
+                "number/divide",
+                [
+                  "number/subtract",
+                  "i",
+                  1
+                ],
+                2
+              ]
+            ]
           ],
-          ["define", "cur", ["index", "heap", "i"]],
-          ["define", "par", ["index", "heap", "parent"]],
+          [
+            "define",
+            "cur",
+            [
+              "index",
+              "heap",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "par",
+            [
+              "index",
+              "heap",
+              "parent"
+            ]
+          ],
           [
             "if",
             [
               "or",
-              ["=", "cur", ["undefined"]],
-              ["=", "par", ["undefined"]],
-              ["number/lessThanOrEqualTo", ["less", "cur", "par"], 0]
+              [
+                "=",
+                "cur",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "=",
+                "par",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "number/lessThanOrEqualTo",
+                [
+                  "less",
+                  "cur",
+                  "par"
+                ],
+                0
+              ]
             ],
-            ["break"]
+            [
+              "break"
+            ]
           ],
-          ["set-index!", "heap", "i", "par"],
-          ["set-index!", "heap", "parent", "cur"],
-          ["set!", "i", "parent"]
+          [
+            "set-index!",
+            "heap",
+            "i",
+            "par"
+          ],
+          [
+            "set-index!",
+            "heap",
+            "parent",
+            "cur"
+          ],
+          [
+            "set!",
+            "i",
+            "parent"
+          ]
         ]
       ]
     },
@@ -3514,58 +3830,260 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["heap", "IndexedRow[]"],
-        ["idx", "number"],
-        ["less", "(a: IndexedRow, b: IndexedRow) => number"]
+        [
+          "heap",
+          "IndexedRow[]"
+        ],
+        [
+          "idx",
+          "number"
+        ],
+        [
+          "less",
+          "(a: IndexedRow, b: IndexedRow) => number"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["let", "i", "idx"],
-        ["define", "len", ["array/length", "heap"]],
+        [
+          "let",
+          "i",
+          "idx"
+        ],
+        [
+          "define",
+          "len",
+          [
+            "array/length",
+            "heap"
+          ]
+        ],
         [
           "while",
           true,
-          ["define", "left", ["number/add", ["number/multiply", "i", 2], 1]],
-          ["define", "right", ["number/add", "left", 1]],
-          ["let", "largest", "i"],
-          ["define", "leftItem", ["index", "heap", "left"]],
-          ["define", "largestItem", ["index", "heap", "largest"]],
+          [
+            "define",
+            "left",
+            [
+              "number/add",
+              [
+                "number/multiply",
+                "i",
+                2
+              ],
+              1
+            ]
+          ],
+          [
+            "define",
+            "right",
+            [
+              "number/add",
+              "left",
+              1
+            ]
+          ],
+          [
+            "let",
+            "largest",
+            "i"
+          ],
+          [
+            "define",
+            "leftItem",
+            [
+              "index",
+              "heap",
+              "left"
+            ]
+          ],
+          [
+            "define",
+            "largestItem",
+            [
+              "index",
+              "heap",
+              "largest"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["number/lessThan", "left", "len"],
-              ["not", ["=", "leftItem", ["undefined"]]],
-              ["not", ["=", "largestItem", ["undefined"]]],
-              ["number/greaterThan", ["less", "leftItem", "largestItem"], 0]
+              [
+                "number/lessThan",
+                "left",
+                "len"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "leftItem",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "largestItem",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "less",
+                  "leftItem",
+                  "largestItem"
+                ],
+                0
+              ]
             ],
-            ["set!", "largest", "left"]
+            [
+              "set!",
+              "largest",
+              "left"
+            ]
           ],
-          ["define", "rightItem", ["index", "heap", "right"]],
-          ["define", "bestItem", ["index", "heap", "largest"]],
+          [
+            "define",
+            "rightItem",
+            [
+              "index",
+              "heap",
+              "right"
+            ]
+          ],
+          [
+            "define",
+            "bestItem",
+            [
+              "index",
+              "heap",
+              "largest"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["number/lessThan", "right", "len"],
-              ["not", ["=", "rightItem", ["undefined"]]],
-              ["not", ["=", "bestItem", ["undefined"]]],
-              ["number/greaterThan", ["less", "rightItem", "bestItem"], 0]
+              [
+                "number/lessThan",
+                "right",
+                "len"
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "rightItem",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  "bestItem",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "less",
+                  "rightItem",
+                  "bestItem"
+                ],
+                0
+              ]
             ],
-            ["set!", "largest", "right"]
+            [
+              "set!",
+              "largest",
+              "right"
+            ]
           ],
-          ["if", ["=", "largest", "i"], ["break"]],
-          ["define", "cur", ["index", "heap", "i"]],
-          ["define", "swap", ["index", "heap", "largest"]],
           [
             "if",
-            ["or", ["=", "cur", ["undefined"]], ["=", "swap", ["undefined"]]],
-            ["break"]
+            [
+              "=",
+              "largest",
+              "i"
+            ],
+            [
+              "break"
+            ]
           ],
-          ["set-index!", "heap", "i", "swap"],
-          ["set-index!", "heap", "largest", "cur"],
-          ["set!", "i", "largest"]
+          [
+            "define",
+            "cur",
+            [
+              "index",
+              "heap",
+              "i"
+            ]
+          ],
+          [
+            "define",
+            "swap",
+            [
+              "index",
+              "heap",
+              "largest"
+            ]
+          ],
+          [
+            "if",
+            [
+              "or",
+              [
+                "=",
+                "cur",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "=",
+                "swap",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "break"
+            ]
+          ],
+          [
+            "set-index!",
+            "heap",
+            "i",
+            "swap"
+          ],
+          [
+            "set-index!",
+            "heap",
+            "largest",
+            "cur"
+          ],
+          [
+            "set!",
+            "i",
+            "largest"
+          ]
         ]
       ]
     },
@@ -3575,54 +4093,185 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rows", "readonly Record<string, unknown>[]"],
-        ["k", "number"],
-        ["cmp", "(a: Record<string, unknown>, b: Record<string, unknown>) => number"]
+        [
+          "rows",
+          "readonly Record<string, unknown>[]"
+        ],
+        [
+          "k",
+          "number"
+        ],
+        [
+          "cmp",
+          "(a: Record<string, unknown>, b: Record<string, unknown>) => number"
+        ]
       ],
       "returns": "readonly Record<string, unknown>[]",
       "body": [
         "begin",
-        ["define", "less", ["compareIndexed", "cmp"]],
-        ["define", "heap", ["array/make"], "IndexedRow[]"],
+        [
+          "define",
+          "less",
+          [
+            "compareIndexed",
+            "cmp"
+          ]
+        ],
+        [
+          "define",
+          "heap",
+          [
+            "array/make"
+          ],
+          "IndexedRow[]"
+        ],
         [
           "for-range",
           "index",
           0,
-          ["array/length", "rows"],
-          ["define", "row", ["index", "rows", "index"]],
-          ["if", ["=", "row", ["undefined"]], ["continue"]],
-          ["define", "item", { "index": "index", "row": "row" }, "IndexedRow"],
+          [
+            "array/length",
+            "rows"
+          ],
+          [
+            "define",
+            "row",
+            [
+              "index",
+              "rows",
+              "index"
+            ]
+          ],
           [
             "if",
-            ["number/lessThan", ["array/length", "heap"], "k"],
             [
-              "begin",
-              ["array/push!", "heap", "item"],
-              ["siftUp", "heap", ["number/subtract", ["array/length", "heap"], 1], "less"]
+              "=",
+              "row",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "define",
+            "item",
+            {
+              "index": "index",
+              "row": "row"
+            },
+            "IndexedRow"
+          ],
+          [
+            "if",
+            [
+              "number/lessThan",
+              [
+                "array/length",
+                "heap"
+              ],
+              "k"
             ],
             [
               "begin",
-              ["define", "top", ["index", "heap", 0]],
+              [
+                "array/push!",
+                "heap",
+                "item"
+              ],
+              [
+                "siftUp",
+                "heap",
+                [
+                  "number/subtract",
+                  [
+                    "array/length",
+                    "heap"
+                  ],
+                  1
+                ],
+                "less"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "define",
+                "top",
+                [
+                  "index",
+                  "heap",
+                  0
+                ]
+              ],
               [
                 "if",
                 [
                   "and",
-                  ["not", ["=", "top", ["undefined"]]],
-                  ["number/lessThan", ["less", "item", "top"], 0]
+                  [
+                    "not",
+                    [
+                      "=",
+                      "top",
+                      [
+                        "undefined"
+                      ]
+                    ]
+                  ],
+                  [
+                    "number/lessThan",
+                    [
+                      "less",
+                      "item",
+                      "top"
+                    ],
+                    0
+                  ]
                 ],
                 [
                   "begin",
-                  ["set-index!", "heap", 0, "item"],
-                  ["siftDown", "heap", 0, "less"]
+                  [
+                    "set-index!",
+                    "heap",
+                    0,
+                    "item"
+                  ],
+                  [
+                    "siftDown",
+                    "heap",
+                    0,
+                    "less"
+                  ]
                 ]
               ]
             ]
           ]
         ],
-        [".call", "heap", "sort", "less"],
+        [
+          ".call",
+          "heap",
+          "sort",
+          "less"
+        ],
         [
           "return",
-          ["array/map", "heap", ["lambda", ["item"], [".", "item", "row"]]]
+          [
+            "array/map",
+            "heap",
+            [
+              "lambda",
+              [
+                "item"
+              ],
+              [
+                ".",
+                "item",
+                "row"
+              ]
+            ]
+          ]
         ]
       ]
     },
@@ -3646,48 +4295,399 @@
         [
           "define",
           "start",
-          ["??", [".", "options", "offset"], 0]
+          [
+            "??",
+            [
+              ".",
+              "options",
+              "offset"
+            ],
+            0
+          ]
         ],
         [
           "define",
           "end",
           [
             "cond",
-            [["=", [".", "options", "limit"], ["undefined"]], ["undefined"]],
-            ["else", ["number/add", "start", [".", "options", "limit"]]]
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "options",
+                  "limit"
+                ],
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "number/add",
+                "start",
+                [
+                  ".",
+                  "options",
+                  "limit"
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
           [
             "and",
-            ["not", ["=", "end", ["undefined"]]],
+            [
+              "not",
+              [
+                "=",
+                "end",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
             [
               "or",
-              ["=", "end", 0],
-              ["number/greaterThanOrEqualTo", "start", ["array/length", "rows"]]
+              [
+                "=",
+                "end",
+                0
+              ],
+              [
+                "number/greaterThanOrEqualTo",
+                "start",
+                [
+                  "array/length",
+                  "rows"
+                ]
+              ]
             ]
           ],
-          ["return", ["array/make"]]
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
         ],
         [
           "if",
-          ["=", ["array/length", [".", "options", "order"]], 0],
-          ["return", [".call", "rows", "slice", "start", "end"]]
+          [
+            "=",
+            [
+              "array/length",
+              [
+                ".",
+                "options",
+                "order"
+              ]
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "rows",
+              "slice",
+              "start",
+              "end"
+            ]
+          ]
         ],
-        ["define", "cmp", ["compareRows", [".", "options", "order"]]],
+        [
+          "define",
+          "cmp",
+          [
+            "compareRows",
+            [
+              ".",
+              "options",
+              "order"
+            ]
+          ]
+        ],
         [
           "if",
           [
             "and",
-            ["not", ["=", "end", ["undefined"]]],
-            ["useTopKSelection", ["array/length", "rows"], "end"]
+            [
+              "not",
+              [
+                "=",
+                "end",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "useTopKSelection",
+              [
+                "array/length",
+                "rows"
+              ],
+              "end"
+            ]
           ],
-          ["return", [".call", ["selectTopK", "rows", "end", "cmp"], "slice", "start", "end"]]
+          [
+            "return",
+            [
+              ".call",
+              [
+                "selectTopK",
+                "rows",
+                "end",
+                "cmp"
+              ],
+              "slice",
+              "start",
+              "end"
+            ]
+          ]
         ],
         [
           "return",
-          [".call", ["array/sort-by", "rows", "cmp"], "slice", "start", "end"]
+          [
+            ".call",
+            [
+              "array/sort-by",
+              "rows",
+              "cmp"
+            ],
+            "slice",
+            "start",
+            "end"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "invariantRejectedMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [],
+      "returns": "string",
+      "body": [
+        "quote",
+        "This invariant does not hold, so it was not added."
+      ]
+    },
+    {
+      "name": "changeBreaksInvariantMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "describe",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          ""
+        ],
+        "describe",
+        [
+          "quote",
+          " breaks an invariant, so nothing changed."
+        ]
+      ]
+    },
+    {
+      "name": "keyConflictDiffMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "shown",
+          "string"
+        ],
+        [
+          "columns",
+          "string"
+        ],
+        [
+          "rowB",
+          "string"
+        ],
+        [
+          "rowA",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "\""
+        ],
+        "shown",
+        [
+          "quote",
+          "\" is keyed by "
+        ],
+        "columns",
+        [
+          "quote",
+          ", but it would hold "
+        ],
+        "rowB",
+        [
+          "quote",
+          " and "
+        ],
+        "rowA",
+        [
+          "quote",
+          ", which differ in a column that does not merge."
+        ]
+      ]
+    },
+    {
+      "name": "keyConflictDerivedMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "shown",
+          "string"
+        ],
+        [
+          "columns",
+          "string"
+        ],
+        [
+          "ruleSrc",
+          "string"
+        ],
+        [
+          "derived",
+          "string"
+        ],
+        [
+          "held",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "\""
+        ],
+        "shown",
+        [
+          "quote",
+          "\" is keyed by "
+        ],
+        "columns",
+        [
+          "quote",
+          ", but "
+        ],
+        "ruleSrc",
+        [
+          "quote",
+          " derived "
+        ],
+        "derived",
+        [
+          "quote",
+          " while "
+        ],
+        "held",
+        [
+          "quote",
+          " holds."
+        ]
+      ]
+    },
+    {
+      "name": "mergeRuleAggregateMismatchMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relationName",
+          "string"
+        ],
+        [
+          "ruleSrc",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Every rule that aggregates into \""
+        ],
+        "relationName",
+        [
+          "quote",
+          "\" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but "
+        ],
+        "ruleSrc",
+        [
+          "quote",
+          " differs from an earlier rule."
+        ]
+      ]
+    },
+    {
+      "name": "mergeRuleColumnMismatchMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relationName",
+          "string"
+        ],
+        [
+          "mergeCols",
+          "string"
+        ],
+        [
+          "ruleSrc",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "\""
+        ],
+        "relationName",
+        [
+          "quote",
+          "\" merges "
+        ],
+        "mergeCols",
+        [
+          "quote",
+          ", so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but "
+        ],
+        "ruleSrc",
+        [
+          "quote",
+          " differs."
         ]
       ]
     }

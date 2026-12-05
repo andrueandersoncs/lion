@@ -1,0 +1,122 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "ninety-percent-pareto-health-conceptual-cohesion-and-lifter-roots",
+      "2026-12-05",
+      "Crossing 90% Unified Pareto Health: Conceptual Cohesion, Sub-30% Message Excess, and Lifter Root Fixes in Lion",
+      "How Stage 12 crossed 90.17% Unified Pareto Health (+5.33% vs baseline) across 454 self-hosted specs (17.90% unextracted, -10,577 host LOC), 287 core error readings (27.87% excess), 44.55% topic locality (+13.14%), and root upgrades to spec-lift and mutate --reanchor.",
+      [
+        "quote",
+        ["quality", "self-hosting", "formal-verification", "cohesion", "tooling"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Stage 12 crosses the **90% Unified Pareto Health** milestone in Lion's formally verified 6-cell quality suite, climbing from `88.86%` to **`90.17%`** (`+1.31%` over Stage 11 and **`+5.33%`** above the `84.84%` baseline). Instead of chipping away at point symptoms, Stage 12 upgrades the underlying self-hosting and mutation tooling at the root, centralizes scattered `@lionlang/core` error topics into single canonical owning specs, and lifts **9** large library modules — reclaiming **`-10,577` lines of handwritten TypeScript** across four packages.",
+              "All **23 / 23** zero-solver formal proof obligations (`proof/valid? = true`) hold across **10,593 / 10,593** repository files and **11 / 11** workspace packages, with `bun run policy` verifying **17,217** facts and **0** violations."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Unified Pareto Health",
+                "note": "Crossed 90%: 88.86% -> 90.17% (+1.31%; +5.33% vs 84.84% baseline), 23/23 proof/valid? = true",
+                "value": "90.17%"
+              },
+              {
+                "label": "Topic Locality Cohesion",
+                "note": "Jumped +13.14% (31.41% -> 44.55%); conceptual cohesion 67.13% -> 71.10%",
+                "value": "44.55%"
+              },
+              {
+                "label": "Core Error Readings",
+                "note": "351 -> 287 (-64 / -18.2%; -46.7% cumulative); wording excess 37.89% -> 27.87%",
+                "value": "287"
+              },
+              {
+                "label": "Unextracted TS Surface",
+                "note": "454 verified Lion specs (+9 lifted, -10,577 host LOC), ratcheted <= 18.00%",
+                "value": "17.90%"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Root-cause tooling upgrades: spec-lift & mutate --reanchor --write"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Earlier extraction waves stopped at modules containing `try ... finally` cleanup blocks, computed object property keys (`{ [k]: v }`), or `interface Foo extends Bar` heritage clauses — even though Lion's spec compiler (`extract-ts-core.ts` and `extract-ts-barrel.ts`) already lowered all three forms cleanly. Stage 12 upgrades `specs/metrics/spec-lift.lion.json` to emit `[\"try-finally\", ...]`, 5-argument `[\"try\", ..., finallyBlock]`, `[\"object/spread\", ..., [\"computed\", keyExpr, valExpr]]`, and full generic/heritage interface headers directly.",
+              "Stage 12 also upgrades `packages/metrics/mutate.ts --reanchor --write` (via `applyReanchorsToMutationsSpec` in `specs/metrics/mutation.lion.json`) so stale mutation anchors patch `specs/metrics/mutations.lion.json` directly — handling both plain object entries and `[\"object/spread\", [\"prop\", ...]]` entries — and immediately re-extract `packages/metrics/src/mutations.ts`. Both upgrades are covered by randomized property-based tests and were dogfooded live during Stage 12."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Conceptual cohesion breakthrough (+13.14% topic locality) and sub-30% message excess"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Centralizing six scattered `@lionlang/core` error topics into single canonical owning specs (`[proof]` and `[limits]` into `specs/solver.lion.json`; `[merges]`, `[invariants]`, and `[options]` into `specs/query-options.lion.json`; `[schemas]` into `specs/fit.lion.json`) and unifying redundant diagnostic wordings across 20+ core specs cut core error readings from **`351` to `287`** (`-64` / `-18.2%` in one stage; `-46.7%` down from the original `538`).",
+              "This pushed `message-wording-excess-rate` below 30% (`37.89% -> 27.87%`, `-10.02%`) and lifted `topic-locality-cohesion` from **`31.41%` to `44.55%`** (`+13.14%`, with `[proof]`, `[merges]`, `[invariants]`, `[options]`, and `[schemas]` all hitting `100.0%` locality) — raising `conceptual/cohesion` from **`67.13%` to `71.10%`** (`+3.97%`) with `100.00%` message-rule sync (`0` unread, `0` gone, `0` kept-alone) and `0 of 136` documentation programs changing output."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Sub-18% unextracted surface (454 specs, -10,577 handwritten host LOC)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Using the upgraded `spec-lift` (including its new `try/finally`, computed-key, and `interface extends` support plus `reExports` to avoid thin forwarding wrappers), Stage 12 extracted **9** major library modules across four packages: `@lionlang/metrics` (`policy`, `reach` `[finally]`, `mutation` `[finally]`, `capability`, `mcp-repo`, `extract-batch`), `@lionlang/ui` (`verify`, `2,676` LOC), `@lionlang/agent` (`models`), and `@lionlang/rex` (`client` `[finally]`).",
+              "Unextracted handwritten TypeScript fell from **`19.53%` to `17.90%`** (`99 / 553` non-test files, reclaiming `-10,577` host LOC across `agent`, `metrics`, `rex`, and `ui`), and policy ratchets were tightened accordingly (`UNEXTRACTED_SURFACE_BPS_CEILING: 2000 -> 1800`, `MESSAGE_READINGS_CEILING: 351 -> 287`, plus tighter `outer-host-boundary.json` budgets across all four packages)."
+            ]
+          },
+          {
+            "columns": ["Metric / Ratchet", "Before Stage 12", "After Stage 12", "Policy Ratchet"],
+            "kind": "table",
+            "rows": [
+              ["**Unified Pareto Health**", "88.86%", "**90.17%** (+1.31%)", "`23/23` `proof/valid? = true`"],
+              ["**Conceptual Cohesion**", "67.13%", "**71.10%** (+3.97%)", "`topic-locality 44.55%` (+13.14%)"],
+              ["**Conceptual Redundancy**", "19.14%", "**15.26%** (-3.88%)", "`0` topic splits"],
+              ["**Core error readings**", "351 (`37.89%` excess)", "**287** (`27.87%` excess)", "`MESSAGE_READINGS_CEILING = 287`"],
+              ["**Unextracted TS surface**", "19.53% (445 specs)", "**17.90%** (454 specs)", "`UNEXTRACTED_SURFACE_BPS_CEILING = 1800`"],
+              ["**Handwritten host LOC (`agent`/`metrics`/`rex`/`ui`)**", "27,398 LOC (`47` files)", "**16,821 LOC** (`38` files, **-10,577 LOC**)", "`outer-host-boundary.json`"]
+            ]
+          },
+          {
+            "code": "# Verify 90.17% Unified Pareto Health and all 23 zero-solver formal proof obligations\nbun run quality --proof\n\n# Audit @lionlang/core error vocabulary (287 readings, 209 rules, 0 drift)\nbun run measure --messages\n\n# Verify tightened Stage 12 ratchets and outer-host-boundary budgets\nbun run policy --budget",
+            "kind": "code",
+            "label": "Reproduce the Stage 12 measurements locally",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**`@lionlang/core` complexity & speed deltas vs `main`:** Code lines fell `-12` (`42,432 -> 42,420`) and nesting-weighted decisions fell `-1` (`13,207 -> 13,206`), while centralized message-builder helpers added `+11` functions (`6,228 -> 6,239`, `+0.2%`) and `+10` paths (`16,681 -> 16,691`, `+0.1%`). Core error readings dropped `-64` (`351 -> 287`, `-18.2%`), `0 of 136` docs programs changed output, `bench --against main` measured `0.84x-1.20x` (median `1.04x`), and `scale --against main` measured `0.79x-1.19x` (within single-run JIT jitter; only cold error-message construction paths changed).",
+              "**Remaining `spec-lift` boundaries surfaced during extraction:** `spec-lift` still lowers `for await (...)` without `await`, skips object-literal `get`/`set` accessors, and omits default ES imports (`import X from ...`). Four candidate modules hitting those constructs (`use-live-server.ts`, `ui/src/index.ts`, `worker-protocol.ts`, and generic-alias `ingest.ts`) were intentionally left handwritten rather than silently mis-lowered, and `packages/metrics/src/code.ts` remains handwritten because it is a bootstrap dependency of `extract-ts.ts`.",
+              "**Comment-only probe fragility:** Extracting `packages/metrics/src/policy.ts` stripped a JSDoc comment containing `friction-symptom-cluster`, which an older history probe (`behavior:reach-isolation-and-symptom-cluster-policy`) matched by raw substring. That probe was updated to verify the live exported symbol `countFrictionSurfaces` alongside `policy/repo-invariants.json`'s `\"friction-symptom-cluster\"` rule so behavior stays guarded regardless of comment emission."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]
