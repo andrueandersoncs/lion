@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 574 questions have been decided, 332 records explain them, and of what the records assert, 1745 hold when Lion is run, 0 are broken, 746 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 575 questions have been decided, 333 records explain them, and of what the records assert, 1747 hold when Lion is run, 0 are broken, 747 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -579,6 +579,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
+| 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 
 <a id="program-representation"></a>
@@ -14208,6 +14209,37 @@ Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
 - Stated, not checked by running Lion: decided `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+
+<a id="duodiscover-stage2-fleet-and-funnel-design"></a>
+
+## duodiscover-stage2-fleet-and-funnel-design
+
+Now: `duodiscover-stage2-fleet-and-funnel`.
+
+- 2026-12-05 `duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel` over `uncoordinated-fleet-and-single-fidelity-gepa`, `repo-wide-proxy-and-unverified-combine`: "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model" (`duodiscover-stage2-fleet-and-funnel.json`)
+
+<a id="duodiscover-stage2-fleet-and-funnel"></a>
+
+### DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel
+
+Recorded 2026-12-05 in `history/notes/duodiscover-stage2-fleet-and-funnel.json`.
+
+**Context.** Unblocked in Lion's CALM work queue after landing DuoDiscover Stage 1A + 1B (cd808387); tracks res-bottom-up-progress-fleet-orchestrator and res-multi-fidelity-gepa-and-meta-optimize-funnel.
+
+**Decision.** We will implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model.
+
+**Consequences.** Completes 100% of DuoDiscover's adoption roadmap (0 open to_build candidates in research/runs/duodiscover), flips all 3 Stage-2 live capability probes in research/probes/capabilities/duodiscover.json to true while keeping all 3 guardrails false, and preserves 0 @lionlang/core LOC.
+
+**Alternatives considered.**
+
+- Leave worker-cli.ts uncoordinated without stall termination, target deduplication, briefing, transfer, or combine, and run GEPA / metaOptimize without multi-fidelity yardstick screening. Leaves parallel fleets exposed to 40%-60% duplicate-target crowding, un-capped stalled worker spend, and full multi-seed true-evaluation cost on every weak GEPA or metaOptimize candidate.
+- Use a single trimmed repo-wide proxy for GEPA and metaOptimize or skip true-eval confirmation after combining worker patches. DuoDiscover research proved task-wide trimmed proxies validate on only 21% of repo tasks due to Amdahl distortion and unverified patch combinations break on semantic conflicts.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: rule `duodiscover-stage2-fleet-and-funnel-invariant` holds. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+- Holds when Lion is run: `duodiscover-stage2-fleet-and-funnel-ready` is `supported`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
 
 <a id="merge-queue-auto-conflict-resolver-design"></a>
 

@@ -11,6 +11,23 @@
 import type { FailureAnalysisReport } from "./failure-analysis.ts";
 import type { Lion } from "./lion.ts";
 import { auditProcedureFailures, compareProcedureRuns, type ProcedureComparisonReport, type ProcedureEvalSummary, type ProcedureTrace, summarizeProcedureSuite } from "./proc-eval.ts";
+import type { YardstickTargetSpec } from "./yardstick-codiscovery.ts";
+import { DEFAULT_WARMUP_BYPASS_EQUIVALENTS, shouldBypassYardstickWarmup } from "./yardstick-fidelity-kernel.ts";
+
+export interface GepaYardstickConfig {
+  readonly budgetTrueEvalEquivalents?: number | undefined;
+  readonly minScore: number;
+  readonly scoreCandidate: (candidate: ProcedureCandidate, targetCategory: string) => number;
+  readonly spec: YardstickTargetSpec;
+  readonly targetCategory: string;
+}
+
+export interface GepaYardstickScreenResult {
+  readonly bypassed: boolean;
+  readonly prunedIds: readonly string[];
+  readonly survivors: readonly ProcedureCandidate[];
+  readonly targetCategory: string;
+}
 
 export interface ProcedureObjectiveVector {
   readonly afi: number;
@@ -174,12 +191,35 @@ export const evaluateCandidatePromotion = async (baseline: ProcedureCandidate, c
   return { "accepted": (reasons.length === 0), "candidateId": candidate.id, comparison, failureReport, "objective": candObj, reasons };
 };
 
-/** Executes one GEPA Pareto reflective hill-climbing generation: evaluates candidates, filters regressions/cheating, updates the Pareto frontier, and proposes next procedure mutations. */
-export const runGepaProcedureStep = async (baseline: ProcedureCandidate, candidates: readonly ProcedureCandidate[], options: { readonly alpha?: number; readonly lion?: Lion; readonly replicates?: number; readonly seed?: number } = {  }): Promise<GepaStepResult> => {
+/** DuoDiscover Stage 2B per-category multi-fidelity screening funnel for GEPA: screens candidates cheaply on a targeted failure category only when a validated yardstick is available and budget >= 8 true-eval equivalents, always requiring full pinned-judge evaluation for every surviving candidate. */
+export const yardstickScreenProcedureCandidates = (candidates: readonly ProcedureCandidate[], config: GepaYardstickConfig): GepaYardstickScreenResult => {
+  const budgetEq = config.budgetTrueEvalEquivalents ?? 20;
+  const bypass = shouldBypassYardstickWarmup(budgetEq, DEFAULT_WARMUP_BYPASS_EQUIVALENTS) || (config.spec.fidelity.status !== "validated");
+  if (bypass) {
+    return { "bypassed": true, "prunedIds": [], "survivors": candidates, "targetCategory": config.targetCategory };
+  }
+  const survivors = [] as ProcedureCandidate[];
+  const prunedIds = [] as string[];
+  for (const cand of candidates) {
+    {
+      const yScore = config.scoreCandidate(cand, config.targetCategory);
+      if (yScore >= config.minScore) {
+        survivors.push(cand);
+      } else {
+        prunedIds.push(cand.id);
+      }
+    }
+  }
+  return { "bypassed": false, prunedIds, survivors, "targetCategory": config.targetCategory };
+};
+
+/** Executes one GEPA Pareto reflective hill-climbing generation: optionally pre-screens candidates via a validated per-category yardstick funnel, evaluates all surviving candidates via full pinned-judge true evals, filters regressions/cheating, updates the Pareto frontier, and proposes next procedure mutations. */
+export const runGepaProcedureStep = async (baseline: ProcedureCandidate, candidates: readonly ProcedureCandidate[], options: { readonly alpha?: number; readonly lion?: Lion; readonly replicates?: number; readonly seed?: number; readonly yardstick?: GepaYardstickConfig } = {  }): Promise<GepaStepResult> => {
+  const screenedCandidates = options.yardstick !== undefined ? (yardstickScreenProcedureCandidates(candidates, options.yardstick)).survivors : candidates;
   const verdicts: GepaPromotionVerdict[] = [];
   const accepted: ProcedureCandidate[] = [];
   const rejected: GepaPromotionVerdict[] = [];
-  for (const cand of candidates) {
+  for (const cand of screenedCandidates) {
     const verdict = await evaluateCandidatePromotion(baseline, cand, options);
     verdicts.push(verdict);
     if (verdict.accepted) {

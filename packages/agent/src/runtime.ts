@@ -244,6 +244,14 @@ export interface MetaOptimizeCandidate {
   readonly prompt: string;
 }
 
+export interface MetaOptimizeYardstickConfig {
+  readonly budgetTrueEvalEquivalents?: number;
+  readonly fidelityStatus: "invalidated" | "untested" | "validated";
+  readonly minPassRate: number;
+  readonly targetCategory?: string;
+  readonly tasks: readonly MetaOptimizeTask[];
+}
+
 export interface MetaOptimizeIterationScore {
   readonly candidateId: string;
   readonly costUsd?: number;
@@ -256,6 +264,7 @@ export interface MetaOptimizeIterationScore {
   readonly roundHeldOutPassed?: readonly number[];
   readonly trainPassed: number;
   readonly trainTotal: number;
+  readonly yardstickPruned?: boolean;
 }
 
 export interface MetaOptimizeRequest {
@@ -284,6 +293,7 @@ export interface MetaOptimizeRequest {
   readonly solverModel?: ModelAdapter;
   readonly trainTasks: readonly MetaOptimizeTask[];
   readonly validateHelpers?: boolean;
+  readonly yardstick?: MetaOptimizeYardstickConfig;
 }
 
 export interface MetaOptimizeResult {

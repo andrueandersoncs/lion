@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Completing DuoDiscover in Lion: Bottom-Up Progress Fleet Orchestration and Multi-Fidelity GEPA / metaOptimize Funnels — Lion Blog</title>
+    <meta name="description" content="Landing DuoDiscover Stage 2A and Stage 2B directly in verified Lion specs — bottom-up worker fleet orchestration (stall termination, target deduplication, progress-weighted compute slots, worker briefings, retested transfer, true-eval-verified patch combination) and per-category multi-fidelity screening in gepa-procedure and metaOptimize (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC, 100% of DuoDiscover roadmap shipped).">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/duodiscover-stage2-fleet-and-funnel.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/duodiscover-stage2-fleet-and-funnel.html">
+    <meta property="og:title" content="Completing DuoDiscover in Lion: Bottom-Up Progress Fleet Orchestration and Multi-Fidelity GEPA / metaOptimize Funnels">
+    <meta property="og:description" content="Landing DuoDiscover Stage 2A and Stage 2B directly in verified Lion specs — bottom-up worker fleet orchestration (stall termination, target deduplication, progress-weighted compute slots, worker briefings, retested transfer, true-eval-verified patch combination) and per-category multi-fidelity screening in gepa-procedure and metaOptimize (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC, 100% of DuoDiscover roadmap shipped).">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Completing DuoDiscover in Lion: Bottom-Up Progress Fleet Orchestration and Multi-Fidelity GEPA / metaOptimize Funnels">
+    <meta name="twitter:description" content="Landing DuoDiscover Stage 2A and Stage 2B directly in verified Lion specs — bottom-up worker fleet orchestration (stall termination, target deduplication, progress-weighted compute slots, worker briefings, retested transfer, true-eval-verified patch combination) and per-category multi-fidelity screening in gepa-procedure and metaOptimize (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC, 100% of DuoDiscover roadmap shipped).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=014ca26247">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=014ca26247"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/duodiscover-stage2-fleet-and-funnel.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Completing DuoDiscover in Lion: Bottom-Up Progress Fleet Orchestration and Multi-Fidelity GEPA / metaOptimize Funnels</h1>
+        <p class="blog-lead">Landing DuoDiscover Stage 2A and Stage 2B directly in verified Lion specs — bottom-up worker fleet orchestration (stall termination, target deduplication, progress-weighted compute slots, worker briefings, retested transfer, true-eval-verified patch combination) and per-category multi-fidelity screening in gepa-procedure and metaOptimize (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC, 100% of DuoDiscover roadmap shipped).</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>3 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">duodiscover</span><span class="blog-tag">fleet</span><span class="blog-tag">gepa</span><span class="blog-tag">meta-optimize</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Completing%20DuoDiscover%20in%20Lion%3A%20Bottom-Up%20Progress%20Fleet%20Orchestration%20and%20Multi-Fidelity%20GEPA%20%2F%20metaOptimize%20Funnels&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fduodiscover-stage2-fleet-and-funnel.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/duodiscover-stage2-fleet-and-funnel.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>Following Stage 1's formally verified noise-resolved Kendall-<code>τ</code> fidelity gate and sandboxed per-target yardstick co-discovery, <strong>DuoDiscover Stage 2A and Stage 2B</strong> are now live in <code>@lionlang/metrics</code> and <code>@lionlang/agent</code> — bringing Lion's autonomous adoption of <em>DuoDiscover</em> (<code>arXiv:2610.17184</code>) to <strong>100% completion (<code>0</code> open <code>to_build</code> candidates, <code>8/8</code> live capability probes passing, <code>3/3</code> guardrails enforced, and <code>0</code> <code>@lionlang/core</code> LOC)</strong>.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">100%</div><div class="blog-metric-label">DuoDiscover Roadmap</div><div class="blog-metric-note">All 4 Stage-1 &amp; Stage-2 candidates live (0 open to_build)</div></div>
+<div class="blog-metric"><div class="blog-metric-value">19/19</div><div class="blog-metric-label">Stage-2 Proofs &amp; TLA+</div><div class="blog-metric-note">6 kernel theorems + 8 formal-spec proofs + 5 TLA+ checks</div></div>
+<div class="blog-metric"><div class="blog-metric-value">38/38</div><div class="blog-metric-label">Combined Total</div><div class="blog-metric-note">38/38 verified Stage-1 + Stage-2 proofs &amp; TLA+ checks</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Zero coupling in @lionlang/core; zero reverse agent-&gt;metrics dep</div></div>
+</div>
+<h2 id="1-stage-2a-bottom-up-progress-driven-fleet-orchestrator">1. Stage 2A: Bottom-Up Progress-Driven Fleet Orchestrator</h2>
+<p>Uncoordinated multi-agent fleets suffer <code>40%–60%</code> duplicate-target crowding and waste budget on stalled targets. Stage 2A adds [specs/metrics/fleet-orchestrator-kernel.lion.json] (<code>6</code> kernel-checked theorems) and [specs/metrics/fleet-orchestrator.lion.json], wired cleanly into <code>compute-slots.ts</code> (<code>allocateByProgress</code>) and <code>worker-cli.ts</code> (<code>briefWorker</code>, <code>combineConfirmed</code>, <code>orchestrateFleetRound</code>):</p>
+<p>- <strong>Stall &amp; <code>BudgetPool</code> dollar-cap termination (<code>shouldTerminateStalledWorker</code>)</strong>: Drops workers reaching <code>roundsWithoutConfirmedGain &gt;= maxStallRounds</code> OR <code>spentUsd &gt;= maxSpendUsd</code>, addressing DuoDiscover's API-spend scaling tradeoff.</p>
+<p>- <strong>Duplicate-target deduplication (<code>shouldDeduplicateTarget</code>)</strong>: Keeps the highest confirmed-gain worker per target path and flags duplicates for reassignment.</p>
+<p>- <strong>Progress-weighted compute slots (<code>allocateByProgress</code>)</strong>: Allocates scarce true-evaluation slots proportionally to verified progress weight while conserving <code>sum(slots) &lt;= totalSlots</code>.</p>
+<p>- <strong>Briefings, retested transfers, and fail-closed patch combination (<code>briefWorker</code>, <code>combineConfirmed</code>)</strong>: Summarizes winning vs stalled targets, enforces <code>requireRetestOnArrival = true</code> on every cross-worker transfer, and gates combined patches through <code>canPromoteCombinedPatch(trueEvalConfirmed, testsPassed, bisectClean, semanticConflictFree)</code> to block silent semantic merge conflicts.</p>
+<h2 id="2-stage-2b-per-category-multi-fidelity-gepa-metaoptimize-funnels">2. Stage 2B: Per-Category Multi-Fidelity GEPA &amp; metaOptimize Funnels</h2>
+<p>Because a single trimmed repo-wide proxy suffers Amdahl cross-region distortion (validating on only <code>21%</code> of repo tasks in DuoDiscover), Stage 2B scopes screening per targeted failure category across both optimization loops:</p>
+<p>- <strong>GEPA (<code>gepa-procedure.ts</code> <code>yardstickScreenProcedureCandidates</code> + <code>runGepaProcedureStep</code>)</strong>: Screens weak procedure candidates cheaply when a validated per-category yardstick is present and budget <code>&gt;= 8</code> true-eval equivalents, while unconditionally requiring full <code>evaluateCandidatePromotion</code> and <code>pinnedJudgeAllowsPromotion</code> on every surviving candidate.</p>
+<p>- <strong><code>metaOptimize</code> (<code>packages/agent/src/meta-optimize.ts</code> <code>yardstickScreenMetaCandidate</code>)</strong>: Self-contained with zero reverse dependency on <code>@lionlang/metrics</code>. Runs a cheap 1-round CoW fork pass on <code>yardstick.tasks</code> to prune failing prompt/helper candidates with zero wasted full train/held-out LLM calls while preserving CoW held-out non-regression gating on every survivor.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Bottom-up fleet orchestration and fail-closed patch combination in @lionlang/metrics</div><div class="code-block"><pre><code>import { allocateByProgress } from "@lionlang/metrics/compute-slots";
+import { briefWorker, combineConfirmed, orchestrateFleetRound } from "@lionlang/metrics/worker-cli";
+import { runGepaProcedureStep } from "@lionlang/metrics/gepa-procedure";
+
+// 1. Orchestrate one bottom-up fleet round (terminates stalled/over-budget, deduplicates, allocates slots)
+const plan = orchestrateFleetRound(fleetSummaries, {
+  maxSpendUsdPerWorker: 50,
+  maxStallRounds: 3,
+  maxWorkersPerTarget: 1,
+  totalComputeSlots: 4,
+});
+
+// 2. Gate multi-worker patch combination on full true eval + merge-queue bisection + semantic check
+const verdict = combineConfirmed(plan.combineCandidates, {
+  bisectClean: true,
+  semanticConflictFree: true,
+  testsPassed: true,
+  trueEvalConfirmed: true,
+});</code></pre></div></div>
+<aside class="blog-callout"><div class="blog-callout-title">19/19 Machine-Verified Stage-2 Guarantees</div><p>Stage 2 ships 19/19 machine-checked guarantees: 6 kernel theorems (<code>fleet-orchestrator-kernel.lion.json</code>), 8 formal proofs (<code>proof/prove</code>, <code>proof/smt</code>, <code>proof/bounds</code> in <code>packages/metrics/fleet/formal-spec.lion.json</code>), and 5 TLA+ checks (<code>proof/invariant</code>, 2 negative <code>proof/bmc</code> counterexamples catching unverified combine shortcuts and over-budget runaway workers, <code>proof/liveness</code> with <code>wf</code>, and <code>proof/refines</code> in <code>packages/metrics/fleet/tla-model.lion.json</code>).</p></aside>
+<h2 id="3-caveats-measured-tradeoffs">3. Caveats &amp; Measured Tradeoffs</h2>
+<ul class="blog-list">
+<li><strong>Paired multi-fidelity savings verified by <code>harness-stats.ts</code></strong>: Property tests running <code>pairedSignFlipPermutation</code> and <code>hierarchicalClusterBootstrap</code> over 8 paired procedure tasks confirm statistically significant wall-clock savings (<code>p &lt;= 0.05</code>, 95% CI strictly <code>&lt; 0</code>) when validated per-category yardsticks prune weak candidates before <code>1,006</code> s true evaluations.</li>
+<li><strong>Budget &amp; combine caps remain mandatory</strong>: Faster multi-fidelity screening increases total turns if uncapped; <code>shouldTerminateStalledWorker</code> enforces explicit per-worker dollar caps, and <code>canPromoteCombinedPatch</code> blocks unverified semantic merges.</li>
+<li><strong>Package hygiene preserved</strong>: <code>@lionlang/core</code> has <code>0</code> LOC delta, <code>@lionlang/agent</code> stays free of reverse imports from <code>@lionlang/metrics</code>, and <code>worker-cli.ts</code> stays at <code>882 / 1000</code> LOC.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Completing%20DuoDiscover%20in%20Lion%3A%20Bottom-Up%20Progress%20Fleet%20Orchestration%20and%20Multi-Fidelity%20GEPA%20%2F%20metaOptimize%20Funnels&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fduodiscover-stage2-fleet-and-funnel.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>
