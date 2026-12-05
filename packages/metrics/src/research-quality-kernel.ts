@@ -9,6 +9,7 @@
  * - [prove] evaluateResearchQualityGates requires all 12 mechanical gates to pass before returning passedAll=true and ok tone (proved: true, proof/valid?: true)
  * - [prove] selectResearchRunDecision never commits a failing run and runs at most one self-repair pass (proved: true, proof/valid?: true)
  * - [prove] extractVerdictExcerpt skips **Run:** metadata headers and strips inline markdown from ## Verdict prose (proved: true, proof/valid?: true)
+ * - [prove] extractGitHubRepoFromUrl and cleanSourceTitle normalize GitHub repository URLs and derive clean owner-repo slugs without github- prefixes (proved: true, proof/valid?: true)
  * - [prove] estimateResearchRunCostCents uses exact reportedCostUsd when positive, token estimates when agy reports 0, and fallback when tokens are 0 (proved: true, proof/valid?: true)
  */
 
@@ -63,6 +64,46 @@ export const extractArxivIdFromUrl = (rawUrl: string): string => {
   return "";
 };
 
+/** Extracts canonical 'owner/repo' from https://github.com/<owner>/<repo> URLs (stripping .git, query, hash, and subpaths), or empty string for non-repo URLs. */
+export const extractGitHubRepoFromUrl = (rawUrl: string): string => {
+  const trimmed = (rawUrl).trim();
+  const lower = (trimmed).toLowerCase();
+  if (!((lower).includes("github.com/"))) {
+    return "";
+  }
+  const qIdx = (trimmed).indexOf("?");
+  const noQ = qIdx >= 0 ? (trimmed).slice(0, qIdx) : trimmed;
+  const hIdx = (noQ).indexOf("#");
+  const clean = hIdx >= 0 ? (noQ).slice(0, hIdx) : noQ;
+  const ghIdx = ((clean).toLowerCase()).indexOf("github.com/");
+  const tail = (clean).slice((ghIdx + 11), (clean).length);
+  const slash1 = (tail).indexOf("/");
+  if (slash1 <= 0) {
+    return "";
+  }
+  const owner = (tail).slice(0, slash1);
+  const rest = (tail).slice((slash1 + 1), (tail).length);
+  const slash2 = (rest).indexOf("/");
+  const rawRepo = slash2 >= 0 ? (rest).slice(0, slash2) : rest;
+  const repo = ((rawRepo).toLowerCase()).endsWith(".git") ? (rawRepo).slice(0, ((rawRepo).length - 4)) : rawRepo;
+  const ownerLow = (owner).toLowerCase();
+  if (((owner).length === 0) || ((repo).length === 0) || (ownerLow === "topics") || (ownerLow === "explore") || (ownerLow === "trending") || (ownerLow === "orgs") || (ownerLow === "settings") || (ownerLow === "marketplace") || (owner).includes(" ") || (repo).includes(" ")) {
+    return "";
+  }
+  return `${owner}${"/"}${repo}`;
+};
+
+/** Strips noisy GitHub HTML <title> wrappers ('GitHub - ...' prefix and '· GitHub' / '- GitHub' suffix) while preserving concise human-readable titles. */
+export const cleanSourceTitle = (rawTitle: string, githubRepo: string): string => {
+  const t0 = (rawTitle).trim();
+  const t1 = ((t0).toLowerCase()).startsWith("github - ") ? ((t0).slice(9, (t0).length)).trim() : t0;
+  const t2 = ((t1).toLowerCase()).endsWith(" · github") ? ((t1).slice(0, ((t1).length - 9))).trim() : (((t1).toLowerCase()).endsWith(" - github") ? ((t1).slice(0, ((t1).length - 9))).trim() : t1);
+  if (((t2).length === 0) && (((githubRepo).trim()).length > 0)) {
+    return (githubRepo).trim();
+  }
+  return t2;
+};
+
 /** Deterministically classifies title/abstract/category text into one of Lion's 9 canonical MAP-Elites research domains. */
 export const inferDomainFromText = (text: string, fallback: string): string => {
   const s = (text).toLowerCase();
@@ -78,7 +119,7 @@ export const inferDomainFromText = (text: string, fallback: string): string => {
   if ((s).includes("local-first") || (s).includes("crdt") || (s).includes("consensus") || (s).includes("distributed") || (s).includes("cs.dc")) {
     return "distributed_local_first";
   }
-  if ((s).includes("user interface") || (s).includes("interaction") || (s).includes("moldable") || (s).includes("end-user") || (s).includes("cs.hc")) {
+  if ((s).includes("user interface") || (s).includes("interaction") || (s).includes("moldable") || (s).includes("end-user") || (s).includes("design system") || (s).includes("accessibility") || (s).includes("wcag") || (s).includes("component canvas") || (s).includes("design.md") || (s).includes("cs.hc")) {
     return "hci_ux_end_user";
   }
   if ((s).includes("capability") || (s).includes("sandbox") || (s).includes("prompt injection") || (s).includes("security") || (s).includes("cs.cr")) {
@@ -130,11 +171,17 @@ export const sanitizeSlugAscii = (raw: string): string => {
   return trimmed;
 };
 
-/** Derives a human-readable, branch-safe kebab-case research run slug from paper title (preferring the short name before ':'), arXiv ID, or fallback ID. */
+/** Derives a human-readable, branch-safe kebab-case research run slug from GitHub owner/repo, cleaned paper/article title (preferring the short name before ':'), arXiv ID, or fallback ID. */
 export const deriveResearchSlug = (title: string, url: string, fallbackId: string): string => {
-  const t = (title).trim();
+  const ghRepo = extractGitHubRepoFromUrl(url);
+  const rawT = (title).trim();
+  const t = cleanSourceTitle(rawT, ghRepo);
   const tLower = (t).toLowerCase();
+  const ghLower = (ghRepo).toLowerCase();
   const titleIsUrl = ((t).length === 0) || (tLower).startsWith("http://") || (tLower).startsWith("https://");
+  if (((ghRepo).length > 0) && (titleIsUrl || (tLower).startsWith(ghLower) || ((rawT).toLowerCase()).startsWith("github - "))) {
+    return sanitizeSlugAscii(ghRepo);
+  }
   if (!(titleIsUrl)) {
     const colonIdx = (t).indexOf(":");
     const head = (colonIdx > 1) && (colonIdx <= 32) ? (t).slice(0, colonIdx) : t;

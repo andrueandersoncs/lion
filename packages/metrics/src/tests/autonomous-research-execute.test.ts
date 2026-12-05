@@ -10,11 +10,13 @@ import {
   hydrateResearchLeadMetadata,
 } from "../research-execute.ts";
 import {
+  cleanSourceTitle,
   deriveResearchSlug,
   deriveShortPrefixFromSlug,
   estimateResearchRunCostCents,
   evaluateResearchQualityGates,
   extractArxivIdFromUrl,
+  extractGitHubRepoFromUrl,
   extractVerdictExcerpt,
   inferDomainFromText,
   inferLevelFromText,
@@ -432,6 +434,238 @@ describe("Autonomous Research Execution Engine & Verified Quality Kernel", () =>
       expect(json).toContain(`"$ui":"link"`);
       expect(json).toContain(`"href":"https://arxiv.org/abs/2610.17184"`);
       expect(json).not.toContain("](https://arxiv.org/abs/2610.17184)");
+      expect(json).toContain("Open Source Paper");
     }
+  );
+
+  it.effect.prop(
+    "GitHub repo normalization, title cleaning, hydration, and GitHub-aware deep research prompts avoid github-* slugs and arXiv naming leaks",
+    {
+      owner: slugWordArb,
+      repo: slugWordArb,
+    },
+    ({ owner, repo }) =>
+      Effect.promise(async () => {
+        const url = `https://github.com/${owner}/${repo}/tree/main/skills?tab=readme#top`;
+        expect(extractGitHubRepoFromUrl(url)).toBe(`${owner}/${repo}`);
+        expect(
+          extractGitHubRepoFromUrl(`https://github.com/${owner}/${repo}.git`)
+        ).toBe(`${owner}/${repo}`);
+        expect(extractGitHubRepoFromUrl("https://github.com/trending")).toBe(
+          ""
+        );
+
+        const rawTitle = `GitHub - ${owner}/${repo}: Making UI things with agents. · GitHub`;
+        const cleaned = cleanSourceTitle(rawTitle, `${owner}/${repo}`);
+        expect(cleaned).toBe(`${owner}/${repo}: Making UI things with agents.`);
+        expect(cleaned).not.toContain("GitHub -");
+        expect(cleaned).not.toContain("· GitHub");
+
+        const slug = deriveResearchSlug(
+          rawTitle,
+          `https://github.com/${owner}/${repo}`,
+          "inbox-1"
+        );
+        expect(slug).toBe(`${owner}-${repo}`);
+        expect(slug.startsWith("github-")).toBe(false);
+        expect(
+          assertBranchIsolatedSafety(`research/auto/20261205-${slug}`, false)
+        ).toBe(true);
+
+        const mockFetch = ((
+          input: string | URL | Request
+        ): Promise<Response> => {
+          const u = String(input);
+          if (u.includes(`api.github.com/repos/${owner}/${repo}`)) {
+            return Promise.resolve(
+              new Response(
+                JSON.stringify({
+                  default_branch: "main",
+                  description:
+                    "Design system skills for component canvas and motion accessibility",
+                  full_name: `${owner}/${repo}`,
+                  owner: { login: owner },
+                  pushed_at: "2026-12-01T10:00:00Z",
+                  topics: ["ui", "design-system", "accessibility"],
+                }),
+                { status: 200 }
+              )
+            );
+          }
+          return Promise.resolve(new Response("", { status: 404 }));
+        }) as typeof fetch;
+
+        const meta = await hydrateResearchLeadMetadata(
+          `https://github.com/${owner}/${repo}`,
+          "",
+          "pl_compilers",
+          "system",
+          mockFetch
+        );
+        expect(meta.githubRepo).toBe(`${owner}/${repo}`);
+        expect(meta.defaultBranch).toBe("main");
+        expect(meta.slug).toBe(`${owner}-${repo}`);
+        expect(meta.title).toBe(
+          `${owner}/${repo}: Design system skills for component canvas and motion accessibility`
+        );
+        expect(meta.domain).toBe("hci_ux_end_user");
+        expect(
+          inferDomainFromText(
+            `${owner}/${repo}: Making things with agents.`,
+            "pl_compilers"
+          )
+        ).toBe("ai_agents_neurosymbolic");
+
+        const prefix = deriveShortPrefixFromSlug(meta.slug);
+        const prompt = buildAutonomousResearchPrompt(
+          meta,
+          prefix,
+          "20261205",
+          "Existing runs: nonstop-research",
+          [
+            `research/sources/${prefix}-repo-readme.txt`,
+            `research/sources/${prefix}-repo-tree.txt`,
+          ],
+          "",
+          ""
+        );
+        expect(prompt).toContain("GITHUB REPOSITORY COMPLETENESS RULE");
+        expect(prompt).toContain(`${prefix}-repo-tree.txt`);
+        expect(prompt).toContain("packages/rex");
+        expect(prompt).toContain("ultracite check");
+      }),
+    { arbitrary: { runs: 10 } }
+  );
+
+  it.prop(
+    "Mission Control renders >14KB reports untruncated with Open GitHub Repo and gates #merge enqueue behind 12/12 passing audits",
+    {
+      owner: slugWordArb,
+      repo: slugWordArb,
+      tailMarker: slugWordArb,
+    },
+    ({ owner, repo, tailMarker }) => {
+      const slug = `${owner}-${repo}`;
+      const longBody = [
+        `# ${owner}/${repo} Report`,
+        "",
+        "## Findings",
+        "",
+        ...Array.from(
+          { length: 120 },
+          (_, i) => `- Finding #${i}: ${"detail ".repeat(18)}`
+        ),
+        "",
+        `#### Final Tail Section ${tailMarker}`,
+        "",
+        `Tail marker preserved: ${tailMarker}`,
+      ].join("\n");
+      expect(longBody.length).toBeGreaterThan(15_000);
+      expect(longBody.length).toBeLessThan(64_000);
+
+      const passingBranch = `research/auto/20261205-${slug}`;
+      const unauditedBranch = `research/auto/20261204-digest-${repo}`;
+      const snap = {
+        branches: {
+          researchBranches: [passingBranch, unauditedBranch],
+          workerBranches: [],
+        },
+        budget: {
+          dailyCapCents: 1200,
+          dateCompact: "20261205",
+          spentTodayCents: 100,
+          spentWeekCents: 100,
+          weeklyCapCents: 10_000,
+        },
+        claimableCount: 0,
+        frictionEvents: [],
+        frontier: {
+          coveredNiches: 1,
+          domains: ["hci_ux_end_user"],
+          levels: ["ux_pattern"],
+          rows: [
+            {
+              counts: { ux_pattern: 1 },
+              domain: "hci_ux_end_user",
+              total: 1,
+            },
+          ],
+          totalNiches: 1,
+          uncoveredNiches: 0,
+        },
+        inboxItems: [],
+        liveWorkers: [],
+        mergeItems: [],
+        processes: [],
+        researchRuns: [
+          {
+            branchName: passingBranch,
+            candidatesCount: 5,
+            changedFiles: [],
+            closedObligationsCount: 4,
+            commitSha: "def5678",
+            completedAt: "2026-12-05T12:00:00.000Z",
+            costCents: 200,
+            costUsd: 0,
+            domain: "hci_ux_end_user",
+            error: undefined,
+            externalPublishersCount: 4,
+            failingGates: [],
+            id: `20261205-${slug}`,
+            leadId: "inbox-2",
+            level: "ux_pattern",
+            liveCapProbesCount: 6,
+            ok: true,
+            passedCount: 12,
+            repairAttempted: false,
+            reportMarkdown: longBody,
+            slug,
+            title: `${owner}/${repo}: Design skills`,
+            tokens: 200_000,
+            totalCount: 12,
+            turns: 18,
+            url: `https://github.com/${owner}/${repo}`,
+            verdictSummary: "Adopt selectively.",
+            wipSaved: false,
+          },
+        ],
+        roadmap: [],
+        roadmapLoaded: true,
+        scopeLocks: [],
+        scoutLeads: [],
+        storePath: "/tmp/test.sqlite",
+        tasks: [],
+        telemetry: [],
+        updatedAt: "2026-12-05T12:00:00.000Z",
+        workerRuns: [],
+      };
+      const base = createDefaultOpsUiState();
+      const researchersTree = buildOpsDashboardUi(
+        snap,
+        {
+          ...base,
+          activeTab: "researchers",
+          selectedResearchRunId: `20261205-${slug}`,
+        },
+        []
+      );
+      const rJson = JSON.stringify(researchersTree);
+      expect(rJson).toContain(`Tail marker preserved: ${tailMarker}`);
+      expect(rJson).toContain("Open GitHub Repo");
+      expect(rJson).toContain("HCI / UX &amp; End-User".replace("&amp;", "&"));
+      expect(rJson).not.toContain("ops-rr-truncated-note");
+
+      const mergeTree = buildOpsDashboardUi(
+        snap,
+        { ...base, activeTab: "merge" },
+        []
+      );
+      const mJson = JSON.stringify(mergeTree);
+      expect(mJson).toContain(`"id":"rb-mq-${passingBranch}"`);
+      expect(mJson).not.toContain(`"id":"rb-mq-${unauditedBranch}"`);
+      expect(mJson).toContain(`"id":"rb-gate-${unauditedBranch}"`);
+      expect(mJson).toContain("Audit required");
+    },
+    { arbitrary: { runs: 10 } }
   );
 });

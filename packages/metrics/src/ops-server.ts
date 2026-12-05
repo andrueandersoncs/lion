@@ -14,7 +14,7 @@ import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
 import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, runOpsFormalVerification } from "./ops-ui.ts";
+import { buildOpsDashboardUi, createDefaultOpsUiState, type OpsProofCheckResult, type OpsUiState, runOpsFormalVerification, runOpsFormalVerificationAsync } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
@@ -53,7 +53,7 @@ interface ManagedProcRecord {
 
 const OPS_INDEX_HTML: string = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n";
 
-const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n";
+const OPS_EXTRA_CSS: string = "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-shell .lion-ui-card-subtitle { max-width: none; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { display: flex; align-items: center; gap: 10px; background: var(--lion-ui-surface, #fdfcf9); border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.16)); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.1); padding: 6px 10px 6px 6px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; border: 0; box-shadow: none; background: transparent; padding: 6px 8px; }\n.ops-toast-wrap { position: relative; z-index: 20; }\n.lion-ui-badge { white-space: nowrap; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child, [data-ui-key=\"ops-ov-live-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:first-child, [data-ui-key=\"ops-active-workers-table\"] td:nth-child(4), [data-ui-key=\"ops-friction-table\"] td:first-child, [data-ui-key=\"ops-friction-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(2), [data-ui-key=\"ops-inbox-table\"] td:nth-child(3) { white-space: nowrap; overflow-wrap: normal; }\n[data-ui-key=\"ops-proc-log-code\"], [data-ui-key=\"ops-live-worker-log-code\"] { max-height: 420px; overflow-y: auto; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 72vh; overflow-y: auto; padding: 16px 20px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 14px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n";
 
 const readRequestBody = (req: IncomingMessage): Promise<string> =>
   new Promise(((resolve, reject) => {
@@ -183,6 +183,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let latestSnap: OpsSnapshot = await buildCurrentSnapshot();
   const renderForTab = (tab: OpsUiState["activeTab"]) => buildOpsDashboardUi(latestSnap, { ...(uiState), "activeTab": tab }, proofChecks, repoRoot);
   let cachedRoadmapMtime: number = -1;
+  let roadmapInitStarted: boolean = false;
   let toastSetAtMs: number = 0;
   const snapFingerprint = (s: OpsSnapshot) => JSON.stringify({ ...(s), "updatedAt": "" });
   let lastSnapKey: string = snapFingerprint(latestSnap);
@@ -190,8 +191,31 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   try {
     {
       const rmPath = join(repoRoot, "research/model.json");
-      if (!(existsSync(rmPath))) {
-        return false;
+      const stepsPath = join(repoRoot, "research/steps");
+      const hasModel = existsSync(rmPath);
+      if (!(hasModel)) {
+        {
+          if (!(existsSync(stepsPath)) || roadmapInitStarted || uiState.roadmapLoading) {
+            return false;
+          }
+          roadmapInitStarted = true;
+          uiState = { ...(uiState), "roadmapLoading": true };
+          try {
+            {
+              const rmInit = await loadResearchRoadmapAsync(repoRoot);
+              cachedRoadmap = rmInit.items;
+              cachedRoadmapMtime = existsSync(rmPath) ? (statSync(rmPath)).mtimeMs : 0;
+              uiState = { ...(uiState), "roadmapLoading": false };
+              return true;
+            }
+          } catch (rmInitErr) {
+            {
+              cachedRoadmap = [];
+              uiState = { ...(uiState), "roadmapLoading": false };
+              return true;
+            }
+          }
+        }
       }
       const mtime = (statSync(rmPath)).mtimeMs;
       if (mtime === cachedRoadmapMtime) {
@@ -200,6 +224,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const rm = await loadResearchRoadmapAsync(repoRoot);
       cachedRoadmap = rm.items;
       cachedRoadmapMtime = mtime;
+      uiState = { ...(uiState), "roadmapLoading": false };
       return true;
     }
   } catch (rmSyncErr) {
@@ -247,6 +272,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (procs.length > 20) {
     procs.pop();
   }
+  let chunkTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleLogBroadcast = () => {
+  if (chunkTimer === null) {
+    chunkTimer = setTimeout((() => {
+  chunkTimer = null;
+  return broadcastUi();
+}), 120);
+  }
+};
   const appendChunk = (chunk: Buffer) => {
   for (const line of (chunk.toString("utf8")).split("\n")) {
     if ((line.trim()).length > 0) {
@@ -258,7 +292,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       }
     }
   }
-  return broadcastUi();
+  return scheduleLogBroadcast();
 };
   if (child.stdout !== null) {
     child.stdout.on("data", appendChunk);
@@ -267,6 +301,12 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
     child.stderr.on("data", appendChunk);
   }
   child.on("close", ((code: number | null) => {
+  if (chunkTimer !== null) {
+    {
+      clearTimeout(chunkTimer);
+      chunkTimer = null;
+    }
+  }
   rec.child = null;
   rec.exitCode = code;
   if (rec.status === "running") {
@@ -522,7 +562,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   if (type === "verify-models") {
     {
-      proofChecks = runOpsFormalVerification(repoRoot, (action["force"] === true));
+      proofChecks = await runOpsFormalVerificationAsync(repoRoot, (action["force"] === true));
       const okCnt = (proofChecks.filter(((pr: OpsProofCheckResult) => pr.holds && pr.valid))).length;
       return `Verified ${okCnt}/${proofChecks.length} Lion formal proofs & TLA+ checks`;
     }
@@ -855,7 +895,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
   const prevProofs = proofChecks;
   try {
-    proofChecks = runOpsFormalVerification(repoRoot, false);
+    proofChecks = await runOpsFormalVerificationAsync(repoRoot, false);
   } catch (pfErr) {
     undefined;
   }
@@ -906,15 +946,15 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (closed) {
     return;
   }
-  try {
+  ((runOpsFormalVerificationAsync(repoRoot, false)).then(((checks: readonly OpsProofCheckResult[]) => {
+  if (!(closed)) {
     {
-      proofChecks = runOpsFormalVerification(repoRoot, false);
+      proofChecks = checks;
       broadcastUi();
     }
-  } catch (proofWarmErr) {
-    undefined;
   }
-  if (!(closed) && (options.includeInitialRoadmap === true)) {
+}))).catch((() => undefined));
+  if (!(closed) && ((options.includeInitialRoadmap === true) || existsSync(join(repoRoot, "research/model.json")) || existsSync(join(repoRoot, "research/steps")))) {
     ((syncRoadmapIfChanged()).then((async (changed: boolean) => {
   if (!(closed) && changed) {
     {

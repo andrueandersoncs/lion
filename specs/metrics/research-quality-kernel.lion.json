@@ -83,6 +83,115 @@
       ]
     },
     {
+      "name": "extractGitHubRepoFromUrl",
+      "doc": "Extracts canonical 'owner/repo' from https://github.com/<owner>/<repo> URLs (stripping .git, query, hash, and subpaths), or empty string for non-repo URLs.",
+      "params": [["rawUrl", "string"]],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "trimmed", ["string/trim", "rawUrl"]],
+        ["define", "lower", ["string/toLowerCase", "trimmed"]],
+        [
+          "cond",
+          [["not", ["string/includes", "lower", ["quote", "github.com/"]]], ["quote", ""]],
+          [
+            "else",
+            [
+              "begin",
+              ["define", "qIdx", ["string/indexOf", "trimmed", ["quote", "?"]]],
+              ["define", "noQ", ["cond", [["number/greaterThanOrEqualTo", "qIdx", 0], ["string/slice", "trimmed", 0, "qIdx"]], ["else", "trimmed"]]],
+              ["define", "hIdx", ["string/indexOf", "noQ", ["quote", "#"]]],
+              ["define", "clean", ["cond", [["number/greaterThanOrEqualTo", "hIdx", 0], ["string/slice", "noQ", 0, "hIdx"]], ["else", "noQ"]]],
+              ["define", "ghIdx", ["string/indexOf", ["string/toLowerCase", "clean"], ["quote", "github.com/"]]],
+              ["define", "tail", ["string/slice", "clean", ["number/add", "ghIdx", 11], ["string/length", "clean"]]],
+              ["define", "slash1", ["string/indexOf", "tail", ["quote", "/"]]],
+              [
+                "cond",
+                [["number/lessThanOrEqualTo", "slash1", 0], ["quote", ""]],
+                [
+                  "else",
+                  [
+                    "begin",
+                    ["define", "owner", ["string/slice", "tail", 0, "slash1"]],
+                    ["define", "rest", ["string/slice", "tail", ["number/add", "slash1", 1], ["string/length", "tail"]]],
+                    ["define", "slash2", ["string/indexOf", "rest", ["quote", "/"]]],
+                    ["define", "rawRepo", ["cond", [["number/greaterThanOrEqualTo", "slash2", 0], ["string/slice", "rest", 0, "slash2"]], ["else", "rest"]]],
+                    [
+                      "define",
+                      "repo",
+                      [
+                        "cond",
+                        [["string/endsWith", ["string/toLowerCase", "rawRepo"], ["quote", ".git"]], ["string/slice", "rawRepo", 0, ["number/subtract", ["string/length", "rawRepo"], 4]]],
+                        ["else", "rawRepo"]
+                      ]
+                    ],
+                    ["define", "ownerLow", ["string/toLowerCase", "owner"]],
+                    [
+                      "cond",
+                      [
+                        [
+                          "or",
+                          ["=", ["string/length", "owner"], 0],
+                          ["=", ["string/length", "repo"], 0],
+                          ["=", "ownerLow", ["quote", "topics"]],
+                          ["=", "ownerLow", ["quote", "explore"]],
+                          ["=", "ownerLow", ["quote", "trending"]],
+                          ["=", "ownerLow", ["quote", "orgs"]],
+                          ["=", "ownerLow", ["quote", "settings"]],
+                          ["=", "ownerLow", ["quote", "marketplace"]],
+                          ["string/includes", "owner", ["quote", " "]],
+                          ["string/includes", "repo", ["quote", " "]]
+                        ],
+                        ["quote", ""]
+                      ],
+                      ["else", ["string/concat", "owner", ["quote", "/"], "repo"]]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "cleanSourceTitle",
+      "doc": "Strips noisy GitHub HTML <title> wrappers ('GitHub - ...' prefix and '· GitHub' / '- GitHub' suffix) while preserving concise human-readable titles.",
+      "params": [
+        ["rawTitle", "string"],
+        ["githubRepo", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "begin",
+        ["define", "t0", ["string/trim", "rawTitle"]],
+        [
+          "define",
+          "t1",
+          [
+            "cond",
+            [["string/startsWith", ["string/toLowerCase", "t0"], ["quote", "github - "]], ["string/trim", ["string/slice", "t0", 9, ["string/length", "t0"]]]],
+            ["else", "t0"]
+          ]
+        ],
+        [
+          "define",
+          "t2",
+          [
+            "cond",
+            [["string/endsWith", ["string/toLowerCase", "t1"], ["quote", " · github"]], ["string/trim", ["string/slice", "t1", 0, ["number/subtract", ["string/length", "t1"], 9]]]],
+            [["string/endsWith", ["string/toLowerCase", "t1"], ["quote", " - github"]], ["string/trim", ["string/slice", "t1", 0, ["number/subtract", ["string/length", "t1"], 9]]]],
+            ["else", "t1"]
+          ]
+        ],
+        [
+          "cond",
+          [["and", ["=", ["string/length", "t2"], 0], ["number/greaterThan", ["string/length", ["string/trim", "githubRepo"]], 0]], ["string/trim", "githubRepo"]],
+          ["else", "t2"]
+        ]
+      ]
+    },
+    {
       "name": "inferDomainFromText",
       "doc": "Deterministically classifies title/abstract/category text into one of Lion's 9 canonical MAP-Elites research domains.",
       "params": [
@@ -151,6 +260,11 @@
               ["string/includes", "s", ["quote", "interaction"]],
               ["string/includes", "s", ["quote", "moldable"]],
               ["string/includes", "s", ["quote", "end-user"]],
+              ["string/includes", "s", ["quote", "design system"]],
+              ["string/includes", "s", ["quote", "accessibility"]],
+              ["string/includes", "s", ["quote", "wcag"]],
+              ["string/includes", "s", ["quote", "component canvas"]],
+              ["string/includes", "s", ["quote", "design.md"]],
               ["string/includes", "s", ["quote", "cs.hc"]]
             ],
             ["quote", "hci_ux_end_user"]
@@ -309,7 +423,7 @@
     },
     {
       "name": "deriveResearchSlug",
-      "doc": "Derives a human-readable, branch-safe kebab-case research run slug from paper title (preferring the short name before ':'), arXiv ID, or fallback ID.",
+      "doc": "Derives a human-readable, branch-safe kebab-case research run slug from GitHub owner/repo, cleaned paper/article title (preferring the short name before ':'), arXiv ID, or fallback ID.",
       "params": [
         ["title", "string"],
         ["url", "string"],
@@ -318,8 +432,11 @@
       "returns": "string",
       "body": [
         "begin",
-        ["define", "t", ["string/trim", "title"]],
+        ["define", "ghRepo", ["extractGitHubRepoFromUrl", "url"]],
+        ["define", "rawT", ["string/trim", "title"]],
+        ["define", "t", ["cleanSourceTitle", "rawT", "ghRepo"]],
         ["define", "tLower", ["string/toLowerCase", "t"]],
+        ["define", "ghLower", ["string/toLowerCase", "ghRepo"]],
         [
           "define",
           "titleIsUrl",
@@ -332,6 +449,19 @@
         ],
         [
           "cond",
+          [
+            [
+              "and",
+              ["number/greaterThan", ["string/length", "ghRepo"], 0],
+              [
+                "or",
+                "titleIsUrl",
+                ["string/startsWith", "tLower", "ghLower"],
+                ["string/startsWith", ["string/toLowerCase", "rawT"], ["quote", "github - "]]
+              ]
+            ],
+            ["sanitizeSlugAscii", "ghRepo"]
+          ],
           [
             ["not", "titleIsUrl"],
             [
@@ -750,6 +880,20 @@
           ["not", ["string/includes", "out", ["quote", "**"]]],
           ["not", ["string/includes", "out", ["quote", "`"]]]
         ]
+      ]
+    },
+    {
+      "name": "extractGitHubRepoFromUrl and cleanSourceTitle normalize GitHub repository URLs and derive clean owner-repo slugs without github- prefixes",
+      "goal": [
+        "and",
+        ["=", ["extractGitHubRepoFromUrl", ["quote", "https://github.com/ibelick/skills"]], ["quote", "ibelick/skills"]],
+        ["=", ["extractGitHubRepoFromUrl", ["quote", "https://github.com/ibelick/skills.git"]], ["quote", "ibelick/skills"]],
+        ["=", ["extractGitHubRepoFromUrl", ["quote", "https://github.com/ibelick/skills/tree/main/skills?tab=readme#top"]], ["quote", "ibelick/skills"]],
+        ["=", ["extractGitHubRepoFromUrl", ["quote", "https://github.com/trending/typescript"]], ["quote", ""]],
+        ["=", ["extractGitHubRepoFromUrl", ["quote", "https://arxiv.org/abs/2610.17184"]], ["quote", ""]],
+        ["=", ["cleanSourceTitle", ["quote", "GitHub - ibelick/skills: Making things with agents. · GitHub"], ["quote", "ibelick/skills"]], ["quote", "ibelick/skills: Making things with agents."]],
+        ["=", ["deriveResearchSlug", ["quote", "GitHub - ibelick/skills: Making things with agents. · GitHub"], ["quote", "https://github.com/ibelick/skills"], ["quote", "inbox-1"]], ["quote", "ibelick-skills"]],
+        ["=", ["deriveResearchSlug", ["quote", "https://github.com/ibelick/skills"], ["quote", "https://github.com/ibelick/skills"], ["quote", "inbox-1"]], ["quote", "ibelick-skills"]]
       ]
     },
     {

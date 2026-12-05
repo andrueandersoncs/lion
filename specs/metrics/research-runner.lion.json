@@ -738,7 +738,7 @@
                       ["set!", "targetTitle", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "title"]], ["quote", ""]]]],
                       ["if", ["=", "targetDomain", ["undefined"]], ["set!", "targetDomain", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "domain"]], ["quote", ""]]]]],
                       ["if", ["=", "targetLevel", ["undefined"]], ["set!", "targetLevel", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "level"]], ["quote", ""]]]]],
-                      ["if", ["=", [".", "targetNotes", "length"], 0], ["set!", "targetNotes", ["ts/call", ["global", "String"], ["??", ["index", "picked", ["quote", "notes"]], ["index", "picked", ["quote", "note"]], ["quote", ""]]]]]
+                      ["if", ["=", [".", "targetNotes", "length"], 0], ["set!", "targetNotes", ["ts/call", ["global", "String"], ["??", ["??", ["index", "picked", ["quote", "notes"]], ["index", "picked", ["quote", "note"]]], ["quote", ""]]]]]
                     ]
                   ]
                 ],

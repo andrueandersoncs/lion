@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 574 questions have been decided, 332 records explain them, and of what the records assert, 1742 hold when Lion is run, 0 are broken, 746 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 575 questions have been decided, 333 records explain them, and of what the records assert, 1745 hold when Lion is run, 0 are broken, 747 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -580,6 +580,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
 | 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
+| 2026-12-05 | [`ibelick-skills-autonomous-research-dogfood-design`](#ibelick-skills-autonomous-research-dogfood-design) | `github-repo-aware-research-and-nonblocking-ops-qa-hardening` | [Harden autonomous research for GitHub repos and non-blocking Mission Control UX via ibelick/skills dogfooding](#ibelick-skills-autonomous-research-dogfood) |
 
 <a id="program-representation"></a>
 
@@ -14239,3 +14240,34 @@ Recorded 2026-12-05 in `history/notes/duodiscover-stage2-fleet-and-funnel.json`.
 - Stated, not checked by running Lion: decided `duodiscover-stage2-fleet-and-funnel-design`: `duodiscover-stage2-fleet-and-funnel`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
 - Holds when Lion is run: rule `duodiscover-stage2-fleet-and-funnel-invariant` holds. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
 - Holds when Lion is run: `duodiscover-stage2-fleet-and-funnel-ready` is `supported`. "implement DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator (stall termination, target deduplication, progress-weighted compute slots, worker briefing, retested cross-worker transfer, and true-eval-verified patch combination) alongside Stage 2B per-category multi-fidelity yardstick screening for gepa-procedure and metaOptimize with 0 core LOC and formal Lion proofs + TLA+ model"
+
+<a id="ibelick-skills-autonomous-research-dogfood-design"></a>
+
+## ibelick-skills-autonomous-research-dogfood-design
+
+Now: `github-repo-aware-research-and-nonblocking-ops-qa-hardening`.
+
+- 2026-12-05 `ibelick-skills-autonomous-research-dogfood-design`: `github-repo-aware-research-and-nonblocking-ops-qa-hardening` over `arxiv-only-hydration-and-blocking-ops-ui`: "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and live QA dogfooding on ibelick/skills." (`ibelick-skills-autonomous-research-dogfood.json`)
+
+<a id="ibelick-skills-autonomous-research-dogfood"></a>
+
+### Harden autonomous research for GitHub repos and non-blocking Mission Control UX via ibelick/skills dogfooding
+
+Recorded 2026-12-05 in `history/notes/ibelick-skills-autonomous-research-dogfood.json`.
+
+**Context.** Live QA dogfooding of Lion's autonomous research system and Mission Control web app (bun run ops) on https://github.com/ibelick/skills surfaced concrete structural issues in both the research executor (arXiv-centric hydration/slugging/prefetching, missing failing-gate stderr diagnostics, opaque tool progress lines, undefined notes coercion) and the web UI (synchronous 20s+ TLA+ startup block, early SSE blocking window.load, stuck fresh-worktree Adoption Roadmap, 14 KB / 90-line mid-table Report Inspector truncation, ungated Enqueue Merge on digest-only branches, non-auto-tailing logs, toast overlap, and inconsistent labels).
+
+**Decision.** Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and live QA dogfooding on ibelick/skills. Edit Lion specs and pure-Lion Mission Control models, re-dogfood https://github.com/ibelick/skills end-to-end, and land the verified ibelick-skills research run.
+
+**Consequences.** Eliminates entire classes of non-arXiv research blind spots, HTTP event-loop freezes during TLA+ model checking, stuck fresh-worktree roadmap states, mid-table report truncation, and ungated merge controls while enabling publication-grade autonomous GitHub repo deep dives.
+
+**Alternatives considered.**
+
+- Keep arXiv-only URL hydration, synchronous startup proof verification, 14 KB Report Inspector truncation, and ungated digest-only merge actions. Degrades GitHub repo research (noisy github-* slugs, missing repo-tree prefetch, unlogged self-repair diagnostics), blocks Mission Control HTTP startup for >20s, leaves Adoption Roadmap stuck syncing on fresh worktrees, and truncates 33 KB research reports mid-table.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `ibelick-skills-autonomous-research-dogfood-design`: `github-repo-aware-research-and-nonblocking-ops-qa-hardening`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and live QA dogfooding on ibelick/skills."
+- Holds when Lion is run: rule `autonomous-research-github-and-ops-hardening-invariant` holds. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and live QA dogfooding on ibelick/skills."
+- Holds when Lion is run: `github-repo-hydration-and-tree-prefetch` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and live QA dogfooding on ibelick/skills."
+- Holds when Lion is run: `ops-nonblocking-proofs-roadmap-and-report-inspector` is `supported`. "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and live QA dogfooding on ibelick/skills."

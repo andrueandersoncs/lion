@@ -5,6 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { spawn } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
@@ -13,6 +14,7 @@ import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
+import { cleanGitEnv } from "./git-env.ts";
 import type { OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
 
@@ -72,6 +74,8 @@ const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
 
 const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Map<string, readonly OpsProofCheckResult[]>();
 
+const INFLIGHT_PROOF_RUNS: Map<string, Promise<readonly OpsProofCheckResult[]>> = new Map<string, Promise<readonly OpsProofCheckResult[]>>();
+
 const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
   const localPath = join(repoRoot, relPath);
   return existsSync(localPath) ? localPath : join(REPOSITORY, relPath);
@@ -103,6 +107,69 @@ export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: b
   const combined = formalRes.concat(tlaRes);
   CACHED_PROOF_RESULTS.set(cacheKey, combined);
   return combined;
+};
+
+/** Non-blocking async variant of runOpsFormalVerification running formal-spec.lion.json and tla-model.lion.json in a background bun worker process (cached by mtime and deduplicated per cacheKey) so Mission Control HTTP/SSE requests never block on startup or Verify Models. */
+export const runOpsFormalVerificationAsync = async (repoRoot: string = REPOSITORY, force: boolean = false): Promise<readonly OpsProofCheckResult[]> => {
+  const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
+  const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
+  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
+  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
+  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
+  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const inFlight = INFLIGHT_PROOF_RUNS.get(cacheKey);
+  if (!(force) && (inFlight !== undefined)) {
+    return await inFlight;
+  }
+  const evalScript = "import { runOpsFormalVerification } from './packages/metrics/src/ops-ui.ts'; const res = runOpsFormalVerification(process.argv[1], true); process.stdout.write(JSON.stringify(res));";
+  const work = new Promise<readonly OpsProofCheckResult[]>(((resolve) => {
+  const child = spawn("bun", ["-e", evalScript, repoRoot], { "cwd": REPOSITORY, "env": cleanGitEnv(), "stdio": ["ignore", "pipe", "pipe"] });
+  const chunks = [] as string[];
+  if (child.stdout !== null) {
+    {
+      child.stdout.setEncoding("utf8");
+      child.stdout.on("data", ((c: unknown) => chunks.push(String(c))));
+    }
+  }
+  let settled: boolean = false;
+  const done = (res: readonly OpsProofCheckResult[]) => {
+  if (settled) {
+    return;
+  }
+  settled = true;
+  INFLIGHT_PROOF_RUNS.delete(cacheKey);
+  if (res.length > 0) {
+    CACHED_PROOF_RESULTS.set(cacheKey, res);
+  }
+  return resolve(res);
+};
+  child.on("error", (() => done(runOpsFormalVerification(repoRoot, force))));
+  return child.on("close", ((code: number | null) => {
+  try {
+    {
+      if (code !== 0) {
+        {
+          done(runOpsFormalVerification(repoRoot, force));
+          return;
+        }
+      }
+      const parsed = JSON.parse(chunks.join("")) as readonly OpsProofCheckResult[];
+      if (Array.isArray(parsed)) {
+        done(parsed);
+      } else {
+        done(runOpsFormalVerification(repoRoot, force));
+      }
+    }
+  } catch (parseErr) {
+    done(runOpsFormalVerification(repoRoot, force));
+  }
+}));
+}));
+  INFLIGHT_PROOF_RUNS.set(cacheKey, work);
+  return await work;
 };
 
 /** Evaluates Lion Mission Control (packages/metrics/ops/app.lion.json) directly inside Lion's in-memory LogicDatabase + @lionlang/ui bindings over the live snapshot and formal proof verdicts. */

@@ -479,7 +479,7 @@ export const runResearchRunnerCli = async (options: RunnerCliOptions): Promise<v
                   targetLevel = String((picked["level"] ?? ""));
                 }
                 if (targetNotes.length === 0) {
-                  targetNotes = String((picked["notes"] ?? picked["note"]));
+                  targetNotes = String(((picked["notes"] ?? picked["note"]) ?? ""));
                 }
               }
             }

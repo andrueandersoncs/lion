@@ -3495,24 +3495,28 @@
                                     ]
                                   ],
                                   [
+                                    "define",
+                                    "tp2",
+                                    ["as", ["??", ["index", "ti", ["quote", "parameters"]], {}], "Record<string, unknown>"]
+                                  ],
+                                  [
+                                    "define",
+                                    "rawHint",
+                                    ["??", ["??", ["??", ["??", ["index", "tp2", ["quote", "toolSummary"]], ["index", "tp2", ["quote", "CommandLine"]]], ["index", "tp2", ["quote", "command"]]], ["index", "tp2", ["quote", "Path"]]], ["??", ["index", "tp2", ["quote", "path"]], ["index", "tp2", ["quote", "focus"]]]]
+                                  ],
+                                  [
+                                    "define",
+                                    "hintStr",
+                                    ["if", ["=", ["typeof", "rawHint"], ["quote", "string"]], [".call", [".call", [".call", "rawHint", "replaceAll", ["quote", "\n"], ["quote", " "]], "trim"], "slice", 0, 72], ["quote", ""]]
+                                  ],
+                                  [
                                     "ts/call",
+                                    [".", "req", "onProgress"],
                                     [
-                                      ".",
-                                      "req",
-                                      "onProgress"
-                                    ],
-                                    [
-                                      "template",
-                                      [
-                                        "quote",
-                                        "[step "
-                                      ],
-                                      "idx",
-                                      [
-                                        "quote",
-                                        "] tool: "
-                                      ],
-                                      "tn"
+                                      "if",
+                                      ["number/greaterThan", [".", "hintStr", "length"], 0],
+                                      ["template", ["quote", "[step "], "idx", ["quote", "] tool: "], "tn", ["quote", " ("], "hintStr", ["quote", ")"]],
+                                      ["template", ["quote", "[step "], "idx", ["quote", "] tool: "], "tn"]
                                     ]
                                   ]
                                 ]
