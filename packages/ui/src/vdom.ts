@@ -20,6 +20,8 @@ export interface DomElementVNode {
     | Readonly<Record<string, DomEventHandler | undefined>>
     | undefined;
   readonly hidden?: boolean | undefined;
+  /** Applied only when mounting a new element so imperative toggles (e.g. select menus) survive re-renders. */
+  readonly initialHidden?: boolean | undefined;
   /** Applied only when mounting a new `<details>` element so user toggles persist. */
   readonly initialOpen?: boolean | undefined;
   readonly key?: string | undefined;
@@ -315,6 +317,9 @@ const syncDomProps = (el: Element, vnode: DomElementVNode, doc: Document, isNew:
   if (isNew && (vnode.initialOpen !== undefined)) {
     htmlEl.open = vnode.initialOpen;
   }
+  if (isNew && (vnode.initialHidden !== undefined)) {
+    htmlEl.hidden = vnode.initialHidden;
+  }
   if (vnode.value !== undefined) {
     {
       const currentVal = htmlEl.value ?? "";
@@ -462,7 +467,7 @@ const pushSsrCoreAttrs = (vnode: DomElementVNode, parts: string[]): void => {
   if (vnode.disabled) {
     parts.push("disabled");
   }
-  if (vnode.hidden) {
+  if (vnode.hidden || vnode.initialHidden) {
     parts.push("hidden");
   }
   if (vnode.initialOpen || vnode.modalOpen) {

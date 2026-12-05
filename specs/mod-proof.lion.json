@@ -197,7 +197,7 @@
                 ]
               ]
             ],
-            "a proof and optional claim"
+            "proof, [claim]"
           ]
         ],
         [
@@ -208,7 +208,7 @@
             "proof/sensitivity",
             1,
             "a goal",
-            "a goal or boolean",
+            "goal or boolean",
             [
               "lambda",
               [
@@ -248,8 +248,8 @@
               1,
               2
             ],
-            "a goal and optional options",
-            "a goal or boolean",
+            "goal, [options]",
+            "goal or boolean",
             [
               "lambda",
               [
@@ -306,7 +306,7 @@
             "goalProofForm",
             "proof/bounds",
             2,
-            "a numeric expression and a goal",
+            "objective, goal",
             "a goal",
             [
               "lambda",
@@ -345,7 +345,7 @@
             "goalProofForm",
             "proof/optimize",
             3,
-            "a direction, a numeric objective, and a goal",
+            "direction, objective, goal",
             "a goal",
             [
               "lambda",
@@ -401,7 +401,7 @@
                           [
                             "expectsText",
                             "proof/optimize",
-                            "\"min\" or \"max\" as direction",
+                            "\"min\" or \"max\"",
                             "direction"
                           ]
                         ]
@@ -471,7 +471,7 @@
                 ]
               ]
             ],
-            "a relation and a schema, or a record of relations to schemas"
+            "relation schemas"
           ]
         ],
         [
@@ -518,7 +518,7 @@
             "proveBoundedModelCheck",
             [
               "specOf",
-              "a bounded model checking"
+              "BMC spec"
             ]
           ]
         ],
@@ -542,7 +542,7 @@
             "takes",
             1,
             "solveSat",
-            "a CNF clause list or propositional formula"
+            "formula or clauses"
           ]
         ],
         [
@@ -552,7 +552,7 @@
             "takes",
             1,
             "solveSmt",
-            "an SMT formula or options object"
+            "formula or options"
           ]
         ],
         [

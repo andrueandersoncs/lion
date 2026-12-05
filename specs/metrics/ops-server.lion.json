@@ -37,8 +37,8 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState"],
-      "typeNames": ["OpsUiState"]
+      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "runOpsFormalVerification"],
+      "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
       "from": "./queue-cli.ts",
@@ -62,7 +62,7 @@
   "interfaces": {
     "OpsServerOptions": "{\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly url: string;\n}",
-    "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
+    "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
   "constants": [
     {
@@ -210,6 +210,7 @@
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
         ["let", "rev", 1, "number"],
+        ["let", "proofChecks", ["runOpsFormalVerification", "repoRoot", false], "readonly OpsProofCheckResult[]"],
         ["let", "cachedRoadmap", ["undefined"], "readonly RoadmapCandidateItem[] | undefined"],
         ["let", "procSeq", 0, "number"],
         ["define", "procs", ["as", ["array/make"], "ManagedProcRecord[]"]],
@@ -291,6 +292,8 @@
           ]
         ],
         ["let", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]], "OpsSnapshot"],
+        ["define", "snapFingerprint", ["lambda", [["s", "OpsSnapshot"]], [".call", ["global", "JSON"], "stringify", ["object/spread", "s", { "updatedAt": ["quote", ""] }]]]],
+        ["let", "lastSnapKey", ["ts/call", "snapFingerprint", "latestSnap"], "string"],
         [
           "if",
           ["=", [".", "options", "includeInitialRoadmap"], true],
@@ -315,7 +318,8 @@
             [
               "begin",
               ["set!", "rev", ["number/add", "rev", 1]],
-              ["define", "tree", ["buildOpsDashboardUi", "latestSnap", "uiState"]],
+              ["set!", "lastSnapKey", ["ts/call", "snapFingerprint", "latestSnap"]],
+              ["define", "tree", ["buildOpsDashboardUi", "latestSnap", "uiState", "proofChecks", "repoRoot"]],
               ["define", "frame", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "rev": "rev", "tree": "tree" }], ["quote", "\n\n"]]],
               [
                 "for-of",
@@ -337,7 +341,7 @@
           "spawnManaged",
           [
             "lambda",
-            [["kind", "\"digest\" | \"merge-queue\" | \"scout\" | \"worker\""], ["args", "readonly string[]"]],
+            [["kind", "\"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\""], ["args", "readonly string[]"]],
             [
               "begin",
               ["set!", "procSeq", ["number/add", "procSeq", 1]],
@@ -616,11 +620,39 @@
               ],
               [
                 "if",
+                ["=", "type", ["quote", "queue-scout-lead"]],
+                [
+                  "block",
+                  ["define", "rawUrl", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "url"]], ["quote", ""]]], "trim"]],
+                  ["if", ["not", ["validateInboxUrl", "rawUrl"]], ["throw", ["new", "Error", ["quote", "Scout lead URL must be a valid http:// or https:// URL."]]]],
+                  ["define", "title", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "title"]], "rawUrl"]]],
+                  ["define", "dom", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "domain"]], ["quote", "pl_compilers"]]]],
+                  ["define", "lvl", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "level"]], ["quote", "system"]]]],
+                  ["define", "existing", ["readResearchInbox", "repoRoot"]],
+                  ["define", "nextId", ["template", ["quote", "inbox-"], [".call", ["global", "Date"], "now"]]],
+                  ["define", "nextItems", [".call", "existing", "concat", ["array/make", { "addedAt": [".call", ["new", "Date"], "toISOString"], "domain": "dom", "id": "nextId", "level": "lvl", "notes": ["quote", "Promoted from Harvested Scout Leads in Mission Control"], "title": "title", "url": "rawUrl" }]]],
+                  ["writeInboxItems", "repoRoot", "nextItems"],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Added scout lead to Research Inbox: "], "title"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "verify-models"]],
+                [
+                  "block",
+                  ["set!", "proofChecks", ["runOpsFormalVerification", "repoRoot", ["=", ["index", "action", ["quote", "force"]], true]]],
+                  ["define", "okCnt", [".", [".call", "proofChecks", "filter", ["lambda", [["pr", "OpsProofCheckResult"]], ["and", [".", "pr", "holds"], [".", "pr", "valid"]]]], "length"]],
+                  ["return", ["template", ["quote", "Verified "], "okCnt", ["quote", "/"], [".", "proofChecks", "length"], ["quote", " Lion formal proofs & TLA+ checks"]]]
+                ]
+              ],
+              [
+                "if",
                 ["=", "type", ["quote", "start-worker"]],
                 [
                   "block",
                   ["define", "d", [".", "uiState", "drafts"]],
-                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], [".", "d", "workerConcurrency"], ["quote", "--runner"], [".", "d", "workerRunner"]]],
+                  ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], [".", "d", "workerConcurrency"], ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "1200"]], ["quote", "s"]]]],
                   ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
                   ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
                   ["if", [".", "d", "workerOnce"], [".call", "cmdArgs", "push", ["quote", "--once"]]],
@@ -629,6 +661,17 @@
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Started "], [".", "proc", "id"], ["quote", " (PID "], ["??", [".", "proc", "pid"], ["quote", "?"]], ["quote", ")"]]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "run-research-cycle"]],
+                [
+                  "block",
+                  ["define", "proc", ["ts/call", "spawnManaged", ["quote", "research"], ["array/make", ["quote", "run"], ["quote", "research-runner"], ["quote", "stage"], ["quote", "--cadence"], ["quote", "daily"], ["quote", "--slots"], ["quote", "1"]]]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"] }]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", ["template", ["quote", "Started research cycle ("], [".", "proc", "id"], ["quote", ") — staging isolated research/auto/* branch"]]]
                 ]
               ],
               [
@@ -762,7 +805,7 @@
                     [
                       "block",
                       ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                      ["sendJson", "res", 200, { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState"] }, "origin"],
+                      ["sendJson", "res", 200, { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState", "proofChecks", "repoRoot"] }, "origin"],
                       ["return"]
                     ]
                   ],
@@ -776,7 +819,7 @@
                       [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-cache"]],
                       [".call", "res", "setHeader", ["quote", "Connection"], ["quote", "keep-alive"]],
                       [".call", "sseClients", "add", "res"],
-                      [".call", "res", "write", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState"] }], ["quote", "\n\n"]]],
+                      [".call", "res", "write", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "rev": "rev", "tree": ["buildOpsDashboardUi", "latestSnap", "uiState", "proofChecks", "repoRoot"] }], ["quote", "\n\n"]]],
                       [".call", "req", "on", ["quote", "close"], ["lambda", [], [".call", "sseClients", "delete", "res"]]],
                       ["return"]
                     ]
@@ -796,6 +839,7 @@
                         [
                           "block",
                           ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
+                          ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "origin"], ["return"]]],
                           ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "clear-toast"]]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]],
                           ["define", "tree", ["ts/call", "broadcastUi"]],
                           ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
@@ -850,7 +894,8 @@
                           [
                             "begin",
                             ["set!", "latestSnap", "s"],
-                            ["ts/call", "broadcastUi"]
+                            ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],
+                            ["if", ["!=", "nextKey", "lastSnapKey"], ["ts/call", "broadcastUi"]]
                           ]
                         ]
                       ],

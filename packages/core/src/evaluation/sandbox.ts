@@ -59,6 +59,9 @@ export type PermissionAction = | "declare-relation"
 /** How often `tick` checks wall-clock duration to keep overhead minimal. */
 const DURATION_CHECK_STRIDE = 64;
 
+const sandboxLimitMsg = (kind: string, limit: number, detail: string): string =>
+  `Sandbox exceeded limit (${kind}): ${limit} ${detail}.`;
+
 /** Counts all base facts currently stored in `database`. */
 export const countBaseFacts = (database: LogicDatabase): number => {
   let total = 0;
@@ -99,13 +102,13 @@ export class ExecutionMeter {
     this.steps += count;
     const maxSteps = this.limits?.maxSteps;
     if ((maxSteps !== undefined) && isLimitExceeded(this.steps, maxSteps)) {
-      return steers(new ResourceLimitError({ "actual": this.steps, "limit": "steps", "limitValue": maxSteps, "message": `Execution exceeded the limit of ${maxSteps} steps.` }));
+      return steers(new ResourceLimitError({ "actual": this.steps, "limit": "steps", "limitValue": maxSteps, "message": sandboxLimitMsg("steps", maxSteps, "steps") }));
     }
     const maxDurationMs = this.limits?.maxDurationMs;
     if ((maxDurationMs !== undefined) && (checkClock || ((this.steps % DURATION_CHECK_STRIDE) === 0))) {
       const elapsed = performance.now() - this.startedAt;
       if (isLimitExceeded(elapsed, maxDurationMs)) {
-        return steers(new ResourceLimitError({ "actual": Math.ceil(elapsed), "limit": "duration", "limitValue": maxDurationMs, "message": `Execution exceeded the limit of ${maxDurationMs} ms.` }));
+        return steers(new ResourceLimitError({ "actual": Math.ceil(elapsed), "limit": "duration", "limitValue": maxDurationMs, "message": sandboxLimitMsg("duration", maxDurationMs, "ms") }));
       }
     }
     return undefined;
@@ -119,7 +122,7 @@ export class ExecutionMeter {
     }
     const total = countBaseFacts(database);
     if (isLimitExceeded(total, maxFacts)) {
-      return steers(new ResourceLimitError({ "actual": total, "limit": "facts", "limitValue": maxFacts, "message": `Database exceeded the limit of ${maxFacts} facts (has ${total}).` }));
+      return steers(new ResourceLimitError({ "actual": total, "limit": "facts", "limitValue": maxFacts, "message": sandboxLimitMsg("facts", maxFacts, `has ${total}`) }));
     }
     return undefined;
   }

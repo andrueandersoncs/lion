@@ -373,7 +373,7 @@
       "doc": "What a schema's one argument is called in arity messages.",
       "afterFunctions": true,
       "runtimeOnly": true,
-      "value": "the value to check"
+      "value": "a value"
     },
     {
       "name": "ANY",
@@ -764,10 +764,10 @@
                     [
                       "else",
                       [
-                        "template",
+                        "schemaSpecProblem",
                         [
                           "quote",
-                          "takes as its second argument the most items a list may have, a whole number of at least 0, but found "
+                          "maxItems"
                         ],
                         [
                           "show",
@@ -785,7 +785,7 @@
               [
                 "kv",
                 "what",
-                "the schema of each item, and the most items"
+                "item schema, max"
               ]
             ]
           ]
@@ -1153,7 +1153,7 @@
               [
                 "kv",
                 "what",
-                "a record or list of schemas, and the schema of its rest"
+                "schemas, rest"
               ]
             ]
           ]
@@ -1301,7 +1301,7 @@
                 "what",
                 [
                   "quote",
-                  "a domain size, or a domain name and size"
+                  "[name], size"
                 ]
               ]
             ]
@@ -1335,7 +1335,7 @@
                 "what",
                 [
                   "quote",
-                  "a list of parameter schemas and a return schema"
+                  "params, return schema"
                 ]
               ]
             ]
@@ -1369,7 +1369,7 @@
                 "what",
                 [
                   "quote",
-                  "a field name, its schema, and a function for the rest"
+                  "field, schema, fn"
                 ]
               ]
             ]
@@ -1403,7 +1403,7 @@
                 "what",
                 [
                   "quote",
-                  "a type name and a record of constructors"
+                  "name, constructors"
                 ]
               ]
             ]
@@ -1421,7 +1421,7 @@
         "takes",
         2,
         "makeInductiveElim",
-        "an inductive schema and a record of constructor handlers"
+        "schema, handlers"
       ]
     },
     {
@@ -6549,7 +6549,7 @@
         "takes",
         2,
         "check",
-        "a value and a schema"
+        "value, schema"
       ]
     },
     {
@@ -9493,7 +9493,7 @@
                 ]
               ]
             ],
-            "a value fitting the inductive schema"
+            "inductive value"
           ]
         ],
         [

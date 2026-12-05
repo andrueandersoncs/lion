@@ -19,6 +19,9 @@ type ObjectModuleError = | IndexOutOfBoundsError
 
 type Method = (...args: unknown[]) => unknown;
 
+const methodPathMsg = (path: string, detail: string): string =>
+  `Not a method at "${path}": ${detail}.`;
+
 const show = (value: unknown) => {
   try {
     return JSON.stringify(value) ?? String(value);
@@ -95,7 +98,7 @@ const methodOf = (obj: unknown, key: unknown) => {
   }
   const method = ((obj as Record<string, unknown>))[key];
   if ((typeof method) !== "function") {
-    return failObjError("NotAFunctionError", { "actual": method, "key": key as string }, `"${key as string}" is not a method; it is ${show(method)}.`);
+    return failObjError("NotAFunctionError", { "actual": method, "key": key as string }, methodPathMsg((key as string), show(method)));
   }
   return Effect.succeed(([(method as Method), obj] as const));
 };
@@ -112,14 +115,14 @@ const methodAt = (obj: unknown, path: unknown): Effect.Effect<readonly [Method, 
   return Effect.flatMap(traversePath(obj, path, keys), ((target): Effect.Effect<readonly [Method, unknown], ObjectModuleError> => {
   const methodKey = keys.at(-1) ?? "";
   if (methodKey === "") {
-    return failObjError("EmptyPathError", { path }, `The path "${path}" does not end in a method name.`);
+    return failObjError("EmptyPathError", { path }, methodPathMsg(path, "empty path"));
   }
   if (hasNoMethods(target)) {
     return notAnObject(target);
   }
   const method = ((target as Record<string, unknown>))[methodKey];
   if ((typeof method) !== "function") {
-    return failObjError("MethodNotFoundError", { "actual": method, methodKey, path }, `"${path}" does not end in a method: "${methodKey}" is ${show(method)}.`);
+    return failObjError("MethodNotFoundError", { "actual": method, methodKey, path }, methodPathMsg(path, `${methodKey} is ${show(method)}`));
   }
   return Effect.succeed(([(method as Method), target] as const));
 }));

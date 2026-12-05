@@ -349,7 +349,7 @@ describe("a schema that stands for each value it allows", () => {
         expect(outcome).toMatchObject({
           ok: false,
           message: expect.stringContaining(
-            `at most ${MOST_LISTED.toLocaleString("en")} values`
+            `Solver limit exceeded (listed values): ${MOST_LISTED.toLocaleString("en")}`
           ),
         });
       }),

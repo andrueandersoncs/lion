@@ -5136,6 +5136,75 @@
       ]
     },
     {
+      "name": "emptyFilterHint",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relation",
+          "string"
+        ],
+        [
+          "column",
+          "string"
+        ],
+        [
+          "op",
+          "string"
+        ],
+        [
+          "val",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Filter on "
+        ],
+        "relation",
+        [
+          "quote",
+          "."
+        ],
+        "column",
+        [
+          "quote",
+          " ("
+        ],
+        "op",
+        [
+          "quote",
+          " "
+        ],
+        "val",
+        [
+          "quote",
+          ") "
+        ],
+        "kind",
+        [
+          "quote",
+          ": "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
       "name": "buildFilterHint",
       "export": false,
       "runtimeOnly": true,
@@ -5154,54 +5223,20 @@
         "begin",
         [
           "define",
-          "base",
+          "v",
           [
-            "template",
+            ".call",
             [
-              "quote",
-              "Column \""
+              "global",
+              "JSON"
             ],
+            "stringify",
             [
-              ".",
-              "filter",
-              "column"
-            ],
-            [
-              "quote",
-              "\" of \""
-            ],
-            [
-              ".",
-              "filter",
-              "relation"
-            ],
-            [
-              "quote",
-              "\" has no row matching "
-            ],
-            [
-              ".",
-              "filter",
-              "operator"
-            ],
-            [
-              "quote",
-              " "
-            ],
-            [
-              ".call",
+              "render",
               [
-                "global",
-                "JSON"
-              ],
-              "stringify",
-              [
-                "render",
-                [
-                  ".",
-                  "filter",
-                  "value"
-                ]
+                ".",
+                "filter",
+                "value"
               ]
             ]
           ]
@@ -5222,15 +5257,30 @@
             0
           ],
           [
-            "begin",
+            "block",
             [
               "return",
               [
-                "template",
-                "base",
+                "emptyFilterHint",
+                [
+                  ".",
+                  "filter",
+                  "relation"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "column"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "operator"
+                ],
+                "v",
                 [
                   "quote",
-                  ", but matches case-insensitively: "
+                  "case-insensitive"
                 ],
                 [
                   ".call",
@@ -5244,10 +5294,6 @@
                     "summary",
                     "caseMatches"
                   ]
-                ],
-                [
-                  "quote",
-                  "."
                 ]
               ]
             ]
@@ -5269,15 +5315,30 @@
             0
           ],
           [
-            "begin",
+            "block",
             [
               "return",
               [
-                "template",
-                "base",
+                "emptyFilterHint",
+                [
+                  ".",
+                  "filter",
+                  "relation"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "column"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "operator"
+                ],
+                "v",
                 [
                   "quote",
-                  ", but has type-mismatched value(s): "
+                  "type-mismatched"
                 ],
                 [
                   ".call",
@@ -5291,10 +5352,6 @@
                     "summary",
                     "typeMismatches"
                   ]
-                ],
-                [
-                  "quote",
-                  "."
                 ]
               ]
             ]
@@ -5303,70 +5360,69 @@
         [
           "if",
           [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                [
-                  ".",
-                  "summary",
-                  "numericRange"
-                ],
-                [
-                  "undefined"
-                ]
-              ]
-            ],
+            "not",
             [
               "=",
               [
-                "typeof",
-                [
-                  ".",
-                  "filter",
-                  "value"
-                ]
+                ".",
+                "summary",
+                "numericRange"
               ],
-              "number"
+              [
+                "undefined"
+              ]
             ]
           ],
           [
-            "begin",
+            "block",
             [
               "return",
               [
-                "template",
-                "base",
+                "emptyFilterHint",
                 [
-                  "quote",
-                  " (actual numeric range: "
+                  ".",
+                  "filter",
+                  "relation"
                 ],
                 [
                   ".",
-                  [
-                    ".",
-                    "summary",
-                    "numericRange"
-                  ],
-                  "min"
-                ],
-                [
-                  "quote",
-                  ".."
+                  "filter",
+                  "column"
                 ],
                 [
                   ".",
-                  [
-                    ".",
-                    "summary",
-                    "numericRange"
-                  ],
-                  "max"
+                  "filter",
+                  "operator"
                 ],
+                "v",
                 [
                   "quote",
-                  ")."
+                  "numeric range"
+                ],
+                [
+                  "template",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "summary",
+                      "numericRange"
+                    ],
+                    "min"
+                  ],
+                  [
+                    "quote",
+                    ".."
+                  ],
+                  [
+                    ".",
+                    [
+                      ".",
+                      "summary",
+                      "numericRange"
+                    ],
+                    "max"
+                  ]
                 ]
               ]
             ]
@@ -5391,11 +5447,26 @@
                 0
               ],
               [
-                "template",
-                "base",
+                "emptyFilterHint",
+                [
+                  ".",
+                  "filter",
+                  "relation"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "column"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "operator"
+                ],
+                "v",
                 [
                   "quote",
-                  ". Sample values: "
+                  "sample values"
                 ],
                 [
                   ".call",
@@ -5409,21 +5480,36 @@
                     "summary",
                     "sampleValues"
                   ]
-                ],
-                [
-                  "quote",
-                  "."
                 ]
               ]
             ],
             [
               "else",
               [
-                "template",
-                "base",
+                "emptyFilterHint",
+                [
+                  ".",
+                  "filter",
+                  "relation"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "column"
+                ],
+                [
+                  ".",
+                  "filter",
+                  "operator"
+                ],
+                "v",
                 [
                   "quote",
-                  " (relation has no rows)."
+                  "no rows"
+                ],
+                [
+                  "quote",
+                  "empty"
                 ]
               ]
             ]
@@ -6090,19 +6176,11 @@
                 [
                   "else",
                   [
-                    "template",
-                    [
-                      "quote",
-                      "Filter \""
-                    ],
+                    "emptyFilterHint",
                     [
                       ".",
                       "filter",
                       "relation"
-                    ],
-                    [
-                      "quote",
-                      "."
                     ],
                     [
                       ".",
@@ -6110,17 +6188,9 @@
                       "column"
                     ],
                     [
-                      "quote",
-                      " "
-                    ],
-                    [
                       ".",
                       "filter",
                       "operator"
-                    ],
-                    [
-                      "quote",
-                      " "
                     ],
                     [
                       ".call",
@@ -6140,12 +6210,15 @@
                     ],
                     [
                       "quote",
-                      "\" matched "
+                      "joined empty"
                     ],
-                    "soloMatches",
                     [
-                      "quote",
-                      " row(s) alone, so the combination of filters or joins eliminated all rows."
+                      "template",
+                      "soloMatches",
+                      [
+                        "quote",
+                        " solo"
+                      ]
                     ]
                   ]
                 ]

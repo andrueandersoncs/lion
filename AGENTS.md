@@ -7,7 +7,7 @@ This document gives the essential rules, Unified Project Database procedure, com
 ## Project Overview
 
 Lion is a TypeScript monorepo. Its two main packages are:
-- **@lionlang/core**: Core library built with Effect v4 for functional programming; 153 of its 163 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (445 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
+- **@lionlang/core**: Core library built with Effect v4 for functional programming; 153 of its 163 non-test files are generated from declarative Lion specs in `specs/*.lion.json` by Lion's self-hosted compiler (`bun run extract`) above a 10-file TypeScript host boundary (454 specs repo-wide) (see [Specs and Verified Extraction](guidelines/specs-and-extraction.md#specs-and-extraction))
 - **@lionlang/repl**: `@lionlang/ui` web application on plain Vite with `<lion-semantic-graph>` and `<lion-rex-canvas>` Custom Elements inside opaque `ui/island` boundaries
 
 It also holds **@lionlang/metrics** (complexity, speed, tests, unified project DB, work/merge queues, and procedure evals; see [Measuring Complexity](guidelines/measuring.md#measuring-complexity)) and **@lionlang/history** (changes, releases, and decisions as a Lion model; see [Recording Changes and Decisions](guidelines/recording-changes.md#recording-changes-and-decisions)), plus **@lionlang/cli**, **@lionlang/rex** (Superlogical Rex OSC 7501/7577, Lua workflows, Datalog conductor, `RexShellAdapter`, and infinite-canvas bridge/Web Component), **@lionlang/site-runtime**, **@lionlang/typesafe-ai**, `packages/agent`, and `packages/examples`.
@@ -36,6 +36,7 @@ Invariants: Lion MUST stay a JSON-based Lisp, evaluate entirely in memory, and k
 8. **State caveats and tradeoffs upfront.** Automatically report `@lionlang/core` spec/complexity cost, memory/latency/storage overhead, exactness/determinism limits, composability (`assuming`, `db/*`, `why`, `proof/*`, `excise`, `LsmSpine`, `Prolly`, `CALM`), sandboxing risks, and package placement.
 9. **Persist all Lion-relevant research.** Any Lion-relevant research MUST run via `skills/lion-research/SKILL.md` and be stored in `research/`, never left as an ephemeral chat-only answer. See [Researching](guidelines/researching.md#researching).
 10. **Fix entire problem classes at the root, never point symptoms.** Trace every bug or friction to its structural class (compiler/DSL boundary, duplicated source of truth, missing universal verifier, host architecture) and eliminate the entire class permanently.
+11. **Implement in Lion with formal proofs and TLA+ models.** Every app or feature MUST: (1) be implemented directly in Lion (generate TypeScript from `specs/` only at an unavoidable host boundary), (2) ship comprehensive formal specifications using Lion's proof features (`proof/prove`, `proof/smt`, `proof/bounds`, `proof/valid?`, `verifyUiUx`), and (3) ship a comprehensive TLA+ behavioral model (`proof/invariant`, `proof/bmc` with injected-bug counterexamples, `proof/liveness` with `wf`/`sf`, `proof/refines`).
 
 ## Guidelines
 

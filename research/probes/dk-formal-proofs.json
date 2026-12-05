@@ -1,0 +1,216 @@
+[
+  "begin",
+  [
+    "define",
+    "hll_max",
+    [
+      "lambda",
+      ["a", "b"],
+      ["cond", [["number/greaterThanOrEqualTo", "a", "b"], "a"], ["else", "b"]]
+    ]
+  ],
+  [
+    "define",
+    "hll_comm",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 64],
+            ["number/greaterThanOrEqualTo", "?b", 0],
+            ["number/lessThanOrEqualTo", "?b", 64],
+            ["not", ["=", ["hll_max", "?a", "?b"], ["hll_max", "?b", "?a"]]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hll_assoc",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a", "?b", "?c"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["schema/fits?", "?b", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 64],
+            ["number/greaterThanOrEqualTo", "?b", 0],
+            ["number/lessThanOrEqualTo", "?b", 64],
+            ["number/greaterThanOrEqualTo", "?c", 0],
+            ["number/lessThanOrEqualTo", "?c", 64],
+            [
+              "not",
+              [
+                "=",
+                ["hll_max", ["hll_max", "?a", "?b"], "?c"],
+                ["hll_max", "?a", ["hll_max", "?b", "?c"]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "hll_idem",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?a"],
+          [
+            "and",
+            ["schema/fits?", "?a", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?a", 0],
+            ["number/lessThanOrEqualTo", "?a", 64],
+            ["not", ["=", ["hll_max", "?a", "?a"], "?a"]]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "monotone_preimage_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?x"],
+          [
+            "and",
+            ["schema/fits?", "?x", "value/integer?"],
+            [
+              "or",
+              [
+                "and",
+                ["number/greaterThan", ["number/multiply", "?x", 2], 19980],
+                ["number/lessThanOrEqualTo", "?x", 9990]
+              ],
+              [
+                "and",
+                ["number/lessThanOrEqualTo", ["number/multiply", "?x", 2], 19980],
+                ["number/greaterThan", "?x", 9990]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "self_join_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?lo", "?hi", "?v1", "?v2"],
+          [
+            "and",
+            ["schema/fits?", "?lo", "value/number?"],
+            ["schema/fits?", "?hi", "value/number?"],
+            ["schema/fits?", "?v1", "value/number?"],
+            ["schema/fits?", "?v2", "value/number?"],
+            ["=", "?lo", "?hi"],
+            ["number/lessThanOrEqualTo", "?lo", "?v1"],
+            ["number/lessThanOrEqualTo", "?v1", "?hi"],
+            ["number/lessThanOrEqualTo", "?lo", "?v2"],
+            ["number/lessThanOrEqualTo", "?v2", "?hi"],
+            ["number/lessThan", "?v1", "?v2"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "bench_confirm_ratio_bounds",
+    [
+      "proof/bounds",
+      ["number/divide", "?confirm", 3],
+      [
+        "and",
+        ["schema/fits?", "?confirm", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?confirm", 30],
+        ["number/lessThanOrEqualTo", "?confirm", 100]
+      ]
+    ]
+  ],
+  ["relation", "pkg_dep", ["from", "to"]],
+  [
+    "fact",
+    ["pkg_dep", "cli", "core"],
+    ["pkg_dep", "cli", "ui"],
+    ["pkg_dep", "metrics", "core"],
+    ["pkg_dep", "metrics", "cli"],
+    ["pkg_dep", "ui", "core"],
+    ["pkg_dep", "repl", "ui"],
+    ["pkg_dep", "repl", "core"]
+  ],
+  {
+    "hll_comm_valid": ["proof/valid?", "hll_comm"],
+    "hll_assoc_valid": ["proof/valid?", "hll_assoc"],
+    "hll_idem_valid": ["proof/valid?", "hll_idem"],
+    "hll_aci_proofs_valid_count": [
+      "number/add",
+      ["cond", [["proof/valid?", "hll_comm"], 1], ["else", 0]],
+      [
+        "number/add",
+        ["cond", [["proof/valid?", "hll_assoc"], 1], ["else", 0]],
+        ["cond", [["proof/valid?", "hll_idem"], 1], ["else", 0]]
+      ]
+    ],
+    "monotone_preimage_valid": ["proof/valid?", "monotone_preimage_proof"],
+    "monotone_preimage_proofs_valid_count": [
+      "cond",
+      [["proof/valid?", "monotone_preimage_proof"], 1],
+      ["else", 0]
+    ],
+    "self_join_soundness_valid": ["proof/valid?", "self_join_soundness_proof"],
+    "self_join_soundness_proofs_valid_count": [
+      "cond",
+      [["proof/valid?", "self_join_soundness_proof"], 1],
+      ["else", 0]
+    ],
+    "bench_ratio_min": ["object/get", "bench_confirm_ratio_bounds", "min"],
+    "bench_ratio_max_rounded": [
+      "number/round",
+      ["object/get", "bench_confirm_ratio_bounds", "max"],
+      2
+    ],
+    "bench_ratio_valid_ge_10": [
+      "proof/valid?",
+      "bench_confirm_ratio_bounds",
+      { "atLeast": 10 }
+    ],
+    "outer_pkg_cycles": ["find", "?c", ["graph/cycles", "pkg_dep", "?_", "?c"]],
+    "outer_pkg_cycles_count": [
+      "array/length",
+      ["find", "?c", ["graph/cycles", "pkg_dep", "?_", "?c"]]
+    ]
+  }
+]

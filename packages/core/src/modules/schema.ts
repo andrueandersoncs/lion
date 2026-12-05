@@ -17,6 +17,6 @@ const assertSchema = (value: unknown, schema: unknown) =>
 const assertValue: unknown = checking(assertSchema);
 
 /** Schemas: what a value must be. Anything is a schema. A function is a predicate, a record or list fits part by part, and any other value fits a value equal to it. These functions check values and build schemas out of others; `["schema", name, shape]` gives one a name. */
-export const module = { "symbol": Symbol("schema"), "fits?": fitsValue, "problems": checking(((value, schema) => problemsOf(schema, value))), "assert": assertValue, "includes?": takes(2, includes, "a schema and a schema"), ...(builders), "elim": elimValue };
+export const module = { "symbol": Symbol("schema"), "fits?": fitsValue, "problems": checking(((value, schema) => problemsOf(schema, value))), "assert": assertValue, "includes?": takes(2, includes, "two schemas"), ...(builders), "elim": elimValue };
 
 checkContractsWith(module.assert);

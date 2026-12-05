@@ -1,0 +1,1198 @@
+[
+  "begin",
+  ["relation", "ops/task", ["id", "status", "blocked", "expired", "lease_active"]],
+  ["relation", "ops/process", ["id", "status", "exit_code"]],
+  ["relation", "ops/proof_check", ["name", "kind", "holds", "valid", "detail"]],
+  ["relation", "ops/budget", ["spent_today", "daily_cap", "spent_week", "weekly_cap"]],
+  ["relation", "ops/task_display", ["id", "label", "tone"]],
+  ["relation", "ops/proc_display", ["id", "tone"]],
+  ["relation", "ops/budget_alert", ["kind", "msg"]],
+  ["relation", "ops/proof_ok", ["name"]],
+
+  ["rule", ["ops/task_display", "?id", ["quote", "done"], ["quote", "ok"]], ["ops/task", "?id", ["quote", "done"], "?_", "?_", "?_"]],
+  ["rule", ["ops/task_display", "?id", ["quote", "expired"], ["quote", "error"]], ["ops/task", "?id", ["quote", "claimed"], "?_", true, true]],
+  ["rule", ["ops/task_display", "?id", ["quote", "blocked"], ["quote", "warn"]], ["ops/task", "?id", "?st", true, false, "?_"], ["not", ["=", "?st", ["quote", "done"]]]],
+  ["rule", ["ops/task_display", "?id", ["quote", "claimed"], ["quote", "accent"]], ["ops/task", "?id", ["quote", "claimed"], false, false, "?_"]],
+  ["rule", ["ops/task_display", "?id", ["quote", "open"], ["quote", "accent"]], ["ops/task", "?id", ["quote", "open"], false, "?_", "?_"]],
+
+  ["rule", ["ops/proc_display", "?id", ["quote", "accent"]], ["ops/process", "?id", ["quote", "running"], "?_"]],
+  ["rule", ["ops/proc_display", "?id", ["quote", "ok"]], ["ops/process", "?id", ["quote", "exited"], 0]],
+  ["rule", ["ops/proc_display", "?id", ["quote", "error"]], ["ops/process", "?id", ["quote", "exited"], "?c"], ["not", ["=", "?c", 0]]],
+  ["rule", ["ops/proc_display", "?id", ["quote", "warn"]], ["ops/process", "?id", ["quote", "stopped"], "?_"]],
+
+  ["rule", ["ops/budget_alert", ["quote", "daily"], ["quote", "Daily research spend has reached >= 80% of charter cap."]], ["ops/budget", "?st", "?dc", "?_", "?_"], ["number/greaterThan", "?dc", 0], ["number/greaterThanOrEqualTo", ["number/multiply", "?st", 100], ["number/multiply", "?dc", 80]]],
+  ["rule", ["ops/budget_alert", ["quote", "weekly"], ["quote", "Weekly research spend has reached >= 80% of charter cap."]], ["ops/budget", "?_", "?_", "?sw", "?wc"], ["number/greaterThan", "?wc", 0], ["number/greaterThanOrEqualTo", ["number/multiply", "?sw", 100], ["number/multiply", "?wc", 80]]],
+
+  ["rule", ["ops/proof_ok", "?name"], ["ops/proof_check", "?name", "?_", true, true, "?_"]],
+
+  [
+    "define",
+    "fmt_cents",
+    [
+      "lambda",
+      ["cents"],
+      [
+        "begin",
+        ["define", "rounded", ["number/round", "cents"]],
+        ["define", "dollars", ["number/floor", ["number/divide", "rounded", 100]]],
+        ["define", "rem", ["number/remainder", "rounded", 100]],
+        [
+          "define",
+          "pad",
+          [
+            "cond",
+            [["number/lessThan", "rem", 10], ["string/concat", ["quote", "0"], ["number/toString", "rem"]]],
+            ["else", ["number/toString", "rem"]]
+          ]
+        ],
+        ["string/concat", ["quote", "$"], ["number/toString", "dollars"], ["quote", "."], "pad"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "short_text",
+    [
+      "lambda",
+      ["raw", "max_len"],
+      [
+        "cond",
+        [
+          ["number/greaterThan", ["string/length", "raw"], "max_len"],
+          ["string/concat", ["string/slice", "raw", 0, ["number/subtract", "max_len", 1]], ["quote", "…"]]
+        ],
+        ["else", "raw"]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "cell_tone",
+    [
+      "lambda",
+      ["cnt"],
+      [
+        "cond",
+        [["number/greaterThanOrEqualTo", "cnt", 2], ["quote", "ok"]],
+        [["=", "cnt", 1], ["quote", "accent"]],
+        ["else", ["quote", "muted"]]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "find_or_null",
+    [
+      "lambda",
+      ["arr", "pred"],
+      [
+        "begin",
+        ["define", "hits", ["array/filter", "arr", "pred"]],
+        [
+          "cond",
+          [["number/greaterThan", ["array/length", "hits"], 0], ["array/head", "hits"]],
+          ["else", null]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "task_badge_info",
+    [
+      "lambda",
+      ["tid", "fallback_status"],
+      [
+        "begin",
+        ["define", "hits", ["find", { "label": "?l", "tone": "?t" }, ["ops/task_display", "tid", "?l", "?t"]]],
+        [
+          "cond",
+          [["number/greaterThan", ["array/length", "hits"], 0], ["array/head", "hits"]],
+          ["else", { "label": "fallback_status", "tone": ["quote", "muted"] }]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "proc_tone_for",
+    [
+      "lambda",
+      ["pid"],
+      [
+        "begin",
+        ["define", "hits", ["find", "?t", ["ops/proc_display", "pid", "?t"]]],
+        [
+          "cond",
+          [["number/greaterThan", ["array/length", "hits"], 0], ["array/head", "hits"]],
+          ["else", ["quote", "muted"]]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_dag",
+    [
+      "lambda",
+      ["tasks"],
+      [
+        "cond",
+        [
+          ["=", ["array/length", "tasks"], 0],
+          ["ui/text", { "id": ["quote", "ops-dag-empty"], "tone": ["quote", "muted"] }, ["quote", "No queued tasks yet. Enqueue a task or promote a research roadmap item."]]
+        ],
+        [
+          "else",
+          [
+            "begin",
+            [
+              "define",
+              "dag_nodes",
+              [
+                "array/map",
+                "tasks",
+                [
+                  "lambda",
+                  ["t"],
+                  [
+                    "begin",
+                    ["define", "tid", ["object/get", "t", ["quote", "id"]]],
+                    ["define", "info", ["task_badge_info", "tid", ["object/get", "t", ["quote", "status"]]]],
+                    {
+                      "id": "tid",
+                      "label": ["short_text", "tid", 28],
+                      "metric": ["object/get", "t", ["quote", "magnitude"]],
+                      "subtitle": ["object/get", "info", ["quote", "label"]],
+                      "tone": ["object/get", "info", ["quote", "tone"]]
+                    }
+                  ]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "dag_edges",
+              [
+                "array/flat-map",
+                "tasks",
+                [
+                  "lambda",
+                  ["t"],
+                  [
+                    "array/map",
+                    ["object/get", "t", ["quote", "blockedBy"], ["array/make"]],
+                    [
+                      "lambda",
+                      ["dep"],
+                      {
+                        "from": "dep",
+                        "label": ["quote", "blocks"],
+                        "to": ["object/get", "t", ["quote", "id"]]
+                      }
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "ui/graph",
+              {
+                "edges": "dag_edges",
+                "height": 260,
+                "id": ["quote", "ops-task-dag"],
+                "layout": ["quote", "layered"],
+                "nodes": "dag_nodes",
+                "title": [
+                  "string/concat",
+                  ["quote", "Work Queue Dependency DAG ("],
+                  ["number/toString", ["array/length", "tasks"]],
+                  ["quote", " tasks, "],
+                  ["number/toString", ["array/length", "dag_edges"]],
+                  ["quote", " blockers)"]
+                ],
+                "width": 960
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_overview_tab",
+    [
+      "lambda",
+      ["snap"],
+      [
+        "begin",
+        ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
+        ["define", "procs", ["object/get", "snap", ["quote", "processes"]]],
+        ["define", "runs", ["object/get", "snap", ["quote", "workerRuns"]]],
+        ["define", "open_tasks", ["array/filter", "tasks", ["lambda", ["t"], ["not", ["=", ["object/get", "t", ["quote", "status"]], ["quote", "done"]]]]]],
+        ["define", "running_procs", ["array/filter", "procs", ["lambda", ["p"], ["=", ["object/get", "p", ["quote", "status"]], ["quote", "running"]]]]],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-tab-overview"] },
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-quick-actions-card"],
+              "subtitle": ["quote", "Trigger autonomous workers, discovery scouts, research cycles, merge-queue runs, or lease-clock advancement directly from Mission Control."],
+              "title": ["quote", "Quick Control Actions"]
+            },
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-quick-actions-row"] },
+              ["ui/button", { "action": { "type": ["quote", "start-worker"] }, "id": ["quote", "ops-act-start-worker"], "label": ["quote", "Launch Worker Pool"], "variant": ["quote", "primary"] }],
+              ["ui/button", { "action": { "type": ["quote", "run-research-cycle"] }, "id": ["quote", "ops-act-research"], "label": ["quote", "Run Research Cycle"], "variant": ["quote", "ghost"] }],
+              ["ui/button", { "action": { "type": ["quote", "run-scout-harvest"] }, "id": ["quote", "ops-act-scout"], "label": ["quote", "Harvest Scout Leads"], "variant": ["quote", "ghost"] }],
+              ["ui/button", { "action": { "dryRun": true, "type": ["quote", "run-merge-queue"] }, "id": ["quote", "ops-act-mq-dry"], "label": ["quote", "Dry-Run Merge Queue"], "variant": ["quote", "ghost"] }],
+              ["ui/button", { "action": { "type": ["quote", "advance-clock"] }, "id": ["quote", "ops-act-clock"], "label": ["quote", "Advance Work Clock"], "variant": ["quote", "ghost"] }]
+            ]
+          ],
+          ["build_dag", "tasks"],
+          [
+            "ui/grid",
+            { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-overview-grid"] },
+            [
+              "ui/card",
+              {
+                "id": ["quote", "ops-ov-queue"],
+                "subtitle": ["string/concat", ["number/toString", ["array/length", "open_tasks"]], ["quote", " open / claimed tasks"]],
+                "title": ["quote", "Active Work Queue"]
+              },
+              [
+                "ui/table",
+                {
+                  "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Task"] }, { "key": ["quote", "mag"], "label": ["quote", "Mag"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }],
+                  "id": ["quote", "ops-ov-queue-table"],
+                  "rowKey": ["quote", "id"],
+                  "rows": [
+                    "array/map",
+                    ["array/slice", "open_tasks", 0, 8],
+                    [
+                      "lambda",
+                      ["t"],
+                      [
+                        "begin",
+                        ["define", "tid", ["object/get", "t", ["quote", "id"]]],
+                        ["define", "info", ["task_badge_info", "tid", ["object/get", "t", ["quote", "status"]]]],
+                        {
+                          "id": "tid",
+                          "mag": ["object/get", "t", ["quote", "magnitude"]],
+                          "status": ["ui/badge", { "id": ["string/concat", ["quote", "ov-st-"], "tid"], "tone": ["object/get", "info", ["quote", "tone"]] }, ["object/get", "info", ["quote", "label"]]]
+                        }
+                      ]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            [
+              "ui/card",
+              {
+                "id": ["quote", "ops-ov-procs"],
+                "subtitle": ["string/concat", ["number/toString", ["array/length", "running_procs"]], ["quote", " running · "], ["number/toString", ["array/length", "runs"]], ["quote", " recent reports"]],
+                "title": ["quote", "Workers & Managed Processes"]
+              },
+              [
+                "cond",
+                [
+                  ["=", ["array/length", "procs"], 0],
+                  ["ui/text", { "id": ["quote", "ops-ov-no-procs"], "tone": ["quote", "muted"] }, ["quote", "No local processes launched from Mission Control yet. Click Launch Worker Pool or Harvest Scout Leads above."]]
+                ],
+                [
+                  "else",
+                  [
+                    "ui/table",
+                    {
+                      "columns": ["array/make", { "key": ["quote", "kind"], "label": ["quote", "Kind"] }, { "key": ["quote", "status"], "label": ["quote", "State"] }, { "key": ["quote", "action"], "label": ["quote", "Control"] }],
+                      "id": ["quote", "ops-ov-proc-table"],
+                      "rowKey": ["quote", "id"],
+                      "rows": [
+                        "array/map",
+                        ["array/slice", "procs", 0, 6],
+                        [
+                          "lambda",
+                          ["p"],
+                          [
+                            "begin",
+                            ["define", "pid", ["object/get", "p", ["quote", "id"]]],
+                            ["define", "pst", ["object/get", "p", ["quote", "status"]]],
+                            ["define", "ptone", ["proc_tone_for", "pid"]],
+                            ["define", "pec", ["object/get", "p", ["quote", "exitCode"], null]],
+                            [
+                              "define",
+                              "plabel",
+                              [
+                                "cond",
+                                [["and", ["=", "pst", ["quote", "exited"]], ["not", ["=", "pec", 0]], ["not", ["=", "pec", null]]], ["string/concat", ["quote", "failed ("], ["number/toString", "pec"], ["quote", ")"]]],
+                                ["else", "pst"]
+                              ]
+                            ],
+                            {
+                              "action": [
+                                "cond",
+                                [["=", "pst", ["quote", "running"]], ["ui/button", { "action": { "processId": "pid", "type": ["quote", "stop-process"] }, "id": ["string/concat", ["quote", "ov-stop-"], "pid"], "label": ["quote", "Stop"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]],
+                                ["else", ["ui/button", { "action": { "processId": "pid", "type": ["quote", "select-process"] }, "id": ["string/concat", ["quote", "ov-log-"], "pid"], "label": ["quote", "Logs"], "variant": ["quote", "ghost"] }]]
+                              ],
+                              "id": "pid",
+                              "kind": ["object/get", "p", ["quote", "kind"]],
+                              "status": ["ui/badge", { "id": ["string/concat", ["quote", "ov-pst-"], "pid"], "tone": "ptone" }, "plabel"]
+                            }
+                          ]
+                        ]
+                      ]
+                    }
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_queue_tab",
+    [
+      "lambda",
+      ["snap", "state"],
+      [
+        "begin",
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
+        ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
+        ["define", "locks", ["object/get", "snap", ["quote", "scopeLocks"]]],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-tab-queue"] },
+          ["build_dag", "tasks"],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-enqueue-card"],
+              "subtitle": ["quote", "Add a new task directly to Lion's shared SQLite WAL work queue (work/task + optional work/blocks edges)."],
+              "title": ["quote", "Enqueue New Work Task"]
+            },
+            [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-enqueue-grid"] },
+              ["ui/input", { "id": ["quote", "ops-in-task-id"], "label": ["quote", "Task ID"], "onChange": { "debounce": true, "field": ["quote", "taskId"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "feat-my-task"], "value": ["object/get", "d", ["quote", "taskId"]] }],
+              ["ui/select", { "id": ["quote", "ops-in-task-mag"], "label": ["quote", "Magnitude"], "onChange": { "field": ["quote", "taskMagnitude"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "XS"], ["quote", "S"], ["quote", "M"], ["quote", "L"], ["quote", "P-N"]], "value": ["object/get", "d", ["quote", "taskMagnitude"]] }],
+              ["ui/input", { "id": ["quote", "ops-in-task-title"], "label": ["quote", "Title / Brief (supports [scope:write:...])"], "onChange": { "debounce": true, "field": ["quote", "taskTitle"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Implement feature X [scope:write:packages/repl]"], "value": ["object/get", "d", ["quote", "taskTitle"]] }],
+              ["ui/input", { "id": ["quote", "ops-in-task-deps"], "label": ["quote", "Blocked By (optional comma-separated IDs)"], "onChange": { "debounce": true, "field": ["quote", "taskBlockedBy"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "task-a, task-b"], "value": ["object/get", "d", ["quote", "taskBlockedBy"]] }]
+            ],
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-enqueue-actions"] },
+              ["ui/button", { "action": { "type": ["quote", "enqueue-task"] }, "id": ["quote", "ops-btn-enqueue"], "label": ["quote", "Enqueue Task"], "variant": ["quote", "primary"] }],
+              ["ui/button", { "action": { "type": ["quote", "advance-clock"] }, "id": ["quote", "ops-btn-clock"], "label": ["quote", "Advance Clock (Expire Stale Leases)"], "variant": ["quote", "ghost"] }]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-tasks-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "tasks"]], ["quote", " total · "], ["number/toString", ["object/get", "snap", ["quote", "claimableCount"]]], ["quote", " claimable"]],
+              "title": ["quote", "All Queued Items"]
+            },
+            [
+              "ui/table",
+              {
+                "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Task ID"] }, { "key": ["quote", "mag"], "label": ["quote", "Mag"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }, { "key": ["quote", "owner"], "label": ["quote", "Lease"] }, { "key": ["quote", "title"], "label": ["quote", "Brief"] }, { "key": ["quote", "ctrl"], "label": ["quote", "Action"] }],
+                "id": ["quote", "ops-tasks-table"],
+                "rowKey": ["quote", "id"],
+                "rows": [
+                  "array/map",
+                  "tasks",
+                  [
+                    "lambda",
+                    ["t"],
+                    [
+                      "begin",
+                      ["define", "tid", ["object/get", "t", ["quote", "id"]]],
+                      ["define", "tst", ["object/get", "t", ["quote", "status"]]],
+                      ["define", "agent", ["object/get", "t", ["quote", "leaseAgent"], null]],
+                      ["define", "epoch", ["object/get", "t", ["quote", "leaseEpoch"], 1]],
+                      ["define", "info", ["task_badge_info", "tid", "tst"]],
+                      {
+                        "ctrl": [
+                          "cond",
+                          [
+                            ["and", ["not", ["=", "agent", null]], ["not", ["=", "tst", ["quote", "done"]]]],
+                            ["ui/button", { "action": { "agentId": "agent", "epoch": "epoch", "taskId": "tid", "type": ["quote", "release-task"] }, "id": ["string/concat", ["quote", "ops-rel-"], "tid"], "label": ["quote", "Release"], "tone": ["quote", "warn"], "variant": ["quote", "ghost"] }]
+                          ],
+                          ["else", ["quote", "—"]]
+                        ],
+                        "id": "tid",
+                        "mag": ["object/get", "t", ["quote", "magnitude"]],
+                        "owner": [
+                          "cond",
+                          [["not", ["=", "agent", null]], ["string/concat", "agent", ["quote", " (e"], ["number/toString", "epoch"], ["quote", ")"]]],
+                          ["else", ["quote", "—"]]
+                        ],
+                        "status": ["ui/badge", { "id": ["string/concat", ["quote", "q-st-"], "tid"], "tone": ["object/get", "info", ["quote", "tone"]] }, ["object/get", "info", ["quote", "label"]]],
+                        "title": ["short_text", ["object/get", "t", ["quote", "title"]], 90]
+                      }
+                    ]
+                  ]
+                ]
+              }
+            ]
+          ],
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "locks"], 0],
+              [
+                "ui/card",
+                { "id": ["quote", "ops-locks-card"], "title": ["quote", "Active Scope Locks"] },
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "taskId"], "label": ["quote", "Task"] }, { "key": ["quote", "agentId"], "label": ["quote", "Agent"] }, { "key": ["quote", "mode"], "label": ["quote", "Mode"] }, { "key": ["quote", "pathPrefix"], "label": ["quote", "Path Prefix"] }],
+                    "id": ["quote", "ops-locks-table"],
+                    "rowKey": ["quote", "pathPrefix"],
+                    "rows": "locks"
+                  }
+                ]
+              ]
+            ],
+            ["else", null]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_workers_tab",
+    [
+      "lambda",
+      ["snap", "state"],
+      [
+        "begin",
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
+        ["define", "procs", ["object/get", "snap", ["quote", "processes"]]],
+        ["define", "runs", ["object/get", "snap", ["quote", "workerRuns"]]],
+        ["define", "frics", ["object/get", "snap", ["quote", "frictionEvents"]]],
+        ["define", "sel_proc_id", ["object/get", "state", ["quote", "selectedProcessId"], null]],
+        ["define", "found_proc", ["find_or_null", "procs", ["lambda", ["p"], ["=", ["object/get", "p", ["quote", "id"]], "sel_proc_id"]]]],
+        [
+          "define",
+          "sel_proc",
+          [
+            "cond",
+            [["not", ["=", "found_proc", null]], "found_proc"],
+            [["number/greaterThan", ["array/length", "procs"], 0], ["array/head", "procs"]],
+            ["else", null]
+          ]
+        ],
+        ["define", "sel_run_id", ["object/get", "state", ["quote", "selectedRunId"], null]],
+        ["define", "found_run", ["find_or_null", "runs", ["lambda", ["r"], ["=", ["object/get", "r", ["quote", "id"]], "sel_run_id"]]]],
+        [
+          "define",
+          "sel_run",
+          [
+            "cond",
+            [["not", ["=", "found_run", null]], "found_run"],
+            [["number/greaterThan", ["array/length", "runs"], 0], ["array/head", "runs"]],
+            ["else", null]
+          ]
+        ],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-tab-workers"] },
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-launch-worker-card"],
+              "subtitle": ["quote", "Spawn isolated git-worktree headless agents claiming tasks from the shared SQLite WAL queue with live progress streaming and full Lion Procedure enforcement."],
+              "title": ["quote", "Launch Autonomous Worker Pool"]
+            },
+            [
+              "ui/grid",
+              { "columns": 3, "gap": ["quote", "sm"], "id": ["quote", "ops-worker-form-grid"] },
+              ["ui/select", { "id": ["quote", "ops-w-conc"], "label": ["quote", "Concurrency (Slots)"], "onChange": { "field": ["quote", "workerConcurrency"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "1"], ["quote", "2"], ["quote", "3"], ["quote", "4"]], "value": ["object/get", "d", ["quote", "workerConcurrency"]] }],
+              ["ui/select", { "id": ["quote", "ops-w-runner"], "label": ["quote", "Agent Runner"], "onChange": { "field": ["quote", "workerRunner"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "agy"], ["quote", "claude"]], "value": ["object/get", "d", ["quote", "workerRunner"]] }],
+              ["ui/select", { "id": ["quote", "ops-w-timeout"], "label": ["quote", "Timeout (seconds)"], "onChange": { "field": ["quote", "workerTimeoutSec"], "type": ["quote", "update-draft"] }, "options": ["array/make", ["quote", "600"], ["quote", "1200"], ["quote", "1800"]], "value": ["object/get", "d", ["quote", "workerTimeoutSec"], ["quote", "1200"]] }]
+            ],
+            [
+              "ui/row",
+              { "gap": ["quote", "md"], "id": ["quote", "ops-worker-toggles"] },
+              ["ui/toggle", { "checked": ["object/get", "d", ["quote", "workerStrictProcedure"]], "id": ["quote", "ops-w-strict"], "label": ["quote", "Strict Lion Procedure (--strict-procedure)"], "onChange": { "field": ["quote", "workerStrictProcedure"], "type": ["quote", "update-draft"] } }],
+              ["ui/toggle", { "checked": ["object/get", "d", ["quote", "workerOnce"]], "id": ["quote", "ops-w-once"], "label": ["quote", "One Task Per Slot (--once)"], "onChange": { "field": ["quote", "workerOnce"], "type": ["quote", "update-draft"] } }],
+              ["ui/toggle", { "checked": ["object/get", "d", ["quote", "workerDrainMerge"]], "id": ["quote", "ops-w-drain"], "label": ["quote", "Drain Merge Queue"], "onChange": { "field": ["quote", "workerDrainMerge"], "type": ["quote", "update-draft"] } }]
+            ],
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-worker-submit-row"] },
+              ["ui/button", { "action": { "type": ["quote", "start-worker"] }, "id": ["quote", "ops-btn-launch-worker"], "label": ["quote", "Start Worker Pool"], "variant": ["quote", "primary"] }]
+            ]
+          ],
+          [
+            "cond",
+            [
+              ["not", ["=", "sel_proc", null]],
+              [
+                "begin",
+                ["define", "sp_id", ["object/get", "sel_proc", ["quote", "id"]]],
+                ["define", "sp_st", ["object/get", "sel_proc", ["quote", "status"]]],
+                ["define", "sp_lines", ["object/get", "sel_proc", ["quote", "logLines"], ["array/make"]]],
+                ["define", "sp_pid", ["object/get", "sel_proc", ["quote", "pid"], null]],
+                [
+                  "define",
+                  "picker_buttons",
+                  [
+                    "array/map",
+                    "procs",
+                    [
+                      "lambda",
+                      ["p"],
+                      [
+                        "begin",
+                        ["define", "pid", ["object/get", "p", ["quote", "id"]]],
+                        ["ui/button", { "action": { "processId": "pid", "type": ["quote", "select-process"] }, "id": ["string/concat", ["quote", "ops-pick-proc-"], "pid"], "label": ["string/concat", ["object/get", "p", ["quote", "kind"]], ["quote", " ("], ["object/get", "p", ["quote", "status"]], ["quote", ")"]], "tone": ["cond", [["=", "pid", "sp_id"], ["quote", "accent"]], ["else", ["quote", "muted"]]], "variant": ["quote", "ghost"] }]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "ui/card",
+                  {
+                    "id": ["quote", "ops-proc-log-card"],
+                    "subtitle": ["string/concat", ["object/get", "sel_proc", ["quote", "command"]], ["quote", " · PID "], ["cond", [["not", ["=", "sp_pid", null]], ["number/toString", "sp_pid"]], ["else", ["quote", "—"]]]],
+                    "title": ["string/concat", ["quote", "Managed Process Logs: "], "sp_id"]
+                  },
+                  [
+                    "ui/row",
+                    { "gap": ["quote", "sm"], "id": ["quote", "ops-proc-picker"] },
+                    "picker_buttons",
+                    [
+                      "cond",
+                      [["=", "sp_st", ["quote", "running"]], ["ui/button", { "action": { "processId": "sp_id", "type": ["quote", "stop-process"] }, "id": ["quote", "ops-stop-selected-proc"], "label": ["quote", "Stop Process"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }]],
+                      ["else", null]
+                    ]
+                  ],
+                  [
+                    "ui/code",
+                    { "id": ["quote", "ops-proc-log-code"] },
+                    [
+                      "cond",
+                      [["number/greaterThan", ["array/length", "sp_lines"], 0], ["string/join", "sp_lines", ["quote", "\n"]]],
+                      ["else", ["quote", "(waiting for process output...)"]]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["else", null]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-runs-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "runs"]], ["quote", " persisted reports in .cache/worker-runs/"]],
+              "title": ["quote", "Worker Run Reports & Published Blog Links"]
+            },
+            [
+              "cond",
+              [
+                ["=", ["array/length", "runs"], 0],
+                ["ui/text", { "id": ["quote", "ops-no-runs"], "tone": ["quote", "muted"] }, ["quote", "No persisted worker runs recorded yet."]]
+              ],
+              [
+                "else",
+                [
+                  "ui/stack",
+                  { "gap": ["quote", "sm"], "id": ["quote", "ops-runs-stack"] },
+                  [
+                    "ui/table",
+                    {
+                      "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Run"] }, { "key": ["quote", "status"], "label": ["quote", "Outcome"] }, { "key": ["quote", "afi"], "label": ["quote", "AFI"] }, { "key": ["quote", "turns"], "label": ["quote", "Turns"] }, { "key": ["quote", "blogs"], "label": ["quote", "Blog Posts"] }, { "key": ["quote", "inspect"], "label": ["quote", "Inspect"] }],
+                      "id": ["quote", "ops-runs-table"],
+                      "rowKey": ["quote", "id"],
+                      "rows": [
+                        "array/map",
+                        "runs",
+                        [
+                          "lambda",
+                          ["r"],
+                          [
+                            "begin",
+                            ["define", "rid", ["object/get", "r", ["quote", "id"]]],
+                            ["define", "rok", ["object/get", "r", ["quote", "ok"]]],
+                            ["define", "is_sel", ["and", ["not", ["=", "sel_run", null]], ["=", ["object/get", "sel_run", ["quote", "id"]], "rid"]]],
+                            {
+                              "afi": ["number/toString", ["object/get", "r", ["quote", "afi"]]],
+                              "blogs": ["number/toString", ["array/length", ["object/get", "r", ["quote", "blogUrls"], ["array/make"]]]],
+                              "id": "rid",
+                              "inspect": ["ui/button", { "action": { "runId": "rid", "type": ["quote", "select-run"] }, "id": ["string/concat", ["quote", "ops-insp-"], "rid"], "label": ["quote", "Inspect"], "tone": ["cond", ["is_sel", ["quote", "accent"]], ["else", ["quote", "muted"]]], "variant": ["quote", "ghost"] }],
+                              "status": ["ui/badge", { "id": ["string/concat", ["quote", "ops-rst-"], "rid"], "tone": ["cond", ["rok", ["quote", "ok"]], ["else", ["quote", "error"]]] }, ["cond", ["rok", ["quote", "passed"]], ["else", ["quote", "failed"]]]],
+                              "turns": ["number/toString", ["object/get", "r", ["quote", "turns"]]]
+                            }
+                          ]
+                        ]
+                      ]
+                    }
+                  ],
+                  [
+                    "cond",
+                    [
+                      ["not", ["=", "sel_run", null]],
+                      [
+                        "begin",
+                        ["define", "sr_id", ["object/get", "sel_run", ["quote", "id"]]],
+                        ["define", "sr_blogs", ["object/get", "sel_run", ["quote", "blogUrls"], ["array/make"]]],
+                        ["define", "sr_miss", ["object/get", "sel_run", ["quote", "missingDeliverables"], ["array/make"]]],
+                        ["define", "sr_ft", ["object/get", "sel_run", ["quote", "finalText"], ["quote", ""]]],
+                        ["define", "sr_err", ["object/get", "sel_run", ["quote", "error"], ["quote", "(no final text captured)"]]],
+                        [
+                          "ui/card",
+                          {
+                            "id": ["quote", "ops-run-detail"],
+                            "subtitle": ["string/concat", ["quote", "Branch: "], ["object/get", "sel_run", ["quote", "branch"]], ["quote", " · Tokens: "], ["number/toString", ["object/get", "sel_run", ["quote", "tokens"]]], ["quote", " · Missing: "], ["cond", [["number/greaterThan", ["array/length", "sr_miss"], 0], ["string/join", "sr_miss", ["quote", ", "]]], ["else", ["quote", "none"]]]],
+                            "title": ["string/concat", ["quote", "Run Detail: "], "sr_id"]
+                          },
+                          [
+                            "cond",
+                            [
+                              ["number/greaterThan", ["array/length", "sr_blogs"], 0],
+                              [
+                                "ui/row",
+                                { "gap": ["quote", "sm"], "id": ["quote", "ops-run-blogs"] },
+                                ["array/map", "sr_blogs", ["lambda", ["u"], ["ui/link", { "external": true, "href": "u", "id": ["string/concat", ["quote", "ops-blog-"], "u"] }, "u"]]]
+                              ]
+                            ],
+                            ["else", null]
+                          ],
+                          [
+                            "ui/code",
+                            { "id": ["quote", "ops-run-final-text"] },
+                            [
+                              "cond",
+                              [["number/greaterThan", ["string/length", "sr_ft"], 0], ["short_text", "sr_ft", 1600]],
+                              ["else", "sr_err"]
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    ["else", null]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "frics"], 0],
+              [
+                "ui/card",
+                { "id": ["quote", "ops-friction-card"], "title": ["string/concat", ["quote", "SQLite Friction Events ("], ["number/toString", ["array/length", "frics"]], ["quote", ")"]] },
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "category"], "label": ["quote", "Category"] }, { "key": ["quote", "agentId"], "label": ["quote", "Agent"] }, { "key": ["quote", "summary"], "label": ["quote", "Summary"] }],
+                    "id": ["quote", "ops-friction-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": ["array/slice", "frics", 0, 15]
+                  }
+                ]
+              ]
+            ],
+            ["else", null]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_researchers_tab",
+    [
+      "lambda",
+      ["snap", "state"],
+      [
+        "begin",
+        ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
+        ["define", "fr", ["object/get", "snap", ["quote", "frontier"]]],
+        ["define", "bd", ["object/get", "snap", ["quote", "budget"]]],
+        ["define", "leads", ["object/get", "snap", ["quote", "scoutLeads"], ["array/make"]]],
+        ["define", "roadmap", ["object/get", "snap", ["quote", "roadmap"], ["array/make"]]],
+        ["define", "inbox", ["object/get", "snap", ["quote", "inboxItems"], ["array/make"]]],
+        ["define", "levels", ["object/get", "fr", ["quote", "levels"]]],
+        ["define", "domains", ["object/get", "fr", ["quote", "domains"]]],
+        ["define", "budget_alerts", ["find", { "kind": "?k", "msg": "?m" }, ["ops/budget_alert", "?k", "?m"]]],
+        [
+          "define",
+          "matrix_cols",
+          [
+            "array/concat",
+            ["array/make", { "key": ["quote", "domain"], "label": ["quote", "Domain"] }],
+            ["array/map", "levels", ["lambda", ["lv"], { "key": "lv", "label": "lv" }]]
+          ]
+        ],
+        [
+          "define",
+          "matrix_rows",
+          [
+            "array/map",
+            ["object/get", "fr", ["quote", "rows"]],
+            [
+              "lambda",
+              ["row"],
+              [
+                "begin",
+                ["define", "dom", ["object/get", "row", ["quote", "domain"]]],
+                ["define", "counts", ["object/get", "row", ["quote", "counts"]]],
+                [
+                  "define",
+                  "entries",
+                  [
+                    "array/concat",
+                    ["array/make", ["array/make", ["quote", "domain"], "dom"]],
+                    [
+                      "array/map",
+                      "levels",
+                      [
+                        "lambda",
+                        ["lv"],
+                        [
+                          "begin",
+                          ["define", "cnt", ["object/get", "counts", "lv", 0]],
+                          ["array/make", "lv", ["ui/badge", { "id": ["string/concat", ["quote", "fr-"], "dom", ["quote", "-"], "lv"], "tone": ["cell_tone", "cnt"] }, ["number/toString", "cnt"]]]
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                ["object/fromEntries", "entries"]
+              ]
+            ]
+          ]
+        ],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-tab-researchers"] },
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "budget_alerts"], 0],
+              ["ui/alert", { "id": ["quote", "ops-budget-alert"], "title": ["quote", "Charter Budget Notice"], "tone": ["quote", "warn"] }, ["object/get", ["array/head", "budget_alerts"], ["quote", "msg"]]]
+            ],
+            ["else", null]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-res-budget-card"],
+              "subtitle": ["quote", "Charter-enforced spend caps (allowAutoMergeToMain = false) and nonstop discovery + research execution controls."],
+              "title": ["quote", "Research Budget & Discovery Controls"]
+            },
+            [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-res-budget-bars"] },
+              ["ui/progress", { "display": ["string/concat", ["fmt_cents", ["object/get", "bd", ["quote", "spentTodayCents"]]], ["quote", " / "], ["fmt_cents", ["object/get", "bd", ["quote", "dailyCapCents"]]]], "id": ["quote", "ops-prog-day"], "label": ["quote", "Daily Budget"], "max": ["object/get", "bd", ["quote", "dailyCapCents"]], "tone": ["quote", "accent"], "value": ["object/get", "bd", ["quote", "spentTodayCents"]] }],
+              ["ui/progress", { "display": ["string/concat", ["fmt_cents", ["object/get", "bd", ["quote", "spentWeekCents"]]], ["quote", " / "], ["fmt_cents", ["object/get", "bd", ["quote", "weeklyCapCents"]]]], "id": ["quote", "ops-prog-week"], "label": ["quote", "Weekly Budget"], "max": ["object/get", "bd", ["quote", "weeklyCapCents"]], "tone": ["quote", "ok"], "value": ["object/get", "bd", ["quote", "spentWeekCents"]] }]
+            ],
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-res-controls"] },
+              ["ui/button", { "action": { "type": ["quote", "run-research-cycle"] }, "id": ["quote", "ops-res-run"], "label": ["quote", "Run Research Cycle"], "variant": ["quote", "primary"] }],
+              ["ui/button", { "action": { "type": ["quote", "run-scout-harvest"] }, "id": ["quote", "ops-res-harvest"], "label": ["quote", "Harvest Feeds"], "variant": ["quote", "ghost"] }],
+              ["ui/button", { "action": { "type": ["quote", "run-research-digest"] }, "id": ["quote", "ops-res-digest"], "label": ["quote", "Generate Digest"], "variant": ["quote", "ghost"] }],
+              ["ui/button", { "action": { "type": ["quote", "refresh-roadmap"] }, "id": ["quote", "ops-res-refresh-rm"], "label": ["quote", "Load / Refresh Adoption Roadmap"], "variant": ["quote", "ghost"] }]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-scout-leads-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "leads"]], ["quote", " persisted leads from latest Harvest Feeds run (.cache/research-scout/latest-harvest.json)"]],
+              "title": ["quote", "Harvested Scout Leads"]
+            },
+            [
+              "cond",
+              [
+                ["=", ["array/length", "leads"], 0],
+                ["ui/text", { "id": ["quote", "ops-no-scout-leads"], "tone": ["quote", "muted"] }, ["quote", "No harvested leads saved yet. Click Harvest Feeds above to populate leads from arXiv, OpenAlex, Semantic Scholar, GitHub, HN, and Lobsters."]]
+              ],
+              [
+                "else",
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "source"], "label": ["quote", "Source"] }, { "key": ["quote", "title"], "label": ["quote", "Lead"] }, { "key": ["quote", "domain"], "label": ["quote", "Domain"] }, { "key": ["quote", "level"], "label": ["quote", "Level"] }, { "key": ["quote", "queue"], "label": ["quote", "Inbox"] }],
+                    "id": ["quote", "ops-scout-leads-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "leads", 0, 15],
+                      [
+                        "lambda",
+                        ["ld"],
+                        [
+                          "begin",
+                          ["define", "lid", ["object/get", "ld", ["quote", "id"]]],
+                          ["define", "lurl", ["object/get", "ld", ["quote", "url"]]],
+                          ["define", "lttl", ["object/get", "ld", ["quote", "title"]]],
+                          ["define", "ldom", ["object/get", "ld", ["quote", "domain"]]],
+                          ["define", "llv", ["object/get", "ld", ["quote", "level"]]],
+                          {
+                            "domain": "ldom",
+                            "id": "lid",
+                            "level": "llv",
+                            "queue": ["ui/button", { "action": { "domain": "ldom", "level": "llv", "title": "lttl", "type": ["quote", "queue-scout-lead"], "url": "lurl" }, "id": ["string/concat", ["quote", "sl-q-"], "lid"], "label": ["quote", "Add to Inbox"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }],
+                            "source": ["ui/badge", { "id": ["string/concat", ["quote", "sl-src-"], "lid"], "tone": ["quote", "muted"] }, ["object/get", "ld", ["quote", "source"]]],
+                            "title": ["ui/link", { "external": true, "href": "lurl", "id": ["string/concat", ["quote", "sl-lnk-"], "lid"] }, ["short_text", "lttl", 72]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-frontier-card"],
+              "subtitle": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", " / "], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]], ["quote", " niches covered · "], ["number/toString", ["object/get", "fr", ["quote", "uncoveredNiches"]]], ["quote", " uncovered"]],
+              "title": ["quote", "MAP-Elites Frontier Coverage (9 Domains × 6 Levels)"]
+            },
+            ["ui/table", { "columns": "matrix_cols", "id": ["quote", "ops-frontier-table"], "rowKey": ["quote", "domain"], "rows": "matrix_rows" }]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-roadmap-card"],
+              "subtitle": [
+                "cond",
+                [["object/get", "snap", ["quote", "roadmapLoaded"]], ["string/concat", ["number/toString", ["array/length", "roadmap"]], ["quote", " open to_build candidates ready for human-gated promotion"]]],
+                ["else", ["quote", "Click Load / Refresh Adoption Roadmap above to query live to_build candidates from research/model.json."]]
+              ],
+              "title": ["quote", "Open Research Adoption Roadmap (HITL Promote -> Queue)"]
+            },
+            [
+              "cond",
+              [
+                ["=", ["array/length", "roadmap"], 0],
+                [
+                  "ui/text",
+                  { "id": ["quote", "ops-roadmap-empty"], "tone": ["quote", "muted"] },
+                  [
+                    "cond",
+                    [["object/get", "snap", ["quote", "roadmapLoaded"]], ["quote", "Zero open to_build candidates found."]],
+                    ["else", ["quote", "Roadmap not loaded yet (deferred for fast live polling)."]]
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "stage"], "label": ["quote", "Stage"] }, { "key": ["quote", "runId"], "label": ["quote", "Run"] }, { "key": ["quote", "candidateId"], "label": ["quote", "Candidate"] }, { "key": ["quote", "mag"], "label": ["quote", "Mag"] }, { "key": ["quote", "promote"], "label": ["quote", "Promote"] }],
+                    "id": ["quote", "ops-roadmap-table"],
+                    "rowKey": ["quote", "candidateId"],
+                    "rows": [
+                      "array/map",
+                      ["array/slice", "roadmap", 0, 25],
+                      [
+                        "lambda",
+                        ["item"],
+                        [
+                          "begin",
+                          ["define", "cid", ["object/get", "item", ["quote", "candidateId"]]],
+                          ["define", "rid", ["object/get", "item", ["quote", "runId"]]],
+                          {
+                            "candidateId": "cid",
+                            "mag": ["object/get", "item", ["quote", "magnitude"]],
+                            "promote": [
+                              "cond",
+                              [["object/get", "item", ["quote", "isUnexamined"]], ["ui/badge", { "id": ["string/concat", ["quote", "rm-unex-"], "cid"], "tone": ["quote", "warn"] }, ["quote", "unexamined"]]],
+                              ["else", ["ui/button", { "action": { "candidateId": "cid", "runId": "rid", "type": ["quote", "promote-candidate"] }, "id": ["string/concat", ["quote", "rm-prom-"], "cid"], "label": ["quote", "Promote"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]]
+                            ],
+                            "runId": "rid",
+                            "stage": ["number/toString", ["object/get", "item", ["quote", "stage"]]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ],
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-inbox-card"],
+              "subtitle": ["quote", "Drop a URL (paper, repo, blog, or X thread) directly into research/inbox.json at top human priority."],
+              "title": ["string/concat", ["quote", "Research Inbox ("], ["number/toString", ["array/length", "inbox"]], ["quote", " leads)"]]
+            },
+            [
+              "ui/grid",
+              { "columns": 2, "gap": ["quote", "sm"], "id": ["quote", "ops-inbox-form"] },
+              ["ui/input", { "id": ["quote", "ops-in-url"], "label": ["quote", "Source URL (http/https)"], "onChange": { "debounce": true, "field": ["quote", "inboxUrl"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "https://arxiv.org/abs/..."], "value": ["object/get", "d", ["quote", "inboxUrl"]] }],
+              ["ui/input", { "id": ["quote", "ops-in-title"], "label": ["quote", "Title"], "onChange": { "debounce": true, "field": ["quote", "inboxTitle"], "type": ["quote", "update-draft"] }, "placeholder": ["quote", "Paper or tool title"], "value": ["object/get", "d", ["quote", "inboxTitle"]] }],
+              ["ui/select", { "id": ["quote", "ops-in-domain"], "label": ["quote", "Domain"], "onChange": { "field": ["quote", "inboxDomain"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "domains"], 0], "domains"], ["else", ["array/make", ["quote", "pl_compilers"], ["quote", "hci_ux_end_user"]]]], "value": ["object/get", "d", ["quote", "inboxDomain"]] }],
+              ["ui/select", { "id": ["quote", "ops-in-level"], "label": ["quote", "Abstraction Level"], "onChange": { "field": ["quote", "inboxLevel"], "type": ["quote", "update-draft"] }, "options": ["cond", [["number/greaterThan", ["array/length", "levels"], 0], "levels"], ["else", ["array/make", ["quote", "system"], ["quote", "ux_pattern"]]]], "value": ["object/get", "d", ["quote", "inboxLevel"]] }]
+            ],
+            ["ui/row", { "gap": ["quote", "sm"], "id": ["quote", "ops-inbox-submit"] }, ["ui/button", { "action": { "type": ["quote", "add-inbox-lead"] }, "id": ["quote", "ops-btn-add-inbox"], "label": ["quote", "Add to Research Inbox"], "tone": ["quote", "accent"], "variant": ["quote", "ghost"] }]],
+            [
+              "cond",
+              [
+                ["number/greaterThan", ["array/length", "inbox"], 0],
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "title"], "label": ["quote", "Title"] }, { "key": ["quote", "domain"], "label": ["quote", "Domain"] }, { "key": ["quote", "level"], "label": ["quote", "Level"] }, { "key": ["quote", "remove"], "label": ["quote", "Action"] }],
+                    "id": ["quote", "ops-inbox-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      "inbox",
+                      [
+                        "lambda",
+                        ["it"],
+                        [
+                          "begin",
+                          ["define", "it_id", ["object/get", "it", ["quote", "id"]]],
+                          {
+                            "domain": ["object/get", "it", ["quote", "domain"]],
+                            "id": "it_id",
+                            "level": ["object/get", "it", ["quote", "level"]],
+                            "remove": ["ui/button", { "action": { "leadId": "it_id", "type": ["quote", "remove-inbox-lead"] }, "id": ["string/concat", ["quote", "inb-rm-"], "it_id"], "label": ["quote", "Remove"], "tone": ["quote", "error"], "variant": ["quote", "ghost"] }],
+                            "title": ["object/get", "it", ["quote", "title"]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ],
+              ["else", null]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_merge_tab",
+    [
+      "lambda",
+      ["snap"],
+      [
+        "begin",
+        ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
+        ["define", "branches", ["object/get", "snap", ["quote", "branches"]]],
+        ["define", "res_br", ["object/get", "branches", ["quote", "researchBranches"]]],
+        ["define", "work_br", ["object/get", "branches", ["quote", "workerBranches"]]],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-tab-merge"] },
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-mq-card"],
+              "subtitle": ["quote", "Speculative batch merge queue (work/merge_item) with atomic git update-ref CAS landing."],
+              "title": ["string/concat", ["quote", "Speculative Merge Queue ("], ["number/toString", ["array/length", "m_items"]], ["quote", ")"]]
+            },
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-mq-actions"] },
+              ["ui/button", { "action": { "dryRun": true, "type": ["quote", "run-merge-queue"] }, "id": ["quote", "ops-mq-dry"], "label": ["quote", "Dry-Run Merge Queue"], "variant": ["quote", "ghost"] }],
+              ["ui/button", { "action": { "dryRun": false, "type": ["quote", "run-merge-queue"] }, "id": ["quote", "ops-mq-drain"], "label": ["quote", "Drain Merge Queue"], "variant": ["quote", "primary"] }]
+            ],
+            [
+              "cond",
+              [["=", ["array/length", "m_items"], 0], ["ui/text", { "id": ["quote", "ops-mq-empty"], "tone": ["quote", "muted"] }, ["quote", "Merge queue is currently empty."]]],
+              ["else", ["ui/table", { "columns": ["array/make", { "key": ["quote", "id"], "label": ["quote", "Item"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "epoch"], "label": ["quote", "Epoch"] }, { "key": ["quote", "status"], "label": ["quote", "Status"] }], "id": ["quote", "ops-mq-table"], "rowKey": ["quote", "id"], "rows": "m_items" }]]
+            ]
+          ],
+          [
+            "ui/grid",
+            { "columns": 2, "gap": ["quote", "md"], "id": ["quote", "ops-branches-grid"] },
+            [
+              "ui/card",
+              { "id": ["quote", "ops-res-branches"], "title": ["string/concat", ["quote", "Staged Research Branches ("], ["number/toString", ["array/length", "res_br"]], ["quote", ")"]] },
+              [
+                "cond",
+                [["=", ["array/length", "res_br"], 0], ["ui/text", { "id": ["quote", "ops-no-res-br"], "tone": ["quote", "muted"] }, ["quote", "No staged research/auto/* branches waiting."]]],
+                ["else", ["ui/list", { "id": ["quote", "ops-res-br-list"], "items": ["array/map", "res_br", ["lambda", ["b"], { "title": "b" }]] }]]
+              ]
+            ],
+            [
+              "ui/card",
+              { "id": ["quote", "ops-work-branches"], "title": ["string/concat", ["quote", "Worker Branches ("], ["number/toString", ["array/length", "work_br"]], ["quote", ")"]] },
+              [
+                "cond",
+                [["=", ["array/length", "work_br"], 0], ["ui/text", { "id": ["quote", "ops-no-work-br"], "tone": ["quote", "muted"] }, ["quote", "No active worker/* branches."]]],
+                ["else", ["ui/list", { "id": ["quote", "ops-work-br-list"], "items": ["array/map", "work_br", ["lambda", ["b"], { "title": "b" }]] }]]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "build_proofs_tab",
+    [
+      "lambda",
+      ["proofs"],
+      [
+        "begin",
+        ["define", "passing", ["find", "?n", ["ops/proof_ok", "?n"]]],
+        [
+          "ui/stack",
+          { "gap": ["quote", "md"], "id": ["quote", "ops-tab-proofs"] },
+          [
+            "ui/card",
+            {
+              "id": ["quote", "ops-proofs-card"],
+              "subtitle": ["string/concat", ["number/toString", ["array/length", "passing"]], ["quote", " / "], ["number/toString", ["array/length", "proofs"]], ["quote", " formal proofs & TLA+ checks verified in Lion (packages/metrics/ops/formal-spec.lion.json + tla-model.lion.json)"]],
+              "title": ["quote", "Formal Proof Specifications & TLA+ Models"]
+            },
+            [
+              "ui/row",
+              { "gap": ["quote", "sm"], "id": ["quote", "ops-proofs-actions"] },
+              ["ui/button", { "action": { "force": true, "type": ["quote", "verify-models"] }, "id": ["quote", "ops-btn-verify-models"], "label": ["quote", "Re-run Lion Proofs & TLA+ Model"], "variant": ["quote", "primary"] }]
+            ],
+            [
+              "cond",
+              [
+                ["=", ["array/length", "proofs"], 0],
+                ["ui/text", { "id": ["quote", "ops-no-proofs"], "tone": ["quote", "muted"] }, ["quote", "Click Re-run Lion Proofs & TLA+ Model above to evaluate formal-spec.lion.json and tla-model.lion.json live."]]
+              ],
+              [
+                "else",
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "name"], "label": ["quote", "Specification / Model"] }, { "key": ["quote", "kind"], "label": ["quote", "Lion Proof Engine"] }, { "key": ["quote", "status"], "label": ["quote", "Result"] }, { "key": ["quote", "detail"], "label": ["quote", "Guarantee"] }],
+                    "id": ["quote", "ops-proofs-table"],
+                    "rowKey": ["quote", "name"],
+                    "rows": [
+                      "array/map",
+                      "proofs",
+                      [
+                        "lambda",
+                        ["pr"],
+                        [
+                          "begin",
+                          ["define", "pname", ["object/get", "pr", ["quote", "name"]]],
+                          ["define", "ok", ["and", ["=", ["object/get", "pr", ["quote", "holds"]], true], ["=", ["object/get", "pr", ["quote", "valid"]], true]]],
+                          {
+                            "detail": ["object/get", "pr", ["quote", "detail"]],
+                            "kind": ["ui/badge", { "id": ["string/concat", ["quote", "pr-k-"], "pname"], "tone": ["quote", "muted"] }, ["object/get", "pr", ["quote", "kind"]]],
+                            "name": "pname",
+                            "status": ["ui/badge", { "id": ["string/concat", ["quote", "pr-s-"], "pname"], "tone": ["cond", ["ok", ["quote", "ok"]], ["else", ["quote", "error"]]] }, ["cond", ["ok", ["quote", "proved · valid"]], ["else", ["quote", "failed"]]]]
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "view",
+    [
+      "lambda",
+      [],
+      [
+        "begin",
+        ["define", "snap", "ops/snapshot"],
+        ["define", "state", "ops/ui_state"],
+        ["define", "proofs", "ops/proof_checks"],
+        ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
+        ["define", "procs", ["object/get", "snap", ["quote", "processes"]]],
+        ["define", "fr", ["object/get", "snap", ["quote", "frontier"]]],
+        ["define", "bd", ["object/get", "snap", ["quote", "budget"]]],
+        ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
+        ["define", "running_cnt", ["array/length", ["array/filter", "procs", ["lambda", ["p"], ["=", ["object/get", "p", ["quote", "status"]], ["quote", "running"]]]]]],
+        ["define", "active_leases", ["array/length", ["array/filter", "tasks", ["lambda", ["t"], ["and", ["not", ["=", ["object/get", "t", ["quote", "leaseAgent"], null], null]], ["not", ["=", ["object/get", "t", ["quote", "status"]], ["quote", "done"]]]]]]]],
+        ["define", "passing_proofs", ["array/length", ["find", "?n", ["ops/proof_ok", "?n"]]]],
+        ["define", "tab", ["object/get", "state", ["quote", "activeTab"], ["quote", "overview"]]],
+        ["define", "toast", ["object/get", "state", ["quote", "toast"], null]],
+        [
+          "define",
+          "body",
+          [
+            "cond",
+            [["=", "tab", ["quote", "queue"]], ["build_queue_tab", "snap", "state"]],
+            [["=", "tab", ["quote", "workers"]], ["build_workers_tab", "snap", "state"]],
+            [["=", "tab", ["quote", "researchers"]], ["build_researchers_tab", "snap", "state"]],
+            [["=", "tab", ["quote", "merge"]], ["build_merge_tab", "snap"]],
+            [["=", "tab", ["quote", "proofs"]], ["build_proofs_tab", "proofs"]],
+            ["else", ["build_overview_tab", "snap"]]
+          ]
+        ],
+        [
+          "ui/stack",
+          { "className": ["quote", "ops-shell"], "gap": ["quote", "md"], "id": ["quote", "ops-root"] },
+          [
+            "ui/row",
+            { "align": ["quote", "center"], "className": ["quote", "ops-topbar"], "gap": ["quote", "sm"], "id": ["quote", "ops-topbar"] },
+            ["ui/heading", { "id": ["quote", "ops-title"], "level": 1 }, ["quote", "Lion Mission Control"]],
+            ["ui/badge", { "id": ["quote", "ops-live-badge"], "tone": ["quote", "ok"] }, ["quote", "Pure Lion · SWMR Live"]],
+            ["ui/badge", { "id": ["quote", "ops-updated-badge"], "tone": ["quote", "muted"] }, ["string/concat", ["quote", "Updated "], ["string/slice", ["object/get", "snap", ["quote", "updatedAt"]], 11, 19], ["quote", " UTC"]]],
+            ["ui/button", { "action": { "type": ["quote", "refresh"] }, "id": ["quote", "ops-btn-refresh"], "label": ["quote", "Refresh"], "variant": ["quote", "ghost"] }]
+          ],
+          [
+            "cond",
+            [
+              ["not", ["=", "toast", null]],
+              ["ui/alert", { "id": ["quote", "ops-toast"], "title": ["quote", "Action Status"], "tone": ["object/get", "toast", ["quote", "tone"]] }, ["object/get", "toast", ["quote", "message"]]]
+            ],
+            ["else", null]
+          ],
+          [
+            "ui/grid",
+            { "columns": 4, "gap": ["quote", "sm"], "id": ["quote", "ops-kpi-grid"] },
+            ["ui/metric", { "caption": ["string/concat", ["number/toString", ["array/length", "tasks"]], ["quote", " total tasks"]], "id": ["quote", "ops-kpi-queue"], "label": ["quote", "Claimable Queue"], "tone": ["quote", "accent"], "value": ["number/toString", ["object/get", "snap", ["quote", "claimableCount"]]] }],
+            ["ui/metric", { "caption": ["string/concat", ["number/toString", "active_leases"], ["quote", " active leases"]], "id": ["quote", "ops-kpi-workers"], "label": ["quote", "Running Procs"], "tone": ["cond", [["number/greaterThan", "running_cnt", 0], ["quote", "ok"]], ["else", ["quote", "muted"]]], "value": ["number/toString", "running_cnt"] }],
+            ["ui/metric", { "caption": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "uncoveredNiches"]]], ["quote", " uncovered"]], "id": ["quote", "ops-kpi-frontier"], "label": ["quote", "Research Frontier"], "tone": ["quote", "ok"], "value": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", "/"], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]]] }],
+            ["ui/metric", { "caption": ["string/concat", ["quote", "Cap "], ["fmt_cents", ["object/get", "bd", ["quote", "dailyCapCents"]]]], "id": ["quote", "ops-kpi-spend"], "label": ["quote", "Daily Spend"], "tone": ["quote", "muted"], "value": ["fmt_cents", ["object/get", "bd", ["quote", "spentTodayCents"]]] }]
+          ],
+          [
+            "ui/tabs",
+            {
+              "active": "tab",
+              "id": ["quote", "ops-tabs"],
+              "onChange": { "type": ["quote", "set-tab"] },
+              "tabs": [
+                "array/make",
+                { "id": ["quote", "overview"], "label": ["quote", "Overview"] },
+                { "badge": ["number/toString", ["array/length", "tasks"]], "id": ["quote", "queue"], "label": ["quote", "Queue & DAG"] },
+                { "badge": ["number/toString", "running_cnt"], "id": ["quote", "workers"], "label": ["quote", "Workers"] },
+                { "badge": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", "/"], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]]], "id": ["quote", "researchers"], "label": ["quote", "Researchers & Frontier"] },
+                { "badge": ["number/toString", ["array/length", "m_items"]], "id": ["quote", "merge"], "label": ["quote", "Merge & Branches"] },
+                { "badge": ["string/concat", ["number/toString", "passing_proofs"], ["quote", "/"], ["number/toString", ["array/length", "proofs"]]], "id": ["quote", "proofs"], "label": ["quote", "Proofs & TLA+"] }
+              ]
+            },
+            "body"
+          ]
+        ]
+      ]
+    ]
+  ],
+  ["view"]
+]

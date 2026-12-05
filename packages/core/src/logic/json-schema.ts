@@ -220,7 +220,7 @@ export const databaseToJsonSchema = (database: LogicDatabase): DatabaseJsonSchem
   }
   const relations: Record<string, JsonSchema> = {  };
   for (const [name, info] of database.relations) {
-    relations[name] = { ...(fixedTuple([{ "const": name }, ...(info.columns.map(((column) => ({ "description": column }))))])), "description": `Fact tuple for relation "${name}" (${info.columns.join(", ")})` };
+    relations[name] = { ...(fixedTuple([{ "const": name }, ...(info.columns.map(((column) => ({ "description": column }))))])), "description": `Relation "${name}" (${info.columns.join(", ")})` };
   }
   return { "$defs": ctx.defs, "$schema": DRAFT_2020_12, relations };
 };
@@ -292,7 +292,7 @@ export const lionProgramJsonSchema = (options: LionProgramJsonSchemaOptions = { 
   }
   defs.CallExpression = { "anyOf": callBranches };
   defs.Expression = { "anyOf": [{ "type": "string" }, { "type": "number" }, { "type": "boolean" }, { "type": "null" }, { "items": false, "maxItems": 0, "type": "array" }, { "additionalProperties": EXPR_REF, "type": "object" }, { "$ref": "#/$defs/CallExpression" }] };
-  return { ...((includeDraftHeader ? { "$schema": DRAFT_2020_12 } : {  })), "$defs": defs, "$ref": "#/$defs/Expression", "description": `Draft 2020-12 JSON Schema for Lion programs (mode: ${mode})` };
+  return { ...((includeDraftHeader ? { "$schema": DRAFT_2020_12 } : {  })), "$defs": defs, "$ref": "#/$defs/Expression", "description": `Lion Schema (${mode})` };
 };
 
 const EXPR_REF: JsonSchema = { "$ref": "#/$defs/Expression" };

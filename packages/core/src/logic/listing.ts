@@ -10,6 +10,7 @@ import { isPredicate, listWithoutMost, namesItself, notAShape, openWithoutRest }
 import { optionalInner, throughNames } from "@/logic/symbols";
 import { allowedBy, buildOf, isPlainObject, LogicValue, nameOf, relationOf, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
 import { isRecursiveInductive } from "@/logic/fit";
+import { solverLimitMsg } from "@/logic/solver";
 
 interface Path {
   readonly around: ReadonlySet<SchemaInfo>;
@@ -35,7 +36,7 @@ const inward = ({ around }: Path): Path =>
   ({ around, "here": new Set() });
 
 const tooMany = () =>
-  new LogicError({ "message": `A schema that stands for each value it allows may allow at most ${MOST_LISTED.toLocaleString("en")} values, so that listing them ends soon. Narrow it, or bind the value with a relation goal first.` });
+  new LogicError({ "message": solverLimitMsg("listed values", MOST_LISTED.toLocaleString("en")) });
 
 /** Each listing in turn, or the first that cannot list. */
 const all = (listings: readonly Listing[]) => {

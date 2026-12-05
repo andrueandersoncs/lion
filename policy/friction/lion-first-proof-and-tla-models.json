@@ -1,0 +1,24 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "procedural-ts-spec-without-lion-app-and-tla-model",
+      "human",
+      "metrics",
+      "promoted",
+      "packages/metrics/ops/tla-model.lion.json",
+      "probe:ops-tla-model-verified"
+    ],
+    [
+      "friction_lesson",
+      "vdom-select-hidden-overwrite-on-sse-poll",
+      "human",
+      "packages",
+      "promoted",
+      "specs/ui/vdom.lion.json",
+      "probe:ui-select-preserved-across-rerender"
+    ]
+  ]
+]

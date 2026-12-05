@@ -1,13 +1,20 @@
 // Generated from specs/metrics/ops-ui.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * DOM-free @lionlang/ui Mission Control view builder rendering Workers, Researchers, Queue DAG, MAP-Elites Frontier, Telemetry/AFI, Run Reports, and Merge Queue into formally verifiable UiNode trees.
+ * Thin DOM-free Lion runtime host executing Lion Mission Control directly from packages/metrics/ops/app.lion.json, formal-spec.lion.json, and tla-model.lion.json inside Lion's in-memory LogicDatabase + @lionlang/ui bindings.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import type { UiChild, UiNode, UiProps } from "../../ui/src/types.ts";
-import { frontierCellTone, taskStatusTone } from "./ops-kernel.ts";
-import type { OpsManagedProcess, OpsSnapshot, OpsTaskItem, OpsWorkerRunReport } from "./ops-snapshot.ts";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { run } from "@lionlang/core/evaluation/evaluate";
+import { LogicDatabase } from "@lionlang/core/logic/database";
+import { stdlib } from "@lionlang/core/modules";
+import { Effect } from "effect";
+import { makeUiBindings } from "../../ui/src/bindings.ts";
+import type { UiNode } from "../../ui/src/types.ts";
+import type { OpsManagedProcess, OpsSnapshot, OpsTaskItem } from "./ops-snapshot.ts";
+import { REPOSITORY } from "./sources.ts";
 
 export interface OpsDraftState {
   readonly inboxDomain: string;
@@ -17,101 +24,85 @@ export interface OpsDraftState {
   readonly inboxUrl: string;
   readonly taskBlockedBy: string;
   readonly taskId: string;
-  readonly taskMagnitude: string;
+  readonly taskMagnitude: "XS" | "S" | "M" | "L" | "P-N";
   readonly taskTitle: string;
   readonly workerConcurrency: string;
   readonly workerDrainMerge: boolean;
   readonly workerOnce: boolean;
-  readonly workerRunner: string;
+  readonly workerRunner: "agy" | "claude";
   readonly workerStrictProcedure: boolean;
+  readonly workerTimeoutSec: string;
+}
+
+export interface OpsProofCheckResult {
+  readonly detail: string;
+  readonly holds: boolean;
+  readonly kind: string;
+  readonly name: string;
+  readonly valid: boolean;
 }
 
 export interface OpsUiState {
-  readonly activeTab: "merge" | "overview" | "queue" | "researchers" | "workers";
+  readonly activeTab: "merge" | "overview" | "proofs" | "queue" | "researchers" | "workers";
   readonly drafts: OpsDraftState;
   readonly selectedProcessId: string | undefined;
   readonly selectedRunId: string | undefined;
-  readonly toast: { readonly message: string; readonly tone: "accent" | "error" | "ok" | "warn" } | undefined;
+  readonly toast: { readonly message: string; readonly tone: "error" | "ok" | "warn" } | undefined;
 }
 
-const ui = (kind: UiNode["$ui"], props: UiProps, ...children: readonly (UiChild | null | undefined | false)[]): UiNode =>
-  ({ "$ui": kind, "children": children.filter(((c): c is UiChild => (c !== null) && (c !== undefined) && (c !== false))), props });
+const UI_BINDINGS: Record<string, unknown> = makeUiBindings();
+
+const CACHED_PROOF_RESULTS: Map<string, readonly OpsProofCheckResult[]> = new Map<string, readonly OpsProofCheckResult[]>();
+
+const resolveLionProgramPath = (repoRoot: string, relPath: string): string => {
+  const localPath = join(repoRoot, relPath);
+  return existsSync(localPath) ? localPath : join(REPOSITORY, relPath);
+};
+
+const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
+  return JSON.parse(readFileSync(resolveLionProgramPath(repoRoot, relPath), "utf8"));
+};
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "drafts": { "inboxDomain": "pl_compilers", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true }, "selectedProcessId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "drafts": { "inboxDomain": "pl_compilers", "inboxLevel": "system", "inboxNotes": "", "inboxTitle": "", "inboxUrl": "", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTimeoutSec": "1200" }, "selectedProcessId": undefined, "selectedRunId": undefined, "toast": undefined });
 
-const formatCents = (cents: number): string =>
-  `$${((cents / 100)).toFixed(2)}`;
-
-const shortText = (raw: string, maxLen: number): string => {
-  if (raw.length > maxLen) {
-    return `${raw.slice(0, (maxLen - 1))}…`;
+/** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
+export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
+  const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
+  const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
+  const cacheKey = `${fPath}|${tPath}`;
+  const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
+  if (cached !== undefined) {
+    return cached;
   }
-  return raw;
+  const formalProg = JSON.parse(readFileSync(fPath, "utf8"));
+  const tlaProg = JSON.parse(readFileSync(tPath, "utf8"));
+  const formalRes = Effect.runSync(run(formalProg, stdlib)) as readonly OpsProofCheckResult[];
+  const tlaRes = Effect.runSync(run(tlaProg, stdlib)) as readonly OpsProofCheckResult[];
+  const combined = formalRes.concat(tlaRes);
+  CACHED_PROOF_RESULTS.set(cacheKey, combined);
+  return combined;
 };
 
-const buildTaskDagNode = (tasks: readonly OpsTaskItem[]): UiNode => {
-  if (tasks.length === 0) {
-    return ui("text", { "id": "ops-dag-empty", "tone": "muted" }, "No queued tasks yet. Enqueue a task or promote a research roadmap item.");
+/** Evaluates Lion Mission Control (packages/metrics/ops/app.lion.json) directly inside Lion's in-memory LogicDatabase + @lionlang/ui bindings over the live snapshot and formal proof verdicts. */
+export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofChecks: readonly OpsProofCheckResult[] = [], repoRoot: string = REPOSITORY): UiNode => {
+  const appProg = loadLionProgram(repoRoot, "packages/metrics/ops/app.lion.json") as readonly unknown[];
+  const factStmts = [] as unknown[];
+  for (const t of snap.tasks) {
+    factStmts.push(["fact", ["ops/task", ["quote", t.id], ["quote", t.status], t.isBlocked, t.hasExpiredLease, (t.leaseAgent !== undefined)]]);
   }
-  const nodes = tasks.map(((t: OpsTaskItem) => ({ "id": t.id, "label": shortText(t.id, 28), "metric": t.magnitude, "subtitle": t.status, "tone": taskStatusTone(t.status, t.isBlocked, t.hasExpiredLease) })));
-  const edges = [] as { readonly from: string; readonly label: string; readonly to: string }[];
-  for (const t of tasks) {
-    for (const dep of t.blockedBy) {
-      edges.push({ "from": dep, "label": "blocks", "to": t.id });
-    }
+  for (const p of snap.processes) {
+    factStmts.push(["fact", ["ops/process", ["quote", p.id], ["quote", p.status], (p.exitCode ?? 0)]]);
   }
-  return ui("graph", { edges, "height": 260, "id": "ops-task-dag", "layout": "layered", nodes, "title": `Work Queue Dependency DAG (${tasks.length} tasks, ${edges.length} blockers)`, "width": 960 });
-};
-
-const buildOverviewTab = (snap: OpsSnapshot): UiNode => {
-  const runningProcs = snap.processes.filter(((p: OpsManagedProcess) => p.status === "running"));
-  const openTasks = snap.tasks.filter(((t: OpsTaskItem) => t.status !== "done"));
-  return ui("stack", { "gap": "md", "id": "ops-tab-overview" }, ui("card", { "id": "ops-quick-actions-card", "subtitle": "Trigger autonomous workers, discovery scouts, merge-queue cycles, or lease-clock advancement directly from Mission Control.", "title": "Quick Control Actions" }, ui("row", { "gap": "sm", "id": "ops-quick-actions-row" }, ui("button", { "action": { "type": "start-worker" }, "id": "ops-act-start-worker", "label": "Launch Worker Pool", "variant": "primary" }), ui("button", { "action": { "type": "run-scout-harvest" }, "id": "ops-act-scout", "label": "Run Scout Harvest", "variant": "ghost" }), ui("button", { "action": { "type": "run-research-digest" }, "id": "ops-act-digest", "label": "Generate Research Digest", "variant": "ghost" }), ui("button", { "action": { "dryRun": true, "type": "run-merge-queue" }, "id": "ops-act-mq-dry", "label": "Dry-Run Merge Queue", "variant": "ghost" }), ui("button", { "action": { "type": "advance-clock" }, "id": "ops-act-clock", "label": "Advance Work Clock", "variant": "ghost" }))), buildTaskDagNode(snap.tasks), ui("grid", { "columns": 2, "gap": "md", "id": "ops-overview-grid" }, ui("card", { "id": "ops-ov-queue", "subtitle": `${openTasks.length} open / claimed tasks`, "title": "Active Work Queue" }, ui("table", { "columns": [{ "key": "id", "label": "Task" }, { "key": "mag", "label": "Mag" }, { "key": "status", "label": "Status" }], "id": "ops-ov-queue-table", "rowKey": "id", "rows": (openTasks.slice(0, 8)).map(((t: OpsTaskItem) => ({ "id": t.id, "mag": t.magnitude, "status": ui("badge", { "id": `ov-st-${t.id}`, "tone": taskStatusTone(t.status, t.isBlocked, t.hasExpiredLease) }, (t.isBlocked ? "blocked" : t.status)) }))) })), ui("card", { "id": "ops-ov-procs", "subtitle": `${runningProcs.length} running · ${snap.workerRuns.length} recent reports`, "title": "Workers & Managed Processes" }, (snap.processes.length === 0 ? ui("text", { "id": "ops-ov-no-procs", "tone": "muted" }, "No local processes launched from Mission Control yet. Click Launch Worker Pool or Run Scout Harvest above.") : ui("table", { "columns": [{ "key": "kind", "label": "Kind" }, { "key": "status", "label": "State" }, { "key": "action", "label": "Control" }], "id": "ops-ov-proc-table", "rowKey": "id", "rows": (snap.processes.slice(0, 6)).map(((p: OpsManagedProcess) => ({ "action": (p.status === "running" ? ui("button", { "action": { "processId": p.id, "type": "stop-process" }, "id": `ov-stop-${p.id}`, "label": "Stop", "tone": "error", "variant": "ghost" }) : ui("button", { "action": { "processId": p.id, "type": "select-process" }, "id": `ov-log-${p.id}`, "label": "Logs", "variant": "ghost" })), "id": p.id, "kind": p.kind, "status": ui("badge", { "id": `ov-pst-${p.id}`, "tone": (p.status === "running" ? "accent" : (p.exitCode === 0 ? "ok" : "error")) }, p.status) }))) })))));
-};
-
-const buildQueueTab = (snap: OpsSnapshot, state: OpsUiState): UiNode => {
-  const d = state.drafts;
-  return ui("stack", { "gap": "md", "id": "ops-tab-queue" }, buildTaskDagNode(snap.tasks), ui("card", { "id": "ops-enqueue-card", "subtitle": "Add a new task directly to Lion's shared SQLite WAL work queue (work/task + optional work/blocks edges).", "title": "Enqueue New Work Task" }, ui("grid", { "columns": 2, "gap": "sm", "id": "ops-enqueue-grid" }, ui("input", { "id": "ops-in-task-id", "label": "Task ID", "onChange": { "field": "taskId", "type": "update-draft" }, "placeholder": "feat-my-task", "value": d.taskId }), ui("select", { "id": "ops-in-task-mag", "label": "Magnitude", "onChange": { "field": "taskMagnitude", "type": "update-draft" }, "options": ["XS", "S", "M", "L", "P-N"], "value": d.taskMagnitude }), ui("input", { "id": "ops-in-task-title", "label": "Title / Brief (supports [scope:write:...])", "onChange": { "field": "taskTitle", "type": "update-draft" }, "placeholder": "Implement feature X [scope:write:packages/repl]", "value": d.taskTitle }), ui("input", { "id": "ops-in-task-deps", "label": "Blocked By (optional comma-separated IDs)", "onChange": { "field": "taskBlockedBy", "type": "update-draft" }, "placeholder": "task-a, task-b", "value": d.taskBlockedBy })), ui("row", { "gap": "sm", "id": "ops-enqueue-actions" }, ui("button", { "action": { "type": "enqueue-task" }, "id": "ops-btn-enqueue", "label": "Enqueue Task", "variant": "primary" }), ui("button", { "action": { "type": "advance-clock" }, "id": "ops-btn-clock", "label": "Advance Clock (Expire Stale Leases)", "variant": "ghost" }))), ui("card", { "id": "ops-tasks-card", "subtitle": `${snap.tasks.length} total · ${snap.claimableCount} claimable`, "title": "All Queued Items" }, ui("table", { "columns": [{ "key": "id", "label": "Task ID" }, { "key": "mag", "label": "Mag" }, { "key": "status", "label": "Status" }, { "key": "owner", "label": "Lease" }, { "key": "title", "label": "Brief" }, { "key": "ctrl", "label": "Action" }], "id": "ops-tasks-table", "rowKey": "id", "rows": snap.tasks.map(((t: OpsTaskItem) => ({ "ctrl": ((t.leaseAgent !== undefined) && (t.status !== "done") ? ui("button", { "action": { "agentId": t.leaseAgent, "epoch": (t.leaseEpoch ?? 1), "taskId": t.id, "type": "release-task" }, "id": `ops-rel-${t.id}`, "label": "Release", "tone": "warn", "variant": "ghost" }) : "—"), "id": t.id, "mag": t.magnitude, "owner": (t.leaseAgent !== undefined ? `${t.leaseAgent} (e${t.leaseEpoch ?? 0})` : "—"), "status": ui("badge", { "id": `q-st-${t.id}`, "tone": taskStatusTone(t.status, t.isBlocked, t.hasExpiredLease) }, (t.hasExpiredLease ? "expired" : (t.isBlocked ? "blocked" : t.status))), "title": shortText(t.title, 90) }))) })), (snap.scopeLocks.length > 0 ? ui("card", { "id": "ops-locks-card", "title": "Active Scope Locks" }, ui("table", { "columns": [{ "key": "taskId", "label": "Task" }, { "key": "agentId", "label": "Agent" }, { "key": "mode", "label": "Mode" }, { "key": "pathPrefix", "label": "Path Prefix" }], "id": "ops-locks-table", "rowKey": "pathPrefix", "rows": snap.scopeLocks })) : null));
-};
-
-const buildWorkersTab = (snap: OpsSnapshot, state: OpsUiState): UiNode => {
-  const d = state.drafts;
-  const selProc = snap.processes.find(((p: OpsManagedProcess) => p.id === state.selectedProcessId)) ?? snap.processes[0];
-  const selRun = snap.workerRuns.find(((r: OpsWorkerRunReport) => r.id === state.selectedRunId)) ?? snap.workerRuns[0];
-  return ui("stack", { "gap": "md", "id": "ops-tab-workers" }, ui("card", { "id": "ops-launch-worker-card", "subtitle": "Spawn isolated git-worktree headless agents claiming tasks from the shared SQLite WAL queue with full Lion Procedure enforcement.", "title": "Launch Autonomous Worker Pool" }, ui("grid", { "columns": 2, "gap": "sm", "id": "ops-worker-form-grid" }, ui("select", { "id": "ops-w-conc", "label": "Concurrency (Slots)", "onChange": { "field": "workerConcurrency", "type": "update-draft" }, "options": ["1", "2", "3", "4"], "value": d.workerConcurrency }), ui("select", { "id": "ops-w-runner", "label": "Agent Runner", "onChange": { "field": "workerRunner", "type": "update-draft" }, "options": ["agy", "claude"], "value": d.workerRunner })), ui("row", { "gap": "md", "id": "ops-worker-toggles" }, ui("toggle", { "checked": d.workerStrictProcedure, "id": "ops-w-strict", "label": "Strict Lion Procedure (--strict-procedure)", "onChange": { "field": "workerStrictProcedure", "type": "update-draft" } }), ui("toggle", { "checked": d.workerOnce, "id": "ops-w-once", "label": "One Task Per Slot (--once)", "onChange": { "field": "workerOnce", "type": "update-draft" } }), ui("toggle", { "checked": d.workerDrainMerge, "id": "ops-w-drain", "label": "Drain Merge Queue", "onChange": { "field": "workerDrainMerge", "type": "update-draft" } })), ui("row", { "gap": "sm", "id": "ops-worker-submit-row" }, ui("button", { "action": { "type": "start-worker" }, "id": "ops-btn-launch-worker", "label": "Start Worker Pool", "variant": "primary" }))), (selProc !== undefined ? ui("card", { "id": "ops-proc-log-card", "subtitle": `${selProc.command} · PID ${selProc.pid ?? "—"}`, "title": `Managed Process Logs: ${selProc.id}` }, ui("row", { "gap": "sm", "id": "ops-proc-picker" }, ...(snap.processes.map(((p: OpsManagedProcess) => ui("button", { "action": { "processId": p.id, "type": "select-process" }, "id": `ops-pick-proc-${p.id}`, "label": `${p.kind} (${p.status})`, "tone": (p.id === selProc.id ? "accent" : "muted"), "variant": "ghost" })))), (selProc.status === "running" ? ui("button", { "action": { "processId": selProc.id, "type": "stop-process" }, "id": "ops-stop-selected-proc", "label": "Stop Process", "tone": "error", "variant": "ghost" }) : null)), ui("code", { "id": "ops-proc-log-code" }, (selProc.logLines.length > 0 ? selProc.logLines.join("\n") : "(waiting for process output...)"))) : null), ui("card", { "id": "ops-runs-card", "subtitle": `${snap.workerRuns.length} persisted reports in .cache/worker-runs/`, "title": "Worker Run Reports & Published Blog Links" }, (snap.workerRuns.length === 0 ? ui("text", { "id": "ops-no-runs", "tone": "muted" }, "No persisted worker runs recorded yet.") : ui("stack", { "gap": "sm", "id": "ops-runs-stack" }, ui("table", { "columns": [{ "key": "id", "label": "Run" }, { "key": "status", "label": "Outcome" }, { "key": "afi", "label": "AFI" }, { "key": "turns", "label": "Turns" }, { "key": "blogs", "label": "Blog Posts" }, { "key": "inspect", "label": "Inspect" }], "id": "ops-runs-table", "rowKey": "id", "rows": snap.workerRuns.map(((r: OpsWorkerRunReport) => ({ "afi": String(r.afi), "blogs": String(r.blogUrls.length), "id": r.id, "inspect": ui("button", { "action": { "runId": r.id, "type": "select-run" }, "id": `ops-insp-${r.id}`, "label": "Inspect", "tone": ((selRun !== undefined) && (selRun.id === r.id) ? "accent" : "muted"), "variant": "ghost" }), "status": ui("badge", { "id": `ops-rst-${r.id}`, "tone": (r.ok ? "ok" : "error") }, (r.ok ? "passed" : "failed")), "turns": String(r.turns) }))) }), (selRun !== undefined ? ui("card", { "id": "ops-run-detail", "subtitle": `Branch: ${selRun.branch} · Tokens: ${selRun.tokens} · Missing: ${selRun.missingDeliverables.length > 0 ? selRun.missingDeliverables.join(", ") : "none"}`, "title": `Run Detail: ${selRun.id}` }, (selRun.blogUrls.length > 0 ? ui("row", { "gap": "sm", "id": "ops-run-blogs" }, ...(selRun.blogUrls.map(((u: string) => ui("link", { "external": true, "href": u, "id": `ops-blog-${u}` }, u))))) : null), ui("code", { "id": "ops-run-final-text" }, (selRun.finalText.length > 0 ? shortText(selRun.finalText, 1600) : (selRun.error ?? "(no final text captured)")))) : null)))), (snap.frictionEvents.length > 0 ? ui("card", { "id": "ops-friction-card", "title": `SQLite Friction Events (${snap.frictionEvents.length})` }, ui("table", { "columns": [{ "key": "category", "label": "Category" }, { "key": "agentId", "label": "Agent" }, { "key": "summary", "label": "Summary" }], "id": "ops-friction-table", "rowKey": "id", "rows": snap.frictionEvents.slice(0, 15) })) : null));
-};
-
-const buildResearchersTab = (snap: OpsSnapshot, state: OpsUiState): UiNode => {
-  const d = state.drafts;
-  const fr = snap.frontier;
-  const bd = snap.budget;
-  const matrixCols = ([{ "key": "domain", "label": "Domain" }]).concat(fr.levels.map(((lv: string) => ({ "key": lv, "label": lv }))));
-  const matrixRows = [] as Record<string, unknown>[];
-  for (const row of fr.rows) {
-    {
-      const rec = { "domain": row.domain } as Record<string, unknown>;
-      for (const lv of fr.levels) {
-        {
-          const cnt = row.counts[lv] ?? 0;
-          rec[lv] = ui("badge", { "id": `fr-${row.domain}-${lv}`, "tone": frontierCellTone(cnt) }, String(cnt));
-        }
-      }
-      matrixRows.push(rec);
-    }
+  for (const pr of proofChecks) {
+    factStmts.push(["fact", ["ops/proof_check", ["quote", pr.name], ["quote", pr.kind], pr.holds, pr.valid, ["quote", pr.detail]]]);
   }
-  return ui("stack", { "gap": "md", "id": "ops-tab-researchers" }, ui("card", { "id": "ops-res-budget-card", "subtitle": "Charter-enforced spend caps (allowAutoMergeToMain = false) and nonstop discovery controls.", "title": "Research Budget & Discovery Controls" }, ui("grid", { "columns": 2, "gap": "sm", "id": "ops-res-budget-bars" }, ui("progress", { "display": `${formatCents(bd.spentTodayCents)} / ${formatCents(bd.dailyCapCents)}`, "id": "ops-prog-day", "label": "Daily Budget", "max": bd.dailyCapCents, "tone": "accent", "value": bd.spentTodayCents }), ui("progress", { "display": `${formatCents(bd.spentWeekCents)} / ${formatCents(bd.weeklyCapCents)}`, "id": "ops-prog-week", "label": "Weekly Budget", "max": bd.weeklyCapCents, "tone": "ok", "value": bd.spentWeekCents })), ui("row", { "gap": "sm", "id": "ops-res-controls" }, ui("button", { "action": { "type": "run-scout-harvest" }, "id": "ops-res-harvest", "label": "Harvest Feeds", "variant": "primary" }), ui("button", { "action": { "type": "run-research-digest" }, "id": "ops-res-digest", "label": "Generate Digest", "variant": "ghost" }), ui("button", { "action": { "type": "refresh-roadmap" }, "id": "ops-res-refresh-rm", "label": "Load / Refresh Adoption Roadmap", "variant": "ghost" }))), ui("card", { "id": "ops-frontier-card", "subtitle": `${fr.coveredNiches} / ${fr.totalNiches} niches covered · ${fr.uncoveredNiches} uncovered`, "title": "MAP-Elites Frontier Coverage (9 Domains × 6 Levels)" }, ui("table", { "columns": matrixCols, "id": "ops-frontier-table", "rowKey": "domain", "rows": matrixRows })), ui("card", { "id": "ops-roadmap-card", "subtitle": (snap.roadmapLoaded ? `${snap.roadmap.length} open to_build candidates ready for human-gated promotion` : "Click Load / Refresh Adoption Roadmap above to query live to_build candidates from research/model.json."), "title": "Open Research Adoption Roadmap (HITL Promote -> Queue)" }, (snap.roadmap.length === 0 ? ui("text", { "id": "ops-roadmap-empty", "tone": "muted" }, (snap.roadmapLoaded ? "Zero open to_build candidates found." : "Roadmap not loaded yet (deferred for fast 2s live polling).")) : ui("table", { "columns": [{ "key": "stage", "label": "Stage" }, { "key": "runId", "label": "Run" }, { "key": "candidateId", "label": "Candidate" }, { "key": "mag", "label": "Mag" }, { "key": "promote", "label": "Promote" }], "id": "ops-roadmap-table", "rowKey": "candidateId", "rows": (snap.roadmap.slice(0, 25)).map(((item: OpsSnapshot["roadmap"][number]) => ({ "candidateId": item.candidateId, "mag": item.magnitude, "promote": (item.isUnexamined ? ui("badge", { "id": `rm-unex-${item.candidateId}`, "tone": "warn" }, "unexamined") : ui("button", { "action": { "candidateId": item.candidateId, "runId": item.runId, "type": "promote-candidate" }, "id": `rm-prom-${item.candidateId}`, "label": "Promote", "tone": "accent", "variant": "ghost" })), "runId": item.runId, "stage": String(item.stage) }))) }))), ui("card", { "id": "ops-inbox-card", "subtitle": "Drop a URL (paper, repo, blog, or X thread) directly into research/inbox.json at top human priority.", "title": `Research Inbox (${snap.inboxItems.length} leads)` }, ui("grid", { "columns": 2, "gap": "sm", "id": "ops-inbox-form" }, ui("input", { "id": "ops-in-url", "label": "Source URL (http/https)", "onChange": { "field": "inboxUrl", "type": "update-draft" }, "placeholder": "https://arxiv.org/abs/...", "value": d.inboxUrl }), ui("input", { "id": "ops-in-title", "label": "Title", "onChange": { "field": "inboxTitle", "type": "update-draft" }, "placeholder": "Paper or tool title", "value": d.inboxTitle }), ui("select", { "id": "ops-in-domain", "label": "Domain", "onChange": { "field": "inboxDomain", "type": "update-draft" }, "options": (fr.domains.length > 0 ? fr.domains : ["pl_compilers", "hci_ux_end_user"]), "value": d.inboxDomain }), ui("select", { "id": "ops-in-level", "label": "Abstraction Level", "onChange": { "field": "inboxLevel", "type": "update-draft" }, "options": (fr.levels.length > 0 ? fr.levels : ["system", "ux_pattern"]), "value": d.inboxLevel })), ui("row", { "gap": "sm", "id": "ops-inbox-submit" }, ui("button", { "action": { "type": "add-inbox-lead" }, "id": "ops-btn-add-inbox", "label": "Add to Research Inbox", "tone": "accent", "variant": "ghost" })), (snap.inboxItems.length > 0 ? ui("table", { "columns": [{ "key": "title", "label": "Title" }, { "key": "domain", "label": "Domain" }, { "key": "level", "label": "Level" }, { "key": "remove", "label": "Action" }], "id": "ops-inbox-table", "rowKey": "id", "rows": snap.inboxItems.map(((it: OpsSnapshot["inboxItems"][number]) => ({ "domain": it.domain, "id": it.id, "level": it.level, "remove": ui("button", { "action": { "leadId": it.id, "type": "remove-inbox-lead" }, "id": `inb-rm-${it.id}`, "label": "Remove", "tone": "error", "variant": "ghost" }), "title": it.title }))) }) : null)));
-};
-
-const buildMergeTab = (snap: OpsSnapshot): UiNode =>
-  ui("stack", { "gap": "md", "id": "ops-tab-merge" }, ui("card", { "id": "ops-mq-card", "subtitle": "Speculative batch merge queue (work/merge_item) with atomic git update-ref CAS landing.", "title": `Speculative Merge Queue (${snap.mergeItems.length})` }, ui("row", { "gap": "sm", "id": "ops-mq-actions" }, ui("button", { "action": { "dryRun": true, "type": "run-merge-queue" }, "id": "ops-mq-dry", "label": "Dry-Run Merge Queue", "variant": "ghost" }), ui("button", { "action": { "dryRun": false, "type": "run-merge-queue" }, "id": "ops-mq-drain", "label": "Drain Merge Queue", "variant": "primary" })), (snap.mergeItems.length === 0 ? ui("text", { "id": "ops-mq-empty", "tone": "muted" }, "Merge queue is currently empty.") : ui("table", { "columns": [{ "key": "id", "label": "Item" }, { "key": "branch", "label": "Branch" }, { "key": "epoch", "label": "Epoch" }, { "key": "status", "label": "Status" }], "id": "ops-mq-table", "rowKey": "id", "rows": snap.mergeItems }))), ui("grid", { "columns": 2, "gap": "md", "id": "ops-branches-grid" }, ui("card", { "id": "ops-res-branches", "title": `Staged Research Branches (${snap.branches.researchBranches.length})` }, (snap.branches.researchBranches.length === 0 ? ui("text", { "id": "ops-no-res-br", "tone": "muted" }, "No staged research/auto/* branches waiting.") : ui("list", { "id": "ops-res-br-list", "items": snap.branches.researchBranches.map(((b: string) => ({ "title": b }))) }))), ui("card", { "id": "ops-work-branches", "title": `Worker Branches (${snap.branches.workerBranches.length})` }, (snap.branches.workerBranches.length === 0 ? ui("text", { "id": "ops-no-work-br", "tone": "muted" }, "No active worker/* branches.") : ui("list", { "id": "ops-work-br-list", "items": snap.branches.workerBranches.map(((b: string) => ({ "title": b }))) })))));
-
-/** Renders the complete Lion Mission Control @lionlang/ui tree from a live OpsSnapshot and OpsUiState. */
-export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState): UiNode => {
-  const runningCount = (snap.processes.filter(((p: OpsManagedProcess) => p.status === "running"))).length;
-  const activeLeasesCount = (snap.tasks.filter(((t: OpsTaskItem) => (t.leaseAgent !== undefined) && (t.status !== "done")))).length;
-  const tab = state.activeTab;
-  const body = tab === "queue" ? buildQueueTab(snap, state) : (tab === "workers" ? buildWorkersTab(snap, state) : (tab === "researchers" ? buildResearchersTab(snap, state) : (tab === "merge" ? buildMergeTab(snap) : buildOverviewTab(snap))));
-  return ui("stack", { "className": "ops-shell", "gap": "md", "id": "ops-root" }, ui("row", { "align": "center", "className": "ops-topbar", "gap": "sm", "id": "ops-topbar" }, ui("heading", { "id": "ops-title", "level": 1 }, "Lion Mission Control"), ui("badge", { "id": "ops-live-badge", "tone": "ok" }, "Loopback Live · SSE"), ui("badge", { "id": "ops-updated-badge", "tone": "muted" }, `Updated ${snap.updatedAt.slice(11, 19)} UTC`), ui("button", { "action": { "type": "refresh" }, "id": "ops-btn-refresh", "label": "Refresh", "variant": "ghost" })), (state.toast !== undefined ? ui("alert", { "id": "ops-toast", "title": "Action Status", "tone": state.toast.tone }, state.toast.message) : null), ui("grid", { "columns": 4, "gap": "sm", "id": "ops-kpi-grid" }, ui("metric", { "caption": `${snap.tasks.length} total tasks`, "id": "ops-kpi-queue", "label": "Claimable Queue", "tone": "accent", "value": String(snap.claimableCount) }), ui("metric", { "caption": `${activeLeasesCount} active leases`, "id": "ops-kpi-workers", "label": "Running Procs", "tone": (runningCount > 0 ? "ok" : "muted"), "value": String(runningCount) }), ui("metric", { "caption": `${snap.frontier.uncoveredNiches} uncovered`, "id": "ops-kpi-frontier", "label": "Research Frontier", "tone": "ok", "value": `${snap.frontier.coveredNiches}/${snap.frontier.totalNiches}` }), ui("metric", { "caption": `Cap ${formatCents(snap.budget.dailyCapCents)}`, "id": "ops-kpi-spend", "label": "Daily Spend", "tone": "muted", "value": formatCents(snap.budget.spentTodayCents) })), ui("tabs", { "active": tab, "id": "ops-tabs", "onChange": { "type": "set-tab" }, "tabs": [{ "id": "overview", "label": "Overview" }, { "badge": String(snap.tasks.length), "id": "queue", "label": "Queue & DAG" }, { "badge": String(runningCount), "id": "workers", "label": "Workers" }, { "badge": `${snap.frontier.coveredNiches}/${snap.frontier.totalNiches}`, "id": "researchers", "label": "Researchers & Frontier" }, { "badge": String(snap.mergeItems.length), "id": "merge", "label": "Merge & Branches" }] }, body));
+  factStmts.push(["fact", ["ops/budget", snap.budget.spentTodayCents, snap.budget.dailyCapCents, snap.budget.spentWeekCents, snap.budget.weeklyCapCents]]);
+  const head = appProg.slice(0, -1);
+  const tail = appProg[(appProg.length - 1)];
+  const fullProg = (head.concat(factStmts)).concat([tail]);
+  const database = new LogicDatabase();
+  const env = { ...(stdlib), ...({ ...(UI_BINDINGS), "ops/proof_checks": proofChecks, "ops/snapshot": JSON.parse(JSON.stringify(snap)), "ops/ui_state": JSON.parse(JSON.stringify(state)) }) };
+  return Effect.runSync(run(fullProg, env, { database })) as UiNode;
 };

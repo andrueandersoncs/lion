@@ -1,0 +1,205 @@
+# Source: duckdb/duckdb @ 68f07121 — Storage, Compression, string_t, Extensions
+## src/include/duckdb/common/types/string_type.hpp (lines 26-85)
+struct string_t {
+	friend struct StringComparisonOperators;
+
+public:
+	static constexpr idx_t PREFIX_BYTES = 4 * sizeof(char);
+	static constexpr idx_t INLINE_BYTES = 12 * sizeof(char);
+	static constexpr idx_t HEADER_SIZE = sizeof(uint32_t) + PREFIX_BYTES;
+	static constexpr idx_t MAX_STRING_SIZE = NumericLimits<uint32_t>::Maximum();
+#ifndef DUCKDB_DEBUG_NO_INLINE
+	static constexpr idx_t PREFIX_LENGTH = PREFIX_BYTES;
+	static constexpr idx_t INLINE_LENGTH = INLINE_BYTES;
+#else
+	static constexpr idx_t PREFIX_LENGTH = 0;
+	static constexpr idx_t INLINE_LENGTH = 0;
+#endif
+
+	string_t() = default;
+	explicit string_t(uint32_t len) {
+		value.inlined.length = len;
+		memset(value.inlined.inlined, 0, INLINE_BYTES);
+	}
+	string_t(const char *data, uint32_t len) {
+		value.inlined.length = len;
+		D_ASSERT(data || GetSize() == 0);
+		if (IsInlined()) {
+			// zero initialize the prefix first
+			// this makes sure that strings with length smaller than 4 still have an equal prefix
+			memset(value.inlined.inlined, 0, INLINE_BYTES);
+			if (GetSize() == 0) {
+				return;
+			}
+			// small string: inlined
+			memcpy(value.inlined.inlined, data, GetSize());
+		} else {
+			// large string: store pointer
+#ifndef DUCKDB_DEBUG_NO_INLINE
+			memcpy(value.pointer.prefix, data, PREFIX_LENGTH);
+#else
+			memset(value.pointer.prefix, 0, PREFIX_BYTES);
+#endif
+			value.pointer.ptr = (char *)data; // NOLINT
+		}
+	}
+
+	string_t(const char *data) // NOLINT: Allow implicit conversion from `const char*`
+	    : string_t(data, UnsafeNumericCast<uint32_t>(strlen(data))) {
+	}
+	string_t(const string &value) // NOLINT: Allow implicit conversion from `const char*`
+	    : string_t(value.c_str(), UnsafeNumericCast<uint32_t>(value.size())) {
+	}
+
+	bool IsInlined() const {
+		return GetSize() <= INLINE_LENGTH;
+	}
+
+	const char *GetData() const {
+		return IsInlined() ? const_char_ptr_cast(value.inlined.inlined) : value.pointer.ptr;
+	}
+	const char *GetDataUnsafe() const {
+		return GetData();
+## src/storage/compression directory
+CMakeLists.txt
+alp
+alprd.cpp
+bitpacking.cpp
+bitpacking_hugeint.cpp
+chimp
+compression_segment_reader.cpp
+dict_fsst
+dict_fsst.cpp
+dictionary
+dictionary_compression.cpp
+empty_validity.cpp
+fixed_size_uncompressed.cpp
+fsst.cpp
+numeric_constant.cpp
+patas.cpp
+rle.cpp
+roaring
+standard_compression_state.cpp
+string_uncompressed.cpp
+uncompressed.cpp
+validity_uncompressed.cpp
+zstd.cpp
+## extension/ExtensionDistribution.md (lines 1-58)
+## Extension served via URLs
+
+When performing `INSTALL name`, if the file is not present locally or bundled via static linking, it will be downloaded from the network.
+Extensions are served from URLs like: http://extensions.duckdb.org/v0.8.1/windows_arm64/name.duckdb_extension.gz
+
+Unpacking this:
+```
+http://extensions.duckdb.org/              The extension registry URL (can have subfolders)
+v0.8.1/                                     The version identifier
+osx_arm64/                                  The platform this extension is compatible with
+name                                        The default name of a given extension
+.duckdb_extension                           Fixed file identifier
+.gz                                         Extension served as gzipped file
+```
+
+Extension registry defaults to duckdb's one, but can be set via `SET custom_extension_repository="http://some.url.org/subfolder1/subfolder2/"`.
+
+## Local extensions
+
+`INSTALL name` will download, un-zip and save the extension locally at a path like `~/.duckdb/extensions/v0.8.1/osx_arm64/name.duckdb_extension`.
+
+```
+~/.duckdb/                                  The local configuration folder
+extensions/                                 Fixed subfolder dedicated to extensions
+v0.8.1/                                     The version identifier
+osx_arm64/                                  The platform this extension is compatible with
+name                                        The default name of a given extension
+.duckdb_extension                           Fixed file identifier
+```
+
+Configuration folder defaults to be placed in home directory, but can be overwritten via `SET home_directory='/some/folder'`.
+
+## WebAssembly loadable extensions (in flux)
+
+```
+https://extensions.duckdb.org/ 	            The extension registry URL (can have subfolders)
+wasm/                                       wasm-subfolder, required
+v1.27.0/                                    The DuckDB-Wasm version identifier
+webassembly_eh/                             The platform/feature-set this extension is compatible with
+name                                        The default name of a given extension
+.duckdb_extension                           Fixed file identifier
+```
+
+DuckDB-Wasm extensions are downloaded by the browsers WITHOUT appending .gz, since decompression status is agreed using headers such as `Accept-Encoding: *` and `Content-Encoding: br`.
+
+### Version identifier
+
+Either the git tag (`v0.8.0`, `v0.8.1`, ...) or the git hash of a given duckdb version.
+It's chosen at compile time and baked in DuckDB. A given duckdb executable or library is tied to a single version identifier.
+
+### Platform
+
+Fixed at compile time via platform detection and baked in DuckDB.
+
+### Extension name
+
+Extension names should start with a letter, use only ascii lower case letters, numbers, dots ('.') or underscores ('_'), and have reasonable length (< 64 characters).
+## src/transaction/duck_transaction_manager.cpp (lines 1-60)
+#include "duckdb/transaction/duck_transaction_manager.hpp"
+#include "duckdb/logging/log_manager.hpp"
+
+#include "duckdb/main/client_data.hpp"
+
+#include "duckdb/catalog/catalog_set.hpp"
+#include "duckdb/common/exception/transaction_exception.hpp"
+#include "duckdb/common/exception.hpp"
+#include "duckdb/common/helper.hpp"
+#include "duckdb/common/types/timestamp.hpp"
+#include "duckdb/catalog/catalog.hpp"
+#include "duckdb/catalog/dependency_manager.hpp"
+#include "duckdb/storage/storage_manager.hpp"
+#include "duckdb/storage/block_manager.hpp"
+#include "duckdb/transaction/commit_state.hpp"
+#include "duckdb/transaction/duck_transaction.hpp"
+#include "duckdb/transaction/transaction_data.hpp"
+#include "duckdb/main/client_context.hpp"
+#include "duckdb/main/connection_manager.hpp"
+#include "duckdb/main/attached_database.hpp"
+#include "duckdb/main/database_manager.hpp"
+#include "duckdb/transaction/meta_transaction.hpp"
+#include "duckdb/main/settings.hpp"
+#include "duckdb/storage/checkpoint/checkpoint_options.hpp"
+#include "duckdb/storage/write_ahead_log.hpp"
+#include "duckdb/common/string_util.hpp"
+
+namespace duckdb {
+
+static ErrorData BuildAutocheckpointError(AttachedDatabase &db, const std::exception &ex) {
+	ErrorData original(ex);
+	string recovery = db.IsInitialDatabase() ? "Reopen the database instance to recover."
+	                                         : "Detach and reattach the database to recover.";
+	string msg = StringUtil::Format("Transaction COMMIT succeeded and is durable, but the autocheckpoint failed. %s %s",
+	                                recovery, original.RawMessage());
+	return ErrorData(original.Type(), msg);
+}
+
+void DuckCleanupInfo::Cleanup() {
+	for (auto &transaction : transactions) {
+		if (transaction->awaiting_cleanup) {
+			transaction->Cleanup(lowest_visibility_bound);
+			transaction->awaiting_cleanup = false;
+		}
+	}
+}
+
+bool DuckCleanupInfo::ScheduleCleanup() noexcept {
+	return !transactions.empty();
+}
+
+DuckTransactionManager::DuckTransactionManager(AttachedDatabase &db) : TransactionManager(db) {
+	// the first timestamp a real transaction can draw: one past the bootstrap stamp, which is also
+	// the bound the system transaction reads at
+	current_start_timestamp = SYSTEM_TRANSACTION_TIMESTAMP + 1;
+	lowest_remaining_start = current_start_timestamp;
+	last_commit = SYSTEM_TRANSACTION_TIMESTAMP;
+	// transaction ID starts very high:
+	// it should be much higher than the current start timestamp
+	// if transaction_id < start_timestamp for any set of active transactions

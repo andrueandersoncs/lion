@@ -83,8 +83,17 @@ type End = Range["low"];
 export type Enumerated = | { readonly solutions: readonly Values[] }
   | { readonly infinite: string };
 
+export const solverLimitMsg = (kind: string, limit: string): string =>
+  `Solver limit exceeded (${kind}): ${limit}. Narrow the question.`;
+
+export const proofSpecMsg = (op: string, kind: string, detail: string): string =>
+  `${op} invalid spec (${kind}): ${detail}.`;
+
+export const proofSpecLogicError = (op: string, kind: string, detail: string): LogicError =>
+  new LogicError({ "message": proofSpecMsg(op, kind, detail) });
+
 const boundsUnsupportedMsg = (detail: string): string =>
-  `proof/bounds unsupported constraint: ${detail}.`;
+  proofSpecMsg("proof/bounds", "constraint", detail);
 
 /** A Lion number as the rational it stands for: a JavaScript number is the decimal its shortest digits write, so 0.1 is one tenth. */
 export const fromNumber = (value: LionNumber): Rational => {
@@ -157,7 +166,7 @@ export const meets = (constraint: Constraint, values: Values) => {
 };
 
 const tooHard = () =>
-  new LogicError({ "message": `These constraints are too many to decide soon: more than ${MOST_CONSTRAINTS.toLocaleString("en")} arise while eliminating their variables, or more than ${MOST_CASES.toLocaleString("en")} cases split from "not equal". Narrow the question.` });
+  new LogicError({ "message": solverLimitMsg("constraints/cases", `${MOST_CONSTRAINTS.toLocaleString("en")}/${MOST_CASES.toLocaleString("en")}`) });
 
 const runWithLimit = <T>(fn: () => T, reset = true): T => {
   if (reset) {
@@ -815,7 +824,7 @@ export const enumerate = (constraints: readonly Constraint[], sorts: ReadonlyMap
   if (name === undefined) {
     solutions.push(new Map(fixed));
     if (solutions.length > MOST_SOLUTIONS) {
-      throw new LogicError({ "message": `A question may give at most ${MOST_SOLUTIONS.toLocaleString("en")} answers from values no goal binds. Narrow it.` });
+      throw new LogicError({ "message": solverLimitMsg("answers", MOST_SOLUTIONS.toLocaleString("en")) });
     }
     return;
   }

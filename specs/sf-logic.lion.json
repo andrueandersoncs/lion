@@ -4194,7 +4194,7 @@
     },
     {
       "name": "evaluateQuery",
-      "doc": "[\"query\", goal, options?]; options are read as written, not evaluated. Outside of rules/assuming it runs right away; inside rules, find, or assuming it evaluates against the active (or hypothetical) database.",
+      "doc": "[\"query\", goal, options?]; options stay unevaluated, not evaluated. Outside of rules/assuming it runs right away; inside rules, find, or assuming it evaluates against the active (or hypothetical) database.",
       "localNames": [
         "_",
         "goal",

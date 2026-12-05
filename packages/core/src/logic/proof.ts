@@ -26,7 +26,7 @@ import { checkRupCertificate } from "@/logic/sat";
 import { checkRewriteCertificate } from "@/logic/simp";
 import { checkArrayAxiomCertificate, checkArrayExtCertificate, checkDpllTCertificate, checkForallInstCertificate, checkSosCertificate } from "@/logic/smt";
 import { checkAdtAxiomCertificate } from "@/logic/smt-theories";
-import { type BoundEnd, type Bounds, type BoundsAcc, constant, type Constraint, finishBounds, linearBoundsOf, makeBoundsAcc, mergeBoundsInto, minus, quadraticBoundsOf, ratioBoundsOf, solve, type Sort, sortsFor, times, type Values, variable } from "@/logic/solver";
+import { type BoundEnd, type Bounds, type BoundsAcc, constant, type Constraint, finishBounds, linearBoundsOf, makeBoundsAcc, mergeBoundsInto, minus, proofSpecLogicError, quadraticBoundsOf, ratioBoundsOf, solve, type Sort, sortsFor, times, type Values, variable } from "@/logic/solver";
 import { cloneContext, type Context, fitsOf, formulaOf, noEvalContext, refuteLinearPieces, shapeFor, term as symbolicTerm, withDefinitions } from "@/logic/symbolic";
 import { checkSymbolicLivenessCertificate } from "@/logic/symbolic-temporal";
 import { and, ANY_REST_SCHEMA, atom as atomFormula, type Cases, cleanVar, concrete, equal, FALSE, fieldsWithRest, type Formula, itemsOf as symListItems, leavesOf, not, one, or, product, type Sym, TRUE } from "@/logic/symbols";
@@ -1127,13 +1127,13 @@ const extractVerifiedLemmas = (options: unknown): Effect.Effect<readonly Verifie
     return Effect.succeed([]);
   }
   if (!(Array.isArray(rawUsing))) {
-    return logicError(`The proof/prove option "using" must be a list of proved values, but found ${show(rawUsing)}.`);
+    return Effect.fail(proofSpecLogicError("proof/prove", "using list", show(rawUsing)));
   }
   const lemmas: VerifiedLemma[] = [];
   for (const item of rawUsing) {
     const goal = isRecord(item) ? provedGoals.get(item) : undefined;
     if (((!(isRecord(item)) || (item.proved !== true)) || !(verifyProof(item))) || (goal === undefined)) {
-      return logicError(`The proof/prove option "using" expects verified proofs returned by proof/prove, but found ${show(item)}.`);
+      return Effect.fail(proofSpecLogicError("proof/prove", "using item", show(item)));
     }
     const exists = isForm(goal, "not") ? existsParts(goal.parts[0]) : undefined;
     if (exists !== undefined) {
@@ -1413,7 +1413,7 @@ const processSymbolicChoice = (model: Model, target: unknown, choice: {
   }, sorts: ReadonlyMap<string, Sort>, bVars: Vars, state: BoundsRunState): LogicEffect<void> =>
   Effect.gen(function* () {
   if (choice.waiting.length > 0) {
-    return yield* logicError(`proof/bounds cannot solve waiting goal ${show(choice.waiting[0]?.goal)}: ${choice.waiting[0]?.why ?? ""}`);
+    return yield* Effect.fail(proofSpecLogicError("proof/bounds", "waiting goal", `${show(choice.waiting[0]?.goal)}: ${choice.waiting[0]?.why ?? ""}`));
   }
   const evalCtx: Context = { "definitions": new Map(choice.definitions), "evaluate": (part) => (evalTerm(model, part, bVars) as unknown) as Effect.Effect<
           unknown,
@@ -1423,10 +1423,10 @@ const processSymbolicChoice = (model: Model, target: unknown, choice: {
   const choiceCtx: BoundsChoiceCtx = { bVars, evalCtx, "formula": choice.formula, state, "symbols": choice.symbols };
   for (const tc of targetCases) {
     if (tc.sym.kind !== "number") {
-      return yield* logicError(`proof/bounds expects a numeric target, but found a ${tc.sym.kind}.`);
+      return yield* Effect.fail(proofSpecLogicError("proof/bounds", "numeric target", tc.sym.kind));
     }
     if ((tc.sym.nonlinear !== undefined) && (tc.sym.denominator !== undefined)) {
-      return yield* logicError("proof/bounds does not support nonlinear fractions with both a nonlinear numerator and symbolic denominator.");
+      return yield* Effect.fail(proofSpecLogicError("proof/bounds", "nonlinear fraction", "unsupported"));
     }
     solveBoundsConjunctions(tc.when, tc.sym, choiceCtx);
   }
