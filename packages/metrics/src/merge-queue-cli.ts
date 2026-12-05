@@ -15,12 +15,16 @@ import { cleanGitEnv } from "./git-env.ts";
 import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueueCandidate, runSpeculativeMergeCycle } from "./merge-queue.ts";
 import { openSharedQueueSession, queryQueueStatus } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
+import { classifyConflicts, generatedPathsOf, resolveFrictionConflictsInRepo } from "./regen.ts";
 import { REPOSITORY } from "./sources.ts";
+import { enqueueWorkTask, queryRows } from "./work-queue.ts";
+import { canEnqueueReconcile } from "./worker-procedure-kernel.ts";
 import { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 
 export { clampWorkerConcurrency as clampMergeWindow } from "./agent-runner.ts";
 
 export interface GitMergeCycleOptions {
+  readonly autoEnqueueReconcile?: boolean | undefined;
   readonly branches?: readonly string[] | undefined;
   readonly dryRun?: boolean | undefined;
   readonly maxSlots?: number | undefined;
@@ -40,6 +44,7 @@ export interface GitMergeCycleOptions {
 export interface GitMergeCycleReport {
   readonly cycle: MergeCycleResult;
   readonly dryRun: boolean;
+  readonly enqueuedReconciles?: readonly string[] | undefined;
   readonly finalTargetSha: string;
   readonly initialTargetSha: string;
   readonly targetBranch: string;
@@ -115,26 +120,99 @@ const cleanupDetachedWorktree = (repoRoot: string, wtDir: string): void => {
   return;
 };
 
+/** Normalizes a rejected worker or reconcile branch name into a canonical slug so repeated reconciliation attempts share the same bounded attempt counter. */
+export const buildReconcileSlug = (branch: string): string => {
+  const step1 = branch.startsWith("worker/") ? branch.slice(7) : branch;
+  const step2 = step1.replace(/-e\d+$/, "");
+  const step3 = (step2.replace(/^reconcile-/, "")).replace(/-r\d+$/, "");
+  const clean = (((step3.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 56);
+  return clean.length > 0 ? clean : "branch";
+};
+
+const ensureWorktreeDepsInstalled = (wtDir: string): void => {
+  if (!(existsSync(join(wtDir, "bun.lock")))) {
+    return;
+  }
+  const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+  if (inst.status !== 0) {
+    spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
+  }
+  return;
+};
+
 const validateBatchInWorktree = async (repoRoot: string, wtDir: string, baseSha: string, batch: readonly MergeQueueCandidate[], options: GitMergeCycleOptions, validatedShas: Map<string, { readonly expectedBase: string; readonly mergedSha: string }>): Promise<MergeBatchValidationResult> => {
   const addRes = gitExec(repoRoot, ["worktree", "add", "--detach", wtDir, baseSha]);
   if (!(addRes.ok)) {
     return { "error": `worktree-add-failed:${addRes.stderr}`, "ok": false };
   }
+  let depsInstalled: boolean = false;
   for (const item of batch) {
     const mRes = gitExec(wtDir, ["merge", "--no-ff", "--no-edit", item.branch]);
     if (!(mRes.ok)) {
       {
-        gitExec(wtDir, ["merge", "--abort"]);
-        return { "error": `git-merge-conflict:${item.branch}`, "ok": false };
+        const uRes = gitExec(wtDir, ["diff", "--name-only", "--diff-filter=U"]);
+        const conflicted = uRes.ok && (uRes.stdout.length > 0) ? ((uRes.stdout.split("\n")).map(((l: string) => l.trim()))).filter(((l: string) => l.length > 0)) : [];
+        if (conflicted.length === 0) {
+          {
+            gitExec(wtDir, ["merge", "--abort"]);
+            return { "error": `git-merge-conflict:${item.branch}`, "ok": false };
+          }
+        }
+        const semRes = resolveFrictionConflictsInRepo(wtDir, conflicted);
+        const genTargets = generatedPathsOf(wtDir);
+        const classified = classifyConflicts(semRes.remaining, genTargets);
+        if (classified.handwritten.length > 0) {
+          {
+            gitExec(wtDir, ["merge", "--abort"]);
+            return { "error": `git-merge-conflict:${item.branch}:${(classified.handwritten.slice(0, 6)).join(",")}`, "ok": false };
+          }
+        }
+        if (classified.generated.length > 0) {
+          {
+            for (const gFile of classified.generated) {
+              {
+                const coTheirs = gitExec(wtDir, ["checkout", "--theirs", "--", gFile]);
+                if (!(coTheirs.ok)) {
+                  gitExec(wtDir, ["checkout", "--ours", "--", gFile]);
+                }
+                gitExec(wtDir, ["add", "--", gFile]);
+              }
+            }
+            const autoRegenCmd = options.regenCmd !== undefined ? options.regenCmd : (existsSync(join(wtDir, "specs")) && existsSync(join(wtDir, "package.json")) ? "bun run extract --changed && bun run build && bun run docs && bun run history write" : undefined);
+            if (autoRegenCmd !== undefined) {
+              {
+                if (!(depsInstalled)) {
+                  {
+                    ensureWorktreeDepsInstalled(wtDir);
+                    depsInstalled = true;
+                  }
+                }
+                const arRes = runShellInDir(wtDir, autoRegenCmd);
+                if (!(arRes.ok)) {
+                  {
+                    gitExec(wtDir, ["merge", "--abort"]);
+                    return { "error": `generated-regen-failed:${item.branch}:${arRes.output.slice(0, 180)}`, "ok": false };
+                  }
+                }
+              }
+            }
+          }
+        }
+        gitExec(wtDir, ["add", "-A"]);
+        const cmRes = gitExec(wtDir, ["commit", "--no-verify", "--no-edit"]);
+        if (!(cmRes.ok)) {
+          {
+            gitExec(wtDir, ["merge", "--abort"]);
+            return { "error": `git-merge-commit-failed:${item.branch}:${cmRes.stderr.slice(0, 160)}`, "ok": false };
+          }
+        }
       }
     }
   }
-  if (((options.validateCmd !== undefined) || (options.regenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
+  if (!(depsInstalled) && ((options.validateCmd !== undefined) || (options.regenCmd !== undefined)) && existsSync(join(wtDir, "bun.lock"))) {
     {
-      const inst = spawnSync("bun", ["install", "--frozen-lockfile", "--offline"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-      if (inst.status !== 0) {
-        spawnSync("bun", ["install", "--frozen-lockfile"], { "cwd": wtDir, "encoding": "utf8", "env": cleanGitEnv() });
-      }
+      ensureWorktreeDepsInstalled(wtDir);
+      depsInstalled = true;
     }
   }
   if (options.validateWorktree !== undefined) {
@@ -236,10 +314,55 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
     }
   }
 }), "session": dbHandle.session, slotDir }));
+    const autoEnqueueReconcile = (options.autoEnqueueReconcile !== false) && !(dryRun) && (dbHandle !== undefined);
+    const enqueuedReconciles = [] as string[];
+    if (autoEnqueueReconcile && (dbHandle !== undefined) && (cycle.rejected.length > 0)) {
+      {
+        const existingTaskRows = await queryRows(dbHandle.session, ["query", ["work/task", "?id", "?_t", "?_m", "?status", "?_ts"]]);
+        const activeRecPrefixes = new Set<string>();
+        for (const rej of cycle.rejected) {
+          {
+            if (rej.reason.startsWith("stale-epoch")) {
+              continue;
+            }
+            const slug = buildReconcileSlug(rej.item.branch);
+            const prefix = `reconcile-${slug}-r`;
+            if (activeRecPrefixes.has(prefix)) {
+              continue;
+            }
+            let attemptCount: number = 0;
+            let hasActive: boolean = false;
+            for (const tRow of existingTaskRows) {
+              {
+                const tid = String((tRow["id"] ?? ""));
+                if (tid.startsWith(prefix)) {
+                  {
+                    attemptCount += 1;
+                    const tst = String((tRow["status"] ?? ""));
+                    if (tst !== "done") {
+                      hasActive = true;
+                    }
+                  }
+                }
+              }
+            }
+            const nextAttempt = attemptCount + 1;
+            if (!(hasActive) && canEnqueueReconcile(nextAttempt, 2)) {
+              {
+                const recId = `${prefix}${nextAttempt}`;
+                await enqueueWorkTask(dbHandle.session, { "createdAtMs": Date.now(), "id": recId, "magnitude": "M", "title": `Reconcile and land branch ${rej.item.branch} onto ${targetBranch} (rejection: ${rej.reason.slice(0, 120)}) — merge ${rej.item.branch} into this worktree (forked from latest ${targetBranch}), resolve handwritten conflicts preserving both sides, regenerate derived outputs, verify, and leave changes ready for automatic merge-queue landing.` });
+                activeRecPrefixes.add(prefix);
+                enqueuedReconciles.push(recId);
+              }
+            }
+          }
+        }
+      }
+    }
     if (dbHandle !== undefined) {
       dbHandle.close();
     }
-    return { cycle, dryRun, "finalTargetSha": currentTargetSha, initialTargetSha, targetBranch };
+    return { cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, targetBranch };
   } catch (err) {
     {
       if (dbHandle !== undefined) {

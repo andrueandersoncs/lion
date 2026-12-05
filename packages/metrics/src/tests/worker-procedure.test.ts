@@ -18,10 +18,13 @@ import { enqueueWorkTask, queryRows } from "../work-queue.ts";
 import {
   buildWorkerPrompt,
   DEFAULT_WORKER_PRINT_TIMEOUT,
+  extractFollowupTasks,
   parsePorcelainZPaths,
   runWorkerPool,
 } from "../worker-cli.ts";
 import {
+  canEnqueueReconcile,
+  clampMaxFollowups,
   collectMissingProcedureDeliverables,
   computeWorkerAfi,
   extractBlogSlugsFromPaths,
@@ -161,7 +164,54 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
       expect(prompt.includes("docs-model/blog/<slug>.json")).toBe(expectsFull);
       expect(prompt.includes("policy/friction/<topic>.json")).toBe(expectsFull);
       expect(prompt.includes("research-runner roadmap")).toBe(isResearch);
+      expect(prompt).toContain("FOLLOWUP:");
     }
+  );
+
+  it.prop(
+    "clampMaxFollowups, canEnqueueReconcile, and extractFollowupTasks enforce strict bounds, dedup, and parent exclusion",
+    {
+      attempt: intBetween(-3, 6),
+      limit: intBetween(-3, 8),
+      maxAtt: intBetween(-2, 6),
+      slug: slugArb,
+    },
+    ({ attempt, limit, maxAtt, slug }) => {
+      const clamped = clampMaxFollowups(limit);
+      expect(clamped).toBeGreaterThanOrEqual(0);
+      expect(clamped).toBeLessThanOrEqual(3);
+
+      const allowed = canEnqueueReconcile(attempt, maxAtt);
+      const expectedAllowed =
+        attempt >= 1 && attempt <= Math.min(2, Math.max(0, maxAtt));
+      expect(allowed).toBe(expectedAllowed);
+
+      const parentId = `followup-self-${slug}`;
+      const sampleOutput = [
+        `Done with ${slug}.`,
+        `- FOLLOWUP: self-${slug} | M | Should skip parent self reference`,
+        `FOLLOWUP: alpha-${slug} | S | First real follow-up for ${slug}`,
+        `* FOLLOWUP: alpha-${slug} | M | Duplicate slug must be ignored`,
+        `1. FOLLOWUP: beta-${slug} | M | Second real follow-up for ${slug}`,
+        `FOLLOWUP: gamma-${slug} | L | Third real follow-up for ${slug}`,
+        `FOLLOWUP: delta-${slug} | S | Fourth follow-up must be capped`,
+      ].join("\n");
+      const extracted = extractFollowupTasks(sampleOutput, parentId, limit);
+      expect(extracted.length).toBe(Math.min(3, Math.max(0, limit)));
+      expect(extracted.some((f) => f.id === parentId)).toBe(false);
+      if (clamped >= 1) {
+        expect(extracted[0]?.id).toBe(`followup-alpha-${slug}`);
+        expect(extracted[0]?.magnitude).toBe("S");
+      }
+      if (clamped >= 3) {
+        expect(extracted.map((f) => f.id)).toEqual([
+          `followup-alpha-${slug}`,
+          `followup-beta-${slug}`,
+          `followup-gamma-${slug}`,
+        ]);
+      }
+    },
+    { arbitrary: { runs: 25 } }
   );
 
   it.effect.prop(
@@ -289,7 +339,17 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
                 "export {};\n",
                 "utf8"
               );
-              return Promise.resolve({ ok: true, turns: 3 });
+              return Promise.resolve({
+                finalText: [
+                  `Completed ${seed}.`,
+                  `FOLLOWUP: ${taskId} | M | Should skip parent self task`,
+                  `FOLLOWUP: clean-${seed} | S | Follow-up cleanup for ${seed}`,
+                  `FOLLOWUP: clean-${seed} | M | Duplicate follow-up skipped`,
+                  `FOLLOWUP: harden-${seed} | M | Follow-up hardening for ${seed}`,
+                ].join("\n"),
+                ok: true,
+                turns: 3,
+              });
             },
             once: true,
             repoRoot,
@@ -312,6 +372,10 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
           expect(secondOutcome?.missingDeliverables).toEqual([]);
           expect(secondOutcome?.blogUrls).toEqual([
             `https://lionlang.dev/blog/${blogSlug}.html`,
+          ]);
+          expect(secondOutcome?.enqueuedFollowups).toEqual([
+            `followup-clean-${seed}`,
+            `followup-harden-${seed}`,
           ]);
           expect(existsSync(join(repoRoot, `${seed}.txt`))).toBe(true);
           expect(existsSync(join(repoRoot, `.${seed}-wip`))).toBe(true);
@@ -371,6 +435,27 @@ describe("worker full Lion Procedure kernel, prompt, telemetry, and strict gatin
             ]);
             expect(
               frictionRows.some((r) => r.category === "procedure-missing")
+            ).toBe(true);
+
+            const taskRows = await queryRows(check.session, [
+              "query",
+              ["work/task", "?id", "?title", "?mag", "?status", "?_ts"],
+            ]);
+            expect(
+              taskRows.some(
+                (r) =>
+                  r.id === `followup-clean-${seed}` &&
+                  r.status === "open" &&
+                  r.mag === "S"
+              )
+            ).toBe(true);
+            expect(
+              taskRows.some(
+                (r) =>
+                  r.id === `followup-harden-${seed}` &&
+                  r.status === "open" &&
+                  r.mag === "M"
+              )
             ).toBe(true);
           } finally {
             check.close();

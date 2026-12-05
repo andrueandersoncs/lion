@@ -1184,13 +1184,15 @@
     "build_merge_tab",
     [
       "lambda",
-      ["snap"],
+      ["snap", "state"],
       [
         "begin",
         ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
         ["define", "branches", ["object/get", "snap", ["quote", "branches"]]],
         ["define", "res_br", ["object/get", "branches", ["quote", "researchBranches"]]],
         ["define", "work_br", ["object/get", "branches", ["quote", "workerBranches"]]],
+        ["define", "auto_cfg", ["object/get", "state", ["quote", "autonomy"], {}]],
+        ["define", "auto_land", ["object/get", "auto_cfg", ["quote", "autoLandBranches"], true]],
         [
           "ui/stack",
           { "gap": ["quote", "md"], "id": ["quote", "ops-tab-merge"] },
@@ -1198,12 +1200,17 @@
             "ui/card",
             {
               "id": ["quote", "ops-mq-card"],
-              "subtitle": ["quote", "Atomic fast-forward landing for verified worker branches."],
+              "subtitle": [
+                "cond",
+                ["auto_land", ["quote", "Automatic branch landing ON — queued worker branches auto-regen generated conflicts and land on main; handwritten conflicts auto-enqueue bounded reconcile tasks."]],
+                ["else", ["quote", "Automatic branch landing paused — use Drain Queue or re-enable auto-landing."]]
+              ],
               "title": ["string/concat", ["quote", "Merge Queue ("], ["number/toString", ["array/length", "m_items"]], ["quote", ")"]]
             },
             [
               "ui/row",
-              { "gap": ["quote", "sm"], "id": ["quote", "ops-mq-actions"] },
+              { "align": ["quote", "center"], "gap": ["quote", "sm"], "id": ["quote", "ops-mq-actions"] },
+              ["ui/toggle", { "checked": "auto_land", "id": ["quote", "ops-merge-auto-land"], "label": ["quote", "Auto-land queued branches"], "onChange": { "type": ["quote", "set-auto-land"] } }],
               ["ui/button", { "action": { "dryRun": true, "type": ["quote", "run-merge-queue"] }, "id": ["quote", "ops-mq-dry"], "label": ["quote", "Dry Run"], "variant": ["quote", "ghost"] }],
               ["ui/button", { "action": { "dryRun": false, "type": ["quote", "run-merge-queue"] }, "id": ["quote", "ops-mq-drain"], "label": ["quote", "Drain Queue"], "variant": ["quote", "primary"] }]
             ],
@@ -1354,7 +1361,7 @@
             [["=", "tab", ["quote", "queue"]], ["build_queue_tab", "snap", "state"]],
             [["=", "tab", ["quote", "workers"]], ["build_workers_tab", "snap", "state"]],
             [["=", "tab", ["quote", "researchers"]], ["build_researchers_tab", "snap", "state"]],
-            [["=", "tab", ["quote", "merge"]], ["build_merge_tab", "snap"]],
+            [["=", "tab", ["quote", "merge"]], ["build_merge_tab", "snap", "state"]],
             [["=", "tab", ["quote", "proofs"]], ["build_proofs_tab", "proofs"]],
             ["else", ["build_overview_tab", "snap"]]
           ]

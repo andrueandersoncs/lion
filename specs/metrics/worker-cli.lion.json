@@ -113,6 +113,7 @@
         "completeWorkTask",
         "DEFAULT_LEASE_TTL_MS",
         "enqueueMergeItem",
+        "enqueueWorkTask",
         "queryRows",
         "recordWorkerHeartbeat",
         "recordWorkFriction",
@@ -127,6 +128,7 @@
     {
       "from": "./worker-procedure-kernel.ts",
       "names": [
+        "clampMaxFollowups",
         "collectMissingProcedureDeliverables",
         "computeWorkerAfi",
         "extractBlogSlugsFromPaths",
@@ -136,11 +138,12 @@
     }
   ],
   "types": {
-    "WorkerTaskExecutor": "(ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>"
+    "WorkerTaskExecutor": "(ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly finalText?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>"
   },
   "interfaces": {
+    "FollowupTaskDraft": "{\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\";\n  readonly title: string;\n}",
     "WorkerResumeContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly mergedCleanly: boolean;\n  readonly missingDeliverables: readonly string[];\n}",
-    "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly blogUrls?: readonly string[] | undefined;\n  readonly branch: string;\n  readonly costUsd?: number | undefined;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly missingDeliverables?: readonly string[] | undefined;\n  readonly ok: boolean;\n  readonly reportPath?: string | undefined;\n  readonly resumedFromBranch?: string | undefined;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n  readonly wipSaved?: boolean | undefined;\n}",
+    "WorkerTaskOutcome": "{\n  readonly afi?: number | undefined;\n  readonly agentId: string;\n  readonly blogUrls?: readonly string[] | undefined;\n  readonly branch: string;\n  readonly costUsd?: number | undefined;\n  readonly enqueuedFollowups?: readonly string[] | undefined;\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly headSha?: string | undefined;\n  readonly mergedQueued: boolean;\n  readonly missingDeliverables?: readonly string[] | undefined;\n  readonly ok: boolean;\n  readonly reportPath?: string | undefined;\n  readonly resumedFromBranch?: string | undefined;\n  readonly stalePaths?: readonly string[] | undefined;\n  readonly taskId: string;\n  readonly tokens?: number | undefined;\n  readonly turns: number;\n  readonly wipSaved?: boolean | undefined;\n}",
     "WorkerPoolOptions": "{\n  readonly advanceClock?: boolean | undefined;\n  readonly clockNowMs?: number | undefined;\n  readonly concurrency?: number | undefined;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue?: boolean | undefined;\n  readonly executeTask?: WorkerTaskExecutor | undefined;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly once?: boolean | undefined;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch?: string | undefined;\n  readonly taskId?: string | undefined;\n  readonly ttlMs?: number | undefined;\n  readonly validateCmd?: string | undefined;\n  readonly watch?: boolean | undefined;\n  readonly workerPrefix?: string | undefined;\n}",
     "WorkerPoolReport": "{\n  readonly completed: number;\n  readonly concurrency: number;\n  readonly failed: number;\n  readonly mergeReport?: GitMergeCycleReport | undefined;\n  readonly outcomes: readonly WorkerTaskOutcome[];\n  readonly staleCount?: number | undefined;\n  readonly storePath: string;\n  readonly targetBranch: string;\n  readonly totalTokens?: number | undefined;\n  readonly watchWaves?: number | undefined;\n}",
     "WorkerCliOptions": "{\n  readonly concurrency: number;\n  readonly customCmd?: string | undefined;\n  readonly drainMergeQueue: boolean;\n  readonly help: boolean;\n  readonly json: boolean;\n  readonly maxIdlePolls?: number | undefined;\n  readonly maxTasks?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model: string;\n  readonly once: boolean;\n  readonly pollMs?: number | undefined;\n  readonly printTimeout: string;\n  readonly repoRoot?: string | undefined;\n  readonly runner: AgentRunnerKind;\n  readonly runnerBin?: string | undefined;\n  readonly scopes?: readonly string[] | undefined;\n  readonly storePath?: string | undefined;\n  readonly strictProcedure?: boolean | undefined;\n  readonly targetBranch: string;\n  readonly taskId?: string | undefined;\n  readonly ttlMs: number;\n  readonly unknownFlags: readonly string[];\n  readonly validateCmd?: string | undefined;\n  readonly watch: boolean;\n  readonly workerPrefix?: string | undefined;\n}"
@@ -423,6 +426,76 @@
             ]
           ]
         ]
+      ]
+    },
+    {
+      "name": "extractFollowupTasks",
+      "doc": "Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, deduplicating, excluding the parent task, and capping via verified clampMaxFollowups.",
+      "export": true,
+      "params": [
+        ["finalText", "string"],
+        ["parentTaskId", "string"],
+        ["maxFollowups", "number", 3]
+      ],
+      "returns": "readonly FollowupTaskDraft[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cap", ["clampMaxFollowups", "maxFollowups"]],
+        ["if", ["or", ["number/lessThanOrEqualTo", "cap", 0], ["=", [".", "finalText", "length"], 0]], ["return", ["array/make"]]],
+        ["define", "out", ["as", ["array/make"], "FollowupTaskDraft[]"]],
+        ["define", "parentNorm", [".call", [".call", [".call", "parentTaskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
+        ["define", "seen", ["new", "Set<string>", ["array/make", "parentTaskId", "parentNorm", ["template", ["quote", "followup-"], "parentNorm"]]]],
+        [
+          "for-of",
+          "rawLine",
+          [".call", "finalText", "split", ["quote", "\n"]],
+          [
+            "block",
+            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "cap"], ["break"]],
+            ["define", "stripped", [".call", [".call", [".call", [".call", "rawLine", "trim"], "replace", ["regex", "^(?:[-*]|\\d+[.)])\\s+", ""], ["quote", ""]], "replace", ["regex", "^`+|`+$", "g"], ["quote", ""]], "trim"]],
+            ["define", "m", [".call", ["regex", "^FOLLOWUP:\\s*(.+)$", "i"], "exec", "stripped"]],
+            ["if", ["or", ["=", "m", ["null"]], ["=", ["index", "m", 1], ["undefined"]]], ["continue"]],
+            ["define", "payload", [".call", ["index", "m", 1], "trim"]],
+            ["define", "parts", [".call", [".call", "payload", "split", ["quote", "|"]], "map", ["lambda", [["p", "string"]], [".call", "p", "trim"]]]],
+            ["let", "rawSlug", ["quote", ""], "string"],
+            ["let", "rawMag", ["quote", "M"], "string"],
+            ["let", "rawTitle", ["quote", ""], "string"],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", [".", "parts", "length"], 3],
+              [
+                "block",
+                ["set!", "rawSlug", ["??", ["index", "parts", 0], ["quote", ""]]],
+                ["set!", "rawMag", [".call", ["??", ["index", "parts", 1], ["quote", "M"]], "toUpperCase"]],
+                ["set!", "rawTitle", [".call", [".call", [".call", "parts", "slice", 2], "join", ["quote", " | "]], "trim"]]
+              ],
+              [
+                "if",
+                ["=", [".", "parts", "length"], 2],
+                [
+                  "block",
+                  ["set!", "rawSlug", ["??", ["index", "parts", 0], ["quote", ""]]],
+                  ["set!", "rawTitle", ["??", ["index", "parts", 1], ["quote", ""]]]
+                ],
+                [
+                  "block",
+                  ["set!", "rawTitle", ["??", ["index", "parts", 0], ["quote", ""]]],
+                  ["set!", "rawSlug", [".call", "rawTitle", "slice", 0, 48]]
+                ]
+              ]
+            ],
+            ["if", ["number/lessThan", [".", "rawTitle", "length"], 4], ["continue"]],
+            ["define", "mag", ["as", ["if", ["or", ["=", "rawMag", ["quote", "XS"]], ["=", "rawMag", ["quote", "S"]], ["=", "rawMag", ["quote", "M"]], ["=", "rawMag", ["quote", "L"]]], "rawMag", ["quote", "M"]], "\"XS\" | \"S\" | \"M\" | \"L\""]],
+            ["define", "cleanSlug", [".call", [".call", [".call", [".call", "rawSlug", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]], "slice", 0, 48]],
+            ["if", ["=", [".", "cleanSlug", "length"], 0], ["continue"]],
+            ["define", "id", ["if", ["or", [".call", "cleanSlug", "startsWith", ["quote", "followup-"]], [".call", "cleanSlug", "startsWith", ["quote", "reconcile-"]]], "cleanSlug", ["template", ["quote", "followup-"], "cleanSlug"]]],
+            ["if", [".call", "seen", "has", "id"], ["continue"]],
+            [".call", "seen", "add", "id"],
+            [".call", "out", "push", { "id": "id", "magnitude": "mag", "title": [".call", "rawTitle", "slice", 0, 240] }]
+          ]
+        ],
+        ["return", "out"]
       ]
     },
     {
@@ -872,6 +945,7 @@
             "resumeSection",
             ["quote", "\nDB-first v3 procedure: First run `bun run project:prime --fast` (passing your target files with `--files`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files."],
             "featureChecklist",
+            ["quote", "If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as `FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>` so the worker orchestrator automatically enqueues them into `work/task`.\n"],
             ["quote", "Verify your changes (`bun run extract --changed && bun run extract --check && bun run policy && bun run check`) and leave your verified changes in the working tree without running `git commit` (the worker orchestrator validates, persists telemetry/run reports, and commits your branch to the speculative merge queue).\n"]
           ]
         ]
@@ -1425,6 +1499,11 @@
                     "execRes",
                     "error"
                   ]
+                ],
+                [
+                  "if",
+                  ["!=", [".", "execRes", "finalText"], ["undefined"]],
+                  ["set!", "finalText", [".", "execRes", "finalText"]]
                 ]
               ],
               [
@@ -2065,9 +2144,10 @@
           [
             "block",
             ["define", "hasCommits", ["not", ["=", "headSha", "baseSha"]]],
+            ["define", "parsedFollowups", ["extractFollowupTasks", "finalText", [".", "receipt", "taskId"], 3]],
             [
               "define",
-              "stalePaths",
+              "completionInfo",
               [
                 "ts/await",
                 [
@@ -2116,6 +2196,49 @@
                               "id": ["template", ["quote", "mq-"], [".", "receipt", "taskId"], ["quote", "-e"], [".", "receipt", "epoch"]],
                               "status": ["quote", "queued"]
                             }
+                          ]
+                        ]
+                      ],
+                      ["define", "enqueuedFollowups", ["as", ["array/make"], "string[]"]],
+                      [
+                        "if",
+                        ["number/greaterThan", [".", "parsedFollowups", "length"], 0],
+                        [
+                          "block",
+                          ["define", "existingTaskRows", ["ts/await", ["queryRows", "s", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?_st"], ["quote", "?_ts"]]]]]],
+                          ["define", "existingIds", ["new", "Set<string>"]],
+                          [
+                            "for-of",
+                            "row",
+                            "existingTaskRows",
+                            [".call", "existingIds", "add", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]]
+                          ],
+                          [
+                            "for-of",
+                            "fu",
+                            "parsedFollowups",
+                            [
+                              "if",
+                              ["not", [".call", "existingIds", "has", [".", "fu", "id"]]],
+                              [
+                                "block",
+                                [
+                                  "ts/await",
+                                  [
+                                    "enqueueWorkTask",
+                                    "s",
+                                    {
+                                      "createdAtMs": [".call", ["global", "Date"], "now"],
+                                      "id": [".", "fu", "id"],
+                                      "magnitude": [".", "fu", "magnitude"],
+                                      "title": [".", "fu", "title"]
+                                    }
+                                  ]
+                                ],
+                                [".call", "existingIds", "add", [".", "fu", "id"]],
+                                [".call", "enqueuedFollowups", "push", [".", "fu", "id"]]
+                              ]
+                            ]
                           ]
                         ]
                       ],
@@ -2187,10 +2310,19 @@
                           }
                         ]
                       ],
-                      ["return", "staleMine"]
+                      ["return", { "enqueuedFollowups": "enqueuedFollowups", "stalePaths": "staleMine" }]
                     ]
                   ]
                 ]
+              ]
+            ],
+            [
+              "if",
+              ["number/greaterThan", [".", [".", "completionInfo", "enqueuedFollowups"], "length"], 0],
+              [
+                "block",
+                ["appendWorkerLogLine", "workerLogPath", ["template", ["quote", "["], "agentId", ["quote", "] auto-enqueued follow-ups: "], [".call", [".", "completionInfo", "enqueuedFollowups"], "join", ["quote", ", "]]]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "["], "agentId", ["quote", "] auto-enqueued follow-ups: "], [".call", [".", "completionInfo", "enqueuedFollowups"], "join", ["quote", ", "]], ["quote", "\n"]]]
               ]
             ],
             [
@@ -2201,6 +2333,7 @@
                 "blogUrls": "blogUrls",
                 "branch": "branch",
                 "costUsd": "costUsd",
+                "enqueuedFollowups": [".", "completionInfo", "enqueuedFollowups"],
                 "epoch": [".", "receipt", "epoch"],
                 "headSha": "headSha",
                 "mergedQueued": "hasCommits",
@@ -2208,7 +2341,7 @@
                 "ok": true,
                 "reportPath": "reportPath",
                 "resumedFromBranch": "resumedFromBranch",
-                "stalePaths": "stalePaths",
+                "stalePaths": [".", "completionInfo", "stalePaths"],
                 "taskId": [".", "receipt", "taskId"],
                 "tokens": "tokens",
                 "turns": "turns",

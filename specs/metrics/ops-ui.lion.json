@@ -46,7 +46,7 @@
     }
   ],
   "interfaces": {
-    "OpsAutonomyState": "{\n  readonly lastTriggeredAtMs: number;\n  readonly researchIntervalMin: number;\n}",
+    "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly researchIntervalMin: number;\n}",
     "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly researchScheduleMin: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTimeoutSec: string;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
@@ -106,6 +106,8 @@
       "body": {
         "activeTab": ["quote", "overview"],
         "autonomy": {
+          "autoLandBranches": true,
+          "lastAutoLandAtMs": 0,
           "lastTriggeredAtMs": 0,
           "researchIntervalMin": 0
         },

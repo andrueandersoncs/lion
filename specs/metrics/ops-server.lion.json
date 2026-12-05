@@ -32,7 +32,7 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldTriggerScheduledResearch", "validateInboxUrl"]
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldAutoLandMergeQueue", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
@@ -64,7 +64,7 @@
     }
   ],
   "interfaces": {
-    "OpsServerOptions": "{\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
+    "OpsServerOptions": "{\n  readonly autoLandBranches?: boolean | undefined;\n  readonly host?: string | undefined;\n  readonly includeInitialRoadmap?: boolean | undefined;\n  readonly pollIntervalMs?: number | undefined;\n  readonly port?: number | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly storePath?: string | undefined;\n}",
     "OpsServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
@@ -276,6 +276,11 @@
         ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
+        [
+          "if",
+          ["=", [".", "options", "autoLandBranches"], false],
+          ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoLandBranches": false }] }]]
+        ],
         ["let", "rev", 1, "number"],
         ["let", "proofChecks", ["runOpsFormalVerification", "repoRoot", false], "readonly OpsProofCheckResult[]"],
         ["let", "cachedRoadmap", ["undefined"], "readonly RoadmapCandidateItem[] | undefined"],
@@ -657,6 +662,16 @@
                   ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedProcessId": [".", "proc", "id"], "selectedRunId": ["if", ["=", [".", "uiState", "selectedRunId"], "rid"], ["undefined"], [".", "uiState", "selectedRunId"]] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Archived "], "rid", ["quote", " and started retry worker for "], "tid"]]
+                ]
+              ],
+              [
+                "if",
+                ["=", "type", ["quote", "set-auto-land"]],
+                [
+                  "block",
+                  ["define", "nextAutoLand", ["if", ["=", ["typeof", "value"], ["quote", "boolean"]], ["as", "value", "boolean"], ["if", ["=", ["typeof", ["index", "action", ["quote", "enabled"]]], ["quote", "boolean"]], ["as", ["index", "action", ["quote", "enabled"]], "boolean"], ["not", [".", [".", "uiState", "autonomy"], "autoLandBranches"]]]]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "autoLandBranches": "nextAutoLand" }] }]],
+                  ["return", ["if", "nextAutoLand", ["quote", "Enabled automatic branch landing on main"], ["quote", "Paused automatic branch landing"]]]
                 ]
               ],
               [
@@ -1093,6 +1108,30 @@
         ],
         [
           "define",
+          "maybeAutoLandMergeQueue",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["define", "autoCfg", [".", "uiState", "autonomy"]],
+              ["if", ["not", [".", "autoCfg", "autoLandBranches"]], ["return", false]],
+              ["define", "queuedCount", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", "OpsSnapshot[\"mergeItems\"][number]"]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
+              ["define", "runningMerge", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"]],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              ["define", "cooldownMs", 30000],
+              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastAutoLandAtMs"], 0], "cooldownMs", ["number/subtract", "nowMs", [".", "autoCfg", "lastAutoLandAtMs"]]]],
+              ["if", ["not", ["shouldAutoLandMergeQueue", [".", "autoCfg", "autoLandBranches"], "queuedCount", "runningMerge", "elapsedMs", "cooldownMs"]], ["return", false]],
+              ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"]]],
+              ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
+              ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastAutoLandAtMs": "nowMs" }] }]],
+              ["return", true]
+            ]
+          ]
+        ],
+        [
+          "define",
           "runBackgroundTick",
           [
             "ts/async-lambda",
@@ -1126,6 +1165,7 @@
               ["if", ["!=", "proofChecks", "prevProofs"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "syncRoadmapIfChanged"], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
+              ["if", ["ts/call", "maybeAutoLandMergeQueue"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
               ["set!", "latestSnap", "s"],
               ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],
@@ -1174,7 +1214,7 @@
                 [],
                 [
                   "if",
-                  ["and", ["number/greaterThan", [".", "sseClients", "size"], 0], ["not", "pollInFlight"]],
+                  ["and", ["or", ["number/greaterThan", [".", "sseClients", "size"], 0], [".", [".", "uiState", "autonomy"], "autoLandBranches"], ["number/greaterThan", [".", [".", "uiState", "autonomy"], "researchIntervalMin"], 0]], ["not", "pollInFlight"]],
                   [
                     "block",
                     ["set!", "pollInFlight", true],

@@ -17,8 +17,14 @@ import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpe
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
-import { collectMissingProcedureDeliverables, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, enqueueWorkTask, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
+import { clampMaxFollowups, collectMissingProcedureDeliverables, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
+
+export interface FollowupTaskDraft {
+  readonly id: string;
+  readonly magnitude: "XS" | "S" | "M" | "L";
+  readonly title: string;
+}
 
 export interface WorkerResumeContext {
   readonly branch: string;
@@ -33,6 +39,7 @@ export interface WorkerTaskOutcome {
   readonly blogUrls?: readonly string[] | undefined;
   readonly branch: string;
   readonly costUsd?: number | undefined;
+  readonly enqueuedFollowups?: readonly string[] | undefined;
   readonly epoch: number;
   readonly error?: string | undefined;
   readonly headSha?: string | undefined;
@@ -117,7 +124,7 @@ export interface WorkerCliOptions {
   readonly workerPrefix?: string | undefined;
 }
 
-export type WorkerTaskExecutor = (ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>;
+export type WorkerTaskExecutor = (ctx: { readonly agentId: string; readonly branch: string; readonly epoch: number; readonly storePath: string; readonly taskId: string; readonly worktreeDir: string }) => Promise<{ readonly error?: string | undefined; readonly finalText?: string | undefined; readonly ok: boolean; readonly turns?: number | undefined }>;
 
 export const DEFAULT_WORKER_PRINT_TIMEOUT: string = "0s";
 
@@ -193,6 +200,66 @@ export const sanitizeBranchSegment = (raw: string): string => {
     out = `${out}${safe ? ch : "-"}`;
   }
   return out.length > 0 ? out : "task";
+};
+
+/** Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, deduplicating, excluding the parent task, and capping via verified clampMaxFollowups. */
+export const extractFollowupTasks = (finalText: string, parentTaskId: string, maxFollowups = 3): readonly FollowupTaskDraft[] => {
+  const cap = clampMaxFollowups(maxFollowups);
+  if ((cap <= 0) || (finalText.length === 0)) {
+    return [];
+  }
+  const out = [] as FollowupTaskDraft[];
+  const parentNorm = ((parentTaskId.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "");
+  const seen = new Set<string>([parentTaskId, parentNorm, `followup-${parentNorm}`]);
+  for (const rawLine of finalText.split("\n")) {
+    {
+      if (out.length >= cap) {
+        break;
+      }
+      const stripped = (((rawLine.trim()).replace(/^(?:[-*]|\d+[.)])\s+/, "")).replace(/^`+|`+$/g, "")).trim();
+      const m = (/^FOLLOWUP:\s*(.+)$/i).exec(stripped);
+      if ((m === null) || (m[1] === undefined)) {
+        continue;
+      }
+      const payload = m[1].trim();
+      const parts = (payload.split("|")).map(((p: string) => p.trim()));
+      let rawSlug: string = "";
+      let rawMag: string = "M";
+      let rawTitle: string = "";
+      if (parts.length >= 3) {
+        {
+          rawSlug = parts[0] ?? "";
+          rawMag = ((parts[1] ?? "M")).toUpperCase();
+          rawTitle = ((parts.slice(2)).join(" | ")).trim();
+        }
+      } else if (parts.length === 2) {
+        {
+          rawSlug = parts[0] ?? "";
+          rawTitle = parts[1] ?? "";
+        }
+      } else {
+        {
+          rawTitle = parts[0] ?? "";
+          rawSlug = rawTitle.slice(0, 48);
+        }
+      }
+      if (rawTitle.length < 4) {
+        continue;
+      }
+      const mag = ((rawMag === "XS") || (rawMag === "S") || (rawMag === "M") || (rawMag === "L") ? rawMag : "M") as "XS" | "S" | "M" | "L";
+      const cleanSlug = (((rawSlug.toLowerCase()).replace(/[^a-z0-9-]+/g, "-")).replace(/^-+|-+$/g, "")).slice(0, 48);
+      if (cleanSlug.length === 0) {
+        continue;
+      }
+      const id = cleanSlug.startsWith("followup-") || cleanSlug.startsWith("reconcile-") ? cleanSlug : `followup-${cleanSlug}`;
+      if (seen.has(id)) {
+        continue;
+      }
+      seen.add(id);
+      out.push({ id, "magnitude": mag, "title": rawTitle.slice(0, 240) });
+    }
+  }
+  return out;
 };
 
 const withSharedQueueRetry = async <T>(repoRoot: string, storePath: string, fn: (session: SharedQueueSessionHandle["session"]) => Promise<T>, maxAttempts = 8): Promise<T> => {
@@ -328,7 +395,7 @@ export const buildWorkerPrompt = (taskId: string, taskTitle: string | undefined,
   const needsFullProcedure = isFeatureMagnitude(magnitude) || isResearch;
   const resumeSection = resumeContext === undefined ? "" : (resumeContext.mergedCleanly ? `\nResume context: Prior partial WIP from branch \`${resumeContext.branch}\` has already been merged into this worktree (${resumeContext.changedFiles.length > 0 ? resumeContext.changedFiles.join(", ") : "existing checkpoint commit"}). Inspect and build upon the existing files instead of rewriting from scratch${resumeContext.missingDeliverables.length > 0 ? `, and complete remaining missing deliverables: ${resumeContext.missingDeliverables.join(", ")}` : ""}.\n` : `\nResume context: Prior partial WIP branch \`${resumeContext.branch}\` conflicted with latest base; this worktree starts clean. You may inspect \`git show ${resumeContext.branch}\` to reuse prior work.\n`);
   const featureChecklist = needsFullProcedure ? `\nFull Lion Procedure (required for magnitude ${magnitude} / feature tasks per AGENTS.md):\n1. Implement apps and features IN LION directly (generate TypeScript from declarative \`specs/\` ONLY at an unavoidable host boundary, never hand-edit generated TS). Include (a) comprehensive formal specifications using Lion's proof features (\`proof/prove\`, \`proof/smt\`, \`proof/bounds\`, \`proof/valid?\`) and (b) a comprehensive TLA+ behavioral model using Lion's TLA+ features (\`proof/invariant\`, \`proof/bmc\` with injected-bug counterexample checks, \`proof/liveness\` with fairness \`wf\`/\`sf\`, \`proof/refines\`).\n2. Reify your plan in Lion via \`bun run history new-note <topic>\`, confirm \`bun run history plan <topic>\` starts \`[TODO]\`, reach \`plan_complete\`, and run \`bun run history write && bun run history check\`.\n3. Write property-based tests (\`it.prop\`/\`it.effect.prop\`) verifying your Lion program, proofs, TLA+ models, and host boundary.\n4. Update \`docs-model/\` and publish a live website blog post at \`docs-model/blog/<slug>.json\` (with runnable examples, measured facts, and Twitter/X summary), then run \`bun run docs\` (generating \`docs/blog.html\` and \`docs/blog/<slug>.html\`).\n5. When you hit structural friction, record root-cause class lessons in \`policy/friction/<topic>.json\`.\n${isResearch ? "6. Because this is a research-promoted task (`res-*`), run `(cd research && node ../skills/lion-research/scripts/replay.mjs)` and confirm the candidate's live capability probe flips in `bun run research-runner roadmap`.\n" : ""}` : "";
-  return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}\nDB-first v3 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files.${featureChecklist}Verify your changes (\`bun run extract --changed && bun run extract --check && bun run policy && bun run check\`) and leave your verified changes in the working tree without running \`git commit\` (the worker orchestrator validates, persists telemetry/run reports, and commits your branch to the speculative merge queue).\n`;
+  return `Autonomous Lion worker ${agentId} on branch ${branch} (epoch ${epoch}, magnitude ${magnitude}) executing queued work/task \`${taskId}\`.\nTask instruction: ${taskTitle ?? taskId}${resumeSection}\nDB-first v3 procedure: First run \`bun run project:prime --fast\` (passing your target files with \`--files\`), act directly on its [spec_generated], [standing_rule], [friction_trap], [active_lock], Quick test cmd, Spec outline (jump directly to constants@L / insertFnBefore=L / fns@L instead of scanning the full spec), and Spec DSL tip outputs. Never hand-edit generated TS files.${featureChecklist}If you discover out-of-scope follow-up bugs, tech debt, or enhancements while working, emit up to 3 lines in your final summary formatted as \`FOLLOWUP: <short-slug> | <S|M> | <clear actionable task title>\` so the worker orchestrator automatically enqueues them into \`work/task\`.\nVerify your changes (\`bun run extract --changed && bun run extract --check && bun run policy && bun run check\`) and leave your verified changes in the working tree without running \`git commit\` (the worker orchestrator validates, persists telemetry/run reports, and commits your branch to the speculative merge queue).\n`;
 };
 
 const cleanupWorkerWorktree = (repoRoot: string, wtDir: string): void => {
@@ -414,6 +481,9 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         ok = execRes.ok;
         turns = execRes.turns ?? 1;
         errMsg = execRes.error;
+        if (execRes.finalText !== undefined) {
+          finalText = execRes.finalText;
+        }
       }
     } else {
       {
@@ -540,7 +610,8 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   if (ok) {
     {
       const hasCommits = headSha !== baseSha;
-      const stalePaths = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+      const parsedFollowups = extractFollowupTasks(finalText, receipt.taskId, 3);
+      const completionInfo = await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
   const staleAll = await Effect.runPromise(queryStaleObservations(s, repoRoot));
   const staleMine = (staleAll.filter(((st) => st.agentId === agentId))).map(((st) => st.path));
   if (staleMine.length > 0) {
@@ -548,6 +619,25 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   }
   if (hasCommits) {
     await enqueueMergeItem(s, { baseSha, branch, "epoch": receipt.epoch, headSha, "id": `mq-${receipt.taskId}-e${receipt.epoch}`, "status": "queued" });
+  }
+  const enqueuedFollowups = [] as string[];
+  if (parsedFollowups.length > 0) {
+    {
+      const existingTaskRows = await queryRows(s, ["query", ["work/task", "?id", "?_t", "?_m", "?_st", "?_ts"]]);
+      const existingIds = new Set<string>();
+      for (const row of existingTaskRows) {
+        existingIds.add(String((row["id"] ?? "")));
+      }
+      for (const fu of parsedFollowups) {
+        if (!(existingIds.has(fu.id))) {
+          {
+            await enqueueWorkTask(s, { "createdAtMs": Date.now(), "id": fu.id, "magnitude": fu.magnitude, "title": fu.title });
+            existingIds.add(fu.id);
+            enqueuedFollowups.push(fu.id);
+          }
+        }
+      }
+    }
   }
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 0, magnitude, "passed": true, runId, tokens, turns });
   if (afi > 0) {
@@ -557,9 +647,15 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     await recordWorkFriction(s, { agentId, "category": "procedure-gap", "id": `fr-proc-${runId}`, "source": "agent", "summary": `missing deliverables: ${missingDeliverables.join(", ")}`, "turn": turns });
   }
   await completeWorkTask(s, { agentId, "epoch": receipt.epoch, "taskId": receipt.taskId });
-  return staleMine;
+  return { enqueuedFollowups, "stalePaths": staleMine };
 }));
-      return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, stalePaths, "taskId": receipt.taskId, tokens, turns, wipSaved };
+      if (completionInfo.enqueuedFollowups.length > 0) {
+        {
+          appendWorkerLogLine(workerLogPath, `[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}`);
+          process.stderr.write(`[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}\n`);
+        }
+      }
+      return { afi, agentId, blogUrls, branch, costUsd, "enqueuedFollowups": completionInfo.enqueuedFollowups, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, "stalePaths": completionInfo.stalePaths, "taskId": receipt.taskId, tokens, turns, wipSaved };
     }
   }
   await withSharedQueueRetry(repoRoot, storePath, (async (s) => {

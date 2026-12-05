@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 566 questions have been decided, 324 records explain them, and of what the records assert, 1715 hold when Lion is run, 0 are broken, 738 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 567 questions have been decided, 325 records explain them, and of what the records assert, 1720 hold when Lion is run, 0 are broken, 739 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -572,6 +572,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage1-architecture`](#agent-trace-memory-stage1-architecture) | `outer-package-agent-trace-memory-stage1` | [Agent execution trace-to-memory Stage 1 (ingest, contrastive distiller, fenced consolidation, and PoEM taint boundary)](#agent-trace-memory-stage1) |
 | 2026-12-05 | [`agent-trace-memory-stage2-architecture`](#agent-trace-memory-stage2-architecture) | `outer-package-agent-trace-memory-stage2` | [Agent execution trace-to-memory Stage 2 (typed workflow compiler, CLI/MCP memory surface, and Stage-1 operational followups)](#agent-trace-memory-stage2) |
 | 2026-12-05 | [`ops-autonomy-logs-and-multitab-design`](#ops-autonomy-logs-and-multitab-design) | `lion-native-autonomy-logs-and-multitab` | [Mission Control Live External Worker Logs, Retry/Archive, Multi-Tab Hash Isolation, Claimed-Only Leases, and Continuous Autonomy](#ops-autonomy-logs-and-multitab) |
+| 2026-12-05 | [`auto-followup-and-branch-landing-design`](#auto-followup-and-branch-landing-design) | `automatic-followup-enqueue-and-branch-landing` | [Automatic Worker Follow-Up Enqueueing and Automatic Speculative Branch Landing](#auto-followup-and-branch-landing) |
 
 <a id="program-representation"></a>
 
@@ -13974,3 +13975,36 @@ Recorded 2026-12-05 in `history/notes/ops-autonomy-logs-and-multitab.json`.
 - Holds when Lion is run: `ops-multitab-url-hash-isolation` is `supported`. "@lionlang/ui live-shell and ops-server isolate browser tabs independently via URL hash (#overview..#proofs) and per-SSE-client ?tab= subscriptions so switching one tab never clobbers another."
 - Holds when Lion is run: `work-lease-active-claimed-only` is `fixed`. "policy/work-queue.json restricts work/lease_active and work/lease_expired to tasks with status claimed so completed tasks never inflate active lease counts in queue status."
 - Holds when Lion is run: `ops-continuous-autonomy-controls` is `supported`. "Mission Control exposes Watch continuously (--watch) for workers and budget-capped, non-overlapping Autonomous Research Schedule controls verified by formal proofs and TLA+ models (29/29 checks)."
+
+<a id="auto-followup-and-branch-landing-design"></a>
+
+## auto-followup-and-branch-landing-design
+
+Now: `automatic-followup-enqueue-and-branch-landing`.
+
+- 2026-12-05 `auto-followup-and-branch-landing-design`: `automatic-followup-enqueue-and-branch-landing` over `manual-followup-and-manual-branch-landing`: "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models." (`auto-followup-and-branch-landing.json`)
+
+<a id="auto-followup-and-branch-landing"></a>
+
+### Automatic Worker Follow-Up Enqueueing and Automatic Speculative Branch Landing
+
+Recorded 2026-12-05 in `history/notes/auto-followup-and-branch-landing.json`.
+
+**Context.** Even with continuous autonomous workers and Mission Control live monitoring, two manual loops remained: discovered follow-ups had to be manually re-queued by humans or chat agents, and queued worker branches required manually triggering merge-queue or manually rebasing whenever parallel branches collided on generated artifacts or handwritten files.
+
+**Decision.** Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models.
+
+**Consequences.** Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task. The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree. When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms. Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks.
+
+**Alternatives considered.**
+
+- Require a human or chat agent to manually list follow-ups, manually run bun run merge-queue, and manually rebase branches after generated-artifact or handwritten conflicts. Leaves completed worker branches unlanded until manual intervention, drops branches with harmless generated-file conflicts as rejected, and requires humans to re-type discovered follow-ups into the work queue.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `auto-followup-and-branch-landing-design`: `automatic-followup-enqueue-and-branch-landing`. "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models."
+- Holds when Lion is run: rule `auto-followup-and-branch-landing-invariant` holds. "Automate follow-up task enqueueing from autonomous worker outputs, generated-artifact auto-regeneration and bounded auto-reconcile task enqueueing in merge-queue, and continuous background branch auto-landing in Mission Control — all verified by Lion formal proofs and TLA+ models."
+- Holds when Lion is run: `worker-auto-followup-enqueue` is `supported`. "Workers parse structured FOLLOWUP: lines from completed runs (capped by verified clampMaxFollowups <= 3, deduplicated, and excluding self) and automatically enqueue new tasks into work/task."
+- Holds when Lion is run: `merge-queue-auto-regen-generated-conflicts` is `supported`. "The speculative merge-queue conductor reuses regen.ts (resolveFrictionConflictsInRepo, generatedPathsOf, classifyConflicts) to resolve semantic-union and generated-only conflicts automatically inside the detached merge worktree."
+- Holds when Lion is run: `merge-queue-auto-enqueue-reconcile-task` is `supported`. "When merge-queue rejects a branch due to handwritten conflicts or validation failure, it automatically enqueues a bounded reconcile task (verified canEnqueueReconcile <= 2 attempts) so an autonomous worker reconciles and re-queues it without infinite retry storms."
+- Holds when Lion is run: `ops-auto-land-queued-branches` is `supported`. "Mission Control automatically drains queued merge items on background ticks under the verified shouldAutoLandMergeQueue guard (default ON via Auto-land queued branches toggle on the Merge tab), verified by 33/33 formal proofs and TLA+ checks."
