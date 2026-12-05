@@ -135,7 +135,7 @@ describe("affected --check --changed / --only scoping", () => {
           "packages/metrics/affected.ts",
           "--check",
           "--only",
-          "packages/agent/src/runtime.ts",
+          "packages/metrics/src/policy/types.ts",
         ],
         { cwd: REPO_ROOT, encoding: "utf8" }
       );

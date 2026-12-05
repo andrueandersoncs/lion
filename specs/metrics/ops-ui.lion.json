@@ -819,7 +819,7 @@
         ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
         ["if", ["=", [".", "d", "workerVerifyGate"], false], [".call", "cmdArgs", "push", ["quote", "--no-default-validate"]]],
         ["if", ["and", [".", "d", "workerWatch"], ["not", "isRunTask"]], [".call", "cmdArgs", "push", ["quote", "--watch"]], ["if", ["or", [".", "d", "workerOnce"], "isRunTask"], [".call", "cmdArgs", "push", ["quote", "--once"]]]],
-        ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+        ["if", ["=", [".", "d", "workerDrainMerge"], false], [".call", "cmdArgs", "push", ["quote", "--no-drain-merge-queue"]]],
         ["return", "cmdArgs"]
       ]
     },
@@ -839,7 +839,7 @@
         ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "tid", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
         ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
         ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
-        ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+        ["if", ["=", [".", "d", "workerDrainMerge"], false], [".call", "cmdArgs", "push", ["quote", "--no-drain-merge-queue"]]],
         ["return", "cmdArgs"]
       ]
     }

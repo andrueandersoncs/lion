@@ -438,8 +438,8 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, co
   } else if (d.workerOnce || isRunTask) {
     cmdArgs.push("--once");
   }
-  if (d.workerDrainMerge) {
-    cmdArgs.push("--drain-merge-queue");
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
   }
   return cmdArgs;
 };
@@ -453,8 +453,8 @@ export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: s
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");
   }
-  if (d.workerDrainMerge) {
-    cmdArgs.push("--drain-merge-queue");
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
   }
   return cmdArgs;
 };
