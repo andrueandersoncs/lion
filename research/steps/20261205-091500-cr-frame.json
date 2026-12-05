@@ -1,0 +1,532 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "unified-core-codecs-and-binary-hashing",
+      "Unify @lionlang/core cryptographic hashing onto byte-safe SHA-256 and consolidate canonical wire encoding, Prolly block verification, and Lion JSON formatting (fixing double-encodeWire and binary UTF-8 tamper bugs)"
+    ],
+    [
+      "candidate",
+      "unified-core-lexical-search-and-query-stats",
+      "Collapse dual inverted-index search engines (fts.ts vs search-index.ts) into one cached LexicalIndex with active WAND threshold, wire LsmSpine.rangeLookup, and replace parallel queryDatabaseWithStats with an observer on runQueryBodies"
+    ],
+    [
+      "candidate",
+      "single-source-core-grammar-tables-and-ast-walk",
+      "Derive json-schema.ts from SPECIAL_FORM_NAMES and query-options.ts, derive lint/induction purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and share one scope-aware Lion AST walker and micro-primitives"
+    ],
+    [
+      "candidate",
+      "unified-proof-transition-and-certificate-spine",
+      "Extract shared logic/transition-spec.ts (SymbolicState, parseTransitionSystemSpec, canonical [from, actionIdx, to] edge tuple), unify ACI law proving on forAllGoal, standardize kinded certificate dispatch, and stage ObligationIR/EGraph solver unification"
+    ],
+    [
+      "candidate",
+      "unified-mcp-rex-and-host-http-kit",
+      "Make specs/cli/mcp-protocol.lion.json the sole MCP tool registry (deleting mcp-tools.json), canonicalize rex_callback_event, extract an acyclic Node HTTP/SSE micro-kit, unify /api/typesafe/* proxy and 5 secret-env scrubbers, and export clean @lionlang/cli runtime/storage subpaths"
+    ],
+    [
+      "candidate",
+      "unified-git-worktree-fs-and-agent-runner",
+      "Consolidate 5 cleanGitEnv copies onto the 15-var superset, unify 13 git wrappers, 5 temp-worktree lifecycles, atomic file writes, symlink-safe repo path resolution, and 4 headless Claude CLI spawners into agent-runner.ts (fixing 10x-20x SubQ pricing drift)"
+    ],
+    [
+      "candidate",
+      "unified-repo-scan-dist-freshness-and-tooling-spine",
+      "Introduce a shared RepoScanContext and ts-module-graph.ts across 28 TS AST scanners, fix flat readdir in spec-proof-trust.ts, collapse 3 dist-freshness pipelines, deduplicate history/metrics clones and semantic mergers, share SpecDialectTable, and unify CLI flag parsing"
+    ],
+    [
+      "candidate",
+      "dom-free-ui-html-graph-viewport-and-site-chrome",
+      "Extract DOM-free @lionlang/ui/html (collapsing 7 HTML and 5 script-JSON escapers), unify 3 pan/zoom Custom Elements on @lionlang/ui/viewport-kernel + viewport-controller, back static-viewer.ts and compile.ts with VDOM IR, share inspectProofCertificate and site chrome, and remove orphan packages/repl/bun.lock"
+    ],
+    [
+      "candidate",
+      "skills-dedup-and-grounded-text-primitives",
+      "Extract skills/lion-research/evals/grade-lib.mjs (collapsing 5 copy-pasted 207-LOC graders), unify research/probes/safe-runner.mjs helpers, and sync typographic quote normalization across standalone skills, site-runtime, and @lionlang/agent"
+    ],
+    [
+      "candidate",
+      "structural-semantic-redundancy-policy-gates",
+      "Add modular policy invariants rejecting unreachable verified-kernel exports, expanding duplicate-tooling-exports to spec-generated files and root CLIs, flagging CLIs bypassing readArguments, and enforcing single-source grammar/MCP exhaustiveness"
+    ],
+    [
+      "candidate",
+      "collapse-stage0-into-stage1-ts-compiler",
+      "Merge Stage-0 extract-ts-core.ts directly into spec-generated Stage-1 lion-compiler.ts to eliminate Stage-0/Stage-1 compiler parity"
+    ],
+    [
+      "candidate",
+      "move-node-host-adapters-into-core",
+      "Place shared Node HTTP/SSE, git, SQLite, S3, and filesystem utilities inside @lionlang/core so every package can import them from one place"
+    ],
+    [
+      "candidate",
+      "merge-standalone-skills-via-workspace-imports",
+      "Have skills/lion-research and skills/lion-reasoning scripts import @lionlang/* workspace packages directly instead of keeping standalone zero-dependency scripts"
+    ],
+
+    ["weighed_in", "unified-core-codecs-and-binary-hashing", "code-redundancy"],
+    ["weighed_in", "unified-core-lexical-search-and-query-stats", "code-redundancy"],
+    ["weighed_in", "single-source-core-grammar-tables-and-ast-walk", "code-redundancy"],
+    ["weighed_in", "unified-proof-transition-and-certificate-spine", "code-redundancy"],
+    ["weighed_in", "unified-mcp-rex-and-host-http-kit", "code-redundancy"],
+    ["weighed_in", "unified-git-worktree-fs-and-agent-runner", "code-redundancy"],
+    ["weighed_in", "unified-repo-scan-dist-freshness-and-tooling-spine", "code-redundancy"],
+    ["weighed_in", "dom-free-ui-html-graph-viewport-and-site-chrome", "code-redundancy"],
+    ["weighed_in", "skills-dedup-and-grounded-text-primitives", "code-redundancy"],
+    ["weighed_in", "structural-semantic-redundancy-policy-gates", "code-redundancy"],
+    ["weighed_in", "collapse-stage0-into-stage1-ts-compiler", "code-redundancy"],
+    ["weighed_in", "move-node-host-adapters-into-core", "code-redundancy"],
+    ["weighed_in", "merge-standalone-skills-via-workspace-imports", "code-redundancy"],
+
+    [
+      "uses",
+      "unified-core-codecs-and-binary-hashing",
+      "single byte-safe SHA-256 module and single-pass canonical wire serializer replacing double-encodeWire and UTF-8 binary hashing"
+    ],
+    [
+      "uses",
+      "unified-core-lexical-search-and-query-stats",
+      "single pluggable LexicalIndex engine with active top-k WAND threshold, wired LsmSpine range scans, and observer-hooked runQueryBodies"
+    ],
+    [
+      "uses",
+      "single-source-core-grammar-tables-and-ast-walk",
+      "single-source derivation of JSON Schema, calm-kernel effect tiers, aggregate-kernel capabilities, and scope-aware Lion AST walking"
+    ],
+    [
+      "uses",
+      "unified-proof-transition-and-certificate-spine",
+      "shared transition-system spec parser, canonical temporal edge encoding, single forAllGoal ACI law prover, and kinded certificate dispatch"
+    ],
+    [
+      "uses",
+      "unified-mcp-rex-and-host-http-kit",
+      "single-source spec MCP registry, canonical rex_callback_event schema, acyclic Node HTTP/SSE micro-kit, and unified secret-env scrubbing"
+    ],
+    [
+      "uses",
+      "unified-git-worktree-fs-and-agent-runner",
+      "unified 15-var cleanGitEnv, temp-worktree lifecycle, atomic writes, symlink-safe path resolver, and consolidated headless Claude CLI runner"
+    ],
+    [
+      "uses",
+      "unified-repo-scan-dist-freshness-and-tooling-spine",
+      "shared RepoScanContext, cached TS module graph, recursive spec discovery, unified dist-freshness and semantic-merge pipelines, and SpecDialectTable"
+    ],
+    [
+      "uses",
+      "dom-free-ui-html-graph-viewport-and-site-chrome",
+      "DOM-free @lionlang/ui/html, unified pan/zoom viewport controller and kernel, VDOM-backed static viewer and compiler IR, and unified site chrome"
+    ],
+    [
+      "uses",
+      "skills-dedup-and-grounded-text-primitives",
+      "shared intra-skill eval grade-lib.mjs, unified probe safe-runner helpers, and parity-checked quote normalization"
+    ],
+    [
+      "uses",
+      "structural-semantic-redundancy-policy-gates",
+      "declarative Datalog architecture policy invariants enforcing kernel export reachability, spec-generated duplicate checks, and universal CLI flag validation"
+    ],
+    [
+      "uses",
+      "collapse-stage0-into-stage1-ts-compiler",
+      "merging Stage-0 bootstrap extractor directly into spec-generated Stage-1 compiler"
+    ],
+    [
+      "uses",
+      "move-node-host-adapters-into-core",
+      "embedding Node HTTP/SSE, git, SQLite, and filesystem utilities inside @lionlang/core"
+    ],
+    [
+      "uses",
+      "merge-standalone-skills-via-workspace-imports",
+      "importing @lionlang/* workspace packages directly inside standalone published skills scripts"
+    ],
+
+    [
+      "offers",
+      "unified-core-codecs-and-binary-hashing",
+      "byte-safe single SHA-256 hashing and single-pass canonical wire serialization without Prolly double-encoding"
+    ],
+    [
+      "offers",
+      "unified-core-lexical-search-and-query-stats",
+      "single unified core lexical search engine with active WAND threshold and observer-backed query stats"
+    ],
+    [
+      "offers",
+      "single-source-core-grammar-tables-and-ast-walk",
+      "single-source core JSON schema special forms, calm-derived lint purity tables, and shared lexical AST walker"
+    ],
+    [
+      "offers",
+      "unified-proof-transition-and-certificate-spine",
+      "unified transition-system spec parser, canonical temporal edge tuple, shared ACI law prover, and kinded certificate registry"
+    ],
+    [
+      "offers",
+      "unified-mcp-rex-and-host-http-kit",
+      "single-source MCP tool registry, canonical rex_callback_event schema, acyclic Node HTTP/SSE kit, and unified secret-env scrubbing"
+    ],
+    [
+      "offers",
+      "unified-git-worktree-fs-and-agent-runner",
+      "unified 15-var cleanGitEnv, temp-worktree lifecycle, atomic file writer, and single headless Claude CLI runner with shared SubQ pricing"
+    ],
+    [
+      "offers",
+      "unified-repo-scan-dist-freshness-and-tooling-spine",
+      "shared RepoScanContext, recursive spec-proof-trust, single dist-freshness pipeline, unified semantic merger, and shared SpecDialectTable"
+    ],
+    [
+      "offers",
+      "dom-free-ui-html-graph-viewport-and-site-chrome",
+      "DOM-free @lionlang/ui/html, unified pan/zoom viewport controller, VDOM static graph viewer, single proof inspector, and clean REPL workspace"
+    ],
+    [
+      "offers",
+      "skills-dedup-and-grounded-text-primitives",
+      "shared skills eval grade-lib.mjs, unified safe-runner probe helpers, and synced typographic quote normalization"
+    ],
+    [
+      "offers",
+      "structural-semantic-redundancy-policy-gates",
+      "policy invariants enforcing zero unreachable verified-kernel exports, spec-generated duplicate export checks, and universal CLI flag validation"
+    ],
+    [
+      "offers",
+      "collapse-stage0-into-stage1-ts-compiler",
+      "Stage-0 bootstrap extractor merged directly into spec-generated Stage-1 lion-compiler"
+    ],
+    [
+      "offers",
+      "move-node-host-adapters-into-core",
+      "Node HTTP/SSE servers, git subprocess runners, and SQLite/FS adapters placed inside @lionlang/core"
+    ],
+    [
+      "offers",
+      "merge-standalone-skills-via-workspace-imports",
+      "standalone skills/lion-research and skills/lion-reasoning scripts importing @lionlang/* workspace packages directly"
+    ],
+
+    [
+      "concern",
+      "fixing Prolly double-encodeWire and canonical fact JSON changes Merkle root hashes for checkpoints with Exact/wire-tagged forms or unsorted record keys, and replacing fnvHash alters release-certificate digest format"
+    ],
+    [
+      "concern_meta",
+      "fixing Prolly double-encodeWire and canonical fact JSON changes Merkle root hashes for checkpoints with Exact/wire-tagged forms or unsorted record keys, and replacing fnvHash alters release-certificate digest format",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "fixing Prolly double-encodeWire and canonical fact JSON changes Merkle root hashes for checkpoints with Exact/wire-tagged forms or unsorted record keys, and replacing fnvHash alters release-certificate digest format",
+      "Gate Prolly canonical wire fixes and SHA-256 release certificates behind explicit version bumps with v1 read compatibility and property-tested round-trips; confirm with user before breaking persisted digest formats"
+    ],
+
+    [
+      "concern",
+      "merging fts.ts and search-index.ts must preserve deterministic integer exact-tfidf scoring alongside BM25 floats and maintain public core subpath exports and pure_kernel_file boundaries"
+    ],
+    [
+      "concern_meta",
+      "merging fts.ts and search-index.ts must preserve deterministic integer exact-tfidf scoring alongside BM25 floats and maintain public core subpath exports and pure_kernel_file boundaries",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "merging fts.ts and search-index.ts must preserve deterministic integer exact-tfidf scoring alongside BM25 floats and maintain public core subpath exports and pure_kernel_file boundaries",
+      "Keep scorer selectable (exact-tfidf vs bm25), preserve thin re-export compatibility shims for @lionlang/core/logic/fts and search-index, and verify measure/bench/scale deltas against main"
+    ],
+
+    [
+      "concern",
+      "consolidating core AST walkers and pure-kernel capability tables must respect forbidden_layer_edge, pure_kernel_file bans, and compiled evaluator zero-allocation hot paths"
+    ],
+    [
+      "concern_meta",
+      "consolidating core AST walkers and pure-kernel capability tables must respect forbidden_layer_edge, pure_kernel_file bans, and compiled evaluator zero-allocation hot paths",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "consolidating core AST walkers and pure-kernel capability tables must respect forbidden_layer_edge, pure_kernel_file bans, and compiled evaluator zero-allocation hot paths",
+      "Place shared capability metadata inside pure_kernel_file specs (aggregate-kernel.ts, calm-kernel.ts), place shared AST walker in evaluation/ below analysis/, and keep bun run policy + bench green"
+    ],
+
+    [
+      "concern",
+      "unifying transition-system parsing, certificate dispatch, and solver ObligationIR must preserve Pugh Omega completeness, kernel proof/valid? checks, and spec_coverage_floor ratchets"
+    ],
+    [
+      "concern_meta",
+      "unifying transition-system parsing, certificate dispatch, and solver ObligationIR must preserve Pugh Omega completeness, kernel proof/valid? checks, and spec_coverage_floor ratchets",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "unifying transition-system parsing, certificate dispatch, and solver ObligationIR must preserve Pugh Omega completeness, kernel proof/valid? checks, and spec_coverage_floor ratchets",
+      "Retain Pugh Omega decision completeness in solver.ts, keep backward-compatible bare Farkas decoding during transition, and update spec_coverage_floor intentionally only when merging redundant kernel specs"
+    ],
+
+    [
+      "concern",
+      "canonicalizing rex_callback_event arity and introducing new @lionlang/cli or leaf host-http subpath exports changes runtime HTTP/Datalog contracts and package.json export maps"
+    ],
+    [
+      "concern_meta",
+      "canonicalizing rex_callback_event arity and introducing new @lionlang/cli or leaf host-http subpath exports changes runtime HTTP/Datalog contracts and package.json export maps",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "canonicalizing rex_callback_event arity and introducing new @lionlang/cli or leaf host-http subpath exports changes runtime HTTP/Datalog contracts and package.json export maps",
+      "Keep zero @lionlang/core I/O additions, verify tsdown exports and 0 workspace import cycles, and update all Rex conductor/bridge tests in lockstep with the canonical 5-or-6-column schema decision"
+    ],
+
+    [
+      "concern",
+      "centralizing git/worktree and headless Claude CLI spawning must respect Stage-0 bootstrap safety (extract.ts cannot statically import spec-generated modules) and isolated improvement judge boundaries"
+    ],
+    [
+      "concern_meta",
+      "centralizing git/worktree and headless Claude CLI spawning must respect Stage-0 bootstrap safety (extract.ts cannot statically import spec-generated modules) and isolated improvement judge boundaries",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "centralizing git/worktree and headless Claude CLI spawning must respect Stage-0 bootstrap safety (extract.ts cannot statically import spec-generated modules) and isolated improvement judge boundaries",
+      "Keep Stage-0-imported helpers in handwritten leaf modules (git-env.ts, spec-manifest.ts), never touch pinned @lionlang/cli@0.14.0 improvement judging, and respect INSTRUMENTS line-removal checks"
+    ],
+
+    [
+      "concern",
+      "introducing shared RepoScanContext, SpecDialectTable, and unified dist-freshness across metrics and history must preserve acyclic package boundaries and Stage-0 bootstrap independence"
+    ],
+    [
+      "concern_meta",
+      "introducing shared RepoScanContext, SpecDialectTable, and unified dist-freshness across metrics and history must preserve acyclic package boundaries and Stage-0 bootstrap independence",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "introducing shared RepoScanContext, SpecDialectTable, and unified dist-freshness across metrics and history must preserve acyclic package boundaries and Stage-0 bootstrap independence",
+      "Place SpecDialectTable in bootstrap-safe extract-ts-barrel.ts, prove Stage 1 === Stage 2 === Stage 0 via bun run extract --bootstrap, and keep history/metrics package edges strictly acyclic"
+    ],
+
+    [
+      "concern",
+      "extracting DOM-free @lionlang/ui/html, viewport-kernel, and VDOM static graph rendering must satisfy dom-boundary-hygiene.ts (zero bare DOM globals in DOM-free subpaths) and preserve offline artifact bundle compactness"
+    ],
+    [
+      "concern_meta",
+      "extracting DOM-free @lionlang/ui/html, viewport-kernel, and VDOM static graph rendering must satisfy dom-boundary-hygiene.ts (zero bare DOM globals in DOM-free subpaths) and preserve offline artifact bundle compactness",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "extracting DOM-free @lionlang/ui/html, viewport-kernel, and VDOM static graph rendering must satisfy dom-boundary-hygiene.ts (zero bare DOM globals in DOM-free subpaths) and preserve offline artifact bundle compactness",
+      "Register html.ts and viewport-kernel.ts in DOM_FREE_UI_SUBPATH_FILES, keep static-viewer.ts free of @lionlang/core and effect, and preserve CLI worker load/run message aliases for explorer.js"
+    ],
+
+    [
+      "concern",
+      "deduplicating skills/lion-research and skills/lion-reasoning must keep each published skill self-contained with zero workspace or npm runtime dependencies"
+    ],
+    [
+      "concern_meta",
+      "deduplicating skills/lion-research and skills/lion-reasoning must keep each published skill self-contained with zero workspace or npm runtime dependencies",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "deduplicating skills/lion-research and skills/lion-reasoning must keep each published skill self-contained with zero workspace or npm runtime dependencies",
+      "Keep grade-lib.mjs strictly inside skills/lion-research/evals/ and enforce cross-skill quote-normalization parity via generated sync plus policy/invariants/research-core-parity.json"
+    ],
+
+    [
+      "concern",
+      "adding strict unused-kernel-export and universal CLI flag validation policy invariants can initially fail on 21 existing unreachable kernel exports and 12 bypassing root CLIs until remediated"
+    ],
+    [
+      "concern_meta",
+      "adding strict unused-kernel-export and universal CLI flag validation policy invariants can initially fail on 21 existing unreachable kernel exports and 12 bypassing root CLIs until remediated",
+      "gateable_tradeoff",
+      "always_on"
+    ],
+    [
+      "mitigation",
+      "adding strict unused-kernel-export and universal CLI flag validation policy invariants can initially fail on 21 existing unreachable kernel exports and 12 bypassing root CLIs until remediated",
+      "Wire or prune the 5 zero-importer kernel files and 21 unreachable exports first (or ratchet a monotonic allowlist toward 0) and allowlist only bootstrap-constrained extract.ts for CLI flag parsing"
+    ],
+
+    [
+      "concern",
+      "collapsing Stage-0 extract-ts-core.ts into spec-generated Stage-1 lion-compiler.ts creates a circular bootstrap dependency and disables --stage0 recovery"
+    ],
+    [
+      "concern_meta",
+      "collapsing Stage-0 extract-ts-core.ts into spec-generated Stage-1 lion-compiler.ts creates a circular bootstrap dependency and disables --stage0 recovery",
+      "composability_break",
+      "always_on"
+    ],
+    [
+      "alternative_in_lion",
+      "collapse-stage0-into-stage1-ts-compiler",
+      "Keep Stage-0 and Stage-1 stratified with 0 bootstrap cycles while unifying downstream consumers on one Stage-0-safe SpecDialectTable"
+    ],
+
+    [
+      "concern",
+      "placing Node HTTP/SSE, git, SQLite, and filesystem utilities inside @lionlang/core violates Lion's zero-I/O in-memory evaluation guarantee and inflates core complexity"
+    ],
+    [
+      "concern_meta",
+      "placing Node HTTP/SSE, git, SQLite, and filesystem utilities inside @lionlang/core violates Lion's zero-I/O in-memory evaluation guarantee and inflates core complexity",
+      "composability_break",
+      "always_on"
+    ],
+    [
+      "alternative_in_lion",
+      "move-node-host-adapters-into-core",
+      "Place shared Node host utilities in a leaf host package or @lionlang/cli runtime/storage subpaths while keeping @lionlang/core 100% pure in-memory"
+    ],
+
+    [
+      "concern",
+      "importing @lionlang/* workspace packages directly inside published skills/ scripts breaks zero-dependency standalone installs via npx skills add"
+    ],
+    [
+      "concern_meta",
+      "importing @lionlang/* workspace packages directly inside published skills/ scripts breaks zero-dependency standalone installs via npx skills add",
+      "composability_break",
+      "always_on"
+    ],
+    [
+      "alternative_in_lion",
+      "merge-standalone-skills-via-workspace-imports",
+      "Consolidate duplication inside each skill directory (evals/grade-lib.mjs) and enforce cross-skill parity via synced generation and policy tests"
+    ],
+
+    [
+      "assumption",
+      "cr-a-zero-ast-clones-means-no-redundancy",
+      "Zero cross-spec and zero handwritten TS AST clones in bun run quality means the monorepo has negligible code redundancy"
+    ],
+    [
+      "assumption",
+      "cr-a-all-kernels-wired",
+      "Every verified *-kernel.ts module generated from specs/ is imported and executed by production code"
+    ],
+    [
+      "assumption",
+      "cr-a-core-codecs-and-schemas-single-source",
+      "Core JSON Schema generation, Prolly serialization, and object-store commit markers stay consistent with core special forms and binary storage"
+    ],
+    [
+      "assumption",
+      "cr-a-single-source-eliminates-pairwise-drift",
+      "Collapsing k>=2 independent copies to k=1 eliminates pairwise drift mechanically while preserving an acyclic package dependency graph"
+    ],
+
+    ["expects", "cr-a-zero-ast-clones-means-no-redundancy", { "counted": "cr live redundancy drift bugs reproduced" }, 0],
+    ["expects", "cr-a-all-kernels-wired", { "counted": "cr zero importer kernel files" }, 0],
+    ["expects", "cr-a-core-codecs-and-schemas-single-source", { "counted": "cr json schema dangling refs" }, 0],
+    ["expects", "cr-a-single-source-eliminates-pairwise-drift", { "counted": "cr proposed package dependency cycles" }, 0],
+
+    [
+      "obligation",
+      "cr-ob-live-drift-bugs",
+      "Empirically measure Type-3/Type-4 redundancy across all 11 packages and 445 specs and verify at least 12 live drift bugs or blind spots despite 0 literal AST clones"
+    ],
+    [
+      "obligation",
+      "cr-ob-acyclic-unification-dag",
+      "Prove via graph/cycles that the proposed unified package and bootstrap dependency graph has 0 cycles while Stage-0->Stage-1 or cli<->rex inversions introduce 1 cycle each"
+    ],
+    [
+      "obligation",
+      "cr-ob-single-source-and-loc-bounds",
+      "Formally prove with proof/valid?=true that k=1 eliminates pairwise drift (k*(k-1)=0), k>=2 creates positive drift surface, and the 10-pillar roadmap eliminates [12, 20] live bugs and [7000, 11600] redundant LOC"
+    ],
+    [
+      "obligation",
+      "cr-ob-kernel-reachability-and-guardrails",
+      "Prove that a Datalog unused_kernel_export reachability policy catches all bypassed kernels with 0 false positives on internal helpers, and verify 0 unexamined adoptions with all 3 over-unifications deferred or rejected"
+    ]
+  ],
+
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "cr-ob-live-drift-bugs",
+      "proved",
+      "Live empirical audit across all 11 packages (552 non-test TS files, 445 specs, 100 *-kernel.ts files) verified 12 concrete drift bugs and blind spots (including Prolly double-encodeWire, binary UTF-8 tamper bypass, broken #/$defs/Form!= $ref, 5 zero-importer kernel files, 21 unreachable kernel exports, and 20x SubQ pricing drift) while bun run quality reports 0 literal AST clones"
+    ],
+    ["stated", { "counted": "cr workspace packages audited" }, 11],
+    ["stated", { "counted": "cr live redundancy drift bugs reproduced" }, "?b"],
+    ["number/greaterThanOrEqualTo", "?b", 12],
+    ["stated", { "counted": "cr zero importer kernel files" }, "?zk"],
+    ["number/greaterThan", "?zk", 0]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "cr-ob-acyclic-unification-dag",
+      "proved",
+      "graph/cycles proves 0 cycles across the proposed unified package and staged-bootstrap dependency DAG, vs 1 cycle under Stage-0->Stage-1 inversion and 1 cycle under bidirectional cli<->rex coupling"
+    ],
+    ["stated", { "counted": "cr proposed package dependency cycles" }, 0],
+    ["stated", { "counted": "cr bootstrap inversion cycles" }, 1],
+    ["stated", { "counted": "cr cli rex inversion cycles" }, 1]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "cr-ob-single-source-and-loc-bounds",
+      "bounded",
+      "Lion kernel-verified (proof/valid? = true) single-source zero pairwise drift (k=1 => k*(k-1)=0), multi-copy positive drift (k>=2 => k*(k-1)>0), live-bug elimination bounds [12, 20] (atLeast 12), and redundant LOC reduction bounds [7000, 11600] (atLeast 7000)"
+    ],
+    ["stated", { "counted": "cr single source drift proofs valid" }, 2],
+    ["stated", { "counted": "cr live bug elimination min bound" }, 12],
+    ["stated", { "counted": "cr loc reduction min bound" }, 7000]
+  ],
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "cr-ob-kernel-reachability-and-guardrails",
+      "proved",
+      "Datalog unused_kernel_export reachability catches all 7 modeled bypassed kernel exports (including coupled ossie-kernel pair) with 0 false positives on internally-called edit-distance-kernel#editDistance; 0 unexamined adoptions across all 10 pillars while all 3 over-unifications are mechanically deferred or rejected"
+    ],
+    ["stated", { "counted": "cr modeled unused kernel exports caught" }, 7],
+    ["not", ["and", ["weighed_in", "?c", "code-redundancy"], ["unexamined_adoption", "?c"]]],
+    ["verdict", "collapse-stage0-into-stage1-ts-compiler", "defer (breaks composability)"],
+    ["verdict", "move-node-host-adapters-into-core", "conflicts with what Lion guarantees"],
+    ["verdict", "merge-standalone-skills-via-workspace-imports", "defer (breaks composability)"]
+  ],
+
+  [
+    "invariant",
+    ["and", ["weighed_in", "?c", "code-redundancy"], ["unexamined_adoption", "?c"]],
+    { "assert": "none" }
+  ],
+  "cr-framed"
+]

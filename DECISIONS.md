@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 562 questions have been decided, 320 records explain them, and of what the records assert, 1693 hold when Lion is run, 0 are broken, 734 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 563 questions have been decided, 321 records explain them, and of what the records assert, 1695 hold when Lion is run, 0 are broken, 735 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -568,6 +568,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`quality-stage12-90pct-pareto-cohesion-and-lifter-roots`](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) | `stage12-90pct-pareto-cohesion-and-lifter-roots` | [Stage 12: Crossing 90%+ Unified Pareto Health via lifter/reanchor root fixes, conceptual cohesion centralization, and sub-18% extraction](#quality-stage12-90pct-pareto-cohesion-and-lifter-roots) |
 | 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
 | 2026-12-05 | [`site-capability-atlas-live-sync-design`](#site-capability-atlas-live-sync-design) | `live-synced-capability-atlas-and-core-audit-fixes` | [Live-synced Capability Atlas, json-schema != parity, and research nav](#site-capability-atlas-live-sync) |
+| 2026-12-05 | [`research-comprehensiveness-proof-mandate`](#research-comprehensiveness-proof-mandate) | `mandatory-lion-research-comprehensiveness-proof` | [Require a Lion proof of comprehensiveness for every research run](#research-comprehensiveness-proof) |
 
 <a id="program-representation"></a>
 
@@ -13832,3 +13833,33 @@ Recorded 2026-12-05 in `history/notes/site-capability-atlas-live-sync.json`.
 - Stated, not checked by running Lion: decided `site-capability-atlas-live-sync-design`: `live-synced-capability-atlas-and-core-audit-fixes`. "add != (FormNotEqual) to specs/json-schema.lion.json with full SPECIAL_FORM_NAMES parity testing, fix the stale specs/mod-graph.lion.json description, add Capabilities to docs/research.html nav, and extract specs/site-runtime/capability-atlas-sync.lion.json to auto-sync packages/examples/capability-atlas.json from live repo state at build time"
 - Holds when Lion is run: rule `site-capability-atlas-live-sync-invariant` holds. "Capability Atlas dynamically syncs live repo counts and reference inventories during build-artifacts, json-schema covers every SPECIAL_FORM_NAMES entry including != across all modes, mod-graph JSDoc matches its 12 algorithms, and research.html links Capabilities in its header nav"
 - Holds when Lion is run: `site-capability-atlas-live-sync-ready` is `supported`. "Every special form including != resolves cleanly in lionProgramJsonSchema, mod-graph JSDoc accurately lists all 12 implemented graph algorithms, research.html links Capabilities, and build-artifacts dynamically syncs capability-atlas.json from HEAD"
+
+<a id="research-comprehensiveness-proof-mandate"></a>
+
+## research-comprehensiveness-proof-mandate
+
+Now: `mandatory-lion-research-comprehensiveness-proof`.
+
+- 2026-12-05 `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof` over `ad-hoc-prose-comprehensiveness-claims`: "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant." (`research-comprehensiveness-proof.json`)
+
+<a id="research-comprehensiveness-proof"></a>
+
+### Require a Lion proof of comprehensiveness for every research run
+
+Recorded 2026-12-05 in `history/notes/research-comprehensiveness-proof.json`.
+
+**Context.** When researching where to increase Lion dogfooding across the monorepo, an initial intuitive grouping produced exactly 10 initiatives and missed 5 genuine capability classes (12 structural editing/refactoring CLI subcommands, Ed25519 ProofEnvelope & lion schema constrained decoding, @lionlang/ui browser oracle & SMT/stylesheet checks, evaluator profiler/query-stats/autofix, and unaudited qa/clients/ci/skills surfaces). Relying on manual judgment for research completeness is a structural failure class.
+
+**Decision.** Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant.
+
+**Consequences.** Every future research run documents its grounded scope universe in Lion, proves zero unaccounted items and disjoint coverage with proof/valid? = true plus counterfactual omission sensitivity, registers comprehensiveness_proof in its frame step, and is mechanically checked by bun run policy. Our dogfooding audit also expands from 10 to 15 Stage-1 initiatives across 100% of all 24 top-level directories, 11 packages, 29 CLI subcommands, 15 core stdlib modules, and 50 Lion capabilities.
+
+**Alternatives considered.**
+
+- Rely on ad-hoc prose checklists or intuitive top-N summaries during research runs. Ad-hoc grouping silently drops entire capabilities, CLI subcommands, and repository directories without mechanical detection; our first dogfooding pass stopped at 10 initiatives and missed 5 entire capability classes until the full repo universe was enumerated.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `research-comprehensiveness-proof-mandate`: `mandatory-lion-research-comprehensiveness-proof`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+- Holds when Lion is run: rule `research-comprehensiveness-proof-mandatory` holds. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."
+- Holds when Lion is run: `research-comprehensiveness-proof` is `enforced-across-agents-skill-frame-and-policy`. "Every research run MUST include a kernel-verified Lion proof of comprehensiveness (`proof/prove` + `proof/valid? = true`) over the grounded scope universe, codified in AGENTS.md, guidelines/researching.md, skills/lion-research/SKILL.md, research/steps/01-frame.src.json, and enforced by a modular policy invariant."

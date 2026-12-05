@@ -1,0 +1,262 @@
+[
+  {
+    "id": "cap-cr-core-codecs-binary-hashing",
+    "run": "code-redundancy",
+    "feature": "byte-safe single SHA-256 hashing and single-pass canonical wire serialization without Prolly double-encoding",
+    "program": [
+      "begin",
+      ["define", "prollyFiles", ["repo/files", "packages/core/src/logic/prolly.ts"]],
+      ["define", "objFiles", ["repo/files", "packages/core/src/logic/object-store.ts"]],
+      [
+        "cond",
+        [["or", ["=", ["array/length", "prollyFiles"], 0], ["=", ["array/length", "objFiles"], 0]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "prolly", ["repo/read", "packages/core/src/logic/prolly.ts"]],
+            ["define", "obj", ["repo/read", "packages/core/src/logic/object-store.ts"]],
+            [
+              "and",
+              ["not", ["string/includes", "prolly", "canonicalJson(encodeWire("]],
+              ["not", ["string/includes", "obj", "sha256Hex(decoder.decode(bytes))"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-core-lexical-search-and-stats",
+    "run": "code-redundancy",
+    "feature": "single unified core lexical search engine with active WAND threshold and observer-backed query stats",
+    "program": [
+      "begin",
+      ["define", "searchFiles", ["repo/files", "packages/core/src/logic/search-index.ts"]],
+      ["define", "datomicFiles", ["repo/files", "packages/core/src/logic/datomic.ts"]],
+      [
+        "cond",
+        [["or", ["=", ["array/length", "searchFiles"], 0], ["=", ["array/length", "datomicFiles"], 0]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "search", ["repo/read", "packages/core/src/logic/search-index.ts"]],
+            ["define", "datomic", ["repo/read", "packages/core/src/logic/datomic.ts"]],
+            [
+              "and",
+              ["not", ["string/includes", "search", "scoreTermBlocks(term, idf, avgdl, k1, b, 0, singleTerm"]],
+              ["not", ["string/includes", "datomic", "export const queryDatabaseWithStats"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-core-single-source-grammar-and-ast",
+    "run": "code-redundancy",
+    "feature": "single-source core JSON schema special forms, calm-derived lint purity tables, and shared lexical AST walker",
+    "program": [
+      "begin",
+      ["define", "jsFiles", ["repo/files", "packages/core/src/logic/json-schema.ts"]],
+      ["define", "lintFiles", ["repo/files", "packages/core/src/analysis/lint.ts"]],
+      [
+        "cond",
+        [["or", ["=", ["array/length", "jsFiles"], 0], ["=", ["array/length", "lintFiles"], 0]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "js", ["repo/read", "packages/core/src/logic/json-schema.ts"]],
+            ["define", "lint", ["repo/read", "packages/core/src/analysis/lint.ts"]],
+            [
+              "and",
+              ["string/includes", "js", "\"!=\":"],
+              ["string/includes", "lint", "calm-kernel"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-core-transition-and-cert-spine",
+    "run": "code-redundancy",
+    "feature": "unified transition-system spec parser, canonical temporal edge tuple, shared ACI law prover, and kinded certificate registry",
+    "program": [
+      "begin",
+      ["define", "ltlFiles", ["repo/files", "packages/core/src/logic/ltl.ts"]],
+      ["define", "verifyFiles", ["repo/files", "packages/core/src/logic/verify.ts"]],
+      [
+        "cond",
+        [["or", ["=", ["array/length", "ltlFiles"], 0], ["=", ["array/length", "verifyFiles"], 0]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "ltl", ["repo/read", "packages/core/src/logic/ltl.ts"]],
+            ["define", "ver", ["repo/read", "packages/core/src/logic/verify.ts"]],
+            [
+              "and",
+              ["not", ["string/includes", "ltl", "actionMiddle"]],
+              ["string/includes", "ver", "forAllGoal"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-mcp-rex-http-and-security-kit",
+    "run": "code-redundancy",
+    "feature": "single-source MCP tool registry, canonical rex_callback_event schema, acyclic Node HTTP/SSE kit, and unified secret-env scrubbing",
+    "program": [
+      "begin",
+      ["define", "mcpJsonFiles", ["repo/files", "packages/cli/src/mcp-tools.json"]],
+      ["define", "serverFiles", ["repo/files", "packages/cli/src/server.ts"]],
+      [
+        "cond",
+        [["=", ["array/length", "serverFiles"], 0], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "srv", ["repo/read", "packages/cli/src/server.ts"]],
+            [
+              "and",
+              ["=", ["array/length", "mcpJsonFiles"], 0],
+              ["not", ["string/includes", "srv", "listenHttpServer } from \"@lionlang/rex\""]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-git-worktree-and-agent-runner",
+    "run": "code-redundancy",
+    "feature": "unified 15-var cleanGitEnv, temp-worktree lifecycle, atomic file writer, and single headless Claude CLI runner with shared SubQ pricing",
+    "program": [
+      "begin",
+      ["define", "gitEnvFiles", ["repo/files", "packages/metrics/src/git-env.ts"]],
+      ["define", "jazFiles", ["repo/files", "packages/metrics/src/jaz-eval-cli.ts"]],
+      [
+        "cond",
+        [["or", ["=", ["array/length", "gitEnvFiles"], 0], ["=", ["array/length", "jazFiles"], 0]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "ge", ["repo/read", "packages/metrics/src/git-env.ts"]],
+            ["define", "jaz", ["repo/read", "packages/metrics/src/jaz-eval-cli.ts"]],
+            [
+              "and",
+              ["string/includes", "ge", "GIT_IMPLICIT_WORK_TREE"],
+              ["not", ["string/includes", "jaz", "\"cachedInput\": 0.2"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-repo-scan-dist-freshness-and-tooling",
+    "run": "code-redundancy",
+    "feature": "shared RepoScanContext, recursive spec-proof-trust, single dist-freshness pipeline, unified semantic merger, and shared SpecDialectTable",
+    "program": [
+      "begin",
+      ["define", "trustFiles", ["repo/files", "packages/metrics/src/policy/spec-proof-trust.ts"]],
+      ["define", "polFiles", ["repo/files", "packages/metrics/src/policy.ts"]],
+      [
+        "cond",
+        [["or", ["=", ["array/length", "trustFiles"], 0], ["=", ["array/length", "polFiles"], 0]], false],
+        [
+          "else",
+          [
+            "begin",
+            ["define", "trust", ["repo/read", "packages/metrics/src/policy/spec-proof-trust.ts"]],
+            ["define", "pol", ["repo/read", "packages/metrics/src/policy.ts"]],
+            [
+              "and",
+              ["string/includes", "trust", "listSpecFilesRecursive"],
+              ["not", ["string/includes", "pol", "parseGitattributesMergeDrivers"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-dom-free-ui-html-viewport-and-site-chrome",
+    "run": "code-redundancy",
+    "feature": "DOM-free @lionlang/ui/html, unified pan/zoom viewport controller, VDOM static graph viewer, single proof inspector, and clean REPL workspace",
+    "program": [
+      "begin",
+      ["define", "htmlFiles", ["repo/files", "packages/ui/src/html.ts"]],
+      ["define", "replLock", ["repo/files", "packages/repl/bun.lock"]],
+      [
+        "and",
+        ["number/greaterThan", ["array/length", "htmlFiles"], 0],
+        ["=", ["array/length", "replLock"], 0]
+      ]
+    ]
+  },
+  {
+    "id": "cap-cr-skills-dedup-and-grounded-text",
+    "run": "code-redundancy",
+    "feature": "shared skills eval grade-lib.mjs, unified safe-runner probe helpers, and synced typographic quote normalization",
+    "program": [
+      "begin",
+      ["define", "gradeLib", ["repo/files", "skills/lion-research/evals/grade-lib.mjs"]],
+      ["number/greaterThan", ["array/length", "gradeLib"], 0]
+    ]
+  },
+  {
+    "id": "cap-cr-semantic-redundancy-policy-gates",
+    "run": "code-redundancy",
+    "feature": "policy invariants enforcing zero unreachable verified-kernel exports, spec-generated duplicate export checks, and universal CLI flag validation",
+    "program": [
+      "begin",
+      ["define", "invFiles", ["repo/files", "policy/invariants/unused-kernel-exports.json"]],
+      ["number/greaterThan", ["array/length", "invFiles"], 0]
+    ]
+  },
+  {
+    "id": "cap-cr-collapse-stage0-into-stage1",
+    "run": "code-redundancy",
+    "feature": "Stage-0 bootstrap extractor merged directly into spec-generated Stage-1 lion-compiler",
+    "program": [
+      "begin",
+      ["define", "seed", ["repo/files", "packages/metrics/src/extract-ts-core.ts"]],
+      ["=", ["array/length", "seed"], 0]
+    ]
+  },
+  {
+    "id": "cap-cr-node-host-adapters-in-core",
+    "run": "code-redundancy",
+    "feature": "Node HTTP/SSE servers, git subprocess runners, and SQLite/FS adapters placed inside @lionlang/core",
+    "program": [
+      "begin",
+      ["define", "coreFiles", ["repo/files", "packages/core/src/host-http.ts"]],
+      ["number/greaterThan", ["array/length", "coreFiles"], 0]
+    ]
+  },
+  {
+    "id": "cap-cr-workspace-imports-in-skills",
+    "run": "code-redundancy",
+    "feature": "standalone skills/lion-research and skills/lion-reasoning scripts importing @lionlang/* workspace packages directly",
+    "program": [
+      "begin",
+      ["define", "replayFiles", ["repo/files", "skills/lion-research/scripts/replay.mjs"]],
+      [
+        "cond",
+        [["=", ["array/length", "replayFiles"], 0], false],
+        [
+          "else",
+          ["string/includes", ["repo/read", "skills/lion-research/scripts/replay.mjs"], "@lionlang/"]
+        ]
+      ]
+    ]
+  }
+]

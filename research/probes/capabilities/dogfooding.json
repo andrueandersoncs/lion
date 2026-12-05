@@ -1,0 +1,550 @@
+[
+  {
+    "feature": "self-hosted Lion-to-TS compiler extraction over core with 3-stage bootstrap and verified-kernel theorems",
+    "id": "cap-df-self-hosted-core-bootstrap",
+    "program": [
+      "begin",
+      ["define", "specs", ["repo/files", "specs/*.lion.json"]],
+      ["define", "ext", ["repo/read", "packages/metrics/extract.ts"]],
+      [
+        "and",
+        ["number/greaterThan", ["array/length", "specs"], 140],
+        ["string/includes", "ext", "--bootstrap"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "pure-Lion Mission Control interactive dashboard with standalone formal-spec.lion.json and tla-model.lion.json",
+    "id": "cap-df-ops-pure-lion-triple",
+    "program": [
+      "begin",
+      ["define", "a", ["repo/files", "packages/metrics/ops/app.lion.json"]],
+      ["define", "f", ["repo/files", "packages/metrics/ops/formal-spec.lion.json"]],
+      ["define", "t", ["repo/files", "packages/metrics/ops/tla-model.lion.json"]],
+      [
+        "and",
+        ["number/greaterThan", ["array/length", "a"], 0],
+        ["number/greaterThan", ["array/length", "f"], 0],
+        ["number/greaterThan", ["array/length", "t"], 0]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "living lion-arch model with verified verbatim anchors and convergent workspace Reflexion edges",
+    "id": "cap-df-living-arch-reflexion",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/files", ".lion/model.json"]],
+      ["define", "e", ["repo/files", ".lion/evidence.json"]],
+      ["define", "p", ["repo/read", "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts"]],
+      [
+        "and",
+        ["number/greaterThan", ["array/length", "m"], 0],
+        ["number/greaterThan", ["array/length", "e"], 0],
+        ["string/includes", "p", "verifyAnchorsInRepo"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "DOM-free @lionlang/ui/ssr and @lionlang/ui/bindings exports usable from Node-only packages without relative path hacks",
+    "id": "cap-df-ui-ssr-bindings-exports",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "packages/ui/package.json"]],
+      ["define", "ops", ["repo/read", "packages/metrics/src/ops-ui.ts"]],
+      [
+        "and",
+        ["string/includes", "pkg", "\"./ssr\""],
+        ["not", ["string/includes", "ops", "../../ui/src/"]]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "unified compileToHtml static rendering delegating to lowerUiToVNode and vnodeToHtml across all 45 UI_KINDS",
+    "id": "cap-df-ui-compile-static-unified",
+    "program": [
+      "begin",
+      ["define", "c", ["repo/read", "packages/ui/src/compile.ts"]],
+      [
+        "and",
+        ["not", ["string/includes", "c", "STATIC_HTML_RENDERERS"]],
+        ["string/includes", "c", "lowerUiToVNode"],
+        ["string/includes", "c", "vnodeToHtml"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "all Lion docs, index, blog, changelog, and playground pages rendered via @lionlang/ui with ui/prose and ui/playground blocks",
+    "id": "cap-df-static-site-on-lion-ui",
+    "program": [
+      "begin",
+      ["define", "types", ["repo/read", "packages/ui/src/types.ts"]],
+      ["define", "idx", ["repo/read", "packages/site-runtime/src/render-index.ts"]],
+      ["define", "blog", ["repo/read", "packages/site-runtime/src/render-blog.ts"]],
+      [
+        "and",
+        ["string/includes", "types", "\"prose\""],
+        ["string/includes", "idx", "lowerUiToVNode"],
+        ["string/includes", "blog", "lowerUiToVNode"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "skills/lion-research explorer.html rendered via worker-backed @lionlang/ui instead of bespoke 3,522-line vanilla DOM",
+    "id": "cap-df-research-explorer-on-lion-ui",
+    "program": [
+      "begin",
+      ["define", "b", ["repo/read", "skills/lion-research/scripts/build-explorer.mjs"]],
+      ["string/includes", "b", "@lionlang/ui"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "single-tree @lionlang/ui REPL outer shell and static-viewer chrome keeping interactive canvases in opaque ui/island boundaries",
+    "id": "cap-df-repl-and-static-viewer-ui-chrome",
+    "program": [
+      "begin",
+      ["define", "sv", ["repo/read", "packages/ui/src/static-viewer.ts"]],
+      ["define", "ed", ["repo/read", "packages/repl/src/editor/editor.ts"]],
+      [
+        "and",
+        ["string/includes", "sv", "lowerUiToVNode"],
+        ["not", ["string/includes", "ed", "document.createElement(\"header\")"]]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "declarative @lionlang/ui/tui backend replacing direct OpenTUI imperative calls in @lionlang/agent and CLI watchers",
+    "id": "cap-df-ui-tui-backend",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "packages/ui/package.json"]],
+      ["define", "ag", ["repo/read", "packages/agent/src/agent.json"]],
+      [
+        "and",
+        ["string/includes", "pkg", "\"./tui\""],
+        ["string/includes", "ag", "ui/"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "exported @lionlang/agent workspace package with headless CLI mode, write-file/glob/grep tools, and multi-provider adapters",
+    "id": "cap-df-agent-headless-pkg-tools",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "packages/agent/package.json"]],
+      ["define", "models", ["repo/read", "packages/agent/src/models.ts"]],
+      [
+        "and",
+        ["string/includes", "pkg", "\"exports\""],
+        ["string/includes", "pkg", "\"bin\""],
+        ["string/includes", "models", "\"write-file\""]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "first-class lion-agent backend in unified agent-runner.ts replacing hardcoded claude spawns across workers, proc-eval, corpus-run, skill-eval, and jaz-eval",
+    "id": "cap-df-unified-lion-agent-runner",
+    "program": [
+      "begin",
+      ["define", "ar", ["repo/read", "packages/metrics/src/agent-runner.ts"]],
+      ["define", "cr", ["repo/read", "packages/metrics/src/corpus-run.ts"]],
+      ["define", "se", ["repo/read", "packages/metrics/skill-eval.ts"]],
+      [
+        "and",
+        ["string/includes", "ar", "\"lion-agent\""],
+        ["string/includes", "ar", "\"edit-file\""],
+        ["not", ["string/includes", "cr", "spawn(\"claude\""]],
+        ["not", ["string/includes", "se", "spawn(\"claude\""]]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "zero-tool quarantined @lionlang/agent execution wired into research-runner with quarantined-reader.mjs and evaluateAntiSlopGate",
+    "id": "cap-df-research-runner-quarantined-agent",
+    "program": [
+      "begin",
+      ["define", "rr", ["repo/read", "packages/metrics/src/research-runner.ts"]],
+      [
+        "and",
+        ["string/includes", "rr", "evaluateAntiSlopGate"],
+        ["string/includes", "rr", "quarantined"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "standalone formal-spec.lion.json and tla-model.lion.json suites covering packages/agent, metrics conductors, cli, ui VDOM, and rex",
+    "id": "cap-df-stateful-formal-and-tla-suites",
+    "program": [
+      "begin",
+      ["define", "f", ["repo/files", "packages/**/formal-spec.lion.json"]],
+      ["define", "t", ["repo/files", "packages/**/tla-model.lion.json"]],
+      [
+        "and",
+        ["number/greaterThanOrEqualTo", ["array/length", "f"], 5],
+        ["number/greaterThanOrEqualTo", ["array/length", "t"], 5]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "TLA+ behavioral model verification integrated into specs/ theorems and lion verify CI/policy gates",
+    "id": "cap-df-lion-verify-tla-ci-gate",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "package.json"]],
+      ["string/includes", "pkg", "lion verify"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "all stateful packages/examples apps shipping both formal proofs and TLA+ behavioral models",
+    "id": "cap-df-examples-goal11-tla-complete",
+    "program": [
+      "begin",
+      ["define", "wq", ["repo/read", "packages/examples/agent-work-queue.json"]],
+      ["define", "bk", ["repo/read", "packages/examples/booking-rules.json"]],
+      [
+        "and",
+        ["string/includes", "wq", ["quote", "proof/invariant"]],
+        ["string/includes", "bk", ["quote", "proof/invariant"]]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "fulltext BM25 declarations in policy/project-db.json enabling lion_search content search and fuzzy preflight over friction, decisions, and caveats",
+    "id": "cap-df-project-db-fulltext-bm25",
+    "program": [
+      "begin",
+      ["define", "pdb", ["repo/read", "policy/project-db.json"]],
+      ["string/includes", "pdb", "\"fulltext\""]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "native db/search BM25/fuzzy search replacing naive substring scans in docs/research.html, docs/docs.html, docs/changelog.html, explorer.html, and REPL",
+    "id": "cap-df-web-search-on-lion-bm25",
+    "program": [
+      "begin",
+      ["define", "rv", ["repo/read", "packages/site-runtime/src/research-viewer.ts"]],
+      ["string/includes", "rv", ["quote", "db/search"]]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "persistent @lionlang/cli/vector-ann hybrid search wired into research-scout cross-URL deduplication and agent/repo retrieval",
+    "id": "cap-df-vector-ann-wired-in-repo",
+    "program": [
+      "begin",
+      ["define", "rs", ["repo/read", "packages/metrics/src/research-scout.ts"]],
+      ["string/includes", "rs", "vector-ann"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "Unified Project DB using watchQuery, ReadReplica, db/pull, db/since, compactEvery, spillThreshold, and live projectDbPermissionsForRole ACLs",
+    "id": "cap-df-project-db-reactive-and-acls",
+    "program": [
+      "begin",
+      ["define", "mcpr", ["repo/read", "packages/metrics/mcp-repo.ts"]],
+      ["define", "q", ["repo/read", "packages/metrics/src/queue-cli.ts"]],
+      [
+        "and",
+        ["string/includes", "mcpr", "projectDbPermissionsForRole"],
+        ["string/includes", "q", "syncReplica"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "loose repo .cache JSON ledgers, worker run reports, scout caches, and research inbox consolidated into JournaledDatabase and DiskCachedObjectStore",
+    "id": "cap-df-consolidate-ad-hoc-cache-ledgers",
+    "program": [
+      "begin",
+      ["define", "rs", ["repo/read", "packages/metrics/src/research-scout.ts"]],
+      ["define", "rl", ["repo/read", "packages/metrics/src/research-ledger.ts"]],
+      [
+        "and",
+        ["string/includes", "rs", "DiskCachedObjectStore"],
+        ["string/includes", "rl", "SqliteObjectStore"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "shared @lionlang/cli HTTP/SSE/admission server primitives reused across ops-server, rex/bridge, and serveBuiltRepl",
+    "id": "cap-df-shared-http-sse-admission-server",
+    "program": [
+      "begin",
+      ["define", "ops", ["repo/read", "packages/metrics/src/ops-server.ts"]],
+      ["define", "uic", ["repo/read", "packages/cli/src/ui-commands.ts"]],
+      [
+        "and",
+        ["string/includes", "ops", "admission"],
+        ["string/includes", "uic", "readBody"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "@lionlang/typesafe-ai with createUnderstudyProxy wired into research-scout Tier-1 lead scoring and live_lion_has novelty triage",
+    "id": "cap-df-typesafe-understudy-scout-triage",
+    "program": [
+      "begin",
+      ["define", "rs", ["repo/read", "packages/metrics/src/research-scout.ts"]],
+      [
+        "and",
+        ["string/includes", "rs", "@lionlang/typesafe-ai"],
+        ["string/includes", "rs", "createUnderstudyProxy"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "@lionlang/typesafe-ai System-One adapters wired into verifyUiUx SoftRubricSpec and @lionlang/agent CodeletAdapter and grounding audit",
+    "id": "cap-df-typesafe-ui-and-agent-adapters",
+    "program": [
+      "begin",
+      ["define", "ag", ["repo/read", "packages/agent/package.json"]],
+      ["define", "bk", ["repo/read", "packages/typesafe-ai/src/binding-kernel.ts"]],
+      [
+        "and",
+        ["string/includes", "ag", "@lionlang/typesafe-ai"],
+        ["string/includes", "bk", "\"graduate\""]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "RexClient.runCommand forwarding per-call timeoutMs and configurable filterRexSafeEnv allowlist eliminating 15s command kills",
+    "id": "cap-df-rex-timeout-and-env-fix",
+    "program": [
+      "begin",
+      ["define", "rc", ["repo/read", "packages/rex/src/client.ts"]],
+      ["define", "sa", ["repo/read", "packages/rex/src/shell-adapter.ts"]],
+      [
+        "and",
+        ["string/includes", "rc", "timeoutMs"],
+        ["string/includes", "sa", "extraAllowlist"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "@lionlang/rex OSC 7501 progress, watchable RexShellAdapter panes, and openInRexBrowser wired across worker-cli, ops-server, proc-eval, and packages/agent",
+    "id": "cap-df-rex-wired-in-metrics-and-agent",
+    "program": [
+      "begin",
+      ["define", "mp", ["repo/read", "packages/metrics/package.json"]],
+      ["define", "wc", ["repo/read", "packages/metrics/src/worker-cli.ts"]],
+      [
+        "and",
+        ["string/includes", "mp", "@lionlang/rex"],
+        ["string/includes", "wc", "@lionlang/rex"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "outer mixed monolith logic decomposed into pure Lion runtime modules and verified specs lifting LOC extraction above 80%",
+    "id": "cap-df-monolith-loc-above-80",
+    "program": [
+      "begin",
+      ["define", "pr", ["repo/files", "packages/agent/src/formal-spec.lion.json"]],
+      ["define", "ur", ["repo/files", "packages/ui/src/verify-kernel.ts"]],
+      [
+        "and",
+        ["number/greaterThan", ["array/length", "pr"], 0],
+        ["number/greaterThan", ["array/length", "ur"], 0]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "bun run policy evaluating .lion/model.json Datalog layer_violation and in_cycle rules directly and modeling subsystem boundaries",
+    "id": "cap-df-policy-evaluates-arch-datalog",
+    "program": [
+      "begin",
+      ["define", "la", ["repo/read", "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts"]],
+      [
+        "and",
+        ["string/includes", "la", "layer_violation"],
+        ["string/includes", "la", "in_cycle"]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "repo-wide lion check, canonical lion fmt --check, and lion verify enforcement replacing narrow lint subsets and stdout/source regex scraping",
+    "id": "cap-df-lion-fmt-check-verify-enforced",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "package.json"]],
+      ["define", "dm", ["repo/read", "packages/site-runtime/src/docs-model.ts"]],
+      [
+        "and",
+        ["string/includes", "pkg", "lion fmt"],
+        ["not", ["string/includes", "dm", "CLI_CMD_RE"]]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "native time/*, quantity/*, proof/sensitivity, and why dogfooded across replay/history, benchmarks, stale-probe fragility, preflight, and plan diagnostics",
+    "id": "cap-df-time-quantity-sensitivity-dogfooded",
+    "program": [
+      "begin",
+      ["define", "st", ["repo/read", "research/probes/stale.mjs"]],
+      ["define", "ut", ["repo/files", "skills/lion-research/assets/utc-minutes.json"]],
+      [
+        "and",
+        ["string/includes", "st", ["quote", "proof/sensitivity"]],
+        ["=", ["array/length", "ut"], 0]
+      ]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "HEAD Lion self-judging improvement/ eval runs without pinned external CLI isolation",
+    "id": "cap-df-head-self-judging-improvement",
+    "program": [
+      "begin",
+      ["define", "im", ["repo/read", "improvement/README.md"]],
+      ["not", ["string/includes", "im", "0.14.0"]]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "eliminating Stage-0 compiler seeds and rewriting 60fps interactive canvas/xterm islands in pure JSON VDOM",
+    "id": "cap-df-remove-stage0-and-canvas-islands",
+    "program": [
+      "begin",
+      ["define", "s0", ["repo/files", "packages/metrics/src/extract-ts-core.ts"]],
+      ["=", ["array/length", "s0"], 0]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "native LLM HTTP providers and OS shell execution embedded inside @lionlang/core",
+    "id": "cap-df-llm-and-shell-in-core",
+    "program": [
+      "begin",
+      ["define", "pkg", ["repo/read", "packages/core/package.json"]],
+      ["string/includes", "pkg", "@ai-sdk/"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "@lionlang/agent exposing structural lion-view/lion-edit/lion-rename/lion-refs tools for Lion JSON files",
+    "id": "cap-df-agent-structural-lion-edit-tools",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", "packages/agent/src/models.ts"]],
+      ["string/includes", "m", "\"lion-edit\""]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": ".gitattributes semantic Lion JSON merging routed through lion merge-file and worker checklists directing agents to lion doc/edit",
+    "id": "cap-df-gitattributes-lion-merge-file",
+    "program": [
+      "begin",
+      ["define", "g", ["repo/read", ".gitattributes"]],
+      ["string/includes", "g", "lion merge-file"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "signed Ed25519 ProofEnvelope attestations verified by lion check-certificate across release, policy, and quality runs",
+    "id": "cap-df-proof-envelope-release-policy",
+    "program": [
+      "begin",
+      ["define", "p", ["repo/read", "packages/metrics/src/policy.ts"]],
+      ["define", "r", ["repo/read", "packages/metrics/src/release.ts"]],
+      ["or", ["string/includes", "p", "createProofEnvelope"], ["string/includes", "r", "createProofEnvelope"]]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "Draft 2020-12 lionProgramJsonSchema constrained decoding and typed lion ingest wired into agent/research/collector workflows",
+    "id": "cap-df-constrained-schema-and-ingest",
+    "program": [
+      "begin",
+      ["define", "m", ["repo/read", "packages/agent/src/models.ts"]],
+      ["string/includes", "m", "lionProgramJsonSchema"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "@lionlang/ui verifyBrowserSnapshots and verifyGridCellFitSmt wired into REPL, Mission Control, and docs e2e verification",
+    "id": "cap-df-ui-browser-oracle-and-grid-smt",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/repl/src/editor/tests/repl-ui-verify.test.ts"]],
+      ["or", ["string/includes", "r", "verifyBrowserSnapshots"], ["string/includes", "r", "verifyGridCellFitSmt"]]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "verifyUiStylesheet and calibrateSkills enforcing stylesheet invariants across REPL and docs CSS",
+    "id": "cap-df-ui-stylesheet-repl-docs",
+    "program": [
+      "begin",
+      ["define", "r", ["repo/read", "packages/repl/src/editor/tests/repl-ui-verify.test.ts"]],
+      ["string/includes", "r", "verifyUiStylesheet"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "profileEvaluation and query stats slow-query diagnostics wired into bench, scale, and Unified Project DB tooling",
+    "id": "cap-df-profiler-and-query-stats-tooling",
+    "program": [
+      "begin",
+      ["define", "b", ["repo/read", "packages/metrics/src/benchmarks.ts"]],
+      ["string/includes", "b", "profileEvaluation"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "RFC 6902 suggestFixes autofix wired into bun run fix and worker Lion-JSON remediation",
+    "id": "cap-df-autofix-in-repo-fix-and-workers",
+    "program": [
+      "begin",
+      ["define", "p", ["repo/read", "package.json"]],
+      ["string/includes", "p", "suggestFixes"]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": "skills/lion-reasoning backed by JournaledDatabase/lion mcp and multi-surface Lion JSON scenario suites in qa/",
+    "id": "cap-df-skills-reasoning-and-qa-suites",
+    "program": [
+      "begin",
+      ["define", "q", ["repo/files", "qa/*.json"]],
+      ["number/greaterThan", ["array/length", "q"], 0]
+    ],
+    "run": "dogfooding"
+  },
+  {
+    "feature": ".github/workflows/ci.yml running bun run quality --proof and clients/python pytest with .claude-plugin synced to CLI version",
+    "id": "cap-df-ci-quality-python-and-plugin-sync",
+    "program": [
+      "begin",
+      ["define", "ci", ["repo/read", ".github/workflows/ci.yml"]],
+      ["and", ["string/includes", "ci", "quality"], ["string/includes", "ci", "pytest"]]
+    ],
+    "run": "dogfooding"
+  }
+]
