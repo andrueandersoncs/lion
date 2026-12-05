@@ -9,7 +9,7 @@
 
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
-import { ObjectStoreJournalStore, openObjectStoreJournal } from "@lionlang/core/logic/object-store";
+import { ObjectStoreJournalStore } from "@lionlang/core/logic/object-store";
 import { Effect } from "effect";
 import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { SqliteObjectStore } from "../../cli/src/storage.ts";
@@ -153,8 +153,11 @@ export const openSharedQueueSession = async (repoRoot: string = REPOSITORY, over
   mkdirSync(dirname(storePath), { "recursive": true });
   const sqlite = await Effect.runPromise(SqliteObjectStore.open(storePath));
   try {
-    const journal = readOnly ? new ObjectStoreJournalStore(sqlite, "project-db/") : (await Effect.runPromise(openObjectStoreJournal(sqlite, "project-db/")));
+    const journal = new ObjectStoreJournalStore(sqlite, "project-db/");
     const session = await Effect.runPromise(openRepoBrain({ "fast": true, "includeDocs": false, "includeHistory": false, "includeImprovement": false, "includeMessageRules": false, "includePolicyFacts": false, "includeReach": false, "includeResearch": false, "mcpOptions": { "compactEvery": (readOnly ? 0 : 20), "objectStoreJournal": journal, "replica": readOnly, "store": journal }, readOnly, repoRoot, "skipRefreshIfInitialized": !(readOnly) }));
+    if (!(readOnly)) {
+      await Effect.runPromise(journal.claimWriter());
+    }
     return { "close": (() => sqlite.close()), session, storePath };
   } catch (err) {
     {
