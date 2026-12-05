@@ -106,7 +106,7 @@
             "object/spread",
             [
               "...",
-              "CORS_HEADERS"
+              "SECURITY_HEADERS"
             ],
             [
               "...",
@@ -516,7 +516,7 @@
             "object/spread",
             [
               "...",
-              "CORS_HEADERS"
+              "SECURITY_HEADERS"
             ],
             [
               "prop",
@@ -4337,7 +4337,7 @@
                       "object/spread",
                       [
                         "...",
-                        "CORS_HEADERS"
+                        "SECURITY_HEADERS"
                       ],
                       [
                         "prop",
@@ -7843,6 +7843,12 @@
           ]
         ],
         [
+          "let",
+          "boundPort",
+          "port",
+          "number"
+        ],
+        [
           "define",
           "server",
           [
@@ -7893,6 +7899,302 @@
                   "try",
                   [
                     "block",
+                    [
+                      "define",
+                      "originHeader",
+                      [
+                        "headerString",
+                        "req",
+                        [
+                          "quote",
+                          "origin"
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "hostHeader",
+                      [
+                        "??",
+                        [
+                          "headerString",
+                          "req",
+                          [
+                            "quote",
+                            "host"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "fetchSiteHeader",
+                      [
+                        "??",
+                        [
+                          "headerString",
+                          "req",
+                          [
+                            "quote",
+                            "sec-fetch-site"
+                          ]
+                        ],
+                        [
+                          "quote",
+                          ""
+                        ]
+                      ]
+                    ],
+                    [
+                      "define",
+                      "corsAllowed",
+                      [
+                        "and",
+                        [
+                          "not",
+                          [
+                            "=",
+                            "originHeader",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ],
+                        [
+                          "isAllowedCorsOrigin",
+                          "originHeader",
+                          [
+                            "??",
+                            [
+                              ".",
+                              "options",
+                              "corsOrigins"
+                            ],
+                            [
+                              "array/make"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "isLoopbackHost",
+                        "host"
+                      ],
+                      [
+                        "block",
+                        [
+                          "define",
+                          "verdict",
+                          [
+                            "classifyLoopbackHttpAdmission",
+                            [
+                              "isExactLoopbackHostHeader",
+                              "hostHeader",
+                              "boundPort"
+                            ],
+                            [
+                              "isCrossSiteFetchMetadata",
+                              "fetchSiteHeader"
+                            ],
+                            [
+                              "not",
+                              [
+                                "=",
+                                "originHeader",
+                                [
+                                  "undefined"
+                                ]
+                              ]
+                            ],
+                            [
+                              "and",
+                              [
+                                "not",
+                                [
+                                  "=",
+                                  "originHeader",
+                                  [
+                                    "undefined"
+                                  ]
+                                ]
+                              ],
+                              [
+                                "isSameLoopbackOrigin",
+                                "originHeader",
+                                "boundPort"
+                              ]
+                            ],
+                            "corsAllowed",
+                            false,
+                            true
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "=",
+                            "verdict",
+                            [
+                              "quote",
+                              "reject_host_421"
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "sendError",
+                              "res",
+                              "requestId",
+                              {
+                                "code": [
+                                  "quote",
+                                  "misdirected_request"
+                                ],
+                                "message": [
+                                  "quote",
+                                  "Rejected untrusted Host header on loopback Lion server."
+                                ]
+                              }
+                            ],
+                            [
+                              "return"
+                            ]
+                          ]
+                        ],
+                        [
+                          "if",
+                          [
+                            "or",
+                            [
+                              "=",
+                              "verdict",
+                              [
+                                "quote",
+                                "reject_cross_site_403"
+                              ]
+                            ],
+                            [
+                              "=",
+                              "verdict",
+                              [
+                                "quote",
+                                "reject_origin_403"
+                              ]
+                            ]
+                          ],
+                          [
+                            "block",
+                            [
+                              "sendError",
+                              "res",
+                              "requestId",
+                              {
+                                "code": [
+                                  "quote",
+                                  "forbidden"
+                                ],
+                                "message": [
+                                  "quote",
+                                  "Rejected cross-site or cross-origin browser request on loopback Lion server."
+                                ]
+                              }
+                            ],
+                            [
+                              "return"
+                            ]
+                          ]
+                        ]
+                      ]
+                    ],
+                    [
+                      "if",
+                      [
+                        "and",
+                        "corsAllowed",
+                        [
+                          "not",
+                          [
+                            "=",
+                            "originHeader",
+                            [
+                              "undefined"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "block",
+                        [
+                          ".call",
+                          "res",
+                          "setHeader",
+                          [
+                            "quote",
+                            "access-control-allow-origin"
+                          ],
+                          "originHeader"
+                        ],
+                        [
+                          ".call",
+                          "res",
+                          "setHeader",
+                          [
+                            "quote",
+                            "access-control-allow-headers"
+                          ],
+                          [
+                            "quote",
+                            "authorization, content-type, idempotency-key, x-request-id"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "res",
+                          "setHeader",
+                          [
+                            "quote",
+                            "access-control-allow-methods"
+                          ],
+                          [
+                            "quote",
+                            "GET, POST, OPTIONS"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "res",
+                          "setHeader",
+                          [
+                            "quote",
+                            "access-control-expose-headers"
+                          ],
+                          [
+                            "quote",
+                            "retry-after, x-request-id"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "res",
+                          "setHeader",
+                          [
+                            "quote",
+                            "vary"
+                          ],
+                          [
+                            "quote",
+                            "Origin"
+                          ]
+                        ]
+                      ]
+                    ],
                     [
                       "define",
                       "url",
@@ -7958,7 +8260,7 @@
                             "object/spread",
                             [
                               "...",
-                              "CORS_HEADERS"
+                              "SECURITY_HEADERS"
                             ],
                             [
                               "prop",
@@ -8118,6 +8420,42 @@
           ]
         ],
         [
+          "set!",
+          [
+            ".",
+            "server",
+            "headersTimeout"
+          ],
+          "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"
+        ],
+        [
+          "set!",
+          [
+            ".",
+            "server",
+            "requestTimeout"
+          ],
+          "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
+        ],
+        [
+          "set!",
+          [
+            ".",
+            "server",
+            "keepAliveTimeout"
+          ],
+          "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS"
+        ],
+        [
+          "set!",
+          [
+            ".",
+            "server",
+            "maxConnections"
+          ],
+          "LOOPBACK_HTTP_MAX_CONNECTIONS"
+        ],
+        [
           "ts/await",
           [
             "listenHttpServer",
@@ -8176,6 +8514,11 @@
               "port"
             ]
           ]
+        ],
+        [
+          "set!",
+          "boundPort",
+          "actualPort"
         ],
         [
           "return",
@@ -8423,7 +8766,16 @@
     {
       "from": "@lionlang/rex",
       "names": [
-        "listenHttpServer"
+        "classifyLoopbackHttpAdmission",
+        "isAllowedCorsOrigin",
+        "isCrossSiteFetchMetadata",
+        "isExactLoopbackHostHeader",
+        "isSameLoopbackOrigin",
+        "listenHttpServer",
+        "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
+        "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
+        "LOOPBACK_HTTP_MAX_CONNECTIONS",
+        "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"
       ]
     },
     {
@@ -8479,7 +8831,7 @@
   ],
   "interfaces": {
     "private:RequestContext": "{\n  readonly maxBodyBytes: number;\n  readonly requestId: string;\n}",
-    "LionServerOptions": "extends LionMcpOptions {\n  /** Per-tenant fair concurrency & queue admission control options. */\n  readonly admission?: FairSemaphore | FairSemaphoreOptions;\n  /** Explicitly opt in to running without authentication on a non-loopback host (default false: fail-closed). */\n  readonly allowInsecureNoAuth?: boolean;\n  /** Optional scoped, tenant-bound SHA-256 API key registry. */\n  readonly apiKeys?: ApiKeyRegistry;\n  /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */\n  readonly compactOnHibernate?: boolean;\n  readonly host?: string;\n  /** Idle timeout in ms before background hibernation when `multiTenant: true` (default 60_000). */\n  readonly idleTimeoutMs?: number;\n  /** Maximum active tenants in memory when `multiTenant: true` (default 128). */\n  readonly maxActiveTenants?: number;\n  /** Maximum HTTP request body size in bytes before returning 413 (default 64 MiB). */\n  readonly maxBodyBytes?: number;\n  /** Enable multi-tenant actor routing under `/v1/tenants/:id/...`. */\n  readonly multiTenant?: boolean;\n  /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */\n  readonly objectStore?: ObjectStore;\n  /** Anti-entropy gossip interval in ms when `peers` is non-empty (default 5000). */\n  readonly peerSyncMs?: number;\n  /** Peer Lion server URLs to periodically anti-entropy sync via Prolly Merkle diff. */\n  readonly peers?: readonly string[];\n  readonly port?: number;\n  /** Optional background WAL sync interval in ms when `replica: true`. */\n  readonly replicaSyncMs?: number;\n  /** Optional pre-configured `TenantHost` instance. */\n  readonly tenantHost?: TenantHost;\n}",
+    "LionServerOptions": "extends LionMcpOptions {\n  /** Per-tenant fair concurrency & queue admission control options. */\n  readonly admission?: FairSemaphore | FairSemaphoreOptions;\n  /** Explicitly opt in to running without authentication on a non-loopback host (default false: fail-closed). */\n  readonly allowInsecureNoAuth?: boolean;\n  /** Optional scoped, tenant-bound SHA-256 API key registry. */\n  readonly apiKeys?: ApiKeyRegistry;\n  /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */\n  readonly compactOnHibernate?: boolean;\n  /** Optional exact allowed browser CORS origins (never \"*\"). Omit to disallow cross-origin browser requests. */\n  readonly corsOrigins?: readonly string[];\n  readonly host?: string;\n  /** Idle timeout in ms before background hibernation when `multiTenant: true` (default 60_000). */\n  readonly idleTimeoutMs?: number;\n  /** Maximum active tenants in memory when `multiTenant: true` (default 128). */\n  readonly maxActiveTenants?: number;\n  /** Maximum HTTP request body size in bytes before returning 413 (default 64 MiB). */\n  readonly maxBodyBytes?: number;\n  /** Enable multi-tenant actor routing under `/v1/tenants/:id/...`. */\n  readonly multiTenant?: boolean;\n  /** Shared `ObjectStore` backing multi-tenant actors (defaults to `MemoryObjectStore`). */\n  readonly objectStore?: ObjectStore;\n  /** Anti-entropy gossip interval in ms when `peers` is non-empty (default 5000). */\n  readonly peerSyncMs?: number;\n  /** Peer Lion server URLs to periodically anti-entropy sync via Prolly Merkle diff. */\n  readonly peers?: readonly string[];\n  readonly port?: number;\n  /** Optional background WAL sync interval in ms when `replica: true`. */\n  readonly replicaSyncMs?: number;\n  /** Optional pre-configured `TenantHost` instance. */\n  readonly tenantHost?: TenantHost;\n}",
     "RunningLionServer": "{\n  readonly close: () => Promise<void>;\n  readonly port: number;\n  readonly semaphore: FairSemaphore;\n  readonly session: LionRuntimeSession;\n  readonly tenantHost?: TenantHost;\n  readonly url: string;\n}"
   },
   "constants": [
@@ -8522,26 +8874,30 @@
     },
     {
       "export": false,
-      "name": "CORS_HEADERS",
+      "name": "SECURITY_HEADERS",
       "runtimeOnly": true,
       "value": [
         "as",
         {
-          "access-control-allow-headers": [
+          "cache-control": [
             "quote",
-            "authorization, content-type, idempotency-key, x-request-id"
+            "no-store"
           ],
-          "access-control-allow-methods": [
+          "cross-origin-resource-policy": [
             "quote",
-            "GET, POST, OPTIONS"
+            "same-origin"
           ],
-          "access-control-allow-origin": [
+          "referrer-policy": [
             "quote",
-            "*"
+            "no-referrer"
           ],
-          "access-control-expose-headers": [
+          "x-content-type-options": [
             "quote",
-            "retry-after, x-request-id"
+            "nosniff"
+          ],
+          "x-frame-options": [
+            "quote",
+            "DENY"
           ]
         },
         "const"

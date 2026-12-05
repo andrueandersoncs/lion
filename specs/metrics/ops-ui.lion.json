@@ -6,7 +6,7 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "statSync", "writeFileSync"]
+      "names": ["chmodSync", "existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
     },
     {
       "from": "node:http",
@@ -451,16 +451,51 @@
       ]
     },
     {
+      "name": "parseOpsQueryToken",
+      "export": true,
+      "doc": "Extracts an optional ?token= bootstrap secret from a Mission Control document request URL (used only on GET / to establish an HttpOnly SameSite=Strict session cookie).",
+      "params": [["rawUrl", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "try",
+        [
+          "block",
+          ["define", "qIdx", [".call", "rawUrl", "indexOf", ["quote", "?"]]],
+          ["if", ["number/lessThan", "qIdx", 0], ["return", ["quote", ""]]],
+          ["define", "rawTok", [".call", ["new", "URLSearchParams", [".call", "rawUrl", "slice", ["number/add", "qIdx", 1]]], "get", ["quote", "token"]]],
+          ["if", ["=", "rawTok", ["null"]], ["return", ["quote", ""]]],
+          ["return", [".call", "rawTok", "trim"]]
+        ],
+        "tErr",
+        ["return", ["quote", ""]]
+      ]
+    },
+    {
+      "name": "renderOpsIndexHtml",
+      "export": true,
+      "doc": "Renders Mission Control's shell HTML with the per-instance bearer token attached to #lion-live-root for same-origin fetch() authentication.",
+      "params": [["authToken", "string"]],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "safeTok", [".call", [".call", [".call", [".call", "authToken", "replace", ["regex", "&", "g"], ["quote", "&amp;"]], "replace", ["regex", "\"", "g"], ["quote", "&quot;"]], "replace", ["regex", "<", "g"], ["quote", "&lt;"]], "replace", ["regex", ">", "g"], ["quote", "&gt;"]]],
+        ["return", [".call", "OPS_INDEX_HTML", "replace", ["quote", "data-api-base=\"/api/ops\""], ["template", ["quote", "data-api-base=\"/api/ops\" data-auth-token=\""], "safeTok", ["quote", "\""]]]]
+      ]
+    },
+    {
       "name": "tryServeOpsStaticGet",
       "export": true,
-      "doc": "Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId), returning true if handled.",
+      "doc": "Serves static GET routes (/, /index.html, /ops-shell.js, /ui-styles.css, /api/ops/research-explorer/:runId) with security headers and optional authenticated root cookie bootstrap, returning true if handled.",
       "params": [
         ["res", "ServerResponse"],
         ["pathOnly", "string"],
         ["repoRoot", "string"],
         ["shellJsPath", "string"],
         ["uiCssPath", "string"],
-        ["origin", "string | undefined"]
+        ["allowedCorsOrigin", "string | undefined"],
+        ["authToken?", "string"]
       ],
       "returns": "boolean",
       "runtimeOnly": true,
@@ -471,9 +506,8 @@
           ["or", ["=", "pathOnly", ["quote", "/"]], ["=", "pathOnly", ["quote", "/index.html"]]],
           [
             "block",
-            ["set!", [".", "res", "statusCode"], 200],
-            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
-            [".call", "res", "end", "OPS_INDEX_HTML"],
+            ["if", ["and", ["!=", "authToken", ["undefined"]], ["number/greaterThan", [".", "authToken", "length"], 0]], ["block", ["sendOpsRootHtml", "res", "authToken"], ["return", true]]],
+            ["sendOpsStaticAsset", "res", ["quote", "text/html; charset=utf-8"], "OPS_INDEX_HTML"],
             ["return", true]
           ]
         ],
@@ -482,11 +516,8 @@
           ["=", "pathOnly", ["quote", "/ops-shell.js"]],
           [
             "block",
-            ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendOpsJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "origin"], ["return", true]]],
-            ["set!", [".", "res", "statusCode"], 200],
-            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/javascript; charset=utf-8"]],
-            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-            [".call", "res", "end", ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
+            ["if", ["not", ["existsSync", "shellJsPath"]], ["block", ["sendOpsJson", "res", 503, { "error": ["quote", "Missing packages/ui/dist/live-shell.js — run bun run build first."] }, "allowedCorsOrigin"], ["return", true]]],
+            ["sendOpsStaticAsset", "res", ["quote", "application/javascript; charset=utf-8"], ["readFileSync", "shellJsPath", ["quote", "utf8"]]],
             ["return", true]
           ]
         ],
@@ -496,10 +527,7 @@
           [
             "block",
             ["define", "baseCss", ["if", ["existsSync", "uiCssPath"], ["readFileSync", "uiCssPath", ["quote", "utf8"]], ["quote", ""]]],
-            ["set!", [".", "res", "statusCode"], 200],
-            [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/css; charset=utf-8"]],
-            [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
-            [".call", "res", "end", ["template", "baseCss", "OPS_EXTRA_CSS"]],
+            ["sendOpsStaticAsset", "res", ["quote", "text/css; charset=utf-8"], ["template", "baseCss", "OPS_EXTRA_CSS"]],
             ["return", true]
           ]
         ],
@@ -508,7 +536,7 @@
           [".call", "pathOnly", "startsWith", ["quote", "/api/ops/research-explorer/"]],
           [
             "block",
-            ["serveOpsResearchExplorer", "res", "repoRoot", [".call", "pathOnly", "slice", 27], "origin"],
+            ["serveOpsResearchExplorer", "res", "repoRoot", [".call", "pathOnly", "slice", 27], "allowedCorsOrigin"],
             ["return", true]
           ]
         ],
@@ -518,33 +546,31 @@
     {
       "name": "serveOpsResearchExplorer",
       "export": true,
-      "doc": "Serves a persisted interactive research explorer HTML file with fail-closed runId validation.",
+      "doc": "Serves a persisted interactive research explorer HTML file with fail-closed runId validation and security headers.",
       "params": [
         ["res", "ServerResponse"],
         ["repoRoot", "string"],
         ["runIdParam", "string"],
-        ["origin", "string | undefined"]
+        ["allowedCorsOrigin", "string | undefined"]
       ],
       "returns": "void",
       "runtimeOnly": true,
       "body": [
         "begin",
         ["define", "exp", ["readResearchExplorerHtml", "repoRoot", "runIdParam"]],
-        ["if", ["!=", [".", "exp", "status"], 200], ["block", ["sendOpsJson", "res", [".", "exp", "status"], { "error": ["??", [".", "exp", "error"], ["quote", "Unavailable"]] }, "origin"], ["return"]]],
-        ["set!", [".", "res", "statusCode"], 200],
-        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
-        [".call", "res", "end", ["??", [".", "exp", "html"], ["quote", ""]]]
+        ["if", ["!=", [".", "exp", "status"], 200], ["block", ["sendOpsJson", "res", [".", "exp", "status"], { "error": ["??", [".", "exp", "error"], ["quote", "Unavailable"]] }, "allowedCorsOrigin"], ["return"]]],
+        ["sendOpsStaticAsset", "res", ["quote", "text/html; charset=utf-8"], ["??", [".", "exp", "html"], ["quote", ""]]]
       ]
     },
     {
       "name": "sendOpsJson",
       "export": true,
-      "doc": "Writes a JSON response with loopback-only CORS headers for Lion Mission Control.",
+      "doc": "Writes a JSON response with strict security headers and explicit opt-in non-wildcard CORS headers for Lion Mission Control.",
       "params": [
         ["res", "ServerResponse"],
         ["status", "number"],
         ["payload", "unknown"],
-        ["origin", "string | undefined = undefined"]
+        ["allowedCorsOrigin", "string | undefined = undefined"]
       ],
       "returns": "void",
       "runtimeOnly": true,
@@ -553,14 +579,19 @@
         ["set!", [".", "res", "statusCode"], "status"],
         [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "application/json; charset=utf-8"]],
         [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+        [".call", "res", "setHeader", ["quote", "X-Content-Type-Options"], ["quote", "nosniff"]],
+        [".call", "res", "setHeader", ["quote", "Referrer-Policy"], ["quote", "no-referrer"]],
+        [".call", "res", "setHeader", ["quote", "X-Frame-Options"], ["quote", "DENY"]],
+        [".call", "res", "setHeader", ["quote", "Cross-Origin-Resource-Policy"], ["quote", "same-origin"]],
         [
           "if",
-          ["and", ["!=", "origin", ["undefined"]], ["or", [".call", "origin", "startsWith", ["quote", "http://localhost:"]], [".call", "origin", "startsWith", ["quote", "http://127.0.0.1:"]]]],
+          ["and", ["!=", "allowedCorsOrigin", ["undefined"]], ["number/greaterThan", [".", "allowedCorsOrigin", "length"], 0], ["!=", "allowedCorsOrigin", ["quote", "*"]]],
           [
             "block",
-            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Origin"], "origin"],
-            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Headers"], ["quote", "Content-Type, X-Lion-Ops"]],
-            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Methods"], ["quote", "GET, POST, OPTIONS"]]
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Origin"], "allowedCorsOrigin"],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Headers"], ["quote", "Authorization, Content-Type, X-Lion-Ops"]],
+            [".call", "res", "setHeader", ["quote", "Access-Control-Allow-Methods"], ["quote", "GET, POST, OPTIONS"]],
+            [".call", "res", "setHeader", ["quote", "Vary"], ["quote", "Origin"]]
           ]
         ],
         [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
@@ -568,19 +599,245 @@
       ]
     },
     {
-      "name": "buildOpsRetryWorkerArgs",
+      "name": "applyOpsSecurityHeaders",
       "export": true,
-      "doc": "Builds CLI arguments for retrying a single failed worker task from Mission Control.",
-      "params": [
-        ["d", "OpsDraftState"],
-        ["taskId", "string"],
-        ["storePath", "string | undefined"]
-      ],
-      "returns": "readonly string[]",
+      "doc": "Applies defense-in-depth browser security headers to Mission Control HTML/JS/CSS/SSE responses.",
+      "params": [["res", "ServerResponse"]],
+      "returns": "void",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "taskId", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
+        [".call", "res", "setHeader", ["quote", "X-Content-Type-Options"], ["quote", "nosniff"]],
+        [".call", "res", "setHeader", ["quote", "Referrer-Policy"], ["quote", "no-referrer"]],
+        [".call", "res", "setHeader", ["quote", "X-Frame-Options"], ["quote", "DENY"]],
+        [".call", "res", "setHeader", ["quote", "Cross-Origin-Resource-Policy"], ["quote", "same-origin"]],
+        ["return"]
+      ]
+    },
+    {
+      "name": "sendOpsUnauthorizedHtml",
+      "export": true,
+      "doc": "Sends a 401 HTML page directing operators to the authenticated Mission Control launch URL or mode-0600 token file.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["tokenFilePath", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set!", [".", "res", "statusCode"], 401],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+        ["applyOpsSecurityHeaders", "res"],
+        [".call", "res", "end", ["template", ["quote", "<!doctype html><html><head><meta charset=\"utf-8\"><title>401 Unauthorized — Lion Mission Control</title></head><body style=\"font-family:system-ui,sans-serif;padding:2rem;max-width:42rem;margin:0 auto\"><h1>401 Unauthorized</h1><p>Open the authenticated launch URL printed by <code>bun run ops</code>, or read the mode-0600 bearer token from <code>"], "tokenFilePath", ["quote", "</code>.</p></body></html>\n"]]],
+        ["return"]
+      ]
+    },
+    {
+      "name": "sendOpsRootHtml",
+      "export": true,
+      "doc": "Sends Mission Control's authenticated root HTML with an HttpOnly SameSite=Strict session cookie and embedded data-auth-token.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["authToken", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set!", [".", "res", "statusCode"], 200],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/html; charset=utf-8"]],
+        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+        [".call", "res", "setHeader", ["quote", "Set-Cookie"], ["template", ["quote", "lion_ops_session="], "authToken", ["quote", "; HttpOnly; SameSite=Strict; Path=/"]]],
+        ["applyOpsSecurityHeaders", "res"],
+        [".call", "res", "end", ["renderOpsIndexHtml", "authToken"]],
+        ["return"]
+      ]
+    },
+    {
+      "name": "sendOpsStaticAsset",
+      "export": true,
+      "doc": "Sends a Mission Control static JS or CSS asset with strict security headers and Cache-Control: no-store.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["contentType", "string"],
+        ["body", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set!", [".", "res", "statusCode"], 200],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], "contentType"],
+        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-store"]],
+        ["applyOpsSecurityHeaders", "res"],
+        [".call", "res", "end", "body"],
+        ["return"]
+      ]
+    },
+    {
+      "name": "persistOpsTokenFile",
+      "export": true,
+      "doc": "Persists a per-instance Mission Control bearer token with restrictive owner-only permissions (dir 0700, file 0600).",
+      "params": [
+        ["tokenPath", "string"],
+        ["authToken", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["mkdirSync", ["dirname", "tokenPath"], { "mode": 448, "recursive": true }],
+        ["writeFileSync", "tokenPath", ["template", "authToken", ["quote", "\n"]], { "encoding": ["quote", "utf8"], "mode": 384 }],
+        ["chmodSync", "tokenPath", 384],
+        ["return"]
+      ]
+    },
+    {
+      "name": "normalizeOpsTabValue",
+      "export": true,
+      "doc": "Normalizes an untrusted tab string into one of Mission Control's 6 valid tab IDs, returning undefined otherwise.",
+      "params": [["raw", "unknown"]],
+      "returns": "OpsUiState[\"activeTab\"] | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["!=", ["typeof", "raw"], ["quote", "string"]], ["return", ["undefined"]]],
+        ["define", "s", [".call", [".call", "raw", "trim"], "toLowerCase"]],
+        ["if", ["or", ["=", "s", ["quote", "overview"]], ["=", "s", ["quote", "queue"]], ["=", "s", ["quote", "workers"]], ["=", "s", ["quote", "researchers"]], ["=", "s", ["quote", "merge"]], ["=", "s", ["quote", "proofs"]]], ["return", ["as", "s", "OpsUiState[\"activeTab\"]"]]],
+        ["return", ["undefined"]]
+      ]
+    },
+    {
+      "name": "archiveWorkerRunReportFiles",
+      "export": true,
+      "doc": "Non-destructively archives a persisted worker run report (.json and optional .log) from .cache/worker-runs/ into .cache/worker-runs/archived/.",
+      "params": [
+        ["repoRoot", "string"],
+        ["taskId", "string"],
+        ["epoch", "number"]
+      ],
+      "returns": "boolean",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "safeId", [".call", [".call", [".call", "taskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9._-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
+        ["define", "slug", ["if", ["number/greaterThan", [".", "safeId", "length"], 0], "safeId", ["quote", "task"]]],
+        ["define", "runsDir", ["join", "repoRoot", ["quote", ".cache/worker-runs"]]],
+        ["define", "archDir", ["join", "runsDir", ["quote", "archived"]]],
+        ["define", "base", ["template", "slug", ["quote", "-e"], "epoch"]],
+        ["define", "jsonSrc", ["join", "runsDir", ["template", "base", ["quote", ".json"]]]],
+        ["define", "logSrc", ["join", "runsDir", ["template", "base", ["quote", ".log"]]]],
+        ["let", "moved", false, "boolean"],
+        ["if", ["existsSync", "jsonSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "jsonSrc", ["join", "archDir", ["template", "base", ["quote", ".json"]]]], ["set!", "moved", true]]],
+        ["if", ["existsSync", "logSrc"], ["block", ["mkdirSync", "archDir", { "recursive": true }], ["renameSync", "logSrc", ["join", "archDir", ["template", "base", ["quote", ".log"]]]], ["set!", "moved", true]]],
+        ["return", "moved"]
+      ]
+    },
+    {
+      "name": "sendOpsAdmissionRejection",
+      "export": true,
+      "doc": "Writes the canonical 421, 403, or 401 fail-closed response for a rejected loopback HTTP admission verdict.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["verdict", "string"],
+        ["isDocRoot", "boolean"],
+        ["tokenFilePath", "string"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "verdict", ["quote", "reject_host_421"]], ["block", ["sendOpsJson", "res", 421, { "error": ["quote", "Rejected untrusted Host header on loopback Mission Control server."] }, ["undefined"]], ["return"]]],
+        ["if", ["or", ["=", "verdict", ["quote", "reject_cross_site_403"]], ["=", "verdict", ["quote", "reject_origin_403"]]], ["block", ["sendOpsJson", "res", 403, { "error": ["quote", "Rejected cross-site or cross-origin browser request on loopback Mission Control server."] }, ["undefined"]], ["return"]]],
+        [".call", "res", "setHeader", ["quote", "WWW-Authenticate"], ["quote", "Bearer realm=\"lion-ops\""]],
+        ["if", "isDocRoot", ["block", ["sendOpsUnauthorizedHtml", "res", "tokenFilePath"], ["return"]]],
+        ["sendOpsJson", "res", 401, { "error": ["quote", "Missing or invalid Mission Control bearer token."] }, ["undefined"]],
+        ["return"]
+      ]
+    },
+    {
+      "name": "writeOpsSseHandshake",
+      "export": true,
+      "doc": "Initializes a Mission Control SSE response with security headers and writes the initial rendered UI frame.",
+      "params": [
+        ["res", "ServerResponse"],
+        ["clientTab", "OpsUiState[\"activeTab\"]"],
+        ["rev", "number"],
+        ["tree", "UiNode"]
+      ],
+      "returns": "void",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["set!", [".", "res", "statusCode"], 200],
+        [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/event-stream; charset=utf-8"]],
+        [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-cache"]],
+        [".call", "res", "setHeader", ["quote", "Connection"], ["quote", "keep-alive"]],
+        ["applyOpsSecurityHeaders", "res"],
+        [".call", "res", "write", ["template", ["quote", "event: ui\ndata: "], [".call", ["global", "JSON"], "stringify", { "activeTab": "clientTab", "rev": "rev", "tree": "tree" }], ["quote", "\n\n"]]],
+        ["return"]
+      ]
+    },
+    {
+      "name": "resolveOpsActionMeta",
+      "export": true,
+      "doc": "Computes the post-action target tab and toast visibility for a Mission Control action type.",
+      "params": [
+        ["actType", "string"],
+        ["queryTab", "OpsUiState[\"activeTab\"] | undefined"],
+        ["currentTab", "OpsUiState[\"activeTab\"]"]
+      ],
+      "returns": "{ readonly responseTab: OpsUiState[\"activeTab\"]; readonly showToast: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "showToast", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-research-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "select-live-worker"]], ["!=", "actType", ["quote", "clear-toast"]]]],
+        ["define", "jumpsToWorkers", ["or", ["=", "actType", ["quote", "select-run"]], ["=", "actType", ["quote", "select-process"]], ["=", "actType", ["quote", "select-live-worker"]], ["=", "actType", ["quote", "start-worker"]], ["=", "actType", ["quote", "retry-run"]], ["=", "actType", ["quote", "run-research-cycle"]], ["=", "actType", ["quote", "run-inbox-research"]], ["=", "actType", ["quote", "auto-resolve-branch"]]]],
+        ["define", "responseTab", ["if", ["=", "actType", ["quote", "set-tab"]], "currentTab", ["if", "jumpsToWorkers", ["quote", "workers"], ["if", ["=", "actType", ["quote", "select-research-run"]], ["quote", "researchers"], ["??", "queryTab", "currentTab"]]]]],
+        ["return", { "responseTab": "responseTab", "showToast": "showToast" }]
+      ]
+    },
+    {
+      "name": "buildOpsWorkerCmdArgs",
+      "export": true,
+      "doc": "Builds CLI arguments for spawning a managed Mission Control worker subprocess.",
+      "params": [
+        ["d", "OpsDraftState"],
+        ["explicitTask", "string"],
+        ["conc", "string"],
+        ["storePath", "string | undefined"],
+        ["isRunTask", "boolean"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], "conc", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--model"], ["??", [".", "d", "workerModel"], ["quote", "gemini-4-neon-high"]], ["quote", "--effort"], ["??", [".", "d", "workerEffort"], ["quote", "high"]], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
+        ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
+        ["if", ["number/greaterThan", [".", "explicitTask", "length"], 0], [".call", "cmdArgs", "push", ["quote", "--task"], "explicitTask"]],
+        ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
+        ["if", ["=", [".", "d", "workerVerifyGate"], false], [".call", "cmdArgs", "push", ["quote", "--no-default-validate"]]],
+        ["if", ["and", [".", "d", "workerWatch"], ["not", "isRunTask"]], [".call", "cmdArgs", "push", ["quote", "--watch"]], ["if", ["or", [".", "d", "workerOnce"], "isRunTask"], [".call", "cmdArgs", "push", ["quote", "--once"]]]],
+        ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
+        ["return", "cmdArgs"]
+      ]
+    },
+    {
+      "name": "buildOpsRetryCmdArgs",
+      "export": true,
+      "doc": "Builds CLI arguments for spawning a single-task retry worker subprocess.",
+      "params": [
+        ["d", "OpsDraftState"],
+        ["tid", "string"],
+        ["storePath", "string | undefined"]
+      ],
+      "returns": "string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cmdArgs", ["array/make", ["quote", "run"], ["quote", "worker"], ["quote", "--concurrency"], ["quote", "1"], ["quote", "--once"], ["quote", "--task"], "tid", ["quote", "--runner"], [".", "d", "workerRunner"], ["quote", "--print-timeout"], ["template", ["??", [".", "d", "workerTimeoutSec"], ["quote", "0"]], ["quote", "s"]]]],
         ["if", ["!=", "storePath", ["undefined"]], [".call", "cmdArgs", "push", ["quote", "--store"], "storePath"]],
         ["if", [".", "d", "workerStrictProcedure"], [".call", "cmdArgs", "push", ["quote", "--strict-procedure"]]],
         ["if", [".", "d", "workerDrainMerge"], [".call", "cmdArgs", "push", ["quote", "--drain-merge-queue"]]],
