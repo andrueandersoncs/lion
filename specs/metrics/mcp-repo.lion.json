@@ -5613,6 +5613,14 @@
         [
           "quote",
           "work/merge_rejection"
+        ],
+        [
+          "quote",
+          "work/board_post"
+        ],
+        [
+          "quote",
+          "work/milestone"
         ]
       ]
     },
@@ -5630,6 +5638,14 @@
         [
           "quote",
           "work/clock"
+        ],
+        [
+          "quote",
+          "work/verification_gate"
+        ],
+        [
+          "quote",
+          "work/brief"
         ],
         [
           "quote",
@@ -5659,6 +5675,10 @@
         [
           "quote",
           "work/friction_event"
+        ],
+        [
+          "quote",
+          "work/verification_gate"
         ]
       ]
     },

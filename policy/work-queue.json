@@ -293,12 +293,290 @@
     { "assert": "none" }
   ],
   [
+    "relation",
+    "work/board_post",
+    ["post_id", "task_id", "author", "kind", "body", "created_ms"],
+    {
+      "certified": true,
+      "description": "Append-only CALM typed coordination board post (status|blocker|handoff|verifier|watchdog|human)",
+      "key": ["post_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/board_post_count",
+    ["task_id", "count"],
+    {
+      "certified": true,
+      "description": "Derived count of coordination board posts per task used to enforce bounded channel cap"
+    }
+  ],
+  [
+    "rule",
+    ["work/board_post_count", "?task_id", ["aggregate/count", "?pid"]],
+    ["work/board_post", "?pid", "?task_id", "?_author", "?_kind", "?_body", "?_ts"]
+  ],
+  [
+    "relation",
+    "work/latest_board_post_ms",
+    ["task_id", "ts"],
+    {
+      "certified": true,
+      "description": "Derived latest timestamp of any coordination board post for a task"
+    }
+  ],
+  [
+    "rule",
+    ["work/latest_board_post_ms", "?task_id", ["aggregate/max", "?ts"]],
+    ["work/board_post", "?_pid", "?task_id", "?_author", "?_kind", "?_body", "?ts"]
+  ],
+  [
+    "relation",
+    "work/stall_threshold",
+    ["key", "ms"],
+    {
+      "certified": true,
+      "description": "Zero-token watchdog idle duration threshold in milliseconds before flagging a claimed task as stalled",
+      "key": ["key"]
+    }
+  ],
+  [
+    "relation",
+    "work/stalled_task",
+    ["task_id", "agent_id", "epoch", "reason"],
+    {
+      "certified": true,
+      "description": "Zero-token deterministic Datalog watchdog flagging claimed tasks with expired leases or silence exceeding work/stall_threshold"
+    }
+  ],
+  [
+    "rule",
+    ["work/stalled_task", "?t", "?a", "?e", ["quote", "lease_expired"]],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
+    ["work/lease_expired", "?t", "?a", "?e"]
+  ],
+  [
+    "rule",
+    ["work/stalled_task", "?t", "?a", "?e", ["quote", "no_recent_progress"]],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_created"],
+    ["work/lease_active", "?t", "?a", "?e"],
+    ["work/latest_board_post_ms", "?t", "?last_ts"],
+    ["work/clock", ["quote", "now"], "?now"],
+    ["work/stall_threshold", ["quote", "default"], "?thresh"],
+    ["number/greaterThan", "?thresh", 0],
+    ["number/greaterThanOrEqualTo", ["number/subtract", "?now", "?last_ts"], "?thresh"]
+  ],
+  [
+    "rule",
+    ["work/stalled_task", "?t", "?a", "?e", ["quote", "no_progress_since_claim"]],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?created"],
+    ["work/lease_active", "?t", "?a", "?e"],
+    ["not", ["work/board_post", "?_pid", "?t", "?_au", "?_k", "?_b", "?_pts"]],
+    ["work/clock", ["quote", "now"], "?now"],
+    ["work/stall_threshold", ["quote", "default"], "?thresh"],
+    ["number/greaterThan", "?thresh", 0],
+    ["number/greaterThanOrEqualTo", ["number/subtract", "?now", "?created"], "?thresh"]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["work/board_post_count", "?_t", "?c"],
+      ["number/greaterThan", "?c", 64]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "relation",
+    "work/verification_gate",
+    [
+      "task_id",
+      "epoch",
+      "verifier_id",
+      "verifier_model",
+      "verdict",
+      "evidence_hash",
+      "cheating_flags",
+      "integrity_mode",
+      "verified_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Independent post-implementation verification gate certifying distinct verifier identity, model, SHA-256 evidence hash, zero cheating flags, and declarative integrity mode before merge",
+      "key": ["task_id", "epoch"]
+    }
+  ],
+  [
+    "relation",
+    "work/verification_gate_satisfied",
+    ["task_id", "epoch"],
+    {
+      "certified": true,
+      "description": "Derived current-epoch verification gate satisfied by a distinct verifier with non-empty evidence hash and zero cheating flags"
+    }
+  ],
+  [
+    "rule",
+    ["work/verification_gate_satisfied", "?t", "?e"],
+    [
+      "work/verification_gate",
+      "?t",
+      "?e",
+      "?v",
+      "?_model",
+      ["quote", "passed"],
+      "?hash",
+      0,
+      "?_mode",
+      "?_ms"
+    ],
+    ["not", ["=", "?hash", ["quote", ""]]],
+    ["work/lease", "?t", "?worker", "?e", "?_exp"],
+    ["not", ["=", "?v", "?worker"]]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "work/verification_gate",
+        "?t",
+        "?e",
+        "?v",
+        "?_m",
+        ["quote", "passed"],
+        "?_h",
+        "?_c",
+        "?_mode",
+        "?_ts"
+      ],
+      ["work/lease", "?t", "?v", "?e", "?_exp"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "work/verification_gate",
+        "?_t",
+        "?_e",
+        "?_v",
+        "?_m",
+        ["quote", "passed"],
+        "?_h",
+        "?flags",
+        "?_mode",
+        "?_ts"
+      ],
+      ["number/greaterThan", "?flags", 0]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "work/verification_gate",
+      "?_t",
+      "?_e",
+      "?_v",
+      "?_m",
+      ["quote", "passed"],
+      ["quote", ""],
+      "?_flags",
+      "?_mode",
+      "?_ts"
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "relation",
+    "work/brief",
+    [
+      "brief_id",
+      "task_id",
+      "scope_summary",
+      "acceptance_cmd",
+      "status",
+      "approved_by",
+      "updated_ms"
+    ],
+    {
+      "certified": true,
+      "description": "HITL campaign scoping brief specifying scope summary, objective acceptance command, and approval state (draft|approved|rejected) for L/P-N campaigns",
+      "key": ["brief_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/brief_pending",
+    ["brief_id", "task_id", "scope_summary", "acceptance_cmd"],
+    {
+      "certified": true,
+      "description": "Derived draft campaign briefs awaiting one-click HITL approval"
+    }
+  ],
+  [
+    "rule",
+    ["work/brief_pending", "?bid", "?tid", "?scope", "?cmd"],
+    ["work/brief", "?bid", "?tid", "?scope", "?cmd", ["quote", "draft"], "?_by", "?_ts"]
+  ],
+  [
+    "relation",
+    "work/milestone",
+    [
+      "milestone_id",
+      "task_id",
+      "epoch",
+      "git_sha",
+      "summary",
+      "open_obligations",
+      "created_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Structured clean-context successor handoff milestone anchored to Project DB facts and git SHA without prose drift",
+      "key": ["milestone_id"]
+    }
+  ],
+  [
+    "relation",
+    "work/latest_milestone_ms",
+    ["task_id", "ts"],
+    {
+      "certified": true,
+      "description": "Derived latest milestone timestamp per task"
+    }
+  ],
+  [
+    "rule",
+    ["work/latest_milestone_ms", "?tid", ["aggregate/max", "?ts"]],
+    ["work/milestone", "?_mid", "?tid", "?_ep", "?_sha", "?_sum", "?_ob", "?ts"]
+  ],
+  [
+    "relation",
+    "work/latest_milestone",
+    ["task_id", "milestone_id", "epoch", "git_sha", "summary", "open_obligations"],
+    {
+      "certified": true,
+      "description": "Derived most recent structured clean-context milestone per task"
+    }
+  ],
+  [
+    "rule",
+    ["work/latest_milestone", "?tid", "?mid", "?ep", "?sha", "?sum", "?ob"],
+    ["work/latest_milestone_ms", "?tid", "?ts"],
+    ["work/milestone", "?mid", "?tid", "?ep", "?sha", "?sum", "?ob", "?ts"]
+  ],
+  [
     "invariant",
     ["work/scope_conflict", "?t1", "?t2", "?p1", "?p2"],
     { "assert": "none" }
   ],
   [
     "fact",
-    ["work/clock", ["quote", "now"], 0]
+    ["work/clock", ["quote", "now"], 0],
+    ["work/stall_threshold", ["quote", "default"], 900000]
   ]
 ]

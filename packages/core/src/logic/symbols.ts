@@ -11,7 +11,7 @@ import { Delayed } from "@/evaluation/special-forms/delay";
 import { type NumberSym, numberSym, numeratorOf, type PolyComparison, polyMul, polySub, polySubstitute, polyTrySub, solveUnivariateQuadratic } from "@/logic/polynomial";
 import { flipOp } from "@/logic/polynomial-ops";
 import { allOfNoKindMsg, dependentConcreteFieldMsg, isPredicate, leavesNoNumberOpenMsg, listWithoutMost, namesItself, notAShape, openWithoutRest, schemaBeingDeclaredMsg, schemaFnNoValuesMsg, schemaNoKindMsg } from "@/logic/reasons";
-import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, solverLimitMsg, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
+import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, solverCannotReasonMsg, solverLimitMsg, solverTwoUnknownsReason, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
 import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, optionalInner, sameValue, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, stripRenameSuffix, throughNames, Unknown, valueKey } from "@/logic/terms";
 import { add, compare, divide, isNumber, multiply, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
 import { isRecursiveInductive, mentionsInductiveName } from "@/logic/fit";
@@ -643,7 +643,7 @@ export const tryEqual = (a: Sym, b: Sym, atoms?: Map<unknown, number>, sorts?: R
 
 /** The formula that two symbolic values are the same value (for linear values). */
 export const solverRefusedMessage = (what: string) =>
-  `The solver cannot reason about ${what}: it decides sums of numbers times known numbers, comparisons of them, and equality of values.`;
+  solverCannotReasonMsg(what);
 
 export const refusedError = (what: string) =>
   new LogicError({ "message": solverRefusedMessage(what) });
@@ -652,7 +652,7 @@ export const equal = (a: Sym, b: Sym, atoms?: Map<unknown, number>, sorts?: Read
   const result = tryEqual(a, b, atoms, sorts);
   if (result === undefined) {
     const op = "number/multiply";
-    throw refusedError(`${op} of two unknowns`);
+    throw refusedError(solverTwoUnknownsReason(op));
   }
   return result;
 };

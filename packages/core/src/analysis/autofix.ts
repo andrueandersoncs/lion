@@ -68,12 +68,12 @@ const fixForLint = (program: unknown, at: string, warning: string): AutoFix | un
     if ((warning).includes("write [\"array/make\"")) {
       return replaceFix(at, warning, ["array/make", ...(target)]);
     }
-    if ((warning).includes("wrap multiple goals in [\"and\", ...]")) {
+    if ((warning).startsWith("multi-goal:")) {
       const wrapped = wrapMultiGoals(target);
       return wrapped === undefined ? undefined : replaceFix(at, warning, wrapped);
     }
   }
-  return (warning).includes("unquoted logic variable") && (typeof (target) === "string") ? replaceFix(at, warning, ["quote", target]) : undefined;
+  return (warning).startsWith("bare-var-fact:") && (typeof (target) === "string") ? replaceFix(at, warning, ["quote", target]) : undefined;
 };
 
 /** Extracts Did-you-mean replacement fixes from a flattened static-analysis node. */

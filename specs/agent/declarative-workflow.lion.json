@@ -1,0 +1,359 @@
+{
+  "module": "agent-declarative-workflow",
+  "target": "packages/agent/src/declarative-workflow.ts",
+  "tier": "compiled-module",
+  "description": "Declarative Lion JSON workflow combinators (phase, parallel, pipeline, agent) evaluated in outer @lionlang/agent with Lion schema/fits? returnSchema enforcement and zero @lionlang/core bloat.",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/core/logic/reconcile",
+      "names": ["quoteData"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["safeStdlib"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./context-helpers.ts",
+      "names": ["omitUndefined"]
+    },
+    {
+      "from": "./runtime.ts",
+      "typeNames": ["AgentHost", "SubagentInvokeRequest"]
+    }
+  ],
+  "types": {
+    "WorkflowStepSpec": "WorkflowAgentStepSpec | WorkflowParallelStepSpec | WorkflowPhaseStepSpec | WorkflowPipelineStepSpec"
+  },
+  "interfaces": {
+    "WorkflowAgentStepSpec": "{\n  readonly allowedTools?: readonly string[] | undefined;\n  readonly blockedTools?: readonly string[] | undefined;\n  readonly id?: string | undefined;\n  readonly inputs?: Readonly<Record<string, unknown>> | undefined;\n  readonly instructions?: string | undefined;\n  readonly kind: \"agent\";\n  readonly maxSteps?: number | undefined;\n  readonly name?: string | undefined;\n  readonly returnSchema?: unknown;\n  readonly task: string;\n  readonly workspaceMode?: \"inherit\" | \"worktree\" | undefined;\n}",
+    "WorkflowPhaseStepSpec": "{\n  readonly kind: \"phase\";\n  readonly name: string;\n  readonly returnSchema?: unknown;\n  readonly step: WorkflowStepSpec;\n}",
+    "WorkflowParallelStepSpec": "{\n  readonly kind: \"parallel\";\n  readonly maxConcurrency?: number | undefined;\n  readonly returnSchema?: unknown;\n  readonly steps: readonly WorkflowStepSpec[];\n}",
+    "WorkflowPipelineStepSpec": "{\n  readonly kind: \"pipeline\";\n  readonly returnSchema?: unknown;\n  readonly steps: readonly WorkflowStepSpec[];\n}",
+    "DeclarativeWorkflowResult": "{\n  readonly children?: readonly DeclarativeWorkflowResult[] | undefined;\n  readonly error?: string | undefined;\n  readonly kind: \"agent\" | \"parallel\" | \"phase\" | \"pipeline\";\n  readonly ok: boolean;\n  readonly output: unknown;\n  readonly phaseName?: string | undefined;\n  readonly schemaValid: boolean;\n}"
+  },
+  "functions": [
+    {
+      "name": "agentStep",
+      "export": true,
+      "doc": "Constructs a declarative agent workflow leaf node.",
+      "params": [["config", "Omit<WorkflowAgentStepSpec, \"kind\">"]],
+      "returns": "WorkflowAgentStepSpec",
+      "runtimeOnly": true,
+      "body": ["object/spread", ["...", "config"], ["prop", "kind", ["quote", "agent"]]]
+    },
+    {
+      "name": "phase",
+      "export": true,
+      "doc": "Constructs a named declarative phase workflow combinator with optional Lion returnSchema check.",
+      "params": [
+        ["name", "string"],
+        ["step", "WorkflowStepSpec"],
+        ["returnSchema?", "unknown"]
+      ],
+      "returns": "WorkflowPhaseStepSpec",
+      "runtimeOnly": true,
+      "body": {
+        "kind": ["quote", "phase"],
+        "name": "name",
+        "returnSchema": "returnSchema",
+        "step": "step"
+      }
+    },
+    {
+      "name": "parallel",
+      "export": true,
+      "doc": "Constructs a declarative bounded-concurrency parallel fan-out workflow combinator.",
+      "params": [
+        ["steps", "readonly WorkflowStepSpec[]"],
+        ["options", "{ readonly maxConcurrency?: number | undefined; readonly returnSchema?: unknown }", {}]
+      ],
+      "returns": "WorkflowParallelStepSpec",
+      "runtimeOnly": true,
+      "body": {
+        "kind": ["quote", "parallel"],
+        "maxConcurrency": [".", "options", "maxConcurrency"],
+        "returnSchema": [".", "options", "returnSchema"],
+        "steps": "steps"
+      }
+    },
+    {
+      "name": "pipeline",
+      "export": true,
+      "doc": "Constructs a declarative sequential pipeline workflow combinator threading each stage's output into the next stage's inputs.",
+      "params": [
+        ["steps", "readonly WorkflowStepSpec[]"],
+        ["returnSchema?", "unknown"]
+      ],
+      "returns": "WorkflowPipelineStepSpec",
+      "runtimeOnly": true,
+      "body": {
+        "kind": ["quote", "pipeline"],
+        "returnSchema": "returnSchema",
+        "steps": "steps"
+      }
+    },
+    {
+      "name": "checkWorkflowReturnSchema",
+      "export": true,
+      "doc": "Evaluates a Lion schema/fits? check over a workflow step output using safeStdlib (0 @lionlang/core extensions).",
+      "params": [
+        ["value", "unknown"],
+        ["returnSchema", "unknown"]
+      ],
+      "returns": "{ readonly error?: string; readonly valid: boolean }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "returnSchema", ["undefined"]], ["return", { "valid": true }]],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "fits",
+              [
+                ".call",
+                "Effect",
+                "runSync",
+                [
+                  "run",
+                  ["array/make", ["quote", "schema/fits?"], ["quoteData", "value"], "returnSchema"],
+                  "safeStdlib"
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["=", "fits", true],
+              ["return", { "valid": true }]
+            ],
+            ["return", { "error": ["quote", "Workflow output failed returnSchema validation."], "valid": false }]
+          ],
+          "schemaErr",
+          [
+            "return",
+            {
+              "error": [
+                "cond",
+                [["instanceof", "schemaErr", "Error"], [".", "schemaErr", "message"]],
+                ["else", ["ts/call", ["global", "String"], "schemaErr"]]
+              ],
+              "valid": false
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "runDeclarativeWorkflow",
+      "export": true,
+      "async": true,
+      "doc": "Executes a declarative Lion JSON workflow tree (agent, phase, parallel, pipeline) over an AgentHost with fail-fast propagation and Lion returnSchema checks.",
+      "params": [
+        ["host", "AgentHost"],
+        ["spec", "WorkflowStepSpec"],
+        ["previousOutput?", "unknown"]
+      ],
+      "returns": "Promise<DeclarativeWorkflowResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "spec", "kind"], ["quote", "agent"]],
+          [
+            "block",
+            [
+              "define",
+              "mergedInputs",
+              [
+                "cond",
+                [
+                  ["=", "previousOutput", ["undefined"]],
+                  [".", "spec", "inputs"]
+                ],
+                [
+                  "else",
+                  ["object/spread", ["...", ["??", [".", "spec", "inputs"], {}]], ["prop", "previous", "previousOutput"]]
+                ]
+              ]
+            ],
+            [
+              "define",
+              "req",
+              [
+                "as",
+                [
+                  "object/spread",
+                  [
+                    "...",
+                    [
+                      "omitUndefined",
+                      {
+                        "allowedTools": [".", "spec", "allowedTools"],
+                        "blockedTools": [".", "spec", "blockedTools"],
+                        "inputs": "mergedInputs",
+                        "instructions": [".", "spec", "instructions"],
+                        "maxSteps": [".", "spec", "maxSteps"],
+                        "name": ["??", [".", "spec", "name"], [".", "spec", "id"]],
+                        "returnSchema": [".", "spec", "returnSchema"],
+                        "workspaceMode": [".", "spec", "workspaceMode"]
+                      }
+                    ]
+                  ],
+                  ["prop", "task", [".", "spec", "task"]]
+                ],
+                "SubagentInvokeRequest"
+              ]
+            ],
+            ["define", "res", ["ts/await", [".call", "host", "invokeSubagent", "req"]]],
+            ["define", "outVal", ["cond", [["!=", [".", "res", "parsed"], ["undefined"]], [".", "res", "parsed"]], ["else", [".", "res", "answer"]]]],
+            ["define", "schemaCheck", ["checkWorkflowReturnSchema", "outVal", [".", "spec", "returnSchema"]]],
+            [
+              "return",
+              {
+                "error": ["cond", [[".", "res", "ok"], [".", "schemaCheck", "error"]], ["else", ["??", [".", "res", "error"], ["quote", "subagent failed"]]]],
+                "kind": ["quote", "agent"],
+                "ok": ["and", [".", "res", "ok"], [".", "schemaCheck", "valid"]],
+                "output": "outVal",
+                "schemaValid": [".", "schemaCheck", "valid"]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "spec", "kind"], ["quote", "phase"]],
+          [
+            "block",
+            ["define", "inner", ["ts/await", ["runDeclarativeWorkflow", "host", [".", "spec", "step"], "previousOutput"]]],
+            ["define", "schemaCheck", ["cond", [[".", "inner", "ok"], ["checkWorkflowReturnSchema", [".", "inner", "output"], [".", "spec", "returnSchema"]]], ["else", { "error": [".", "inner", "error"], "valid": false }]]],
+            [
+              "return",
+              {
+                "children": ["array/make", "inner"],
+                "error": ["??", [".", "inner", "error"], [".", "schemaCheck", "error"]],
+                "kind": ["quote", "phase"],
+                "ok": ["and", [".", "inner", "ok"], [".", "schemaCheck", "valid"]],
+                "output": [".", "inner", "output"],
+                "phaseName": [".", "spec", "name"],
+                "schemaValid": ["and", [".", "inner", "schemaValid"], [".", "schemaCheck", "valid"]]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "spec", "kind"], ["quote", "parallel"]],
+          [
+            "block",
+            ["define", "limit", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "floor", ["??", [".", "spec", "maxConcurrency"], 4]]]],
+            ["define", "children", ["as", ["array/make"], "DeclarativeWorkflowResult[]"]],
+            ["let", "idx", 0],
+            [
+              "while",
+              ["number/lessThan", "idx", [".", [".", "spec", "steps"], "length"]],
+              [
+                "block",
+                ["define", "chunk", [".call", [".", "spec", "steps"], "slice", "idx", ["number/add", "idx", "limit"]]],
+                ["define", "batchResults", ["ts/await", [".call", ["global", "Promise"], "all", [".call", "chunk", "map", ["lambda", ["s"], ["runDeclarativeWorkflow", "host", "s", "previousOutput"]]]]]],
+                [
+                  "for-of",
+                  "br",
+                  "batchResults",
+                  [".call", "children", "push", "br"]
+                ],
+                ["set!", "idx", ["number/add", "idx", "limit"]]
+              ]
+            ],
+            ["define", "allOk", [".call", "children", "every", ["lambda", ["c"], [".", "c", "ok"]]]],
+            ["define", "outputs", [".call", "children", "map", ["lambda", ["c"], [".", "c", "output"]]]],
+            ["define", "firstErr", ["?.", [".call", "children", "find", ["lambda", ["c"], ["not", [".", "c", "ok"]]]], "error"]],
+            ["define", "schemaCheck", ["cond", ["allOk", ["checkWorkflowReturnSchema", "outputs", [".", "spec", "returnSchema"]]], ["else", { "error": "firstErr", "valid": false }]]],
+            [
+              "return",
+              {
+                "children": "children",
+                "error": ["??", "firstErr", [".", "schemaCheck", "error"]],
+                "kind": ["quote", "parallel"],
+                "ok": ["and", "allOk", [".", "schemaCheck", "valid"]],
+                "output": "outputs",
+                "schemaValid": [".", "schemaCheck", "valid"]
+              }
+            ]
+          ]
+        ],
+        ["define", "children", ["as", ["array/make"], "DeclarativeWorkflowResult[]"]],
+        ["let", "current", "previousOutput", "unknown"],
+        ["let", "pipeOk", true],
+        ["let", "pipeErr", ["undefined"], "string | undefined"],
+        [
+          "for-of",
+          "step",
+          [".", "spec", "steps"],
+          [
+            "block",
+            ["define", "res", ["ts/await", ["runDeclarativeWorkflow", "host", "step", "current"]]],
+            [".call", "children", "push", "res"],
+            ["set!", "current", [".", "res", "output"]],
+            [
+              "if",
+              ["not", [".", "res", "ok"]],
+              [
+                "block",
+                ["set!", "pipeOk", false],
+                ["set!", "pipeErr", ["??", [".", "res", "error"], ["quote", "pipeline stage failed"]]],
+                ["break"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "schemaCheck", ["cond", ["pipeOk", ["checkWorkflowReturnSchema", "current", [".", "spec", "returnSchema"]]], ["else", { "error": "pipeErr", "valid": false }]]],
+        [
+          "return",
+          {
+            "children": "children",
+            "error": ["??", "pipeErr", [".", "schemaCheck", "error"]],
+            "kind": ["quote", "pipeline"],
+            "ok": ["and", "pipeOk", [".", "schemaCheck", "valid"]],
+            "output": "current",
+            "schemaValid": [".", "schemaCheck", "valid"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "makeWorkflowBindings",
+      "export": true,
+      "doc": "Creates ready-to-spread outer-package Lion bindings under workflow/* (workflow/agent, workflow/phase, workflow/parallel, workflow/pipeline, workflow/run).",
+      "params": [
+        ["host", "AgentHost"],
+        ["namespace", "string", ["quote", "workflow"]]
+      ],
+      "returns": "Record<string, unknown>",
+      "runtimeOnly": true,
+      "body": [
+        "object/spread",
+        ["computed", ["template", "namespace", ["quote", "/agent"]], "agentStep"],
+        ["computed", ["template", "namespace", ["quote", "/phase"]], "phase"],
+        ["computed", ["template", "namespace", ["quote", "/parallel"]], "parallel"],
+        ["computed", ["template", "namespace", ["quote", "/pipeline"]], "pipeline"],
+        [
+          "computed",
+          ["template", "namespace", ["quote", "/run"]],
+          ["lambda", [["spec", "WorkflowStepSpec"], ["initialInput?", "unknown"]], ["runDeclarativeWorkflow", "host", "spec", "initialInput"]]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

@@ -127,6 +127,56 @@
         "ts/bigint",
         "500"
       ]
+    },
+    {
+      "name": "SOLVER_RECURSION_REASON",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "a function that calls itself"
+      ]
+    },
+    {
+      "name": "SOLVER_CONTRACT_REASON",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "a lambda with a contract"
+      ]
+    },
+    {
+      "name": "SOLVER_UNBOUND_SCHEMA_REASON",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "a schema made from a value no goal binds"
+      ]
+    },
+    {
+      "name": "SOLVER_FOLD_STEP_MSG",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "fold step is not a callable function"
+      ]
+    },
+    {
+      "name": "SOLVER_BY_UNKNOWN_SUFFIX",
+      "export": true,
+      "runtimeOnly": true,
+      "type": "string",
+      "value": [
+        "quote",
+        "by an unknown"
+      ]
     }
   ],
   "classes": [
@@ -15173,6 +15223,476 @@
         [
           "quote",
           " "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "solverCannotReasonMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Canonical message when the linear arithmetic solver cannot reason about an expression.",
+      "params": [
+        [
+          "what",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "The solver cannot reason about "
+        ],
+        "what",
+        [
+          "quote",
+          ": it decides sums of numbers times known numbers, comparisons of them, and equality of values."
+        ]
+      ]
+    },
+    {
+      "name": "solverUnsupportedOpReason",
+      "export": true,
+      "runtimeOnly": true,
+      "doc": "Unified reason phrase for operations outside the linear arithmetic fragment.",
+      "params": [
+        [
+          "op",
+          "string"
+        ],
+        [
+          "prep",
+          "string"
+        ],
+        [
+          "subject",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "op",
+        [
+          "quote",
+          " "
+        ],
+        "prep",
+        [
+          "quote",
+          " "
+        ],
+        "subject"
+      ]
+    },
+    {
+      "name": "solverTwoUnknownsReason",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "solverUnsupportedOpReason",
+        "op",
+        [
+          "quote",
+          "of"
+        ],
+        [
+          "quote",
+          "two unknowns"
+        ]
+      ]
+    },
+    {
+      "name": "solverRatioReason",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "solverUnsupportedOpReason",
+        "op",
+        [
+          "quote",
+          "of"
+        ],
+        [
+          "quote",
+          "a ratio"
+        ]
+      ]
+    },
+    {
+      "name": "solverByUnknownReason",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "op",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "solverUnsupportedOpReason",
+        "op",
+        [
+          "quote",
+          "by"
+        ],
+        [
+          "quote",
+          "an unknown"
+        ]
+      ]
+    },
+    {
+      "name": "solverListLengthReason",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "name",
+        [
+          "quote",
+          " over a list whose length the solver does not know"
+        ]
+      ]
+    },
+    {
+      "name": "solverUnboundFnReason",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        "name",
+        [
+          "quote",
+          " of a function no goal binds"
+        ]
+      ]
+    },
+    {
+      "name": "solverCallReason",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "what",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "a call of "
+        ],
+        "what"
+      ]
+    },
+    {
+      "name": "solverRelationGoalReason",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "goal",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "the relation goal "
+        ],
+        "goal"
+      ]
+    },
+    {
+      "name": "solverNoSchemaMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "why",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "?"
+        ],
+        "name",
+        [
+          "quote",
+          " is a value no goal binds, and its schema cannot stand for it: "
+        ],
+        "why",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "solverUndecidedWaitMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "before",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "It needs the value of ?"
+        ],
+        "before",
+        [
+          "quote",
+          ", which a goal the solver cannot decide gives."
+        ]
+      ]
+    },
+    {
+      "name": "solverInfiniteAnswersMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ],
+        [
+          "shown",
+          "string"
+        ],
+        [
+          "waiterGoal?",
+          "string"
+        ],
+        [
+          "waiterWhy?",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "cond",
+        [
+          [
+            "=",
+            "waiterGoal",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "template",
+            "name",
+            [
+              "quote",
+              " stands for infinitely many values that meet "
+            ],
+            "shown",
+            [
+              "quote",
+              ", so they cannot each be an answer. Bound it on both sides, or ask only whether one exists, with exists or not."
+            ]
+          ]
+        ],
+        [
+          "else",
+          [
+            "template",
+            "name",
+            [
+              "quote",
+              " stands for infinitely many values that meet "
+            ],
+            "shown",
+            [
+              "quote",
+              ", and "
+            ],
+            "waiterGoal",
+            [
+              "quote",
+              " waits for its value. "
+            ],
+            [
+              "??",
+              "waiterWhy",
+              [
+                "quote",
+                ""
+              ]
+            ],
+            [
+              "quote",
+              " Bound "
+            ],
+            "name",
+            [
+              "quote",
+              " on both sides, or bind it with a relation goal."
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "solverInductionGuardMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fnName",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Induction guard rejected "
+        ],
+        "fnName",
+        [
+          "quote",
+          ": "
+        ],
+        "detail"
+      ]
+    },
+    {
+      "name": "solverInductionDecreaseMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "fnName",
+          "string"
+        ],
+        [
+          "paramName",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "solverInductionGuardMsg",
+        "fnName",
+        [
+          "template",
+          [
+            "quote",
+            "does not strictly decrease "
+          ],
+          "paramName",
+          [
+            "quote",
+            " on every recursive call"
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "solverInductionFailedMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Inductive proof failed: "
+        ],
+        "detail"
+      ]
+    },
+    {
+      "name": "proofRulesInductionFailedMsg",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "proof/rules verification failed ("
+        ],
+        "subject",
+        [
+          "quote",
+          "): "
         ],
         "detail",
         [

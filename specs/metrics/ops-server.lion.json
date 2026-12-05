@@ -58,7 +58,7 @@
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
+      "names": ["archiveWorkerRunReportFiles", "buildOpsDashboardUi", "buildOpsMergeQueueArgs", "buildOpsRetryCmdArgs", "buildOpsWorkerCmdArgs", "createDefaultOpsUiState", "handleOpsTeamworkAction", "normalizeOpsTabValue", "parseOpsQueryTab", "parseOpsQueryToken", "persistOpsTokenFile", "readOpsRequestBody as readRequestBody", "resolveOpsActionMeta", "runOpsFormalVerification", "sendOpsAdmissionRejection", "sendOpsJson as sendJson", "tryServeOpsStaticGet", "writeInboxItems", "writeOpsSseHandshake"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -999,6 +999,17 @@
                   "block",
                   ["define", "dec", ["if", ["=", "type", ["quote", "approve-proposal"]], ["quote", "approved"], ["quote", "rejected"]]],
                   ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["curateOpsProposalOnSession", [".", "h", "session"], "opsOperatorToken", "dec", "action"]]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-brief"]], ["=", "type", ["quote", "post-board"]]],
+                [
+                  "block",
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["handleOpsTeamworkAction", [".", "h", "session"], "type", "action", [".", "uiState", "drafts"]]]]]]],
+                  ["if", ["=", "type", ["quote", "post-board"]], ["set!", "uiState", ["object/spread", "uiState", { "drafts": ["object/spread", [".", "uiState", "drafts"], { "boardDraftBody": ["quote", ""] }] }]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", "msg"]
                 ]

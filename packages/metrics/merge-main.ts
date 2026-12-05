@@ -13,7 +13,7 @@
  *                                     a transient MERGE_HEAD / index.lock blocker
  */
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { HISTORY_OUTPUT_FILES } from "./src/generated-paths.ts";
 import { assertWorktreeGitHealthy, gitEnvForCwd } from "./src/git-env.ts";
@@ -27,14 +27,17 @@ import {
 import {
   classifyPostMergeDirtyFiles,
   decideFastForwardRetry,
+  detectLiftedMergeClobbers,
   discoverBuiltPackagePrefixes,
   evaluateMergeReadiness,
   findAccidentalBareMainWorktree,
   findMainWorktree,
   formatConflictRecoveryChecklist,
+  formatLiftedMergeClobberError,
   formatUnmappedTestsAdvisory,
   inspectWorktreeGitState,
   isTransientMainBlocker,
+  type LiftedMergeClobber,
   type MergeBlocker,
   type MergeConflictKind,
   parseMergeMainArgs,
@@ -44,6 +47,7 @@ import {
 } from "./src/merge-main.ts";
 import { findUnmappedDiskTests, readRawMap, testFiles } from "./src/reach.ts";
 import {
+  extractSpecTarget,
   generatedPathsOf,
   resolveFrictionConflictsInRepo,
 } from "./src/regen.ts";
@@ -297,7 +301,97 @@ const collectExtractedTargetsToStage = (
   return dirty.filter((file) => specTargets.has(file));
 };
 
-const finalizeStagedMerge = (): {
+const collectLiftedMergeClobbers = (): readonly LiftedMergeClobber[] => {
+  const mergeBase = gitOut(REPOSITORY, ["merge-base", "HEAD", "MERGE_HEAD"]);
+  if (mergeBase.length === 0) {
+    return [];
+  }
+  const branchAddedSpecPaths = gitLines(REPOSITORY, [
+    "diff",
+    "--name-only",
+    "--diff-filter=A",
+    mergeBase,
+    "HEAD",
+    "--",
+    "specs/",
+  ]);
+  const branchAddedSpecs: LiftedMergeClobber[] = [];
+  for (const specPath of branchAddedSpecPaths) {
+    if (!specPath.endsWith(".lion.json")) {
+      continue;
+    }
+    const full = join(REPOSITORY, specPath);
+    if (!existsSync(full)) {
+      continue;
+    }
+    const targetPath = extractSpecTarget(readFileSync(full, "utf8"));
+    if (targetPath !== undefined) {
+      branchAddedSpecs.push({ specPath, targetPath });
+    }
+  }
+  if (branchAddedSpecs.length === 0) {
+    return [];
+  }
+  const mergeHeadModifiedFiles = gitLines(REPOSITORY, [
+    "diff",
+    "--name-only",
+    mergeBase,
+    "MERGE_HEAD",
+  ]);
+  const mergeHeadModifiedSpecs = mergeHeadModifiedFiles.filter(
+    (file) => file.startsWith("specs/") && file.endsWith(".lion.json")
+  );
+  return detectLiftedMergeClobbers({
+    branchAddedSpecs,
+    mergeHeadModifiedFiles,
+    mergeHeadModifiedSpecs,
+  });
+};
+
+const checkPreRegenMergeGuards = (
+  plan: ReturnType<typeof planPreCommitMergeRegen>,
+  conflicted: readonly string[],
+  generatedTargets: ReadonlySet<string>,
+  allowLiftedClobberSkip: boolean
+):
+  | { readonly conflictKind: MergeConflictKind; readonly ok: boolean }
+  | undefined => {
+  if (plan.handwrittenConflicts.length > 0) {
+    const checklist = formatConflictRecoveryChecklist(plan);
+    console.error(
+      `merge-main stopped: ${plan.handwrittenConflicts.length} handwritten conflict(s) require manual resolution:\n  ${plan.handwrittenConflicts.join("\n  ")}\nNext steps:\n  ${checklist.join("\n  ")}`
+    );
+    return { conflictKind: "handwritten", ok: false };
+  }
+  if (!allowLiftedClobberSkip && plan.needsExtract) {
+    const clobberError = formatLiftedMergeClobberError(
+      collectLiftedMergeClobbers()
+    );
+    if (clobberError !== undefined) {
+      console.error(clobberError);
+      return { conflictKind: "handwritten", ok: false };
+    }
+  }
+  const conflictedGenerated = conflicted.filter((file) =>
+    generatedTargets.has(file)
+  );
+  if (
+    conflictedGenerated.length > 0 &&
+    !runChecked(REPOSITORY, "git", [
+      "checkout",
+      "--ours",
+      "--",
+      ...conflictedGenerated,
+    ])
+  ) {
+    return { conflictKind: "generated", ok: false };
+  }
+  return undefined;
+};
+
+const finalizeStagedMerge = (
+  allowLiftedClobberSkip = false
+): {
   readonly conflictKind: MergeConflictKind;
   readonly ok: boolean;
 } => {
@@ -321,12 +415,14 @@ const finalizeStagedMerge = (): {
     specTargets,
   });
 
-  if (plan.handwrittenConflicts.length > 0) {
-    const checklist = formatConflictRecoveryChecklist(plan);
-    console.error(
-      `merge-main stopped: ${plan.handwrittenConflicts.length} handwritten conflict(s) require manual resolution:\n  ${plan.handwrittenConflicts.join("\n  ")}\nNext steps:\n  ${checklist.join("\n  ")}`
-    );
-    return { conflictKind: "handwritten", ok: false };
+  const guardHalt = checkPreRegenMergeGuards(
+    plan,
+    conflicted,
+    generatedTargets,
+    allowLiftedClobberSkip
+  );
+  if (guardHalt !== undefined) {
+    return guardHalt;
   }
   const conflictKind: MergeConflictKind =
     plan.generatedPathsToStage.length > 0 ? "generated" : "none";
@@ -432,7 +528,7 @@ const attemptMergeAndFastForward = (input: {
     console.log(
       `Continuing resolved merge into '${branch}' (install/build/regen/commit)...`
     );
-    const finalized = finalizeStagedMerge();
+    const finalized = finalizeStagedMerge(true);
     conflictKind = finalized.conflictKind;
     if (!finalized.ok) {
       return "failed";

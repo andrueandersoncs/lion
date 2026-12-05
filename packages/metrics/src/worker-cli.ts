@@ -12,8 +12,6 @@ import { dirname, join } from "node:path";
 import { createOsc7501Reporter, createRexShellAdapter, findRexBinary, type OscStreamWriter, type RexClient, shouldEnableRexSupervision } from "@lionlang/rex";
 import { Effect } from "effect";
 import type { ModelAdapter } from "../../agent/src/runtime.ts";
-import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
-import { ingestTraceText, TRACE_SCHEMA_FORMS } from "../../cli/src/trace-ingest.ts";
 import { type AgentRunnerKind, clampHeartbeatMs, clampWorkerConcurrency, DEFAULT_AGENT_MODEL, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { queryStaleObservations, recordFileObservation } from "./mcp-repo.ts";
@@ -21,33 +19,17 @@ import { DEFAULT_MERGE_REGEN_CMD, gitExec as gitInDir, type GitMergeCycleReport,
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
+import { advanceWorkClock, claimWorkTask, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, markWorkTaskMerging, postBoardMessage, queryRows, recordVerificationGate, recordWorkerHeartbeat, recordWorkFriction, recordWorkMilestone, recordWorkTelemetry, releaseWorkLease, renewWorkLease, reopenOrQuarantineWorkTask, type WorkLeaseReceipt } from "./work-queue.ts";
 import { enqueueDiscoveredFollowups, mergeWorkerMergeReports } from "./worker-followups.ts";
-import { buildAutoDistilledWorkerMemoryProgram, buildSeedMemoryFormsForLionAgent, formatPromptGuardrailsSection, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
+import { buildSeedMemoryFormsForLionAgent, formatPromptGuardrailsSection, type PromptMemoryGuardrailItem, selectPromptGuardrailsForTask } from "./worker-memory-loop.ts";
 import { collectMissingProcedureDeliverablesForKind, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, inferTaskKind, isFeatureMagnitude, shouldAllowWorkerCompletion, shouldRunSelfRepair } from "./worker-procedure-kernel.ts";
 import { type BottomUpFleetOptions, type BottomUpFleetPlan, buildWorkerBriefing, combineConfirmedWorkerPatches, type CombinedPatchVerdict, type CombinePatchVerification, type ConfirmedPatchInput, type FleetWorkerBriefing, type FleetWorkerSummary, planBottomUpFleetRound } from "./fleet-orchestrator.ts";
 import { loadLiveFleetBriefingSection, recordLiveFleetWaveSnapshot } from "./worker-fleet-live.ts";
+import { buildWorkerRunTraceIngestProgram, formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerTraceRunInput, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 
-export interface WorkerTraceRunInput {
-  readonly afi: number;
-  readonly agentId: string;
-  readonly atifTrajectory?: unknown | undefined;
-  readonly branch: string;
-  readonly changedFiles: readonly string[];
-  readonly epoch: number;
-  readonly error?: string | undefined;
-  readonly extractBounces?: number | undefined;
-  readonly finalText: string;
-  readonly lintBounces?: number | undefined;
-  readonly missingDeliverables: readonly string[];
-  readonly ok: boolean;
-  readonly policyBounces?: number | undefined;
-  readonly runId: string;
-  readonly taskId: string;
-  readonly taskTitle?: string | undefined;
-  readonly tokens: number;
-  readonly turns: number;
-}
+export { screenCheating } from "./failure-analysis.ts";
+export { buildAutoDistilledWorkerMemoryProgram } from "./worker-memory-loop.ts";
+export { buildWorkerRunTraceIngestProgram, formatAgentStreamLogLines, normalizeIntegrityMode, recordWorkerRunTrace, runIndependentVerificationGate, type WorkerIntegrityMode, type WorkerTraceRunInput, type WorkerVerificationGateResult, type WorkerVerifierExecutor } from "./worker-verifier.ts";
 
 export interface WorkerResumeContext {
   readonly branch: string;
@@ -76,6 +58,7 @@ export interface WorkerTaskOutcome {
   readonly taskId: string;
   readonly tokens?: number | undefined;
   readonly turns: number;
+  readonly verificationGate?: WorkerVerificationGateResult | undefined;
   readonly wipSaved?: boolean | undefined;
 }
 
@@ -87,6 +70,7 @@ export interface WorkerPoolOptions {
   readonly drainMergeQueue?: boolean | undefined;
   readonly effort?: string | undefined;
   readonly executeTask?: WorkerTaskExecutor | undefined;
+  readonly integrityMode?: WorkerIntegrityMode | undefined;
   readonly json?: boolean | undefined;
   readonly lionModelAdapter?: ModelAdapter | undefined;
   readonly matchPattern?: string | undefined;
@@ -95,6 +79,7 @@ export interface WorkerPoolOptions {
   readonly maxRepairs?: number | undefined;
   readonly maxTasks?: number | undefined;
   readonly maxTurns?: number | undefined;
+  readonly maxVerifierRounds?: number | undefined;
   readonly model?: string | undefined;
   readonly noDefaultValidate?: boolean | undefined;
   readonly once?: boolean | undefined;
@@ -117,6 +102,8 @@ export interface WorkerPoolOptions {
   readonly taskIds?: readonly string[] | undefined;
   readonly ttlMs?: number | undefined;
   readonly validateCmd?: string | undefined;
+  readonly verifierModel?: string | undefined;
+  readonly verifyTask?: WorkerVerifierExecutor | undefined;
   readonly watch?: boolean | undefined;
   readonly workerPrefix?: string | undefined;
 }
@@ -140,6 +127,7 @@ export interface WorkerCliOptions {
   readonly drainMergeQueue: boolean;
   readonly effort?: string | undefined;
   readonly help: boolean;
+  readonly integrityMode?: WorkerIntegrityMode | undefined;
   readonly json: boolean;
   readonly matchPattern?: string | undefined;
   readonly maxAttempts?: number | undefined;
@@ -147,6 +135,7 @@ export interface WorkerCliOptions {
   readonly maxRepairs?: number | undefined;
   readonly maxTasks?: number | undefined;
   readonly maxTurns?: number | undefined;
+  readonly maxVerifierRounds?: number | undefined;
   readonly model: string;
   readonly noDefaultValidate?: boolean | undefined;
   readonly once: boolean;
@@ -168,6 +157,7 @@ export interface WorkerCliOptions {
   readonly ttlMs: number;
   readonly unknownFlags: readonly string[];
   readonly validateCmd?: string | undefined;
+  readonly verifierModel?: string | undefined;
   readonly watch: boolean;
   readonly workerPrefix?: string | undefined;
 }
@@ -180,50 +170,9 @@ export const DEFAULT_WORKER_MAX_ATTEMPTS: number = 3;
 
 export const DEFAULT_WORKER_VALIDATE_CMD: string = "bun run extract --check && bun run typecheck && bun run policy && bun run check && bun run history check && bun run affected --run";
 
-const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd|lion> Headless agent runner (default: agy; lion dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude or lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
+const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd|lion> Headless agent runner (default: agy; lion dogfoods @lionlang/agent)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude or lion runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --verifier-model <id>   Independent verifier model for M/L/P-N gate (default: --model)\n  --integrity-mode <mode> Verifier integrity mode: standard|strict|benchmark (default: strict)\n  --max-verifier-rounds <n> Bounded verifier critique rounds (0..3, default: 2)\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --once                  Each worker executes at most one claimed task per wave\n  --rex                   Enable Superlogical Rex OSC 7501 progress & watchable panes (auto-detected under $REX_BLOCK)\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
-/** Converts a completed or failed worker run into a redacted canonical ATIF-v1.6 Lion trace ingestion program (trace_run, trace_step, trace_screening, stage1_trace_memory) with any missing trace schema declarations prepended. */
-export const buildWorkerRunTraceIngestProgram = (input: WorkerTraceRunInput, existingRelations: ReadonlySet<string> | undefined = undefined): { readonly contentHash: string; readonly program: readonly unknown[]; readonly runId: string; readonly screening: unknown; readonly stepCount: number } => {
-  const steps = [] as Record<string, unknown>[];
-  steps.push({ "content": ((input.taskTitle !== undefined) && (input.taskTitle.length > 0) ? `Task ${input.taskId}: ${input.taskTitle}` : `Task ${input.taskId}`), "role": "user", "status": "ok" });
-  steps.push({ "content": `branch=${input.branch} turns=${input.turns} tokens=${input.tokens} afi=${input.afi} changedFiles=${input.changedFiles.join(",")}`, "role": "tool", "status": "ok", "tool_name": "worker_git_diff" });
-  if (((input.error !== undefined) && (input.error.length > 0)) || (input.missingDeliverables.length > 0)) {
-    steps.push({ "content": `error=${input.error ?? "none"} missingDeliverables=${input.missingDeliverables.join(",")}`, "role": "tool", "status": "error", "tool_name": "worker_verifier" });
-  }
-  steps.push({ "content": input.finalText.slice(0, 2000), "role": "assistant", "status": (input.ok ? "ok" : "error") });
-  const atifPayload = input.atifTrajectory !== undefined ? input.atifTrajectory : { "agent": { "name": input.agentId, "version": "worker-cli" }, "schema_version": "ATIF-v1.6", "session_id": input.runId, "status": (input.ok ? "ok" : "error"), steps };
-  const ingested = ingestTraceText(JSON.stringify(atifPayload), { "format": "atif", "includeSchema": false, "keepText": true, "redact": true, "runId": input.runId, "sourceUri": `worker://${input.branch}`, "trustTier": "host_attested" });
-  const forms = [] as unknown[];
-  for (const decl of TRACE_SCHEMA_FORMS) {
-    if (Array.isArray(decl)) {
-      const relName = decl[1];
-      if (((typeof relName) === "string") && ((existingRelations === undefined) || !(existingRelations.has(relName)))) {
-        forms.push(decl);
-      }
-    }
-  }
-  forms.push(ingested.lionProgram);
-  return { "contentHash": ingested.contentHash, "program": ["begin", ...(forms)], "runId": ingested.runId, "screening": ingested.screening, "stepCount": ingested.stepCount };
-};
-
-/** Non-fatally ingests a worker run execution trace into the shared SQLite Unified Project Database so Mission Control and memory distillation can inspect it. */
-export const recordWorkerRunTrace = async (session: LionRuntimeSession, input: WorkerTraceRunInput): Promise<boolean> => {
-  try {
-    {
-      const existing = new Set<string>(session.database.relations.keys());
-      const built = buildWorkerRunTraceIngestProgram(input, existing);
-      await Effect.runPromise(session.commit(built.program));
-      const existingAfter = new Set<string>(session.database.relations.keys());
-      const distilled = buildAutoDistilledWorkerMemoryProgram(input, existingAfter);
-      if (distilled.wroteFacts) {
-        await Effect.runPromise(session.commit(distilled.program));
-      }
-      return true;
-    }
-  } catch (traceErr) {
-    return false;
-  }
-};
+const LOCAL_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
 
 /** Appends one timestamped progress line to .cache/worker-runs/<task>-e<epoch>.log so Mission Control can stream live logs for external workers. */
 export const appendWorkerLogLine = (logPath: string, line: string): void => {
@@ -240,43 +189,6 @@ export const appendWorkerLogLine = (logPath: string, line: string): void => {
   } catch (logErr) {
     undefined;
   }
-};
-
-/** Extracts compact human-readable progress lines from raw agy/claude stream-json or stderr chunks for live external log tailing. */
-export const formatAgentStreamLogLines = (stream: "stderr" | "stdout", chunk: string): readonly string[] => {
-  const out = [] as string[];
-  for (const raw of chunk.split("\n")) {
-    {
-      const line = raw.trim();
-      if (line.length === 0) {
-        continue;
-      }
-      if (line.startsWith("{")) {
-        try {
-          {
-            const obj = JSON.parse(line) as Record<string, unknown>;
-            const typ = String((obj["type"] ?? ""));
-            if ((typ === "tool_use") || (typ === "tool_call")) {
-              out.push(`tool: ${String((obj["name"] ?? obj["tool"]))}`);
-            }
-            if (typ === "result") {
-              out.push(`result: ${String((obj["subtype"] ?? "done"))}`);
-            }
-            if (typ === "error") {
-              out.push(`error: ${String((obj["message"] ?? obj["error"]))}`);
-            }
-          }
-        } catch (jsonErr) {
-          if (stream === "stderr") {
-            out.push(line);
-          }
-        }
-      } else if (stream === "stderr") {
-        out.push(line);
-      }
-    }
-  }
-  return out;
 };
 
 /** Clamps continuous worker daemon poll interval into [100, 60_000] ms via the SMT-proved clampWatchIntervalMs helper. */
@@ -754,6 +666,20 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
     ok = false;
     errMsg = "empty-diff:no-changes-produced";
   }
+  let verificationGate: WorkerVerificationGateResult | undefined = undefined;
+  if (ok && hasCommits) {
+    {
+      const diffRes = gitInDir(repoRoot, ["diff", baseSha, headSha]);
+      const diffText = diffRes.ok ? diffRes.stdout : "";
+      verificationGate = await runIndependentVerificationGate({ agentId, branch, changedFiles, diffText, "epoch": receipt.epoch, headSha, "integrityMode": normalizeIntegrityMode(options.integrityMode), "logText": finalText, magnitude, "maxVerifierRounds": options.maxVerifierRounds, "taskId": receipt.taskId, taskTitle, "validateOutput": finalText, "verifierModel": options.verifierModel, "verifyTask": options.verifyTask, "workerModel": (options.model ?? DEFAULT_WORKER_MODEL) });
+      if (!(verificationGate.ok)) {
+        {
+          ok = false;
+          errMsg = verificationGate.reason ?? "verification-gate-failed";
+        }
+      }
+    }
+  }
   const afi = computeWorkerAfi(extractBounces, policyBounces, lintBounces, queriedBeforeFirstEdit);
   const runId = `${receipt.taskId}-e${receipt.epoch}`;
   const reportDir = resolveSharedWorkerRunsDir(repoRoot, storePath);
@@ -771,10 +697,17 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   if (staleMine.length > 0) {
     await recordWorkFriction(s, { agentId, "category": "stale-observation", "id": `stale-${runId}`, "source": "agent", "summary": `Observed file(s) changed mid-flight: ${staleMine.join(", ")}`, "turn": turns });
   }
+  if (verificationGate !== undefined) {
+    {
+      await recordVerificationGate(s, { "cheatingFlags": verificationGate.cheatingFlags, "epoch": receipt.epoch, "evidenceHash": verificationGate.evidenceHash, "integrityMode": verificationGate.integrityMode, "taskId": receipt.taskId, "verdict": verificationGate.verdict, "verifierId": verificationGate.verifierId, "verifierModel": verificationGate.verifierModel });
+      await postBoardMessage(s, { "author": verificationGate.verifierId, "body": `verification_gate=${verificationGate.verdict} mode=${verificationGate.integrityMode} model=${verificationGate.verifierModel} sha=${verificationGate.evidenceHash.slice(0, 12)}`, "kind": "verifier", "postId": `vg-${runId}`, "taskId": receipt.taskId });
+    }
+  }
   if (hasCommits) {
     await enqueueMergeItem(s, { baseSha, branch, "epoch": receipt.epoch, headSha, "id": `mq-${receipt.taskId}-e${receipt.epoch}`, "status": "queued" });
   }
   const enqueuedFollowups = await enqueueDiscoveredFollowups(s, finalText, receipt.taskId, 3);
+  await recordWorkMilestone(s, { "epoch": receipt.epoch, "gitSha": headSha, "milestoneId": `ms-${runId}`, "openObligations": missingDeliverables.join(", "), "summary": `Completed ${changedFiles.length} file(s) on ${branch}`, "taskId": receipt.taskId });
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 0, magnitude, "passed": true, runId, tokens, turns });
   await recordWorkerRunTrace(s, { afi, agentId, atifTrajectory, branch, changedFiles, "epoch": receipt.epoch, extractBounces, finalText, lintBounces, missingDeliverables, "ok": true, policyBounces, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
   if (afi > 0) {
@@ -796,15 +729,21 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
         process.stderr.write(`[${agentId}] auto-enqueued follow-ups: ${completionInfo.enqueuedFollowups.join(", ")}\n`);
       }
     }
-    return { afi, agentId, blogUrls, branch, costUsd, "enqueuedFollowups": completionInfo.enqueuedFollowups, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, selfRepairs, "stalePaths": completionInfo.stalePaths, "taskId": receipt.taskId, tokens, turns, wipSaved };
+    return { afi, agentId, blogUrls, branch, costUsd, "enqueuedFollowups": completionInfo.enqueuedFollowups, "epoch": receipt.epoch, headSha, "mergedQueued": hasCommits, missingDeliverables, "ok": true, reportPath, resumedFromBranch, selfRepairs, "stalePaths": completionInfo.stalePaths, "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };
   }
   await withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+  if (verificationGate !== undefined) {
+    {
+      await recordVerificationGate(s, { "cheatingFlags": verificationGate.cheatingFlags, "epoch": receipt.epoch, "evidenceHash": verificationGate.evidenceHash, "integrityMode": verificationGate.integrityMode, "taskId": receipt.taskId, "verdict": verificationGate.verdict, "verifierId": verificationGate.verifierId, "verifierModel": verificationGate.verifierModel });
+      await postBoardMessage(s, { "author": verificationGate.verifierId, "body": `verification_gate=${verificationGate.verdict} reason=${verificationGate.reason ?? "rejected"}`, "kind": "verifier", "postId": `vg-fail-${runId}`, "taskId": receipt.taskId });
+    }
+  }
   await reopenOrQuarantineWorkTask(s, { agentId, "epoch": receipt.epoch, "maxAttempts": (options.maxAttempts ?? DEFAULT_WORKER_MAX_ATTEMPTS), "reason": (errMsg ?? "worker task failed"), "taskId": receipt.taskId });
   await recordWorkTelemetry(s, { afi, agentId, costUsd, "hfi": 1, magnitude, "passed": false, runId, tokens, turns });
   await recordWorkerRunTrace(s, { afi, agentId, atifTrajectory, branch, changedFiles, "epoch": receipt.epoch, "error": errMsg, extractBounces, finalText, lintBounces, missingDeliverables, "ok": false, policyBounces, runId, "taskId": receipt.taskId, taskTitle, tokens, turns });
   return await recordWorkFriction(s, { agentId, "category": ((errMsg !== undefined) && errMsg.startsWith("procedure-missing:") ? "procedure-missing" : "worker-failure"), "id": `fr-${receipt.taskId}-e${receipt.epoch}`, "source": "agent", "summary": (errMsg ?? "worker task failed"), "turn": turns });
 }));
-  return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, "error": errMsg, headSha, "mergedQueued": false, missingDeliverables, "ok": false, reportPath, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, tokens, turns, wipSaved };
+  return { afi, agentId, blogUrls, branch, costUsd, "epoch": receipt.epoch, "error": errMsg, headSha, "mergedQueued": false, missingDeliverables, "ok": false, reportPath, resumedFromBranch, selfRepairs, "taskId": receipt.taskId, tokens, turns, verificationGate, wipSaved };
 };
 
 /** Runs N parallel autonomous worker loops over isolated git worktrees backed by the shared SQLite Project DB, optionally draining the speculative merge queue afterward. */
@@ -961,7 +900,7 @@ export const runWorkerCli = async (args: WorkerCliOptions): Promise<WorkerPoolRe
       return undefined;
     }
   }
-  const report = await runWorkerPool({ "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "json": args.json, "matchPattern": args.matchPattern, "maxAttempts": args.maxAttempts, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "regenCmd": args.regenCmd, "repoRoot": args.repoRoot, "rex": args.rex, "runFilter": args.runFilter, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "taskFilter": args.taskFilter, "taskId": args.taskId, "taskIds": args.taskIds, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "watch": args.watch, "workerPrefix": args.workerPrefix });
+  const report = await runWorkerPool({ "concurrency": args.concurrency, "customCmd": args.customCmd, "drainMergeQueue": args.drainMergeQueue, "effort": args.effort, "integrityMode": args.integrityMode, "json": args.json, "matchPattern": args.matchPattern, "maxAttempts": args.maxAttempts, "maxIdlePolls": args.maxIdlePolls, "maxRepairs": args.maxRepairs, "maxTasks": args.maxTasks, "maxTurns": args.maxTurns, "maxVerifierRounds": args.maxVerifierRounds, "model": args.model, "noDefaultValidate": args.noDefaultValidate, "once": args.once, "pollMs": args.pollMs, "printTimeout": args.printTimeout, "regenCmd": args.regenCmd, "repoRoot": args.repoRoot, "rex": args.rex, "runFilter": args.runFilter, "runner": args.runner, "runnerBin": args.runnerBin, "scopes": args.scopes, "storePath": args.storePath, "strictProcedure": args.strictProcedure, "targetBranch": args.targetBranch, "taskFilter": args.taskFilter, "taskId": args.taskId, "taskIds": args.taskIds, "ttlMs": args.ttlMs, "validateCmd": args.validateCmd, "verifierModel": args.verifierModel, "watch": args.watch, "workerPrefix": args.workerPrefix });
   if (args.json) {
     process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   } else {

@@ -13,9 +13,9 @@ import { call } from "@/evaluation/special-forms/function";
 import { lambdaOf } from "@/evaluation/special-forms/lambda";
 import { medianLowerIndex, medianUpperIndex } from "@/logic/aggregate-kernel";
 import { contradictionCertificate, type ProofCertificate, refuteCases } from "@/logic/certificate";
-import { fits, isDependentReturnLambda } from "@/logic/fit";
+import { fits, inclusionNoValueMsg, isDependentReturnLambda } from "@/logic/fit";
 import { type NumberSym, numberSym, polyAdd, type PolyComparison, polyIntegral, polyPow, polyScale, polySub, polyTryAdd, polyTryMul, polyTrySub, polyWithinLimits } from "@/logic/polynomial";
-import { constant, type Constraint, type Linear, minus, plus, satisfiable, solve as solveLinear, type Sort, sortsFor as sortsForConstraints, times, variable } from "@/logic/solver";
+import { constant, type Constraint, type Linear, minus, plus, satisfiable, solve as solveLinear, SOLVER_CONTRACT_REASON, SOLVER_RECURSION_REASON, SOLVER_UNBOUND_SCHEMA_REASON, solverByUnknownReason, solverCallReason, solverListLengthReason, solverNoSchemaMsg, solverRatioReason, solverRelationGoalReason, solverTwoUnknownsReason, solverUnboundFnReason, type Sort, sortsFor as sortsForConstraints, times, variable } from "@/logic/solver";
 import { and, ANY_REST_SCHEMA, applyPolySubs, atom, type Cases, compareNumbers, FALSE, fieldsOf, fieldsWithRest, type Formula, fromValue, isConcrete, itemsOf, itemsWithRest, linearText, MOST_WAYS, not, one, OPAQUE_PREDICATES, opaqueKindOf, optionalInner, or, plainOf, polyFormula, product, refusedError, Shapeless, shapeOf, type Sym, symKey, throughNames, tooManyWays, TRUE, truthSym, tryEqual } from "@/logic/symbols";
 import { allowedBy, Atom, buildOf, compareValues, DeferredCall, getOrSet, isListTerm, isLogicVariableName, isPlainObject, type LambdaInfo, lambdaInfo, type LogicForm, LogicValue, LogicVariable, nameOf, recordKeys, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show } from "@/logic/terms";
 import { differentUnitsError, wrongUnitError } from "@/modules/quantity";
@@ -139,7 +139,7 @@ export const EMPTY_SCHEMA = Symbol("empty schema");
 
 /** A symbolic context for pure schema/rule checks with no runtime evaluator. */
 export const noEvalContext = (sorts: Map<string, Sort>, checkIncludes: NonNullable<Context["checkIncludes"]>): Context =>
-  ({ "atoms": new Map(), "broad": true, checkIncludes, "definitions": new Map(), "evaluate": (part) => Effect.fail(new LogicError({ "message": `${show(part)} has no value here.` })), "floors": new Map(), sorts, "symbols": new Map() });
+  ({ "atoms": new Map(), "broad": true, checkIncludes, "definitions": new Map(), "evaluate": (part) => Effect.fail(new LogicError({ "message": inclusionNoValueMsg(show(part)) })), "floors": new Map(), sorts, "symbols": new Map() });
 
 /** Clones a symbolic context with fresh mutable maps (`definitions`, `floors`, `sorts`). */
 export const cloneContext = (base: Context, overrides?: Partial<Context>): Context =>
@@ -259,7 +259,7 @@ const refuse = (what: string): never => {
 };
 
 const refuseTwoUnknowns = (op = "number/multiply"): never =>
-  refuse(`${op} of two unknowns`);
+  refuse(solverTwoUnknownsReason(op));
 
 const trySync = <A>(fn: () => A): Effect.Effect<A, Error> =>
   Effect.try({ "catch": (e) => e as Error, "try": fn });
@@ -286,7 +286,7 @@ const linearOfSync = (sym: Sym, what: string, context?: Context): Linear => {
   }
   const resolved = applyPolySubs(sym, context?.inductive?.substitutions);
   if (resolved.denominator !== undefined) {
-    return refuse(`${what} of a ratio`);
+    return refuse(solverRatioReason(what));
   }
   if (resolved.nonlinear !== undefined) {
     return refuseTwoUnknowns("number/multiply");
@@ -315,12 +315,12 @@ const comparePolySync = (a: Sym, b: Sym, op: PolyComparison, name: string, conte
 
 const listOfSync = (sym: Sym | undefined, name: string): readonly Sym[] => {
   const items = sym === undefined ? undefined : itemsOf(sym);
-  return items ?? refuse(`${name} over a list whose length the solver does not know`);
+  return items ?? refuse(solverListLengthReason(name));
 };
 
 const functionOfSync = (sym: Sym | undefined, name: string): unknown => {
   const fn = sym === undefined ? undefined : callableOf(sym);
-  return fn ?? refuse(`${name} of a function no goal binds`);
+  return fn ?? refuse(solverUnboundFnReason(name));
 };
 
 const foldPolysSync = (polys: readonly NumberSym[], init: NumberSym, combine: (acc: NumberSym, next: NumberSym) => NumberSym | undefined, name: string): Cases => {
@@ -378,12 +378,12 @@ const remBranch = (context: Context, tag: "p" | "n", dividend: Linear, divisor: 
 
 const symbolicInductiveRemainderSync = (dividend: Linear, divisor: Linear, name: string, context: Context): Cases => {
   if ((context.inductive === undefined) || !((integral(dividend, context.sorts) && integral(divisor, context.sorts)))) {
-    return refuse(`${name} by an unknown`);
+    return refuse(solverByUnknownReason(name));
   }
   const guard = context.guard ?? TRUE;
   const canBeNonPos = isFormulaSat(guard, context.definitions, context.sorts, [{ "linear": times(divisor, negate(ONE)), "relation": ">=" }]);
   if (canBeNonPos) {
-    return refuse(`${name} by an unknown`);
+    return refuse(solverByUnknownReason(name));
   }
   const negDividend: Constraint = { "linear": times(dividend, negate(ONE)), "relation": ">" };
   const canBeNeg = isFormulaSat(guard, context.definitions, context.sorts, [negDividend]);
@@ -424,7 +424,7 @@ const numDivSync = (aSym: Sym, bSym: Sym, name: string, context: Context): Cases
   const b = linearOfSync(bSym, name, context);
   if (b.coefficients.size > 0) {
     if (a.denominator !== undefined) {
-      return refuse(`${name} by an unknown`);
+      return refuse(solverByUnknownReason(name));
     }
     const ratioSym = numberSym(a.linear, a.nonlinear, b);
     return guardedCases([[ratioSym, atom({ "linear": b, "relation": ">" })], [ratioSym, atom({ "linear": times(b, negate(ONE)), "relation": ">" })]]);
@@ -474,7 +474,7 @@ const numRoundSync = (args: readonly Sym[], name: string, context: Context): Cas
 const numRemainderSync = (args: readonly Sym[], name: string, context: Context): Cases => {
   const [dividend, b] = args.map(((arg) => linearOfSync(arg, name, context)));
   if (b === undefined) {
-    return refuse(`${name} by an unknown`);
+    return refuse(solverByUnknownReason(name));
   }
   if (b.coefficients.size > 0) {
     return symbolicInductiveRemainderSync((dividend as Linear), b, name, context);
@@ -622,11 +622,11 @@ const quantitySameUnitSync = (args: readonly Sym[], name: string, context: Conte
 
 /** What the solver says of a list it goes over whose length it does not know. */
 const unknownLength = (name: string) =>
-  refused(`${name} over a list whose length the solver does not know`);
+  refused(solverListLengthReason(name));
 
 /** What the solver says of a function no goal binds that something calls. */
 const unboundFunction = (name: string) =>
-  refused(`${name} of a function no goal binds`);
+  refused(solverUnboundFnReason(name));
 
 export const isClosure = (fn: unknown): fn is Extract<Sym, { kind: "closure" }> =>
   (((typeof fn) === "object") && (fn !== null)) && (((fn as { kind?: unknown })).kind === "closure");
@@ -652,7 +652,7 @@ export const applyCallable = (fn: unknown, args: readonly Sym[], context: Contex
     return applyFunction(fn, args, ctx, depth, (ctx.guard ?? TRUE));
   }
   if (depth > MOST_DEPTH) {
-    return refused("a function that calls itself");
+    return refused(SOLVER_RECURSION_REASON);
   }
   return maybeInterceptInductive(fn, fn.info, args, ctx, (() => fn.apply(args, (depth + 1), ctx.guard) as Result));
 };
@@ -950,7 +950,7 @@ const fitsIntegerSync = (sym: Sym, context: Context): Formula => {
   const resolved = applyPolySubs(sym, context.inductive?.substitutions);
   if (resolved.denominator !== undefined) {
     const opName = "value/integer?";
-    return refuse(`${opName} of a ratio`);
+    return refuse(solverRatioReason(opName));
   }
   if (resolved.nonlinear !== undefined) {
     return polyIntegral(resolved, context.sorts) ? TRUE : refuseTwoUnknowns("value/integer?");
@@ -1031,11 +1031,11 @@ export const inlineLambda = (info: LambdaInfo, args: readonly Sym[], context: Co
 
 /** Checks every parameter contract against `args` under `context.guard`. */
 const checkContracts = (checks: readonly unknown[], args: readonly Sym[], context: Context, depth: number): Effect.Effect<void, Error> =>
-  Effect.forEach(checks, ((schema, at) => schema === undefined ? Effect.void : Effect.asVoid(provenFits((args[at] ?? fromValue(null)), schema, context, depth, "a lambda with a contract"))), { "discard": true });
+  Effect.forEach(checks, ((schema, at) => schema === undefined ? Effect.void : Effect.asVoid(provenFits((args[at] ?? fromValue(null)), schema, context, depth, SOLVER_CONTRACT_REASON))), { "discard": true });
 
 /** Proves every returned case of a lambda fits its return contract. */
 const checkReturnCases = (cases: Cases, returnSchema: unknown, context: Context, depth: number): Result =>
-  (Effect.forEach(cases, ((each) => provenFits(each.sym, returnSchema, withGuard(context, each.when), depth, "a lambda with a contract")), { "discard": true })).pipe(Effect.as(cases));
+  (Effect.forEach(cases, ((each) => provenFits(each.sym, returnSchema, withGuard(context, each.when), depth, SOLVER_CONTRACT_REASON)), { "discard": true })).pipe(Effect.as(cases));
 
 const runBodyWithContracts = (body: unknown, where: Where, args: readonly Sym[], checks: readonly unknown[] | undefined, returnCheck: unknown): Result => {
   const runBody = () => {
@@ -1048,14 +1048,14 @@ const runBodyWithContracts = (body: unknown, where: Where, args: readonly Sym[],
 /** Runs a lambda's body on symbolic values. */
 const inline = (fn: unknown, info: LambdaInfo, args: readonly Sym[], context: Context, depth: number, guard: Formula = TRUE, extraScope?: ReadonlyMap<string, Cases>): Result => {
   if (depth > MOST_DEPTH) {
-    return refused("a function that calls itself");
+    return refused(SOLVER_RECURSION_REASON);
   }
   const ctx = withGuard(context, guard);
   const contract = fn === undefined ? undefined : (lambdaOf(fn))?.contract;
   const returnSchema = contract?.returns ?? info.returnCheck;
   const hasDepRet = contract?.dependentReturn !== undefined;
   if ((Array.isArray(info.written) && (contract === undefined)) || ((info.returns !== undefined) && (returnSchema === undefined) && !(hasDepRet))) {
-    return refused("a lambda with a contract");
+    return refused(SOLVER_CONTRACT_REASON);
   }
   const scope = new Map<string, Cases>([...((extraScope ?? [])), ...(bound(((typeof info.written) === "string" ? info.written : info.parameters), args))]);
   const where = { "context": ctx, "depth": depth + 1, "environment": info.environment, "guard": ctx.guard ?? TRUE, scope };
@@ -1111,7 +1111,7 @@ const lambdaCall = ([, parameters, body]: [string, readonly unknown[] | string, 
 const callOf = (head: unknown, rest: readonly unknown[], where: Where): Result =>
   Effect.flatMap(expressionAt(head, where), ((heads) => Effect.flatMap(each(rest, where), ((args) => Effect.map(Effect.forEach(heads, (({ sym, when }) => {
   const fn = callableOf(sym);
-  return fn === undefined ? refused(`a call of ${show(head)}`) : Effect.map(applyCases(fn, args, { ...(where.context), "guard": and(where.guard, when) }, where.depth), ((cases) => under(when, cases)));
+  return fn === undefined ? refused(solverCallReason(show(head))) : Effect.map(applyCases(fn, args, { ...(where.context), "guard": and(where.guard, when) }, where.depth), ((cases) => under(when, cases)));
 })), ((all) => all.flat()))))));
 
 /** A lambda written where the solver runs: its body runs, when it is called, in the scope it was written in. */
@@ -1128,7 +1128,7 @@ const evalContractSchema = (schemaExpr: unknown, where: Where) =>
   Effect.flatMap(expressionAt(schemaExpr, where), ((cases) => {
   const first = cases[0];
   if (((cases.length !== 1) || (first === undefined)) || !((isConcrete(first.sym) || (first.sym.kind === "closure")))) {
-    return refused("a lambda with a contract");
+    return refused(SOLVER_CONTRACT_REASON);
   }
   return Effect.succeed((first.sym.kind === "closure" ? first.sym : plainOf(first.sym)));
 }));
@@ -1220,7 +1220,7 @@ const fitsSchemaSym = (sym: Sym, schemaSym: Sym, context: Context, depth: number
   if (allowLiteralEq && (((schemaSym.kind === "number") || (schemaSym.kind === "truth")) || (schemaSym.kind === "value"))) {
     return trySync((() => equalSymSync(sym, schemaSym, context)));
   }
-  return refused("a schema made from a value no goal binds");
+  return refused(SOLVER_UNBOUND_SCHEMA_REASON);
 };
 
 /** Whether `sym` fits a schema expression evaluated inside a lambda (`match`). */
@@ -1241,7 +1241,7 @@ const applyMatchHandler = (fnExpr: unknown, sym: Sym, when: Formula, guard: Form
   for (const { sym: fnSym, when: fnWhen } of handlers) {
     const fn = callableOf(fnSym);
     if (fn === undefined) {
-      return yield* refused(`a call of ${show(fnExpr)}`);
+      return yield* refused(solverCallReason(show(fnExpr)));
     }
     const applied = yield* applyCallable(fn, [sym], { ...(where.context), "guard": and(guard, fnWhen) }, where.depth);
     out.push(...(under(and(when, fnWhen), applied)));
@@ -1389,7 +1389,7 @@ export const term = (value: unknown, context: Context, depth = 0): Result => {
     return Effect.map(context.evaluate(value), ((v) => one(fromValue(v))));
   }
   if (value instanceof Atom) {
-    return refused(`the relation goal ${show(value)}`);
+    return refused(solverRelationGoalReason(show(value)));
   }
   if (value instanceof DeferredCall) {
     const evalArgs = () => Effect.forEach(value.args, ((arg) => term(arg, context, depth)));
@@ -1425,7 +1425,7 @@ const goal = (form: LogicForm, context: Context, depth: number): Result => {
       return Effect.flatMap(Effect.all([term(first, context, depth), term(second, context, depth)]), (([elements, lists]) => casesIn(elements, lists, context)));
     case "schema/fits?":
       if (mentions(second, context)) {
-        return refused("a schema made from a value no goal binds");
+        return refused(SOLVER_UNBOUND_SCHEMA_REASON);
       }
       return Effect.flatMap(term(first, context, depth), ((values) => Effect.flatMap(context.evaluate(second), ((schema) => Effect.map(Effect.forEach(values, (({ sym, when }) => Effect.map(fitsOf(sym, schema, context, depth), ((f) => and(when, f))))), ((fs) => one(truthSym(fs.reduce(or, FALSE)))))))));
     default:
@@ -1753,7 +1753,7 @@ export const shapeFor = (name: string, schema: unknown, context: Context): Effec
   const sorts = new Map<string, Sort>();
   const shaped = shapeOf(schema, name, sorts, new Set(), (context.broad ?? false));
   if (shaped instanceof Shapeless) {
-    return yield* logicError(`?${name} is a value no goal binds, and its schema cannot stand for it: ${shaped.why}.`);
+    return yield* logicError(solverNoSchemaMsg(name, shaped.why));
   }
   for (const [solverName, sort] of sorts) {
     context.sorts.set(solverName, sort);
