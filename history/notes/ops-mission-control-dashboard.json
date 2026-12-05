@@ -160,6 +160,9 @@
       }
     },
     {
+      "commits": [
+        "29f048bb"
+      ],
       "quote": "Lion Mission Control eliminates manual refresh, clock-advance, roadmap-load, and proof-rerun buttons by running automatic background lease expiry, mtime-based roadmap and proof/TLA+ sync (proved by auto_background_sync_safety, 20/20 checks), auto-clearing dismissible toasts, deduplicating Overview and empty sections, and keeping desktop table action buttons unbroken via @container CSS.",
       "says": {
         "area": "metrics",
