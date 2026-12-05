@@ -11,7 +11,7 @@
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync", "writeFileSync"]
+      "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync"]
     },
     {
       "from": "node:http",
@@ -20,7 +20,7 @@
     },
     {
       "from": "node:path",
-      "names": ["dirname", "join"]
+      "names": ["join"]
     },
     {
       "from": "../../ui/src/types.ts",
@@ -36,16 +36,16 @@
     },
     {
       "from": "./ops-kernel.ts",
-      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldTriggerScheduledResearch", "validateInboxUrl"]
+      "names": ["clampOpsPort", "isAllowedOpsAction", "isLoopbackHost", "shouldRunScheduledMergeSweep", "shouldTriggerScheduledResearch", "validateInboxUrl"]
     },
     {
       "from": "./ops-snapshot.ts",
       "names": ["collectOpsSnapshot", "readResearchInbox"],
-      "typeNames": ["OpsInboxItem", "OpsManagedProcess", "OpsSnapshot"]
+      "typeNames": ["OpsManagedProcess", "OpsSnapshot"]
     },
     {
       "from": "./ops-ui.ts",
-      "names": ["buildOpsDashboardUi", "createDefaultOpsUiState", "runOpsFormalVerification"],
+      "names": ["OPS_EXTRA_CSS", "OPS_INDEX_HTML", "buildOpsDashboardUi", "createDefaultOpsUiState", "parseOpsQueryTab", "runOpsFormalVerification", "writeInboxItems"],
       "typeNames": ["OpsProofCheckResult", "OpsUiState"]
     },
     {
@@ -80,26 +80,7 @@
     "OpsServerHandle": "{\n  readonly close: () => Promise<void>;\n  readonly host: string;\n  readonly port: number;\n  readonly server: Server;\n  readonly url: string;\n}",
     "private:ManagedProcRecord": "{\n  child: ChildProcess | null;\n  command: string;\n  exitCode: number | null;\n  id: string;\n  kind: \"digest\" | \"merge-queue\" | \"research\" | \"scout\" | \"worker\";\n  logLines: string[];\n  pid: number | undefined;\n  startedAt: string;\n  status: \"exited\" | \"running\" | \"stopped\";\n}"
   },
-  "constants": [
-    {
-      "name": "OPS_INDEX_HTML",
-      "export": false,
-      "type": "string",
-      "value": [
-        "quote",
-        "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n  <title>Lion Mission Control</title>\n  <link rel=\"stylesheet\" href=\"/ui-styles.css\" />\n</head>\n<body>\n  <main id=\"lion-live-root\" data-api-base=\"/api/ops\" data-lion-tab-hash=\"1\" data-theme=\"light\"></main>\n  <script src=\"/ops-shell.js\" defer></script>\n</body>\n</html>\n"
-      ]
-    },
-    {
-      "name": "OPS_EXTRA_CSS",
-      "export": false,
-      "type": "string",
-      "value": [
-        "quote",
-        "\nbody { margin: 0; background: var(--lion-bg, #faf8f4); color: var(--lion-fg, #1c1917); font-family: system-ui, -apple-system, sans-serif; }\n.ops-shell { max-width: 1320px; margin: 0 auto; padding: 20px 20px 64px; }\n.ops-topbar { flex-wrap: wrap; justify-content: space-between; }\n.ops-nav-tabs { flex-wrap: wrap; }\n.ops-toast-bar { position: sticky; top: 8px; z-index: 60; align-items: stretch; background: var(--lion-bg, #faf8f4); border-radius: 10px; box-shadow: 0 4px 16px rgba(28, 25, 23, 0.14); padding: 4px; }\n.ops-toast-bar > :first-child { flex: 1 1 auto; }\n.ops-toast-wrap { position: sticky; top: 8px; z-index: 60; }\n.lion-ui-badge { white-space: nowrap; }\n.ops-proofs-table td:first-child, [data-ui-key=\"ops-proofs-table\"] td:first-child { white-space: nowrap; }\n.ops-btn-link, [data-ui-key=\"ops-rr-src-link\"] { display: inline-flex; align-items: center; padding: 0.42rem 0.85rem; border: 1px solid var(--lion-ui-border-strong, rgba(28, 25, 23, 0.2)); border-radius: 999px; text-decoration: none; font-size: 0.82rem; font-weight: 550; color: var(--lion-ui-fg, #1c1917); background: var(--lion-ui-surface, #fdfcf9); }\n.ops-btn-link:hover, [data-ui-key=\"ops-rr-src-link\"]:hover { border-color: var(--lion-ui-accent, #b45309); color: var(--lion-ui-accent, #b45309); }\n.ops-report-body { max-height: 540px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--lion-ui-border, rgba(28, 25, 23, 0.1)); border-radius: 8px; background: var(--lion-ui-surface-inset, #f3efe8); }\n.ops-report-bullet { padding-left: 12px; }\n@media (min-width: 600px) and (max-width: 860px) { .ops-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }\n"
-      ]
-    }
-  ],
+  "constants": [],
   "functions": [
     {
       "name": "readRequestBody",
@@ -166,43 +147,6 @@
           ]
         ],
         [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
-        ["return"]
-      ]
-    },
-    {
-      "name": "writeInboxItems",
-      "export": false,
-      "params": [
-        ["repoRoot", "string"],
-        ["items", "readonly OpsInboxItem[]"]
-      ],
-      "returns": "void",
-      "runtimeOnly": true,
-      "body": [
-        "begin",
-        ["define", "inboxPath", ["join", "repoRoot", ["quote", "research/inbox.json"]]],
-        ["mkdirSync", ["dirname", "inboxPath"], { "recursive": true }],
-        [
-          "writeFileSync",
-          "inboxPath",
-          [
-            "template",
-            [
-              ".call",
-              ["global", "JSON"],
-              "stringify",
-              {
-                "description": ["quote", "Manual human drop-box for ad-hoc links, X threads, papers, repos, or UX ideas. Entries are harvested at top human priority by `bun run research-scout`."],
-                "items": "items",
-                "version": 1
-              },
-              null,
-              2
-            ],
-            ["quote", "\n"]
-          ],
-          ["quote", "utf8"]
-        ],
         ["return"]
       ]
     },
@@ -294,26 +238,6 @@
         ["let", "procSeq", 0, "number"],
         ["define", "procs", ["as", ["array/make"], "ManagedProcRecord[]"]],
         ["define", "sseClients", ["new", "Map<ServerResponse, OpsUiState[\"activeTab\"]>"]],
-        [
-          "define",
-          "parseQueryTab",
-          [
-            "lambda",
-            [["rawUrl", "string"]],
-            [
-              "try",
-              [
-                "block",
-                ["define", "qIdx", [".call", "rawUrl", "indexOf", ["quote", "?"]]],
-                ["if", ["number/lessThan", "qIdx", 0], ["return", ["undefined"]]],
-                ["define", "params", ["new", "URLSearchParams", [".call", "rawUrl", "slice", ["number/add", "qIdx", 1]]]],
-                ["return", ["normalizeOpsTab", [".call", "params", "get", ["quote", "tab"]]]]
-              ],
-              "qErr",
-              ["return", ["undefined"]]
-            ]
-          ]
-        ],
         [
           "define",
           "snapshotProcs",
@@ -678,8 +602,10 @@
                 ["=", "type", ["quote", "set-autonomy"]],
                 [
                   "block",
-                  ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["index", "action", ["quote", "intervalMin"]], "value"], 0]]],
+                  ["define", "isMerge", ["or", ["=", ["index", "action", ["quote", "target"]], ["quote", "mergeSweepIntervalMin"]], ["!=", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["undefined"]]]],
+                  ["define", "rawMin", ["ts/call", ["global", "Number"], ["??", ["??", ["??", ["index", "action", ["quote", "mergeSweepIntervalMin"]], ["index", "action", ["quote", "intervalMin"]]], "value"], 0]]],
                   ["define", "ivMin", ["if", ["and", [".call", ["global", "Number"], "isFinite", "rawMin"], ["number/greaterThan", "rawMin", 0]], [".call", ["global", "Math"], "floor", "rawMin"], 0]],
+                  ["if", "isMerge", ["block", ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "mergeSweepIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "mergeSweepScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]], ["return", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled merge-queue sweeper every "], "ivMin", ["quote", "m (with bounded auto-resolve)"]], ["quote", "Disabled background merge-queue sweeper"]]]]],
                   ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", [".", "uiState", "autonomy"], { "researchIntervalMin": "ivMin" }], "drafts": ["object/spread", [".", "uiState", "drafts"], { "researchScheduleMin": ["ts/call", ["global", "String"], "ivMin"] }] }]],
                   ["return", ["if", ["number/greaterThan", "ivMin", 0], ["template", ["quote", "Scheduled autonomous research every "], "ivMin", ["quote", "m (charter budget-guarded)"]], ["quote", "Disabled autonomous research schedule"]]]
                 ]
@@ -1051,16 +977,30 @@
               ],
               [
                 "if",
-                ["=", "type", ["quote", "run-merge-queue"]],
+                ["or", ["=", "type", ["quote", "run-merge-queue"]], ["=", "type", ["quote", "auto-resolve-branch"]]],
                 [
                   "block",
                   ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"]]],
                   ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
-                  ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
+                  [
+                    "if",
+                    ["=", "type", ["quote", "auto-resolve-branch"]],
+                    [
+                      "block",
+                      ["define", "br", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "branch"]], ["quote", ""]]], "trim"]],
+                      ["if", ["not", [".call", "br", "startsWith", ["quote", "worker/"]]], ["throw", ["new", "Error", ["quote", "Only worker/* branches may be auto-resolved from Mission Control."]]]],
+                      [".call", "mqArgs", "push", ["quote", "--branches"], "br", ["quote", "--auto-resolve-conflicts"]]
+                    ],
+                    [
+                      "block",
+                      ["if", ["=", ["index", "action", ["quote", "dryRun"]], true], [".call", "mqArgs", "push", ["quote", "--dry-run"]]],
+                      ["if", ["=", ["index", "action", ["quote", "autoResolve"]], true], [".call", "mqArgs", "push", ["quote", "--auto-resolve-conflicts"]]]
+                    ]
+                  ],
                   ["define", "proc", ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"]],
                   ["set!", "uiState", ["object/spread", "uiState", { "selectedProcessId": [".", "proc", "id"] }]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
-                  ["return", ["template", ["quote", "Started merge-queue cycle ("], [".", "proc", "id"], ["quote", ")"]]]
+                  ["return", ["if", ["=", "type", ["quote", "auto-resolve-branch"]], ["template", ["quote", "Started auto-resolve merge cycle ("], [".", "proc", "id"], ["quote", ")"]], ["template", ["quote", "Started merge-queue cycle ("], [".", "proc", "id"], ["quote", ")"]]]]
                 ]
               ],
               [
@@ -1159,7 +1099,7 @@
                     ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/ui"]]],
                     [
                       "block",
-                      ["define", "reqTab", ["??", ["ts/call", "parseQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
+                      ["define", "reqTab", ["??", ["parseOpsQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
                       ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                       ["sendJson", "res", 200, { "activeTab": "reqTab", "rev": "rev", "tree": ["ts/call", "renderForTab", "reqTab"] }, "origin"],
                       ["return"]
@@ -1170,7 +1110,7 @@
                     ["and", ["=", [".", "req", "method"], ["quote", "GET"]], ["=", "pathOnly", ["quote", "/api/ops/events"]]],
                     [
                       "block",
-                      ["define", "clientTab", ["??", ["ts/call", "parseQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
+                      ["define", "clientTab", ["??", ["parseOpsQueryTab", "rawUrl"], [".", "uiState", "activeTab"]]],
                       ["set!", [".", "res", "statusCode"], 200],
                       [".call", "res", "setHeader", ["quote", "Content-Type"], ["quote", "text/event-stream; charset=utf-8"]],
                       [".call", "res", "setHeader", ["quote", "Cache-Control"], ["quote", "no-cache"]],
@@ -1187,7 +1127,7 @@
                     [
                       "block",
                       ["if", ["!=", ["index", [".", "req", "headers"], ["quote", "x-lion-ops"]], ["quote", "1"]], ["block", ["sendJson", "res", 403, { "error": ["quote", "Missing X-Lion-Ops: 1 CSRF header."] }, "origin"], ["return"]]],
-                      ["define", "queryTab", ["ts/call", "parseQueryTab", "rawUrl"]],
+                      ["define", "queryTab", ["parseOpsQueryTab", "rawUrl"]],
                       ["define", "rawBody", ["ts/await", ["readRequestBody", "req"]]],
                       ["define", "parsed", ["as", [".call", ["global", "JSON"], "parse", "rawBody"], "{ readonly action?: Record<string, unknown>; readonly value?: unknown }"]],
                       ["define", "act", ["??", [".", "parsed", "action"], {}]],
@@ -1199,7 +1139,7 @@
                           ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
                           ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "origin"], ["return"]]],
                           ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-research-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "select-live-worker"]], ["!=", "actType", ["quote", "clear-toast"]]], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
-                          ["define", "jumpsToWorkers", ["or", ["=", "actType", ["quote", "select-run"]], ["=", "actType", ["quote", "select-process"]], ["=", "actType", ["quote", "select-live-worker"]], ["=", "actType", ["quote", "start-worker"]], ["=", "actType", ["quote", "retry-run"]], ["=", "actType", ["quote", "run-research-cycle"]], ["=", "actType", ["quote", "run-inbox-research"]]]],
+                          ["define", "jumpsToWorkers", ["or", ["=", "actType", ["quote", "select-run"]], ["=", "actType", ["quote", "select-process"]], ["=", "actType", ["quote", "select-live-worker"]], ["=", "actType", ["quote", "start-worker"]], ["=", "actType", ["quote", "retry-run"]], ["=", "actType", ["quote", "run-research-cycle"]], ["=", "actType", ["quote", "run-inbox-research"]], ["=", "actType", ["quote", "auto-resolve-branch"]]]],
                           ["define", "jumpsToResearchers", ["=", "actType", ["quote", "select-research-run"]]],
                           ["define", "responseTab", ["if", ["=", "actType", ["quote", "set-tab"]], [".", "uiState", "activeTab"], ["if", "jumpsToWorkers", ["quote", "workers"], ["if", "jumpsToResearchers", ["quote", "researchers"], ["??", "queryTab", [".", "uiState", "activeTab"]]]]]],
                           ["define", "tree", ["if", ["=", "actType", ["quote", "set-tab"]], ["ts/call", "renderForTab", "responseTab"], ["ts/call", "broadcastUi", "responseTab"]]],
@@ -1252,6 +1192,30 @@
         ],
         [
           "define",
+          "maybeTriggerMergeSweep",
+          [
+            "lambda",
+            [],
+            [
+              "begin",
+              ["for-of", "b", ["??", [".", [".", "latestSnap", "branches"], "workerBranchDetails"], ["array/make"]], ["if", ["and", ["=", [".", "b", "status"], ["quote", "orphan"]], ["=", [".", "b", "ahead"], 0]], ["gitExec", "repoRoot", ["array/make", ["quote", "branch"], ["quote", "-d"], [".", "b", "branch"]]]]],
+              ["define", "autoCfg", [".", "uiState", "autonomy"]],
+              ["define", "ivMin", [".", "autoCfg", "mergeSweepIntervalMin"]],
+              ["define", "runningMq", [".", [".call", "procs", "filter", ["lambda", [["p", "ManagedProcRecord"]], ["and", ["=", [".", "p", "status"], ["quote", "running"]], ["=", [".", "p", "kind"], ["quote", "merge-queue"]]]]], "length"]],
+              ["define", "pendingCnt", [".", [".call", [".", "latestSnap", "mergeItems"], "filter", ["lambda", [["m", ""]], ["=", [".", "m", "status"], ["quote", "queued"]]]], "length"]],
+              ["define", "nowMs", [".call", ["global", "Date"], "now"]],
+              ["define", "elapsedMs", ["if", ["=", [".", "autoCfg", "lastMergeSweepAtMs"], 0], ["number/multiply", "ivMin", 60000], ["number/subtract", "nowMs", [".", "autoCfg", "lastMergeSweepAtMs"]]]],
+              ["if", ["not", ["shouldRunScheduledMergeSweep", "ivMin", "runningMq", "pendingCnt", "elapsedMs"]], ["return", false]],
+              ["define", "mqArgs", ["array/make", ["quote", "run"], ["quote", "merge-queue"], ["quote", "--drain-all"], ["quote", "--auto-resolve-conflicts"]]],
+              ["if", ["!=", "storePath", ["undefined"]], [".call", "mqArgs", "push", ["quote", "--store"], "storePath"]],
+              ["ts/call", "spawnManaged", ["quote", "merge-queue"], "mqArgs"],
+              ["set!", "uiState", ["object/spread", "uiState", { "autonomy": ["object/spread", "autoCfg", { "lastMergeSweepAtMs": "nowMs" }] }]],
+              ["return", true]
+            ]
+          ]
+        ],
+        [
+          "define",
           "runBackgroundTick",
           [
             "ts/async-lambda",
@@ -1285,6 +1249,7 @@
               ["if", ["!=", "proofChecks", "prevProofs"], ["set!", "uiDirty", true]],
               ["if", ["ts/await", ["ts/call", "syncRoadmapIfChanged"]], ["set!", "uiDirty", true]],
               ["if", ["ts/call", "maybeTriggerScheduledResearch"], ["set!", "uiDirty", true]],
+              ["if", ["ts/call", "maybeTriggerMergeSweep"], ["set!", "uiDirty", true]],
               ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
               ["set!", "latestSnap", "s"],
               ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],

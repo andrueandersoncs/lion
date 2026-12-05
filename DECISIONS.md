@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 573 questions have been decided, 331 records explain them, and of what the records assert, 1740 hold when Lion is run, 0 are broken, 745 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 574 questions have been decided, 332 records explain them, and of what the records assert, 1745 hold when Lion is run, 0 are broken, 746 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -579,6 +579,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`agent-trace-memory-stage3-architecture`](#agent-trace-memory-stage3-architecture) | `outer-package-agent-trace-memory-stage3-integration` | [Agent execution trace-to-memory Stage 3 (Shadow DECIDE, held-out CoW workflow gate, hybrid BM25+ANN retrieval, operator MCP approve, worker/ops integration, and jaz-eval)](#agent-trace-memory-stage3) |
 | 2026-12-05 | [`duodiscover-stage1-yardsticks-design`](#duodiscover-stage1-yardsticks-design) | `duodiscover-stage1-yardstick-fidelity-and-codiscovery` | [DuoDiscover Stage 1A + 1B: noise-resolved Kendall-tau fidelity gate, Student-t LCB benchmarks, and sandboxed per-target yardstick co-discovery](#duodiscover-stage1-yardsticks) |
 | 2026-12-05 | [`research-ops-hardening-design`](#research-ops-hardening-design) | `root-hardened-autonomous-research-and-ops-inspector` | [Harden autonomous research probe linting, token cost estimation, charter domain alignment, and Mission Control report tables/links](#research-ops-hardening) |
+| 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 
 <a id="program-representation"></a>
 
@@ -14207,3 +14208,36 @@ Recorded 2026-12-05 in `history/notes/research-ops-hardening.json`.
 - Stated, not checked by running Lion: decided `research-ops-hardening-design`: `root-hardened-autonomous-research-and-ops-inspector`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: rule `research-ops-hardening-invariant` holds. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
 - Holds when Lion is run: `research-ops-hardening-ready` is `supported`. "enforce ultracite probe linting in autonomous audits, estimate agy token spend in research-quality-kernel, align formal_methods across charter and pull-kernel, and render markdown tables and links richly in Mission Control"
+
+<a id="merge-queue-auto-conflict-resolver-design"></a>
+
+## merge-queue-auto-conflict-resolver-design
+
+Now: `bounded-conflict-resolver-and-sweeper`.
+
+- 2026-12-05 `merge-queue-auto-conflict-resolver-design`: `bounded-conflict-resolver-and-sweeper` over `manual-conflict-rebase-only`: "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates." (`merge-queue-auto-conflict-resolver.json`)
+
+<a id="merge-queue-auto-conflict-resolver"></a>
+
+### Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates
+
+Recorded 2026-12-05 in `history/notes/merge-queue-auto-conflict-resolver.json`.
+
+**Context.** Live end-to-end dogfooding of Lion's worker queue proved that worker-1 produced verified 54-file commits with 0 self-repairs, yet merge-queue rejected landing because main moved concurrently on two handwritten Lion specs. Separately, updating relation descriptions in policy/work-queue.json caused refreshRepoBrain to re-declare existing relations and fail bun run project:prime.
+
+**Decision.** Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates. Specifically: refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime. merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh. Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls. Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants.
+
+**Consequences.** Autonomous workers can resolve concurrent handwritten spec conflicts on a fast-moving main branch within bounded attempts (<= 2), refresh research probes post-merge, and keep persistent SQLite WAL databases resilient across relation description changes.
+
+**Alternatives considered.**
+
+- Leave handwritten merge conflicts as manual HITL rejections and require wiping lion-project.sqlite on schema metadata edits. Leaves verified autonomous worker branches stranded whenever main moves concurrently, forces manual follow-up rebases, and breaks project:prime after any relation description update.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `merge-queue-auto-conflict-resolver-design`: `bounded-conflict-resolver-and-sweeper`. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
+- Holds when Lion is run: `schema-evolution-relation-preservation` is `supported`. "refreshRepoBrain filters already-declared relation forms before schema commit so persistent SQLite WAL databases evolve metadata and rules without crashing project:prime."
+- Holds when Lion is run: `merge-queue-bounded-conflict-resolver` is `supported`. "merge-queue-cli supports bounded handwritten conflict resolution via shouldRunConflictResolve, --auto-resolve-conflicts, resolveHandwrittenMergeConflicts, and post-merge capability probe refresh."
+- Holds when Lion is run: `ops-merge-sweeper-and-auto-resolve-ui` is `supported`. "Mission Control exposes kernel-proved auto-resolve-branch, shouldRunScheduledMergeSweep background merge sweeping with +0 orphan pruning, and one-click Auto-Resolve & Merge controls."
+- Holds when Lion is run: `ops-conflict-resolve-formal-and-oracle-gates` is `supported`. "Mission Control formal-spec, tla-model, and merge-queue-conflict-resolver.test.ts verify bounded conflict resolution, sweeper overlap safety, and automated @lionlang/ui oracle invariants."
+- Holds when Lion is run: rule `merge-queue-auto-conflict-resolver-invariant` holds. "Implement bounded handwritten-conflict auto-resolution in merge-queue, schema-evolution relation preservation in mcp-repo, an always-on Mission Control merge sweeper with post-merge probe refresh, and formal/TLA+/UI-oracle anti-regression gates."
