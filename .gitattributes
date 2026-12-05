@@ -408,6 +408,7 @@ packages/metrics/src/policy/research-core-parity.ts merge=lion-generated
 packages/metrics/src/policy/research-live-probes.ts merge=lion-generated
 packages/metrics/src/policy/site-catalog-sync.ts merge=lion-generated
 packages/metrics/src/policy/spec-default-call.ts merge=lion-generated
+packages/metrics/src/policy/spec-lambda-return.ts merge=lion-generated
 packages/metrics/src/policy/spec-native-policy.ts merge=lion-generated
 packages/metrics/src/policy/spec-proof-trust.ts merge=lion-generated
 packages/metrics/src/policy/test-determinism-guards.ts merge=lion-generated

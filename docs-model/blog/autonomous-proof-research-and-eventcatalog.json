@@ -1,0 +1,110 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "autonomous-proof-research-and-eventcatalog",
+      "2026-12-05",
+      "Autonomous Proof-Building Research in Lion Mission Control — Dogfooded End-to-End on EventCatalog v5",
+      "Dogfooding Lion Mission Control on EventCatalog v5 replaced the digest-only staging stub with a full branch-isolated autonomous proof-building researcher (research-runner run/verify), 4 kernel-verified quality theorems, 24/24 formal proofs & TLA+ checks, and a 100/100 Round-0 EventCatalog run with 79 verbatim quotes across 5 independent publishers and 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["research", "ops", "formal-verification", "tla-plus", "eventcatalog", "dogfooding"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "When we pointed **Lion Mission Control** (`bun run ops`) at [EventCatalog v5](https://www.eventcatalog.dev/) as a real-world dogfooding run, live browser QA exposed six structural defects immediately: `Run Research Cycle` only staged an empty 30-line digest stub without invoking an agent or recording spend, cold boot blocked for 50–79s on synchronous proofs and SQLite opens, fresh git worktrees hung forever on `Syncing roadmap...`, Research Inbox drops lacked focus notes and generated `inbox-<timestamp>` slugs, `<select>` menus clipped below the viewport, and desktop table badges wrapped onto two lines.",
+              "Rather than patching around them, we upgraded the entire autonomous research engine and Mission Control UI cleanly outside `@lionlang/core` (`0` core LOC added), verified 24 formal proofs & TLA+ checks, and dogfooded the upgraded web app end-to-end on EventCatalog v5."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "EventCatalog Gate Score",
+                "note": "Passed 100/100 on pure Round-0 output (0 repairs, 53 files)",
+                "value": "100/100"
+              },
+              {
+                "label": "Verbatim Quotes",
+                "note": "Across 5 independent publishers + 13 live capability probes",
+                "value": "79 quotes"
+              },
+              {
+                "label": "Proofs & TLA+",
+                "note": "Mission Control + Research Quality Kernel verified",
+                "value": "24/24 ok"
+              },
+              {
+                "label": "Core Engine Delta",
+                "note": "All research engine & UI upgrades outside @lionlang/core",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. From Digest Stub to Verified Autonomous Proof-Building Research"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "The upgraded executor (`specs/metrics/research-quality-kernel.lion.json` + `specs/metrics/research-deep-dive.lion.json`) runs every lead inside an isolated `research/auto/YYYYMMDD-<slug>` git worktree while enforcing `allowAutoMergeToMain = false` (HITL approval via `bun run merge-main`). Every run executes SSRF-safe primary source prefetching with cryptographic-nonce `UNTRUSTED_WEB_DATA` spotlighting, streams live worktree artifact heartbeats into Mission Control's inline process log, and grades the worktree against a deterministic mechanical gate suite:",
+              "- **Epistemic & quote verification**: `replay.mjs --no-cache`, `check-quotes.mjs`, and run-scoped Datalog checks (`0` unquoted figures, `0` misquoted claims, `0` unread credited sources, `0` unmapped claims, `0` probe contradictions, `>= 10` verbatim quotes, `>= 2` independent external publishers).",
+              "- **Formal & comprehensiveness proofs**: Evaluates the registered `comprehensiveness_proof` directly with `@lionlang/cli` (requiring `proof/prove`, `proof/valid? = true`, and counterfactual `assuming` retraction), verifies `>= 2` closed formal proof obligations, `>= 2` tested falsifiable assumptions, and `>= 1` deterministic offline capability probe asserted into `live_lion_has`.",
+              "- **Report grounding, docs sync, and policy**: Runs `build-explorer.mjs --report` (zero uncalibrated prose words, every number grounded in `model.json`), evaluates `page-check.json`, verifies `research/README.md`, `research/frontier/taxonomy.json`, and `docs/research.html` sync, and enforces `bun run policy`.",
+              "- **Bounded reflexion self-repair & WIP safety**: Feeds exact gate failures back to the agent for up to `clampMaxRepairRounds(maxRepairs) <= 3` rounds, commits verified runs atomically (or preserves partial work on `wip(research):` checkpoints), updates `.cache/research-runner/ledger.json`, persists scorecards to `.cache/research-runs/<runId>.json`, and automatically consumes the inbox lead on pass."
+            ]
+          },
+          {
+            "code": "# Launch a full autonomous proof-building research run from a URL or inbox lead\nbun run research-runner run --url https://www.eventcatalog.dev/ --title EventCatalog \\\n  --domain applied_verticals --level system --runner agy --model gemini-4-neon-high --max-repairs 2\n\n# Re-verify (and optionally reflexion-repair) any staged research/auto/* branch\nbun run research-runner verify --branch research/auto/20261205-eventcatalog --max-repairs 0",
+            "kind": "code",
+            "label": "Running or mechanically re-verifying an autonomous research branch",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. EventCatalog v5 Autonomous Dogfooding Findings (100/100 on Round 0)"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Launched directly from the upgraded **Research Inbox** in Mission Control (`Research Now`), the autonomous researcher (`agy` / `gemini-4-neon-high`, `63` turns, `470,343` tokens, `$4.00` ledger cost) archived `39` primary web and GitHub source files across all `11` EventCatalog monorepo packages plus `4` independent specifications (`AsyncAPI 3.0.0`, `OpenAPI 3.1.0`, `Apache Avro 1.12.0`, `CNCF Backstage System Model`), ran a live empirical Lion host audit, closed `4` formal obligations (`8/8` proofs in `even-formal-proofs.json`, `9/9` comprehensiveness proofs across all `30` universe items in `even-comprehensiveness-proof.json`), added `13` offline capability probes, and hit **100/100** on Round 0:",
+              "- **Caught a real bug in EventCatalog's monorepo**: Overturned `even-a-breaking-changes-distinguishes-directions` by reading `@eventcatalog/breaking-changes/src/json-schema/rules.ts` directly — it reuses `1` identical 4-rule set across `BACKWARD`, `FORWARD`, and `FULL`, contradicting `@eventcatalog/diff/src/json-schema/rules.ts` (`4` asymmetric polarity classes). Meanwhile, live execution proved `@lionlang/core`'s native `schema/includes?` already satisfies `10/10` directional schema-compatibility checks.",
+              "- **Four Stage-1 outer-package adoptions (`0` `@lionlang/core` LOC, `2` explicit caveats each)**: (1) `contract-spec-discovery-ingestor` in `@lionlang/cli` (AsyncAPI/OpenAPI/Avro/JSON Schema ingestion — live audit proved `0/4` exist today), (2) `semantic-arch-diff-and-blast-radius` in `@lionlang/cli` powered by `schema/includes?`, (3) `scoped-mcp-and-ui-app-views` (`db/filter` subgraph scoping + `ui://` MCP App resources via `buildPublicArtifactHtml`), and (4) `progressive-zoom-and-owner-swimlanes` (`overview`/`services`/`full` detail projections in `@lionlang/ui`).",
+              "- **Three cleanly rejected/deferred anti-patterns**: Astro/MDX CMS replacement (`conflicts with what Lion guarantees`), `jiti`-loaded imperative TypeScript fitness functions (`defer`: breaks sandboxed `why`/`assuming`), and BSL `1.1` `@eventcatalog/core` runtime dependencies (`proof/bounds` proves 1–4 year Business/Enterprise licensing costs `[$5,995, $23,980]` / `[$24,995, $99,980]` vs `$0` MIT Lion outer packages)."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Live dogfooding also caught two deeper root-cause bugs that mock tests missed: (1) an extracted `lambda` using `if` without explicit `return` returned `void` in `research-deep-dive.ts` because `bun run build` did not run `@lionlang/metrics` `tsc --noEmit`, and (2) global vs run-scoped epistemic gates initially blamed EventCatalog for pre-existing 1986/1995 unread references in unrelated historical runs. Scoping `unquoted`/`misquoted`/`unread`/`open_obs`/`inverted`/`unmapped` to the active run prefix fixed the class permanently.",
+            "title": "Why real end-to-end dogfooding beats mock-only test suites",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Compute & wall-clock budget**: Full gold-standard autonomous proof-building runs take ~15–20 minutes (`63` turns, ~`470K` tokens) and charge the charter ledger (`$4.00` default Tier-2 deep-dive cost against the `$12.00`/day and `$100.00`/week caps).",
+              "**HITL merge boundary**: `allowAutoMergeToMain = false` is enforced in both `research-runner-kernel.ts` and `tla-model.lion.json`; every verified `research/auto/*` branch requires explicit human inspection in Mission Control (`Merge` -> `Inspect`) and `bun run merge-main`.",
+              "**External web fetches**: Primary source ingestion requires outbound HTTP access via SSRF-checked `page-text.mjs`; offline environments can still run `research-runner verify` and offline capability probes cleanly.",
+              "**Cold UI proof badge**: Non-blocking startup cut `bun run ops` boot from 50–79s to < 2s (page load `149 ms`), so the `Proofs` tab briefly shows `0/0` for a few seconds until the background verifier broadcasts `24/24` over SSE."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

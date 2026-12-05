@@ -1413,6 +1413,10 @@
       "target": "packages/metrics/src/policy/spec-default-call.ts"
     },
     {
+      "spec": "specs/metrics/policy-spec-lambda-return.lion.json",
+      "target": "packages/metrics/src/policy/spec-lambda-return.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-native-policy.lion.json",
       "target": "packages/metrics/src/policy/spec-native-policy.ts"
     },
@@ -2467,6 +2471,7 @@
     "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
     "packages/metrics/src/policy/spec-default-call.ts",
+    "packages/metrics/src/policy/spec-lambda-return.ts",
     "packages/metrics/src/policy/spec-native-policy.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/test-determinism-guards.ts",

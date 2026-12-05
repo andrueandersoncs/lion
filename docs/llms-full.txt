@@ -115,6 +115,7 @@ npx skills add andrueandersoncs/lion
 - [Call JavaScript objects and methods](https://lionlang.dev/docs.html#call-host-objects): Read properties, call methods, construct classes, and pass Lion functions to JavaScript callbacks.
 - [Ask AI models with TypeSafe](https://lionlang.dev/docs.html#ask-ai-models): Turn natural language into typed judgments inside a Lion program with the TypeSafe AI and Jev bindings.
 - [Formally verify UI/UX and proof-gate React and HTML compilation](https://lionlang.dev/docs.html#verify-ui-ux): Verify accessibility, WCAG contrast, responsive geometry over [320, 2560], and interaction state-machine safety and liveness in Lion, compose and calibrate UI/UX skills, proof-gate React TSX+CSS and HTML codegen, and drive a generic browser physics oracle with zero manual Playwright tests.
+- [Operate Lion Mission Control](https://lionlang.dev/docs.html#mission-control): Run Lion Mission Control (bun run ops) to automatically drain the CALM work queue with isolated worktree workers, auto-land branches via the speculative merge queue, run 12-gate autonomous research, and inspect live formal/TLA+ proofs.
 
 ### Reference
 
@@ -154,13 +155,13 @@ These docs follow the [Diátaxis](https://diataxis.fr/) framework. There are fou
 
 - **Tutorials**: 4 (Learning-oriented)
 
-- **How-to guides**: 28 (Task-oriented)
+- **How-to guides**: 29 (Task-oriented)
 
 - **Reference**: 11 (Information-oriented)
 
 - **Explanation**: 6 (Understanding-oriented)
 
-- **Live examples**: 325 (Verified on every build)
+- **Live examples**: 326 (Verified on every build)
 
 > **Self-hosted in Lion**: Every page, metric, guideline, and README is computed from Lion programs in docs-model/ and checked by Lion Datalog rules on every build.
 
@@ -7166,6 +7167,112 @@ lion ui compile spec.json --target html --out-dir ./dist --skill unified-craft
 
 # Check SMT consistency of composed skills and calibrate against labeled good & bad UI examples
 lion ui calibrate calibration-suite.json
+```
+
+---
+
+## Operate Lion Mission Control
+
+URL: https://lionlang.dev/docs.html#mission-control
+Section: How-to guides (How-to guide)
+
+> Run Lion Mission Control (bun run ops) to automatically drain the CALM work queue with isolated worktree workers, auto-land branches via the speculative merge queue, run 12-gate autonomous research, and inspect live formal/TLA+ proofs.
+
+**Lion Mission Control** (`bun run ops`) is a pure-Lion web application (`packages/metrics/ops/app.lion.json`) over a hardened loopback HTTP+SSE host (`127.0.0.1:3040`). All linked git worktrees share one SQLite WAL database at `/lion-project.sqlite`, so Mission Control gives you one live control plane across research, queued work, autonomous workers, speculative merges, and formal proofs.
+
+### Start Mission Control and authenticate
+
+Run from your repository checkout (ideally `main`):
+
+```shell
+# Start Mission Control with auto-draining workers, auto-landing merges, and preloaded roadmap
+bun run ops --port 3040 --with-roadmap
+
+# Start in observation-only mode for workers (auto-drain paused on boot; toggleable in the Workers tab)
+bun run ops --port 3040 --no-auto-drain
+
+# Print one live OpsSnapshot JSON and exit without starting an HTTP server
+bun run ops --once-snapshot --json
+```
+
+On startup, `bun run ops` prints a one-click browser launch URL containing a per-instance secret token (`http://127.0.0.1:3040/?token=`) and persists that token with mode `0600` at `.cache/ops-server/token-`. Open the printed launch URL once in your browser to establish an `HttpOnly; SameSite=Strict` session cookie; Mission Control enforces a 4-predicate loopback guard (`Host` pinning, `Sec-Fetch-Site` / `Origin` rejection, bearer/cookie token, and `X-Lion-Ops: 1` CSRF header on all `POST /api/ops/action` calls).
+
+### How the end-to-end autonomous loop works
+
+Mission Control runs a 2.5-second background loop (`runBackgroundTick`) with four coordinated stages:
+
+1. **Research → Auto-Promote & Auto-Land:** Deep dives started from the **Researchers** tab (or on an optional `30m`/`60m`/`6h` schedule) run in isolated `research/auto/-` worktrees. When all 12 mechanical quality gates pass, `research/charter.json` (`autoPromoteToQueue: true`, `allowAutoMergeToMain: true`) automatically enqueues verified `to_build` adoption candidates into `work/task` (wiring Stage-2 `builds_on` dependencies as `blockedBy`) and enqueues the research branch for merge onto `main`.
+2. **Work Queue → Auto-Drain Workers (ON by default):** Whenever claimable `open` tasks exist, Mission Control's verified guard (`shouldAutoDrainWorkers`) automatically launches a bounded worker wave (`computeAutoDrainSlots`, capped by your **Concurrency (Slots)** draft setting minus any alive external CLI workers, with a 30-second cooldown and strict non-overlap). Workers execute in isolated git worktrees, run verification gates with bounded self-repair, and enqueue passing branches into the merge queue. Toggle **Auto-drain open queue** in the **Workers** tab (or pass `--no-auto-drain`) to pause/resume at any time.
+3. **Lease & Branch Hygiene (Always ON):** Every background tick automatically reclaims expired leases (`advanceWorkClock`) so crashed workers never stall tasks, and prunes 0-commit orphan `worker/*` branches.
+4. **Merge Queue → Auto-Land on `main` (ON by default):** Whenever `queued` merge items exist, `shouldAutoLandMergeQueue` automatically runs `bun run merge-queue --drain-all --auto-resolve-conflicts` (TCP-AIMD batching, single-batch regen, bounded conflict resolution, atomic CAS fast-forward onto `main`). Once a Stage-1 task lands, any Stage-2 task `blockedBy` it automatically becomes claimable on the next tick.
+
+### Autonomy defaults at a glance
+
+|  |  |  |
+| --- | --- | --- |
+|  |
+|  |
+|  |
+|  |
+|  |
+
+### What each of the 6 tabs does
+
+- **Overview:** Live KPI strip (claimable queue, active workers, frontier coverage, daily spend), live activity across local and external workers, recent worker runs, and 1-click **Trace Memory & Proposals** approval/rejection.
+- **Queue:** Enqueue new tasks with comma-separated `blockedBy` dependencies, inspect the dependency DAG SVG, trigger a targeted single-task **Run**, and view active `work/scope_lock`s.
+- **Workers:** Inspect **Active Workers** (including external CLI `bun run worker` processes via SQLite heartbeats with live log tails), toggle **Auto-drain open queue**, configure concurrency/runner/model/effort/timeout, inspect DuoDiscover live fleet slot allocations, release leases, retry or archive worker run reports, and review **Friction Events**.
+- **Researchers:** Drop primary + companion **Related URLs** into the **Research Inbox** (with **Auto-Fill from URL** and **Research Now**), monitor charter budget & optional scheduled loops, inspect live phase pills (`1. Fetch` · `2. Agent` · `3. Gate/Repair` · `4. Staged` + `Auto-Promoted N tasks`) and formatted reports, browse the 9×6 MAP-Elites frontier heatmap, and selectively promote open **Adoption Roadmap** items.
+- **Merge:** Toggle **Auto-land queued branches**, trigger manual or dry-run merge cycles, inspect staged `research/auto/*` and `worker/*` branches, and run 1-click **Auto-Resolve Conflicts** or **Prune**.
+- **Proofs:** Live readout of all 60+ machine-checked Lion formal proofs (`proof/prove`, `proof/smt`) and TLA+ models (`proof/invariant`, negative `proof/bmc`, `proof/liveness` with `wf`, `proof/refines`) governing Mission Control itself.
+
+### Verify the auto-drain slot guard directly in Lion
+
+Mission Control's auto-drain concurrency logic is a verified Lion kernel (`specs/metrics/ops-kernel.lion.json`). You can evaluate the exact bounded-slot calculation directly in Lion:
+
+**Example: Auto-drain worker guard and external-worker-aware slot allocation**
+
+```json
+["begin",
+  ["define", "compute_auto_drain_slots",
+    ["lambda", ["claimable", "alive_external", "target"],
+      ["begin",
+        ["define", "cap",
+          ["cond",
+            [["number/lessThanOrEqualTo", "target", 0], 0],
+            [["number/greaterThan", "target", 16], 16],
+            ["else", "target"]]],
+        ["define", "headroom", ["number/subtract", "cap", "alive_external"]],
+        ["cond",
+          [["or", ["number/lessThanOrEqualTo", "claimable", 0], ["number/lessThanOrEqualTo", "headroom", 0]], 0],
+          [["number/lessThan", "claimable", "headroom"], "claimable"],
+          ["else", "headroom"]]]]],
+  {"freshQueueTwoSlots": ["compute_auto_drain_slots", 6, 0, 2],
+   "oneExternalRunning": ["compute_auto_drain_slots", 6, 1, 2],
+   "saturatedByExternal": ["compute_auto_drain_slots", 6, 2, 2],
+   "singleTaskRemaining": ["compute_auto_drain_slots", 1, 0, 4]}]
+```
+
+Result:
+
+```json
+{
+""  "freshQueueTwoSlots": 2,
+""  "oneExternalRunning": 1,
+""  "saturatedByExternal": 0,
+""  "singleTaskRemaining": 1
+""}
+```
+
+### Running external CLI workers alongside Mission Control
+
+You can also run workers directly from any terminal (for example targeting a specific research run). Because Mission Control counts alive external workers from SQLite heartbeats, auto-drain respects your concurrency cap and never double-spawns over them:
+
+```shell
+# Continuously drain all claimable tasks with 2 parallel worktree workers
+bun run worker --concurrency 2 --watch
+
+# Drain only tasks from a specific research run
+bun run worker --concurrency 2 --run laws-of-physics-and-kolmogorov-complexity --watch
 ```
 
 ---

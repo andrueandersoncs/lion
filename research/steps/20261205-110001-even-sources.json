@@ -1,0 +1,1796 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "even-home"
+   ],
+   [
+    "quote",
+    "https://www.eventcatalog.dev"
+   ],
+   [
+    "quote",
+    "EventCatalog v5 Homepage"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-pricing"
+   ],
+   [
+    "quote",
+    "https://www.eventcatalog.dev/pricing"
+   ],
+   [
+    "quote",
+    "EventCatalog v5 Pricing"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-v5-blog"
+   ],
+   [
+    "quote",
+    "https://www.eventcatalog.dev/blog/eventcatalog-v5"
+   ],
+   [
+    "quote",
+    "Introducing EventCatalog v5: One product, everything included"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20260924000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-license"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/LICENSE"
+   ],
+   [
+    "quote",
+    "EventCatalog BSL 1.1 LICENSE"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-integrations"
+   ],
+   [
+    "quote",
+    "https://www.eventcatalog.dev/integrations"
+   ],
+   [
+    "quote",
+    "EventCatalog Integrations"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-diff-core"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/diff/src/diff.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/diff diff.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-diff-impact"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/diff/src/impact.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/diff impact.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-diff-rules"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/diff/src/json-schema/rules.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/diff json-schema/rules.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-breaking-rules-src"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/breaking-changes/src/json-schema/rules.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/breaking-changes json-schema/rules.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-fitness-define"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/fitness/src/define.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/fitness define.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-fitness-pkg"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/fitness/package.json"
+   ],
+   [
+    "quote",
+    "@eventcatalog/fitness package.json"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-mcp-server"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/core/eventcatalog/src/features/mcp/mcp-server.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/core mcp-server.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-mcp-scope"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/core/eventcatalog/src/features/mcp/mcp-scope.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/core mcp-scope.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-mcp-apps"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/core/scripts/build-mcp-apps.mjs"
+   ],
+   [
+    "quote",
+    "@eventcatalog/core build-mcp-apps.mjs"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-content-config"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/core/eventcatalog/src/content.config.ts"
+   ],
+   [
+    "quote",
+    "@eventcatalog/core content.config.ts"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-linter-readme"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/event-catalog/eventcatalog/main/packages/linter/README.md"
+   ],
+   [
+    "quote",
+    "@eventcatalog/linter README"
+   ],
+   [
+    "quote",
+    "EventCatalog Ltd"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-asyncapi-spec"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/asyncapi/spec/v3.0.0/spec/asyncapi.md"
+   ],
+   [
+    "quote",
+    "AsyncAPI Specification Version 3.0.0"
+   ],
+   [
+    "quote",
+    "AsyncAPI Initiative"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20231206000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-openapi-spec"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/OAI/OpenAPI-Specification/main/versions/3.1.0.md"
+   ],
+   [
+    "quote",
+    "OpenAPI Specification Version 3.1.0"
+   ],
+   [
+    "quote",
+    "OpenAPI Initiative"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20210215000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-avro-spec"
+   ],
+   [
+    "quote",
+    "https://avro.apache.org/docs/1.12.0/specification/"
+   ],
+   [
+    "quote",
+    "Apache Avro 1.12.0 Specification"
+   ],
+   [
+    "quote",
+    "Apache Software Foundation"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20240729000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "even-backstage-model"
+   ],
+   [
+    "quote",
+    "https://backstage.io/docs/features/software-catalog/system-model"
+   ],
+   [
+    "quote",
+    "Backstage Software Catalog System Model"
+   ],
+   [
+    "quote",
+    "CNCF Backstage"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s1"
+   ],
+   [
+    "quote",
+    "even-integrations"
+   ],
+   [
+    "quote",
+    "Connect your OpenAPI, AsyncAPI and GraphQL files. A generator reads each file and adds your services and messages to your catalog. When a file changes, your diagrams change too."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative ingestion of AsyncAPI 3.0 channels, operations, and messages into Lion Datalog relations",
+     "by": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s1"
+   ],
+   [
+    "quote",
+    "Specifications"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s2"
+   ],
+   [
+    "quote",
+    "even-home"
+   ],
+   [
+    "quote",
+    "Avro, JSON Schema, Protobuf or any format, alongside who produces and consumes each one."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative ingestion of OpenAPI 3.1 paths and JSON Schema or Avro payload contracts into Lion schemas",
+     "by": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s2"
+   ],
+   [
+    "quote",
+    "Sync and document your schemas"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s3"
+   ],
+   [
+    "quote",
+    "even-integrations"
+   ],
+   [
+    "quote",
+    "EventCatalog reads your specifications and schema registries. It generates your services, messages and schemas from them."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "in": "EventCatalog v5"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s3"
+   ],
+   [
+    "quote",
+    "Integrations overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s4"
+   ],
+   [
+    "quote",
+    "even-asyncapi-spec"
+   ],
+   [
+    "quote",
+    "The AsyncAPI Specification is a project used to describe message-driven APIs in a machine-readable format."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative ingestion of AsyncAPI 3.0 channels, operations, and messages into Lion Datalog relations",
+     "by": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s4"
+   ],
+   [
+    "quote",
+    "Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s5"
+   ],
+   [
+    "quote",
+    "even-asyncapi-spec"
+   ],
+   [
+    "quote",
+    "The AsyncAPI specification does not assume any kind of software topology, architecture or pattern."
+   ],
+   [
+    "quote",
+    {
+     "covers": "even-c-sender-receiver-topology-inference",
+     "by": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s5"
+   ],
+   [
+    "quote",
+    "Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s6"
+   ],
+   [
+    "quote",
+    "even-asyncapi-spec"
+   ],
+   [
+    "quote",
+    "It's NOT RECOMMENDED to derive a [receiver](#definitionsReceiver) AsyncAPI document from a [sender](#definitionsSender) one or vice versa."
+   ],
+   [
+    "quote",
+    {
+     "covers": "even-c-spec-dialect-drift",
+     "by": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s6"
+   ],
+   [
+    "quote",
+    "Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s7"
+   ],
+   [
+    "quote",
+    "even-openapi-spec"
+   ],
+   [
+    "quote",
+    "The OpenAPI Specification (OAS) defines a standard, language-agnostic interface to HTTP APIs which allows both humans and computers to discover and understand the capabilities of the service without access to source code, documentation, or through network traffic inspection."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative ingestion of OpenAPI 3.1 paths and JSON Schema or Avro payload contracts into Lion schemas",
+     "by": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s7"
+   ],
+   [
+    "quote",
+    "Introduction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s8"
+   ],
+   [
+    "quote",
+    "even-backstage-model"
+   ],
+   [
+    "quote",
+    "In any case, APIs exposed by components need to be in a known machine-readable format so we can build further tooling and analysis on top."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative ingestion of OpenAPI 3.1 paths and JSON Schema or Avro payload contracts into Lion schemas",
+     "by": "AsyncAPI 3.0, OpenAPI 3.1, JSON Schema, and Avro contract-specification ingestor",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s8"
+   ],
+   [
+    "quote",
+    "API"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s9"
+   ],
+   [
+    "quote",
+    "even-diff-impact"
+   ],
+   [
+    "quote",
+    "Works out who is hurt by the changes, so consumers of the diff never walk edges."
+   ],
+   [
+    "quote",
+    {
+     "covers": "baseline-graph blast-radius impact classification mapping breaking schema changes and removed messages to owning teams",
+     "by": "baseline-graph ArchitectureDiff blast-radius classifier with schema/includes? directional compatibility",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s9"
+   ],
+   [
+    "quote",
+    "impactOf doc comment"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s10"
+   ],
+   [
+    "quote",
+    "even-diff-core"
+   ],
+   [
+    "quote",
+    "Compare two catalog indexes and return a single ArchitectureDiff document."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "baseline-graph ArchitectureDiff blast-radius classifier with schema/includes? directional compatibility",
+     "in": "EventCatalog v5"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s10"
+   ],
+   [
+    "quote",
+    "diff()"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s11"
+   ],
+   [
+    "quote",
+    "even-diff-rules"
+   ],
+   [
+    "quote",
+    "schema accept MORE is safe for backward and breaking for forward."
+   ],
+   [
+    "quote",
+    {
+     "covers": "directional backward/forward/full contract diffing powered by @lionlang/core schema/includes? without duplicated rule tables",
+     "by": "baseline-graph ArchitectureDiff blast-radius classifier with schema/includes? directional compatibility",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s11"
+   ],
+   [
+    "quote",
+    "Compatibility definitions"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s12"
+   ],
+   [
+    "quote",
+    "even-avro-spec"
+   ],
+   [
+    "quote",
+    "if the reader’s record schema has a field with no default value, and writer’s schema does not have a field with the same name, an error is signalled."
+   ],
+   [
+    "quote",
+    {
+     "covers": "directional backward/forward/full contract diffing powered by @lionlang/core schema/includes? without duplicated rule tables",
+     "by": "baseline-graph ArchitectureDiff blast-radius classifier with schema/includes? directional compatibility",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s12"
+   ],
+   [
+    "quote",
+    "Schema Resolution"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s13"
+   ],
+   [
+    "quote",
+    "even-avro-spec"
+   ],
+   [
+    "quote",
+    "if the reader’s record schema has a field that contains a default value, and writer’s schema does not have a field with the same name, then the reader should use the default value from its field."
+   ],
+   [
+    "quote",
+    {
+     "covers": "even-c-schema-default-value-semantics",
+     "by": "baseline-graph ArchitectureDiff blast-radius classifier with schema/includes? directional compatibility",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s13"
+   ],
+   [
+    "quote",
+    "Schema Resolution"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s14"
+   ],
+   [
+    "quote",
+    "even-diff-impact"
+   ],
+   [
+    "quote",
+    "Producers and consumers always come from the BASELINE graph: they are the services"
+   ],
+   [
+    "quote",
+    {
+     "covers": "even-c-baseline-graph-staleness",
+     "by": "baseline-graph ArchitectureDiff blast-radius classifier with schema/includes? directional compatibility",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s14"
+   ],
+   [
+    "quote",
+    "impactOf doc comment"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s15"
+   ],
+   [
+    "quote",
+    "even-mcp-scope"
+   ],
+   [
+    "quote",
+    "this.uriPrefix = `eventcatalog://${ref.kind}s/${encodeUriPart(root.data.id)}/${encodeUriPart(root.data.version)}`;"
+   ],
+   [
+    "quote",
+    {
+     "covers": "domain- and system-scoped MCP subgraph endpoints backed by Lion db/filter isolation",
+     "by": "db/filter-backed MCP subgraph scoping and ui:// self-contained HTML MCP App viewers",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s15"
+   ],
+   [
+    "quote",
+    "McpScope constructor"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s16"
+   ],
+   [
+    "quote",
+    "even-backstage-model"
+   ],
+   [
+    "quote",
+    "APIs have a visibility: they are either public (making them available for any other component to consume), restricted (only available to an allowed set of consumers), or private (only available within their system)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "domain- and system-scoped MCP subgraph endpoints backed by Lion db/filter isolation",
+     "by": "db/filter-backed MCP subgraph scoping and ui:// self-contained HTML MCP App viewers",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s16"
+   ],
+   [
+    "quote",
+    "API visibility"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s17"
+   ],
+   [
+    "quote",
+    "even-mcp-apps"
+   ],
+   [
+    "quote",
+    "into single, self-contained HTML files. The MCP server serves them as ui:// resources,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "MCP resources/list and resources/read serving self-contained ui:// interactive architecture viewers from @lionlang/ui",
+     "by": "db/filter-backed MCP subgraph scoping and ui:// self-contained HTML MCP App viewers",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s17"
+   ],
+   [
+    "quote",
+    "build-mcp-apps.mjs header"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s18"
+   ],
+   [
+    "quote",
+    "even-mcp-server"
+   ],
+   [
+    "quote",
+    "Clients that support MCP Apps show one viewer and switch it to each thing you show, so call this again to show the user something else."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "db/filter-backed MCP subgraph scoping and ui:// self-contained HTML MCP App viewers",
+     "in": "EventCatalog v5"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s18"
+   ],
+   [
+    "quote",
+    "SHOW_RESOURCE_DESCRIPTION"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s19"
+   ],
+   [
+    "quote",
+    "even-mcp-server"
+   ],
+   [
+    "quote",
+    "When the client shows the viewer, do not redraw the diagram or print the whole schema again in your reply: explain it and point out what matters. Otherwise, show the user the mermaidCode or the relevant parts of the schema code."
+   ],
+   [
+    "quote",
+    {
+     "covers": "even-c-mcp-app-host-support-and-bundle-size",
+     "by": "db/filter-backed MCP subgraph scoping and ui:// self-contained HTML MCP App viewers",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s19"
+   ],
+   [
+    "quote",
+    "SHOW_RESOURCE_DESCRIPTION"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s20"
+   ],
+   [
+    "quote",
+    "even-mcp-server"
+   ],
+   [
+    "quote",
+    "Pick the level with detail: \"overview\" for just the domains, systems and their relationships (domains and systems), \"services\" for services and data stores without messages and channels, or \"full\" (default) to include messages and channels."
+   ],
+   [
+    "quote",
+    {
+     "covers": "3-level progressive architecture detail zoom (overview, services, full) in @lionlang/ui",
+     "by": "3-level progressive architecture detail projection and domain/team flow swimlanes",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s20"
+   ],
+   [
+    "quote",
+    "SHOW_RESOURCE_DESCRIPTION"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s21"
+   ],
+   [
+    "quote",
+    "even-backstage-model"
+   ],
+   [
+    "quote",
+    "A large catalogue of components, APIs and resources can be highly granular and hard to understand as a whole."
+   ],
+   [
+    "quote",
+    {
+     "covers": "3-level progressive architecture detail zoom (overview, services, full) in @lionlang/ui",
+     "by": "3-level progressive architecture detail projection and domain/team flow swimlanes",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s21"
+   ],
+   [
+    "quote",
+    "Ecosystem Modeling"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s22"
+   ],
+   [
+    "quote",
+    "even-v5-blog"
+   ],
+   [
+    "quote",
+    "Group any flow by domain, system or team, as boxes or swimlanes."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative domain, system, and owning-team swimlane grouping for end-to-end architecture flows in @lionlang/ui",
+     "by": "3-level progressive architecture detail projection and domain/team flow swimlanes",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s22"
+   ],
+   [
+    "quote",
+    "New in v5"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s23"
+   ],
+   [
+    "quote",
+    "even-v5-blog"
+   ],
+   [
+    "quote",
+    "Every domain and system has one diagram. Start with what talks to what, then zoom into services, messages and channels."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "3-level progressive architecture detail projection and domain/team flow swimlanes",
+     "in": "EventCatalog v5"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s23"
+   ],
+   [
+    "quote",
+    "New in v5"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s24"
+   ],
+   [
+    "quote",
+    "even-linter-readme"
+   ],
+   [
+    "quote",
+    "A comprehensive linter for EventCatalog that validates frontmatter schemas and resource references to ensure your event-driven architecture documentation is correct and consistent."
+   ],
+   [
+    "quote",
+    {
+     "covers": "declarative architecture reference, cycle, and layer-boundary governance with verbatim code anchors and Reflexion",
+     "by": "Lion JSON Datalog architecture model, code-snippet anchors, Reflexion, policy invariants, and Diataxis docs-model",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s24"
+   ],
+   [
+    "quote",
+    "Overview"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s25"
+   ],
+   [
+    "quote",
+    "even-content-config"
+   ],
+   [
+    "quote",
+    "pattern: withIgnoredBuildArtifacts(['**/pages/*.(md|mdx)']),"
+   ],
+   [
+    "quote",
+    {
+     "covers": "MDX frontmatter architecture pages compiled through Astro content collections",
+     "by": "Astro MDX frontmatter content collections replacing JSON Datalog docs-model",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s25"
+   ],
+   [
+    "quote",
+    "pages collection"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s26"
+   ],
+   [
+    "quote",
+    "even-content-config"
+   ],
+   [
+    "quote",
+    "import { defineCollection, reference } from 'astro:content';"
+   ],
+   [
+    "quote",
+    {
+     "covers": "every program is valid JSON",
+     "by": "Astro MDX frontmatter content collections replacing JSON Datalog docs-model",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s26"
+   ],
+   [
+    "quote",
+    "content.config.ts top"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s27"
+   ],
+   [
+    "quote",
+    "even-fitness-define"
+   ],
+   [
+    "quote",
+    "Defines an architecture fitness function. Export it as the default export of a `*.fitness.ts` file"
+   ],
+   [
+    "quote",
+    {
+     "covers": "arbitrary TypeScript architecture fitness scripts loaded dynamically via jiti",
+     "by": "imperative TypeScript *.fitness.ts scripts dynamically executed via jiti",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s27"
+   ],
+   [
+    "quote",
+    "defineFitnessFunction"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s28"
+   ],
+   [
+    "quote",
+    "even-fitness-pkg"
+   ],
+   [
+    "quote",
+    "\"jiti\": \"^2.6.1\""
+   ],
+   [
+    "quote",
+    {
+     "disables": "sandboxed deterministic Datalog why provenance and assuming counterfactuals",
+     "by": "imperative TypeScript *.fitness.ts scripts dynamically executed via jiti",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s28"
+   ],
+   [
+    "quote",
+    "dependencies"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s29"
+   ],
+   [
+    "quote",
+    "even-fitness-pkg"
+   ],
+   [
+    "quote",
+    "Write architecture fitness functions for EventCatalog and run them locally or in CI"
+   ],
+   [
+    "quote",
+    {
+     "covers": "even-c-jiti-breaks-sandbox-and-why-provenance",
+     "by": "imperative TypeScript *.fitness.ts scripts dynamically executed via jiti",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s29"
+   ],
+   [
+    "quote",
+    "description"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s30"
+   ],
+   [
+    "quote",
+    "even-license"
+   ],
+   [
+    "quote",
+    "Licensed Work:        EventCatalog version 5.0 or later, including pre-releases,"
+   ],
+   [
+    "quote",
+    {
+     "covers": "pre-built BSL 1.1 EventCatalog v5 web runtime with commercial Enterprise federation",
+     "by": "BSL 1.1 revenue-gated @eventcatalog/core runtime and Enterprise-gated federation",
+     "is": true
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s30"
+   ],
+   [
+    "quote",
+    "BSL 1.1 Parameters"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s31"
+   ],
+   [
+    "quote",
+    "even-v5-blog"
+   ],
+   [
+    "quote",
+    "Federation is free for organisations that qualify for Free Use. On a paid plan, federation is Enterprise only."
+   ],
+   [
+    "quote",
+    {
+     "disables": "MIT permissive open-source redistribution and un-gated self-hosted federation",
+     "by": "BSL 1.1 revenue-gated @eventcatalog/core runtime and Enterprise-gated federation",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s31"
+   ],
+   [
+    "quote",
+    "The short version"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s32"
+   ],
+   [
+    "quote",
+    "even-license"
+   ],
+   [
+    "quote",
+    "(b) an Organisation whose Annual Revenue is less than USD"
+   ],
+   [
+    "quote",
+    {
+     "covers": "even-c-bsl-breaks-mit-redistribution-and-federation",
+     "by": "BSL 1.1 revenue-gated @eventcatalog/core runtime and Enterprise-gated federation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s32"
+   ],
+   [
+    "quote",
+    "Section 1 Free Use"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s33"
+   ],
+   [
+    "quote",
+    "even-pricing"
+   ],
+   [
+    "quote",
+    "Billed annually at $5,995"
+   ],
+   [
+    "quote",
+    {
+     "counted": "even ec business annual price usd",
+     "n": 5995
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s33"
+   ],
+   [
+    "quote",
+    "Business tier"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s34"
+   ],
+   [
+    "quote",
+    "even-pricing"
+   ],
+   [
+    "quote",
+    "from $24,995 / year"
+   ],
+   [
+    "quote",
+    {
+     "counted": "even ec enterprise annual price usd",
+     "n": 24995
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s34"
+   ],
+   [
+    "quote",
+    "Enterprise tier"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s35"
+   ],
+   [
+    "quote",
+    "even-pricing"
+   ],
+   [
+    "quote",
+    "from $499 / month"
+   ],
+   [
+    "quote",
+    {
+     "counted": "even ec business monthly price usd",
+     "n": 499
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s35"
+   ],
+   [
+    "quote",
+    "Business tier"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s36"
+   ],
+   [
+    "quote",
+    "even-home"
+   ],
+   [
+    "quote",
+    "33,000 + catalogs created"
+   ],
+   [
+    "quote",
+    {
+     "counted": "even ec catalogs created homepage",
+     "n": 33000
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s36"
+   ],
+   [
+    "quote",
+    "Community metrics"
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "even-s37"
+   ],
+   [
+    "quote",
+    "even-breaking-rules-src"
+   ],
+   [
+    "quote",
+    "BACKWARD: new Set(["
+   ],
+   [
+    "quote",
+    {
+     "adopted": "baseline-graph ArchitectureDiff blast-radius classifier with schema/includes? directional compatibility",
+     "in": "EventCatalog breaking-changes"
+    }
+   ]
+  ],
+  [
+   "located",
+   [
+    "quote",
+    "even-s37"
+   ],
+   [
+    "quote",
+    "BREAKING_RULES"
+   ]
+  ]
+ ],
+ "recorded"
+]

@@ -1,0 +1,12 @@
+Lion EventCatalog Host Audit (commit e85ae343, @lionlang/core 0.27.0)
+---
+[core-schema-compat] @lionlang/core schema/includes? matched 10 of 10 formal directional schema-compatibility checks (BACKWARD = Old <= New, FORWARD = New <= Old).
+[core-schema-compat] open_add_req: backward=false forward=true; open_rem_req: backward=true forward=false; closed_add: backward=false forward=false; enum_widen: backward=true forward=false; range_tighten: backward=false forward=true.
+[arch-model] .lion/model.json models 11 workspace nodes, 22 observed dependency edges, 6 architectural groups, and 9 forbidden_edge layer rules; policy/invariants holds 38 modular declarative Datalog policy invariants.
+[arch-diff] packages/cli/src/arch-ops.ts exports verifyAnchorsInRepo=true and renderMarkdownPrDiffReport=true; baseline-graph message blast-radius classifier (schema_breaking_change / message_removed / producer_removed / consumer_removed) present=false.
+[docs-model] docs-model/ holds 50 page JSON files, 13 blog JSON files, 3 repo JSON files, and 0 .mdx files; docs-model/schema.json enforces DiataxisQuadrant=true and BlockKind=true.
+[cli-ingest] packages/cli/src/ingest.ts and ossie.ts support 0 of 4 contract-specification importers (asyncapi=false, openapi=false, avro=false, json_schema=false).
+[cli-mcp] packages/cli/src/mcp-tools.json declares 12 MCP tools with 12 enforcing additionalProperties: false; mcp.ts uses compact JSON serialization=true, resources/list=false, resources/read=false, ui:// MCP App views=false, and db/filter domain/system subgraph scoping=false.
+[ui-graph] packages/ui/src/ exports buildPublicArtifactHtml=true, unionGraphForDiff=true, and computeGroupRegions=true; 3-level progressive architecture detail zoom (overview/services/full) present=false; domain/team flow swimlanes present=false.
+[license-core] @lionlang/core package.json license is MIT; core depends on @eventcatalog/core, astro, @xyflow/react, or jiti=false.
+[ec-compat-audit] @eventcatalog/breaking-changes declares 3 non-NONE strategies (BACKWARD, FORWARD, FULL) with 1 unique rule set; @eventcatalog/diff declares 4 asymmetric rule polarity classes (WIDENS, NARROWS, INCOMPATIBLE, SAFE).
