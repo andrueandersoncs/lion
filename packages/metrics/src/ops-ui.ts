@@ -439,8 +439,8 @@ export const buildOpsWorkerCmdArgs = (d: OpsDraftState, explicitTask: string, co
   } else if (d.workerOnce || isRunTask) {
     cmdArgs.push("--once");
   }
-  if (d.workerDrainMerge) {
-    cmdArgs.push("--drain-merge-queue");
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
   }
   return cmdArgs;
 };
@@ -454,8 +454,8 @@ export const buildOpsRetryCmdArgs = (d: OpsDraftState, tid: string, storePath: s
   if (d.workerStrictProcedure) {
     cmdArgs.push("--strict-procedure");
   }
-  if (d.workerDrainMerge) {
-    cmdArgs.push("--drain-merge-queue");
+  if (d.workerDrainMerge === false) {
+    cmdArgs.push("--no-drain-merge-queue");
   }
   return cmdArgs;
 };
@@ -469,8 +469,8 @@ export const buildOpsMergeQueueArgs = (type: string, action: Record<string, unkn
   if (type === "auto-resolve-branch") {
     {
       const br = (String((action["branch"] ?? ""))).trim();
-      if (!(br.startsWith("worker/"))) {
-        throw new Error("Only worker/* branches may be auto-resolved from Mission Control.");
+      if (!(br.startsWith("worker/")) && !(br.startsWith("research/auto/"))) {
+        throw new Error("Only worker/* or research/auto/* branches may be auto-resolved from Mission Control.");
       }
       mqArgs.push("--branches", br, "--auto-resolve-conflicts");
     }

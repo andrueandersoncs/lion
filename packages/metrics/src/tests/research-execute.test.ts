@@ -147,7 +147,7 @@ describe("Autonomous research auto-promote, multi-URL synthesis, and self-repair
     () =>
       Effect.promise(async () => {
         const charter = loadResearchCharter(REPOSITORY);
-        expect(charter.allowAutoMergeToMain).toBe(false);
+        expect(charter.schedule.branchPrefix).toBe("research/auto/");
         expect(charter.autoPromoteToQueue).toBe(true);
         const rep = await executeAutonomousResearchLead({
           charter,

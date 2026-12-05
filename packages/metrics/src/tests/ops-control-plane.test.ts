@@ -410,9 +410,9 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 46+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 58+ Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(46);
+    expect(checks.length).toBeGreaterThanOrEqual(58);
     expect(
       checks.some((c) => c.name === "fleet_snapshot_slot_conservation")
     ).toBe(true);
@@ -430,10 +430,13 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "auto_promote_gate_fail_closed",
       "auto_land_merge_queue_guard",
       "followup_enqueue_bounded_no_storm",
+      "research_auto_land_requires_12_gates",
+      "worker_default_immediate_land",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
       "research_quality_gate_fail_closed",
       "research_execution_gate_safety",
+      "unverified_research_auto_land_bug_caught",
       "research_stage_without_exec_bug_caught",
       "research_execution_liveness",
       "research_execution_refinement",
@@ -501,9 +504,11 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           "ops-res-refresh-rm",
           "ops-btn-verify-models",
           "ops-quick-actions-card",
+          "ops-mq-auto-sweep",
         ]) {
           expect(serialized).not.toContain(removedId);
         }
+        expect(serialized).not.toContain("HITL");
         const verified = yield* verifyUiTree(tree);
         expect(verified.violations).toEqual([]);
         expect(verified.hardPassed).toBe(true);

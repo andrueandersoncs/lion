@@ -43,7 +43,6 @@ const smallCountArb = Arbitrary.schema(
 );
 
 const RES_TASK_ID_RE = /^res-[a-z0-9-]+$/;
-const HITL_GATE_RE = /HITL gate/;
 
 const MOLDABLE_UX_CANDIDATES = [
   "gradual-enrichment-dynamic-documents",
@@ -175,9 +174,9 @@ describe("Research-to-Queue promotion bridge", () => {
     );
   });
 
-  describe("SQLite WAL queue promotion & HITL governance", () => {
+  describe("SQLite WAL queue automatic Stage-1 promotion & unexamined-adoption guard", () => {
     it.effect.prop(
-      "enforces HITL gate, dry-run non-mutation, live enqueue, and idempotent re-promotion on isolated WAL stores",
+      "auto-promotes examined Stage-1 candidates by default, preserves dry-run non-mutation, enqueues live, and stays idempotent on isolated WAL stores",
       {
         dryRun: Schema.Boolean,
         selectedIdx: Arbitrary.schema(
@@ -189,14 +188,19 @@ describe("Research-to-Queue promotion bridge", () => {
           const tempDir = mkdtempSync(join(tmpdir(), "lion-res-promote-"));
           const storePath = join(tempDir, "project.sqlite");
           try {
-            // 1. HITL gate refuses unprompted bulk promotion with no explicit selection.
-            await expect(
-              promoteRoadmapCandidatesToQueue({
-                dryRun,
-                repoRoot: REPOSITORY,
-                storePath,
-              })
-            ).rejects.toThrow(HITL_GATE_RE);
+            // 1. Default promotion with no manual filter auto-selects Stage-1 candidates while refusing unexamined ones fail-closed.
+            const autoDry = await promoteRoadmapCandidatesToQueue({
+              dryRun: true,
+              repoRoot: REPOSITORY,
+              storePath,
+            });
+            expect(autoDry.dryRun).toBe(true);
+            expect(autoDry.enqueuedCount).toBe(0);
+            for (const row of autoDry.results) {
+              expect(["planned_dry_run", "skipped_unexamined"]).toContain(
+                row.status
+              );
+            }
 
             // 2. Query live roadmap for moldable-ux (dynamically tracks open items).
             const roadmap = loadResearchRoadmap(REPOSITORY, "moldable-ux");
