@@ -672,6 +672,387 @@
   ],
   [
     "define",
+    "auto_background_sync_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "expiredLease"], 0],
+            ["=", ["object/get", "s", "pollSettled"], 1],
+            ["=", ["object/get", "s", "specMtime"], 1],
+            ["=", ["object/get", "s", "verifiedMtime"], 1],
+            ["=", ["object/get", "s", "toastVisible"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "pollSettled"], 0], ["=", ["object/get", "s", "expiredLease"], 0]],
+            ["or", ["=", ["object/get", "s", "pollSettled"], 0], ["=", ["object/get", "s", "verifiedMtime"], ["object/get", "s", "specMtime"]]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "toastVisible"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "toastVisible"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], 1],
+              ["=", ["object/get", "s2", "pollSettled"], 0],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], ["object/get", "s", "toastVisible"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], ["object/get", "s", "expiredLease"]],
+              ["=", ["object/get", "s2", "pollSettled"], 0],
+              ["=", ["object/get", "s2", "specMtime"], ["number/add", ["object/get", "s", "specMtime"], 1]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], ["object/get", "s", "toastVisible"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], 0],
+              ["=", ["object/get", "s2", "pollSettled"], 1],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], ["object/get", "s", "expiredLease"]],
+              ["=", ["object/get", "s2", "pollSettled"], ["object/get", "s", "pollSettled"]],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "toastVisible"], 1],
+              ["=", ["object/get", "s2", "expiredLease"], ["object/get", "s", "expiredLease"]],
+              ["=", ["object/get", "s2", "pollSettled"], ["object/get", "s", "pollSettled"]],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "expiredLease": "value/integer?",
+          "pollSettled": "value/integer?",
+          "specMtime": "value/integer?",
+          "toastVisible": "value/integer?",
+          "verifiedMtime": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_restart_visibility_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "workerAlive"], 0],
+            ["=", ["object/get", "s", "managedProcs"], 0],
+            ["=", ["object/get", "s", "dbHeartbeats"], 0],
+            ["=", ["object/get", "s", "displayedWorkers"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "workerAlive"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "displayedWorkers"], 1]],
+            ["or", ["=", ["object/get", "s", "workerAlive"], 1], ["=", ["object/get", "s", "managedProcs"], 1], ["=", ["object/get", "s", "displayedWorkers"], 0]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "managedProcs"], 0],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 1],
+              ["=", ["object/get", "s2", "displayedWorkers"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "managedProcs"], 1],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 1],
+              ["=", ["object/get", "s2", "displayedWorkers"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "workerAlive"], 1],
+              ["=", ["object/get", "s2", "managedProcs"], 0],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 1],
+              ["=", ["object/get", "s2", "displayedWorkers"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "workerAlive"], 0],
+              ["=", ["object/get", "s2", "managedProcs"], 0],
+              ["=", ["object/get", "s2", "dbHeartbeats"], 0],
+              ["=", ["object/get", "s2", "displayedWorkers"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "dbHeartbeats": "value/integer?",
+          "displayedWorkers": "value/integer?",
+          "managedProcs": "value/integer?",
+          "workerAlive": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "worker_restart_blind_spot_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "workerAlive"], 1],
+            ["=", ["object/get", "s", "managedProcs"], 1],
+            ["=", ["object/get", "s", "displayedWorkers"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s", "workerAlive"], 1],
+            ["=", ["object/get", "s2", "workerAlive"], 1],
+            ["=", ["object/get", "s2", "managedProcs"], 0],
+            ["=", ["object/get", "s2", "displayedWorkers"], 0]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["or", ["=", ["object/get", "s", "workerAlive"], 0], ["number/greaterThanOrEqualTo", ["object/get", "s", "displayedWorkers"], 1]]
+        ],
+        "vars": {
+          "displayedWorkers": "value/integer?",
+          "managedProcs": "value/integer?",
+          "workerAlive": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "multitab_view_isolation_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "tabA"], 0],
+            ["=", ["object/get", "s", "tabB"], 2],
+            ["=", ["object/get", "s", "bClobbered"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "bClobbered"], 0],
+            ["=", ["object/get", "s", "tabB"], 2],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "tabA"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "tabA"], 5]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/lessThan", ["object/get", "s", "tabA"], 5],
+              ["=", ["object/get", "s2", "tabA"], ["number/add", ["object/get", "s", "tabA"], 1]],
+              ["=", ["object/get", "s2", "tabB"], ["object/get", "s", "tabB"]],
+              ["=", ["object/get", "s2", "bClobbered"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "tabA"], 0],
+              ["=", ["object/get", "s2", "tabB"], ["object/get", "s", "tabB"]],
+              ["=", ["object/get", "s2", "bClobbered"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "bClobbered": "value/integer?",
+          "tabA": "value/integer?",
+          "tabB": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "multitab_shared_clobber_bug_bmc",
+    [
+      "proof/bmc",
+      {
+        "depth": 3,
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "tabA"], 0],
+            ["=", ["object/get", "s", "tabB"], 2]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "and",
+            ["=", ["object/get", "s2", "tabA"], 1],
+            ["=", ["object/get", "s2", "tabB"], 1]
+          ]
+        ],
+        "property": [
+          "lambda",
+          ["s"],
+          ["=", ["object/get", "s", "tabB"], 2]
+        ],
+        "vars": {
+          "tabA": "value/integer?",
+          "tabB": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "run_archive_non_destructive_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "active"], 2],
+            ["=", ["object/get", "s", "archived"], 0],
+            ["=", ["object/get", "s", "total"], 2]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "active"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "archived"], 0],
+            ["=", ["number/add", ["object/get", "s", "active"], ["object/get", "s", "archived"]], ["object/get", "s", "total"]]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "active"], 0],
+              ["=", ["object/get", "s2", "active"], ["number/subtract", ["object/get", "s", "active"], 1]],
+              ["=", ["object/get", "s2", "archived"], ["number/add", ["object/get", "s", "archived"], 1]],
+              ["=", ["object/get", "s2", "total"], ["object/get", "s", "total"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "active"], ["number/add", ["object/get", "s", "active"], 1]],
+              ["=", ["object/get", "s2", "archived"], ["object/get", "s", "archived"]],
+              ["=", ["object/get", "s2", "total"], ["number/add", ["object/get", "s", "total"], 1]]
+            ]
+          ]
+        ],
+        "vars": {
+          "active": "value/integer?",
+          "archived": "value/integer?",
+          "total": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "ext_log_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [
+          ["and", ["=", "act", "append_log"], ["number/lessThan", ["object/get", "s", "written"], 2]],
+          { "tailed": ["object/get", "s", "tailed"], "written": ["number/add", ["object/get", "s", "written"], 1] }
+        ],
+        [
+          ["and", ["=", "act", "tail_poll"], ["number/lessThan", ["object/get", "s", "tailed"], ["object/get", "s", "written"]]],
+          { "tailed": ["object/get", "s", "written"], "written": ["object/get", "s", "written"] }
+        ],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "external_worker_log_tail_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "append_log", "tail_poll"],
+        "init": ["array/make", { "tailed": 0, "written": 0 }],
+        "p": ["lambda", ["s"], ["number/lessThan", ["object/get", "s", "tailed"], ["object/get", "s", "written"]]],
+        "q": ["lambda", ["s"], ["=", ["object/get", "s", "tailed"], ["object/get", "s", "written"]]],
+        "step": "ext_log_step",
+        "wf": ["array/make", "tail_poll"]
+      }
+    ]
+  ],
+  [
+    "define",
     "research_execution_gate_safety",
     [
       "proof/invariant",
@@ -927,6 +1308,55 @@
       "kind": ["quote", "TLA+ proof/bmc (neg)"],
       "name": ["quote", "worker_wip_discard_bug_caught"],
       "valid": ["=", ["object/get", "worker_wip_discard_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Background poll auto-expires stale leases, auto-reverifies changed specs by mtime, and dismisses toasts without manual refresh"],
+      "holds": ["=", ["object/get", "auto_background_sync_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "auto_background_sync_safety"],
+      "valid": ["proof/valid?", "auto_background_sync_safety"]
+    },
+    {
+      "detail": ["quote", "Live external and surviving workers remain visible across ops server restarts while dead/stopped workers clear to 0"],
+      "holds": ["=", ["object/get", "worker_restart_visibility_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "worker_restart_visibility_safety"],
+      "valid": ["proof/valid?", "worker_restart_visibility_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches old managedProcs-only blind spot showing 0 workers after ops restart while external workers run"],
+      "holds": ["and", ["=", ["object/get", "worker_restart_blind_spot_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "worker_restart_blind_spot_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "worker_restart_blind_spot_bug_caught"],
+      "valid": ["=", ["object/get", "worker_restart_blind_spot_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "URL-hash per-client tab subscriptions keep browser Tab A navigation completely isolated from Tab B"],
+      "holds": ["=", ["object/get", "multitab_view_isolation_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "multitab_view_isolation_safety"],
+      "valid": ["proof/valid?", "multitab_view_isolation_safety"]
+    },
+    {
+      "detail": ["quote", "Negative BMC check catches old shared-server activeTab bug where switching Tab A clobbered Tab B"],
+      "holds": ["and", ["=", ["object/get", "multitab_shared_clobber_bug_bmc", "proved"], false], ["number/greaterThan", ["array/length", ["object/get", "multitab_shared_clobber_bug_bmc", "trace"]], 0]],
+      "kind": ["quote", "TLA+ proof/bmc (neg)"],
+      "name": ["quote", "multitab_shared_clobber_bug_caught"],
+      "valid": ["=", ["object/get", "multitab_shared_clobber_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Archiving or retrying worker runs preserves conservation active + archived == total (zero destructive history loss)"],
+      "holds": ["=", ["object/get", "run_archive_non_destructive_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "run_archive_non_destructive_safety"],
+      "valid": ["proof/valid?", "run_archive_non_destructive_safety"]
+    },
+    {
+      "detail": ["quote", "Under WF(tail_poll), external worker progress lines written to .cache/worker-runs/*.log always surface in Mission Control"],
+      "holds": ["=", ["object/get", "external_worker_log_tail_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "external_worker_log_tail_liveness"],
+      "valid": ["proof/valid?", "external_worker_log_tail_liveness"]
     },
     {
       "detail": ["quote", "Scout persists all harvested leads, promotions stay <= roadmap, autoMerged == 0"],

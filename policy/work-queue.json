@@ -91,6 +91,16 @@
   ],
   [
     "relation",
+    "work/worker_heartbeat",
+    ["agent_id", "task_id", "epoch", "pid", "branch", "phase", "updated_at"],
+    {
+      "certified": true,
+      "description": "Live worker process liveness heartbeat (phase: running, validating, stopped) recorded in the shared SQLite Project DB so Mission Control observes external and surviving workers across restarts",
+      "key": ["agent_id"]
+    }
+  ],
+  [
+    "relation",
     "work/scope_conflict",
     ["t1", "t2", "p1", "p2"],
     {
@@ -151,6 +161,24 @@
   [
     "rule",
     ["work/lease_active", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
+    ["work/lease", "?t", "?a", "?e", "?exp"],
+    ["work/clock", ["quote", "now"], "?now"],
+    ["number/greaterThan", "?exp", "?now"]
+  ],
+  [
+    "relation",
+    "work/lease_active_claimed",
+    ["task_id", "agent_id", "epoch"],
+    {
+      "certified": true,
+      "description": "Derived currently live lease strictly for tasks in claimed status (safe migration alias for persisted SQLite journals)"
+    }
+  ],
+  [
+    "rule",
+    ["work/lease_active_claimed", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
     ["work/lease", "?t", "?a", "?e", "?exp"],
     ["work/clock", ["quote", "now"], "?now"],
     ["number/greaterThan", "?exp", "?now"]
@@ -167,6 +195,7 @@
   [
     "rule",
     ["work/lease_expired", "?t", "?a", "?e"],
+    ["work/task", "?t", "?_title", "?_mag", ["quote", "claimed"], "?_ts"],
     ["work/lease", "?t", "?a", "?e", "?exp"],
     ["work/clock", ["quote", "now"], "?now"],
     ["number/lessThanOrEqualTo", "?exp", "?now"]

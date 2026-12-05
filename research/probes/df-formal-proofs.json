@@ -1,0 +1,368 @@
+[
+  "begin",
+  [
+    "define",
+    "monolith_loc_extraction_bounds",
+    [
+      "proof/bounds",
+      [
+        "number/divide",
+        ["number/multiply", 100, ["number/add", 110141, "?extracted"]],
+        159346
+      ],
+      [
+        "and",
+        ["schema/fits?", "?extracted", "value/integer?"],
+        ["number/greaterThanOrEqualTo", "?extracted", 17991],
+        ["number/lessThanOrEqualTo", "?extracted", 26986]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "self_judge_regression_check",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?true_score", "?bias"],
+          [
+            "and",
+            ["schema/fits?", "?true_score", "value/integer?"],
+            ["schema/fits?", "?bias", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?true_score", 0],
+            ["number/lessThanOrEqualTo", "?true_score", 100],
+            ["number/greaterThanOrEqualTo", "?bias", 0],
+            ["number/lessThanOrEqualTo", "?bias", 20],
+            ["number/lessThan", "?true_score", 80],
+            ["number/greaterThanOrEqualTo", ["number/add", "?true_score", "?bias"], 80]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "isolated_judge_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?true_score", "?bias"],
+          [
+            "and",
+            ["schema/fits?", "?true_score", "value/integer?"],
+            ["schema/fits?", "?bias", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?true_score", 0],
+            ["number/lessThanOrEqualTo", "?true_score", 100],
+            ["=", "?bias", 0],
+            ["number/lessThan", "?true_score", 80],
+            ["number/greaterThanOrEqualTo", ["number/add", "?true_score", "?bias"], 80]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "rex_buggy_timeout_check",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?req_s"],
+          [
+            "and",
+            ["schema/fits?", "?req_s", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?req_s", 1],
+            ["number/lessThanOrEqualTo", "?req_s", 600],
+            ["number/lessThan", 15, "?req_s"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "rex_fixed_timeout_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?req_s", "?forwarded_s"],
+          [
+            "and",
+            ["schema/fits?", "?req_s", "value/integer?"],
+            ["schema/fits?", "?forwarded_s", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?req_s", 1],
+            ["number/lessThanOrEqualTo", "?req_s", 600],
+            ["=", "?forwarded_s", "?req_s"],
+            ["number/lessThan", "?forwarded_s", "?req_s"]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "runner_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["and", ["=", "s", "idle"], ["=", "act", "dispatch_lion_agent"]], "running_lion_agent"],
+        [["and", ["=", "s", "idle"], ["=", "act", "dispatch_agy"]], "running_agy"],
+        [["and", ["=", "s", "idle"], ["=", "act", "dispatch_claude"]], "running_claude"],
+        [["and", ["=", "s", "idle"], ["=", "act", "dispatch_cmd"]], "running_cmd"],
+        [["and", ["=", "s", "running_lion_agent"], ["=", "act", "hitl_pause"]], "awaiting_approval"],
+        [["and", ["=", "s", "awaiting_approval"], ["=", "act", "hitl_approve"]], "running_lion_agent"],
+        [["and", ["=", "s", "awaiting_approval"], ["=", "act", "hitl_skip"]], "idle"],
+        [["and", ["=", "s", "running_lion_agent"], ["=", "act", "budget_stop"]], "idle"],
+        [["and", ["=", "s", "running_lion_agent"], ["=", "act", "complete"]], "idle"],
+        [["and", ["=", "s", "running_agy"], ["=", "act", "complete"]], "idle"],
+        [["and", ["=", "s", "running_claude"], ["=", "act", "complete"]], "idle"],
+        [["and", ["=", "s", "running_cmd"], ["=", "act", "complete"]], "idle"],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "unified_runner_refinement",
+    [
+      "proof/refines",
+      {
+        "abstract": {
+          "init": ["array/make", "idle"],
+          "step": [
+            "lambda",
+            ["a1", "a2"],
+            [
+              "or",
+              ["=", "a2", "a1"],
+              ["and", ["=", "a1", "idle"], ["=", "a2", "busy"]],
+              ["and", ["=", "a1", "busy"], ["=", "a2", "idle"]]
+            ]
+          ]
+        },
+        "concrete": {
+          "actions": [
+            "array/make",
+            "dispatch_lion_agent",
+            "dispatch_agy",
+            "dispatch_claude",
+            "dispatch_cmd",
+            "hitl_pause",
+            "hitl_approve",
+            "hitl_skip",
+            "budget_stop",
+            "complete"
+          ],
+          "init": ["array/make", "idle"],
+          "step": "runner_step"
+        },
+        "map": [
+          "lambda",
+          ["s"],
+          ["cond", [["=", "s", "idle"], "idle"], ["else", "busy"]]
+        ],
+        "maxStates": 100
+      }
+    ]
+  ],
+  ["relation", "pkg_edge", ["src", "tgt"]],
+  ["relation", "pkg_group", ["pkg", "grp"]],
+  ["relation", "forbid_layer", ["g1", "g2"]],
+  ["relation", "layer_viol", ["src", "tgt", "g1", "g2"]],
+  [
+    "rule",
+    ["layer_viol", "?s", "?t", "?g1", "?g2"],
+    ["pkg_edge", "?s", "?t"],
+    ["pkg_group", "?s", "?g1"],
+    ["pkg_group", "?t", "?g2"],
+    ["forbid_layer", "?g1", "?g2"]
+  ],
+  [
+    "fact",
+    ["pkg_group", "core", "foundation"],
+    ["pkg_group", "ui", "runtime-libs"],
+    ["pkg_group", "rex", "runtime-libs"],
+    ["pkg_group", "typesafe-ai", "runtime-libs"],
+    ["pkg_group", "cli", "surfaces"],
+    ["pkg_group", "repl", "surfaces"],
+    ["pkg_group", "site-runtime", "surfaces"],
+    ["pkg_group", "agent", "applications"],
+    ["pkg_group", "examples", "applications"],
+    ["pkg_group", "history", "tooling"],
+    ["pkg_group", "metrics", "tooling"],
+    ["forbid_layer", "foundation", "runtime-libs"],
+    ["forbid_layer", "foundation", "surfaces"],
+    ["forbid_layer", "foundation", "applications"],
+    ["forbid_layer", "foundation", "tooling"],
+    ["forbid_layer", "runtime-libs", "surfaces"],
+    ["forbid_layer", "runtime-libs", "applications"],
+    ["forbid_layer", "runtime-libs", "tooling"],
+    ["forbid_layer", "surfaces", "tooling"],
+    ["forbid_layer", "applications", "tooling"],
+    ["pkg_edge", "agent", "core"],
+    ["pkg_edge", "agent", "rex"],
+    ["pkg_edge", "cli", "core"],
+    ["pkg_edge", "cli", "rex"],
+    ["pkg_edge", "cli", "ui"],
+    ["pkg_edge", "examples", "core"],
+    ["pkg_edge", "examples", "typesafe-ai"],
+    ["pkg_edge", "history", "core"],
+    ["pkg_edge", "history", "metrics"],
+    ["pkg_edge", "metrics", "agent"],
+    ["pkg_edge", "metrics", "cli"],
+    ["pkg_edge", "metrics", "core"],
+    ["pkg_edge", "metrics", "ui"],
+    ["pkg_edge", "repl", "cli"],
+    ["pkg_edge", "repl", "core"],
+    ["pkg_edge", "repl", "rex"],
+    ["pkg_edge", "repl", "typesafe-ai"],
+    ["pkg_edge", "repl", "ui"],
+    ["pkg_edge", "rex", "core"],
+    ["pkg_edge", "site-runtime", "core"],
+    ["pkg_edge", "site-runtime", "ui"],
+    ["pkg_edge", "ui", "core"],
+    ["pkg_edge", "metrics", "typesafe-ai"],
+    ["pkg_edge", "metrics", "rex"],
+    ["pkg_edge", "agent", "ui"],
+    ["pkg_edge", "agent", "typesafe-ai"],
+    ["pkg_edge", "cli", "typesafe-ai"],
+    ["pkg_edge", "history", "ui"]
+  ],
+  ["relation", "boot_edge", ["src", "tgt"]],
+  [
+    "fact",
+    ["boot_edge", "lion-compiler", "stage0-seed"],
+    ["boot_edge", "extract-ts", "lion-compiler"],
+    ["boot_edge", "extract-ts", "stage0-seed"],
+    ["boot_edge", "outer-spec-target", "extract-ts"]
+  ],
+  {
+    "loc_vs_file_extraction_gap_pp": [
+      "number/round",
+      [
+        "number/subtract",
+        ["number/divide", ["number/multiply", 445, 100], 535],
+        ["number/divide", ["number/multiply", 110141, 100], 159346]
+      ],
+      2
+    ],
+    "monolith_decompose_loc_pct_min": [
+      "number/round",
+      ["object/get", "monolith_loc_extraction_bounds", "min"],
+      2
+    ],
+    "monolith_decompose_loc_pct_max": [
+      "number/round",
+      ["object/get", "monolith_loc_extraction_bounds", "max"],
+      2
+    ],
+    "monolith_decompose_bounds_valid_ge_80": [
+      "proof/valid?",
+      "monolith_loc_extraction_bounds",
+      { "atLeast": 80 }
+    ],
+    "monolith_decompose_bounds_valid_count": [
+      "cond",
+      [["proof/valid?", "monolith_loc_extraction_bounds", { "atLeast": 80 }], 1],
+      ["else", 0]
+    ],
+    "non_core_stage0_loc_ceiling_pct": [
+      "number/round",
+      [
+        "number/divide",
+        ["number/multiply", ["number/subtract", 159346, 4138], 100],
+        159346
+      ],
+      2
+    ],
+    "ui_static_coverage_pct": [
+      "number/round",
+      ["number/divide", ["number/multiply", 15, 100], 45],
+      2
+    ],
+    "ui_static_unification_multiplier": ["number/divide", 45, 15],
+    "docs_model_ui_block_pct": [
+      "number/round",
+      ["number/divide", ["number/multiply", 4, 100], ["number/add", 411, 4]],
+      2
+    ],
+    "specs_with_theorems_pct": [
+      "number/round",
+      ["number/divide", ["number/multiply", 156, 100], 445],
+      2
+    ],
+    "specs_zero_theorems_pct": [
+      "number/round",
+      ["number/divide", ["number/multiply", 289, 100], 445],
+      2
+    ],
+    "compiled_module_with_theorems_pct": [
+      "number/round",
+      ["number/divide", ["number/multiply", 48, 100], 337],
+      2
+    ],
+    "examples_both_proof_and_tla_pct": [
+      "number/round",
+      ["number/divide", ["number/multiply", 5, 100], 25],
+      2
+    ],
+    "dogfood_pkg_cycles_count": [
+      "array/length",
+      ["find", "?c", ["graph/cycles", "pkg_edge", "?_", "?c"]]
+    ],
+    "dogfood_layer_violations_count": [
+      "array/length",
+      ["find", "?s", ["layer_viol", "?s", "?_", "?_", "?_"]]
+    ],
+    "staged_bootstrap_cycles_count": [
+      "array/length",
+      ["find", "?c", ["graph/cycles", "boot_edge", "?_", "?c"]]
+    ],
+    "stage0_removal_cycles_count": [
+      "assuming",
+      ["fact", ["boot_edge", "stage0-seed", "outer-spec-target"]],
+      ["array/length", ["find", "?c", ["graph/cycles", "boot_edge", "?_", "?c"]]]
+    ],
+    "core_llm_layer_violations_count": [
+      "assuming",
+      ["fact", ["pkg_edge", "core", "agent"]],
+      ["array/length", ["find", "?s", ["layer_viol", "?s", "?_", "?_", "?_"]]]
+    ],
+    "self_judge_refuted": ["not", ["object/get", "self_judge_regression_check", "proved"]],
+    "self_judge_counterexample": ["object/get", "self_judge_regression_check", "counterexample"],
+    "isolated_judge_proved_valid": ["proof/valid?", "isolated_judge_soundness_proof"],
+    "isolated_judge_valid_count": [
+      "cond",
+      [["proof/valid?", "isolated_judge_soundness_proof"], 1],
+      ["else", 0]
+    ],
+    "rex_buggy_timeout_refuted": ["not", ["object/get", "rex_buggy_timeout_check", "proved"]],
+    "rex_buggy_timeout_counterexample": ["object/get", "rex_buggy_timeout_check", "counterexample"],
+    "rex_fixed_timeout_proved_valid": ["proof/valid?", "rex_fixed_timeout_proof"],
+    "rex_fixed_timeout_valid_count": [
+      "cond",
+      [["proof/valid?", "rex_fixed_timeout_proof"], 1],
+      ["else", 0]
+    ],
+    "unified_runner_refines_valid": ["proof/valid?", "unified_runner_refinement"],
+    "unified_runner_refines_valid_count": [
+      "cond",
+      [["proof/valid?", "unified_runner_refinement"], 1],
+      ["else", 0]
+    ]
+  }
+]

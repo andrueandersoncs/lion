@@ -90,6 +90,16 @@ export interface WorkMergeItemInput {
   readonly status?: "bisected" | "merged" | "queued" | "rejected" | "testing";
 }
 
+export interface WorkWorkerHeartbeatInput {
+  readonly agentId: string;
+  readonly branch: string;
+  readonly epoch: number;
+  readonly phase: "running" | "stopped" | "validating";
+  readonly pid: number;
+  readonly taskId: string;
+  readonly updatedAtMs?: number;
+}
+
 export const DEFAULT_LEASE_TTL_MS: number = 300_000;
 
 /** Computes the strictly increasing Kleppmann fencing epoch for a new or reclaimed lease. */
@@ -263,9 +273,9 @@ const transitionOwnedTask = async (session: LionRuntimeSession, req: WorkComplet
   return Number((res.revision ?? session.revision));
 };
 
-/** Fenced task completion: marks work/task done and retracts its work/scope_lock facts. */
+/** Fenced task completion: marks work/task done, expires lease while preserving monotonic epoch, and retracts its work/scope_lock facts. */
 export const completeWorkTask = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>
-  transitionOwnedTask(session, req, "done", false);
+  transitionOwnedTask(session, req, "done", true);
 
 /** Fenced lease release: reopens work/task, expires lease while preserving monotonic epoch, and retracts work/scope_lock facts. */
 export const releaseWorkLease = async (session: LionRuntimeSession, req: WorkCompleteRequest): Promise<number> =>
@@ -286,5 +296,11 @@ export const recordWorkTelemetry = async (session: LionRuntimeSession, telemetry
 /** Records or updates a fenced work/merge_item in the Unified Project Database. */
 export const enqueueMergeItem = async (session: LionRuntimeSession, item: WorkMergeItemInput): Promise<number> => {
   const res = await Effect.runPromise(session.commit(["fact", ["work/merge_item", qStr(item.id), qStr(item.branch), qStr(item.baseSha), qStr(item.headSha), item.epoch, qStr((item.status ?? "queued"))]]));
+  return Number((res.revision ?? session.revision));
+};
+
+/** Records a live worker process heartbeat (agentId, taskId, epoch, pid, branch, phase, updatedAtMs) in the shared SQLite Project DB. */
+export const recordWorkerHeartbeat = async (session: LionRuntimeSession, hb: WorkWorkerHeartbeatInput): Promise<number> => {
+  const res = await Effect.runPromise(session.commit(["fact", ["work/worker_heartbeat", qStr(hb.agentId), qStr(hb.taskId), hb.epoch, hb.pid, qStr(hb.branch), qStr(hb.phase), (hb.updatedAtMs ?? Date.now())]]));
   return Number((res.revision ?? session.revision));
 };

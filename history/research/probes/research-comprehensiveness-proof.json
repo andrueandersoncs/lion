@@ -1,0 +1,33 @@
+[
+  {
+    "area": "process",
+    "case": "research-comprehensiveness-proof",
+    "program": [
+      "begin",
+      ["define", "agents", ["repo/read", "AGENTS.md"]],
+      ["define", "claude", ["repo/read", "CLAUDE.md"]],
+      ["define", "guide", ["repo/read", "guidelines/researching.md"]],
+      ["define", "skill", ["repo/read", "skills/lion-research/SKILL.md"]],
+      ["define", "frame", ["repo/read", "research/steps/01-frame.src.json"]],
+      ["define", "inv_files", ["repo/files", "policy/invariants/research-comprehensiveness-proof.json"]],
+      ["define", "df_proof_files", ["repo/files", "research/probes/df-comprehensiveness-proof.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "agents", "proof of comprehensiveness"],
+            ["string/includes", "claude", "proof of comprehensiveness"],
+            ["string/includes", "guide", "comprehensiveness_proof"],
+            ["string/includes", "skill", "proof of comprehensiveness"],
+            ["string/includes", "frame", "comprehensiveness_proof"],
+            ["number/greaterThan", ["array/length", "inv_files"], 0],
+            ["number/greaterThan", ["array/length", "df_proof_files"], 0]
+          ],
+          ["quote", "enforced-across-agents-skill-frame-and-policy"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

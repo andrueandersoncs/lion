@@ -287,6 +287,14 @@
       "obligation",
       "duo-ob-outer-package-boundary-and-guardrails",
       "Verify all 4 Stage-1 and Stage-2 adoptions live strictly outside @lionlang/core (0 core LOC) with 0 unexamined_adoption candidates while unvalidated proxy climbing and unsandboxed yardsticks defer (breaks composability), core orchestration conflicts with Lion guarantees, and Lion's existing fenced worktree fleet + pinned judge derives Lion does this already"
+    ],
+
+    [
+      "comprehensiveness_proof",
+      "duodiscover",
+      30,
+      30,
+      "research/probes/duo-comprehensiveness-proof.json"
     ]
   ],
 

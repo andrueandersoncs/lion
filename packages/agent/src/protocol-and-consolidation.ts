@@ -49,6 +49,38 @@ interface RawL0Row {
   readonly usage_count: number;
 }
 
+export interface ProceduralAdjustmentRequest {
+  readonly approveOnPass?: boolean;
+  readonly avoidanceRule?: string;
+  readonly budgetPool?: BudgetPool;
+  readonly failureReason: string;
+  readonly guardrailId?: string;
+  readonly heldOutCheckpoints?: readonly ConsolidationCheckpoint[];
+  readonly newId: string;
+  readonly nowMs?: number;
+  readonly olderId: string;
+  readonly promote?: boolean;
+  readonly revisedGuidance: string;
+  readonly revisedKind?: "validated_strategy" | "workflow";
+  readonly sourceRunId: string;
+  readonly sourceSteps: readonly number[];
+  readonly symptom?: string;
+  readonly topic: string;
+  readonly trainCheckpoints?: readonly ConsolidationCheckpoint[];
+  readonly triggerPattern: string;
+  readonly trustTier: "host_attested" | "untrusted" | "verified_user";
+}
+
+export interface ProceduralAdjustmentResult {
+  readonly consolidation?: ConsolidationResult;
+  readonly newId: string;
+  readonly olderId: string;
+  readonly program: readonly unknown[];
+  readonly promoted: boolean;
+  readonly rejectedRegression: boolean;
+  readonly revision: number;
+}
+
 export type InferOutcomeResult = AgentModelResponse & { readonly __returnValidationRetryFeedback?: string };
 
 export const computeL0Context = (journal: JournaledDatabase, l0MaxEntries: number, l0MaxChars: number): { readonly entries: readonly AgentL0Entry[]; readonly evictedCount: number } => {
@@ -258,4 +290,39 @@ export const runConsolidateMemory = async (ctx: ConsolidationHostContext, reques
   }
   const promo = request.promote === true ? (await ctx.tryPromoteWinner(winnerBranch)) : ({ "promoted": false } as { readonly promoted: boolean; readonly promotionError?: string });
   return { "baselineHeldOutErrors": baselineHeldOut.errors, "baselineTrainErrors": baselineTrain.errors, "promoted": promo.promoted, ...(promo.promotionError !== undefined ? { "promotionError": promo.promotionError } : {}), "revision": ctx.journal.revision, scores, winnerId };
+};
+
+/** Builds an additive Memp/ACE Lion program that writes a revised procedural_memory, optional failure_guardrail, and an explicit supersedes_memory edge retiring olderId without destructive overwrite. */
+export const buildProceduralAdjustmentProgram = (request: ProceduralAdjustmentRequest): readonly unknown[] => {
+  const now = request.nowMs ?? Date.now();
+  const kind = request.revisedKind ?? "validated_strategy";
+  const forms = [] as unknown[];
+  (forms).push(["fact", ["procedural_memory", quoteData(request.newId), quoteData(request.topic), quoteData(kind), quoteData(request.triggerPattern), quoteData(request.revisedGuidance), quoteData(request.trustTier), now, null, 0, now, quoteData(request.sourceRunId), quoteData(request.sourceSteps)]]);
+  (forms).push(["fact", ["supersedes_memory", quoteData(request.newId), quoteData(request.olderId), quoteData(request.failureReason)]]);
+  if (!(((request.guardrailId) === undefined)) && !(((request.avoidanceRule) === undefined))) {
+    (forms).push(["fact", ["failure_guardrail", quoteData(request.guardrailId), quoteData(request.topic), quoteData((request.symptom ?? request.failureReason)), quoteData(request.avoidanceRule), quoteData(request.trustTier), now, null, 0, now, quoteData(request.sourceRunId), quoteData(request.sourceSteps)]]);
+  }
+  if (request.approveOnPass === true) {
+    (forms).push(["fact", ["memory_approval", quoteData(request.newId), "approved", "held_out_verifier", now, quoteData(request.failureReason)]]);
+  }
+  return ["begin", ...(forms)];
+};
+
+/** Memp failure-triggered procedural adjustment: builds an additive supersedes_memory delta for a failing procedural_memory and gates promotion through held-out CoW fork validation when checkpoints are provided. */
+export const adjustProceduralMemory = async (ctx: ConsolidationHostContext, request: ProceduralAdjustmentRequest): Promise<ProceduralAdjustmentResult> => {
+  const program = buildProceduralAdjustmentProgram(request);
+  const train = request.trainCheckpoints ?? [];
+  const heldOut = request.heldOutCheckpoints ?? [];
+  const hasCheckpoints = (train.length > 0) || (heldOut.length > 0);
+  if (hasCheckpoints) {
+    const consolidation = await runConsolidateMemory(ctx, { ...(!(((request.budgetPool) === undefined)) ? { "budgetPool": request.budgetPool } : {}), "heldOutCheckpoints": heldOut, "promote": request.promote !== false, "trainCheckpoints": train, "variants": [{ "id": `adjust:${request.newId}`, program }] });
+    const firstScore = consolidation.scores[0];
+    const rejected = !(((firstScore) === undefined)) ? firstScore.rejectedRegression : true;
+    return { consolidation, "newId": request.newId, "olderId": request.olderId, program, "promoted": consolidation.promoted, "rejectedRegression": rejected, "revision": consolidation.revision };
+  }
+  if (request.promote === false) {
+    return { "newId": request.newId, "olderId": request.olderId, program, "promoted": false, "rejectedRegression": false, "revision": ctx.journal.revision };
+  }
+  await Effect.runPromise(ctx.journal.commit(program));
+  return { "newId": request.newId, "olderId": request.olderId, program, "promoted": true, "rejectedRegression": false, "revision": ctx.journal.revision };
 };

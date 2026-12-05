@@ -1,26 +1,54 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyUiTree } from "@lionlang/ui/verify";
 import { Arbitrary, Effect, Schema } from "effect";
 import { parseOpsArgs } from "../../ops.ts";
+import { parseWorkerArgs } from "../../worker.ts";
 import {
   ALLOWED_OPS_ACTIONS,
   clampOpsPort,
   frontierCellTone,
   isAllowedOpsAction,
   isLoopbackHost,
+  shouldTriggerScheduledResearch,
   taskStatusTone,
   validateInboxUrl,
 } from "../ops-kernel.ts";
-import { startOpsServer } from "../ops-server.ts";
-import type { OpsSnapshot } from "../ops-snapshot.ts";
+import {
+  archiveWorkerRunReport,
+  normalizeOpsTab,
+  startOpsServer,
+} from "../ops-server.ts";
+import {
+  collectOpsSnapshot,
+  isLocalPidAlive,
+  type OpsSnapshot,
+  readWorkerLogTail,
+} from "../ops-snapshot.ts";
 import {
   buildOpsDashboardUi,
   createDefaultOpsUiState,
   runOpsFormalVerification,
 } from "../ops-ui.ts";
+import { withSharedQueueRetry } from "../queue-cli.ts";
+import {
+  claimWorkTask,
+  enqueueWorkTask,
+  recordWorkerHeartbeat,
+} from "../work-queue.ts";
+import {
+  appendWorkerLogLine,
+  formatAgentStreamLogLines,
+} from "../worker-cli.ts";
 
 const LOOPBACK_ERR_RE = /loopback/i;
 
@@ -97,6 +125,20 @@ const makeSyntheticSnapshot = (
       notes: "Synthetic inbox lead",
       title: `Lead ${taskSlug}`,
       url: `https://example.org/${taskSlug}`,
+    },
+  ],
+  liveWorkers: [
+    {
+      agentId: "worker-slot-1",
+      alive: true,
+      branch: `worker/task-${taskSlug}-e2`,
+      epoch: 2,
+      logTail: [`[10:00:00] [worker-slot-1] claimed task-${taskSlug}`],
+      phase: "running",
+      pid: process.pid,
+      source: "heartbeat",
+      taskId: `task-${taskSlug}`,
+      updatedAtMs: 1_700_000_002_000,
     },
   ],
   mergeItems: [
@@ -321,17 +363,54 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       expect(parsed.onceSnapshot).toBe(true);
       expect(parsed.unknownFlags).toEqual([]);
       expect(parseOpsArgs([`--bogus-${slug}`]).unknownFlags).toHaveLength(1);
+
+      const wParsed = parseWorkerArgs(["--task", `task-${slug}`, "--watch"]);
+      expect(wParsed.taskId).toBe(`task-${slug}`);
+      expect(wParsed.watch).toBe(true);
+      expect(wParsed.unknownFlags).toEqual([]);
+
+      expect(
+        shouldTriggerScheduledResearch(0, 0, 0, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 1, 0, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 1200, 1200, 0, 10_000, 9_999_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(
+          30,
+          0,
+          0,
+          1200,
+          10_000,
+          10_000,
+          9_999_999
+        )
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 0, 1200, 0, 10_000, 1_799_999)
+      ).toBe(false);
+      expect(
+        shouldTriggerScheduledResearch(30, 0, 100, 1200, 100, 10_000, 1_800_000)
+      ).toBe(true);
+      expect(normalizeOpsTab("workers")).toBe("workers");
+      expect(normalizeOpsTab(`bogus-${slug}`)).toBeUndefined();
     },
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 24 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 34 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(24);
+    expect(checks.length).toBeGreaterThanOrEqual(34);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
+      "external_worker_visibility_soundness",
+      "lease_active_claimed_only",
+      "autonomy_budget_and_overlap_guard",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
       "research_quality_gate_fail_closed",
@@ -339,6 +418,13 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
       "research_stage_without_exec_bug_caught",
       "research_execution_liveness",
       "research_execution_refinement",
+      "auto_background_sync_safety",
+      "worker_restart_visibility_safety",
+      "worker_restart_blind_spot_bug_caught",
+      "multitab_view_isolation_safety",
+      "multitab_shared_clobber_bug_caught",
+      "run_archive_non_destructive_safety",
+      "external_worker_log_tail_liveness",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -358,7 +444,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
   });
 
   it.effect.prop(
-    "buildOpsDashboardUi evaluates pure Lion app.lion.json and passes Lion's formal Datalog verifyUiTree across all 6 tabs",
+    "buildOpsDashboardUi evaluates pure Lion app.lion.json and passes Lion's formal Datalog verifyUiTree across all 6 tabs with zero manual-refresh clutter",
     {
       covered: intBetween(0, 4),
       slug: slugArb,
@@ -383,6 +469,19 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           },
         ];
         const tree = buildOpsDashboardUi(snap, state, sampleProofs);
+        const serialized = JSON.stringify(tree);
+        expect(serialized).toContain("ops-toast-dismiss");
+        for (const removedId of [
+          "ops-btn-refresh",
+          "ops-updated-badge",
+          "ops-act-clock",
+          "ops-btn-clock",
+          "ops-res-refresh-rm",
+          "ops-btn-verify-models",
+          "ops-quick-actions-card",
+        ]) {
+          expect(serialized).not.toContain(removedId);
+        }
         const verified = yield* verifyUiTree(tree);
         expect(verified.violations).toEqual([]);
         expect(verified.hardPassed).toBe(true);
@@ -612,12 +711,179 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           const verifyRes = await postAction({ type: "verify-models" });
           expect(verifyRes.status).toBe(200);
 
+          // Multi-tab ?tab= isolation: /api/ops/ui?tab=queue and ?tab=proofs stay independent
+          const qUi = (await (
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=queue`)
+          ).json()) as { readonly activeTab?: string; readonly tree: unknown };
+          const pUi = (await (
+            await fetch(`${activeSrv.url}/api/ops/ui?tab=proofs`)
+          ).json()) as { readonly activeTab?: string; readonly tree: unknown };
+          expect(qUi.activeTab).toBe("queue");
+          expect(JSON.stringify(qUi.tree)).toContain("ops-tab-queue");
+          expect(pUi.activeTab).toBe("proofs");
+          expect(JSON.stringify(pUi.tree)).toContain("ops-tab-proofs");
+
+          // Autonomy schedule toggle persists cleanly
+          const autoOn = await postAction({ type: "set-autonomy" }, "60");
+          expect(autoOn.status).toBe(200);
+          const autoOff = await postAction({ type: "set-autonomy" }, "0");
+          expect(autoOff.status).toBe(200);
+
+          // Non-destructive archive-run moves .json and .log to .cache/worker-runs/archived/
+          const runsDir = join(tmpDir, ".cache/worker-runs");
+          mkdirSync(runsDir, { recursive: true });
+          const repFile = join(runsDir, `arch-${slug}-e1.json`);
+          const logFile = join(runsDir, `arch-${slug}-e1.log`);
+          writeFileSync(
+            repFile,
+            JSON.stringify({
+              agentId: "worker-1",
+              branch: `worker/arch-${slug}-e1`,
+              epoch: 1,
+              ok: false,
+              taskId: `arch-${slug}`,
+            })
+          );
+          appendWorkerLogLine(logFile, `started arch-${slug}`);
+          expect(
+            formatAgentStreamLogLines(
+              "stdout",
+              '{"type":"tool_use","name":"read_file"}\n'
+            )
+          ).toEqual(["tool: read_file"]);
+          expect(readWorkerLogTail(tmpDir, `arch-${slug}`, 1)).toHaveLength(1);
+
+          const archRes = await postAction({
+            epoch: 1,
+            taskId: `arch-${slug}`,
+            type: "archive-run",
+          });
+          expect(archRes.status).toBe(200);
+          expect(existsSync(repFile)).toBe(false);
+          expect(existsSync(logFile)).toBe(false);
+          expect(
+            existsSync(join(runsDir, "archived", `arch-${slug}-e1.json`))
+          ).toBe(true);
+          expect(
+            existsSync(join(runsDir, "archived", `arch-${slug}-e1.log`))
+          ).toBe(true);
+          expect(archiveWorkerRunReport(tmpDir, `missing-${slug}`, 9)).toBe(
+            false
+          );
+
           // Seed a dummy file just to ensure cleanup handles nested artifacts
           writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");
         } finally {
           if (srv !== undefined) {
             await srv.close();
           }
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 2 } }
+  );
+
+  it.effect.prop(
+    "collectOpsSnapshot and pure Lion UI surface external/surviving workers from SQLite heartbeats & active leases and filter stopped or dead PIDs",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        expect(isLocalPidAlive(process.pid)).toBe(true);
+        expect(isLocalPidAlive(0)).toBe(false);
+        expect(isLocalPidAlive(-5)).toBe(false);
+
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-ops-ext-worker-"));
+        const storePath = join(tmpDir, "lion-project.sqlite");
+        const taskId = `ext-${slug}`;
+        const agentId = `worker-${slug}`;
+        const nowMs = Date.now();
+        try {
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await enqueueWorkTask(h.session, {
+              createdAtMs: nowMs,
+              id: taskId,
+              magnitude: "M",
+              title: `External task ${slug}`,
+            });
+            await claimWorkTask(h.session, {
+              agentId,
+              nowMs,
+              taskId,
+              ttlMs: 300_000,
+            });
+          });
+
+          // 1. Lease-only fallback (pre-heartbeat external worker) surfaces immediately even with processes: []
+          const leaseSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(leaseSnap.liveWorkers).toHaveLength(1);
+          expect(leaseSnap.liveWorkers[0]?.agentId).toBe(agentId);
+          expect(leaseSnap.liveWorkers[0]?.source).toBe("lease");
+          const ovTree = buildOpsDashboardUi(
+            leaseSnap,
+            createDefaultOpsUiState(),
+            []
+          );
+          const ovJson = JSON.stringify(ovTree);
+          expect(ovJson).toContain("ops-ov-live-workers-table");
+          expect(ovJson).toContain("1 active (external)");
+
+          // 2. Explicit live heartbeat with real PID overrides lease fallback with exact PID & branch
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await recordWorkerHeartbeat(h.session, {
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              epoch: 1,
+              phase: "running",
+              pid: process.pid,
+              taskId,
+              updatedAtMs: nowMs + 100,
+            });
+          });
+          const hbSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          expect(hbSnap.liveWorkers).toHaveLength(1);
+          expect(hbSnap.liveWorkers[0]?.source).toBe("heartbeat");
+          expect(hbSnap.liveWorkers[0]?.pid).toBe(process.pid);
+          const workersTree = buildOpsDashboardUi(
+            hbSnap,
+            { ...createDefaultOpsUiState(), activeTab: "workers" },
+            []
+          );
+          expect(JSON.stringify(workersTree)).toContain(
+            "ops-active-workers-table"
+          );
+
+          // 3. Stopped heartbeat + dead PID never leaves ghost worker rows once task isn't actively running
+          await withSharedQueueRetry(tmpDir, storePath, async (h) => {
+            await recordWorkerHeartbeat(h.session, {
+              agentId,
+              branch: `worker/${taskId}-e1`,
+              epoch: 1,
+              phase: "stopped",
+              pid: process.pid,
+              taskId,
+              updatedAtMs: nowMs + 200,
+            });
+          });
+          const stoppedSnap = await collectOpsSnapshot({
+            processes: [],
+            repoRoot: tmpDir,
+            storePath,
+          });
+          // Lease is still claimed so lease fallback still tracks the open lease until released,
+          // and no duplicate heartbeat entry exists.
+          expect(stoppedSnap.liveWorkers).toHaveLength(1);
+          expect(stoppedSnap.liveWorkers[0]?.source).toBe("lease");
+        } finally {
           rmSync(tmpDir, { force: true, recursive: true });
         }
       }),

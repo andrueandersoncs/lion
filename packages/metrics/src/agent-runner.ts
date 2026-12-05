@@ -47,6 +47,7 @@ export interface AgentRunRequest {
   readonly maxBudgetUsd?: number | undefined;
   readonly maxTurns?: number | undefined;
   readonly model?: string | undefined;
+  readonly onLogChunk?: ((stream: "stderr" | "stdout", chunk: string) => void) | undefined;
   readonly onProgress?: ((line: string) => void) | undefined;
   readonly printTimeout?: string | undefined;
   readonly prompt: string;
@@ -402,6 +403,13 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
   child.stdout.on("data", ((chunk) => {
   const txt = String(chunk);
   stdoutChunks.push(txt);
+  if (req.onLogChunk !== undefined) {
+    try {
+      req.onLogChunk("stdout", txt);
+    } catch (cbErr) {
+      undefined;
+    }
+  }
   if (req.onProgress !== undefined) {
     {
       lineBuf = `${lineBuf}${txt}`;
@@ -413,7 +421,17 @@ export const runAgentPromptAsync = (req: AgentRunRequest): Promise<AgentRunResul
     }
   }
 }));
-  child.stderr.on("data", ((chunk) => stderrChunks.push(String(chunk))));
+  child.stderr.on("data", ((chunk) => {
+  const text = String(chunk);
+  stderrChunks.push(text);
+  if (req.onLogChunk !== undefined) {
+    try {
+      req.onLogChunk("stderr", text);
+    } catch (cbErr) {
+      undefined;
+    }
+  }
+}));
   let settled: boolean = false;
   const finish: (code: number, errNote: string | undefined) => void = (code, errNote) => {
   if (settled) {
