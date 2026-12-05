@@ -343,6 +343,7 @@ packages/metrics/src/policy/external-cli-contracts.ts merge=lion-generated
 packages/metrics/src/policy/extract-bootstrap-safety.ts merge=lion-generated
 packages/metrics/src/policy/generated-artifacts-sync.ts merge=lion-generated
 packages/metrics/src/policy/immutable-research-sources.ts merge=lion-generated
+packages/metrics/src/policy/lion-app-formal-artifacts.ts merge=lion-generated
 packages/metrics/src/policy/living-arch-and-hook-hygiene.ts merge=lion-generated
 packages/metrics/src/policy/lockfile-workspace-version-sync.ts merge=lion-generated
 packages/metrics/src/policy/metrics-cli-flag-validation.ts merge=lion-generated

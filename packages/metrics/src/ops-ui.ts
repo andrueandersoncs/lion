@@ -97,6 +97,9 @@ export const buildOpsDashboardUi = (snap: OpsSnapshot, state: OpsUiState, proofC
   for (const p of snap.processes) {
     factStmts.push(["fact", ["ops/process", ["quote", p.id], ["quote", p.status], (p.exitCode ?? 0)]]);
   }
+  for (const w of snap.liveWorkers ?? []) {
+    factStmts.push(["fact", ["ops/live_worker", ["quote", w.agentId], ["quote", w.taskId], w.epoch, (w.pid ?? 0), ["quote", w.branch], ["quote", w.phase], w.alive, ["quote", w.source]]]);
+  }
   for (const pr of proofChecks) {
     factStmts.push(["fact", ["ops/proof_check", ["quote", pr.name], ["quote", pr.kind], pr.holds, pr.valid, ["quote", pr.detail]]]);
   }

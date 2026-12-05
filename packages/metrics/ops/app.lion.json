@@ -2,10 +2,12 @@
   "begin",
   ["relation", "ops/task", ["id", "status", "blocked", "expired", "lease_active"]],
   ["relation", "ops/process", ["id", "status", "exit_code"]],
+  ["relation", "ops/live_worker", ["agent_id", "task_id", "epoch", "pid", "branch", "phase", "alive", "source"]],
   ["relation", "ops/proof_check", ["name", "kind", "holds", "valid", "detail"]],
   ["relation", "ops/budget", ["spent_today", "daily_cap", "spent_week", "weekly_cap"]],
   ["relation", "ops/task_display", ["id", "label", "tone"]],
   ["relation", "ops/proc_display", ["id", "tone"]],
+  ["relation", "ops/active_worker", ["agent_id", "task_id", "phase", "source"]],
   ["relation", "ops/budget_alert", ["kind", "msg"]],
   ["relation", "ops/proof_ok", ["name"]],
 
@@ -24,6 +26,7 @@
   ["rule", ["ops/budget_alert", ["quote", "weekly"], ["quote", "Weekly research spend has reached >= 80% of charter cap."]], ["ops/budget", "?_", "?_", "?sw", "?wc"], ["number/greaterThan", "?wc", 0], ["number/greaterThanOrEqualTo", ["number/multiply", "?sw", 100], ["number/multiply", "?wc", 80]]],
 
   ["rule", ["ops/proof_ok", "?name"], ["ops/proof_check", "?name", "?_", true, true, "?_"]],
+  ["rule", ["ops/active_worker", "?a", "?t", "?ph", "?src"], ["ops/live_worker", "?a", "?t", "?_e", "?_pid", "?_b", "?ph", true, "?src"], ["not", ["=", "?ph", ["quote", "stopped"]]]],
 
   [
     "define",
@@ -234,9 +237,13 @@
         "begin",
         ["define", "tasks", ["object/get", "snap", ["quote", "tasks"]]],
         ["define", "procs", ["object/get", "snap", ["quote", "processes"]]],
+        ["define", "live_workers", ["object/get", "snap", ["quote", "liveWorkers"], ["array/make"]]],
         ["define", "runs", ["object/get", "snap", ["quote", "workerRuns"]]],
-        ["define", "active_tasks", ["array/filter", "tasks", ["lambda", ["t"], ["or", ["=", ["object/get", "t", ["quote", "status"]], ["quote", "claimed"]], ["object/get", "t", ["quote", "isBlocked"]]]]]],
+        ["define", "live_worker_tasks", ["array/map", "live_workers", ["lambda", ["w"], ["object/get", "w", ["quote", "taskId"]]]]],
+        ["define", "other_active_tasks", ["array/filter", "tasks", ["lambda", ["t"], ["and", ["not", ["array/includes?", "live_worker_tasks", ["object/get", "t", ["quote", "id"]]]], ["or", ["=", ["object/get", "t", ["quote", "status"]], ["quote", "claimed"]], ["object/get", "t", ["quote", "isBlocked"]]]]]]],
         ["define", "running_procs", ["array/filter", "procs", ["lambda", ["p"], ["=", ["object/get", "p", ["quote", "status"]], ["quote", "running"]]]]],
+        ["define", "running_worker_procs", ["array/filter", "running_procs", ["lambda", ["p"], ["=", ["object/get", "p", ["quote", "kind"]], ["quote", "worker"]]]]],
+        ["define", "active_worker_cnt", ["cond", [["number/greaterThan", ["array/length", "live_workers"], ["array/length", "running_worker_procs"]], ["array/length", "live_workers"]], ["else", ["array/length", "running_worker_procs"]]]],
         [
           "ui/stack",
           { "gap": ["quote", "md"], "id": ["quote", "ops-tab-overview"] },
@@ -247,13 +254,13 @@
               "ui/card",
               {
                 "id": ["quote", "ops-ov-procs"],
-                "subtitle": ["string/concat", ["number/toString", ["array/length", "running_procs"]], ["quote", " running · "], ["number/toString", ["array/length", "active_tasks"]], ["quote", " active or blocked tasks"]],
+                "subtitle": ["string/concat", ["number/toString", "active_worker_cnt"], ["quote", " active worker(s) · "], ["number/toString", ["array/length", "other_active_tasks"]], ["quote", " blocked or stale"]],
                 "title": ["quote", "Live Activity"]
               },
               [
                 "cond",
                 [
-                  ["and", ["=", ["array/length", "procs"], 0], ["=", ["array/length", "active_tasks"], 0]],
+                  ["and", ["=", ["array/length", "live_workers"], 0], ["=", ["array/length", "procs"], 0], ["=", ["array/length", "other_active_tasks"], 0]],
                   ["ui/text", { "id": ["quote", "ops-ov-no-procs"], "tone": ["quote", "muted"] }, ["quote", "All idle — launch workers on the Workers tab or start a research cycle on Researchers."]]
                 ],
                 [
@@ -261,6 +268,41 @@
                   [
                     "ui/stack",
                     { "gap": ["quote", "sm"], "id": ["quote", "ops-ov-activity-stack"] },
+                    [
+                      "cond",
+                      [
+                        ["number/greaterThan", ["array/length", "live_workers"], 0],
+                        [
+                          "ui/table",
+                          {
+                            "columns": ["array/make", { "key": ["quote", "agent"], "label": ["quote", "Worker"] }, { "key": ["quote", "task"], "label": ["quote", "Task"] }, { "key": ["quote", "phase"], "label": ["quote", "State"] }],
+                            "id": ["quote", "ops-ov-live-workers-table"],
+                            "rowKey": ["quote", "id"],
+                            "rows": [
+                              "array/map",
+                              ["array/slice", "live_workers", 0, 8],
+                              [
+                                "lambda",
+                                ["w"],
+                                [
+                                  "begin",
+                                  ["define", "wa", ["object/get", "w", ["quote", "agentId"]]],
+                                  ["define", "wt", ["object/get", "w", ["quote", "taskId"]]],
+                                  ["define", "wph", ["object/get", "w", ["quote", "phase"]]],
+                                  {
+                                    "agent": "wa",
+                                    "id": ["string/concat", "wa", ["quote", ":"], "wt"],
+                                    "phase": ["ui/badge", { "id": ["string/concat", ["quote", "ov-wph-"], "wa", ["quote", "-"], "wt"], "tone": ["quote", "ok"] }, "wph"],
+                                    "task": "wt"
+                                  }
+                                ]
+                              ]
+                            ]
+                          }
+                        ]
+                      ],
+                      ["else", null]
+                    ],
                     [
                       "cond",
                       [
@@ -313,7 +355,7 @@
                     [
                       "cond",
                       [
-                        ["number/greaterThan", ["array/length", "active_tasks"], 0],
+                        ["number/greaterThan", ["array/length", "other_active_tasks"], 0],
                         [
                           "ui/table",
                           {
@@ -322,7 +364,7 @@
                             "rowKey": ["quote", "id"],
                             "rows": [
                               "array/map",
-                              ["array/slice", "active_tasks", 0, 6],
+                              ["array/slice", "other_active_tasks", 0, 6],
                               [
                                 "lambda",
                                 ["t"],
@@ -517,6 +559,7 @@
         "begin",
         ["define", "d", ["object/get", "state", ["quote", "drafts"]]],
         ["define", "procs", ["object/get", "snap", ["quote", "processes"]]],
+        ["define", "live_workers", ["object/get", "snap", ["quote", "liveWorkers"], ["array/make"]]],
         ["define", "runs", ["object/get", "snap", ["quote", "workerRuns"]]],
         ["define", "frics", ["object/get", "snap", ["quote", "frictionEvents"]]],
         ["define", "sel_proc_id", ["object/get", "state", ["quote", "selectedProcessId"], null]],
@@ -546,6 +589,54 @@
         [
           "ui/stack",
           { "gap": ["quote", "md"], "id": ["quote", "ops-tab-workers"] },
+          [
+            "cond",
+            [
+              ["number/greaterThan", ["array/length", "live_workers"], 0],
+              [
+                "ui/card",
+                {
+                  "id": ["quote", "ops-active-workers-card"],
+                  "subtitle": ["string/concat", ["number/toString", ["array/length", "live_workers"]], ["quote", " live worker slot(s) observed across local and external pools"]],
+                  "title": ["quote", "Active Workers"]
+                },
+                [
+                  "ui/table",
+                  {
+                    "columns": ["array/make", { "key": ["quote", "agent"], "label": ["quote", "Worker"] }, { "key": ["quote", "task"], "label": ["quote", "Task"] }, { "key": ["quote", "phase"], "label": ["quote", "State"] }, { "key": ["quote", "pid"], "label": ["quote", "PID"] }, { "key": ["quote", "branch"], "label": ["quote", "Branch"] }, { "key": ["quote", "action"], "label": ["quote", "Action"] }],
+                    "id": ["quote", "ops-active-workers-table"],
+                    "rowKey": ["quote", "id"],
+                    "rows": [
+                      "array/map",
+                      "live_workers",
+                      [
+                        "lambda",
+                        ["w"],
+                        [
+                          "begin",
+                          ["define", "wa", ["object/get", "w", ["quote", "agentId"]]],
+                          ["define", "wt", ["object/get", "w", ["quote", "taskId"]]],
+                          ["define", "wep", ["object/get", "w", ["quote", "epoch"], 1]],
+                          ["define", "wpid", ["object/get", "w", ["quote", "pid"], null]],
+                          ["define", "wph", ["object/get", "w", ["quote", "phase"], ["quote", "running"]]],
+                          {
+                            "action": ["ui/button", { "action": { "agentId": "wa", "epoch": "wep", "taskId": "wt", "type": ["quote", "release-task"] }, "id": ["string/concat", ["quote", "ops-aw-rel-"], "wa", ["quote", "-"], "wt"], "label": ["quote", "Release"], "variant": ["quote", "ghost"] }],
+                            "agent": "wa",
+                            "branch": ["object/get", "w", ["quote", "branch"], ["quote", "—"]],
+                            "id": ["string/concat", "wa", ["quote", ":"], "wt"],
+                            "phase": ["ui/badge", { "id": ["string/concat", ["quote", "ops-aw-ph-"], "wa", ["quote", "-"], "wt"], "tone": ["quote", "ok"] }, "wph"],
+                            "pid": ["cond", [["not", ["=", "wpid", null]], ["number/toString", "wpid"]], ["else", ["quote", "external"]]],
+                            "task": "wt"
+                          }
+                        ]
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            ],
+            ["else", null]
+          ],
           [
             "ui/card",
             {
@@ -1173,8 +1264,20 @@
         ["define", "fr", ["object/get", "snap", ["quote", "frontier"]]],
         ["define", "bd", ["object/get", "snap", ["quote", "budget"]]],
         ["define", "m_items", ["object/get", "snap", ["quote", "mergeItems"]]],
-        ["define", "running_cnt", ["array/length", ["array/filter", "procs", ["lambda", ["p"], ["=", ["object/get", "p", ["quote", "status"]], ["quote", "running"]]]]]],
-        ["define", "active_leases", ["array/length", ["array/filter", "tasks", ["lambda", ["t"], ["and", ["not", ["=", ["object/get", "t", ["quote", "leaseAgent"], null], null]], ["not", ["=", ["object/get", "t", ["quote", "status"]], ["quote", "done"]]]]]]]],
+        ["define", "running_worker_procs", ["array/length", ["array/filter", "procs", ["lambda", ["p"], ["and", ["=", ["object/get", "p", ["quote", "status"]], ["quote", "running"]], ["=", ["object/get", "p", ["quote", "kind"]], ["quote", "worker"]]]]]]],
+        ["define", "live_worker_cnt", ["array/length", ["find", { "a": "?a", "t": "?t" }, ["ops/active_worker", "?a", "?t", "?_ph", "?_src"]]]],
+        ["define", "effective_workers", ["cond", [["number/greaterThan", "live_worker_cnt", "running_worker_procs"], "live_worker_cnt"], ["else", "running_worker_procs"]]],
+        [
+          "define",
+          "workers_caption",
+          [
+            "cond",
+            [["and", ["number/greaterThan", "live_worker_cnt", 0], ["=", "running_worker_procs", 0]], ["string/concat", ["number/toString", "live_worker_cnt"], ["quote", " active (external)"]]],
+            [["and", ["number/greaterThan", "live_worker_cnt", 0], ["number/greaterThan", "running_worker_procs", 0]], ["string/concat", ["number/toString", "live_worker_cnt"], ["quote", " active (managed)"]]],
+            [["number/greaterThan", "running_worker_procs", 0], ["quote", "starting pool..."]],
+            ["else", ["quote", "idle"]]
+          ]
+        ],
         ["define", "passing_proofs", ["array/length", ["find", "?n", ["ops/proof_ok", "?n"]]]],
         ["define", "tab", ["object/get", "state", ["quote", "activeTab"], ["quote", "overview"]]],
         ["define", "toast", ["object/get", "state", ["quote", "toast"], null]],
@@ -1221,7 +1324,7 @@
             "ui/grid",
             { "columns": 4, "gap": ["quote", "sm"], "id": ["quote", "ops-kpi-grid"] },
             ["ui/metric", { "caption": ["string/concat", ["number/toString", ["array/length", "tasks"]], ["quote", " total"]], "id": ["quote", "ops-kpi-queue"], "label": ["quote", "Queue"], "tone": ["quote", "accent"], "value": ["number/toString", ["object/get", "snap", ["quote", "claimableCount"]]] }],
-            ["ui/metric", { "caption": ["string/concat", ["number/toString", "active_leases"], ["quote", " active leases"]], "id": ["quote", "ops-kpi-workers"], "label": ["quote", "Workers"], "tone": ["cond", [["number/greaterThan", "running_cnt", 0], ["quote", "ok"]], ["else", ["quote", "muted"]]], "value": ["number/toString", "running_cnt"] }],
+            ["ui/metric", { "caption": "workers_caption", "id": ["quote", "ops-kpi-workers"], "label": ["quote", "Workers"], "tone": ["cond", [["number/greaterThan", "effective_workers", 0], ["quote", "ok"]], ["else", ["quote", "muted"]]], "value": ["number/toString", "effective_workers"] }],
             ["ui/metric", { "caption": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "uncoveredNiches"]]], ["quote", " uncovered"]], "id": ["quote", "ops-kpi-frontier"], "label": ["quote", "Frontier"], "tone": ["quote", "ok"], "value": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", "/"], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]]] }],
             ["ui/metric", { "caption": ["string/concat", ["fmt_cents", ["object/get", "bd", ["quote", "dailyCapCents"]]], ["quote", " cap"]], "id": ["quote", "ops-kpi-spend"], "label": ["quote", "Spend Today"], "tone": ["quote", "muted"], "value": ["fmt_cents", ["object/get", "bd", ["quote", "spentTodayCents"]]] }]
           ],
@@ -1235,7 +1338,7 @@
                 "array/make",
                 { "id": ["quote", "overview"], "label": ["quote", "Overview"] },
                 { "badge": ["number/toString", ["array/length", "tasks"]], "id": ["quote", "queue"], "label": ["quote", "Queue"] },
-                { "badge": ["number/toString", "running_cnt"], "id": ["quote", "workers"], "label": ["quote", "Workers"] },
+                { "badge": ["number/toString", "effective_workers"], "id": ["quote", "workers"], "label": ["quote", "Workers"] },
                 { "badge": ["string/concat", ["number/toString", ["object/get", "fr", ["quote", "coveredNiches"]]], ["quote", "/"], ["number/toString", ["object/get", "fr", ["quote", "totalNiches"]]]], "id": ["quote", "researchers"], "label": ["quote", "Researchers"] },
                 { "badge": ["number/toString", ["array/length", "m_items"]], "id": ["quote", "merge"], "label": ["quote", "Merge"] },
                 { "badge": ["string/concat", ["number/toString", "passing_proofs"], ["quote", "/"], ["number/toString", ["array/length", "proofs"]]], "id": ["quote", "proofs"], "label": ["quote", "Proofs"] }

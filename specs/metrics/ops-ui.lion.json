@@ -216,6 +216,32 @@
         ],
         [
           "for-of",
+          "w",
+          ["??", [".", "snap", "liveWorkers"], ["array/make"]],
+          [
+            ".call",
+            "factStmts",
+            "push",
+            [
+              "array/make",
+              ["quote", "fact"],
+              [
+                "array/make",
+                ["quote", "ops/live_worker"],
+                ["array/make", ["quote", "quote"], [".", "w", "agentId"]],
+                ["array/make", ["quote", "quote"], [".", "w", "taskId"]],
+                [".", "w", "epoch"],
+                ["??", [".", "w", "pid"], 0],
+                ["array/make", ["quote", "quote"], [".", "w", "branch"]],
+                ["array/make", ["quote", "quote"], [".", "w", "phase"]],
+                [".", "w", "alive"],
+                ["array/make", ["quote", "quote"], [".", "w", "source"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
           "pr",
           "proofChecks",
           [

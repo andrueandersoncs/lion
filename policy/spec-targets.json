@@ -1161,6 +1161,10 @@
       "target": "packages/metrics/src/policy/immutable-research-sources.ts"
     },
     {
+      "spec": "specs/metrics/policy-lion-app-formal-artifacts.lion.json",
+      "target": "packages/metrics/src/policy/lion-app-formal-artifacts.ts"
+    },
+    {
       "spec": "specs/metrics/policy-living-arch-and-hook-hygiene.lion.json",
       "target": "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts"
     },
@@ -2116,6 +2120,7 @@
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
     "packages/metrics/src/policy/immutable-research-sources.ts",
+    "packages/metrics/src/policy/lion-app-formal-artifacts.ts",
     "packages/metrics/src/policy/living-arch-and-hook-hygiene.ts",
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",

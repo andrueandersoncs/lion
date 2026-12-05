@@ -111,6 +111,7 @@
         "DEFAULT_LEASE_TTL_MS",
         "enqueueMergeItem",
         "queryRows",
+        "recordWorkerHeartbeat",
         "recordWorkFriction",
         "recordWorkTelemetry",
         "releaseWorkLease",
@@ -1087,6 +1088,45 @@
         ],
         [
           "define",
+          "workerPid",
+          [".", ["global", "process"], "pid"]
+        ],
+        [
+          "try",
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              "storePath",
+              [
+                "ts/async-lambda",
+                ["s"],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerHeartbeat",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "branch": "branch",
+                      "epoch": [".", "receipt", "epoch"],
+                      "phase": ["quote", "running"],
+                      "pid": "workerPid",
+                      "taskId": [".", "receipt", "taskId"],
+                      "updatedAtMs": [".call", ["global", "Date"], "now"]
+                    }
+                  ]
+                ]
+              ],
+              3
+            ]
+          ],
+          "initHbErr",
+          ["undefined"]
+        ],
+        [
+          "define",
           "hbTimer",
           [
             "ts/call",
@@ -1114,32 +1154,45 @@
                           "s"
                         ],
                         [
-                          "ts/await",
+                          "begin",
+                          ["define", "hbNow", [".call", ["global", "Date"], "now"]],
                           [
-                            "renewWorkLease",
-                            "s",
-                            {
-                              "agentId": "agentId",
-                              "epoch": [
-                                ".",
-                                "receipt",
-                                "epoch"
-                              ],
-                              "nowMs": [
-                                ".call",
-                                [
-                                  "global",
-                                  "Date"
+                            "ts/await",
+                            [
+                              "renewWorkLease",
+                              "s",
+                              {
+                                "agentId": "agentId",
+                                "epoch": [
+                                  ".",
+                                  "receipt",
+                                  "epoch"
                                 ],
-                                "now"
-                              ],
-                              "taskId": [
-                                ".",
-                                "receipt",
-                                "taskId"
-                              ],
-                              "ttlMs": "ttlMs"
-                            }
+                                "nowMs": "hbNow",
+                                "taskId": [
+                                  ".",
+                                  "receipt",
+                                  "taskId"
+                                ],
+                                "ttlMs": "ttlMs"
+                              }
+                            ]
+                          ],
+                          [
+                            "ts/await",
+                            [
+                              "recordWorkerHeartbeat",
+                              "s",
+                              {
+                                "agentId": "agentId",
+                                "branch": "branch",
+                                "epoch": [".", "receipt", "epoch"],
+                                "phase": ["quote", "running"],
+                                "pid": "workerPid",
+                                "taskId": [".", "receipt", "taskId"],
+                                "updatedAtMs": "hbNow"
+                              }
+                            ]
                           ]
                         ]
                       ],
@@ -1797,6 +1850,40 @@
             "ts/await",
             "inFlightHb"
           ]
+        ],
+        [
+          "try",
+          [
+            "ts/await",
+            [
+              "withSharedQueueRetry",
+              "repoRoot",
+              "storePath",
+              [
+                "ts/async-lambda",
+                ["s"],
+                [
+                  "ts/await",
+                  [
+                    "recordWorkerHeartbeat",
+                    "s",
+                    {
+                      "agentId": "agentId",
+                      "branch": "branch",
+                      "epoch": [".", "receipt", "epoch"],
+                      "phase": ["quote", "stopped"],
+                      "pid": "workerPid",
+                      "taskId": [".", "receipt", "taskId"],
+                      "updatedAtMs": [".call", ["global", "Date"], "now"]
+                    }
+                  ]
+                ]
+              ],
+              3
+            ]
+          ],
+          "stopHbErr",
+          ["undefined"]
         ],
         [
           "let",

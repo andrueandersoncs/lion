@@ -241,6 +241,52 @@
     ]
   ],
   [
+    "define",
+    "external_worker_visibility_soundness_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?live", "?managed"],
+          [
+            "and",
+            ["schema/fits?", "?live", "value/integer?"],
+            ["schema/fits?", "?managed", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?live", 0],
+            ["number/greaterThanOrEqualTo", "?managed", 0],
+            [
+              "not",
+              [
+                "and",
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                  "?live"
+                ],
+                [
+                  "number/greaterThanOrEqualTo",
+                  ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                  "?managed"
+                ],
+                [
+                  "or",
+                  ["=", "?live", 0],
+                  [
+                    "number/greaterThan",
+                    ["cond", [["number/greaterThan", "?live", "?managed"], "?live"], ["else", "?managed"]],
+                    0
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -297,6 +343,13 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "worker_timeout_unlimited_default"],
       "valid": ["proof/valid?", "worker_timeout_unlimited_default_proof"]
+    },
+    {
+      "detail": ["quote", "Effective worker count max(live_db_workers, managed_procs) is always >= both and never 0 while external workers are live"],
+      "holds": ["=", ["object/get", "external_worker_visibility_soundness_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "external_worker_visibility_soundness"],
+      "valid": ["proof/valid?", "external_worker_visibility_soundness_proof"]
     }
   ]
 ]

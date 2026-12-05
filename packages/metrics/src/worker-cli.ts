@@ -17,7 +17,7 @@ import { gitExec as gitInDir, type GitMergeCycleReport, resolveGitSha, runGitSpe
 import { hashRepoFile, resolveSharedProjectDbPath } from "./project-db-collectors.ts";
 import { claimNextClaimableWork, clampLeaseTtlMs, clampWatchIntervalMs, extractTaskScopeSpecs, parseScopeSpecs, type SharedQueueSessionHandle, sleepWatchMs, withSharedQueueRetry as runWithSharedQueueRetry } from "./queue-cli.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
+import { advanceWorkClock, completeWorkTask, DEFAULT_LEASE_TTL_MS, enqueueMergeItem, queryRows, recordWorkerHeartbeat, recordWorkFriction, recordWorkTelemetry, releaseWorkLease, renewWorkLease, type WorkLeaseReceipt } from "./work-queue.ts";
 import { collectMissingProcedureDeliverables, computeWorkerAfi, extractBlogSlugsFromPaths, formatBlogLiveUrl, isFeatureMagnitude } from "./worker-procedure-kernel.ts";
 
 export interface WorkerResumeContext {
@@ -295,8 +295,18 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   }
   const hbMs = clampHeartbeatMs(ttlMs);
   let inFlightHb: Promise<unknown> | undefined = undefined;
+  const workerPid = process.pid;
+  try {
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
+  } catch (initHbErr) {
+    undefined;
+  }
   const hbTimer = setInterval((() => {
-  inFlightHb = ((withSharedQueueRetry(repoRoot, storePath, (async (s) => await renewWorkLease(s, { agentId, "epoch": receipt.epoch, "nowMs": Date.now(), "taskId": receipt.taskId, ttlMs })), 3)).then((() => process.stderr.write(`[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)\n`)))).catch((() => undefined));
+  inFlightHb = ((withSharedQueueRetry(repoRoot, storePath, (async (s) => {
+  const hbNow = Date.now();
+  await renewWorkLease(s, { agentId, "epoch": receipt.epoch, "nowMs": hbNow, "taskId": receipt.taskId, ttlMs });
+  return await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "running", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": hbNow });
+}), 3)).then((() => process.stderr.write(`[${agentId}] heartbeat ${receipt.taskId} (running, lease renewed)\n`)))).catch((() => undefined));
 }), hbMs);
   process.stderr.write(`[${agentId}] claimed ${receipt.taskId} (epoch ${receipt.epoch}, branch ${branch})\n`);
   let resumeContext: WorkerResumeContext | undefined = undefined;
@@ -436,6 +446,11 @@ const executeSingleClaimedTask = async (repoRoot: string, storePath: string, tar
   clearInterval(hbTimer);
   if (inFlightHb !== undefined) {
     await inFlightHb;
+  }
+  try {
+    await withSharedQueueRetry(repoRoot, storePath, (async (s) => await recordWorkerHeartbeat(s, { agentId, branch, "epoch": receipt.epoch, "phase": "stopped", "pid": workerPid, "taskId": receipt.taskId, "updatedAtMs": Date.now() })), 3);
+  } catch (stopHbErr) {
+    undefined;
   }
   let headSha: string = baseSha;
   try {

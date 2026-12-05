@@ -91,6 +91,16 @@
   ],
   [
     "relation",
+    "work/worker_heartbeat",
+    ["agent_id", "task_id", "epoch", "pid", "branch", "phase", "updated_at"],
+    {
+      "certified": true,
+      "description": "Live worker process liveness heartbeat (phase: running, validating, stopped) recorded in the shared SQLite Project DB so Mission Control observes external and surviving workers across restarts",
+      "key": ["agent_id"]
+    }
+  ],
+  [
+    "relation",
     "work/scope_conflict",
     ["t1", "t2", "p1", "p2"],
     {
