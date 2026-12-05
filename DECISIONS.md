@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 559 questions have been decided, 317 records explain them, and of what the records assert, 1678 hold when Lion is run, 0 are broken, 731 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 560 questions have been decided, 318 records explain them, and of what the records assert, 1680 hold when Lion is run, 0 are broken, 732 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -565,6 +565,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
 | 2026-12-04 | [`quality-stage10-sub25-extraction-and-sub50-messages`](#quality-stage10-sub25-extraction-and-sub50-messages) | `stage10-sub25-extraction-and-sub50-messages` | [Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards](#quality-stage10-sub25-extraction-and-sub50-messages) |
 | 2026-12-04 | [`quality-stage11-sub20-extraction-and-sub40-messages`](#quality-stage11-sub20-extraction-and-sub40-messages) | `stage11-sub20-extraction-and-sub40-messages` | [Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate](#quality-stage11-sub20-extraction-and-sub40-messages) |
+| 2026-12-05 | [`site-capability-atlas-design`](#site-capability-atlas-design) | `lion-ui-capability-atlas-in-site-catalog` | [Interactive Lion Capability Atlas on lionlang.dev](#site-capability-atlas) |
 
 <a id="program-representation"></a>
 
@@ -13729,3 +13730,33 @@ Recorded 2026-12-04 in `history/notes/quality-stage11-sub20-extraction-and-sub40
 - Holds when Lion is run: `stage11-structured-fence-predicate` is `enforced`. "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts"
 - Holds when Lion is run: `stage11-sub40-message-wording` is `enforced`. "unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360"
 - Holds when Lion is run: `stage11-sub20-extraction-wave` is `enforced`. "extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings"
+
+<a id="site-capability-atlas-design"></a>
+
+## site-capability-atlas-design
+
+Now: `lion-ui-capability-atlas-in-site-catalog`.
+
+- 2026-12-05 `site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog` over `handwritten-html-page-in-docs`: "publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json" (`site-capability-atlas.json`)
+
+<a id="site-capability-atlas"></a>
+
+### Interactive Lion Capability Atlas on lionlang.dev
+
+Recorded 2026-12-05 in `history/notes/site-capability-atlas.json`.
+
+**Context.** Lion's capabilities span 11 packages, 445 specs, 29 special forms, 207 stdlib functions, 28 proof certificate kinds, 29 CLI commands, 45 UI primitives, and 37 modular policy invariants. Users needed an interactive, zero-loss web view on lionlang.dev to browse and search everything without wading through raw markdown.
+
+**Decision.** We will publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json, linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json.
+
+**Consequences.** Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page.
+
+**Alternatives considered.**
+
+- Ship a standalone handwritten Tailwind/JS HTML file directly inside docs/. Bypasses Lion's @lionlang/ui runtime, formal verifyUiProgram Datalog/SMT/TLA+ verification, site-catalog-sync policy, and Playwright browser-overflow physics oracle.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog`. "publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json"
+- Holds when Lion is run: rule `site-capability-atlas-invariant` holds. "linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json"
+- Holds when Lion is run: `site-capability-atlas-published` is `supported`. "Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page"

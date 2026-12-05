@@ -349,6 +349,9 @@ describe("the unified site navigation and generated landing page", () => {
         const navLinks = siteNavLinksFor(page);
         expect(navLinks.some((l) => l.href === "playground.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "docs.html")).toBe(true);
+        expect(
+          navLinks.some((l) => l.href === "artifacts/capability-atlas.html")
+        ).toBe(true);
         expect(navLinks.some((l) => l.href === "blog.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "research.html")).toBe(true);
         expect(navLinks.some((l) => l.href === "llms.txt")).toBe(true);
@@ -366,6 +369,17 @@ describe("the unified site navigation and generated landing page", () => {
         nestedNav.some((l) => l.href === "../blog.html" && l.current)
       ).toBe(true);
       expect(nestedNav.some((l) => l.href === "../docs.html")).toBe(true);
+      expect(
+        nestedNav.some((l) => l.href === "../artifacts/capability-atlas.html")
+      ).toBe(true);
+      expect(
+        ARTIFACT_SPECS.some(
+          (a) =>
+            a.id === "capability-atlas" &&
+            a.slug === "capability-atlas.html" &&
+            a.exampleFile === "capability-atlas.json"
+        )
+      ).toBe(true);
       expect(
         nestedNav.some((l) => l.external && l.href.startsWith("https://"))
       ).toBe(true);

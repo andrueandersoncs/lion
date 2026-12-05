@@ -368,6 +368,7 @@ const buildPlaygroundHtml = (
       <span class="pg-brand-sub">Artifact Gallery &amp; Live Studio</span>
       <nav aria-label="Site navigation">
         <a href="./docs.html">Docs</a>
+        <a href="./artifacts/capability-atlas.html">Capabilities</a>
         <a href="./research.html">Research</a>
         <a href="./llms.txt">llms.txt</a>
         <a href="./changelog.html">Changelog</a>

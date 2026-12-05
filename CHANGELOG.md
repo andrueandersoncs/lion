@@ -23,6 +23,7 @@
 
 - Upgrade bun run worker with a formally verified worker-procedure kernel, full Lion Procedure prompt instructions (plans, property tests, docs-model/blog publishing, friction lessons, and research probe replay), persistent work/telemetry and bounce friction logging, structured .cache/worker-runs reports, and opt-in --strict-procedure gating, while publishing our live Nonstop Research to Moldable REPL blog post. (`nonstop-research-moldable-blog-published` is `supported`)
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-mission-control-blog-published` is `supported`)
+- Visitors to lionlang.dev can explore every Lion capability family, workspace package, spec count, special form, stdlib function, proof certificate kind, CLI subcommand, UI primitive, lint rule, policy invariant, and showcase app interactively in a formally verified @lionlang/ui page (`site-capability-atlas-published` is `supported`)
 
 ### Decided
 
@@ -37,6 +38,7 @@
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (`ops-mission-control-dashboard-design`: `server-driven-lion-ui-ops-control-plane` over `inline-js-react-metrics-app`, `terminal-only-ops-clis`)
 - Execute Stage 10 across three structural pillars: push unextracted-surface-rate below 25% with an 18-module history and metrics extraction wave, push core message-wording-excess-rate below 50%, and add static 1-arg .replace() and satisfies lifting guards (`quality-stage10-sub25-extraction-and-sub50-messages`: `stage10-sub25-extraction-and-sub50-messages` over `leave-history-at-99pct-ceiling`, `couple-standalone-skill-scripts`)
 - Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store (`quality-stage11-sub20-extraction-and-sub40-messages`: `stage11-sub20-extraction-and-sub40-messages` over `keep-prose-regex-fence-matching`, `stop-above-20pct-unextracted-and-40pct-messages`)
+- publish packages/examples/capability-atlas.json as a 100% declarative @lionlang/ui + Datalog app registered in specs/site-runtime/site-catalog.lion.json (`site-capability-atlas-design`: `lion-ui-capability-atlas-in-site-catalog` over `handwritten-html-page-in-docs`)
 
 ### Rules
 
@@ -53,6 +55,7 @@
 - Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes. (rule `ops-mission-control-dashboard-invariant`)
 - guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests (rule `stage10-spec-grammar-replace-and-satisfies-live`)
 - export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts (rule `stage11-structured-fence-predicate-live`)
+- linked as Capabilities in siteNavLinksFor and footer navigation, built into docs/artifacts/capability-atlas.html and docs/playground.html, and announced via docs-model/blog/lion-capability-atlas.json (rule `site-capability-atlas-invariant`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

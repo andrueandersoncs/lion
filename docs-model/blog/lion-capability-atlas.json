@@ -1,0 +1,106 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "lion-capability-atlas",
+      "2026-12-05",
+      "The Lion Capability Atlas: Every Package, Spec, Prover, and Primitive in One Live @lionlang/ui App",
+      "We swept all 11 Lion packages, clients/python, 445 specs (490 theorems), and 929 commits into an interactive, formally verified @lionlang/ui Capability Atlas live at lionlang.dev/artifacts/capability-atlas.html — with zero information reduced and zero handwritten frontend JS.",
+      [
+        "quote",
+        ["capabilities", "ui", "formal-verification", "architecture", "datalog"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "Over 929 commits, Lion has grown from a JSON-based Lisp on Effect into a full-stack language and verification ecosystem spanning **11 workspace packages**, a zero-dependency **Python 3 SDK**, **445 declarative Lion specs** (**490** kernel-verified theorems), **29 special forms**, **207 standard library functions**, **28 kernel-verified proof certificate kinds**, **29 CLI subcommands**, **45 pure JSON `ui/*` primitives**, **37 modular policy invariants**, and **24 showcase apps**.",
+              "Rather than leaving that full capability inventory trapped in a static wall of Markdown, we published it directly on the live website as the **[Lion Capability Atlas](https://lionlang.dev/artifacts/capability-atlas.html)** (and editable live in **[Lion Studio](https://lionlang.dev/playground.html#preset=capability-atlas)**) — authored 100% as a declarative Lion JSON + Datalog + `@lionlang/ui` program (`packages/examples/capability-atlas.json`) with `0` lines added to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Capability Families",
+                "note": "Scheme/Racket, Lean, Z3, TLA+, Datalog±, Datomic, Rex, JAZ & Ops",
+                "value": "16"
+              },
+              {
+                "label": "Declarative Specs",
+                "note": "108 verified-kernel + 337 compiled-module across all 11 packages",
+                "value": "445 / 490 thms"
+              },
+              {
+                "label": "Reference Index",
+                "note": "Zero-loss searchable index of every form, fn, cert, CLI, UI, lint & app",
+                "value": "423 items"
+              },
+              {
+                "label": "Core Engine Delta",
+                "note": "Built purely as Lion JSON + site catalog specs",
+                "value": "0 LOC"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Four Interactive Views Powered Live by Lion Datalog"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Open **Capabilities** in the top navigation bar of `lionlang.dev` to explore four views backed directly by in-memory Lion Datalog relations (`cap_family`, `pkg_row`, `ref_section`, `arch_layer`, `ui_state`) and a live `aggregate/sum` + `proof/prove` accounting check:",
+              "- **Capability Atlas (16 Families)**: Filter by pillar (`Language & Types`, `Datalog & Datomic`, `Lean / Z3 / TLA+`, `Storage & Cloud`, `UI, Rex & AI`, `Self-Hosting, Ops & Quality`), filter by workspace package, or search across every feature, symbol, CLI flag, and verified source file path.",
+              "- **Packages & Specs (11 + Python + Skills)**: Visual bar chart of all `445` declarative specs across packages (`@lionlang/metrics` 167, `@lionlang/core` 153 above a 10-file TS host boundary, `@lionlang/ui` 26, `@lionlang/cli` 21, `@lionlang/repl` 19, `@lionlang/site-runtime` 17, `@lionlang/history` 14, `@lionlang/agent` 12, `@lionlang/rex` 12, `@lionlang/typesafe-ai` 3, `packages/examples` 1) plus a clickable Package-to-Capability matrix.",
+              "- **Complete Reference Index (423 Entries)**: Searchable zero-loss drilldowns for all `29` special forms (+ call dispatch), all `207` stdlib functions across 15 namespaces (tagged for `unsafe` and `lattice`), all `28` kernel-verified proof certificate kinds (+ release certificate), all `29` CLI subcommands, all `45` `ui/*` primitives & `10` design-craft skills, all `12` self-hosted Datalog lint rules, all `37` modular policy invariants, and all `24` showcase apps.",
+              "- **Architecture & Audit Notes**: Clickable 3-layer architecture map, the exact 10-file `@lionlang/core` TypeScript host boundary, live kernel-checked accounting proof, and four code-audit nuances discovered during the sweep."
+            ]
+          },
+          {
+            "code": "# Verify the Capability Atlas with Lion's static/Datalog linter and formal UI/UX verifier\nbun run packages/cli/dist/bin.mjs check packages/examples/capability-atlas.json\nbun run packages/cli/dist/bin.mjs ui verify packages/examples/capability-atlas.json",
+            "kind": "code",
+            "label": "Checking and formally verifying packages/examples/capability-atlas.json",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Dogfooding Lion's Formal UI Verification & Browser Physics Oracle"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Because the Capability Atlas is authored directly in Lion JSON and registered in `specs/site-runtime/site-catalog.lion.json`, every build automatically validates it through Lion's entire website verification pipeline: `lion check` returns `0` warnings, `verifyUiProgram` passes all WCAG 2.1 AA/AAA contrast, ARIA, and unified-craft Datalog rules (`hardPassed: true`, `violations: []`, `0` unverified boundaries), `bun run policy` enforces `site-catalog-sync`, and Playwright's `browser-overflow.test.ts` checks every tab across mobile (`375px`), desktop (`1280px`), and the 3-pane Lion Studio split for zero container or glyph overflow."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Running a code-grounded sweep also surfaced four concrete audit nuances documented transparently inside the Atlas: `json-schema.ts` `SPECIAL_FORM_DEFS` omits `!=` despite `SPECIAL_FORM_NAMES` having 29 forms; `modules/graph.ts` header JSDoc mentions A*, MST, and max-flow while `GRAPH_SPECS` exports 12 algorithms; `modules/quantity.ts` implements exact unit-exponent algebra without an SI prefix factor table; and Datomic capabilities span `db/*` alongside `snapshot`, `assuming`, `exciseDatabase`, `lion diff`, and `listenDatabase`.",
+            "title": "Code-verified audit nuances preserved transparently",
+            "tone": "amber"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Point-in-time snapshot**: `packages/examples/capability-atlas.json` captures HEAD (`f78c74e7`, 929 commits); future packages or specs will require updating its facts (or generating them directly from the Unified Project DB in a follow-up).",
+              "**Payload footprint**: Storing all 16 full-text families and 423 reference items inside one zero-loss JSON artifact keeps the page 100% offline-exportable with zero network calls at the cost of a ~874 KB standalone HTML payload.",
+              "**Zero `@lionlang/core` cost**: No core specs, evaluator paths, or runtime dependencies were touched."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]
