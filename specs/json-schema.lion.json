@@ -5,17 +5,29 @@
   "description": "JSON Schema Draft 2020-12 compiler for Lion schemas, databases, and constrained Lion program grammars.",
   "imports": [
     {
+      "from": "@/logic/aggregate-kernel",
+      "names": [
+        "BUILTIN_AGGREGATE_OPS"
+      ]
+    },
+    {
       "from": "@/logic/database",
       "typeNames": [
         "LogicDatabase"
       ]
     },
     {
+      "from": "@/logic/query-options",
+      "names": [
+        "FORM_OPTIONS"
+      ]
+    },
+    {
       "from": "@/logic/terms",
       "names": [
-        "buildOf",
+        "describeSchema",
         "isPlainObject",
-        "nameOf",
+        "optionalInner",
         "scalarsetSpec",
         "schemaOf"
       ]
@@ -273,15 +285,357 @@
       ]
     },
     {
-      "name": "COMMON_FORMS",
+      "name": "OPTION_SCHEMAS",
+      "doc": "Per-option JSON Schemas keyed by canonical option name from `FORM_OPTIONS`.",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, JsonSchema>>",
+      "value": [
+        "object/spread",
+        [
+          "kv",
+          "assert",
+          [
+            "object/spread",
+            [
+              "kv",
+              "enum",
+              [
+                "array/make",
+                "none",
+                "some"
+              ]
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "backfill",
+          [
+            "object/spread",
+            [
+              "kv",
+              "type",
+              "object"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "certified",
+          [
+            "object/spread",
+            [
+              "kv",
+              "type",
+              "boolean"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "description",
+          [
+            "object/spread",
+            [
+              "kv",
+              "type",
+              "string"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "fulltext",
+          [
+            "object/spread",
+            [
+              "kv",
+              "items",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "minLength",
+                  1
+                ],
+                [
+                  "kv",
+                  "type",
+                  "string"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "type",
+              "array"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "history",
+          [
+            "object/spread",
+            [
+              "kv",
+              "type",
+              "boolean"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "key",
+          "STRING_OR_ARRAY"
+        ],
+        [
+          "kv",
+          "limit",
+          [
+            "object/spread",
+            [
+              "kv",
+              "minimum",
+              0
+            ],
+            [
+              "kv",
+              "type",
+              "integer"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "merge",
+          [
+            "object/spread",
+            [
+              "kv",
+              "additionalProperties",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "anyOf",
+                  [
+                    "array/make",
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "enum",
+                        "BUILTIN_AGGREGATE_OPS"
+                      ]
+                    ],
+                    [
+                      "object/spread",
+                      [
+                        "kv",
+                        "$ref",
+                        "#/$defs/FormLambda"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "type",
+              "object"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "offset",
+          [
+            "object/spread",
+            [
+              "kv",
+              "minimum",
+              0
+            ],
+            [
+              "kv",
+              "type",
+              "integer"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "order",
+          "STRING_OR_ARRAY"
+        ],
+        [
+          "kv",
+          "persist",
+          [
+            "object/spread",
+            [
+              "kv",
+              "type",
+              "boolean"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "references",
+          [
+            "object/spread",
+            [
+              "kv",
+              "additionalProperties",
+              [
+                "fixedTuple",
+                [
+                  "array/make",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "minLength",
+                      1
+                    ],
+                    [
+                      "kv",
+                      "type",
+                      "string"
+                    ]
+                  ],
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "minLength",
+                      1
+                    ],
+                    [
+                      "kv",
+                      "type",
+                      "string"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "type",
+              "object"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "schema",
+          [
+            "object/spread",
+            [
+              "kv",
+              "type",
+              "string"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "stats",
+          [
+            "object/spread",
+            [
+              "kv",
+              "type",
+              "boolean"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "synonyms",
+          [
+            "object/spread",
+            [
+              "kv",
+              "items",
+              [
+                "object/spread",
+                [
+                  "kv",
+                  "minLength",
+                  1
+                ],
+                [
+                  "kv",
+                  "type",
+                  "string"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "type",
+              "array"
+            ]
+          ]
+        ],
+        [
+          "kv",
+          "where",
+          "EXPR_REF"
+        ]
+      ]
+    },
+    {
+      "name": "MUTATION_ONLY_FORMS",
       "export": false,
       "afterFunctions": true,
       "runtimeOnly": true,
       "value": [
-        ".call",
-        "begin,define,quote,lambda,cond,match,exists,some,was,not,and,or,=,!=,in",
-        "split",
-        ","
+        "new",
+        "Set",
+        [
+          "array/make",
+          "relation",
+          [
+            "quote",
+            "schema"
+          ],
+          "rule",
+          "fact",
+          "retract",
+          "invariant"
+        ]
+      ]
+    },
+    {
+      "name": "QUERY_ONLY_FORMS",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          "eval",
+          [
+            "quote",
+            "query"
+          ],
+          "find",
+          "assuming",
+          "why",
+          "snapshot",
+          "set!",
+          "delay"
+        ]
       ]
     },
     {
@@ -291,22 +645,24 @@
       "runtimeOnly": true,
       "type": "readonly string[]",
       "value": [
-        "array/make",
+        ".call",
+        "SPECIAL_FORM_NAMES",
+        "filter",
         [
-          "spread",
-          "COMMON_FORMS"
-        ],
-        "eval",
-        [
-          "quote",
-          "query"
-        ],
-        "find",
-        "assuming",
-        "why",
-        "snapshot",
-        "set!",
-        "delay"
+          "lambda",
+          [
+            "name"
+          ],
+          [
+            "not",
+            [
+              ".call",
+              "MUTATION_ONLY_FORMS",
+              "has",
+              "name"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -316,20 +672,24 @@
       "runtimeOnly": true,
       "type": "readonly string[]",
       "value": [
-        "array/make",
+        ".call",
+        "SPECIAL_FORM_NAMES",
+        "filter",
         [
-          "spread",
-          "COMMON_FORMS"
-        ],
-        "relation",
-        [
-          "quote",
-          "schema"
-        ],
-        "rule",
-        "fact",
-        "retract",
-        "invariant"
+          "lambda",
+          [
+            "name"
+          ],
+          [
+            "not",
+            [
+              ".call",
+              "QUERY_ONLY_FORMS",
+              "has",
+              "name"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -467,28 +827,24 @@
               "EXPR_REF"
             ],
             [
-              "strictObject",
+              "optionsSchemaFor",
               [
-                "object/spread",
+                ".",
                 [
-                  "kv",
-                  "persist",
-                  [
-                    "object/spread",
-                    [
-                      "kv",
-                      "type",
-                      "boolean"
-                    ]
-                  ]
-                ]
+                  ".",
+                  "FORM_OPTIONS",
+                  "define"
+                ],
+                "names"
               ],
               [
-                "array/make",
+                ".",
                 [
-                  "quote",
-                  "persist"
-                ]
+                  ".",
+                  "FORM_OPTIONS",
+                  "define"
+                ],
+                "names"
               ]
             ]
           ]
@@ -557,32 +913,24 @@
               "array/make",
               "EXPR_REF",
               [
-                "strictObject",
+                "optionsSchemaFor",
                 [
-                  "object/spread",
+                  ".",
                   [
-                    "kv",
-                    "assert",
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "enum",
-                        [
-                          "array/make",
-                          "none",
-                          "some"
-                        ]
-                      ]
-                    ]
-                  ]
+                    ".",
+                    "FORM_OPTIONS",
+                    "invariant"
+                  ],
+                  "names"
                 ],
                 [
-                  "array/make",
+                  ".",
                   [
-                    "quote",
-                    "assert"
-                  ]
+                    ".",
+                    "FORM_OPTIONS",
+                    "invariant"
+                  ],
+                  "names"
                 ]
               ]
             ]
@@ -1037,10 +1385,7 @@
         ],
         [
           "for-of",
-          [
-            "key",
-            "fieldSchema"
-          ],
+          "entry",
           [
             ".call",
             [
@@ -1052,9 +1397,27 @@
           ],
           [
             "define",
-            "built",
+            "key",
             [
-              "buildOf",
+              "index",
+              "entry",
+              0
+            ]
+          ],
+          [
+            "define",
+            "fieldSchema",
+            [
+              "index",
+              "entry",
+              1
+            ]
+          ],
+          [
+            "define",
+            "opt",
+            [
+              "optionalInner",
               "fieldSchema"
             ]
           ],
@@ -1062,28 +1425,13 @@
             "define",
             "isOpt",
             [
-              "and",
-              [
-                "not",
-                [
-                  "=",
-                  "built",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
+              "not",
               [
                 "=",
+                "opt",
                 [
-                  "nameOf",
-                  [
-                    ".",
-                    "built",
-                    "by"
-                  ]
-                ],
-                "schema/optional"
+                  "undefined"
+                ]
               ]
             ]
           ],
@@ -1097,15 +1445,7 @@
                 "cond",
                 [
                   "isOpt",
-                  [
-                    "index",
-                    [
-                      ".",
-                      "built",
-                      "args"
-                    ],
-                    0
-                  ]
+                  "opt"
                 ],
                 [
                   "else",
@@ -1122,13 +1462,10 @@
               "isOpt"
             ],
             [
-              "begin",
-              [
-                ".call",
-                "required",
-                "push",
-                "key"
-              ]
+              ".call",
+              "required",
+              "push",
+              "key"
             ]
           ]
         ],
@@ -2202,26 +2539,33 @@
         "begin",
         [
           "define",
-          "named",
+          "desc",
           [
-            "schemaOf",
+            "describeSchema",
             "schema"
           ]
         ],
         [
-          "if",
+          "switch",
           [
-            "not",
-            [
-              "=",
-              "named",
-              [
-                "undefined"
-              ]
-            ]
+            ".",
+            "desc",
+            "kind"
           ],
           [
-            "begin",
+            "case",
+            [
+              "named"
+            ],
+            [
+              "define",
+              "named",
+              [
+                ".",
+                "desc",
+                "info"
+              ]
+            ],
             [
               "if",
               [
@@ -2258,7 +2602,7 @@
                 ]
               ],
               [
-                "begin",
+                "block",
                 [
                   ".call",
                   [
@@ -2333,190 +2677,148 @@
                 ]
               ]
             ]
-          ]
-        ],
-        [
-          "define",
-          "built",
-          [
-            "buildOf",
-            "schema"
-          ]
-        ],
-        [
-          "if",
-          [
-            "not",
-            [
-              "=",
-              "built",
-              [
-                "undefined"
-              ]
-            ]
           ],
           [
-            "begin",
+            "case",
             [
-              "define",
-              "fnName",
+              "combinator"
+            ],
+            [
+              "return",
               [
-                "nameOf",
+                "compileBuiltSchema",
                 [
                   ".",
-                  "built",
-                  "by"
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "not",
-                [
-                  "=",
-                  "fnName",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "begin",
-                [
-                  "return",
-                  [
-                    "compileBuiltSchema",
-                    "fnName",
-                    [
-                      ".",
-                      "built",
-                      "args"
-                    ],
-                    "ctx"
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "schema"
-            ],
-            "function"
-          ],
-          [
-            "begin",
-            [
-              "define",
-              "fnName",
-              [
-                "nameOf",
-                "schema"
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "fnName",
-                    [
-                      "undefined"
-                    ]
-                  ]
+                  "desc",
+                  "name"
                 ],
                 [
-                  "in-op",
-                  "fnName",
-                  "VALUE_PREDICATE_MAP"
-                ]
-              ],
+                  ".",
+                  "desc",
+                  "args"
+                ],
+                "ctx"
+              ]
+            ]
+          ],
+          [
+            "case",
+            [
+              "predicate"
+            ],
+            [
+              "return",
               [
-                "begin",
+                "cond",
                 [
-                  "return",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "=",
+                        [
+                          ".",
+                          "desc",
+                          "name"
+                        ],
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ],
+                    [
+                      "in-op",
+                      [
+                        ".",
+                        "desc",
+                        "name"
+                      ],
+                      "VALUE_PREDICATE_MAP"
+                    ]
+                  ],
                   [
                     "as",
                     [
                       "index",
                       "VALUE_PREDICATE_MAP",
-                      "fnName"
+                      [
+                        ".",
+                        "desc",
+                        "name"
+                      ]
                     ],
                     "JsonSchema"
                   ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread"
+                  ]
                 ]
               ]
-            ],
-            [
-              "return",
-              [
-                "object/spread"
-              ]
             ]
-          ]
-        ],
-        [
-          "if",
-          [
-            ".call",
-            [
-              "global",
-              "Array"
-            ],
-            "isArray",
-            "schema"
           ],
           [
-            "begin",
+            "case",
+            [
+              "tuple"
+            ],
             [
               "return",
               [
                 "compileTupleSchema",
-                "schema",
+                [
+                  ".",
+                  "desc",
+                  "items"
+                ],
                 "ctx",
                 false
               ]
             ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "isPlainObject",
-            "schema"
           ],
           [
-            "begin",
+            "case",
+            [
+              "record"
+            ],
             [
               "return",
               [
                 "compileRecordSchema",
-                "schema",
+                [
+                  ".",
+                  "desc",
+                  "fields"
+                ],
                 "ctx",
                 false
               ]
             ]
-          ]
-        ],
-        [
-          "return",
+          ],
           [
-            "object/spread",
+            "case",
             [
-              "kv",
-              "const",
+              "literal"
+            ],
+            [
+              "return",
               [
-                "toJsonLiteral",
-                "schema"
+                "object/spread",
+                [
+                  "kv",
+                  "const",
+                  [
+                    "toJsonLiteral",
+                    [
+                      ".",
+                      "desc",
+                      "value"
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -3000,6 +3302,61 @@
           "type",
           "object"
         ]
+      ]
+    },
+    {
+      "name": "optionsSchemaFor",
+      "doc": "Derives a strict JSON Schema object directly from a `FORM_OPTIONS.<form>.names` list.",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "names",
+          "readonly string[]"
+        ],
+        [
+          "required?",
+          "readonly string[]"
+        ]
+      ],
+      "returns": "JsonSchema",
+      "body": [
+        "strictObject",
+        [
+          ".call",
+          [
+            "global",
+            "Object"
+          ],
+          "fromEntries",
+          [
+            ".call",
+            "names",
+            "map",
+            [
+              "lambda",
+              [
+                "name"
+              ],
+              [
+                "array/make",
+                "name",
+                [
+                  "??",
+                  [
+                    "index",
+                    "OPTION_SCHEMAS",
+                    "name"
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        "required"
       ]
     },
     {
@@ -3728,64 +4085,15 @@
               "kv",
               "QueryOptions",
               [
-                "strictObject",
+                "optionsSchemaFor",
                 [
-                  "object/spread",
+                  ".",
                   [
-                    "kv",
-                    "assert",
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "enum",
-                        [
-                          "array/make",
-                          "none",
-                          "some"
-                        ]
-                      ]
-                    ]
+                    ".",
+                    "FORM_OPTIONS",
+                    "query"
                   ],
-                  [
-                    "kv",
-                    "limit",
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "minimum",
-                        0
-                      ],
-                      [
-                        "kv",
-                        "type",
-                        "integer"
-                      ]
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "offset",
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "minimum",
-                        0
-                      ],
-                      [
-                        "kv",
-                        "type",
-                        "integer"
-                      ]
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "order",
-                    "STRING_OR_ARRAY"
-                  ]
+                  "names"
                 ]
               ]
             ],
@@ -3793,73 +4101,15 @@
               "kv",
               "RelationOptions",
               [
-                "strictObject",
+                "optionsSchemaFor",
                 [
-                  "object/spread",
+                  ".",
                   [
-                    "kv",
-                    "key",
-                    "STRING_OR_ARRAY"
+                    ".",
+                    "FORM_OPTIONS",
+                    "relation"
                   ],
-                  [
-                    "kv",
-                    "merge",
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "additionalProperties",
-                        [
-                          "object/spread",
-                          [
-                            "kv",
-                            "anyOf",
-                            [
-                              "array/make",
-                              [
-                                "object/spread",
-                                [
-                                  "kv",
-                                  "pattern",
-                                  "^aggregate/"
-                                ],
-                                [
-                                  "kv",
-                                  "type",
-                                  "string"
-                                ]
-                              ],
-                              [
-                                "object/spread",
-                                [
-                                  "kv",
-                                  "$ref",
-                                  "#/$defs/FormLambda"
-                                ]
-                              ]
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "kv",
-                        "type",
-                        "object"
-                      ]
-                    ]
-                  ],
-                  [
-                    "kv",
-                    "schema",
-                    [
-                      "object/spread",
-                      [
-                        "kv",
-                        "type",
-                        "string"
-                      ]
-                    ]
-                  ]
+                  "names"
                 ]
               ]
             ],

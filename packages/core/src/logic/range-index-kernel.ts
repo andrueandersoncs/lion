@@ -1,11 +1,48 @@
 // Generated from specs/range-index-kernel.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Verified ordered range-index comparison classification, interval boundary matching, and window clamping kernel.
+ * Verified ordered range-index comparison classification, canonical comparison-op normalization/flipping, interval boundary matching, and window clamping kernel.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  * - [prove] matchesRangeCmp accepts exact boundary values iff the bound is inclusive (proved: true, proof/valid?: true)
  * - [prove] clampRangeStart and clampRangeEnd always keep start and end within [0, length] for non-negative length (proved: true, proof/valid?: true)
+ * - [prove] flipComparisonOp is an involution on ordered comparisons, swaps lower/upper direction, preserves inclusivity, and normalizeComparisonOp covers all NUMERIC_ORDER_OPS (proved: true, proof/valid?: true)
  */
+
+export type NormalizedCmpOp = "!=" | "<" | "<=" | "=" | ">" | ">=";
+
+/** Canonical list of Lion numeric ordering comparison operators. */
+export const NUMERIC_ORDER_OPS: readonly string[] = ["number/greaterThan","number/greaterThanOrEqualTo","number/lessThan","number/lessThanOrEqualTo"];
+
+const FLIP_COMPARISON_OP_TABLE: Readonly<Record<string, string | undefined>> = {
+  "number/greaterThan": "number/lessThan",
+  "number/greaterThanOrEqualTo": "number/lessThanOrEqualTo",
+  "number/lessThan": "number/greaterThan",
+  "number/lessThanOrEqualTo": "number/greaterThanOrEqualTo",
+  "string/greaterThan": "string/lessThan",
+  "string/lessThan": "string/greaterThan",
+};
+
+/** Reverses an ordered Lion comparison operator when swapping operands (`a < b` <=> `b > a`), or undefined if not an ordered comparison. */
+export const flipComparisonOp = (op: string): string | undefined =>
+  FLIP_COMPARISON_OP_TABLE[op];
+
+const NORMALIZE_COMPARISON_OP_TABLE: Readonly<Record<string, NormalizedCmpOp | undefined>> = {
+  "!=": "!=",
+  "<": "<",
+  "<=": "<=",
+  "=": "=",
+  ">": ">",
+  ">=": ">=",
+  "number/equals?": "=",
+  "number/greaterThan": ">",
+  "number/greaterThanOrEqualTo": ">=",
+  "number/lessThan": "<",
+  "number/lessThanOrEqualTo": "<=",
+};
+
+/** Normalizes a Lion symbolic or namespaced numeric comparison operator to its canonical operator token, or undefined if not a comparison. */
+export const normalizeComparisonOp = (op: string): NormalizedCmpOp | undefined =>
+  NORMALIZE_COMPARISON_OP_TABLE[op];
 
 /** Whether a Lion comparison operator constrains a lower bound (`>`, `>=`). */
 export const isLowerBoundOp = (op: string): boolean =>

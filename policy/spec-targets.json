@@ -217,6 +217,10 @@
       "target": "packages/core/src/evaluation/asking.ts"
     },
     {
+      "spec": "specs/eval-ast-walk.lion.json",
+      "target": "packages/core/src/evaluation/ast-walk.ts"
+    },
+    {
       "spec": "specs/bf-array.lion.json",
       "target": "packages/core/src/evaluation/base-forms/array.ts"
     },
@@ -1761,6 +1765,10 @@
       "target": "packages/rex/src/index.ts"
     },
     {
+      "spec": "specs/rex/loopback-http-kernel.lion.json",
+      "target": "packages/rex/src/loopback-http-kernel.ts"
+    },
+    {
       "spec": "specs/rex/lua-kernel.lion.json",
       "target": "packages/rex/src/lua-kernel.ts"
     },
@@ -2048,6 +2056,7 @@
     "packages/core/src/analysis/checks.ts",
     "packages/core/src/analysis/lint.ts",
     "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/ast-walk.ts",
     "packages/core/src/evaluation/base-forms/array.ts",
     "packages/core/src/evaluation/base-forms/primitive.ts",
     "packages/core/src/evaluation/base-forms/record.ts",
@@ -2434,6 +2443,7 @@
     "packages/rex/src/cli-contract-kernel.ts",
     "packages/rex/src/client.ts",
     "packages/rex/src/index.ts",
+    "packages/rex/src/loopback-http-kernel.ts",
     "packages/rex/src/lua-kernel.ts",
     "packages/rex/src/mcp-kernel.ts",
     "packages/rex/src/osc-kernel.ts",

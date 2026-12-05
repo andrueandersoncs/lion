@@ -17,6 +17,7 @@ import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueue
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
+import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { completeMergedWorkTask, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
@@ -67,6 +68,7 @@ export interface GitMergeCycleReport {
   readonly finalTargetSha: string;
   readonly initialTargetSha: string;
   readonly probesRefreshed?: boolean | undefined;
+  readonly promotedTasks?: readonly string[] | undefined;
   readonly targetBranch: string;
 }
 
@@ -217,19 +219,14 @@ export const resolveGeneratedMergeConflicts = (wtDir: string, branch: string): {
     }
   }
   const sem = resolveFrictionConflictsInRepo(wtDir, conflicted, mergeFrictionJson);
-  if (sem.failed.length > 0) {
-    {
-      gitExec(wtDir, ["merge", "--abort"]);
-      return { "error": `semantic-merge-conflict:${branch}:${(sem.failed.map(((f: { readonly path: string }) => f.path))).join(",")}`, "ok": false, "resolvedGenerated": 0 };
-    }
-  }
   const wtGenSet = new Set<string>(generatedPathsOf(wtDir));
   wtGenSet.add("packages/examples/capability-atlas.json");
   const classified = classifyConflicts(sem.remaining, wtGenSet);
-  if (classified.handwritten.length > 0) {
+  const allHandwritten = [...(classified.handwritten), ...(sem.failed.map(((f: { readonly path: string }) => f.path)))];
+  if (allHandwritten.length > 0) {
     {
       gitExec(wtDir, ["merge", "--abort"]);
-      return { "error": `git-merge-conflict:${branch} (${(classified.handwritten.slice(0, 4)).join(",")})`, "handwritten": classified.handwritten, "ok": false, "resolvedGenerated": 0 };
+      return { "error": `git-merge-conflict:${branch} (${(allHandwritten.slice(0, 4)).join(",")})`, "handwritten": allHandwritten, "ok": false, "resolvedGenerated": 0 };
     }
   }
   for (const genPath of classified.generated) {
@@ -344,7 +341,7 @@ export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch:
 
 /** Best-effort post-merge refresh of research/model.json capability probes when one or more research-backed (res-*) branches land on the target branch. */
 export const refreshResearchProbesAfterMerge = (repoRoot: string, mergedItems: readonly MergeQueueCandidate[]): boolean => {
-  const hasResearch = mergedItems.some(((it: MergeQueueCandidate) => it.branch.includes("res-") || it.id.includes("res-")));
+  const hasResearch = mergedItems.some(((it: MergeQueueCandidate) => it.branch.startsWith("research/auto/") || it.branch.includes("res-") || it.id.includes("res-")));
   if (!(hasResearch)) {
     return false;
   }
@@ -512,8 +509,35 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
   const entry = validatedShas.get(batchKey(batch));
   if (entry !== undefined) {
     {
-      advanceTargetRefCas(repoRoot, targetBranch, entry.mergedSha, entry.expectedBase);
-      currentTargetSha = entry.mergedSha;
+      let shaToLand: string = entry.mergedSha;
+      let expectedBase: string = entry.expectedBase;
+      const liveTargetSha = resolveGitSha(repoRoot, targetBranch);
+      if (liveTargetSha !== expectedBase) {
+        {
+          const retryWt = mkdtempSync(join(tmpdir(), "lion-mq-cas-"));
+          try {
+            const retryRes = await validateBatchInWorktree(repoRoot, retryWt, liveTargetSha, batch, options, validatedShas, resolveStats);
+            cleanupDetachedWorktree(repoRoot, retryWt);
+            if (!(retryRes.ok)) {
+              throw new Error(`CAS-race re-validation failed for ${targetBranch}: ${retryRes.error ?? "unknown"}`);
+            }
+            const nextEntry = validatedShas.get(batchKey(batch));
+            if (nextEntry !== undefined) {
+              {
+                shaToLand = nextEntry.mergedSha;
+                expectedBase = nextEntry.expectedBase;
+              }
+            }
+          } catch (casErr) {
+            {
+              cleanupDetachedWorktree(repoRoot, retryWt);
+              throw casErr;
+            }
+          }
+        }
+      }
+      advanceTargetRefCas(repoRoot, targetBranch, shaToLand, expectedBase);
+      currentTargetSha = shaToLand;
     }
   }
   if (useDb) {
@@ -588,7 +612,28 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
 }));
   }
   const probesRefreshed = !(dryRun) && (options.refreshProbes !== false) && (cycle.merged.length > 0) ? refreshResearchProbesAfterMerge(repoRoot, cycle.merged) : false;
-  return { "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, targetBranch };
+  const promotedTasks = [] as string[];
+  if (!(dryRun) && useDb && (cycle.merged.length > 0)) {
+    for (const mItem of cycle.merged) {
+      if (mItem.branch.startsWith("research/auto/")) {
+        try {
+          {
+            const rawTail = mItem.branch.slice(14);
+            const runSlug = rawTail.replace(new RegExp("^\\d{8}-"), "");
+            const promRep = await promoteRoadmapCandidatesToQueue({ "dryRun": false, repoRoot, "runId": runSlug, "storePath": options.storePath });
+            for (const pRow of promRep.results) {
+              if (pRow.status === "enqueued") {
+                promotedTasks.push(pRow.taskId);
+              }
+            }
+          }
+        } catch (promErr) {
+          undefined;
+        }
+      }
+    }
+  }
+  return { "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, targetBranch };
 };
 
 /** Executes bun run merge-queue CLI against the shared Project DB and detached git worktrees. */

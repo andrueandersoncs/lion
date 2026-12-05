@@ -4,12 +4,14 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "@effect/vitest";
 import { verifyProofEnvelope } from "@lionlang/core/logic/envelope";
 import { Arbitrary, Effect, Schema } from "effect";
 import { compileToHtml, compileToReact } from "../compile.ts";
 import { createUiSession } from "../index.ts";
 import {
+  BROWSER_SNAPSHOT_SCRIPT,
   type BrowserNodeFact,
   type BrowserOracleDriver,
   type BrowserSnapshot,
@@ -1111,6 +1113,7 @@ describe("@lionlang/ui/verify formal properties", () => {
       missingUniversalWrap: pick([false, true] as const),
       nonWrappingHeader: pick([false, true] as const),
       rigidGrid: pick([false, true] as const),
+      shrinkableOverflowBox: pick([false, true] as const),
       themeMode: pick(["both", "light-only", "dark-only", "none"] as const),
       uncontainedNowrap: pick([false, true] as const),
     },
@@ -1121,6 +1124,7 @@ describe("@lionlang/ui/verify formal properties", () => {
       missingUniversalWrap,
       nonWrappingHeader,
       rigidGrid,
+      shrinkableOverflowBox,
       themeMode,
       uncontainedNowrap,
     }) =>
@@ -1164,9 +1168,16 @@ describe("@lionlang/ui/verify formal properties", () => {
             display: flex;
             ${nonWrappingHeader ? "" : "flex-wrap: wrap;"}
           }
+          .lion-ui-table-wrap {
+            ${shrinkableOverflowBox ? "" : "flex-shrink: 0;"}
+            overflow-x: auto;
+          }
         `;
         const res = yield* verifyUiStylesheet(css);
         const rules = new Set(res.violations.map((v) => v.rule));
+        expect(rules.has("css/shrinkable-overflow-scroll-box")).toBe(
+          shrinkableOverflowBox
+        );
         expect(rules.has("css/missing-container-body-gap")).toBe(
           missingContainerBodyGap
         );
@@ -1749,6 +1760,199 @@ describe("@lionlang/ui/oracle browser physics & trace conformance properties", (
           expect(match?.nodeId).toBe("metric-val");
           expect(match?.why).toBeDefined();
         }
+      }),
+    RUNS_FAST
+  );
+
+  it.effect.prop(
+    "BROWSER_SNAPSHOT_SCRIPT suppresses ancestor card parentRight when a scrollable wrapper sits between badge and card, while catching unguarded card overflow",
+    {
+      badgeLeft: int(40, 180),
+      cardRight: int(280, 420),
+      hasScrollableWrapper: pick([true, false] as const),
+      overflowPx: int(12, 140),
+    },
+    ({ badgeLeft, cardRight, hasScrollableWrapper, overflowPx }) =>
+      Effect.gen(function* () {
+        interface MockStyle {
+          readonly display: string;
+          readonly fontSize: string;
+          readonly opacity: string;
+          readonly overflowX: string;
+          readonly visibility: string;
+          readonly zIndex: string;
+        }
+        interface MockEl {
+          readonly className: string;
+          readonly clientWidth: number;
+          readonly closest: (selector: string) => MockEl | null;
+          readonly contains: (other: unknown) => boolean;
+          readonly getAttribute: (name: string) => string | null;
+          readonly getBoundingClientRect: () => {
+            readonly height: number;
+            readonly left: number;
+            readonly right: number;
+            readonly top: number;
+            readonly width: number;
+          };
+          readonly id: string;
+          readonly matches: () => boolean;
+          readonly parentElement: MockEl | null;
+          readonly querySelectorAll: () => readonly MockEl[];
+          readonly scrollWidth: number;
+          readonly tagName: string;
+          readonly textContent: string;
+        }
+
+        const styles = new Map<MockEl, MockStyle>();
+        const badgeRight = cardRight + overflowPx;
+        const badgeWidth = badgeRight - badgeLeft;
+
+        const makeEl = (opts: {
+          readonly className: string;
+          readonly clientWidth: number;
+          readonly id: string;
+          readonly left: number;
+          readonly overflowX: string;
+          readonly parent: MockEl | null;
+          readonly right: number;
+          readonly scrollWidth: number;
+          readonly tagName: string;
+          readonly textContent: string;
+        }): MockEl => {
+          const el: MockEl = {
+            className: opts.className,
+            clientWidth: opts.clientWidth,
+            closest: (selector: string) => {
+              let cur: MockEl | null = el;
+              while (cur !== null) {
+                if (
+                  selector.includes(".lion-ui-card") &&
+                  cur.className.includes("lion-ui-card")
+                ) {
+                  return cur;
+                }
+                cur = cur.parentElement;
+              }
+              return null;
+            },
+            contains: (other: unknown) => other === el,
+            getAttribute: () => null,
+            getBoundingClientRect: () => ({
+              height: 24,
+              left: opts.left,
+              right: opts.right,
+              top: 40,
+              width: opts.right - opts.left,
+            }),
+            id: opts.id,
+            matches: () => false,
+            parentElement: opts.parent,
+            querySelectorAll: () => [],
+            scrollWidth: opts.scrollWidth,
+            tagName: opts.tagName,
+            textContent: opts.textContent,
+          };
+          styles.set(el, {
+            display: "block",
+            fontSize: "12px",
+            opacity: "1",
+            overflowX: opts.overflowX,
+            visibility: "visible",
+            zIndex: "0",
+          });
+          return el;
+        };
+
+        const body = makeEl({
+          className: "",
+          clientWidth: 375,
+          id: "",
+          left: 0,
+          overflowX: "visible",
+          parent: null,
+          right: 375,
+          scrollWidth: 375,
+          tagName: "BODY",
+          textContent: "",
+        });
+        const card = makeEl({
+          className: "lion-ui-card",
+          clientWidth: cardRight - 16,
+          id: "card-1",
+          left: 16,
+          overflowX: "visible",
+          parent: body,
+          right: cardRight,
+          scrollWidth: cardRight - 16,
+          tagName: "DIV",
+          textContent: "",
+        });
+        const wrap = hasScrollableWrapper
+          ? makeEl({
+              className: "lion-ui-table-wrap",
+              clientWidth: cardRight - 32,
+              id: "wrap-1",
+              left: 24,
+              overflowX: "auto",
+              parent: card,
+              right: cardRight - 8,
+              scrollWidth: badgeRight + 24,
+              tagName: "DIV",
+              textContent: "",
+            })
+          : card;
+        const badge = makeEl({
+          className: "lion-ui-badge",
+          clientWidth: badgeWidth,
+          id: "badge-1",
+          left: badgeLeft,
+          overflowX: "visible",
+          parent: wrap,
+          right: badgeRight,
+          scrollWidth: badgeWidth,
+          tagName: "SPAN",
+          textContent: "Lion does this already",
+        });
+
+        const doc = {
+          activeElement: body,
+          body,
+          documentElement: {
+            clientHeight: 812,
+            clientWidth: 375,
+            scrollWidth: 375,
+          },
+          querySelector: () => card,
+          querySelectorAll: (sel: string) =>
+            sel.includes(".lion-ui-badge") ? [badge] : [],
+        };
+        const sandbox = {
+          document: doc,
+          window: {
+            getComputedStyle: (el: MockEl) => styles.get(el),
+            innerHeight: 812,
+            innerWidth: 375,
+          },
+        };
+        const snapshot = runInNewContext(
+          `(${BROWSER_SNAPSHOT_SCRIPT})("snap-table-badge", "#card-1")`,
+          sandbox
+        ) as BrowserSnapshot;
+        const badgeNode = snapshot.nodes.find((n) => n.id === "badge-1");
+        expect(badgeNode).toBeDefined();
+        expect(badgeNode?.parentRight).toBe(
+          hasScrollableWrapper ? 0 : cardRight
+        );
+
+        const report = yield* verifyBrowserSnapshots(
+          makeValidSpec("oracle-scrollable-table-badge"),
+          [snapshot]
+        );
+        const overflowViolations = report.violations.filter(
+          (v) => v.rule === "browser/element-overflows-container"
+        );
+        expect(overflowViolations.length > 0).toBe(!hasScrollableWrapper);
       }),
     RUNS_FAST
   );

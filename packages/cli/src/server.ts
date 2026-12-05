@@ -14,7 +14,7 @@ import type { ReadConsistency } from "@lionlang/core/logic/journal";
 import { DEFAULT_GC_GRACE_MS, DEFAULT_GC_ORPHAN_GRACE_MS, type GcOptions, MemoryObjectStore, type ObjectStore } from "@lionlang/core/logic/object-store";
 import type { ProllyNode, ProllyRoot } from "@lionlang/core/logic/prolly";
 import type { AppendEntriesRequest, InstallSnapshotRequest, VoteRequest } from "@lionlang/core/logic/quorum";
-import { listenHttpServer } from "@lionlang/rex";
+import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, listenHttpServer, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS } from "@lionlang/rex";
 import { Effect, Exit } from "effect";
 import { ApiError, type ApiKeyRegistry, type ApiKeyScope, DEFAULT_MAX_BODY_BYTES, type ErrorCode, FairSemaphore, type FairSemaphoreOptions, isLoopbackHost, mapTagToErrorCode, readBody, readOptionalJson, toErrorBody } from "./admission.ts";
 import { extractErrorInfo, handleMcpRequest, type JsonRpcRequest, type LionMcpOptions, LionRuntimeSession } from "./mcp.ts";
@@ -35,6 +35,8 @@ export interface LionServerOptions extends LionMcpOptions {
   readonly apiKeys?: ApiKeyRegistry;
   /** Compact tenant journals before hibernating when `multiTenant: true` (default true). */
   readonly compactOnHibernate?: boolean;
+  /** Optional exact allowed browser CORS origins (never "*"). Omit to disallow cross-origin browser requests. */
+  readonly corsOrigins?: readonly string[];
   readonly host?: string;
   /** Idle timeout in ms before background hibernation when `multiTenant: true` (default 60_000). */
   readonly idleTimeoutMs?: number;
@@ -74,7 +76,7 @@ const THREAD_ROUTE_PREFIX = "/v1/threads/";
 
 const COMMIT_RECEIPT_PREFIX = "/v1/commits/";
 
-const CORS_HEADERS = { "access-control-allow-headers": "authorization, content-type, idempotency-key, x-request-id", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-origin": "*", "access-control-expose-headers": "retry-after, x-request-id" } as const;
+const SECURITY_HEADERS = { "cache-control": "no-store", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY" } as const;
 
 const TENANT_OR_THREAD_PREFIXES = [TENANT_ROUTE_PREFIX, THREAD_ROUTE_PREFIX];
 
@@ -90,7 +92,7 @@ const headerString = (req: http.IncomingMessage, name: string): string | undefin
 
 const sendJson = (res: http.ServerResponse, status: number, body: unknown, requestId: string, extraHeaders?: Readonly<Record<string, string>>): void => {
   const payload = stringifyWire(body);
-  res.writeHead(status, { ...(CORS_HEADERS), ...((extraHeaders ?? {  })), "content-type": "application/json; charset=utf-8", "x-request-id": requestId });
+  res.writeHead(status, { ...(SECURITY_HEADERS), ...((extraHeaders ?? {  })), "content-type": "application/json; charset=utf-8", "x-request-id": requestId });
   res.end(payload);
 };
 
@@ -136,7 +138,7 @@ const handleWatchRoute = async (session: LionRuntimeSession, req: http.IncomingM
     }
   }
   const decodedQuery = await Effect.runPromise(decodeWire(body.query));
-  res.writeHead(200, { ...(CORS_HEADERS), "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8", "x-request-id": ctx.requestId });
+  res.writeHead(200, { ...(SECURITY_HEADERS), "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8", "x-request-id": ctx.requestId });
   const lastId = (headerString(req, "last-event-id"))?.trim();
   const lastRev = lastId && DIGITS_ONLY_RE.test(lastId) ? Number(lastId) : undefined;
   const sendEvent = (event: string, data: unknown, rev?: number) => {
@@ -498,7 +500,7 @@ const handlePostRoute = async (session: LionRuntimeSession, pathname: string, re
         const response = await Effect.runPromise(handleMcpRequest(session, rpc));
         if (response === undefined) {
           {
-            res.writeHead(204, { ...(CORS_HEADERS), "x-request-id": ctx.requestId });
+            res.writeHead(204, { ...(SECURITY_HEADERS), "x-request-id": ctx.requestId });
             res.end();
           }
         } else {
@@ -853,17 +855,48 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
   const session = await Effect.runPromise(LionRuntimeSession.create(options));
   const tenantHost = buildTenantHost(options);
   const timers = setupBackgroundTimers(options, session, tenantHost);
+  let boundPort: number = port;
   const server = http.createServer((async (req, res) => {
   const requestId = headerString(req, "x-request-id") ?? randomUUID();
   const ctx: RequestContext = { maxBodyBytes, requestId };
   let releasePermit: (() => void) | undefined;
   try {
     {
+      const originHeader = headerString(req, "origin");
+      const hostHeader = headerString(req, "host") ?? "";
+      const fetchSiteHeader = headerString(req, "sec-fetch-site") ?? "";
+      const corsAllowed = (originHeader !== undefined) && isAllowedCorsOrigin(originHeader, (options.corsOrigins ?? []));
+      if (isLoopbackHost(host)) {
+        {
+          const verdict = classifyLoopbackHttpAdmission(isExactLoopbackHostHeader(hostHeader, boundPort), isCrossSiteFetchMetadata(fetchSiteHeader), (originHeader !== undefined), ((originHeader !== undefined) && isSameLoopbackOrigin(originHeader, boundPort)), corsAllowed, false, true);
+          if (verdict === "reject_host_421") {
+            {
+              sendError(res, requestId, { "code": "misdirected_request", "message": "Rejected untrusted Host header on loopback Lion server." });
+              return;
+            }
+          }
+          if ((verdict === "reject_cross_site_403") || (verdict === "reject_origin_403")) {
+            {
+              sendError(res, requestId, { "code": "forbidden", "message": "Rejected cross-site or cross-origin browser request on loopback Lion server." });
+              return;
+            }
+          }
+        }
+      }
+      if (corsAllowed && (originHeader !== undefined)) {
+        {
+          res.setHeader("access-control-allow-origin", originHeader);
+          res.setHeader("access-control-allow-headers", "authorization, content-type, idempotency-key, x-request-id");
+          res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+          res.setHeader("access-control-expose-headers", "retry-after, x-request-id");
+          res.setHeader("vary", "Origin");
+        }
+      }
       const url = new URL((req.url ?? "/"), `http://${host}`);
       const method = req.method ?? "GET";
       if (method === "OPTIONS") {
         {
-          res.writeHead(204, { ...(CORS_HEADERS), "x-request-id": requestId });
+          res.writeHead(204, { ...(SECURITY_HEADERS), "x-request-id": requestId });
           res.end();
           return;
         }
@@ -893,9 +926,14 @@ export const startLionServer = async (options: LionServerOptions = {  }): Promis
     }
   }
 }));
+  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
+  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
+  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
+  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
   await listenHttpServer(server, port, host);
   const addr = server.address();
   const actualPort = ((typeof addr) === "object") && (addr !== null) ? addr.port : port;
+  boundPort = actualPort;
   return { "close": async () => {
   for (const timer of timers) {
     {

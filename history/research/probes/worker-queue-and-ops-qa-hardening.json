@@ -7,7 +7,7 @@
       ["define", "runner", ["repo/read", ["quote", "packages/metrics/src/agent-runner.ts"]]],
       ["define", "worker", ["repo/read", ["quote", "packages/metrics/src/worker-cli.ts"]]],
       ["define", "mq", ["repo/read", ["quote", "packages/metrics/src/merge-queue-cli.ts"]]],
-      ["define", "opsSrv", ["string/concat", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]], "\n", ["repo/read", ["quote", "packages/metrics/src/ops-server-helpers.ts"]]]],
+      ["define", "opsSrv", ["string/concat", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]], "\n", ["repo/read", ["quote", "packages/metrics/src/ops-server-helpers.ts"]], "\n", ["repo/read", ["quote", "packages/metrics/src/ops-ui.ts"]]]],
       ["define", "opsApp", ["repo/read", ["quote", "packages/metrics/ops/app.lion.json"]]],
       ["define", "rich", ["repo/read", ["quote", "packages/ui/src/render-rich.ts"]]],
       ["define", "css", ["repo/read", ["quote", "packages/ui/src/styles.css"]]],

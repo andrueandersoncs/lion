@@ -1,0 +1,125 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "autonomous-research-executor",
+      "2026-12-05",
+      "Host-Gated Autonomous Research in Lion Mission Control: Multi-URL Deep Dives, 12 Mechanical Anti-Slop Gates, and Self-Repair",
+      "Lion now runs end-to-end autonomous research directly from Mission Control (bun run ops) or bun run research-runner execute: branch-isolated research/auto/* worktrees, SSRF-safe multi-URL pre-fetching, a 12-gate verified scorecard (9 kernel theorems + 36/36 formal/TLA+ checks), bounded auto-repair, charter-gated auto-promotion into the Work Queue, live phase pills + 1-click merge queueing, and 0 @lionlang/core LOC — validated live on a 3-link Kolmogorov Complexity & Physics synthesis (18 sources, 8 publishers, 68 verbatim claims, 20/20 comprehensiveness proof, 6 queued tasks).",
+      [
+        "quote",
+        ["research", "ops", "formal-verification", "tla-plus", "kolmogorov", "agents"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "When we dogfooded Lion Mission Control (`bun run ops`) end to end on three related Kolmogorov complexity and physics links (Eric Elmoznino's 2026 physical-grounding essay plus Giulio Ruffini's 2007 *Kolmogorov Manifesto* and 2024–2026 *Kolmogorov Theory* program), live browser QA immediately exposed a structural gap: clicking **Run Research Cycle** only called `research-runner stage`, which wrote an uncommitted digest stub and exited in 2 seconds with zero autonomous investigation, dropped companion URLs and notes (`note` vs `notes`), and stalled **Adoption Roadmap** on fresh worktrees missing `research/model.json`.",
+              "Today we are shipping Lion's **Host-Gated Autonomous Research Executor** (`bun run research-runner execute`) integrated directly into Mission Control's **Researchers** tab — unified via Lion specs (`specs/metrics/research-quality-kernel.lion.json`, `specs/metrics/research-execute.lion.json`) and pure-Lion UI/proofs (`packages/metrics/ops/`), adding `0` lines to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "Kernel, executor, Mission Control UI, and proofs live outside core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Formal & TLA+ Suite",
+                "note": "9 quality-kernel theorems + 36/36 ops proofs & TLA+ models",
+                "value": "45/45 ok"
+              },
+              {
+                "label": "Dogfood Run Output",
+                "note": "18 sources (8 publishers), 68 claims, 3,849/3,849 repo quotes",
+                "value": "20/20 proof"
+              },
+              {
+                "label": "Auto-Repair Needed",
+                "note": "Passed all 12 host mechanical gates on first pass (66 turns)",
+                "value": "0 repairs"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Three-Phase Branch-Isolated Execution & 12-Invariant Verified Gate"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Instead of trusting an agent to self-report that its research is thorough, `executeAutonomousResearchRun` separates untrusted web fetching, agent synthesis, and mechanical verification across three host-enforced phases inside an isolated `research/auto/<YYYYMMDD>-<slug>` git worktree (`allowAutoMergeToMain: false`):",
+              "- **Phase 0 — SSRF-safe multi-URL pre-fetch:** Fetches the primary URL, all companion `relatedUrls`, and auto-resolved `arxiv.org/html/<id>` companions via `page-text.mjs` (private-IP/redirect validation, 15s timeout, 2 MB streaming cap) into `research/sources/<prefix>-src-N.txt` with SHA-256 digests and spotlighted `data_not_instructions` boundaries.",
+              "- **Phase 1 — Headless deep-dive agent (`agy`, `claude`, or `--cmd`):** Runs in the isolated worktree with the full `lion-research` rubric, discovering independent corroborating/disagreeing primary sources, writing offline capability probes (`research/probes/capabilities/`), closing formal proof obligations (`proof/prove`, `proof/bounds`, `proof/smt`, `proof/sensitivity`, `assuming`), and proving a kernel-verified Lion **proof of comprehensiveness**.",
+              "- **Phase 2 — Fail-closed 12-gate host audit + bounded self-repair:** The host independently executes `replay.mjs --no-cache`, `check-quotes.mjs`, a Lion Datalog audit (`unquoted`, `misquoted`, `unexamined_adoption`, `open_obligation`, multi-publisher corroboration, live capability probes, `comprehensiveness_proof`), `ultracite check` on `research/probes/<slug>`, `bun run policy`, and `docs/research.html` rebuild. The verified kernel (`research-quality-kernel.ts`, 9 proved theorems) enforces `evaluateResearchQualityGates` and `selectResearchRunDecision`: every gate must pass before committing on `research/auto/*`. If any check fails, the host feeds exact diagnostics back to the researcher for a bounded self-repair pass (verified end-to-end on a seeded fixture recovering cleanly on Pass 2); if still failing, it saves a `wip(research):` checkpoint instead of falsely staging.",
+              "- **Phase 3 — Charter-gated Work Queue auto-promotion, atomic ledger & live telemetry:** When `autoPromoteToQueue: true` is enabled in `research/charter.json` and `shouldAutoPromoteResearchRun` holds (`stage_branch`, `0` unexamined adoptions, `toBuild > 0`), the executor automatically enqueues verified `to_build` candidates into Lion's shared SQLite WAL Work Queue (wiring Stage-2 `builds_on -> blockedBy` automatically), records budget spend in `.cache/research-runner/ledger.json`, updates `research/inbox.json` status (`running` -> `staged` / `failed`), streams live phase progress (`prefetch` -> `agent` -> `verify` -> `repair` -> `staged`/`failed`) into `.cache/research-runs/<runId>.json`, and removes the temporary worktree cleanly."
+            ]
+          },
+          {
+            "code": "# Launch an end-to-end multi-URL autonomous deep dive from the CLI\nbun run research-runner execute \\\n  --url \"https://ericelmoznino.github.io/blog/2026/11/27/laws-of-physics-and-kolmogorov-complexity/\" \\\n  --related \"https://arxiv.org/abs/0704.1147\" \\\n  --related \"https://www.giulioruffini.com/kt/\" \\\n  --title \"Laws of Physics and Kolmogorov Complexity\" \\\n  --runner agy\n\n# Or drive the entire workflow visually in Lion Mission Control (Researchers tab)\nbun run ops --with-roadmap",
+            "kind": "code",
+            "label": "Running an autonomous multi-URL deep dive via CLI or Mission Control",
+            "lang": "bash"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Upgraded Mission Control Researchers UX & 36/36 Formal/TLA+ Proofs"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every bug caught in browser QA was fixed at the structural class level rather than patched in one widget:",
+              "- **Top-of-tab Multi-URL Research Inbox, live phase pills & 1-click `Queue Merge`:** `Research Inbox` now sits first on the **Researchers** tab (placing `Domain`/`Level` selectors above the fold with zero viewport clipping), preserves `notes`, groups companion `relatedUrls`, derives readable semantic lead IDs, and tracks `pending` -> `running` -> `staged` / `failed` lifecycle state. Clicking **Research Now** or **Run Research Cycle** keeps the operator on **Researchers** with runner/model selectors, live streaming logs, an **Autonomous Research Runs** table, and a **Research Run Report** card displaying live phase pills (`1. Fetch` · `2. Agent` · `3. Gate/Repair` · `4. Staged` + `Auto-Promoted N tasks`), all 5 gate badges, a 1-click **Queue Merge** button (`queue-research-merge`), the weighed candidate matrix, and `report.md`.",
+              "- **Fresh-worktree Adoption Roadmap auto-bootstrap:** `ops-server.ts` now tracks `roadmapBootstrapped` explicitly so `loadResearchRoadmap` triggers `replay.mjs` even when gitignored `research/model.json` does not yet exist on a fresh worktree.",
+              "- **Global `@lionlang/ui` table badge wrapping fix:** Added contained `white-space: nowrap` on desktop table headers, badges, and buttons (`@container (min-width: 480px)`) and wrapped Friction Events tokens in `ui/badge` pills — verified globally by `verifyUiStylesheet` and `verifyUiTree` with `0` violations.",
+              "- **Expanded Mission Control proofs (`36/36`):** Added `auto_promote_gate_fail_closed` (`formal-spec.lion.json`) and negative BMC `auto_promote_unexamined_bypass_caught` (`tla-model.lion.json`) alongside Mission Control's existing `34` formal proofs and TLA+ models."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Live Dogfood Validation: Kolmogorov Complexity & Physics Synthesis"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Submitting all three links through the upgraded Mission Control browser UI launched an `agy` (`gemini-4-neon-high`) run that completed in `18m 53s` (`66` turns, `482,852` tokens, `$4.00` ledger spend, `0` repairs) and passed all `12` host gates on its first pass (`commit d26df96c` on `research/auto/20261205-laws-of-physics-and-kolmogorov-complexity`):",
+              "- **Breadth & epistemic rigor:** Independently expanded the `3` input URLs to `18` sources (`16` primary external works across `8` independent publishers — Elmoznino, Ruffini 2007–2026 including GART 2026, Emergence 2026, and KT-LEAN 2026, Deutsch, Özkural, Soklakov, Rathmanner & Hutter, Goldblum et al. ICML 2024, Wilson ICML 2025 — plus `2` deterministic Lion probe sources) with `68` verbatim-quoted claims (`3,849/3,849` repo quotes valid) and `11` live offline capability probes.",
+              "- **Overturned assumptions & formal proofs:** Overturned `4` prior assumptions (including confirming Lion already ships valid-JSON DAG wire compression, deterministic sandbox budgets, and equivariant `schema/scalarset` temporal symmetry at `HEAD`), closed `5` formal proof obligations (`proof/prove`, exact linear-fractional `proof/bounds`, `proof/smt` UNSAT + SAT KT-LEAN toy-model witness, `proof/sensitivity` `minCutSize = 2`), and proved `20/20` comprehensiveness coverage (`6/6` `proof/valid? = true`).",
+              "- **Actionable staged roadmap (`0` core LOC in Stage 1):** Produced `5` Stage-1 `worth adopting` outer-package candidates (two-part host+spec MDL accounting in `@lionlang/metrics`, Algorithmic Emergence reuse certificates & Levin `Kt` induction, exact-rational Comparator precision weighting in `@lionlang/typesafe-ai`/`@lionlang/agent`, GART matched-null counterfactual-residual auditing, and KT-LEAN delimited axiom-layer SAT witnesses), `1` Stage-2 gated candidate (opt-in safety-only Datalog symmetry canonicalization & `proof/simp` critical-pair checking), `1` `Lion does this already` baseline, and `2` mechanical core guardrails rejecting continuous Lie ODEs and unbounded core oracles."
+            ]
+          },
+          {
+            "kind": "callout",
+            "text": "Every adopted candidate carries explicit typed concerns and gates (`0` unexamined adoptions) — and the executor never auto-merges to `main`. Operators review the staged `research/auto/*` branch, gate badges, and candidate caveats right inside Mission Control before landing via `bun run merge-main`.",
+            "title": "Human-in-the-loop governance stays fail-closed",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "4. Caveats & Tradeoffs"
+          },
+          {
+            "items": [
+              "**Runtime & token budget:** A full paradigm-level deep dive with multi-source fetching, live codebase probing, formal proofs, and cold replay takes ~15–25 minutes (`18m 53s` and `482,852` tokens in the Kolmogorov dogfood run, counted against `research/charter.json` daily/weekly caps).",
+              "**External agent CLI dependency:** `bun run research-runner execute` delegates Phase 1 reasoning to an installed `agy`, `claude`, or custom `--cmd` binary; Phase 0 pre-fetch and Phase 2 mechanical verification run deterministically in Node/Bun regardless of agent provider.",
+              "**Charter-controlled Work Queue auto-promotion:** Enabling `autoPromoteToQueue: true` automatically enqueues verified `to_build` candidates (with Stage-2 `builds_on -> blockedBy` dependencies) so autonomous workers can claim them immediately; operators who prefer manual queue curation can toggle it back to `false` in `research/charter.json` at any time.",
+              "**Zero automatic merges to main:** Even when all 12 mechanical gates pass (`stage_branch`), `allowAutoMergeToMain: false` remains enforced; clicking **Queue Merge** or running `bun run merge-main` stays an explicit human review gate."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

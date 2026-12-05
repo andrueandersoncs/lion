@@ -75,10 +75,10 @@
             ]
           },
           {
-            "code": "import { allocateByProgress } from \"@lionlang/metrics/compute-slots\";\nimport { briefWorker, combineConfirmed, orchestrateFleetRound } from \"@lionlang/metrics/worker-cli\";\nimport { runGepaProcedureStep } from \"@lionlang/metrics/gepa-procedure\";\n\nconst fleetSummaries: Parameters<typeof orchestrateFleetRound>[0] = [];\n\n// 1. Orchestrate one bottom-up fleet round (terminates stalled/over-budget, deduplicates, allocates slots)\nconst plan = orchestrateFleetRound(fleetSummaries, {\n  maxSpendUsdPerWorker: 50,\n  maxStallRounds: 3,\n  maxWorkersPerTarget: 1,\n  totalComputeSlots: 4,\n});\n\n// 2. Gate multi-worker patch combination on full true eval + merge-queue bisection + semantic check\nconst verdict = combineConfirmed(plan.combineCandidates, {\n  bisectClean: true,\n  semanticConflictFree: true,\n  testsPassed: true,\n  trueEvalConfirmed: true,\n});",
+            "code": "[\n  \"begin\",\n  [\"define\", \"combine_gate\",\n    [\"proof/prove\",\n      [\"not\", [\"exists\", [\"?te\", \"?tests\", \"?bisect\", \"?sem\"],\n        [\"and\",\n          [\"schema/fits?\", \"?te\", \"value/integer?\"],\n          [\"schema/fits?\", \"?tests\", \"value/integer?\"],\n          [\"schema/fits?\", \"?bisect\", \"value/integer?\"],\n          [\"schema/fits?\", \"?sem\", \"value/integer?\"],\n          [\"or\", [\"not\", [\"=\", \"?te\", 1]], [\"not\", [\"=\", \"?tests\", 1]], [\"not\", [\"=\", \"?bisect\", 1]], [\"not\", [\"=\", \"?sem\", 1]]],\n          [\"=\", [\"cond\", [[\"and\", [\"=\", \"?te\", 1], [\"=\", \"?tests\", 1], [\"=\", \"?bisect\", 1], [\"=\", \"?sem\", 1]], 1], [\"else\", 0]], 1]]]]]],\n  {\"proved\": [\"object/get\", \"combine_gate\", \"proved\"], \"valid\": [\"proof/valid?\", \"combine_gate\"]}\n]",
             "kind": "code",
-            "label": "Bottom-up fleet orchestration and fail-closed patch combination in @lionlang/metrics",
-            "lang": "typescript"
+            "label": "Runnable Lion proof: multi-worker combine promotion fails closed unless true eval, tests, bisection, and semantic check all pass",
+            "lang": "json"
           },
           {
             "kind": "callout",

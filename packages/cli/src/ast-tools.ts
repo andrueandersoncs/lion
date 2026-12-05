@@ -21,6 +21,7 @@ import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression"
 import { LionEnvironmentService } from "@lionlang/core/services/evaluation";
 import { Effect } from "effect";
 import { applyFormUpdate, mergeJsonAstWithExtract, type MergeResult, moveDefinitionWithExtract, renameSymbol as renameSymbolImpl, STDLIB_COSTS as STDLIB_COSTS_IMPL } from "./ast-transform-ops.ts";
+import { mapLionAst, walkLionAst } from "@lionlang/core/evaluation/ast-walk";
 
 export type { MergeResult } from "./ast-transform-ops.ts";
 
@@ -120,138 +121,33 @@ const summarizeInterface = (form: unknown): unknown => {
 };
 
 const hideProofNodes = (node: unknown): { readonly hidden: number; readonly value: unknown } => {
-  if (Array.isArray(node)) {
+  let hidden = 0;
+  const value = mapLionAst(node, ((cur) => {
+  if (Array.isArray(cur) && ((typeof cur[0]) === "string") && cur[0].startsWith("proof/")) {
     {
-      if (node[0] === "quote") {
-        {
-          return { "hidden": 0, "value": node };
-        }
-      }
-      if (((typeof node[0]) === "string") && node[0].startsWith("proof/")) {
-        {
-          return { "hidden": 1, "value": ["proof/hidden", node[0]] };
-        }
-      }
-      let hidden = 0;
-      const mapped = node.map(((item) => {
-  const sub = hideProofNodes(item);
-  hidden += sub.hidden;
-  return sub.value;
-}));
-      return { hidden, "value": mapped };
+      hidden += 1;
+      return { "handled": true, "value": ["proof/hidden", cur[0]] };
     }
   }
-  if ((node !== null) && ((typeof node) === "object")) {
-    {
-      let hidden = 0;
-      const out = {  } as Record<string, unknown>;
-      for (const __item1 of Object.entries(node)) {
-        {
-          const k = __item1[0];
-          const v = __item1[1];
-          const sub = hideProofNodes(v);
-          hidden += sub.hidden;
-          out[k] = sub.value;
-        }
-      }
-      return { hidden, "value": out };
-    }
-  }
-  return { "hidden": 0, "value": node };
+  return undefined;
+}), { "trackScope": false });
+  return { hidden, value };
 };
 
-const collectLambdaSymbols = (node: readonly unknown[], out: Set<string>, bound: ReadonlySet<string>): void => {
-  const nextBound = new Set(bound);
-  const params = node[1];
-  if ((typeof params) === "string") {
+const collectSymbols = (node: unknown, out: Set<string>, bound: ReadonlySet<string>): void =>
+  walkLionAst(node, ((cur, ctx) => {
+  if ((typeof cur) === "string") {
     {
-      nextBound.add(params);
-    }
-  } else if (Array.isArray(params)) {
-    {
-      for (const p of params) {
-        {
-          if ((typeof p) === "string") {
-            {
-              nextBound.add(p);
-            }
-          } else if (Array.isArray(p) && ((typeof p[0]) === "string")) {
-            {
-              nextBound.add(p[0]);
-              if (p.length >= 2) {
-                {
-                  collectSymbols(p[1], out, bound);
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  collectSymbols(node[2], out, nextBound);
-  if (node.length >= 4) {
-    {
-      collectSymbols(node[3], out, bound);
-    }
-  }
-};
-
-const collectArraySymbols = (node: readonly unknown[], out: Set<string>, bound: ReadonlySet<string>): void => {
-  if ((node.length === 0) || (node[0] === "quote")) {
-    {
-      return;
-    }
-  }
-  if ((node[0] === "lambda") && (node.length >= 3)) {
-    {
-      collectLambdaSymbols(node, out, bound);
-      return;
-    }
-  }
-  for (let i = 0; i < node.length; i += 1) {
-    {
-      const item = node[i];
-      if ((i === 0) && ((typeof item) === "string")) {
-        {
-          out.add(item);
-        }
-      } else {
-        {
-          collectSymbols(item, out, bound);
-        }
-      }
-    }
-  }
-};
-
-const collectSymbols = (node: unknown, out: Set<string>, bound: ReadonlySet<string>): void => {
-  if ((typeof node) === "string") {
-    {
-      if (!((node.startsWith("?") || bound.has(node)))) {
-        {
-          out.add(node);
-        }
+      if (!((cur.startsWith("?") || ctx.bound.has(cur)))) {
+        out.add(cur);
       }
       return;
     }
   }
-  if (Array.isArray(node)) {
-    {
-      collectArraySymbols(node, out, bound);
-      return;
-    }
+  if (Array.isArray(cur) && (cur.length > 0) && ((typeof cur[0]) === "string") && (cur[0] !== "quote") && (cur[0] !== "lambda")) {
+    out.add(cur[0]);
   }
-  if ((node !== null) && ((typeof node) === "object")) {
-    {
-      for (const v of Object.values(node)) {
-        {
-          collectSymbols(v, out, bound);
-        }
-      }
-    }
-  }
-};
+}), { bound });
 
 const classifyForm = (form: unknown, index: number): { readonly kind: DefKind; readonly name: string } => {
   if (!(Array.isArray(form)) || ((typeof form[0]) !== "string")) {
@@ -428,45 +324,16 @@ export const findDefinitions = (files: readonly string[], query: string, kindFil
   return hits;
 };
 
-const walkReferences = (node: unknown, path: readonly (string | number)[], file: string, def: AstDefinition, targetName: string, hits: SearchHit[]): void => {
-  if ((typeof node) === "string") {
+const walkReferences = (node: unknown, path: readonly (string | number)[], file: string, def: AstDefinition, targetName: string, hits: SearchHit[]): void =>
+  walkLionAst(node, ((cur, ctx) => {
+  if (((typeof cur) === "string") && (cur === targetName)) {
     {
-      if (node === targetName) {
-        {
-          const ptr = pathToPointer(path);
-          hits.push({ file, "kind": ((def.name === targetName) && (path.length <= 2) ? "definition" : "reference"), "location": `${def.name}@${def.codeHash}#${ptr || "/"}`, "name": def.name, "pointer": ptr, "summary": JSON.stringify(def.interfaceForm) });
-        }
-      }
-      return;
+      const fullPath = [...(path), ...(ctx.path)];
+      const ptr = pathToPointer(fullPath);
+      hits.push({ file, "kind": ((def.name === targetName) && (fullPath.length <= 2) ? "definition" : "reference"), "location": `${def.name}@${def.codeHash}#${ptr || "/"}`, "name": def.name, "pointer": ptr, "summary": JSON.stringify(def.interfaceForm) });
     }
   }
-  if (Array.isArray(node)) {
-    {
-      if (node[0] === "quote") {
-        {
-          return;
-        }
-      }
-      for (let i = 0; i < node.length; i += 1) {
-        {
-          walkReferences(node[i], [...(path), i], file, def, targetName, hits);
-        }
-      }
-      return;
-    }
-  }
-  if ((node !== null) && ((typeof node) === "object")) {
-    {
-      for (const __item3 of Object.entries(node)) {
-        {
-          const k = __item3[0];
-          const v = __item3[1];
-          walkReferences(v, [...(path), k], file, def, targetName, hits);
-        }
-      }
-    }
-  }
-};
+}), { "trackPath": true, "trackScope": false });
 
 export const findReferences = (files: readonly string[], targetName: string): readonly SearchHit[] => {
   const hits = [] as SearchHit[];

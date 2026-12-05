@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Host-Gated Autonomous Research in Lion Mission Control: Multi-URL Deep Dives, 12 Mechanical Anti-Slop Gates, and Self-Repair — Lion Blog</title>
+    <meta name="description" content="Lion now runs end-to-end autonomous research directly from Mission Control (bun run ops) or bun run research-runner execute: branch-isolated research/auto/* worktrees, SSRF-safe multi-URL pre-fetching, a 12-gate verified scorecard (9 kernel theorems + 36/36 formal/TLA+ checks), bounded auto-repair, charter-gated auto-promotion into the Work Queue, live phase pills + 1-click merge queueing, and 0 @lionlang/core LOC — validated live on a 3-link Kolmogorov Complexity &amp; Physics synthesis (18 sources, 8 publishers, 68 verbatim claims, 20/20 comprehensiveness proof, 6 queued tasks).">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/autonomous-research-executor.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/autonomous-research-executor.html">
+    <meta property="og:title" content="Host-Gated Autonomous Research in Lion Mission Control: Multi-URL Deep Dives, 12 Mechanical Anti-Slop Gates, and Self-Repair">
+    <meta property="og:description" content="Lion now runs end-to-end autonomous research directly from Mission Control (bun run ops) or bun run research-runner execute: branch-isolated research/auto/* worktrees, SSRF-safe multi-URL pre-fetching, a 12-gate verified scorecard (9 kernel theorems + 36/36 formal/TLA+ checks), bounded auto-repair, charter-gated auto-promotion into the Work Queue, live phase pills + 1-click merge queueing, and 0 @lionlang/core LOC — validated live on a 3-link Kolmogorov Complexity &amp; Physics synthesis (18 sources, 8 publishers, 68 verbatim claims, 20/20 comprehensiveness proof, 6 queued tasks).">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Host-Gated Autonomous Research in Lion Mission Control: Multi-URL Deep Dives, 12 Mechanical Anti-Slop Gates, and Self-Repair">
+    <meta name="twitter:description" content="Lion now runs end-to-end autonomous research directly from Mission Control (bun run ops) or bun run research-runner execute: branch-isolated research/auto/* worktrees, SSRF-safe multi-URL pre-fetching, a 12-gate verified scorecard (9 kernel theorems + 36/36 formal/TLA+ checks), bounded auto-repair, charter-gated auto-promotion into the Work Queue, live phase pills + 1-click merge queueing, and 0 @lionlang/core LOC — validated live on a 3-link Kolmogorov Complexity &amp; Physics synthesis (18 sources, 8 publishers, 68 verbatim claims, 20/20 comprehensiveness proof, 6 queued tasks).">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=ab99a7a2f6">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-code-wrap .code-block pre code { display: inline-block; min-width: 100%; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=ab99a7a2f6"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/autonomous-research-executor.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">Host-Gated Autonomous Research in Lion Mission Control: Multi-URL Deep Dives, 12 Mechanical Anti-Slop Gates, and Self-Repair</h1>
+        <p class="blog-lead">Lion now runs end-to-end autonomous research directly from Mission Control (bun run ops) or bun run research-runner execute: branch-isolated research/auto/* worktrees, SSRF-safe multi-URL pre-fetching, a 12-gate verified scorecard (9 kernel theorems + 36/36 formal/TLA+ checks), bounded auto-repair, charter-gated auto-promotion into the Work Queue, live phase pills + 1-click merge queueing, and 0 @lionlang/core LOC — validated live on a 3-link Kolmogorov Complexity &amp; Physics synthesis (18 sources, 8 publishers, 68 verbatim claims, 20/20 comprehensiveness proof, 6 queued tasks).</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>6 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">ops</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">kolmogorov</span><span class="blog-tag">agents</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Host-Gated%20Autonomous%20Research%20in%20Lion%20Mission%20Control%3A%20Multi-URL%20Deep%20Dives%2C%2012%20Mechanical%20Anti-Slop%20Gates%2C%20and%20Self-Repair&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-research-executor.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/autonomous-research-executor.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>When we dogfooded Lion Mission Control (<code>bun run ops</code>) end to end on three related Kolmogorov complexity and physics links (Eric Elmoznino's 2026 physical-grounding essay plus Giulio Ruffini's 2007 <em>Kolmogorov Manifesto</em> and 2024–2026 <em>Kolmogorov Theory</em> program), live browser QA immediately exposed a structural gap: clicking <strong>Run Research Cycle</strong> only called <code>research-runner stage</code>, which wrote an uncommitted digest stub and exited in 2 seconds with zero autonomous investigation, dropped companion URLs and notes (<code>note</code> vs <code>notes</code>), and stalled <strong>Adoption Roadmap</strong> on fresh worktrees missing <code>research/model.json</code>.</p>
+<p>Today we are shipping Lion's <strong>Host-Gated Autonomous Research Executor</strong> (<code>bun run research-runner execute</code>) integrated directly into Mission Control's <strong>Researchers</strong> tab — unified via Lion specs (<code>specs/metrics/research-quality-kernel.lion.json</code>, <code>specs/metrics/research-execute.lion.json</code>) and pure-Lion UI/proofs (<code>packages/metrics/ops/</code>), adding <code>0</code> lines to <code>@lionlang/core</code>.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">0 LOC</div><div class="blog-metric-label">Core Engine Delta</div><div class="blog-metric-note">Kernel, executor, Mission Control UI, and proofs live outside core</div></div>
+<div class="blog-metric"><div class="blog-metric-value">45/45 ok</div><div class="blog-metric-label">Formal &amp; TLA+ Suite</div><div class="blog-metric-note">9 quality-kernel theorems + 36/36 ops proofs &amp; TLA+ models</div></div>
+<div class="blog-metric"><div class="blog-metric-value">20/20 proof</div><div class="blog-metric-label">Dogfood Run Output</div><div class="blog-metric-note">18 sources (8 publishers), 68 claims, 3,849/3,849 repo quotes</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 repairs</div><div class="blog-metric-label">Auto-Repair Needed</div><div class="blog-metric-note">Passed all 12 host mechanical gates on first pass (66 turns)</div></div>
+</div>
+<h2 id="1-three-phase-branch-isolated-execution-12-invariant-verified-gate">1. Three-Phase Branch-Isolated Execution &amp; 12-Invariant Verified Gate</h2>
+<p>Instead of trusting an agent to self-report that its research is thorough, <code>executeAutonomousResearchRun</code> separates untrusted web fetching, agent synthesis, and mechanical verification across three host-enforced phases inside an isolated <code>research/auto/&lt;YYYYMMDD&gt;-&lt;slug&gt;</code> git worktree (<code>allowAutoMergeToMain: false</code>):</p>
+<p>- <strong>Phase 0 — SSRF-safe multi-URL pre-fetch:</strong> Fetches the primary URL, all companion <code>relatedUrls</code>, and auto-resolved <code>arxiv.org/html/&lt;id&gt;</code> companions via <code>page-text.mjs</code> (private-IP/redirect validation, 15s timeout, 2 MB streaming cap) into <code>research/sources/&lt;prefix&gt;-src-N.txt</code> with SHA-256 digests and spotlighted <code>data_not_instructions</code> boundaries.</p>
+<p>- <strong>Phase 1 — Headless deep-dive agent (<code>agy</code>, <code>claude</code>, or <code>--cmd</code>):</strong> Runs in the isolated worktree with the full <code>lion-research</code> rubric, discovering independent corroborating/disagreeing primary sources, writing offline capability probes (<code>research/probes/capabilities/</code>), closing formal proof obligations (<code>proof/prove</code>, <code>proof/bounds</code>, <code>proof/smt</code>, <code>proof/sensitivity</code>, <code>assuming</code>), and proving a kernel-verified Lion <strong>proof of comprehensiveness</strong>.</p>
+<p>- <strong>Phase 2 — Fail-closed 12-gate host audit + bounded self-repair:</strong> The host independently executes <code>replay.mjs --no-cache</code>, <code>check-quotes.mjs</code>, a Lion Datalog audit (<code>unquoted</code>, <code>misquoted</code>, <code>unexamined_adoption</code>, <code>open_obligation</code>, multi-publisher corroboration, live capability probes, <code>comprehensiveness_proof</code>), <code>ultracite check</code> on <code>research/probes/&lt;slug&gt;</code>, <code>bun run policy</code>, and <code>docs/research.html</code> rebuild. The verified kernel (<code>research-quality-kernel.ts</code>, 9 proved theorems) enforces <code>evaluateResearchQualityGates</code> and <code>selectResearchRunDecision</code>: every gate must pass before committing on <code>research/auto/*</code>. If any check fails, the host feeds exact diagnostics back to the researcher for a bounded self-repair pass (verified end-to-end on a seeded fixture recovering cleanly on Pass 2); if still failing, it saves a <code>wip(research):</code> checkpoint instead of falsely staging.</p>
+<p>- <strong>Phase 3 — Charter-gated Work Queue auto-promotion, atomic ledger &amp; live telemetry:</strong> When <code>autoPromoteToQueue: true</code> is enabled in <code>research/charter.json</code> and <code>shouldAutoPromoteResearchRun</code> holds (<code>stage_branch</code>, <code>0</code> unexamined adoptions, <code>toBuild &gt; 0</code>), the executor automatically enqueues verified <code>to_build</code> candidates into Lion's shared SQLite WAL Work Queue (wiring Stage-2 <code>builds_on -&gt; blockedBy</code> automatically), records budget spend in <code>.cache/research-runner/ledger.json</code>, updates <code>research/inbox.json</code> status (<code>running</code> -&gt; <code>staged</code> / <code>failed</code>), streams live phase progress (<code>prefetch</code> -&gt; <code>agent</code> -&gt; <code>verify</code> -&gt; <code>repair</code> -&gt; <code>staged</code>/<code>failed</code>) into <code>.cache/research-runs/&lt;runId&gt;.json</code>, and removes the temporary worktree cleanly.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Running an autonomous multi-URL deep dive via CLI or Mission Control</div><div class="code-block terminal"><pre><code># Launch an end-to-end multi-URL autonomous deep dive from the CLI
+bun run research-runner execute \
+  --url "https://ericelmoznino.github.io/blog/2026/11/27/laws-of-physics-and-kolmogorov-complexity/" \
+  --related "https://arxiv.org/abs/0704.1147" \
+  --related "https://www.giulioruffini.com/kt/" \
+  --title "Laws of Physics and Kolmogorov Complexity" \
+  --runner agy
+
+# Or drive the entire workflow visually in Lion Mission Control (Researchers tab)
+bun run ops --with-roadmap</code></pre></div></div>
+<h2 id="2-upgraded-mission-control-researchers-ux-36-36-formal-tla-proofs">2. Upgraded Mission Control Researchers UX &amp; 36/36 Formal/TLA+ Proofs</h2>
+<p>Every bug caught in browser QA was fixed at the structural class level rather than patched in one widget:</p>
+<p>- <strong>Top-of-tab Multi-URL Research Inbox, live phase pills &amp; 1-click <code>Queue Merge</code>:</strong> <code>Research Inbox</code> now sits first on the <strong>Researchers</strong> tab (placing <code>Domain</code>/<code>Level</code> selectors above the fold with zero viewport clipping), preserves <code>notes</code>, groups companion <code>relatedUrls</code>, derives readable semantic lead IDs, and tracks <code>pending</code> -&gt; <code>running</code> -&gt; <code>staged</code> / <code>failed</code> lifecycle state. Clicking <strong>Research Now</strong> or <strong>Run Research Cycle</strong> keeps the operator on <strong>Researchers</strong> with runner/model selectors, live streaming logs, an <strong>Autonomous Research Runs</strong> table, and a <strong>Research Run Report</strong> card displaying live phase pills (<code>1. Fetch</code> · <code>2. Agent</code> · <code>3. Gate/Repair</code> · <code>4. Staged</code> + <code>Auto-Promoted N tasks</code>), all 5 gate badges, a 1-click <strong>Queue Merge</strong> button (<code>queue-research-merge</code>), the weighed candidate matrix, and <code>report.md</code>.</p>
+<p>- <strong>Fresh-worktree Adoption Roadmap auto-bootstrap:</strong> <code>ops-server.ts</code> now tracks <code>roadmapBootstrapped</code> explicitly so <code>loadResearchRoadmap</code> triggers <code>replay.mjs</code> even when gitignored <code>research/model.json</code> does not yet exist on a fresh worktree.</p>
+<p>- <strong>Global <code>@lionlang/ui</code> table badge wrapping fix:</strong> Added contained <code>white-space: nowrap</code> on desktop table headers, badges, and buttons (<code>@container (min-width: 480px)</code>) and wrapped Friction Events tokens in <code>ui/badge</code> pills — verified globally by <code>verifyUiStylesheet</code> and <code>verifyUiTree</code> with <code>0</code> violations.</p>
+<p>- <strong>Expanded Mission Control proofs (<code>36/36</code>):</strong> Added <code>auto_promote_gate_fail_closed</code> (<code>formal-spec.lion.json</code>) and negative BMC <code>auto_promote_unexamined_bypass_caught</code> (<code>tla-model.lion.json</code>) alongside Mission Control's existing <code>34</code> formal proofs and TLA+ models.</p>
+<h2 id="3-live-dogfood-validation-kolmogorov-complexity-physics-synthesis">3. Live Dogfood Validation: Kolmogorov Complexity &amp; Physics Synthesis</h2>
+<p>Submitting all three links through the upgraded Mission Control browser UI launched an <code>agy</code> (<code>gemini-4-neon-high</code>) run that completed in <code>18m 53s</code> (<code>66</code> turns, <code>482,852</code> tokens, <code>$4.00</code> ledger spend, <code>0</code> repairs) and passed all <code>12</code> host gates on its first pass (<code>commit d26df96c</code> on <code>research/auto/20261205-laws-of-physics-and-kolmogorov-complexity</code>):</p>
+<p>- <strong>Breadth &amp; epistemic rigor:</strong> Independently expanded the <code>3</code> input URLs to <code>18</code> sources (<code>16</code> primary external works across <code>8</code> independent publishers — Elmoznino, Ruffini 2007–2026 including GART 2026, Emergence 2026, and KT-LEAN 2026, Deutsch, Özkural, Soklakov, Rathmanner &amp; Hutter, Goldblum et al. ICML 2024, Wilson ICML 2025 — plus <code>2</code> deterministic Lion probe sources) with <code>68</code> verbatim-quoted claims (<code>3,849/3,849</code> repo quotes valid) and <code>11</code> live offline capability probes.</p>
+<p>- <strong>Overturned assumptions &amp; formal proofs:</strong> Overturned <code>4</code> prior assumptions (including confirming Lion already ships valid-JSON DAG wire compression, deterministic sandbox budgets, and equivariant <code>schema/scalarset</code> temporal symmetry at <code>HEAD</code>), closed <code>5</code> formal proof obligations (<code>proof/prove</code>, exact linear-fractional <code>proof/bounds</code>, <code>proof/smt</code> UNSAT + SAT KT-LEAN toy-model witness, <code>proof/sensitivity</code> <code>minCutSize = 2</code>), and proved <code>20/20</code> comprehensiveness coverage (<code>6/6</code> <code>proof/valid? = true</code>).</p>
+<p>- <strong>Actionable staged roadmap (<code>0</code> core LOC in Stage 1):</strong> Produced <code>5</code> Stage-1 <code>worth adopting</code> outer-package candidates (two-part host+spec MDL accounting in <code>@lionlang/metrics</code>, Algorithmic Emergence reuse certificates &amp; Levin <code>Kt</code> induction, exact-rational Comparator precision weighting in <code>@lionlang/typesafe-ai</code>/<code>@lionlang/agent</code>, GART matched-null counterfactual-residual auditing, and KT-LEAN delimited axiom-layer SAT witnesses), <code>1</code> Stage-2 gated candidate (opt-in safety-only Datalog symmetry canonicalization &amp; <code>proof/simp</code> critical-pair checking), <code>1</code> <code>Lion does this already</code> baseline, and <code>2</code> mechanical core guardrails rejecting continuous Lie ODEs and unbounded core oracles.</p>
+<aside class="blog-callout"><div class="blog-callout-title">Human-in-the-loop governance stays fail-closed</div><p>Every adopted candidate carries explicit typed concerns and gates (<code>0</code> unexamined adoptions) — and the executor never auto-merges to <code>main</code>. Operators review the staged <code>research/auto/*</code> branch, gate badges, and candidate caveats right inside Mission Control before landing via <code>bun run merge-main</code>.</p></aside>
+<h2 id="4-caveats-tradeoffs">4. Caveats &amp; Tradeoffs</h2>
+<ul class="blog-list">
+<li><strong>Runtime &amp; token budget:</strong> A full paradigm-level deep dive with multi-source fetching, live codebase probing, formal proofs, and cold replay takes ~15–25 minutes (<code>18m 53s</code> and <code>482,852</code> tokens in the Kolmogorov dogfood run, counted against <code>research/charter.json</code> daily/weekly caps).</li>
+<li><strong>External agent CLI dependency:</strong> <code>bun run research-runner execute</code> delegates Phase 1 reasoning to an installed <code>agy</code>, <code>claude</code>, or custom <code>--cmd</code> binary; Phase 0 pre-fetch and Phase 2 mechanical verification run deterministically in Node/Bun regardless of agent provider.</li>
+<li><strong>Charter-controlled Work Queue auto-promotion:</strong> Enabling <code>autoPromoteToQueue: true</code> automatically enqueues verified <code>to_build</code> candidates (with Stage-2 <code>builds_on -&gt; blockedBy</code> dependencies) so autonomous workers can claim them immediately; operators who prefer manual queue curation can toggle it back to <code>false</code> in <code>research/charter.json</code> at any time.</li>
+<li><strong>Zero automatic merges to main:</strong> Even when all 12 mechanical gates pass (<code>stage_branch</code>), <code>allowAutoMergeToMain: false</code> remains enforced; clicking <strong>Queue Merge</strong> or running <code>bun run merge-main</code> stays an explicit human review gate.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=Host-Gated%20Autonomous%20Research%20in%20Lion%20Mission%20Control%3A%20Multi-URL%20Deep%20Dives%2C%2012%20Mechanical%20Anti-Slop%20Gates%2C%20and%20Self-Repair&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fautonomous-research-executor.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

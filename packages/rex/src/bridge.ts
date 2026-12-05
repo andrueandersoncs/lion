@@ -11,6 +11,7 @@ import type { AddressInfo } from "node:net";
 import { createRexClient, defaultRexSocketPath, removeRexLuaConfig, type RexClient, setupRexLuaConfig, verifyRexLiveContracts, verifyRexSocketOwnership } from "./client.ts";
 import { type RexCanvasEdgeFact, type RexCanvasTileFact, RexWorkspaceConductor } from "./conductor.ts";
 import { type RexEventSubscription, streamRexEvents } from "./events.ts";
+import { classifyLoopbackHttpAdmission, isAllowedCorsOrigin, isCrossSiteFetchMetadata, isExactLoopbackHostHeader, isSameLoopbackOrigin, LOOPBACK_HTTP_HEADERS_TIMEOUT_MS, LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS, LOOPBACK_HTTP_MAX_CONNECTIONS, LOOPBACK_HTTP_REQUEST_TIMEOUT_MS, loopbackAdmissionStatusCode } from "./loopback-http-kernel.ts";
 import { renderLionRexLuaPlugin } from "./lua-kernel.ts";
 import { chooseRexAttachmentTier, isControlFrameWithinCeiling, isDataFrameWithinCeiling, REX_CONTROL_MAX_BYTES, REX_DATA_MAX_BYTES, REX_MIRROR_PER_PANE_BYTES, REX_MIRROR_TOTAL_BYTES, REX_SUPPORTED_MAX_API_REV, REX_SUPPORTED_MIN_API_REV } from "./protocol-kernel.ts";
 import { capVtChunk, chooseVtStreamMode, REX_VT_BUFFER_MAX_BYTES, stripUnsafeOsc52 } from "./vt-kernel.ts";
@@ -19,6 +20,7 @@ export interface RexBridgeOptions {
   readonly authToken?: string;
   readonly client?: RexClient;
   readonly conductor?: RexWorkspaceConductor;
+  readonly corsOrigins?: readonly string[];
   readonly host?: string;
   readonly port?: number;
   readonly seedDemoIfNoServer?: boolean;
@@ -79,9 +81,10 @@ const readBodyBounded = async (req: IncomingMessage, maxBytes: number): Promise<
   return req.on("error", reject);
 }));
 
-const sendJson = (res: ServerResponse, status: number, body: unknown): void => {
+const sendJson = (res: ServerResponse, status: number, body: unknown, corsOrigin?: string): void => {
   const payload = JSON.stringify(body);
-  res.writeHead(status, { "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-origin": "*", "cache-control": "no-store", "content-type": "application/json; charset=utf-8" });
+  const hdrs = { "cache-control": "no-store", "content-type": "application/json; charset=utf-8", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY", ...((corsOrigin !== undefined ? { "access-control-allow-headers": "authorization, content-type", "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-origin": corsOrigin, "vary": "Origin" } : {  })) };
+  res.writeHead(status, hdrs);
   res.end(payload);
 };
 
@@ -91,14 +94,14 @@ const tokensMatch = (expected: string, actual: string): boolean => {
   return (a.byteLength === b.byteLength) && timingSafeEqual(a, b);
 };
 
-const extractToken = (req: IncomingMessage, url: URL): string => {
+const extractToken = (req: IncomingMessage): string => {
   const auth = req.headers.authorization;
   if (((typeof auth) === "string") && auth.startsWith("Bearer ")) {
     {
       return (auth.slice(("Bearer ").length)).trim();
     }
   }
-  return url.searchParams.get("token") ?? "";
+  return "";
 };
 
 export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<RexBridgeHandle> => {
@@ -351,7 +354,7 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
       }
     }
   }
-  res.writeHead(200, { "access-control-allow-origin": "*", "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8" });
+  res.writeHead(200, { "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY" });
   const pushSnapshot = async () => {
   let screen = mirrorCache.get(mirrorKey) ?? "";
   let hasVtPayload = false;
@@ -520,7 +523,7 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   return sendJson(res, 200, { "block_id": blockId, "ok": true, seq });
 };
   const handleEventsSse = async (req: IncomingMessage, res: ServerResponse) => {
-  res.writeHead(200, { "access-control-allow-origin": "*", "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8" });
+  res.writeHead(200, { "cache-control": "no-cache", "connection": "keep-alive", "content-type": "text/event-stream; charset=utf-8", "cross-origin-resource-policy": "same-origin", "referrer-policy": "no-referrer", "x-content-type-options": "nosniff", "x-frame-options": "DENY" });
   sseClients.add(res);
   res.write(`event: state\ndata: ${JSON.stringify((await buildStatePayload()))}\n\n`);
   return req.on("close", (() => {
@@ -573,25 +576,49 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
   }
   return sendJson(res, 404, { "error": "not_found", "ok": false });
 };
+  let boundPort: number = port;
+  const allowedCors = options.corsOrigins ?? [];
   const server = createServer((async (req, res) => {
-  if (req.method === "OPTIONS") {
-    {
-      sendJson(res, 204, {  });
-      return;
-    }
-  }
   const url = new URL((req.url ?? "/"), `http://${host}`);
   const pathname = url.pathname;
-  if ((pathname === "/rex/health") && (req.method === "GET")) {
+  const hostHdr = (typeof req.headers.host) === "string" ? req.headers.host : "";
+  const originHdr = (typeof req.headers.origin) === "string" ? req.headers.origin : "";
+  const secFetchSite = (typeof req.headers["sec-fetch-site"]) === "string" ? (req.headers["sec-fetch-site"] as string) : "";
+  const hostOk = isExactLoopbackHostHeader(hostHdr, boundPort);
+  const crossSite = isCrossSiteFetchMetadata(secFetchSite);
+  const hasOrigin = (originHdr.trim()).length > 0;
+  const originSame = hasOrigin && isSameLoopbackOrigin(originHdr, boundPort);
+  const originAllowedCors = hasOrigin && isAllowedCorsOrigin(originHdr, allowedCors);
+  const corsOrigin = originAllowedCors ? originHdr : undefined;
+  const isPreflight = req.method === "OPTIONS";
+  const isHealth = (pathname === "/rex/health") && (req.method === "GET");
+  const requireAuth = !(isPreflight) && !(isHealth);
+  const tokenOk = requireAuth ? tokensMatch(authToken, extractToken(req)) : true;
+  const verdict = classifyLoopbackHttpAdmission(hostOk, crossSite, hasOrigin, originSame, originAllowedCors, requireAuth, tokenOk);
+  if (verdict !== "admit") {
     {
-      const state = await conductor.getCanvasState();
-      sendJson(res, 200, { "apiRevision": lastApiRev, "blocksCount": state.blocks.length, "connected": lastConnected, "ok": true, "revision": state.revision, "sessionsCount": state.sessions.length, "tier": lastTier });
+      sendJson(res, loopbackAdmissionStatusCode(verdict), { "error": verdict, "ok": false }, corsOrigin);
       return;
     }
   }
-  if (!(tokensMatch(authToken, extractToken(req, url)))) {
+  if (corsOrigin !== undefined) {
     {
-      sendJson(res, 401, { "error": "unauthorized", "ok": false });
+      res.setHeader("access-control-allow-origin", corsOrigin);
+      res.setHeader("access-control-allow-headers", "authorization, content-type");
+      res.setHeader("access-control-allow-methods", "GET, POST, OPTIONS");
+      res.setHeader("vary", "Origin");
+    }
+  }
+  if (isPreflight) {
+    {
+      sendJson(res, 204, {  }, corsOrigin);
+      return;
+    }
+  }
+  if (isHealth) {
+    {
+      const state = await conductor.getCanvasState();
+      sendJson(res, 200, { "apiRevision": lastApiRev, "blocksCount": state.blocks.length, "connected": lastConnected, "ok": true, "revision": state.revision, "sessionsCount": state.sessions.length, "tier": lastTier }, corsOrigin);
       return;
     }
   }
@@ -601,13 +628,17 @@ export const startRexBridge = async (options: RexBridgeOptions = {  }): Promise<
     }
   } catch (error) {
     {
-      sendJson(res, 400, { "error": (error instanceof Error ? error.message : String(error)), "ok": false });
+      sendJson(res, 400, { "error": (error instanceof Error ? error.message : String(error)), "ok": false }, corsOrigin);
     }
   }
 }));
+  server.headersTimeout = LOOPBACK_HTTP_HEADERS_TIMEOUT_MS;
+  server.requestTimeout = LOOPBACK_HTTP_REQUEST_TIMEOUT_MS;
+  server.keepAliveTimeout = LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS;
+  server.maxConnections = LOOPBACK_HTTP_MAX_CONNECTIONS;
   await listenHttpServer(server, port, host);
   const address = server.address() as AddressInfo;
-  const boundPort = address.port;
+  boundPort = address.port;
   return { authToken, "close": (async () => {
   eventSub?.stop();
   for (const res of sseClients) {

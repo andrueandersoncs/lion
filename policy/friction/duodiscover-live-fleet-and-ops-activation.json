@@ -10,6 +10,15 @@
       "promoted",
       "history/notes/duodiscover-live-fleet-and-ops-activation.json",
       "probe:duodiscover-live-fleet-and-ops-ready"
+    ],
+    [
+      "friction_lesson",
+      "ui-overflow-x-flex-shrink-collapse",
+      "human",
+      "packages",
+      "promoted",
+      "specs/ui/verify.lion.json",
+      "probe:duodiscover-live-fleet-and-ops-ready"
     ]
   ]
 ]

@@ -6,6 +6,7 @@
  */
 
 import { pathToPointer } from "@lionlang/core/analysis/analyze";
+import { mapLionAst } from "@lionlang/core/evaluation/ast-walk";
 
 export interface NamedFormDef {
   readonly form: unknown;
@@ -72,37 +73,17 @@ export const arityOfDefine = (form: unknown): number | undefined => {
   return undefined;
 };
 
-const convertBrokenCallsToPendingHoles = (node: unknown, fnName: string, expectedArity: number, counter: number[]): unknown => {
-  if (Array.isArray(node)) {
+const convertBrokenCallsToPendingHoles = (node: unknown, fnName: string, expectedArity: number, counter: number[]): unknown =>
+  mapLionAst(node, ((cur) => {
+  if (Array.isArray(cur) && (cur[0] === fnName) && ((cur.length - 1) !== expectedArity)) {
     {
-      if (node[0] === "quote") {
-        return node;
-      }
-      if ((node[0] === fnName) && ((node.length - 1) !== expectedArity)) {
-        {
-          const nextCount = (counter[0] ?? 0) + 1;
-          (counter)[0] = nextCount;
-          return ["func/hole", `pending_${nextCount}`, null, ["quote", { "was": node, "why": `call to ${fnName}: expects ${expectedArity} argument(s), got ${node.length - 1}` }]];
-        }
-      }
-      const mapped = [] as unknown[];
-      for (const item of node) {
-        mapped.push(convertBrokenCallsToPendingHoles(item, fnName, expectedArity, counter));
-      }
-      return mapped;
+      const nextCount = (counter[0] ?? 0) + 1;
+      (counter)[0] = nextCount;
+      return { "handled": true, "value": ["func/hole", `pending_${nextCount}`, null, ["quote", { "was": cur, "why": `call to ${fnName}: expects ${expectedArity} argument(s), got ${cur.length - 1}` }]] };
     }
   }
-  if ((node !== null) && ((typeof node) === "object")) {
-    {
-      const entries = [] as [string, unknown][];
-      for (const pair of Object.entries((node as Record<string, unknown>))) {
-        entries.push([pair[0], convertBrokenCallsToPendingHoles(pair[1], fnName, expectedArity, counter)]);
-      }
-      return Object.fromEntries(entries);
-    }
-  }
-  return node;
-};
+  return undefined;
+}), { "trackScope": false });
 
 export const inferredFormName = (form: unknown): string | undefined => {
   if (!(Array.isArray(form))) {

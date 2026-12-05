@@ -78,16 +78,19 @@
     {
       "from": "@/logic/terms",
       "names": [
-        "Unknown",
         "allowedBy",
         "buildOf",
         "isPlainObject",
         "nameOf",
+        "optionalInner",
         "sameValue",
         "scalarsetAtoms",
         "scalarsetSpec",
         "schemaOf",
         "show",
+        "stripRenameSuffix",
+        "throughNames",
+        "Unknown",
         "valueKey"
       ],
       "typeNames": [
@@ -155,16 +158,6 @@
       "doc": "The most ways a formula may hold, so that working it out ends soon.",
       "runtimeOnly": true,
       "value": 4096
-    },
-    {
-      "name": "VAR_SUFFIX_RE",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "#\\d+$"
-      ]
     },
     {
       "name": "ANY_REST_SCHEMA",
@@ -709,11 +702,8 @@
           "?"
         ],
         [
-          ".call",
-          "name",
-          "replace",
-          "VAR_SUFFIX_RE",
-          ""
+          "stripRenameSuffix",
+          "name"
         ]
       ]
     },
@@ -6910,80 +6900,6 @@
       ]
     },
     {
-      "name": "optionalInner",
-      "doc": "The inner schema of a `schema/optional`, or undefined for any other schema.",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "schema",
-          "unknown"
-        ]
-      ],
-      "returns": "unknown",
-      "body": [
-        "begin",
-        [
-          "define",
-          "built",
-          [
-            "buildOf",
-            [
-              "throughNames",
-              "schema"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "and",
-                [
-                  "not",
-                  [
-                    "=",
-                    "built",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ],
-                [
-                  "=",
-                  [
-                    "nameOf",
-                    [
-                      ".",
-                      "built",
-                      "by"
-                    ]
-                  ],
-                  "schema/optional"
-                ]
-              ],
-              [
-                "index",
-                [
-                  ".",
-                  "built",
-                  "args"
-                ],
-                0
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ]
-      ]
-    },
-    {
       "name": "itemsWithRest",
       "doc": "List items of a symbolic value (preserving open `rest` when present).",
       "runtimeOnly": true,
@@ -7579,85 +7495,6 @@
         [
           "new",
           "Map"
-        ]
-      ]
-    },
-    {
-      "name": "throughNames",
-      "doc": "What a schema is through its names.",
-      "runtimeOnly": true,
-      "params": [
-        [
-          "schema",
-          "unknown"
-        ],
-        [
-          "seen",
-          "",
-          [
-            "new",
-            "Set<unknown>"
-          ]
-        ]
-      ],
-      "returns": "unknown",
-      "body": [
-        "begin",
-        [
-          "define",
-          "named",
-          [
-            "schemaOf",
-            "schema"
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "=",
-              [
-                "?.",
-                "named",
-                "shape"
-              ],
-              [
-                "undefined"
-              ]
-            ],
-            [
-              ".call",
-              "seen",
-              "has",
-              "schema"
-            ]
-          ],
-          [
-            "begin",
-            [
-              "return",
-              "schema"
-            ]
-          ]
-        ],
-        [
-          ".call",
-          "seen",
-          "add",
-          "schema"
-        ],
-        [
-          "return",
-          [
-            "throughNames",
-            [
-              ".",
-              "named",
-              "shape"
-            ],
-            "seen"
-          ]
         ]
       ]
     },
@@ -13813,6 +13650,15 @@
             ]
           ]
         ]
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "@/logic/terms",
+      "names": [
+        "optionalInner",
+        "throughNames"
       ]
     }
   ]

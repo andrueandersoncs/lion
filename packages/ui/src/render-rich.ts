@@ -198,6 +198,34 @@ const layoutLayeredGraph = (nodes: readonly GraphNodeSpec[], edges: readonly Gra
     }
   }
   const hasGroups = nodes.some(((n) => n.group !== ""));
+  if (((sortedRanks).length === 1) && ((edges).length === 0) && !(hasGroups) && ((nodes).length > 4)) {
+    {
+      const gridBucket = (layers).get((sortedRanks[0] ?? 0)) ?? nodes;
+      const gridCols = Math.min(4, Math.max(2, Math.ceil(Math.sqrt((gridBucket).length))));
+      const gridRows = Math.ceil(((gridBucket).length / gridCols));
+      const maxNodeW = Math.max(140, ...(gridBucket.map(((n) => ((sizes).get(n.id))?.w ?? 140))));
+      const maxNodeH = Math.max(54, ...(gridBucket.map(((n) => ((sizes).get(n.id))?.h ?? 54))));
+      const gGapX = 28;
+      const gGapY = 24;
+      const gPad = 32;
+      const gridContentW = (gridCols * maxNodeW) + ((gridCols - 1) * gGapX);
+      const gridContentH = (gridRows * maxNodeH) + ((gridRows - 1) * gGapY);
+      const gWidth = Math.max(minWidth, (gridContentW + (gPad * 2)));
+      const gHeight = Math.max(minHeight, (gridContentH + (gPad * 2)));
+      const gStartX = (gWidth - gridContentW) / 2;
+      const gStartY = (gHeight - gridContentH) / 2;
+      const gridPositions = new Map<string, GraphNodeBox>();
+      gridBucket.forEach(((n, idx) => {
+  const box = (sizes).get(n.id) ?? { "h": 54, "w": 140 };
+  const col = idx % gridCols;
+  const row = Math.floor((idx / gridCols));
+  const cx = gStartX + ((col * (maxNodeW + gGapX)) + (maxNodeW / 2));
+  const cy = gStartY + ((row * (maxNodeH + gGapY)) + (maxNodeH / 2));
+  return (gridPositions).set(n.id, { "h": box.h, "id": n.id, "rank": 0, "w": box.w, "x": cx, "y": cy });
+}));
+      return fitLayoutToViewport(gridPositions, [], gWidth, gHeight);
+    }
+  }
   const colWidths = sortedRanks.map(((r) => Math.max(...((((layers).get(r) ?? [])).map(((n) => ((sizes).get(n.id))?.w ?? 140))))));
   const adjEdges = edges.filter(((e) => {
   const r1 = (ranks).get(e.from) ?? 0;

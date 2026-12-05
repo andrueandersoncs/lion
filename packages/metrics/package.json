@@ -47,5 +47,8 @@
     "@effect/vitest": "4.1.2",
     "@types/node": "latest",
     "vitest": "^5.0.1"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
   }
 }
