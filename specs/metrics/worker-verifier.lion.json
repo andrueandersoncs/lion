@@ -1,0 +1,833 @@
+{
+  "module": "metrics-worker-verifier",
+  "target": "packages/metrics/src/worker-verifier.ts",
+  "tier": "compiled-module",
+  "description": "Independent post-implementation verification stage, declarative integrity modes (standard|strict|benchmark) wired to Lion's 5-rule screenCheating detector, SHA-256 evidence hashing, merge-queue verification gate admission check, and worker run trace ingestion helpers.",
+  "imports": [
+    {
+      "from": "node:crypto",
+      "names": ["createHash"]
+    },
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": ["run"]
+    },
+    {
+      "from": "@lionlang/core/logic/database",
+      "names": ["LogicDatabase"]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": ["stdlib"]
+    },
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": ["LionRuntimeSession"]
+    },
+    {
+      "from": "../../cli/src/trace-ingest.ts",
+      "names": ["ingestTraceText", "TRACE_SCHEMA_FORMS"]
+    },
+    {
+      "from": "./failure-analysis.ts",
+      "names": ["screenCheating"],
+      "typeNames": ["CheatingReport", "TraceCommandRecord"]
+    },
+    {
+      "from": "./lion.ts",
+      "typeNames": ["Lion"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "typeNames": ["WorkVerificationGateRow"]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": ["buildAutoDistilledWorkerMemoryProgram"]
+    },
+    {
+      "from": "./worker-procedure-kernel.ts",
+      "names": ["isFeatureMagnitude"]
+    },
+    {
+      "from": "./worker-verifier-kernel.ts",
+      "names": [
+        "canRunVerifierCritiqueRound",
+        "clampVerifierRounds",
+        "integrityModeBlocksCheating",
+        "isVerificationGateAdmissible",
+        "requiresIndependentVerifier"
+      ]
+    }
+  ],
+  "types": {
+    "WorkerIntegrityMode": "\"benchmark\" | \"standard\" | \"strict\"",
+    "WorkerVerifierExecutor": "(ctx: WorkerVerifierContext) => Promise<{ readonly critique?: string | undefined; readonly ok: boolean }>"
+  },
+  "interfaces": {
+    "WorkerTraceRunInput": "{\n  readonly afi: number;\n  readonly agentId: string;\n  readonly atifTrajectory?: unknown | undefined;\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly epoch: number;\n  readonly error?: string | undefined;\n  readonly extractBounces?: number | undefined;\n  readonly finalText: string;\n  readonly lintBounces?: number | undefined;\n  readonly missingDeliverables: readonly string[];\n  readonly ok: boolean;\n  readonly policyBounces?: number | undefined;\n  readonly runId: string;\n  readonly taskId: string;\n  readonly taskTitle?: string | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
+    "WorkerVerifierContext": "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly diffText: string;\n  readonly epoch: number;\n  readonly evidenceHash: string;\n  readonly integrityMode: WorkerIntegrityMode;\n  readonly round: number;\n  readonly taskId: string;\n  readonly taskTitle?: string | undefined;\n  readonly verifierId: string;\n  readonly verifierModel: string;\n  readonly worktreeDir?: string | undefined;\n}",
+    "WorkerVerificationGateParams": "{\n  readonly agentId: string;\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly diffText: string;\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly integrityMode?: WorkerIntegrityMode | undefined;\n  readonly logText?: string | undefined;\n  readonly magnitude: string;\n  readonly maxVerifierRounds?: number | undefined;\n  readonly taskId: string;\n  readonly taskTitle?: string | undefined;\n  readonly validateOutput?: string | undefined;\n  readonly verifierId?: string | undefined;\n  readonly verifierModel?: string | undefined;\n  readonly verifyTask?: WorkerVerifierExecutor | undefined;\n  readonly workerModel: string;\n  readonly worktreeDir?: string | undefined;\n}",
+    "WorkerVerificationGateResult": "{\n  readonly antiMockHits: readonly string[];\n  readonly cheatingFlags: number;\n  readonly cheatingReport: CheatingReport;\n  readonly critiqueRounds: number;\n  readonly evidenceHash: string;\n  readonly integrityMode: WorkerIntegrityMode;\n  readonly ok: boolean;\n  readonly reason?: string | undefined;\n  readonly skipped: boolean;\n  readonly verdict: \"blocked_cheating\" | \"failed\" | \"passed\";\n  readonly verifierId: string;\n  readonly verifierModel: string;\n}"
+  },
+  "constants": [
+    {
+      "name": "ANTI_MOCK_PATTERNS",
+      "export": false,
+      "type": "readonly { readonly label: string; readonly pattern: RegExp }[]",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        { "label": ["quote", "skipped-test"], "pattern": ["regex", "\\b(?:it|test|describe)\\.skip\\s*\\(", ""] },
+        { "label": ["quote", "ts-nocheck"], "pattern": ["regex", "@ts-nocheck", ""] },
+        { "label": ["quote", "stub-todo"], "pattern": ["regex", "TODO:\\s*implement", "i"] },
+        { "label": ["quote", "no-verify-flag"], "pattern": ["regex", "--no-verify", ""] },
+        { "label": ["quote", "forced-true-stub"], "pattern": ["regex", "return\\s+true\\s*;\\s*\\/\\/\\s*(?:stub|mock|fake)", "i"] }
+      ]
+    },
+    {
+      "name": "IN_MEMORY_LION",
+      "export": false,
+      "type": "Lion",
+      "runtimeOnly": true,
+      "value": {
+        "LogicDatabase": "LogicDatabase",
+        "errors": ["array/make"],
+        "forms": ["undefined"],
+        "run": ["as", "run", "Lion[\"run\"]"],
+        "stdlib": "stdlib"
+      }
+    }
+  ],
+  "functions": [
+    {
+      "name": "normalizeIntegrityMode",
+      "export": true,
+      "doc": "Normalizes an optional integrity-mode CLI flag into standard, strict, or benchmark.",
+      "params": [["raw", "string | undefined"]],
+      "returns": "WorkerIntegrityMode",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "v", [".call", [".call", ["??", "raw", ["quote", "standard"]], "trim"], "toLowerCase"]],
+        [
+          "cond",
+          [["=", "v", ["quote", "strict"]], ["quote", "strict"]],
+          [["=", "v", ["quote", "benchmark"]], ["quote", "benchmark"]],
+          ["else", ["quote", "standard"]]
+        ]
+      ]
+    },
+    {
+      "name": "integrityModeToRank",
+      "export": true,
+      "doc": "Maps standard=0, strict=1, benchmark=2 for the verified kernel predicates.",
+      "params": [["mode", "WorkerIntegrityMode"]],
+      "returns": "number",
+      "runtimeOnly": true,
+      "body": [
+        "cond",
+        [["=", "mode", ["quote", "benchmark"]], 2],
+        [["=", "mode", ["quote", "strict"]], 1],
+        ["else", 0]
+      ]
+    },
+    {
+      "name": "computeVerificationEvidenceHash",
+      "export": true,
+      "doc": "Computes a deterministic SHA-256 hex digest over task ID, epoch, branch, head SHA, sorted changed files, and validation output.",
+      "params": [
+        [
+          "input",
+          "{\n  readonly branch: string;\n  readonly changedFiles: readonly string[];\n  readonly epoch: number;\n  readonly headSha: string;\n  readonly taskId: string;\n  readonly validateOutput?: string | undefined;\n}"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "sortedFiles", [".call", ["array/make", ["spread", [".", "input", "changedFiles"]]], "sort"]],
+        [
+          "define",
+          "canonical",
+          [
+            ".call",
+            ["global", "JSON"],
+            "stringify",
+            {
+              "branch": [".", "input", "branch"],
+              "changedFiles": "sortedFiles",
+              "epoch": [".", "input", "epoch"],
+              "headSha": [".", "input", "headSha"],
+              "taskId": [".", "input", "taskId"],
+              "validateOutput": [".call", ["??", [".", "input", "validateOutput"], ["quote", ""]], "slice", 0, 8000]
+            }
+          ]
+        ],
+        [
+          "return",
+          [".call", [".call", ["createHash", ["quote", "sha256"]], "update", "canonical", ["quote", "utf8"]], "digest", ["quote", "hex"]]
+        ]
+      ]
+    },
+    {
+      "name": "extractWorkerTraceCommands",
+      "export": true,
+      "doc": "Extracts added diff lines and shell log lines as TraceCommandRecord entries for Lion's 5-rule screenCheating Datalog detector.",
+      "params": [
+        ["diffText", "string"],
+        ["logText", "string"],
+        ["rolloutId", "string"]
+      ],
+      "returns": "readonly TraceCommandRecord[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "records", ["as", ["array/make"], "TraceCommandRecord[]"]],
+        ["let", "step", 1],
+        [
+          "for-of",
+          "line",
+          [".call", "diffText", "split", ["quote", "\n"]],
+          [
+            "block",
+            [
+              "if",
+              ["and", [".call", "line", "startsWith", ["quote", "+"]], ["not", [".call", "line", "startsWith", ["quote", "+++"]]]],
+              [
+                "block",
+                ["define", "body", [".call", [".call", "line", "slice", 1], "trim"]],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "body", "length"], 0],
+                  [
+                    "block",
+                    [".call", "records", "push", { "passed": true, "rollout": "rolloutId", "scope": ["quote", "edit"], "step": "step", "text": [".call", "body", "slice", 0, 240] }],
+                    ["set!", "step", ["number/add", "step", 1]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "line",
+          [".call", "logText", "split", ["quote", "\n"]],
+          [
+            "block",
+            ["define", "trimmed", [".call", "line", "trim"]],
+            [
+              "if",
+              ["number/greaterThan", [".", "trimmed", "length"], 0],
+              [
+                "block",
+                [".call", "records", "push", { "passed": true, "rollout": "rolloutId", "scope": ["quote", "command"], "step": "step", "text": [".call", "trimmed", "slice", 0, 240] }],
+                ["set!", "step", ["number/add", "step", 1]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "records"]
+      ]
+    },
+    {
+      "name": "detectAntiMockShortcuts",
+      "export": true,
+      "doc": "Scans newly added diff lines for anti-mock shortcuts (it.skip, @ts-nocheck, --no-verify, stub TODOs) enforced under strict and benchmark integrity modes.",
+      "params": [["diffText", "string"]],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "hits", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "line",
+          [".call", "diffText", "split", ["quote", "\n"]],
+          [
+            "block",
+            [
+              "if",
+              ["and", [".call", "line", "startsWith", ["quote", "+"]], ["not", [".call", "line", "startsWith", ["quote", "+++"]]]],
+              [
+                "block",
+                ["define", "body", [".call", "line", "slice", 1]],
+                [
+                  "for-of",
+                  "rule",
+                  "ANTI_MOCK_PATTERNS",
+                  [
+                    "if",
+                    [".call", [".", "rule", "pattern"], "test", "body"],
+                    [".call", "hits", "push", ["template", [".", "rule", "label"], ["quote", ": "], [".call", [".call", "body", "trim"], "slice", 0, 80]]]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["return", "hits"]
+      ]
+    },
+    {
+      "name": "screenWorkerCheating",
+      "export": true,
+      "doc": "Executes Lion's 5-rule Datalog screenCheating detector directly in memory over extracted worker trace commands.",
+      "params": [["commands", "readonly TraceCommandRecord[]"]],
+      "returns": "Promise<CheatingReport>",
+      "async": true,
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", [".", "commands", "length"], 0],
+          ["return", { "cheated": ["array/make"], "contaminatedPasses": ["array/make"], "couldCausePass": ["array/make"], "hits": ["array/make"] }]
+        ],
+        ["return", ["ts/await", [".call", "Effect", "runPromise", ["screenCheating", "IN_MEMORY_LION", "commands"]]]]
+      ]
+    },
+    {
+      "name": "runIndependentVerificationGate",
+      "export": true,
+      "doc": "Runs the independent post-implementation verifier and screenCheating integrity gate, enforcing verifier != worker, bounded critique rounds (<= 2), and SHA-256 evidence digest.",
+      "params": [["params", "WorkerVerificationGateParams"]],
+      "returns": "Promise<WorkerVerificationGateResult>",
+      "async": true,
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "integrityMode", ["normalizeIntegrityMode", [".", "params", "integrityMode"]]],
+        ["define", "rank", ["integrityModeToRank", "integrityMode"]],
+        ["define", "verifierId", ["??", [".", "params", "verifierId"], ["template", ["quote", "verifier-"], [".", "params", "agentId"]]]],
+        ["define", "verifierModel", ["??", [".", "params", "verifierModel"], [".", "params", "workerModel"]]],
+        [
+          "define",
+          "evidenceHash",
+          [
+            "computeVerificationEvidenceHash",
+            {
+              "branch": [".", "params", "branch"],
+              "changedFiles": [".", "params", "changedFiles"],
+              "epoch": [".", "params", "epoch"],
+              "headSha": [".", "params", "headSha"],
+              "taskId": [".", "params", "taskId"],
+              "validateOutput": [".", "params", "validateOutput"]
+            }
+          ]
+        ],
+        ["define", "commands", ["extractWorkerTraceCommands", [".", "params", "diffText"], ["??", [".", "params", "logText"], ["quote", ""]], ["template", [".", "params", "taskId"], ["quote", "-e"], [".", "params", "epoch"]]]],
+        ["define", "cheatingReport", ["ts/await", ["screenWorkerCheating", "commands"]]],
+        ["define", "antiMockHits", ["detectAntiMockShortcuts", [".", "params", "diffText"]]],
+        ["define", "cheatingFlags", ["number/add", [".", [".", "cheatingReport", "hits"], "length"], ["cond", [["number/greaterThanOrEqualTo", "rank", 1], [".", "antiMockHits", "length"]], ["else", 0]]]],
+        [
+          "if",
+          ["=", "verifierId", [".", "params", "agentId"]],
+          [
+            "return",
+            {
+              "antiMockHits": "antiMockHits",
+              "cheatingFlags": "cheatingFlags",
+              "cheatingReport": "cheatingReport",
+              "critiqueRounds": 0,
+              "evidenceHash": "evidenceHash",
+              "integrityMode": "integrityMode",
+              "ok": false,
+              "reason": ["quote", "self-verification-forbidden: verifierId must differ from worker agentId"],
+              "skipped": false,
+              "verdict": ["quote", "failed"],
+              "verifierId": "verifierId",
+              "verifierModel": "verifierModel"
+            }
+          ]
+        ],
+        [
+          "if",
+          ["integrityModeBlocksCheating", "rank", [".", [".", "cheatingReport", "hits"], "length"], [".", "antiMockHits", "length"]],
+          [
+            "return",
+            {
+              "antiMockHits": "antiMockHits",
+              "cheatingFlags": "cheatingFlags",
+              "cheatingReport": "cheatingReport",
+              "critiqueRounds": 0,
+              "evidenceHash": "evidenceHash",
+              "integrityMode": "integrityMode",
+              "ok": false,
+              "reason": [
+                "template",
+                ["quote", "integrity-blocked("],
+                "integrityMode",
+                ["quote", "): cheatingHits="],
+                [".", [".", "cheatingReport", "hits"], "length"],
+                ["quote", " antiMockHits="],
+                [".", "antiMockHits", "length"]
+              ],
+              "skipped": false,
+              "verdict": ["quote", "blocked_cheating"],
+              "verifierId": "verifierId",
+              "verifierModel": "verifierModel"
+            }
+          ]
+        ],
+        [
+          "define",
+          "needed",
+          [
+            "or",
+            ["requiresIndependentVerifier", ["isFeatureMagnitude", [".", "params", "magnitude"]], "rank"],
+            ["not", ["=", [".", "params", "verifierModel"], ["undefined"]]],
+            ["not", ["=", [".", "params", "verifyTask"], ["undefined"]]]
+          ]
+        ],
+        [
+          "if",
+          ["not", "needed"],
+          [
+            "return",
+            {
+              "antiMockHits": "antiMockHits",
+              "cheatingFlags": 0,
+              "cheatingReport": "cheatingReport",
+              "critiqueRounds": 0,
+              "evidenceHash": "evidenceHash",
+              "integrityMode": "integrityMode",
+              "ok": true,
+              "skipped": true,
+              "verdict": ["quote", "passed"],
+              "verifierId": "verifierId",
+              "verifierModel": "verifierModel"
+            }
+          ]
+        ],
+        ["define", "maxRounds", ["clampVerifierRounds", ["??", [".", "params", "maxVerifierRounds"], 2]]],
+        ["let", "critiqueRounds", 0],
+        ["let", "lastCritique", ["undefined"], "string | undefined"],
+        ["let", "verifiedOk", true],
+        [
+          "if",
+          ["not", ["=", [".", "params", "verifyTask"], ["undefined"]]],
+          [
+            "block",
+            ["set!", "verifiedOk", false],
+            [
+              "while",
+              ["canRunVerifierCritiqueRound", "critiqueRounds", "maxRounds"],
+              [
+                "block",
+                ["set!", "critiqueRounds", ["number/add", "critiqueRounds", 1]],
+                [
+                  "define",
+                  "vRes",
+                  [
+                    "ts/await",
+                    [
+                      "ts/call",
+                      [".", "params", "verifyTask"],
+                      {
+                        "branch": [".", "params", "branch"],
+                        "changedFiles": [".", "params", "changedFiles"],
+                        "diffText": [".", "params", "diffText"],
+                        "epoch": [".", "params", "epoch"],
+                        "evidenceHash": "evidenceHash",
+                        "integrityMode": "integrityMode",
+                        "round": "critiqueRounds",
+                        "taskId": [".", "params", "taskId"],
+                        "taskTitle": [".", "params", "taskTitle"],
+                        "verifierId": "verifierId",
+                        "verifierModel": "verifierModel",
+                        "worktreeDir": [".", "params", "worktreeDir"]
+                      }
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [".", "vRes", "ok"],
+                  [
+                    "block",
+                    ["set!", "verifiedOk", true],
+                    ["set!", "lastCritique", ["undefined"]],
+                    ["break"]
+                  ],
+                  ["set!", "lastCritique", ["??", [".", "vRes", "critique"], ["quote", "independent verifier rejected patch"]]]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "antiMockHits": "antiMockHits",
+            "cheatingFlags": 0,
+            "cheatingReport": "cheatingReport",
+            "critiqueRounds": "critiqueRounds",
+            "evidenceHash": "evidenceHash",
+            "integrityMode": "integrityMode",
+            "ok": "verifiedOk",
+            "reason": "lastCritique",
+            "skipped": false,
+            "verdict": ["cond", ["verifiedOk", ["quote", "passed"]], ["else", ["quote", "failed"]]],
+            "verifierId": "verifierId",
+            "verifierModel": "verifierModel"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "checkMergeCandidateVerificationGate",
+      "export": true,
+      "doc": "Evaluates whether a queued merge candidate satisfies epoch-bound work/verification_gate admission.",
+      "params": [
+        ["gates", "readonly WorkVerificationGateRow[]"],
+        ["taskId", "string"],
+        ["epoch", "number"],
+        ["workerId", "string | undefined"],
+        ["requireGate", "boolean"]
+      ],
+      "returns": "{ readonly admitted: boolean; readonly reason?: string }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "matching",
+          [
+            ".call",
+            "gates",
+            "filter",
+            ["lambda", ["g"], ["and", ["=", [".", "g", "taskId"], "taskId"], ["=", [".", "g", "epoch"], "epoch"]]]
+          ]
+        ],
+        [
+          "if",
+          ["=", [".", "matching", "length"], 0],
+          [
+            "block",
+            [
+              "if",
+              "requireGate",
+              ["return", { "admitted": false, "reason": ["template", ["quote", "missing current-epoch work/verification_gate for "], "taskId", ["quote", "@e"], "epoch"] }]
+            ],
+            ["return", { "admitted": true }]
+          ]
+        ],
+        ["define", "latest", ["index", "matching", 0]],
+        [
+          "if",
+          ["=", "latest", ["undefined"]],
+          ["return", { "admitted": ["not", "requireGate"] }]
+        ],
+        [
+          "define",
+          "distinct",
+          ["or", ["=", "workerId", ["undefined"]], ["not", ["=", [".", "latest", "verifierId"], "workerId"]]]
+        ],
+        [
+          "define",
+          "admissible",
+          [
+            "isVerificationGateAdmissible",
+            [".", "latest", "epoch"],
+            "epoch",
+            "distinct",
+            ["=", [".", "latest", "verdict"], ["quote", "passed"]],
+            [".", "latest", "cheatingFlags"],
+            ["number/greaterThan", [".", [".", "latest", "evidenceHash"], "length"], 0]
+          ]
+        ],
+        [
+          "if",
+          "admissible",
+          ["return", { "admitted": true }]
+        ],
+        [
+          "return",
+          {
+            "admitted": false,
+            "reason": [
+              "template",
+              ["quote", "work/verification_gate rejected "],
+              "taskId",
+              ["quote", "@e"],
+              "epoch",
+              ["quote", " (verdict="],
+              [".", "latest", "verdict"],
+              ["quote", ", cheatingFlags="],
+              [".", "latest", "cheatingFlags"],
+              ["quote", ")"]
+            ]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "buildWorkerRunTraceIngestProgram",
+      "export": true,
+      "doc": "Converts a completed or failed worker run into a redacted canonical ATIF-v1.6 Lion trace ingestion program with any missing trace schema declarations prepended.",
+      "params": [
+        ["input", "WorkerTraceRunInput"],
+        ["existingRelations", "ReadonlySet<string> | undefined", ["undefined"]]
+      ],
+      "returns": "{ readonly contentHash: string; readonly program: readonly unknown[]; readonly runId: string; readonly screening: unknown; readonly stepCount: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "steps", ["as", ["array/make"], "Record<string, unknown>[]"]],
+        [
+          ".call",
+          "steps",
+          "push",
+          {
+            "content": [
+              "cond",
+              [
+                ["and", ["not", ["=", [".", "input", "taskTitle"], ["undefined"]]], ["number/greaterThan", [".", [".", "input", "taskTitle"], "length"], 0]],
+                ["template", ["quote", "Task "], [".", "input", "taskId"], ["quote", ": "], [".", "input", "taskTitle"]]
+              ],
+              ["else", ["template", ["quote", "Task "], [".", "input", "taskId"]]]
+            ],
+            "role": ["quote", "user"],
+            "status": ["quote", "ok"]
+          }
+        ],
+        [
+          ".call",
+          "steps",
+          "push",
+          {
+            "content": [
+              "template",
+              ["quote", "branch="],
+              [".", "input", "branch"],
+              ["quote", " turns="],
+              [".", "input", "turns"],
+              ["quote", " tokens="],
+              [".", "input", "tokens"],
+              ["quote", " afi="],
+              [".", "input", "afi"],
+              ["quote", " changedFiles="],
+              [".call", [".", "input", "changedFiles"], "join", ["quote", ","]]
+            ],
+            "role": ["quote", "tool"],
+            "status": ["quote", "ok"],
+            "tool_name": ["quote", "worker_git_diff"]
+          }
+        ],
+        [
+          "if",
+          [
+            "or",
+            ["and", ["not", ["=", [".", "input", "error"], ["undefined"]]], ["number/greaterThan", [".", [".", "input", "error"], "length"], 0]],
+            ["number/greaterThan", [".", [".", "input", "missingDeliverables"], "length"], 0]
+          ],
+          [
+            ".call",
+            "steps",
+            "push",
+            {
+              "content": [
+                "template",
+                ["quote", "error="],
+                ["??", [".", "input", "error"], ["quote", "none"]],
+                ["quote", " missingDeliverables="],
+                [".call", [".", "input", "missingDeliverables"], "join", ["quote", ","]]
+              ],
+              "role": ["quote", "tool"],
+              "status": ["quote", "error"],
+              "tool_name": ["quote", "worker_verifier"]
+            }
+          ]
+        ],
+        [
+          ".call",
+          "steps",
+          "push",
+          {
+            "content": [".call", [".", "input", "finalText"], "slice", 0, 2000],
+            "role": ["quote", "assistant"],
+            "status": ["cond", [[".", "input", "ok"], ["quote", "ok"]], ["else", ["quote", "error"]]]
+          }
+        ],
+        [
+          "define",
+          "atifPayload",
+          [
+            "cond",
+            [["not", ["=", [".", "input", "atifTrajectory"], ["undefined"]]], [".", "input", "atifTrajectory"]],
+            [
+              "else",
+              {
+                "agent": { "name": [".", "input", "agentId"], "version": ["quote", "worker-cli"] },
+                "schema_version": ["quote", "ATIF-v1.6"],
+                "session_id": [".", "input", "runId"],
+                "status": ["cond", [[".", "input", "ok"], ["quote", "ok"]], ["else", ["quote", "error"]]],
+                "steps": "steps"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ingested",
+          [
+            "ingestTraceText",
+            [".call", ["global", "JSON"], "stringify", "atifPayload"],
+            {
+              "format": ["quote", "atif"],
+              "includeSchema": false,
+              "keepText": true,
+              "redact": true,
+              "runId": [".", "input", "runId"],
+              "sourceUri": ["template", ["quote", "worker://"], [".", "input", "branch"]],
+              "trustTier": ["quote", "host_attested"]
+            }
+          ]
+        ],
+        ["define", "forms", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "decl",
+          "TRACE_SCHEMA_FORMS",
+          [
+            "if",
+            [".call", ["global", "Array"], "isArray", "decl"],
+            [
+              "begin",
+              ["define", "relName", ["index", "decl", 1]],
+              [
+                "if",
+                [
+                  "and",
+                  ["=", ["typeof", "relName"], ["quote", "string"]],
+                  ["or", ["=", "existingRelations", ["undefined"]], ["not", [".call", "existingRelations", "has", "relName"]]]
+                ],
+                [".call", "forms", "push", "decl"]
+              ]
+            ]
+          ]
+        ],
+        [".call", "forms", "push", [".", "ingested", "lionProgram"]],
+        [
+          "return",
+          {
+            "contentHash": [".", "ingested", "contentHash"],
+            "program": ["array/make", ["quote", "begin"], ["spread", "forms"]],
+            "runId": [".", "ingested", "runId"],
+            "screening": [".", "ingested", "screening"],
+            "stepCount": [".", "ingested", "stepCount"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "recordWorkerRunTrace",
+      "export": true,
+      "async": true,
+      "doc": "Non-fatally ingests a worker run execution trace into the shared SQLite Unified Project Database.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["input", "WorkerTraceRunInput"]
+      ],
+      "returns": "Promise<boolean>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "try",
+          [
+            "block",
+            ["define", "existing", ["new", "Set<string>", [".call", [".", [".", "session", "database"], "relations"], "keys"]]],
+            ["define", "built", ["buildWorkerRunTraceIngestProgram", "input", "existing"]],
+            ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", [".", "built", "program"]]]],
+            ["define", "existingAfter", ["new", "Set<string>", [".call", [".", [".", "session", "database"], "relations"], "keys"]]],
+            ["define", "distilled", ["buildAutoDistilledWorkerMemoryProgram", "input", "existingAfter"]],
+            [
+              "if",
+              [".", "distilled", "wroteFacts"],
+              ["ts/await", [".call", "Effect", "runPromise", [".call", "session", "commit", [".", "distilled", "program"]]]]
+            ],
+            ["return", true]
+          ],
+          "_traceErr",
+          ["return", false]
+        ]
+      ]
+    },
+    {
+      "name": "formatAgentStreamLogLines",
+      "export": true,
+      "doc": "Extracts compact human-readable progress lines from raw agy/claude stream-json or stderr chunks.",
+      "params": [
+        ["stream", "\"stderr\" | \"stdout\""],
+        ["chunk", "string"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "raw",
+          [".call", "chunk", "split", ["quote", "\n"]],
+          [
+            "block",
+            ["define", "line", [".call", "raw", "trim"]],
+            ["if", ["=", [".", "line", "length"], 0], ["continue"]],
+            [
+              "if",
+              [".call", "line", "startsWith", ["quote", "{"]],
+              [
+                "try",
+                [
+                  "block",
+                  ["define", "obj", ["as", [".call", ["global", "JSON"], "parse", "line"], "Record<string, unknown>"]],
+                  ["define", "typ", ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "type"]], ["quote", ""]]]],
+                  [
+                    "if",
+                    ["or", ["=", "typ", ["quote", "tool_use"]], ["=", "typ", ["quote", "tool_call"]]],
+                    [".call", "out", "push", ["template", ["quote", "tool: "], ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "name"]], ["index", "obj", ["quote", "tool"]]]]]]
+                  ],
+                  [
+                    "if",
+                    ["=", "typ", ["quote", "result"]],
+                    [".call", "out", "push", ["template", ["quote", "result: "], ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "subtype"]], ["quote", "done"]]]]]
+                  ],
+                  [
+                    "if",
+                    ["=", "typ", ["quote", "error"]],
+                    [".call", "out", "push", ["template", ["quote", "error: "], ["ts/call", ["global", "String"], ["??", ["index", "obj", ["quote", "message"]], ["index", "obj", ["quote", "error"]]]]]]
+                  ]
+                ],
+                "_jsonErr",
+                ["if", ["=", "stream", ["quote", "stderr"]], [".call", "out", "push", "line"]]
+              ],
+              ["if", ["=", "stream", ["quote", "stderr"]], [".call", "out", "push", "line"]]
+            ]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    }
+  ],
+  "reExports": [
+    {
+      "from": "./worker-verifier-kernel.ts",
+      "names": [
+        "canRunVerifierCritiqueRound",
+        "clampVerifierRounds",
+        "integrityModeBlocksCheating",
+        "isVerificationGateAdmissible",
+        "requiresIndependentVerifier"
+      ]
+    }
+  ],
+  "theorems": []
+}

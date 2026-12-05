@@ -1,0 +1,102 @@
+{
+  "alternatives": [
+    {
+      "option": "Add Python workflow runtime or multi-agent swarm syntax inside @lionlang/core",
+      "rejected": "Violates Lion's zero-core-bloat invariant and breaks JSON-Lisp purity; declarative workflow combinators belong in outer @lionlang/agent."
+    },
+    {
+      "option": "Use prompt-only ownership, eight fixed personas on small tasks, or turbo LLM-only auto-merge",
+      "rejected": "Bypassing CALM fenced scope locks, paying 4x overhead on XS/S tasks, or dropping HITL merge governance weakens formal safety guarantees."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+      "says": {
+        "area": "metrics",
+        "because": "The autonomous 12-gate Antigravity Teamwork research run identified four high-leverage Stage-1 improvements with live capability probes: unified Deny > Ask > Allow + shell-substitution hardening + non-delegable human ACLs + approval bubbling + append-only coordination board & Datalog stall watchdog; independent epoch-bound verifier + declarative integrity modes wired to screenCheating; outer declarative Lion JSON workflow combinators + model-selectable subagent workspaceMode worktree isolation; and HITL work/brief scoping + structured work/milestone clean-context handoffs.",
+        "chose": "antigravity-teamwork-stage1-adoptions-full-stack",
+        "decision": "antigravity-teamwork-stage1-adoptions-design",
+        "over": [
+          "python-workflows-in-core",
+          "prompt-only-ownership-and-llm-only-merge"
+        ]
+      }
+    },
+    {
+      "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "teamwork-deny-ask-allow-bubbling-and-board-watchdog",
+            "is": "supported"
+          },
+          {
+            "behavior": "teamwork-independent-verifier-and-integrity-modes",
+            "is": "supported"
+          },
+          {
+            "behavior": "teamwork-declarative-workflows-and-subagent-worktrees",
+            "is": "supported"
+          },
+          {
+            "behavior": "teamwork-brief-scoping-milestone-handoffs-and-ops-ui",
+            "is": "supported"
+          },
+          {
+            "behavior": "teamwork-stage1-formal-proofs-and-tla",
+            "is": "supported"
+          }
+        ],
+        "rule": "antigravity-teamwork-stage1-adoptions-invariant",
+        "statement": "All four Stage-1 Antigravity Teamwork adoptions enforce fail-closed permission precedence, non-delegable human ACLs, epoch-bound independent verification with cheating screening, outer declarative Lion workflows with WIP-safe subagent worktrees, HITL work briefs and milestone handoffs, and verified formal proofs + TLA+ models with zero @lionlang/core changes."
+      }
+    },
+    {
+      "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "teamwork-deny-ask-allow-bubbling-and-board-watchdog",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "teamwork-independent-verifier-and-integrity-modes",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "teamwork-declarative-workflows-and-subagent-worktrees",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "teamwork-brief-scoping-milestone-handoffs-and-ops-ui",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+      "says": {
+        "area": "metrics",
+        "behavior": "teamwork-stage1-formal-proofs-and-tla",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Closes all four open Stage-1 candidates and all 10 live capability probes from the antigravity-teamwork research run (0 open candidates, 0 probe contradictions, 0 @lionlang/core LOC), hardens multi-agent shell/approval security, adds independent verification and integrity screening to the worker and merge-queue pipelines, adds declarative Lion workflows and worktree-isolated subagents in @lionlang/agent, and surfaces briefs, coordination board posts, stall watchdog alerts, verification gates, and milestones in Lion Mission Control.",
+  "context": "Following the 100/100 (12/12 gates) autonomous research run on Antigravity Teamwork (https://antigravity.google/docs/teamwork/), Lion's research roadmap surfaced four Stage-1 to_build candidates backed by 10 live capability probes and a live shell-substitution bypass in packages/agent/src/harness.json.",
+  "decision": "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.",
+  "title": "Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs"
+}
