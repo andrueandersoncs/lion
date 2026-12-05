@@ -28,9 +28,25 @@
         "ProcedureEvalSummary",
         "ProcedureTrace"
       ]
+    },
+    {
+      "from": "./yardstick-codiscovery.ts",
+      "typeNames": [
+        "YardstickTargetSpec"
+      ]
+    },
+    {
+      "from": "./yardstick-fidelity-kernel.ts",
+      "fromSpec": "specs/metrics/yardstick-fidelity-kernel.lion.json",
+      "names": [
+        "DEFAULT_WARMUP_BYPASS_EQUIVALENTS",
+        "shouldBypassYardstickWarmup"
+      ]
     }
   ],
   "interfaces": {
+    "GepaYardstickConfig": "{\n  readonly budgetTrueEvalEquivalents?: number | undefined;\n  readonly minScore: number;\n  readonly scoreCandidate: (candidate: ProcedureCandidate, targetCategory: string) => number;\n  readonly spec: YardstickTargetSpec;\n  readonly targetCategory: string;\n}",
+    "GepaYardstickScreenResult": "{\n  readonly bypassed: boolean;\n  readonly prunedIds: readonly string[];\n  readonly survivors: readonly ProcedureCandidate[];\n  readonly targetCategory: string;\n}",
     "ProcedureObjectiveVector": "{\n  readonly afi: number;\n  readonly hfi: number;\n  readonly normalizedTurns: number;\n  readonly parallelConflictRate: number;\n  readonly passRate: number;\n  readonly queryBeforeActRate: number;\n}",
     "PinnedJudgeVerification": "{\n  readonly baselineScore: number;\n  readonly candidateScore: number;\n  readonly judgeBinaryPinned: boolean;\n  readonly modifiedJudgeSurface: boolean;\n}",
     "ProcedureCandidate": "{\n  readonly description: string;\n  readonly id: string;\n  readonly parentId?: string;\n  readonly pinnedJudge: PinnedJudgeVerification;\n  readonly summary?: ProcedureEvalSummary;\n  readonly traces: readonly ProcedureTrace[];\n}",
@@ -1307,8 +1323,63 @@
       ]
     },
     {
+      "name": "yardstickScreenProcedureCandidates",
+      "doc": "DuoDiscover Stage 2B per-category multi-fidelity screening funnel for GEPA: screens candidates cheaply on a targeted failure category only when a validated yardstick is available and budget >= 8 true-eval equivalents, always requiring full pinned-judge evaluation for every surviving candidate.",
+      "export": true,
+      "params": [
+        ["candidates", "readonly ProcedureCandidate[]"],
+        ["config", "GepaYardstickConfig"]
+      ],
+      "returns": "GepaYardstickScreenResult",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "budgetEq", ["??", [".", "config", "budgetTrueEvalEquivalents"], 20]],
+        ["define", "bypass", ["or", ["shouldBypassYardstickWarmup", "budgetEq", "DEFAULT_WARMUP_BYPASS_EQUIVALENTS"], ["!=", [".", [".", [".", "config", "spec"], "fidelity"], "status"], ["quote", "validated"]]]],
+        [
+          "if",
+          "bypass",
+          [
+            "return",
+            {
+              "bypassed": true,
+              "prunedIds": ["array/make"],
+              "survivors": "candidates",
+              "targetCategory": [".", "config", "targetCategory"]
+            }
+          ]
+        ],
+        ["define", "survivors", ["as", ["array/make"], "ProcedureCandidate[]"]],
+        ["define", "prunedIds", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "cand",
+          "candidates",
+          [
+            "block",
+            ["define", "yScore", [".call", "config", "scoreCandidate", "cand", [".", "config", "targetCategory"]]],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", "yScore", [".", "config", "minScore"]],
+              [".call", "survivors", "push", "cand"],
+              [".call", "prunedIds", "push", [".", "cand", "id"]]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "bypassed": false,
+            "prunedIds": "prunedIds",
+            "survivors": "survivors",
+            "targetCategory": [".", "config", "targetCategory"]
+          }
+        ]
+      ]
+    },
+    {
       "name": "runGepaProcedureStep",
-      "doc": "Executes one GEPA Pareto reflective hill-climbing generation: evaluates candidates, filters regressions/cheating, updates the Pareto frontier, and proposes next procedure mutations.",
+      "doc": "Executes one GEPA Pareto reflective hill-climbing generation: optionally pre-screens candidates via a validated per-category yardstick funnel, evaluates all surviving candidates via full pinned-judge true evals, filters regressions/cheating, updates the Pareto frontier, and proposes next procedure mutations.",
       "export": true,
       "async": true,
       "params": [
@@ -1322,7 +1393,7 @@
         ],
         [
           "options",
-          "{ readonly alpha?: number; readonly lion?: Lion; readonly replicates?: number; readonly seed?: number }",
+          "{ readonly alpha?: number; readonly lion?: Lion; readonly replicates?: number; readonly seed?: number; readonly yardstick?: GepaYardstickConfig }",
           [
             "object/spread"
           ]
@@ -1332,6 +1403,18 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "define",
+          "screenedCandidates",
+          [
+            "cond",
+            [
+              ["!=", [".", "options", "yardstick"], ["undefined"]],
+              [".", ["yardstickScreenProcedureCandidates", "candidates", [".", "options", "yardstick"]], "survivors"]
+            ],
+            ["else", "candidates"]
+          ]
+        ],
         [
           "define",
           "verdicts",
@@ -1359,7 +1442,7 @@
         [
           "for-of",
           "cand",
-          "candidates",
+          "screenedCandidates",
           [
             "define",
             "verdict",

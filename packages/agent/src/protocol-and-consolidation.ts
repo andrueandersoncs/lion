@@ -187,7 +187,7 @@ const appendReasoningFact = (forms: unknown[], turnSeq: number, res: InferOutcom
   }
 };
 
-const buildInferOutcome = (deps: AgentProtocolDeps, outcome: ActOutcome): unknown => {
+const buildInferOutcome = (deps: AgentProtocolDeps, outcome: ActOutcome, seenToolIds: Set<string>): unknown => {
   const res = (outcome.result ?? {  }) as InferOutcomeResult;
   const turnSeq = Number((((outcome.payload as { readonly turn_seq?: number })).turn_seq ?? 0));
   const forms = [] as unknown[];
@@ -207,8 +207,19 @@ const buildInferOutcome = (deps: AgentProtocolDeps, outcome: ActOutcome): unknow
     (forms).push(["fact", ["message", seqCursor, "user", quoteData(feedback), estimateTokenCountFromLength(feedback.length)]]);
   }
   appendReasoningFact(forms, turnSeq, res);
+  let callIdx: number = 0;
   for (const call of res.toolCalls ?? []) {
-    (forms).push(["fact", ["tool_request", call.id, turnSeq, call.tool, quoteData(call.args)]]);
+    {
+      let cid: string = call.id;
+      while (seenToolIds.has(cid)) {
+        {
+          callIdx += 1;
+          cid = `${call.id}#t${turnSeq}-${callIdx}`;
+        }
+      }
+      seenToolIds.add(cid);
+      (forms).push(["fact", ["tool_request", cid, turnSeq, call.tool, quoteData(call.args)]]);
+    }
   }
   const cleanRes = {  } as Record<string, unknown>;
   for (const entry of Object.entries(res)) {
@@ -228,8 +239,9 @@ const buildCodeletOutcome = (outcome: ActOutcome): unknown => {
   return ["begin", ["fact", ["agent_note", `note:${outcome.id}`, quoteData(topic), quoteData(content)]], ["fact", ["act_done", outcome.id, quoteData((outcome.result ?? null))]]];
 };
 
-export const createAgentProtocol = (deps: AgentProtocolDeps): { readonly onResult: (outcome: ActOutcome) => unknown } =>
-  ({ "onResult": ((outcome: ActOutcome) => {
+export const createAgentProtocol = (deps: AgentProtocolDeps): { readonly onResult: (outcome: ActOutcome) => unknown } => {
+  const seenToolIds = new Set<string>();
+  return { "onResult": ((outcome: ActOutcome) => {
   if (!(outcome.ok)) {
     return buildFailedOutcome(deps, outcome);
   }
@@ -247,10 +259,11 @@ export const createAgentProtocol = (deps: AgentProtocolDeps): { readonly onResul
     return buildCodeletOutcome(outcome);
   }
   if (outcome.kind === "infer") {
-    return buildInferOutcome(deps, outcome);
+    return buildInferOutcome(deps, outcome, seenToolIds);
   }
   return ["fact", ["act_done", outcome.id, quoteData((outcome.result ?? null))]];
-}) });
+}) };
+};
 
 const evaluateConsolidationVariant = async (ctx: ConsolidationHostContext, variant: ConsolidationVariant, trainCheckpoints: readonly ConsolidationCheckpoint[], heldOutCheckpoints: readonly ConsolidationCheckpoint[], baselineHeldOutErrors: number): Promise<{ readonly branch?: Branch; readonly score: ConsolidationVariantScore }> => {
   const branch = await Effect.runPromise(ctx.journal.fork(`consolidate:${variant.id}`));

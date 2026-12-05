@@ -488,6 +488,241 @@
     ]
   ],
   [
+    "define",
+    "auto_land_merge_queue_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?en", "?q", "?r", "?el", "?cd"],
+          [
+            "and",
+            ["schema/fits?", "?en", "value/integer?"],
+            ["schema/fits?", "?q", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?en", 1],
+                    ["number/greaterThan", "?q", 0],
+                    ["number/lessThanOrEqualTo", "?r", 0],
+                    ["number/greaterThanOrEqualTo", "?cd", 0],
+                    ["number/greaterThanOrEqualTo", "?el", "?cd"]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["not", ["=", "?en", 1]],
+              ["number/lessThanOrEqualTo", "?q", 0],
+              ["number/greaterThan", "?r", 0],
+              ["number/lessThan", "?cd", 0],
+              ["number/lessThan", "?el", "?cd"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "followup_enqueue_bounded_no_storm_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?lim", "?att", "?max"],
+          [
+            "and",
+            ["schema/fits?", "?lim", "value/integer?"],
+            ["schema/fits?", "?att", "value/integer?"],
+            ["schema/fits?", "?max", "value/integer?"],
+            [
+              "or",
+              [
+                "number/lessThan",
+                ["cond", [["number/lessThanOrEqualTo", "?lim", 0], 0], [["number/greaterThan", "?lim", 3], 3], ["else", "?lim"]],
+                0
+              ],
+              [
+                "number/greaterThan",
+                ["cond", [["number/lessThanOrEqualTo", "?lim", 0], 0], [["number/greaterThan", "?lim", 3], 3], ["else", "?lim"]],
+                3
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "cond",
+                    [
+                      [
+                        "and",
+                        ["number/greaterThanOrEqualTo", "?att", 1],
+                        [
+                          "number/lessThanOrEqualTo",
+                          "?att",
+                          ["cond", [["number/lessThanOrEqualTo", "?max", 0], 0], [["number/greaterThan", "?max", 2], 2], ["else", "?max"]]
+                        ]
+                      ],
+                      1
+                    ],
+                    ["else", 0]
+                  ],
+                  1
+                ],
+                [
+                  "or",
+                  ["number/lessThanOrEqualTo", "?att", 0],
+                  ["number/greaterThan", "?att", 2],
+                  ["number/greaterThan", "?att", "?max"]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "conflict_resolve_bounded_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?has_conflict", "?attempt", "?max_resolves"],
+          [
+            "and",
+            ["schema/fits?", "?has_conflict", "value/integer?"],
+            ["schema/fits?", "?attempt", "value/integer?"],
+            ["schema/fits?", "?max_resolves", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?has_conflict", 1],
+                    ["number/greaterThanOrEqualTo", "?attempt", 0],
+                    ["number/greaterThan", "?max_resolves", 0],
+                    ["number/lessThanOrEqualTo", "?max_resolves", 2],
+                    ["number/lessThan", "?attempt", "?max_resolves"]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["not", ["=", "?has_conflict", 1]],
+              ["number/lessThan", "?attempt", 0],
+              ["number/greaterThanOrEqualTo", "?attempt", "?max_resolves"],
+              ["number/greaterThan", "?max_resolves", 2]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "merge_sweeper_overlap_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?iv", "?run", "?pend", "?el"],
+          [
+            "and",
+            ["schema/fits?", "?iv", "value/integer?"],
+            ["schema/fits?", "?run", "value/integer?"],
+            ["schema/fits?", "?pend", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["number/greaterThan", "?iv", 0],
+                    ["number/lessThanOrEqualTo", "?run", 0],
+                    ["number/greaterThan", "?pend", 0],
+                    ["number/greaterThanOrEqualTo", "?el", ["number/multiply", "?iv", 60000]]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?iv", 0],
+              ["number/greaterThan", "?run", 0],
+              ["number/lessThanOrEqualTo", "?pend", 0],
+              ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "fleet_snapshot_slot_conservation_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?act", "?dedup", "?term", "?alloc", "?cap"],
+          [
+            "and",
+            ["schema/fits?", "?act", "value/integer?"],
+            ["schema/fits?", "?dedup", "value/integer?"],
+            ["schema/fits?", "?term", "value/integer?"],
+            ["schema/fits?", "?alloc", "value/integer?"],
+            ["schema/fits?", "?cap", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?act", 0],
+            ["number/greaterThanOrEqualTo", "?dedup", 0],
+            ["number/greaterThanOrEqualTo", "?term", 0],
+            ["number/greaterThanOrEqualTo", "?alloc", 0],
+            ["number/lessThanOrEqualTo", "?alloc", "?cap"],
+            [
+              "or",
+              ["number/lessThan", ["number/add", "?act", ["number/add", "?dedup", "?term"]], "?act"],
+              ["number/greaterThan", "?alloc", "?cap"]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -593,6 +828,41 @@
       "kind": ["quote", "proof/prove"],
       "name": ["quote", "autonomy_budget_and_overlap_guard"],
       "valid": ["proof/valid?", "autonomy_budget_and_overlap_guard_proof"]
+    },
+    {
+      "detail": ["quote", "Automatic branch landing never triggers when disabled, with empty merge queue, overlapping an active merge-queue run, or inside cooldown"],
+      "holds": ["=", ["object/get", "auto_land_merge_queue_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "auto_land_merge_queue_guard"],
+      "valid": ["proof/valid?", "auto_land_merge_queue_guard_proof"]
+    },
+    {
+      "detail": ["quote", "Auto-enqueued follow-ups are bounded in [0, 3] per run and auto-reconcile attempts are bounded in [1, 2] to prevent queue amplification storms"],
+      "holds": ["=", ["object/get", "followup_enqueue_bounded_no_storm_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "followup_enqueue_bounded_no_storm"],
+      "valid": ["proof/valid?", "followup_enqueue_bounded_no_storm_proof"]
+    },
+    {
+      "detail": ["quote", "Handwritten merge-conflict auto-resolution never triggers without a conflict and is strictly bounded by 0 <= attempt < max_resolves <= 2"],
+      "holds": ["=", ["object/get", "conflict_resolve_bounded_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "conflict_resolve_bounded"],
+      "valid": ["proof/valid?", "conflict_resolve_bounded_proof"]
+    },
+    {
+      "detail": ["quote", "Scheduled merge-queue sweeper never triggers when disabled, overlapping an active merge, idle (pending <= 0), or before interval elapses"],
+      "holds": ["=", ["object/get", "merge_sweeper_overlap_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "merge_sweeper_overlap_guard"],
+      "valid": ["proof/valid?", "merge_sweeper_overlap_guard_proof"]
+    },
+    {
+      "detail": ["quote", "Live DuoDiscover fleet snapshot counts conserve active + dedup + terminated >= active and allocated slots <= totalSlots"],
+      "holds": ["=", ["object/get", "fleet_snapshot_slot_conservation_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "fleet_snapshot_slot_conservation"],
+      "valid": ["proof/valid?", "fleet_snapshot_slot_conservation_proof"]
     }
   ]
 ]

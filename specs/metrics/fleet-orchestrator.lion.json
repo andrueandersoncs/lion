@@ -1,0 +1,414 @@
+{
+  "module": "metrics-fleet-orchestrator",
+  "target": "packages/metrics/src/fleet-orchestrator.ts",
+  "tier": "compiled-module",
+  "description": "DuoDiscover Stage 2A bottom-up progress-driven fleet orchestrator: duplicate-target deduplication, stall and BudgetPool dollar-cap termination, progress-weighted compute-slot allocation, cross-fleet worker briefing, retested cross-worker state transfer, and true-eval-verified complementary patch combination.",
+  "imports": [
+    {
+      "from": "./fleet-orchestrator-kernel.ts",
+      "fromSpec": "specs/metrics/fleet-orchestrator-kernel.lion.json",
+      "names": [
+        "allocateProgressSlotShare",
+        "canAcceptTransferState",
+        "canPromoteCombinedPatch",
+        "computeProgressWeight",
+        "DEFAULT_MAX_STALL_ROUNDS",
+        "DEFAULT_MAX_WORKERS_PER_TARGET",
+        "shouldDeduplicateTarget",
+        "shouldTerminateStalledWorker"
+      ]
+    }
+  ],
+  "types": {
+    "FleetActionKind": "\"allocate\" | \"brief\" | \"combine\" | \"deduplicate\" | \"keep\" | \"terminate\" | \"transfer\""
+  },
+  "interfaces": {
+    "FleetWorkerSummary": "{\n  readonly branch: string;\n  readonly confirmedGainBps: number;\n  readonly filesTouched?: readonly string[] | undefined;\n  readonly recentTrueEvals: number;\n  readonly roundsWithoutConfirmedGain: number;\n  readonly spentUsd: number;\n  readonly targetPath: string;\n  readonly workerId: string;\n}",
+    "ProgressSlotAllocation": "{\n  readonly allocatedSlots: number;\n  readonly targetPath: string;\n  readonly weight: number;\n  readonly workerId: string;\n}",
+    "FleetWorkerBriefing": "{\n  readonly avoidTargets: readonly string[];\n  readonly summary: string;\n  readonly transferSourceWorkerId: string | undefined;\n  readonly winningTargets: readonly string[];\n  readonly workerId: string;\n}",
+    "ConfirmedPatchInput": "{\n  readonly branch: string;\n  readonly confirmedGainBps: number;\n  readonly filesTouched: readonly string[];\n  readonly workerId: string;\n}",
+    "CombinePatchVerification": "{\n  readonly bisectClean: boolean;\n  readonly semanticConflictFree: boolean;\n  readonly testsPassed: boolean;\n  readonly trueEvalConfirmed: boolean;\n}",
+    "CombinedPatchVerdict": "{\n  readonly combinedBranches: readonly string[];\n  readonly combinedWorkerIds: readonly string[];\n  readonly filesTouched: readonly string[];\n  readonly promoted: boolean;\n  readonly reason: string;\n  readonly totalConfirmedGainBps: number;\n}",
+    "FleetTransferRecommendation": "{\n  readonly fromWorkerId: string;\n  readonly requireRetestOnArrival: true;\n  readonly sourceConfirmedGainBps: number;\n  readonly toWorkerId: string;\n}",
+    "BottomUpFleetOptions": "{\n  readonly maxSpendUsdPerWorker?: number | undefined;\n  readonly maxStallRounds?: number | undefined;\n  readonly maxWorkersPerTarget?: number | undefined;\n  readonly totalComputeSlots: number;\n}",
+    "BottomUpFleetPlan": "{\n  readonly activeWorkerIds: readonly string[];\n  readonly briefings: readonly FleetWorkerBriefing[];\n  readonly combineCandidates: readonly ConfirmedPatchInput[];\n  readonly deduplicatedWorkerIds: readonly string[];\n  readonly slotAllocations: readonly ProgressSlotAllocation[];\n  readonly terminatedWorkerIds: readonly string[];\n  readonly transfers: readonly FleetTransferRecommendation[];\n}"
+  },
+  "functions": [
+    {
+      "name": "allocateSlotsByProgress",
+      "export": true,
+      "doc": "Allocates integer true-evaluation compute slots across workers proportional to verified progress weight, guaranteeing total allocated slots <= totalSlots and assigning extra remainder slots strictly to highest-progress workers.",
+      "params": [
+        ["workers", "readonly FleetWorkerSummary[]"],
+        ["totalSlots", "number"],
+        ["maxStallRounds", "number = DEFAULT_MAX_STALL_ROUNDS"]
+      ],
+      "returns": "readonly ProgressSlotAllocation[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "slotCap", [".call", ["global", "Math"], "max", 0, [".call", ["global", "Math"], "floor", "totalSlots"]]],
+        [
+          "define",
+          "weighted",
+          [
+            ".call",
+            "workers",
+            "map",
+            [
+              "lambda",
+              [["w", "FleetWorkerSummary"]],
+              [
+                "begin",
+                ["define", "stalled", ["shouldTerminateStalledWorker", [".", "w", "roundsWithoutConfirmedGain"], "maxStallRounds", 0, 0]],
+                ["define", "weight", ["computeProgressWeight", [".", "w", "confirmedGainBps"], [".", "w", "recentTrueEvals"], "stalled"]],
+                ["return", { "targetPath": [".", "w", "targetPath"], "weight": "weight", "workerId": [".", "w", "workerId"] }]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "totalWeight",
+          [".call", "weighted", "reduce", ["lambda", [["acc", "number"], ["item", "{ readonly weight: number }"]], ["number/add", "acc", [".", "item", "weight"]]], 0]
+        ],
+        ["let", "used", 0],
+        [
+          "define",
+          "allocs",
+          [
+            ".call",
+            "weighted",
+            "map",
+            [
+              "lambda",
+              [["item", "{ readonly targetPath: string; readonly weight: number; readonly workerId: string }"]],
+              [
+                "begin",
+                ["define", "base", ["allocateProgressSlotShare", [".", "item", "weight"], "totalWeight", "slotCap"]],
+                ["set!", "used", ["number/add", "used", "base"]],
+                ["return", { "allocatedSlots": "base", "targetPath": [".", "item", "targetPath"], "weight": [".", "item", "weight"], "workerId": [".", "item", "workerId"] }]
+              ]
+            ]
+          ]
+        ],
+        ["let", "remaining", [".call", ["global", "Math"], "max", 0, ["number/subtract", "slotCap", "used"]]],
+        [
+          "define",
+          "order",
+          [
+            ".call",
+            [".call", "allocs", "map", ["lambda", [["a", "{ readonly allocatedSlots: number; readonly weight: number; readonly workerId: string }"], ["idx", "number"]], { "idx": "idx", "weight": [".", "a", "weight"], "workerId": [".", "a", "workerId"] }]],
+            "sort",
+            [
+              "lambda",
+              [["a", "{ readonly idx: number; readonly weight: number; readonly workerId: string }"], ["b", "{ readonly idx: number; readonly weight: number; readonly workerId: string }"]],
+              ["cond", [["!=", [".", "b", "weight"], [".", "a", "weight"]], ["number/subtract", [".", "b", "weight"], [".", "a", "weight"]]], ["else", [".call", [".", "a", "workerId"], "localeCompare", [".", "b", "workerId"]]]]
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          "order",
+          [
+            "block",
+            ["if", ["number/lessThanOrEqualTo", "remaining", 0], ["break"]],
+            ["define", "cur", ["index", "allocs", [".", "entry", "idx"]]],
+            [
+              "if",
+              ["!=", "cur", ["undefined"]],
+              [
+                "block",
+                ["set!", ["index", "allocs", [".", "entry", "idx"]], { "allocatedSlots": ["number/add", [".", "cur", "allocatedSlots"], 1], "targetPath": [".", "cur", "targetPath"], "weight": [".", "cur", "weight"], "workerId": [".", "cur", "workerId"] }],
+                ["set!", "remaining", ["number/subtract", "remaining", 1]]
+              ]
+            ]
+          ]
+        ],
+        ["return", "allocs"]
+      ]
+    },
+    {
+      "name": "buildWorkerBriefing",
+      "export": true,
+      "doc": "Builds a concise cross-fleet progress briefing for a worker listing confirmed winning targets, stalled targets to avoid, and any higher-gain transfer source (always retested on arrival).",
+      "params": [
+        ["workerId", "string"],
+        ["fleet", "readonly FleetWorkerSummary[]"],
+        ["maxStallRounds", "number = DEFAULT_MAX_STALL_ROUNDS"]
+      ],
+      "returns": "FleetWorkerBriefing",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "selfWorker", [".call", "fleet", "find", ["lambda", [["w", "FleetWorkerSummary"]], ["=", [".", "w", "workerId"], "workerId"]]]],
+        ["define", "selfGain", ["cond", [["!=", "selfWorker", ["undefined"]], [".", "selfWorker", "confirmedGainBps"]], ["else", 0]]],
+        ["define", "winningTargets", ["as", ["array/make"], "string[]"]],
+        ["define", "avoidTargets", ["as", ["array/make"], "string[]"]],
+        ["let-decl", "bestSourceId", "string | undefined"],
+        ["let", "bestSourceGain", "selfGain"],
+        [
+          "for-of",
+          "w",
+          "fleet",
+          [
+            "block",
+            ["define", "stalled", ["shouldTerminateStalledWorker", [".", "w", "roundsWithoutConfirmedGain"], "maxStallRounds", 0, 0]],
+            [
+              "if",
+              ["and", ["number/greaterThan", [".", "w", "confirmedGainBps"], 0], ["not", "stalled"]],
+              ["if", ["not", [".call", "winningTargets", "includes", [".", "w", "targetPath"]]], [".call", "winningTargets", "push", [".", "w", "targetPath"]]]
+            ],
+            [
+              "if",
+              ["and", "stalled", ["number/lessThanOrEqualTo", [".", "w", "confirmedGainBps"], 0]],
+              ["if", ["not", [".call", "avoidTargets", "includes", [".", "w", "targetPath"]]], [".call", "avoidTargets", "push", [".", "w", "targetPath"]]]
+            ],
+            [
+              "if",
+              ["and", ["!=", [".", "w", "workerId"], "workerId"], ["canAcceptTransferState", [".", "w", "confirmedGainBps"], "bestSourceGain", true]],
+              [
+                "block",
+                ["set!", "bestSourceGain", [".", "w", "confirmedGainBps"]],
+                ["set!", "bestSourceId", [".", "w", "workerId"]]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "winText",
+          ["cond", [["number/greaterThan", [".", "winningTargets", "length"], 0], [".call", "winningTargets", "join", ["quote", ", "]]], ["else", ["quote", "none yet"]]]
+        ],
+        [
+          "define",
+          "avoidText",
+          ["cond", [["number/greaterThan", [".", "avoidTargets", "length"], 0], [".call", "avoidTargets", "join", ["quote", ", "]]], ["else", ["quote", "none"]]]
+        ],
+        [
+          "define",
+          "transferText",
+          ["cond", [["!=", "bestSourceId", ["undefined"]], ["template", ["quote", "; transfer candidate="], "bestSourceId", ["quote", " (retest on arrival)"]]], ["else", ["quote", ""]]]
+        ],
+        [
+          "define",
+          "summary",
+          ["template", ["quote", "Fleet briefing for "], "workerId", ["quote", ": winning=["], "winText", ["quote", "]; avoid-stalled=["], "avoidText", ["quote", "]"], "transferText"]
+        ],
+        [
+          "return",
+          {
+            "avoidTargets": "avoidTargets",
+            "summary": "summary",
+            "transferSourceWorkerId": "bestSourceId",
+            "winningTargets": "winningTargets",
+            "workerId": "workerId"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "combineConfirmedWorkerPatches",
+      "export": true,
+      "doc": "Combines confirmed patches from multiple workers (only confirmedGainBps > 0) and gates promotion through canPromoteCombinedPatch (true-eval confirmation, full tests, merge-queue bisection, and zero semantic conflicts).",
+      "params": [
+        ["patches", "readonly ConfirmedPatchInput[]"],
+        ["verification", "CombinePatchVerification"]
+      ],
+      "returns": "CombinedPatchVerdict",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "confirmed", [".call", "patches", "filter", ["lambda", [["p", "ConfirmedPatchInput"]], ["number/greaterThan", [".", "p", "confirmedGainBps"], 0]]]],
+        [
+          "if",
+          ["=", [".", "confirmed", "length"], 0],
+          [
+            "return",
+            {
+              "combinedBranches": ["array/make"],
+              "combinedWorkerIds": ["array/make"],
+              "filesTouched": ["array/make"],
+              "promoted": false,
+              "reason": ["quote", "no_confirmed_patches"],
+              "totalConfirmedGainBps": 0
+            }
+          ]
+        ],
+        ["define", "fileSet", ["new", "Set<string>"]],
+        ["let", "totalGain", 0],
+        [
+          "for-of",
+          "p",
+          "confirmed",
+          [
+            "block",
+            ["set!", "totalGain", ["number/add", "totalGain", [".", "p", "confirmedGainBps"]]],
+            ["for-of", "f", [".", "p", "filesTouched"], [".call", "fileSet", "add", "f"]]
+          ]
+        ],
+        [
+          "define",
+          "promoted",
+          [
+            "canPromoteCombinedPatch",
+            [".", "verification", "trueEvalConfirmed"],
+            [".", "verification", "testsPassed"],
+            [".", "verification", "bisectClean"],
+            [".", "verification", "semanticConflictFree"]
+          ]
+        ],
+        [
+          "define",
+          "reason",
+          [
+            "cond",
+            ["promoted", ["quote", "combined_patch_confirmed"]],
+            [["not", [".", "verification", "trueEvalConfirmed"]], ["quote", "missing_true_eval_confirmation"]],
+            [["not", [".", "verification", "testsPassed"]], ["quote", "combined_tests_failed"]],
+            [["not", [".", "verification", "bisectClean"]], ["quote", "merge_queue_bisect_failed"]],
+            ["else", ["quote", "semantic_conflict_detected"]]
+          ]
+        ],
+        [
+          "return",
+          {
+            "combinedBranches": [".call", "confirmed", "map", ["lambda", [["p", "ConfirmedPatchInput"]], [".", "p", "branch"]]],
+            "combinedWorkerIds": [".call", "confirmed", "map", ["lambda", [["p", "ConfirmedPatchInput"]], [".", "p", "workerId"]]],
+            "filesTouched": [".call", [".call", ["global", "Array"], "from", "fileSet"], "sort"],
+            "promoted": "promoted",
+            "reason": "reason",
+            "totalConfirmedGainBps": "totalGain"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "planBottomUpFleetRound",
+      "export": true,
+      "doc": "Runs one deterministic DuoDiscover Stage 2A bottom-up fleet orchestration round: terminates stalled/over-budget workers, deduplicates crowded targets, allocates compute slots by progress, builds worker briefings, schedules retested cross-worker transfers, and identifies confirmed patches ready to combine.",
+      "params": [
+        ["workers", "readonly FleetWorkerSummary[]"],
+        ["options", "BottomUpFleetOptions"]
+      ],
+      "returns": "BottomUpFleetPlan",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "maxStall", ["??", [".", "options", "maxStallRounds"], "DEFAULT_MAX_STALL_ROUNDS"]],
+        ["define", "maxSpend", ["??", [".", "options", "maxSpendUsdPerWorker"], 0]],
+        ["define", "maxPerTarget", ["??", [".", "options", "maxWorkersPerTarget"], "DEFAULT_MAX_WORKERS_PER_TARGET"]],
+        ["define", "terminatedWorkerIds", ["as", ["array/make"], "string[]"]],
+        ["define", "survivors", ["as", ["array/make"], "FleetWorkerSummary[]"]],
+        [
+          "for-of",
+          "w",
+          "workers",
+          [
+            "if",
+            ["shouldTerminateStalledWorker", [".", "w", "roundsWithoutConfirmedGain"], "maxStall", [".", "w", "spentUsd"], "maxSpend"],
+            [".call", "terminatedWorkerIds", "push", [".", "w", "workerId"]],
+            [".call", "survivors", "push", "w"]
+          ]
+        ],
+        [
+          "define",
+          "sortedSurvivors",
+          [
+            ".call",
+            ["array/make", ["spread", "survivors"]],
+            "sort",
+            [
+              "lambda",
+              [["a", "FleetWorkerSummary"], ["b", "FleetWorkerSummary"]],
+              ["cond", [["!=", [".", "b", "confirmedGainBps"], [".", "a", "confirmedGainBps"]], ["number/subtract", [".", "b", "confirmedGainBps"], [".", "a", "confirmedGainBps"]]], ["else", [".call", [".", "a", "workerId"], "localeCompare", [".", "b", "workerId"]]]]
+            ]
+          ]
+        ],
+        ["define", "targetCounts", ["new", "Map<string, number>"]],
+        ["define", "activeWorkers", ["as", ["array/make"], "FleetWorkerSummary[]"]],
+        ["define", "deduplicatedWorkerIds", ["as", ["array/make"], "string[]"]],
+        [
+          "for-of",
+          "w",
+          "sortedSurvivors",
+          [
+            "block",
+            ["define", "curCount", ["??", [".call", "targetCounts", "get", [".", "w", "targetPath"]], 0]],
+            [
+              "if",
+              ["shouldDeduplicateTarget", "curCount", "maxPerTarget"],
+              [".call", "deduplicatedWorkerIds", "push", [".", "w", "workerId"]],
+              [
+                "block",
+                [".call", "targetCounts", "set", [".", "w", "targetPath"], ["number/add", "curCount", 1]],
+                [".call", "activeWorkers", "push", "w"]
+              ]
+            ]
+          ]
+        ],
+        ["define", "slotAllocations", ["allocateSlotsByProgress", "activeWorkers", [".", "options", "totalComputeSlots"], "maxStall"]],
+        ["define", "briefings", [".call", "activeWorkers", "map", ["lambda", [["w", "FleetWorkerSummary"]], ["buildWorkerBriefing", [".", "w", "workerId"], "workers", "maxStall"]]]],
+        ["define", "transfers", ["as", ["array/make"], "FleetTransferRecommendation[]"]],
+        ["define", "leader", ["index", "activeWorkers", 0]],
+        [
+          "if",
+          ["and", ["!=", "leader", ["undefined"]], ["number/greaterThan", [".", "leader", "confirmedGainBps"], 0]],
+          [
+            "for-of",
+            "w",
+            [".call", "activeWorkers", "slice", 1],
+            [
+              "if",
+              ["canAcceptTransferState", [".", "leader", "confirmedGainBps"], [".", "w", "confirmedGainBps"], true],
+              [
+                ".call",
+                "transfers",
+                "push",
+                {
+                  "fromWorkerId": [".", "leader", "workerId"],
+                  "requireRetestOnArrival": ["as", true, "const"],
+                  "sourceConfirmedGainBps": [".", "leader", "confirmedGainBps"],
+                  "toWorkerId": [".", "w", "workerId"]
+                }
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "combineCandidates",
+          [
+            ".call",
+            [".call", "activeWorkers", "filter", ["lambda", [["w", "FleetWorkerSummary"]], ["number/greaterThan", [".", "w", "confirmedGainBps"], 0]]],
+            "map",
+            [
+              "lambda",
+              [["w", "FleetWorkerSummary"]],
+              {
+                "branch": [".", "w", "branch"],
+                "confirmedGainBps": [".", "w", "confirmedGainBps"],
+                "filesTouched": ["??", [".", "w", "filesTouched"], ["array/make", [".", "w", "targetPath"]]],
+                "workerId": [".", "w", "workerId"]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "activeWorkerIds": [".call", "activeWorkers", "map", ["lambda", [["w", "FleetWorkerSummary"]], [".", "w", "workerId"]]],
+            "briefings": "briefings",
+            "combineCandidates": "combineCandidates",
+            "deduplicatedWorkerIds": "deduplicatedWorkerIds",
+            "slotAllocations": "slotAllocations",
+            "terminatedWorkerIds": "terminatedWorkerIds",
+            "transfers": "transfers"
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

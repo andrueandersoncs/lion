@@ -9,6 +9,10 @@
       "target": "packages/agent/src/diagnostics.ts"
     },
     {
+      "spec": "specs/agent/dogfood-runner.lion.json",
+      "target": "packages/agent/src/dogfood-runner.ts"
+    },
+    {
       "spec": "specs/agent/governance-kernel.lion.json",
       "target": "packages/agent/src/governance-kernel.ts"
     },
@@ -1105,6 +1109,14 @@
       "target": "packages/metrics/src/failure-analysis.ts"
     },
     {
+      "spec": "specs/metrics/fleet-orchestrator-kernel.lion.json",
+      "target": "packages/metrics/src/fleet-orchestrator-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/fleet-orchestrator.lion.json",
+      "target": "packages/metrics/src/fleet-orchestrator.ts"
+    },
+    {
       "spec": "specs/metrics/functions.lion.json",
       "target": "packages/metrics/src/functions.ts"
     },
@@ -1637,6 +1649,22 @@
       "target": "packages/metrics/src/worker-cli.ts"
     },
     {
+      "spec": "specs/metrics/worker-fleet-live.lion.json",
+      "target": "packages/metrics/src/worker-fleet-live.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-followups.lion.json",
+      "target": "packages/metrics/src/worker-followups.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-memory-loop-kernel.lion.json",
+      "target": "packages/metrics/src/worker-memory-loop-kernel.ts"
+    },
+    {
+      "spec": "specs/metrics/worker-memory-loop.lion.json",
+      "target": "packages/metrics/src/worker-memory-loop.ts"
+    },
+    {
       "spec": "specs/metrics/worker-procedure-kernel.lion.json",
       "target": "packages/metrics/src/worker-procedure-kernel.ts"
     },
@@ -2032,6 +2060,7 @@
   "targets": [
     "packages/agent/src/context-helpers.ts",
     "packages/agent/src/diagnostics.ts",
+    "packages/agent/src/dogfood-runner.ts",
     "packages/agent/src/governance-kernel.ts",
     "packages/agent/src/governance.ts",
     "packages/agent/src/grounding.ts",
@@ -2306,6 +2335,8 @@
     "packages/metrics/src/extract-batch.ts",
     "packages/metrics/src/extract-bootstrap-kernel.ts",
     "packages/metrics/src/failure-analysis.ts",
+    "packages/metrics/src/fleet-orchestrator-kernel.ts",
+    "packages/metrics/src/fleet-orchestrator.ts",
     "packages/metrics/src/functions.ts",
     "packages/metrics/src/generated-artifacts-manifest.ts",
     "packages/metrics/src/generated-paths.ts",
@@ -2439,6 +2470,10 @@
     "packages/metrics/src/vocabulary.ts",
     "packages/metrics/src/work-queue.ts",
     "packages/metrics/src/worker-cli.ts",
+    "packages/metrics/src/worker-fleet-live.ts",
+    "packages/metrics/src/worker-followups.ts",
+    "packages/metrics/src/worker-memory-loop-kernel.ts",
+    "packages/metrics/src/worker-memory-loop.ts",
     "packages/metrics/src/worker-procedure-kernel.ts",
     "packages/metrics/src/workloads.ts",
     "packages/metrics/src/yardstick-codiscovery.ts",

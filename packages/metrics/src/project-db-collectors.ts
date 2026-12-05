@@ -637,7 +637,7 @@ export const collectSpecOutlinesForPaths = (repoRoot: string, specPaths: readonl
 };
 
 /** Formats the concise human-readable bun run project:prime preflight summary including prioritized findings, direct Quick test cmd, Spec DSL tip, and line-numbered Spec outline. */
-export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly docGuidelines: number; readonly docPages: number; readonly histDecisions: number; readonly histNotes: number; readonly histRules: number; readonly impNotes: number; readonly polFriction: number; readonly polInvariants: number; readonly resCandidates: number; readonly resSources: number; readonly specTargets: number }; readonly fast: boolean; readonly preflight: readonly { readonly detail: string; readonly kind: string; readonly path: string; readonly ref: string }[]; readonly revision: number; readonly staleObservations: readonly { readonly agentId: string; readonly currentHash: string; readonly observedHash: string; readonly path: string }[]; readonly storePath: string; readonly targetFiles: readonly string[] }, repoRoot: string = REPOSITORY): string => {
+export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly docGuidelines: number; readonly docPages: number; readonly histDecisions: number; readonly histNotes: number; readonly histRules: number; readonly impNotes: number; readonly polFriction: number; readonly polInvariants: number; readonly resCandidates: number; readonly resSources: number; readonly specTargets: number }; readonly fast: boolean; readonly memoryGuardrails?: readonly { readonly id: string; readonly kind: string; readonly text: string; readonly topic: string }[] | undefined; readonly preflight: readonly { readonly detail: string; readonly kind: string; readonly path: string; readonly ref: string }[]; readonly revision: number; readonly staleObservations: readonly { readonly agentId: string; readonly currentHash: string; readonly observedHash: string; readonly path: string }[]; readonly storePath: string; readonly targetFiles: readonly string[] }, repoRoot: string = REPOSITORY): string => {
   const c = summary.counts;
   const lines: string[] = [`Lion Unified Project Database primed (rev ${summary.revision}, fast=${summary.fast}, store=${summary.storePath})`, `  hist: ${c.histNotes} notes, ${c.histDecisions} decisions, ${c.histRules} rules`, `  res:  ${c.resSources} sources, ${c.resCandidates} candidates`, `  pol:  ${c.polFriction} friction lessons, ${c.polInvariants} modular invariants`, `  doc:  ${c.docGuidelines} guidelines, ${c.docPages} Diátaxis pages`, `  code: ${c.specTargets} spec targets | imp: ${c.impNotes} notes (judge isolated)`];
   if (summary.targetFiles.length > 0) {
@@ -686,6 +686,14 @@ export const formatProjectPrimeHuman = (summary: { readonly counts: { readonly d
       lines.push(`\nStale observations (${summary.staleObservations.length}):`);
       for (const s of summary.staleObservations) {
         lines.push(`  [STALE] agent=${s.agentId} path=${s.path} (${s.observedHash} -> ${s.currentHash})`);
+      }
+    }
+  }
+  if ((summary.memoryGuardrails !== undefined) && (summary.memoryGuardrails.length > 0)) {
+    {
+      lines.push(`\nMemory guardrails (${summary.memoryGuardrails.length}):`);
+      for (const mg of summary.memoryGuardrails) {
+        lines.push(`  [${mg.kind}:${mg.id}] (${mg.topic}) ${mg.text}`);
       }
     }
   }

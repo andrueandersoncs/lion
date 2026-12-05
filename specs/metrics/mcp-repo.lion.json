@@ -1641,6 +1641,82 @@
       "runtimeOnly": true
     },
     {
+      "name": "stripDeclaredRelations",
+      "doc": "Recursively removes already-declared (relation <name> ...) forms while preserving new relations, rules, and facts so metadata-only description updates never fail schema refresh on persistent WAL DBs.",
+      "export": true,
+      "params": [
+        [
+          "existingRelations",
+          "ReadonlyMap<string, unknown> | ReadonlySet<string>"
+        ],
+        [
+          "form",
+          "unknown"
+        ]
+      ],
+      "returns": "unknown | undefined",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["or", ["not", ["value/array?", "form"]], ["=", [".", "form", "length"], 0]], ["return", "form"]],
+        ["define", "head", ["index", "form", 0]],
+        ["if", ["and", ["=", "head", ["quote", "relation"]], ["=", ["typeof", ["index", "form", 1]], ["quote", "string"]], [".call", "existingRelations", "has", ["index", "form", 1]]], ["return", ["undefined"]]],
+        [
+          "if",
+          ["=", "head", ["quote", "begin"]],
+          [
+            "block",
+            ["define", "kept", ["as", ["array/make"], "unknown[]"]],
+            [
+              "for-of",
+              "item",
+              [".call", "form", "slice", 1],
+              [
+                "block",
+                ["define", "sub", ["stripDeclaredRelations", "existingRelations", "item"]],
+                ["if", ["!=", "sub", ["undefined"]], [".call", "kept", "push", "sub"]]
+              ]
+            ],
+            ["if", ["=", [".", "kept", "length"], 0], ["return", ["undefined"]]],
+            ["return", ["array/make", ["quote", "begin"], ["spread", "kept"]]]
+          ]
+        ],
+        ["return", "form"]
+      ]
+    },
+    {
+      "name": "filterNewSchemaForms",
+      "doc": "Filters schemaForms against existingRelations so refreshRepoBrain commits only new relation declarations plus updated rules/facts without re-declaring existing relations.",
+      "export": true,
+      "params": [
+        [
+          "existingRelations",
+          "ReadonlyMap<string, unknown> | ReadonlySet<string>"
+        ],
+        [
+          "schemaForms",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "unknown[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "out", ["as", ["array/make"], "unknown[]"]],
+        [
+          "for-of",
+          "form",
+          "schemaForms",
+          [
+            "block",
+            ["define", "filtered", ["stripDeclaredRelations", "existingRelations", "form"]],
+            ["if", ["!=", "filtered", ["undefined"]], [".call", "out", "push", "filtered"]]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
       "body": [
         "effect/gen",
         [
@@ -1977,7 +2053,19 @@
             "cond",
             [
               "needsSchema",
-              "schemaForms"
+              [
+                "filterNewSchemaForms",
+                [
+                  ".",
+                  [
+                    ".",
+                    "session",
+                    "database"
+                  ],
+                  "relations"
+                ],
+                "schemaForms"
+              ]
             ],
             [
               "else",
@@ -2187,6 +2275,16 @@
         "effect/gen",
         [
           "define",
+          "envOpToken",
+          [".", [".", ["global", "process"], "env"], "LION_MCP_OPERATOR_TOKEN"]
+        ],
+        [
+          "define",
+          "baseMcpOpts",
+          ["??", [".", "options", "mcpOptions"], {}]
+        ],
+        [
+          "define",
           "session",
           [
             "yield*",
@@ -2196,18 +2294,8 @@
               "create",
               [
                 "object/spread",
-                [
-                  "...",
-                  [
-                    "??",
-                    [
-                      ".",
-                      "options",
-                      "mcpOptions"
-                    ],
-                    {}
-                  ]
-                ],
+                ["...", "baseMcpOpts"],
+                ["when", ["and", ["=", [".", "baseMcpOpts", "operatorToken"], ["undefined"]], ["!=", "envOpToken", ["undefined"]], ["number/greaterThan", [".", "envOpToken", "length"], 0]], "operatorToken", "envOpToken"],
                 [
                   "prop",
                   "replica",
@@ -2361,6 +2449,16 @@
                 "block",
                 [
                   "define",
+                  "envOpToken",
+                  [".", [".", ["global", "process"], "env"], "LION_MCP_OPERATOR_TOKEN"]
+                ],
+                [
+                  "define",
+                  "baseMcpOpts",
+                  ["??", [".", "options", "mcpOptions"], {}]
+                ],
+                [
+                  "define",
                   "session",
                   [
                     "yield*",
@@ -2369,13 +2467,9 @@
                       "LionRuntimeSession",
                       "create",
                       [
-                        "??",
-                        [
-                          ".",
-                          "options",
-                          "mcpOptions"
-                        ],
-                        {}
+                        "object/spread",
+                        ["...", "baseMcpOpts"],
+                        ["when", ["and", ["=", [".", "baseMcpOpts", "operatorToken"], ["undefined"]], ["!=", "envOpToken", ["undefined"]], ["number/greaterThan", [".", "envOpToken", "length"], 0]], "operatorToken", "envOpToken"]
                       ]
                     ]
                   ]
@@ -4110,6 +4204,33 @@
                   ],
                   [
                     "define",
+                    "memoryGuardrails",
+                    [
+                      "yield*",
+                      [
+                        ".call",
+                        "Effect",
+                        "catch",
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          [
+                            "lambda",
+                            [],
+                            ["selectPromptGuardrailsForTask", [".", "session", "database"], [".call", "targetFiles", "join", ["quote", " "]], 4]
+                          ]
+                        ],
+                        [
+                          "lambda",
+                          [],
+                          [".call", "Effect", "succeed", ["as", ["array/make"], "readonly PromptMemoryGuardrailItem[]"]]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "define",
                     "summary",
                     {
                       "counts": {
@@ -4196,6 +4317,7 @@
                         "args",
                         "fast"
                       ],
+                      "memoryGuardrails": "memoryGuardrails",
                       "preflight": "preflight",
                       "revision": [
                         ".",
@@ -4439,6 +4561,15 @@
       "names": [
         "CORE",
         "REPOSITORY"
+      ]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": [
+        "selectPromptGuardrailsForTask"
+      ],
+      "typeNames": [
+        "PromptMemoryGuardrailItem"
       ]
     }
   ],

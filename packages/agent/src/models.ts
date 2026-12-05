@@ -5,6 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
+import { spawn } from "node:child_process";
 import { createFireworks } from "@ai-sdk/fireworks";
 import { createSubquadratic } from "@ai-sdk/subquadratic";
 import { generateText, type LanguageModel, type ModelMessage, tool, type ToolSet } from "ai";
@@ -69,6 +70,26 @@ export interface FireworksModelAdapterOptions {
   readonly tier?: AgentHarnessTier;
 }
 
+export interface ClaudeCliModelAdapterOptions {
+  readonly claudeBin?: string;
+  readonly cwd?: string;
+  readonly enableShellExec?: boolean;
+  readonly modelId?: string;
+  readonly onCost?: (costUsd: number) => void;
+  readonly onLogChunk?: (stream: "stderr" | "stdout", chunk: string) => void;
+  readonly systemPrompt?: string;
+  readonly tier?: AgentHarnessTier;
+  readonly timeoutMs?: number;
+}
+
+export interface ClaudeCliJsonEnvelope {
+  readonly costUsd: number;
+  readonly durationMs: number;
+  readonly model: string;
+  readonly result: string;
+  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };
+}
+
 export interface ResolvedAgentModelConfig {
   readonly autoCompactMode: AgentAutoCompactMode;
   readonly compactThreshold: number;
@@ -84,7 +105,7 @@ export interface ResolvedAgentModelConfig {
 
 export type SubqReasoningEffort = "high" | "low" | "max";
 
-export type AgentModelProvider = "fireworks" | "subq";
+export type AgentModelProvider = "claude" | "fireworks" | "subq";
 
 export type AgentHarnessTier = "frontier-minimal" | "guided-scaffold";
 
@@ -126,11 +147,17 @@ export const AGENT_TIER_PROFILES: Readonly<
 
 export const DEFAULT_AGENT_SYSTEM_PROMPT = (["You run inside Lion's declarative reactive agent loop: each turn sends the active conversation view, executes any safe tools you call, and records every message, tool result, and decision in a lossless append-only Lion journal.", "How you plan and solve the task is yours to decide. Static workspace, recursion depth, tool-step, and budget boundaries are enforced by the host.", "Use lion-eval to run read-only Lion queries, aggregations, or proofs directly over the journal (including system_prompt, tool_schema, turn_history, subagent_run, message, session_message, active_decision, and tool_output_spill). Use subagent-invoke to delegate isolated subtasks on copy-on-write forks with optional custom instructions, returnSchemaJson, or trajectory capture. When shell-exec is enabled, pass a workload-matched timeout_s instead of polling.", "Working memory is curated declaratively via context-curate (omit, replace, or restore message seqs) without deleting L2 history; omit completed tool-call/result pairs together so tool pairing stays valid. Curate mainly at large subtask boundaries because editing earlier turns rebuilds provider prompt caches.", "Each turn appends a [harness] status line with turn count, active context size, cumulative tokens and cache hit rate, optional cost, and elapsed time. Reply without calling a tool when the task is complete."]).join("\n\n");
 
-export const AGENT_TOOL_SCHEMAS = { "context-curate": tool({ "description": "Declaratively omit, replace, or restore message seqs in the active prompt view while keeping immutable L2 messages intact.", "inputSchema": z.strictObject({ "action": (z.enum(["omit", "replace", "restore"])).describe("Curation operation to apply."), "reason": ((z.string()).nullable()).describe("Optional rationale for omit, or null."), "seqs": (z.array((z.number()).int())).describe("Positive message sequence numbers to curate."), "summary": ((z.string()).nullable()).describe("Concise replacement summary when action is replace, or null.") }) }), "edit-file": tool({ "description": "Edit a file by replacing exactly one matching string.", "inputSchema": z.strictObject({ "new-string": (z.string()).describe("Replacement text."), "old-string": (z.string()).describe("Exact text to replace once."), "path": (z.string()).describe("File path to edit.") }) }), "lion-check": tool({ "description": "Statically analyze, lint, and generate RFC 6902 auto-fix patches for a Lion JSON program without running it.", "inputSchema": z.strictObject({ "applyFixes": ((z.boolean()).nullable()).describe("Pass true to return patched program, or null/false."), "programJson": (z.string()).describe("Lion JSON program as a string.") }) }), "lion-eval": tool({ "description": "Evaluate a pure, read-only Lion JSON program (queries, aggregations, proofs, or spill inspection) inside the safeStdlib sandbox.", "inputSchema": z.strictObject({ "programJson": (z.string()).describe("Lion JSON expression as a string.") }) }), "log-describe": tool({ "description": "Inspect observed column shapes, row counts, and optional samples of journal relations.", "inputSchema": z.strictObject({ "all": ((z.boolean()).nullable()).describe("Pass true to describe all relations, or null/false."), "cursor": (((z.number()).int()).nullable()).describe("Pagination cursor offset, or null."), "includeSamples": ((z.boolean()).nullable()).describe("Pass true to include bounded sample rows, or null/false."), "limit": (((z.number()).int()).nullable()).describe("Maximum rows to inspect, or null."), "relation": ((z.string()).nullable()).describe("Target relation name (defaults to message), or null.") }) }), "log-read": tool({ "description": "Read a sequence-range window of immutable L2 messages from the current session.", "inputSchema": z.strictObject({ "fromSeq": (((z.number()).int()).nullable()).describe("Starting message sequence number, or null."), "limit": (((z.number()).int()).nullable()).describe("Maximum messages to return, or null."), "toSeq": (((z.number()).int()).nullable()).describe("Ending message sequence number, or null.") }) }), "log-search": tool({ "description": "Run full-text BM25 search over journal relations such as message, agent_note, l0_entry, or tool_output_spill.", "inputSchema": z.strictObject({ "limit": (((z.number()).int()).nullable()).describe("Maximum matching rows, or null."), "query": (z.string()).describe("Search terms."), "relation": ((z.string()).nullable()).describe("Relation to search (defaults to message), or null.") }) }), "memory-commit": tool({ "description": "Commit structured Lion facts or rules to the agent's journaled LogicDatabase (agent_note, agent_decision, supersedes).", "inputSchema": z.strictObject({ "programJson": (z.string()).describe("Lion JSON mutation program.") }) }), "memory-preview": tool({ "description": "Preview counterfactual changes against the agent's journaled Lion memory using assuming without mutating state.", "inputSchema": z.strictObject({ "changesJson": (z.string()).describe("JSON array of Lion change forms."), "goalJson": (z.string()).describe("Lion find/query goal expression.") }) }), "memory-query": tool({ "description": "Run a read-only Lion query over the agent's journaled LogicDatabase inside the safeStdlib sandbox.", "inputSchema": z.strictObject({ "programJson": (z.string()).describe("Lion JSON query expression as a string.") }) }), "read-directory": tool({ "description": "List files in a directory.", "inputSchema": z.strictObject({ "path": (z.string()).describe("Directory path to read.") }) }), "read-file": tool({ "description": "Read a UTF-8 file from the workspace (middle-truncated with lossless spill when exceeding maxToolOutputChars).", "inputSchema": z.strictObject({ "path": (z.string()).describe("File path to read.") }) }), "sessions-list": tool({ "description": "List archived prior agent sessions in reverse chronological order.", "inputSchema": z.strictObject({ "limit": (((z.number()).int()).nullable()).describe("Maximum sessions to return, or null.") }) }), "sessions-read": tool({ "description": "Read a sequence window of immutable messages from an archived prior session.", "inputSchema": z.strictObject({ "fromSeq": (((z.number()).int()).nullable()).describe("Starting sequence number, or null."), "limit": (((z.number()).int()).nullable()).describe("Maximum messages to return, or null."), "sessionId": (z.string()).describe("Archived session identifier."), "toSeq": (((z.number()).int()).nullable()).describe("Ending sequence number, or null.") }) }), "sessions-search": tool({ "description": "Search archived prior session messages using Lion full-text retrieval.", "inputSchema": z.strictObject({ "limit": (((z.number()).int()).nullable()).describe("Maximum matching rows, or null."), "query": (z.string()).describe("Search terms.") }) }), "subagent-invoke": tool({ "description": "Spawn an isolated recursive CoW subagent fork sharing the host BudgetPool and depth/concurrency limits, with optional custom instructions, structured inputs, Lion returnSchemaJson, helper definitions, and lossless trajectory capture.", "inputSchema": z.strictObject({ "allowedToolsJson": ((z.string()).nullable()).describe("Optional JSON array of tool names permitted on the child fork (all other tools are declaratively blocked via policy_blocked_tool), or null."), "blockedToolsJson": ((z.string()).nullable()).describe("Optional JSON array of tool names declaratively blocked on the child fork via policy_blocked_tool, or null."), "helperDefinitionsJson": ((z.string()).nullable()).describe("Optional JSON array of persisted Lion define forms to seed into the child fork, or null."), "includeTrajectory": ((z.boolean()).nullable()).describe("Pass true to include the lossless child trajectory slice in the result, or null/false."), "inputsJson": ((z.string()).nullable()).describe("Optional JSON object of structured inputs rendered with bounded secret redaction, or null."), "instructions": ((z.string()).nullable()).describe("Optional child system prompt override (e.g. verbatim from system_prompt relation), or null."), "maxSteps": (((z.number()).int()).nullable()).describe("Optional child reconciliation step cap, or null."), "returnSchemaJson": ((z.string()).nullable()).describe("Optional Lion schema JSON expression to validate the child's final return value, or null."), "task": (z.string()).describe("Prompt/task for the child subagent.") }) }) };
+export const AGENT_TOOL_SCHEMAS = { "context-curate": tool({ "description": "Declaratively omit, replace, or restore message seqs in the active prompt view while keeping immutable L2 messages intact.", "inputSchema": z.strictObject({ "action": (z.enum(["omit", "replace", "restore"])).describe("Curation operation to apply."), "reason": ((z.string()).nullable()).describe("Optional rationale for omit, or null."), "seqs": (z.array((z.number()).int())).describe("Positive message sequence numbers to curate."), "summary": ((z.string()).nullable()).describe("Concise replacement summary when action is replace, or null.") }) }), "edit-file": tool({ "description": "Edit a file by replacing exactly one matching string.", "inputSchema": z.strictObject({ "new-string": (z.string()).describe("Replacement text."), "old-string": (z.string()).describe("Exact text to replace once."), "path": (z.string()).describe("File path to edit.") }) }), "write-file": tool({ "description": "Create or overwrite a UTF-8 file inside the confined workspace root (creates parent directories automatically).", "inputSchema": z.strictObject({ "content": (z.string()).describe("Full UTF-8 contents to write."), "path": (z.string()).describe("Relative workspace file path to create or overwrite.") }) }), "lion-check": tool({ "description": "Statically analyze, lint, and generate RFC 6902 auto-fix patches for a Lion JSON program without running it.", "inputSchema": z.strictObject({ "applyFixes": ((z.boolean()).nullable()).describe("Pass true to return patched program, or null/false."), "programJson": (z.string()).describe("Lion JSON program as a string.") }) }), "lion-eval": tool({ "description": "Evaluate a pure, read-only Lion JSON program (queries, aggregations, proofs, or spill inspection) inside the safeStdlib sandbox.", "inputSchema": z.strictObject({ "programJson": (z.string()).describe("Lion JSON expression as a string.") }) }), "log-describe": tool({ "description": "Inspect observed column shapes, row counts, and optional samples of journal relations.", "inputSchema": z.strictObject({ "all": ((z.boolean()).nullable()).describe("Pass true to describe all relations, or null/false."), "cursor": (((z.number()).int()).nullable()).describe("Pagination cursor offset, or null."), "includeSamples": ((z.boolean()).nullable()).describe("Pass true to include bounded sample rows, or null/false."), "limit": (((z.number()).int()).nullable()).describe("Maximum rows to inspect, or null."), "relation": ((z.string()).nullable()).describe("Target relation name (defaults to message), or null.") }) }), "log-read": tool({ "description": "Read a sequence-range window of immutable L2 messages from the current session.", "inputSchema": z.strictObject({ "fromSeq": (((z.number()).int()).nullable()).describe("Starting message sequence number, or null."), "limit": (((z.number()).int()).nullable()).describe("Maximum messages to return, or null."), "toSeq": (((z.number()).int()).nullable()).describe("Ending message sequence number, or null.") }) }), "log-search": tool({ "description": "Run full-text BM25 search over journal relations such as message, agent_note, l0_entry, or tool_output_spill.", "inputSchema": z.strictObject({ "limit": (((z.number()).int()).nullable()).describe("Maximum matching rows, or null."), "query": (z.string()).describe("Search terms."), "relation": ((z.string()).nullable()).describe("Relation to search (defaults to message), or null.") }) }), "memory-commit": tool({ "description": "Commit structured Lion facts or rules to the agent's journaled LogicDatabase (agent_note, agent_decision, supersedes).", "inputSchema": z.strictObject({ "programJson": (z.string()).describe("Lion JSON mutation program.") }) }), "memory-preview": tool({ "description": "Preview counterfactual changes against the agent's journaled Lion memory using assuming without mutating state.", "inputSchema": z.strictObject({ "changesJson": (z.string()).describe("JSON array of Lion change forms."), "goalJson": (z.string()).describe("Lion find/query goal expression.") }) }), "memory-query": tool({ "description": "Run a read-only Lion query over the agent's journaled LogicDatabase inside the safeStdlib sandbox.", "inputSchema": z.strictObject({ "programJson": (z.string()).describe("Lion JSON query expression as a string.") }) }), "read-directory": tool({ "description": "List files in a directory.", "inputSchema": z.strictObject({ "path": (z.string()).describe("Directory path to read.") }) }), "read-file": tool({ "description": "Read a UTF-8 file from the workspace (middle-truncated with lossless spill when exceeding maxToolOutputChars).", "inputSchema": z.strictObject({ "path": (z.string()).describe("File path to read.") }) }), "sessions-list": tool({ "description": "List archived prior agent sessions in reverse chronological order.", "inputSchema": z.strictObject({ "limit": (((z.number()).int()).nullable()).describe("Maximum sessions to return, or null.") }) }), "sessions-read": tool({ "description": "Read a sequence window of immutable messages from an archived prior session.", "inputSchema": z.strictObject({ "fromSeq": (((z.number()).int()).nullable()).describe("Starting sequence number, or null."), "limit": (((z.number()).int()).nullable()).describe("Maximum messages to return, or null."), "sessionId": (z.string()).describe("Archived session identifier."), "toSeq": (((z.number()).int()).nullable()).describe("Ending sequence number, or null.") }) }), "sessions-search": tool({ "description": "Search archived prior session messages using Lion full-text retrieval.", "inputSchema": z.strictObject({ "limit": (((z.number()).int()).nullable()).describe("Maximum matching rows, or null."), "query": (z.string()).describe("Search terms.") }) }), "subagent-invoke": tool({ "description": "Spawn an isolated recursive CoW subagent fork sharing the host BudgetPool and depth/concurrency limits, with optional custom instructions, structured inputs, Lion returnSchemaJson, helper definitions, and lossless trajectory capture.", "inputSchema": z.strictObject({ "allowedToolsJson": ((z.string()).nullable()).describe("Optional JSON array of tool names permitted on the child fork (all other tools are declaratively blocked via policy_blocked_tool), or null."), "blockedToolsJson": ((z.string()).nullable()).describe("Optional JSON array of tool names declaratively blocked on the child fork via policy_blocked_tool, or null."), "helperDefinitionsJson": ((z.string()).nullable()).describe("Optional JSON array of persisted Lion define forms to seed into the child fork, or null."), "includeTrajectory": ((z.boolean()).nullable()).describe("Pass true to include the lossless child trajectory slice in the result, or null/false."), "inputsJson": ((z.string()).nullable()).describe("Optional JSON object of structured inputs rendered with bounded secret redaction, or null."), "instructions": ((z.string()).nullable()).describe("Optional child system prompt override (e.g. verbatim from system_prompt relation), or null."), "maxSteps": (((z.number()).int()).nullable()).describe("Optional child reconciliation step cap, or null."), "returnSchemaJson": ((z.string()).nullable()).describe("Optional Lion schema JSON expression to validate the child's final return value, or null."), "task": (z.string()).describe("Prompt/task for the child subagent.") }) }) };
 
 export const SHELL_EXEC_TOOL_SCHEMA = { "shell-exec": tool({ "description": "Execute a shell command inside the configured policy-gated sandbox with a workload-matched timeout_s.", "inputSchema": z.strictObject({ "command": (z.string()).describe("Shell command to execute."), "timeout_s": (((z.number()).int()).nullable()).describe("Command timeout in seconds (bounded by host maxTimeoutS), or null for default.") }) }) };
 
-const FRONTIER_MINIMAL_TOOL_KEYS = ["context-curate", "edit-file", "lion-check", "lion-eval", "memory-commit", "read-directory", "read-file", "subagent-invoke"] as const;
+const FRONTIER_MINIMAL_TOOL_KEYS = ["context-curate", "edit-file", "lion-check", "lion-eval", "memory-commit", "read-directory", "read-file", "subagent-invoke", "write-file"] as const;
+
+export const CLAUDE_CLI_DEFAULT_MODEL_ID: string = "haiku";
+
+export const CLAUDE_CLI_DEFAULT_PRICING: AgentModelPricing = { "cachedInput": 0.1, "input": 1, "output": 5 };
+
+const CLAUDE_JSON_FENCE_RE: RegExp = /```(?:json)?\s*([\s\S]*?)```/i;
 
 export const ReplayDriftError = ReplayDriftErrorImpl;
 
@@ -296,6 +323,14 @@ export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | u
   const subqKey = env.SUBQ_API_KEY ?? env.SUBQUADRATIC_API_KEY;
   const useSubq = ((explicit === "subq") || (explicit === "subquadratic")) || ((explicit !== "fireworks") && Boolean(subqKey));
   const systemPrompt = env.LION_AGENT_SYSTEM_PROMPT ?? DEFAULT_AGENT_SYSTEM_PROMPT;
+  if (explicit === "claude") {
+    {
+      const modelId = env.LION_AGENT_CLAUDE_MODEL ?? CLAUDE_CLI_DEFAULT_MODEL_ID;
+      const tier = resolveExplicitTier(env.LION_AGENT_TIER, "frontier-minimal");
+      const profile = AGENT_TIER_PROFILES[tier];
+      return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": SUBQ_DEFAULT_COMPACT_THRESHOLD, "contextLimit": SUBQ_DEFAULT_CONTEXT_LIMIT, "model": createClaudeCliModelAdapter({ modelId, systemPrompt, tier }), modelId, "pricingPerMillionTokens": CLAUDE_CLI_DEFAULT_PRICING, "provider": "claude", systemPrompt, tier };
+    }
+  }
   if (useSubq) {
     {
       const modelId = env.SUBQ_MODEL_ID ?? SUBQ_DEFAULT_MODEL_ID;
@@ -312,4 +347,157 @@ export const resolveAgentModelFromEnv = (env: Readonly<Record<string, string | u
   const tier = resolveExplicitTier(env.LION_AGENT_TIER, "guided-scaffold");
   const profile = AGENT_TIER_PROFILES[tier];
   return { "autoCompactMode": profile.autoCompactMode, "compactThreshold": FIREWORKS_DEFAULT_COMPACT_THRESHOLD, "contextLimit": FIREWORKS_DEFAULT_CONTEXT_LIMIT, "model": createFireworksModelAdapter({ ...((fireworksKey === undefined ? {  } : { "apiKey": fireworksKey })), modelId, systemPrompt, tier }), modelId, "provider": "fireworks", systemPrompt, tier };
+};
+
+/** Parses headless `claude -p --output-format json` stdout into result text, USD cost, model, duration, and token usage. */
+export const parseClaudeCliJsonOutput = (rawStdout: string): ClaudeCliJsonEnvelope => {
+  const empty = { "costUsd": 0, "durationMs": 0, "model": "unknown", "result": "", "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 } };
+  const trimmed = rawStdout.trim();
+  if (trimmed.length === 0) {
+    return empty;
+  }
+  try {
+    {
+      const parsed = JSON.parse(trimmed);
+      const rec = (Array.isArray(parsed) ? (parsed.find(((it: unknown) => (it !== null) && ((typeof it) === "object") && (((it as Record<string, unknown>)).type === "result"))) ?? {  }) : parsed) as Record<string, unknown>;
+      const u = (rec.usage ?? {  }) as Record<string, unknown>;
+      const mu = (rec.modelUsage ?? {  }) as Record<string, Record<string, unknown>>;
+      const muKeys = Object.keys(mu);
+      const firstKey = muKeys[0];
+      const canonical = firstKey !== undefined ? String((mu[firstKey]?.canonicalModel ?? firstKey)) : "claude";
+      return { "costUsd": Number((rec.total_cost_usd ?? 0)), "durationMs": Number((rec.duration_ms ?? 0)), "model": canonical, "result": String((rec.result ?? "")), "usage": { "cachedTokens": Number((u.cache_read_input_tokens ?? 0)), "completionTokens": Number((u.output_tokens ?? 0)), "promptTokens": (Number((u.input_tokens ?? 0)) + Number((u.cache_creation_input_tokens ?? 0))) } };
+    }
+  } catch (parseErr) {
+    return { ...(empty), "result": trimmed };
+  }
+};
+
+/** Parses a stateless Claude CLI response into either Lion Agent toolCalls or final answer text. */
+export const parseClaudeCliStructuredTurn = (rawResult: string): AgentModelResponse => {
+  const clean = rawResult.trim();
+  const fenced = CLAUDE_JSON_FENCE_RE.exec(clean);
+  const body = (fenced !== null) && (fenced[1] !== undefined) ? fenced[1].trim() : clean;
+  const firstBrace = body.indexOf("{");
+  const lastBrace = body.lastIndexOf("}");
+  const jsonSlice = (firstBrace >= 0) && (lastBrace > firstBrace) ? body.slice(firstBrace, (lastBrace + 1)) : body;
+  try {
+    {
+      const obj = JSON.parse(jsonSlice) as Record<string, unknown>;
+      const rawCalls = obj.toolCalls;
+      if (Array.isArray(rawCalls) && (rawCalls.length > 0)) {
+        {
+          const calls = [] as AgentToolCall[];
+          for (let ci = 0; ci < rawCalls.length; ci += 1) {
+            {
+              const rc = rawCalls[ci] as Record<string, unknown>;
+              const tName = String((rc.tool ?? rc.name));
+              if (tName.length > 0) {
+                calls.push({ "args": (((rc.args !== null) && ((typeof rc.args) === "object") ? rc.args : {  }) as Readonly<Record<string, unknown>>), "id": String((rc.id ?? `claude-call-${ci}`)), "tool": tName });
+              }
+            }
+          }
+          if (calls.length > 0) {
+            return { "text": String((obj.thought ?? obj.text)), "toolCalls": calls };
+          }
+        }
+      }
+      if (obj.answer !== undefined) {
+        return { "text": String(obj.answer) };
+      }
+    }
+  } catch (jsonErr) {
+    undefined;
+  }
+  return { "text": clean };
+};
+
+/** Creates a zero-API-key @lionlang/agent ModelAdapter backed by the local `claude` CLI in pure stateless JSON mode (`--tools "" --no-session-persistence`) so ONLY Lion Agent's own tools and journal execute. */
+export const createClaudeCliModelAdapter = (options: ClaudeCliModelAdapterOptions = {  }): ModelAdapter => {
+  const claudeBin = options.claudeBin ?? "claude";
+  const modelId = options.modelId ?? CLAUDE_CLI_DEFAULT_MODEL_ID;
+  const timeoutMs = Math.max(10_000, Math.floor((options.timeoutMs ?? 120_000)));
+  const enableShell = options.enableShellExec !== false;
+  const toolProtocol = `LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Claude built-in tools are disabled; ONLY Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {"thought": "brief plan", "toolCalls": [{"id": "c1", "tool": "<tool-name>", "args": {...}}]}\n2) {"answer": "final concise summary when the task is fully complete"}\n\nAVAILABLE LION TOOLS:\n- read-directory: {"path": "."}\n- read-file: {"path": "relative/path"}\n- edit-file: {"path": "relative/path", "old-string": "exact unique snippet", "new-string": "replacement"}\n- write-file: {"path": "relative/path", "content": "full utf8 content"}\n- lion-check: {"programJson": "[...]", "applyFixes": false}\n- lion-eval: {"programJson": "[...]"}\n- memory-query: {"programJson": "[...]"}\n- memory-commit: {"programJson": "[...]"}\n- log-search: {"query": "terms", "limit": 5, "relation": "message"}\n- log-read: {"fromSeq": 1, "toSeq": 10, "limit": 10}${enableShell ? "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}" : ""}`;
+  const invokeOnce = (sysPromptText: string, promptText: string) => new Promise<ClaudeCliJsonEnvelope>(((resolve: (v: ClaudeCliJsonEnvelope) => void, reject: (e: Error) => void) => {
+  const childEnv = { ...(process.env), "CLAUDECODE": undefined };
+  const child = spawn(claudeBin, ["-p", "--output-format", "json", "--model", modelId, "--tools", "", "--strict-mcp-config", "--mcp-config", "{\"mcpServers\":{}}", "--disable-slash-commands", "--setting-sources", "", "--no-session-persistence", "--system-prompt", sysPromptText], { ...(options.cwd !== undefined ? { "cwd": options.cwd } : {}), "env": childEnv, "stdio": ["pipe", "pipe", "pipe"] });
+  let out: string = "";
+  let errOut: string = "";
+  let settled: boolean = false;
+  const timer = setTimeout((() => {
+  if (!(settled)) {
+    {
+      settled = true;
+      child.kill("SIGKILL");
+      reject(new Error(`claude CLI timed out after ${timeoutMs}ms`));
+    }
+  }
+}), timeoutMs);
+  child.stdout.on("data", ((chunk: Buffer) => {
+  out = `${out}${chunk.toString("utf8")}`;
+}));
+  child.stderr.on("data", ((chunk: Buffer) => {
+  const s = chunk.toString("utf8");
+  errOut = `${errOut}${s}`;
+  if (options.onLogChunk !== undefined) {
+    options.onLogChunk.call(undefined, "stderr", s);
+  }
+}));
+  child.on("error", ((e: Error) => {
+  if (!(settled)) {
+    {
+      settled = true;
+      clearTimeout(timer);
+      reject(e);
+    }
+  }
+}));
+  child.on("close", ((code: number | null) => {
+  if (!(settled)) {
+    {
+      settled = true;
+      clearTimeout(timer);
+      if (code !== 0) {
+        reject(new Error(`claude CLI exited with code ${code ?? -1}: ${errOut.slice(0, 500)}`));
+      } else {
+        resolve(parseClaudeCliJsonOutput(out));
+      }
+    }
+  }
+}));
+  child.stdin.write(promptText);
+  return child.stdin.end();
+}));
+  let turnCounter: number = 0;
+  return { "generate": ((req: AgentModelRequest) => Effect.tryPromise({ "catch": toError, "try": (async () => {
+  turnCounter += 1;
+  const sys = req.systemPrompt ?? options.systemPrompt;
+  const fullSys = `${sys}\n\n${toolProtocol}`;
+  const lines = ["CONVERSATION:"] as string[];
+  for (const m of req.messages) {
+    lines.push(`[${m.role === "assistant" ? "assistant (prior step)" : m.role}] ${m.content}`);
+  }
+  lines.push("NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}.");
+  const promptBody = lines.join("\n\n");
+  let envRes: ClaudeCliJsonEnvelope = await invokeOnce(fullSys, promptBody);
+  let turn: AgentModelResponse = parseClaudeCliStructuredTurn(envRes.result);
+  let totalCost: number = envRes.costUsd;
+  let usage = envRes.usage;
+  if ((turn.toolCalls === undefined) && !(envRes.result.includes("\"answer\""))) {
+    {
+      const repairPrompt = `${promptBody}\n\nFORMAT CORRECTION: Your previous reply was not valid JSON with \`toolCalls\` or \`answer\` (got: ${envRes.result.slice(0, 200)}). Reply NOW with ONLY a raw JSON object containing either {"thought":"...","toolCalls":[...]} to run your next Lion tool, or {"answer":"..."} if completely done.`;
+      const retryRes = await invokeOnce(fullSys, repairPrompt);
+      totalCost += retryRes.costUsd;
+      usage = { "cachedTokens": (usage.cachedTokens + retryRes.usage.cachedTokens), "completionTokens": (usage.completionTokens + retryRes.usage.completionTokens), "promptTokens": (usage.promptTokens + retryRes.usage.promptTokens) };
+      turn = parseClaudeCliStructuredTurn(retryRes.result);
+    }
+  }
+  if ((turn.toolCalls !== undefined) && (turn.toolCalls.length > 0)) {
+    turn = { ...(turn), "toolCalls": turn.toolCalls.map(((tc: AgentToolCall, idx: number) => ({ ...(tc), "id": `claude-t${turnCounter}-${idx}-${tc.id}` }))) };
+  }
+  if ((options.onCost !== undefined) && (totalCost > 0)) {
+    options.onCost.call(undefined, totalCost);
+  }
+  return { ...(turn), usage };
+}) })), "summarize": ((msgs: readonly { readonly content: string; readonly role: string }[]) => Effect.succeed(`Compacted ${msgs.length} prior messages.`)) };
 };
