@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 583 questions have been decided, 339 records explain them, and of what the records assert, 1775 hold when Lion is run, 0 are broken, 755 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 584 questions have been decided, 340 records explain them, and of what the records assert, 1781 hold when Lion is run, 0 are broken, 756 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -582,6 +582,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
+| 2026-12-05 | [`autonomous-research-executor-and-ops-qa-design`](#autonomous-research-executor-and-ops-qa-design) | `verified-closed-loop-autonomous-research-executor-and-ops-qa` | [Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes](#autonomous-research-executor-and-ops-qa) |
 | 2026-12-05 | [`autonomous-research-execution-and-ops-qa-design`](#autonomous-research-execution-and-ops-qa-design) | `autonomous-research-execution-pipeline-with-quality-gates` | [Autonomous deep research execution engine, 12-gate quality auditor, and Mission Control UX upgrades](#autonomous-research-execution-and-ops-qa) |
 | 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
@@ -14316,6 +14317,41 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-execution-qa.json`.
 - Holds when Lion is run: `autonomous-research-executor-kernel` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
 - Holds when Lion is run: `mission-control-real-research-ux` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
 - Holds when Lion is run: `posthog-coherence-autonomous-run` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
+
+<a id="autonomous-research-executor-and-ops-qa-design"></a>
+
+## autonomous-research-executor-and-ops-qa-design
+
+Now: `verified-closed-loop-autonomous-research-executor-and-ops-qa`.
+
+- 2026-12-05 `autonomous-research-executor-and-ops-qa-design`: `verified-closed-loop-autonomous-research-executor-and-ops-qa` over `digest-only-research-stub`, `unverified-single-pass-research-on-main`: "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes." (`autonomous-research-executor-and-ops-qa.json`)
+
+<a id="autonomous-research-executor-and-ops-qa"></a>
+
+### Autonomous Deep-Research Executor, 12-Gate Quality Harness, and Mission Control QA Fixes
+
+Recorded 2026-12-05 in `history/notes/autonomous-research-executor-and-ops-qa.json`.
+
+**Context.** Live browser QA dogfooding of Lion Mission Control (bun run ops) with https://antigravity.google/docs/teamwork/ revealed that Run Research Cycle only invoked research-runner stage (creating an uncommitted 36-line digest stub), synchronous startup verification delayed server bind by ~25s, inbox notes had a key mismatch, branch slugs used opaque timestamps, and @lionlang/ui suffered from 2638px single-column DAG stacking, bottom-viewport select menu clipping, and mid-word button/badge wrapping.
+
+**Decision.** Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes.
+
+**Consequences.** Operators can drop any URL into Lion Mission Control's Research Inbox, click Research Now, watch live streaming progress, inspect a 12-gate deterministic quality scorecard and interactive explorer.html, and merge verified research/auto/* branches via HITL bun run merge-main with quality matching or surpassing manual Lion research runs.
+
+**Alternatives considered.**
+
+- Keep research-runner stage as a digest-only stub and run research manually in chat. Leaves the Mission Control web app unable to actually research submitted URLs autonomously, silently exiting 0 with an empty digest stub and zero Lion model, probes, or report.
+- Execute autonomous research directly on main without isolated branches, deterministic 12-gate verification, or adversarial critique. Violates HITL branch governance (allowAutoMergeToMain = false) and allows single-pass unverified research with paraphrased quotes, single-publisher bias, unclosed obligations, or unexamined caveats.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `autonomous-research-executor-and-ops-qa-design`: `verified-closed-loop-autonomous-research-executor-and-ops-qa`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: rule `autonomous-research-executor-and-ops-qa-invariant` holds. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-executor-verified` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-autonomous-research-dashboard` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `ops-autonomous-research-formal-proofs-and-tla` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `ui-dag-grid-select-flip-and-nowrap-controls` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
+- Holds when Lion is run: `autonomous-research-dogfood-teamwork-verified` is `supported`. "Build a formally verified autonomous deep-research executor with 12 deterministic quality gates, bounded self-repair, and adversarial critique, wire it end-to-end into Lion Mission Control (bun run ops), and fix root-class @lionlang/ui layout/wrapping bugs found in live QA with zero @lionlang/core changes."
 
 <a id="autonomous-research-execution-and-ops-qa-design"></a>
 

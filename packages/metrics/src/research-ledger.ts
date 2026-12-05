@@ -7,7 +7,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { appendLedgerEntryBounded, extractRecentPromotions, type LedgerEntry, summarizeSpendForDay, summarizeSpendForWeek } from "./research-ledger-kernel.ts";
+import { appendLedgerEntryBounded, extractRecentPromotions, type LedgerEntry, summarizeSpendForDay, summarizeSpendForWeek, summarizeTokensForDay, summarizeTokensForWeek } from "./research-ledger-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
 
 export interface LedgerSnapshot {
@@ -17,6 +17,8 @@ export interface LedgerSnapshot {
   readonly recentPromotions: readonly number[];
   readonly spentTodayCents: number;
   readonly spentWeekCents: number;
+  readonly tokensToday: number;
+  readonly tokensWeek: number;
   readonly weekKey: string;
 }
 
@@ -79,5 +81,5 @@ export const recordResearchLedgerEntry = (ledgerPath: string, entry: LedgerEntry
 export const readResearchLedgerSnapshot = (ledgerPath: string, dateCompact: string, circuitWindow: number = 3): LedgerSnapshot => {
   const entries = loadResearchLedger(ledgerPath);
   const weekKey = isoWeekKeyFromDateCompact(dateCompact);
-  return { dateCompact, entries, ledgerPath, "recentPromotions": extractRecentPromotions(entries, circuitWindow), "spentTodayCents": summarizeSpendForDay(entries, dateCompact), "spentWeekCents": summarizeSpendForWeek(entries, weekKey), weekKey };
+  return { dateCompact, entries, ledgerPath, "recentPromotions": extractRecentPromotions(entries, circuitWindow), "spentTodayCents": summarizeSpendForDay(entries, dateCompact), "spentWeekCents": summarizeSpendForWeek(entries, weekKey), "tokensToday": summarizeTokensForDay(entries, dateCompact), "tokensWeek": summarizeTokensForWeek(entries, weekKey), weekKey };
 };

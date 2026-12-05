@@ -25,7 +25,7 @@ const OPEN_SELECTS = new Set<HTMLElement>();
 const OUTSIDE_WIRED = new WeakSet<Document>();
 
 const closeSelect = (root: HTMLElement): void => {
-  root.classList.remove("is-open");
+  root.classList.remove("is-open", "is-flip-up");
   root.classList.remove("is-dropup");
   const trigger = root.querySelector<HTMLButtonElement>("[data-select-trigger]");
   const menu = root.querySelector<HTMLElement>("[data-select-menu]");
@@ -62,9 +62,23 @@ const toggleSelect = (root: HTMLElement): void => {
   root.classList.toggle("is-open", opening);
   trigger.setAttribute("aria-expanded", String(opening));
   if (opening) {
-    OPEN_SELECTS.add(root);
+    {
+      if ((typeof trigger.getBoundingClientRect) === "function") {
+        {
+          const rect = trigger.getBoundingClientRect();
+          const winH = ((globalThis as { readonly innerHeight?: number })).innerHeight ?? 800;
+          const spaceBelow = winH - rect.bottom;
+          const flipUp = (spaceBelow < 260) && (rect.top > spaceBelow);
+          root.classList.toggle("is-flip-up", flipUp);
+        }
+      }
+      OPEN_SELECTS.add(root);
+    }
   } else {
-    OPEN_SELECTS.delete(root);
+    {
+      root.classList.remove("is-flip-up");
+      OPEN_SELECTS.delete(root);
+    }
   }
 };
 

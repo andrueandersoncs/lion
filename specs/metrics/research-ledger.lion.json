@@ -8,13 +8,13 @@
     { "from": "node:path", "names": ["dirname", "join"] },
     {
       "from": "./research-ledger-kernel.ts",
-      "names": ["appendLedgerEntryBounded", "extractRecentPromotions", "summarizeSpendForDay", "summarizeSpendForWeek"],
+      "names": ["appendLedgerEntryBounded", "extractRecentPromotions", "summarizeSpendForDay", "summarizeSpendForWeek", "summarizeTokensForDay", "summarizeTokensForWeek"],
       "typeNames": ["LedgerEntry"]
     },
     { "from": "./sources.ts", "names": ["REPOSITORY"] }
   ],
   "interfaces": {
-    "LedgerSnapshot": "{\n  readonly dateCompact: string;\n  readonly entries: readonly LedgerEntry[];\n  readonly ledgerPath: string;\n  readonly recentPromotions: readonly number[];\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly weekKey: string;\n}"
+    "LedgerSnapshot": "{\n  readonly dateCompact: string;\n  readonly entries: readonly LedgerEntry[];\n  readonly ledgerPath: string;\n  readonly recentPromotions: readonly number[];\n  readonly spentTodayCents: number;\n  readonly spentWeekCents: number;\n  readonly tokensToday: number;\n  readonly tokensWeek: number;\n  readonly weekKey: string;\n}"
   },
   "functions": [
     {
@@ -121,6 +121,8 @@
             "recentPromotions": ["extractRecentPromotions", "entries", "circuitWindow"],
             "spentTodayCents": ["summarizeSpendForDay", "entries", "dateCompact"],
             "spentWeekCents": ["summarizeSpendForWeek", "entries", "weekKey"],
+            "tokensToday": ["summarizeTokensForDay", "entries", "dateCompact"],
+            "tokensWeek": ["summarizeTokensForWeek", "entries", "weekKey"],
             "weekKey": "weekKey"
           }
         ]
