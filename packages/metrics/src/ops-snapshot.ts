@@ -17,7 +17,7 @@ import { loadResearchRoadmap, type RoadmapCandidateItem } from "./research-promo
 import { extractVerdictExcerpt } from "./research-quality-kernel.ts";
 import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
-import { queryRows } from "./work-queue.ts";
+import { queryBoardPosts, queryRows, queryVerificationGates, queryWorkBriefs, queryWorkMilestones, type WorkBoardPostRow, type WorkBriefRow, type WorkMilestoneRow, type WorkStalledTaskRow, type WorkVerificationGateRow } from "./work-queue.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
 import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 
@@ -236,6 +236,7 @@ export interface OpsTraceMemorySummary {
 }
 
 export interface OpsSnapshot {
+  readonly boardPosts?: readonly WorkBoardPostRow[] | undefined;
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
   readonly claimableCount: number;
@@ -245,17 +246,21 @@ export interface OpsSnapshot {
   readonly inboxItems: readonly OpsInboxItem[];
   readonly liveWorkers: readonly OpsLiveWorkerItem[];
   readonly mergeItems: readonly OpsMergeItem[];
+  readonly milestones?: readonly WorkMilestoneRow[] | undefined;
   readonly processes: readonly OpsManagedProcess[];
   readonly researchRuns: readonly OpsResearchRunReport[];
   readonly roadmap: readonly RoadmapCandidateItem[];
   readonly roadmapLoaded: boolean;
   readonly scopeLocks: readonly OpsScopeLockItem[];
   readonly scoutLeads: readonly OpsScoutLeadItem[];
+  readonly stalledTasks?: readonly WorkStalledTaskRow[] | undefined;
   readonly storePath: string;
   readonly tasks: readonly OpsTaskItem[];
   readonly telemetry: readonly OpsTelemetryItem[];
   readonly traceMemory?: OpsTraceMemorySummary | undefined;
   readonly updatedAt: string;
+  readonly verificationGates?: readonly WorkVerificationGateRow[] | undefined;
+  readonly workBriefs?: readonly WorkBriefRow[] | undefined;
   readonly workerRuns: readonly OpsWorkerRunReport[];
 }
 
@@ -563,6 +568,11 @@ export const collectOpsSnapshot = async (options: {
   const mergeItems = [] as OpsMergeItem[];
   const telemetry = [] as OpsTelemetryItem[];
   const frictionEvents = [] as OpsFrictionItem[];
+  const boardPosts = [] as WorkBoardPostRow[];
+  const stalledTasks = [] as WorkStalledTaskRow[];
+  const workBriefs = [] as WorkBriefRow[];
+  const verificationGates = [] as WorkVerificationGateRow[];
+  const milestones = [] as WorkMilestoneRow[];
   const hbRows = [] as Record<string, unknown>[];
   let traceMemory: OpsTraceMemorySummary = { "attestationCount": 0, "cleanPassCount": 0, "compiledWorkflowCount": 0, "contaminatedPassCount": 0, "guardrailCount": 0, "pendingProposalCount": 0, "pendingProposals": [], "proceduralCount": 0, "semanticCount": 0, "traceCount": 0 };
   let claimableCount: number = 0;
@@ -583,6 +593,46 @@ export const collectOpsSnapshot = async (options: {
           const rawHbs = await queryRows(handle.session, ["query", ["work/worker_heartbeat", "?agent", "?task", "?epoch", "?pid", "?branch", "?phase", "?updated_at"]]);
           for (const hbr of rawHbs) {
             hbRows.push(hbr);
+          }
+        }
+      }
+      if (handle.session.database.relations.has("work/board_post")) {
+        {
+          const rawPosts = await queryBoardPosts(handle.session);
+          for (const bp of rawPosts.slice(0, 25)) {
+            boardPosts.push(bp);
+          }
+        }
+      }
+      if (handle.session.database.relations.has("work/stalled_task")) {
+        {
+          const rawStalled = await queryRows(handle.session, ["query", ["work/stalled_task", "?task_id", "?agent_id", "?epoch", "?reason"]]);
+          for (const sr of rawStalled) {
+            stalledTasks.push({ "agentId": String((sr["agent_id"] ?? "")), "epoch": Number((sr["epoch"] ?? 0)), "reason": String((sr["reason"] ?? "")), "taskId": String((sr["task_id"] ?? "")) });
+          }
+        }
+      }
+      if (handle.session.database.relations.has("work/brief")) {
+        {
+          const rawBriefs = await queryWorkBriefs(handle.session);
+          for (const brf of rawBriefs.slice(0, 20)) {
+            workBriefs.push(brf);
+          }
+        }
+      }
+      if (handle.session.database.relations.has("work/verification_gate")) {
+        {
+          const rawGates = await queryVerificationGates(handle.session);
+          for (const vg of rawGates.slice(0, 20)) {
+            verificationGates.push(vg);
+          }
+        }
+      }
+      if (handle.session.database.relations.has("work/milestone")) {
+        {
+          const rawMs = await queryWorkMilestones(handle.session);
+          for (const ms of rawMs.slice(0, 20)) {
+            milestones.push(ms);
           }
         }
       }
@@ -728,5 +778,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
+  return { boardPosts, branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, milestones, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), stalledTasks, "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), verificationGates, workBriefs, "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

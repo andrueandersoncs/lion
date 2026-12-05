@@ -13,11 +13,13 @@ import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
 import { stdlib } from "@lionlang/core/modules";
 import { Effect } from "effect";
+import type { LionRuntimeSession } from "../../cli/src/mcp.ts";
 import { makeUiBindings } from "../../ui/src/bindings.ts";
 import type { UiNode } from "../../ui/src/types.ts";
 import { cleanGitEnv } from "./git-env.ts";
 import { type OpsInboxItem, type OpsManagedProcess, type OpsSnapshot, type OpsTaskItem, readResearchExplorerHtml } from "./ops-snapshot.ts";
 import { REPOSITORY } from "./sources.ts";
+import { approveWorkBrief, postBoardMessage } from "./work-queue.ts";
 
 export interface OpsAutonomyState {
   readonly autoLandBranches: boolean;
@@ -29,6 +31,8 @@ export interface OpsAutonomyState {
 }
 
 export interface OpsDraftState {
+  readonly boardDraftBody?: string | undefined;
+  readonly boardDraftTaskId?: string | undefined;
   readonly inboxDomain: string;
   readonly inboxLevel: string;
   readonly inboxNotes: string;
@@ -98,7 +102,7 @@ const loadLionProgram = (repoRoot: string, relPath: string): unknown => {
 
 /** Returns the initial interactive form and tab state for Lion Mission Control. */
 export const createDefaultOpsUiState = (): OpsUiState =>
-  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
+  ({ "activeTab": "overview", "autonomy": { "autoLandBranches": true, "lastAutoLandAtMs": 0, "lastMergeSweepAtMs": 0, "lastTriggeredAtMs": 0, "mergeSweepIntervalMin": 0, "researchIntervalMin": 0 }, "drafts": { "boardDraftBody": "", "boardDraftTaskId": "", "inboxDomain": "ai_agents_neurosymbolic", "inboxLevel": "system", "inboxNotes": "", "inboxRelatedUrls": "", "inboxTitle": "", "inboxUrl": "", "mergeSweepScheduleMin": "0", "researchModel": "gemini-4-neon-high", "researchRunner": "agy", "researchScheduleMin": "0", "roadmapRunFilter": "all", "taskBlockedBy": "", "taskId": "", "taskMagnitude": "M", "taskTitle": "", "workerConcurrency": "1", "workerDrainMerge": true, "workerEffort": "high", "workerModel": "gemini-4-neon-high", "workerOnce": true, "workerRunner": "agy", "workerStrictProcedure": true, "workerTaskFilter": "", "workerTimeoutSec": "0", "workerVerifyGate": true, "workerWatch": false }, "roadmapLoading": false, "selectedLiveWorkerId": undefined, "selectedProcessId": undefined, "selectedResearchRunId": undefined, "selectedRunId": undefined, "toast": undefined });
 
 /** Evaluates Mission Control's comprehensive Lion formal spec (proof/prove, proof/smt) and TLA+ model (proof/invariant, proof/bmc, proof/liveness, proof/refines) directly in Lion (cached per repoRoot unless force=true). */
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
@@ -353,6 +357,29 @@ export const sendOpsJson = (res: ServerResponse, status: number, payload: unknow
   }
   res.end(JSON.stringify(payload));
   return;
+};
+
+/** Handles Mission Control HITL approve-brief and post-board mutations against the shared SQLite Project DB session. */
+export const handleOpsTeamworkAction = async (session: LionRuntimeSession, type: string, action: Record<string, unknown>, drafts: OpsDraftState): Promise<string> => {
+  if (type === "approve-brief") {
+    {
+      const briefId = (String((action["briefId"] ?? ""))).trim();
+      if (briefId.length === 0) {
+        throw new Error("Missing briefId for approve-brief.");
+      }
+      const dec = action["decision"] === "rejected" ? "rejected" : "approved";
+      await approveWorkBrief(session, briefId, "human-ops", dec);
+      return `Brief ${briefId} ${dec}`;
+    }
+  }
+  const taskId = (String((action["taskId"] ?? (drafts.boardDraftTaskId ?? "general")))).trim();
+  const body = (String((action["body"] ?? (drafts.boardDraftBody ?? "")))).trim();
+  if (body.length === 0) {
+    throw new Error("Board post body cannot be empty.");
+  }
+  const pid = `human-${Date.now()}`;
+  await postBoardMessage(session, { "author": "human-ops", body, "kind": "human", "postId": pid, "taskId": (taskId.length > 0 ? taskId : "general") });
+  return `Posted to board (${pid})`;
 };
 
 /** Applies defense-in-depth browser security headers to Mission Control HTML/JS/CSS/SSE responses. */

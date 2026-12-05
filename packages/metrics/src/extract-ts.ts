@@ -129,7 +129,12 @@ const findStrictModeAsyncYieldErrors = (
   target: string
 ): readonly string[] => {
   const errors: string[] = [];
-  const visit = (node: ts.Node, inGenerator: boolean, inAsync: boolean) => {
+  const visit = (
+    node: ts.Node,
+    inGenerator: boolean,
+    inAsync: boolean,
+    inFunction: boolean
+  ) => {
     if (ts.isFunctionLike(node)) {
       const nextGen =
         "asteriskToken" in node && node.asteriskToken !== undefined;
@@ -137,7 +142,7 @@ const findStrictModeAsyncYieldErrors = (
         ts
           .getModifiers(node as ts.HasModifiers)
           ?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword) ?? false;
-      ts.forEachChild(node, (child) => visit(child, nextGen, nextAsync));
+      ts.forEachChild(node, (child) => visit(child, nextGen, nextAsync, true));
       return;
     }
     if (
@@ -151,15 +156,17 @@ const findStrictModeAsyncYieldErrors = (
       errors.push(
         `${target}:${line}: strict-mode error: "yield" cannot be used outside a generator function`
       );
-    } else if (!inAsync && ts.isAwaitExpression(node)) {
+    } else if (inFunction && !inAsync && ts.isAwaitExpression(node)) {
       const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
       errors.push(
         `${target}:${line}: strict-mode error: "await" cannot be used outside an async function`
       );
     }
-    ts.forEachChild(node, (child) => visit(child, inGenerator, inAsync));
+    ts.forEachChild(node, (child) =>
+      visit(child, inGenerator, inAsync, inFunction)
+    );
   };
-  visit(sf, false, false);
+  visit(sf, false, false, false);
   return errors;
 };
 

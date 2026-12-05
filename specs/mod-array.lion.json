@@ -29,6 +29,7 @@
     {
       "from": "@/logic/terms",
       "names": [
+        "SCALARSET_EQUALITY_ONLY_MSG",
         "compareValues",
         "containsScalarset",
         "listMaker",
@@ -1101,10 +1102,7 @@
                       ],
                       [
                         "logicError",
-                        [
-                          "quote",
-                          "Scalarset values support equality (=) only, not ordering."
-                        ]
+                        "SCALARSET_EQUALITY_ONLY_MSG"
                       ]
                     ],
                     [

@@ -1678,7 +1678,7 @@
       "pkg_row",
       "@lionlang/metrics",
       0,
-      192,
+      204,
       "Self-hosted compiler, extraction, Project DB, queue/worker/merge-queue/ops, nonstop research, quality, affected, mutate, evals, policy, semantic merge, release",
       "#9 Coq Extraction / Self-Hosted Compiler · #12 JAZ Harness / TypeSafe AI / AlexNot · #13 Project DB / Zuul / Mission Control · #15 Formal Quality / Mutation / GEPA / Policy",
       [
@@ -1756,7 +1756,7 @@
       "pkg_row",
       "@lionlang/repl",
       4,
-      22,
+      23,
       "Plain Vite + @lionlang/ui Web IDE: <lion-semantic-graph> Fold Map Editor, Proof Inspector, Moldable Inspector, Live Server & Ontology Panel, <lion-rex-canvas> xterm.js tiles",
       "#10 Verified UI / Formal UX / Moldable IDE · #11 Superlogical Rex Terminal",
       [
@@ -1772,7 +1772,7 @@
       "pkg_row",
       "@lionlang/site-runtime",
       5,
-      19,
+      21,
       "Diátaxis docs compiler, live blog publishing, Web Worker playground, doc probes & speed budgets, llms.txt, sharded Research Viewer, live HEAD capability probes, artifact gallery",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -1787,7 +1787,7 @@
       "pkg_row",
       "@lionlang/history",
       6,
-      16,
+      17,
       "Executable project history (457 notes, 33 releases, 176 probes), reified plan_complete plans, 8 sandboxed repo/* probes, CHANGELOG/DECISIONS rendering, auto-fresh dist",
       "#14 Executable Docs / History / Agent Skills",
       [
@@ -1802,7 +1802,7 @@
       "pkg_row",
       "@lionlang/agent",
       7,
-      20,
+      23,
       "JAZ declarative harness, recursive/parallel CoW subagents, BudgetPool, hooks, ATIF-v1.6 replay, metaOptimize, sentence grounding, AlexNot codelets/consolidation, SubQ Savant & Fireworks AI SDK v7",
       "#12 JAZ Harness / TypeSafe AI / AlexNot · #11 Superlogical Rex Terminal",
       [
@@ -1848,7 +1848,7 @@
       "pkg_row",
       "packages/examples",
       10,
-      1,
+      5,
       "24 flagship Lion JSON studios/blueprints + 6 TS scripts including Cloudflare Durable Objects LionTenantActor",
       "#8 SlateDB / Prolly / Raft / CALM / Vector ANN · #16 Flagship Interactive Studios",
       [
@@ -5044,10 +5044,10 @@
           "=",
           [
             "number/add",
-            117,
-            387
+            119,
+            408
           ],
-          504
+          527
         ],
         [
           "=",
@@ -5918,7 +5918,7 @@
                     "tone": "accent"
                   },
                   {
-                    "label": "504 Specs · 566 Theorems",
+                    "label": "527 Specs · 577 Theorems",
                     "tone": "ok"
                   },
                   {
@@ -5931,7 +5931,7 @@
                   }
                 ]
               ],
-              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 504 SPECS · 566 THEOREMS",
+              "eyebrow": "LION CAPABILITY ATLAS · LIVE SYNC · 527 SPECS · 577 THEOREMS",
               "subtitle": "Complete, code-verified inventory of every Scheme/Racket, Lean-like, Z3/SMT, TLA+, Datalog±, Datomic, distributed storage, verified UI, Superlogical Rex, AI agent, self-hosting, and formal quality capability across the entire Lion monorepo — running live in @lionlang/ui with zero information reduced.",
               "title": "Lion Capability Atlas"
             }
@@ -5961,7 +5961,7 @@
             [
               "ui/metric",
               {
-                "caption": "117 verified-kernel · 387 compiled-module",
+                "caption": "119 verified-kernel · 408 compiled-module",
                 "label": "Declarative Lion Specs",
                 "tone": "ok",
                 "value": [
@@ -6751,7 +6751,7 @@
                       "ui/section",
                       {
                         "step": "01",
-                        "subtitle": "504 declarative Lion specs (117 verified-kernel + 387 compiled-module) carrying 566 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
+                        "subtitle": "527 declarative Lion specs (119 verified-kernel + 408 compiled-module) carrying 577 kernel-verified theorems across all 11 workspace packages (<20% unextracted surface).",
                         "title": "Self-Hosted Spec Distribution by Package"
                       },
                       [
@@ -7657,7 +7657,7 @@
                       "ui/section",
                       {
                         "step": "06",
-                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (117 + 387 = 504 specs, 154 + 10 = 164 core files, 9 + 20 = 29 special forms).",
+                        "subtitle": "Live kernel-checked proof evaluated in-browser by Lion's proof/prove verifying exact partition sums (119 + 408 = 527 specs, 154 + 10 = 164 core files, 9 + 20 = 29 special forms).",
                         "title": "Live Inventory Accounting Proof"
                       },
                       [

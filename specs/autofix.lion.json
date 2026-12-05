@@ -367,9 +367,9 @@
             [
               "if",
               [
-                "string/includes",
+                "string/startsWith",
                 "warning",
-                "wrap multiple goals in [\"and\", ...]"
+                "multi-goal:"
               ],
               [
                 "begin",
@@ -420,9 +420,9 @@
               [
                 "and",
                 [
-                  "string/includes",
+                  "string/startsWith",
                   "warning",
-                  "unquoted logic variable"
+                  "bare-var-fact:"
                 ],
                 [
                   "value/string?",

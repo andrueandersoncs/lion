@@ -1,0 +1,70 @@
+{
+  "alternatives": [
+    {
+      "option": "Leave capability-atlas.json as a manual merge conflict, allow extract --changed to silently overwrite main's handwritten edits to newly lifted files, and leave spec-grammar-rules.ts at 1000/1000 lines",
+      "rejected": "Stage 13 exposed all three as recurring merge and tooling friction classes; classifying capability-atlas.json as an auto-regenerated build output, gating merge-main against lifted-vs-handwritten divergence before extraction, and splitting spec-grammar-rules helper validators eliminates all three classes permanently."
+    },
+    {
+      "option": "Stop at 92.14% Unified Pareto Health with 71.71% topic locality and 14.54% unextracted surface",
+      "rejected": "Centralizing fitting, solver, forms, and data core error topics pushes topic-locality-cohesion past 80% and conceptual/cohesion past 83%, while lifting another 15+ clean library modules drives unextracted surface below 12% and pushes Unified Pareto Health toward 94%."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface",
+      "says": {
+        "area": "metrics",
+        "because": "Making merge-main auto-regenerate capability-atlas.json and fail loud before extract --changed can clobber concurrent main edits to newly lifted files removes recurring parallel-worktree friction, splitting spec-grammar-rules relieves a 100%-full ceiling, and centralizing core error topics plus sub-12% extraction drives Unified Pareto Health toward 94%.",
+        "chose": "stage14-94pct-pareto-merge-safety-and-sub12-extraction",
+        "decision": "quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction",
+        "over": [
+          "leave-merge-main-and-ceiling-friction",
+          "stop-at-92pct-pareto-health"
+        ]
+      }
+    },
+    {
+      "quote": "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines",
+      "says": {
+        "area": "metrics",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "stage14-merge-main-safety-and-ceiling-relief",
+            "is": "enforced"
+          }
+        ],
+        "rule": "stage14-merge-main-safety-and-ceiling-relief-live",
+        "statement": "merge-main classifies packages/examples/capability-atlas.json as auto-regenerated, detects lifted-vs-handwritten merge clobber hazards before extract --changed, and spec-grammar-rules.ts sits cleanly under 900 lines."
+      }
+    },
+    {
+      "quote": "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage14-merge-main-safety-and-ceiling-relief",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage14-core-topic-locality-80pct-and-sub255-messages",
+        "is": "enforced"
+      }
+    },
+    {
+      "quote": "extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings",
+      "says": {
+        "area": "metrics",
+        "behavior": "stage14-sub12-extraction-wave",
+        "is": "enforced"
+      }
+    }
+  ],
+  "consequences": "Parallel merges no longer stall on capability-atlas.json or risk silent lifted-vs-handwritten clobbering, spec-grammar-rules.ts regains clean line-ceiling headroom, core error topic locality climbs above 80% with <= 255 readings, and unextracted TypeScript drops below 12% (ratcheted <= 1200 bps).",
+  "context": "Stage 13 landed at 92.14% Unified Pareto Health (482 specs, 14.54% unextracted, 256 core readings / 19.92% excess, 71.71% topic locality) and surfaced three structural friction classes: repeated capability-atlas.json merge conflicts on parallel main merges, extract --changed silently overwriting concurrent handwritten main edits on newly lifted files, and spec-grammar-rules.ts hitting 1000/1000 lines (100% ceiling).",
+  "decision": "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface: (1) classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines; (2) centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255; and (3) extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings.",
+  "title": "Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction"
+}

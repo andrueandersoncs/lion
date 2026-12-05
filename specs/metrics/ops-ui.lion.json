@@ -37,6 +37,10 @@
       "names": ["Effect"]
     },
     {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": ["LionRuntimeSession"]
+    },
+    {
       "from": "../../ui/src/bindings.ts",
       "names": ["makeUiBindings"]
     },
@@ -56,11 +60,15 @@
     {
       "from": "./sources.ts",
       "names": ["REPOSITORY"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": ["approveWorkBrief", "postBoardMessage"]
     }
   ],
   "interfaces": {
     "OpsAutonomyState": "{\n  readonly autoLandBranches: boolean;\n  readonly lastAutoLandAtMs: number;\n  readonly lastMergeSweepAtMs: number;\n  readonly lastTriggeredAtMs: number;\n  readonly mergeSweepIntervalMin: number;\n  readonly researchIntervalMin: number;\n}",
-    "OpsDraftState": "{\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
+    "OpsDraftState": "{\n  readonly boardDraftBody?: string | undefined;\n  readonly boardDraftTaskId?: string | undefined;\n  readonly inboxDomain: string;\n  readonly inboxLevel: string;\n  readonly inboxNotes: string;\n  readonly inboxRelatedUrls: string;\n  readonly inboxTitle: string;\n  readonly inboxUrl: string;\n  readonly mergeSweepScheduleMin: string;\n  readonly researchModel: string;\n  readonly researchRunner: \"agy\" | \"claude\";\n  readonly researchScheduleMin: string;\n  readonly roadmapRunFilter: string;\n  readonly taskBlockedBy: string;\n  readonly taskId: string;\n  readonly taskMagnitude: \"XS\" | \"S\" | \"M\" | \"L\" | \"P-N\";\n  readonly taskTitle: string;\n  readonly workerConcurrency: string;\n  readonly workerDrainMerge: boolean;\n  readonly workerEffort: string;\n  readonly workerModel: string;\n  readonly workerOnce: boolean;\n  readonly workerRunner: \"agy\" | \"claude\" | \"lion\";\n  readonly workerStrictProcedure: boolean;\n  readonly workerTaskFilter: string;\n  readonly workerTimeoutSec: string;\n  readonly workerVerifyGate: boolean;\n  readonly workerWatch: boolean;\n}",
     "OpsProofCheckResult": "{\n  readonly detail: string;\n  readonly holds: boolean;\n  readonly kind: string;\n  readonly name: string;\n  readonly valid: boolean;\n}",
     "OpsUiState": "{\n  readonly activeTab: \"merge\" | \"overview\" | \"proofs\" | \"queue\" | \"researchers\" | \"workers\";\n  readonly autonomy: OpsAutonomyState;\n  readonly drafts: OpsDraftState;\n  readonly roadmapLoading: boolean;\n  readonly selectedLiveWorkerId: string | undefined;\n  readonly selectedProcessId: string | undefined;\n  readonly selectedResearchRunId: string | undefined;\n  readonly selectedRunId: string | undefined;\n  readonly toast: { readonly message: string; readonly tone: \"error\" | \"ok\" | \"warn\" } | undefined;\n}"
   },
@@ -152,6 +160,8 @@
           "researchIntervalMin": 0
         },
         "drafts": {
+          "boardDraftBody": ["quote", ""],
+          "boardDraftTaskId": ["quote", ""],
           "inboxDomain": ["quote", "ai_agents_neurosymbolic"],
           "inboxLevel": ["quote", "system"],
           "inboxNotes": ["quote", ""],
@@ -701,6 +711,41 @@
         ],
         [".call", "res", "end", [".call", ["global", "JSON"], "stringify", "payload"]],
         ["return"]
+      ]
+    },
+    {
+      "name": "handleOpsTeamworkAction",
+      "export": true,
+      "async": true,
+      "doc": "Handles Mission Control HITL approve-brief and post-board mutations against the shared SQLite Project DB session.",
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["type", "string"],
+        ["action", "Record<string, unknown>"],
+        ["drafts", "OpsDraftState"]
+      ],
+      "returns": "Promise<string>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["=", "type", ["quote", "approve-brief"]],
+          [
+            "block",
+            ["define", "briefId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "briefId"]], ["quote", ""]]], "trim"]],
+            ["if", ["=", [".", "briefId", "length"], 0], ["throw", ["new", "Error", ["quote", "Missing briefId for approve-brief."]]]],
+            ["define", "dec", ["cond", [["=", ["index", "action", ["quote", "decision"]], ["quote", "rejected"]], ["quote", "rejected"]], ["else", ["quote", "approved"]]]],
+            ["ts/await", ["approveWorkBrief", "session", "briefId", ["quote", "human-ops"], "dec"]],
+            ["return", ["template", ["quote", "Brief "], "briefId", ["quote", " "], "dec"]]
+          ]
+        ],
+        ["define", "taskId", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "taskId"]], ["??", [".", "drafts", "boardDraftTaskId"], ["quote", "general"]]]], "trim"]],
+        ["define", "body", [".call", ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "body"]], ["??", [".", "drafts", "boardDraftBody"], ["quote", ""]]]], "trim"]],
+        ["if", ["=", [".", "body", "length"], 0], ["throw", ["new", "Error", ["quote", "Board post body cannot be empty."]]]],
+        ["define", "pid", ["template", ["quote", "human-"], [".call", ["global", "Date"], "now"]]],
+        ["ts/await", ["postBoardMessage", "session", { "author": ["quote", "human-ops"], "body": "body", "kind": ["quote", "human"], "postId": "pid", "taskId": ["cond", [["number/greaterThan", [".", "taskId", "length"], 0], "taskId"], ["else", ["quote", "general"]]] }]],
+        ["return", ["template", ["quote", "Posted to board ("], "pid", ["quote", ")"]]]
       ]
     },
     {
