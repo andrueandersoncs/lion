@@ -1612,6 +1612,62 @@
     ]
   ],
   [
+    "relation",
+    "compiled_workflow",
+    [
+      "wf_id",
+      "task_family",
+      "graph_json",
+      "source_runs",
+      "compile_cost_micro_usd",
+      "min_breakeven_runs",
+      "status"
+    ],
+    {
+      "certified": true,
+      "description": "Stage-2 compiled deterministic typed workflow graph (EXECUTE, DECIDE, non-routing GENERATE) synthesized from k >= 3 diverse verified traces",
+      "key": ["wf_id"]
+    }
+  ],
+  [
+    "relation",
+    "active_compiled_workflow",
+    [
+      "wf_id",
+      "task_family",
+      "graph_json",
+      "source_runs",
+      "compile_cost_micro_usd",
+      "min_breakeven_runs"
+    ],
+    {
+      "certified": true,
+      "description": "Active compiled workflows eligible for engine-owned deterministic dispatch with automatic fallback to @lionlang/agent"
+    }
+  ],
+  [
+    "rule",
+    [
+      "active_compiled_workflow",
+      "?wf_id",
+      "?task_family",
+      "?graph_json",
+      "?source_runs",
+      "?compile_cost_micro_usd",
+      "?min_breakeven_runs"
+    ],
+    [
+      "compiled_workflow",
+      "?wf_id",
+      "?task_family",
+      "?graph_json",
+      "?source_runs",
+      "?compile_cost_micro_usd",
+      "?min_breakeven_runs",
+      "active"
+    ]
+  ],
+  [
     "invariant",
     [
       "and",

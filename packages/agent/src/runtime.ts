@@ -178,6 +178,13 @@ import {
   createTraceMemoryFacade,
   type TraceMemoryFacade,
 } from "./trace-memory.ts";
+import {
+  type CompileWorkflowRequest,
+  type CompileWorkflowResult,
+  createHostWorkflowBridge,
+  type DispatchWorkflowResult,
+  type HostDispatchWorkflowRequest,
+} from "./workflow-compiler.ts";
 
 /** Convenience factory constructing a typed `AgentHook` returning one or more `HookEffect`s. */
 export const createAgentHook = (
@@ -729,6 +736,7 @@ export interface MetaOptimizeResult {
 
 export interface AgentHostOptions {
   readonly approvalMode?: AgentApprovalMode;
+  readonly attestationSecretKey?: Buffer;
   readonly autoCompactMode?: AgentAutoCompactMode;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
@@ -797,6 +805,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly value?: unknown;
   };
+  readonly compileTraceWorkflow: (
+    req: CompileWorkflowRequest
+  ) => Promise<CompileWorkflowResult>;
   readonly consolidateMemory: (request: {
     readonly budgetPool?: BudgetPool;
     readonly heldOutCheckpoints: readonly ConsolidationCheckpoint[];
@@ -823,6 +834,9 @@ export interface AgentHost {
     readonly revision: number;
     readonly steps: number;
   }>;
+  readonly dispatchCompiledWorkflow: (
+    req: HostDispatchWorkflowRequest
+  ) => Promise<DispatchWorkflowResult>;
   readonly exportAtif: () => AtifTrajectoryExport;
   readonly exportDiagnosticBundle: (
     options?: ExportDiagnosticBundleOptions
@@ -940,6 +954,7 @@ export interface AgentHost {
 }
 
 interface ResolvedHostBuildOptions {
+  readonly attestationSecretKey?: Buffer;
   readonly budgetPool?: BudgetPool;
   readonly codelet?: CodeletAdapter;
   readonly concurrencySemaphore: Semaphore.Semaphore;
@@ -2405,6 +2420,10 @@ const buildAgentHost = (
   );
 
   const traceMemory = createTraceMemoryFacade({
+    ...omitUndefined({
+      attestationSecretKey: options.attestationSecretKey,
+      pricingPerMillionTokens: options.pricingPerMillionTokens,
+    }),
     consolidationCtx: {
       journal,
       pricingKnown: options.pricingPerMillionTokens !== undefined,
@@ -2414,10 +2433,19 @@ const buildAgentHost = (
     journal,
     l0MaxChars: options.l0MaxChars,
     l0MaxEntries: options.l0MaxEntries,
+    model: options.model,
     nowMs: options.nowMs,
     proposalQueue,
     workloadBudget,
   });
+
+  const { compileTraceWorkflow, dispatchCompiledWorkflow } =
+    createHostWorkflowBridge({
+      executeTool: (tool, args) =>
+        Effect.runPromise(executeGuardedTool(tool, args)),
+      journal,
+      submitFallback: submitUserMessage,
+    });
 
   const resume = async (
     resumeOptions: {
@@ -2588,9 +2616,11 @@ const buildAgentHost = (
     auditSentenceGrounding: auditSentenceGroundingMethod,
     checkLion,
     commitMemory,
+    compileTraceWorkflow,
     consolidateMemory,
     curateContext,
     decideApproval,
+    dispatchCompiledWorkflow,
     exportAtif,
     exportDiagnosticBundle,
     exportReplayTurns,
@@ -2646,6 +2676,7 @@ const resolveHostBuildOptions = (
   opts: AgentHostOptions
 ): ResolvedHostBuildOptions => ({
   ...omitUndefined({
+    attestationSecretKey: opts.attestationSecretKey,
     budgetPool: opts.budgetPool,
     codelet: opts.codelet,
     contextWindow: opts.contextWindow,
@@ -2656,6 +2687,8 @@ const resolveHostBuildOptions = (
       opts.maxToolSteps === undefined
         ? undefined
         : Math.floor(opts.maxToolSteps),
+    osc7501: opts.osc7501,
+    osc7577Resume: opts.osc7577Resume,
     pricingPerMillionTokens: opts.pricingPerMillionTokens,
     returnSchema: opts.returnSchema,
     shell: opts.shell,
@@ -2681,20 +2714,10 @@ const resolveHostBuildOptions = (
   maxToolOutputChars: opts.maxToolOutputChars ?? 8000,
   model: opts.model ?? defaultModelAdapter,
   nowMs: opts.nowMs ?? Date.now,
-  ...(opts.osc7501 === undefined ? {} : { osc7501: opts.osc7501 }),
-  ...(opts.osc7577Resume === undefined
-    ? {}
-    : { osc7577Resume: opts.osc7577Resume }),
-  ...(opts.pricingPerMillionTokens === undefined
-    ? {}
-    : { pricingPerMillionTokens: opts.pricingPerMillionTokens }),
   queryLimits: opts.queryLimits ?? DEFAULT_QUERY_LIMITS,
   rejectFinishOnUnobservedOutput: opts.rejectFinishOnUnobservedOutput === true,
   workspace: opts.workspace ?? createNodeWorkspace(),
 });
-
-const buildInitialConfigFacts = (opts: AgentHostOptions): unknown[] =>
-  buildInitialAgentConfigFacts(opts);
 
 /** Creates a declarative, journaled Lion `AgentHost`. */
 export const createAgentHost = (
@@ -2709,7 +2732,7 @@ export const createAgentHost = (
       stdlib
     );
     if (journal.revision === 0) {
-      const configFacts = buildInitialConfigFacts(opts);
+      const configFacts = buildInitialAgentConfigFacts(opts);
       const bootstrapProgram =
         configFacts.length > 0
           ? ["begin", AGENT_HARNESS_PROGRAM, ["fact", ...configFacts]]

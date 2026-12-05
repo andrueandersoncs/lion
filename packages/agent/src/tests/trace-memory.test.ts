@@ -99,6 +99,11 @@ describe("@lionlang/agent Stage-1 trace-to-memory", () => {
       expect(poemAllowsSafetySkip(hasAtt, shaMatch, age, ttl)).toBe(
         hasAtt && shaMatch && ttl > 0 && age >= 0 && age <= ttl
       );
+      const validTtl = Math.max(1, Math.abs(ttl));
+      const validAge = Math.abs(age) % (validTtl + 1);
+      expect(poemAllowsSafetySkip(true, true, validAge, validTtl)).toBe(true);
+      expect(poemAllowsSafetySkip(true, false, validAge, validTtl)).toBe(false);
+      expect(poemAllowsSafetySkip(false, true, validAge, validTtl)).toBe(false);
       expect(taintAllowsAutoPromote(rank, false, false)).toBe(rank >= 2);
       expect(isValidAtTimestamp(vFrom, vTo, queryTs, hasTo)).toBe(
         queryTs >= vFrom && (!hasTo || queryTs < vTo)

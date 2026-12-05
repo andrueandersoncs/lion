@@ -57,6 +57,14 @@
       "target": "packages/agent/src/trace-memory.ts"
     },
     {
+      "spec": "specs/agent/workflow-compiler-kernel.lion.json",
+      "target": "packages/agent/src/workflow-compiler-kernel.ts"
+    },
+    {
+      "spec": "specs/agent/workflow-compiler.lion.json",
+      "target": "packages/agent/src/workflow-compiler.ts"
+    },
+    {
       "spec": "specs/cli/admission-kernel.lion.json",
       "target": "packages/cli/src/admission-kernel.ts"
     },
@@ -97,8 +105,16 @@
       "target": "packages/cli/src/db-diff-ops.ts"
     },
     {
+      "spec": "specs/cli/mcp-memory-tools.lion.json",
+      "target": "packages/cli/src/mcp-memory-tools.ts"
+    },
+    {
       "spec": "specs/cli/mcp-protocol.lion.json",
       "target": "packages/cli/src/mcp-protocol.ts"
+    },
+    {
+      "spec": "specs/cli/memory-commands.lion.json",
+      "target": "packages/cli/src/memory-commands.ts"
     },
     {
       "spec": "specs/cli/ossie-kernel.lion.json",
@@ -1812,6 +1828,8 @@
     "packages/agent/src/tool-and-status-helpers.ts",
     "packages/agent/src/trace-memory-kernel.ts",
     "packages/agent/src/trace-memory.ts",
+    "packages/agent/src/workflow-compiler-kernel.ts",
+    "packages/agent/src/workflow-compiler.ts",
     "packages/cli/src/admission-kernel.ts",
     "packages/cli/src/arch-commands.ts",
     "packages/cli/src/arch-kernel.ts",
@@ -1822,7 +1840,9 @@
     "packages/cli/src/citation-ingest-kernel.ts",
     "packages/cli/src/citation-ingest.ts",
     "packages/cli/src/db-diff-ops.ts",
+    "packages/cli/src/mcp-memory-tools.ts",
     "packages/cli/src/mcp-protocol.ts",
+    "packages/cli/src/memory-commands.ts",
     "packages/cli/src/ossie-kernel.ts",
     "packages/cli/src/ossie.ts",
     "packages/cli/src/repl-server-kernel.ts",

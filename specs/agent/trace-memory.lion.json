@@ -26,7 +26,7 @@
     },
     {
       "from": "./governance.ts",
-      "names": ["exportAtifTrajectory"],
+      "names": ["computeUsageCostUsd", "exportAtifTrajectory"],
       "typeNames": [
         "AtifTrajectoryExport",
         "CurationProposal",
@@ -63,7 +63,13 @@
     },
     {
       "from": "./runtime.ts",
-      "typeNames": ["ConsolidationCheckpoint", "ConsolidationResult", "ConsolidationVariant"]
+      "typeNames": [
+        "AgentModelPricing",
+        "ConsolidationCheckpoint",
+        "ConsolidationResult",
+        "ConsolidationVariant",
+        "ModelAdapter"
+      ]
     }
   ],
   "types": {
@@ -95,12 +101,13 @@
     "SafetySkipVerificationResult": "{\n  readonly allowed: boolean;\n  readonly chainValid: boolean;\n  readonly datalogAllowed: boolean;\n  readonly reason: string;\n}",
     "ExecutionAttestationLedger": "{\n  readonly canSkipSafetyCheck: (params: { readonly checkId: string; readonly subject: string; readonly treeSha: string }) => SafetySkipVerificationResult;\n  readonly record: (input: ExecutionAttestationInput) => Promise<ExecutionAttestationRecord>;\n  readonly setRepoState: (subject: string, treeSha: string) => Promise<{ readonly observedAtMs: number; readonly revision: number; readonly subject: string; readonly treeSha: string }>;\n  readonly verifyChain: () => AttestationVerificationResult;\n}",
     "Phase1TraceClaim": "{\n  readonly leaseEpoch: number;\n  readonly leaseExpiresMs: number;\n  readonly owner: string;\n  readonly retryCount: number;\n  readonly runId: string;\n}",
-    "Phase1DistillationOptions": "{\n  readonly baseBackoffMs?: number;\n  readonly estimatedCostUsdPerTrace?: number;\n  readonly extractCandidates: (prompt: QuarantinedTracePrompt, bundle: NormalizedTraceBundle) => Promise<{ readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number }> | { readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number };\n  readonly floors?: TraceDecisionFloors;\n  readonly leaseDurationMs?: number;\n  readonly maxBackoffMs?: number;\n  readonly maxTraces?: number;\n  readonly minIdleMs?: number;\n  readonly nowMs?: () => number;\n  readonly owner?: string;\n  readonly proposalQueue?: {\n    readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }>;\n  };\n  readonly workloadBudget?: {\n    readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus;\n    readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus>;\n  };\n}",
+    "MemoryProposalApprovalResult": "{\n  readonly approved: boolean;\n  readonly memoryId?: string;\n  readonly proposal?: CurationProposal;\n  readonly reason?: string;\n  readonly revision: number;\n}",
+    "Phase1DistillationOptions": "{\n  readonly baseBackoffMs?: number;\n  readonly estimatedCostUsdPerTrace?: number;\n  readonly extractCandidates?: (prompt: QuarantinedTracePrompt, bundle: NormalizedTraceBundle) => Promise<{ readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number }> | { readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number };\n  readonly floors?: TraceDecisionFloors;\n  readonly leaseDurationMs?: number;\n  readonly maxBackoffMs?: number;\n  readonly maxTraces?: number;\n  readonly minIdleMs?: number;\n  readonly model?: ModelAdapter;\n  readonly nowMs?: () => number;\n  readonly owner?: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly proposalQueue?: {\n    readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }>;\n  };\n  readonly workloadBudget?: {\n    readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus;\n    readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus>;\n  };\n}",
     "Phase1DistillationSummary": "{\n  readonly acceptedCount: number;\n  readonly budgetBlocked: boolean;\n  readonly claimedRunIds: readonly string[];\n  readonly completedRunIds: readonly string[];\n  readonly failedRunIds: readonly string[];\n  readonly llmCalls: number;\n  readonly proposalCount: number;\n  readonly rejectedCount: number;\n}",
     "Phase2ConsolidationDelta": "{\n  readonly memoryId?: string;\n  readonly olderId?: string;\n  readonly program: readonly unknown[];\n  readonly reason?: string;\n}",
     "Phase2ConsolidationOptions": "{\n  readonly consolidateDeltas?: (context: { readonly activeGuardrails: readonly Record<string, unknown>[]; readonly activeProcedures: readonly Record<string, unknown>[]; readonly activeSemantics: readonly Record<string, unknown>[] }) => Promise<{ readonly costUsd?: number; readonly deltas: readonly Phase2ConsolidationDelta[] }> | { readonly costUsd?: number; readonly deltas: readonly Phase2ConsolidationDelta[] };\n  readonly consolidationCtx?: ConsolidationHostContext;\n  readonly estimatedCostUsd?: number;\n  readonly heldOutCheckpoints?: readonly ConsolidationCheckpoint[];\n  readonly l0MaxChars?: number;\n  readonly l0MaxEntries?: number;\n  readonly nowMs?: () => number;\n  readonly projectToL0?: boolean;\n  readonly trainCheckpoints?: readonly ConsolidationCheckpoint[];\n  readonly workloadBudget?: {\n    readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus;\n    readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus>;\n  };\n}",
     "Phase2ConsolidationSummary": "{\n  readonly appliedDeltas: number;\n  readonly budgetBlocked: boolean;\n  readonly consolidation?: ConsolidationResult;\n  readonly l0ProjectedIds: readonly string[];\n  readonly llmCalls: number;\n  readonly revision: number;\n  readonly skipped: boolean;\n}",
-    "TraceMemoryFacade": "{\n  readonly adjustProcedure: (request: ProceduralAdjustmentRequest) => Promise<ProceduralAdjustmentResult>;\n  readonly attestation: ExecutionAttestationLedger;\n  readonly buildQuarantinedPrompt: (bundle: NormalizedTraceBundle, nonce?: string) => QuarantinedTracePrompt;\n  readonly currentTxId: () => number;\n  readonly distill: (bundle: NormalizedTraceBundle, candidates: readonly RawDistillationCandidate[], floors?: TraceDecisionFloors) => DistillationResult;\n  readonly hydrateSpill: (step: NormalizedTraceStep, spills: readonly NormalizedTraceSpill[]) => HydratedTraceSpillResult;\n  readonly ingest: (input: unknown, options?: NormalizeTraceOptions) => Promise<{ readonly bundle: NormalizedTraceBundle; readonly revision: number }>;\n  readonly normalize: (input: unknown, options?: NormalizeTraceOptions) => NormalizedTraceBundle;\n  readonly queryAsOf: (txId: number, relation: TraceMemoryRelationKind, validAtMs: number) => readonly Record<string, unknown>[];\n  readonly queryValidAt: (relation: TraceMemoryRelationKind, validAtMs: number) => readonly Record<string, unknown>[];\n  readonly runPhase1: (options: Omit<Phase1DistillationOptions, \"nowMs\" | \"proposalQueue\" | \"workloadBudget\">) => Promise<Phase1DistillationSummary>;\n  readonly runPhase2: (options?: Omit<Phase2ConsolidationOptions, \"consolidationCtx\" | \"nowMs\" | \"workloadBudget\">) => Promise<Phase2ConsolidationSummary>;\n}"
+    "TraceMemoryFacade": "{\n  readonly adjustProcedure: (request: ProceduralAdjustmentRequest) => Promise<ProceduralAdjustmentResult>;\n  readonly approveMemoryProposal: (proposalId: string, reviewer: string, note?: string) => Promise<MemoryProposalApprovalResult>;\n  readonly attestation: ExecutionAttestationLedger;\n  readonly buildQuarantinedPrompt: (bundle: NormalizedTraceBundle, nonce?: string) => QuarantinedTracePrompt;\n  readonly currentTxId: () => number;\n  readonly distill: (bundle: NormalizedTraceBundle, candidates: readonly RawDistillationCandidate[], floors?: TraceDecisionFloors) => DistillationResult;\n  readonly hydrateSpill: (step: NormalizedTraceStep, spills: readonly NormalizedTraceSpill[]) => HydratedTraceSpillResult;\n  readonly ingest: (input: unknown, options?: NormalizeTraceOptions) => Promise<{ readonly bundle: NormalizedTraceBundle; readonly revision: number }>;\n  readonly normalize: (input: unknown, options?: NormalizeTraceOptions) => NormalizedTraceBundle;\n  readonly queryAsOf: (txId: number, relation: TraceMemoryRelationKind, validAtMs: number) => readonly Record<string, unknown>[];\n  readonly queryValidAt: (relation: TraceMemoryRelationKind, validAtMs: number) => readonly Record<string, unknown>[];\n  readonly runPhase1: (options?: Omit<Phase1DistillationOptions, \"nowMs\" | \"proposalQueue\" | \"workloadBudget\">) => Promise<Phase1DistillationSummary>;\n  readonly runPhase2: (options?: Omit<Phase2ConsolidationOptions, \"consolidationCtx\" | \"nowMs\" | \"workloadBudget\">) => Promise<Phase2ConsolidationSummary>;\n}"
   },
   "constants": [
     {
@@ -1421,7 +1428,6 @@
       "body": [
         "begin",
         ["define", "keyBuf", ["??", "secretKey", ["randomBytes", 32]]],
-        ["let", "tailHmac", "GENESIS_HMAC"],
         [
           "define",
           "readRows",
@@ -1450,6 +1456,9 @@
             ]
           ]
         ],
+        ["define", "initialRows", ["readRows"]],
+        ["define", "lastInitialRow", ["cond", [["number/greaterThan", [".", "initialRows", "length"], 0], ["index", "initialRows", ["number/subtract", [".", "initialRows", "length"], 1]]], ["else", ["undefined"]]]],
+        ["let", "tailHmac", ["cond", [["value/undefined?", "lastInitialRow"], "GENESIS_HMAC"], ["else", [".", "lastInitialRow", "hmac"]]]],
         [
           "define",
           "verifyChain",
@@ -1940,9 +1949,11 @@
               "try",
               [
                 "begin",
+                ["define", "extractor", ["??", [".", "options", "extractCandidates"], ["cond", [["not", ["value/undefined?", [".", "options", "model"]]], ["createModelTraceExtractor", [".", "options", "model"], ["object/spread", ["when", ["not", ["value/undefined?", [".", "options", "pricingPerMillionTokens"]]], "pricingPerMillionTokens", [".", "options", "pricingPerMillionTokens"]], ["prop", "fallbackCostUsd", "estCost"]]]], ["else", ["undefined"]]]]],
                 ["define", "qPrompt", ["buildQuarantinedTracePrompt", "bundle", ["undefined"]]],
+                ["if", ["value/undefined?", "extractor"], ["throw", ["new", "Error", ["quote", "Phase-1 trace distillation requires either extractCandidates or a ModelAdapter."]]]],
                 ["set!", "llmCalls", ["number/add", "llmCalls", 1]],
-                ["define", "extracted", ["ts/await", [".call", "options", "extractCandidates", "qPrompt", "bundle"]]],
+                ["define", "extracted", ["ts/await", ["ts/call", "extractor", "qPrompt", "bundle"]]],
                 [
                   "if",
                   ["not", ["value/undefined?", [".", "options", "workloadBudget"]]],
@@ -2280,24 +2291,219 @@
       ]
     },
     {
-      "name": "createTraceMemoryFacade",
+      "name": "createModelTraceExtractor",
       "export": true,
-      "doc": "Creates the unified Stage-1 TraceMemoryFacade wired onto AgentHost with host-only ExecutionAttestationLedger, multi-format trace ingestion, quarantined contrastive distillation, two-phase was-fenced consolidation, Memp procedural adjustment, and bi-temporal queries.",
+      "doc": "Default LLM-backed trace distillation adapter wrapping @lionlang/agent's ModelAdapter: sends the quarantined nonce-framed prompt, parses and validates candidate memory JSON strictly, and reports exact token/USD spend via computeUsageCostUsd.",
+      "params": [
+        ["model", "ModelAdapter"],
+        ["options", "{ readonly fallbackCostUsd?: number; readonly pricingPerMillionTokens?: AgentModelPricing } | undefined", ["undefined"]]
+      ],
+      "returns": "(prompt: QuarantinedTracePrompt, bundle: NormalizedTraceBundle) => Promise<{ readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number }>",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "ts/async-lambda",
+          [["qPrompt", "QuarantinedTracePrompt"], ["_bundle", "NormalizedTraceBundle"]],
+          [
+            "begin",
+            [
+              "define",
+              "response",
+              [
+                "ts/await",
+                [
+                  ".call",
+                  "Effect",
+                  "runPromise",
+                  [
+                    ".call",
+                    "model",
+                    "generate",
+                    {
+                      "decisions": ["array/make"],
+                      "l0Entries": ["array/make"],
+                      "messages": ["array/make", { "content": [".", "qPrompt", "prompt"], "role": ["quote", "user"], "seq": 1, "tokens": ["estimateTokenCountFromLength", [".", [".", "qPrompt", "prompt"], "length"]] }],
+                      "notes": ["array/make"],
+                      "systemPrompt": [".", "qPrompt", "systemInstruction"],
+                      "turnSeq": 1
+                    }
+                  ]
+                ]
+              ]
+            ],
+            ["define", "rawText", [".call", ["??", [".", "response", "text"], ["quote", ""]], "trim"]],
+            ["define", "stripped", [".call", [".call", "rawText", "replace", ["new", "RegExp", ["quote", "^```(?:json)?\\s*"], ["quote", "i"]], ["quote", ""]], "replace", ["new", "RegExp", ["quote", "\\s*```$"]], ["quote", ""]]],
+            ["let", "parsed", ["as", ["undefined"], "unknown"]],
+            [
+              "try",
+              ["set!", "parsed", [".call", ["global", "JSON"], "parse", "stripped"]],
+              "_parseErr",
+              ["set!", "parsed", ["array/make"]]
+            ],
+            [
+              "define",
+              "rawItems",
+              [
+                "cond",
+                [[".call", ["global", "Array"], "isArray", "parsed"], "parsed"],
+                [["and", ["isRecord", "parsed"], [".call", ["global", "Array"], "isArray", [".", ["as", "parsed", "Record<string, unknown>"], "candidates"]]], [".", ["as", "parsed", "Record<string, unknown>"], "candidates"]],
+                ["else", ["array/make"]]
+              ]
+            ],
+            ["define", "validKinds", ["new", "Set<string>", ["array/make", ["quote", "episodic_intent"], ["quote", "failure_guardrail"], ["quote", "procedural_memory"], ["quote", "semantic_memory"]]]],
+            ["define", "candidates", ["as", ["array/make"], "RawDistillationCandidate[]"]],
+            ["define", "axisScore", ["lambda", [["v", "unknown"]], ["cond", [["and", ["value/equals?", ["typeof", "v"], ["quote", "number"]], [".call", ["global", "Number"], "isFinite", "v"]], ["as", "v", "number"]], ["else", 0]]]],
+            [
+              "for-of",
+              "item",
+              ["as", "rawItems", "readonly unknown[]"],
+              [
+                "if",
+                ["isRecord", "item"],
+                [
+                  "begin",
+                  ["define", "r", ["as", "item", "Record<string, unknown>"]],
+                  ["define", "k", [".", "r", "kind"]],
+                  ["define", "stepsVal", [".", "r", "stepIndices"]],
+                  ["define", "scoresVal", [".", "r", "scores"]],
+                  [
+                    "if",
+                    ["and", ["value/equals?", ["typeof", "k"], ["quote", "string"]], [".call", "validKinds", "has", "k"], [".call", ["global", "Array"], "isArray", "stepsVal"], ["isRecord", "scoresVal"]],
+                    [
+                      "begin",
+                      ["define", "sc", ["as", "scoresVal", "Record<string, unknown>"]],
+                      ["define", "cleanSteps", [".call", [".call", "stepsVal", "filter", ["lambda", ["v"], ["and", ["value/equals?", ["typeof", "v"], ["quote", "number"]], [".call", ["global", "Number"], "isInteger", "v"]]]], "map", ["lambda", ["v"], ["as", "v", "number"]]]],
+                      [
+                        "array/push!",
+                        "candidates",
+                        [
+                          "object/spread",
+                          ["...", ["as", ["as", "r", "unknown"], "RawDistillationCandidate"]],
+                          ["prop", "kind", ["as", "k", "DistilledMemoryKind"]],
+                          [
+                            "prop",
+                            "scores",
+                            {
+                              "atomic": ["axisScore", [".", "sc", "atomic"]],
+                              "attribution": ["axisScore", [".", "sc", "attribution"]],
+                              "distinct": ["axisScore", [".", "sc", "distinct"]],
+                              "grounded": ["axisScore", [".", "sc", "grounded"]],
+                              "selfContained": ["axisScore", [".", "sc", "selfContained"]],
+                              "useful": ["axisScore", [".", "sc", "useful"]]
+                            }
+                          ],
+                          ["prop", "stepIndices", "cleanSteps"]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            ["define", "computedCost", ["computeUsageCostUsd", [".", "response", "usage"], ["?.", "options", "pricingPerMillionTokens"]]],
+            ["define", "costUsd", ["cond", [["and", ["value/equals?", ["typeof", "computedCost"], ["quote", "number"]], [".call", ["global", "Number"], "isFinite", "computedCost"]], "computedCost"], ["else", ["?.", "options", "fallbackCostUsd"]]]],
+            [
+              "return",
+              [
+                "object/spread",
+                ["prop", "candidates", "candidates"],
+                ["when", ["not", ["value/undefined?", "costUsd"]], "costUsd", "costUsd"]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "approveTraceMemoryProposal",
+      "export": true,
+      "async": true,
+      "doc": "One-call HITL approval bridge: approves a pending curation_proposal in proposalQueue and atomically commits its host-only memory_approval fact so untrusted procedural_memory or failure_guardrail items activate immediately in Datalog.",
       "params": [
         [
           "deps",
-          "{ readonly consolidationCtx: ConsolidationHostContext; readonly journal: JournaledDatabase; readonly l0MaxChars: number; readonly l0MaxEntries: number; readonly nowMs: () => number; readonly proposalQueue: { readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }> }; readonly workloadBudget: { readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus; readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus> } }"
+          "{ readonly journal: JournaledDatabase; readonly nowMs: () => number; readonly proposalQueue: { readonly approve: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }> } }"
+        ],
+        ["proposalId", "string"],
+        ["reviewer", "string"],
+        ["note", "string", ["quote", ""]]
+      ],
+      "returns": "Promise<MemoryProposalApprovalResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "decision", ["ts/await", [".call", [".", "deps", "proposalQueue"], "approve", "proposalId", "note"]]],
+        [
+          "if",
+          ["or", ["not", [".", "decision", "ok"]], ["value/undefined?", [".", "decision", "proposal"]]],
+          ["return", { "approved": false, "reason": ["quote", "proposal_not_found"], "revision": [".", "decision", "revision"] }]
+        ],
+        ["define", "proposal", [".", "decision", "proposal"]],
+        ["define", "rawMemId", [".", [".", "proposal", "payload"], "memoryId"]],
+        [
+          "if",
+          ["or", ["not", ["value/equals?", ["typeof", "rawMemId"], ["quote", "string"]]], ["value/equals?", [".", ["as", "rawMemId", "string"], "length"], 0]],
+          ["return", { "approved": true, "proposal": "proposal", "reason": ["quote", "proposal_approved_without_memory_id"], "revision": [".", "decision", "revision"] }]
+        ],
+        ["define", "memoryId", ["as", "rawMemId", "string"]],
+        [
+          "ts/await",
+          [
+            ".call",
+            "Effect",
+            "runPromise",
+            [
+              ".call",
+              [".", "deps", "journal"],
+              "commit",
+              [
+                "array/make",
+                ["quote", "fact"],
+                [
+                  "array/make",
+                  ["quote", "memory_approval"],
+                  ["quoteData", "memoryId"],
+                  ["quote", "approved"],
+                  ["quoteData", "reviewer"],
+                  [".call", "deps", "nowMs"],
+                  ["quoteData", "note"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "approved": true,
+            "memoryId": "memoryId",
+            "proposal": "proposal",
+            "revision": [".", [".", "deps", "journal"], "revision"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "createTraceMemoryFacade",
+      "export": true,
+      "doc": "Creates the unified TraceMemoryFacade wired onto AgentHost with host-only ExecutionAttestationLedger (with cross-process persisted tailHmac recovery), multi-format trace ingestion, default ModelAdapter quarantined contrastive distillation, one-call HITL approveMemoryProposal bridge, two-phase was-fenced consolidation, Memp procedural adjustment, and bi-temporal queries.",
+      "params": [
+        [
+          "deps",
+          "{ readonly attestationSecretKey?: Buffer; readonly consolidationCtx: ConsolidationHostContext; readonly journal: JournaledDatabase; readonly l0MaxChars: number; readonly l0MaxEntries: number; readonly model?: ModelAdapter; readonly nowMs: () => number; readonly pricingPerMillionTokens?: AgentModelPricing; readonly proposalQueue: { readonly approve: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }>; readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }> }; readonly workloadBudget: { readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus; readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus> } }"
         ]
       ],
       "returns": "TraceMemoryFacade",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "attestation", ["createExecutionAttestationLedger", [".", "deps", "journal"], [".", "deps", "nowMs"], ["undefined"]]],
+        ["define", "attestation", ["createExecutionAttestationLedger", [".", "deps", "journal"], [".", "deps", "nowMs"], [".", "deps", "attestationSecretKey"]]],
         [
           "return",
           {
             "adjustProcedure": ["lambda", [["req", "ProceduralAdjustmentRequest"]], ["adjustProceduralMemory", [".", "deps", "consolidationCtx"], "req"]],
+            "approveMemoryProposal": ["lambda", [["proposalId", "string"], ["reviewer", "string"], ["note", "string", ["quote", ""]]], ["approveTraceMemoryProposal", "deps", "proposalId", "reviewer", "note"]],
             "attestation": "attestation",
             "buildQuarantinedPrompt": ["lambda", [["bundle", "NormalizedTraceBundle"], ["nonce", "string | undefined"]], ["buildQuarantinedTracePrompt", "bundle", "nonce"]],
             "currentTxId": ["lambda", [], ["??", ["?.", [".", [".", [".", "deps", "journal"], "database"], "lastTxReport"], "tx"], ["number/max", 0, ["number/subtract", [".", [".", [".", "deps", "journal"], "database"], "nextTxId"], 1]]]],
@@ -2318,8 +2524,20 @@
             "queryValidAt": ["lambda", [["relation", "TraceMemoryRelationKind"], ["validAtMs", "number"]], ["queryMemoryValidAt", [".", "deps", "journal"], "relation", "validAtMs"]],
             "runPhase1": [
               "lambda",
-              [["opts", "Omit<Phase1DistillationOptions, \"nowMs\" | \"proposalQueue\" | \"workloadBudget\">"]],
-              ["runPhase1TraceDistillation", [".", "deps", "journal"], ["object/spread", ["...", "opts"], ["prop", "nowMs", [".", "deps", "nowMs"]], ["prop", "proposalQueue", [".", "deps", "proposalQueue"]], ["prop", "workloadBudget", [".", "deps", "workloadBudget"]]]]
+              [["opts", "Omit<Phase1DistillationOptions, \"nowMs\" | \"proposalQueue\" | \"workloadBudget\"> | undefined"]],
+              [
+                "runPhase1TraceDistillation",
+                [".", "deps", "journal"],
+                [
+                  "object/spread",
+                  ["when", ["not", ["value/undefined?", [".", "deps", "model"]]], "model", [".", "deps", "model"]],
+                  ["when", ["not", ["value/undefined?", [".", "deps", "pricingPerMillionTokens"]]], "pricingPerMillionTokens", [".", "deps", "pricingPerMillionTokens"]],
+                  ["...", ["??", "opts", {}]],
+                  ["prop", "nowMs", [".", "deps", "nowMs"]],
+                  ["prop", "proposalQueue", [".", "deps", "proposalQueue"]],
+                  ["prop", "workloadBudget", [".", "deps", "workloadBudget"]]
+                ]
+              ]
             ],
             "runPhase2": [
               "lambda",

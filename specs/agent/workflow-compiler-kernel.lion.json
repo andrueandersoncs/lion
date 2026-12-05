@@ -1,0 +1,216 @@
+{
+  "module": "agent-workflow-compiler-kernel",
+  "target": "packages/agent/src/workflow-compiler-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified Stage-2 typed workflow compiler and engine-owned dispatcher predicates enforcing recurrence break-even amortization R >= C / (a - r), minimum diverse verified trace count k >= 3, strict prohibition of GENERATE control-flow routing, engine-owned dispatch gating, and schema/binding fallback safety.",
+  "functions": [
+    {
+      "name": "meetsWorkflowRecurrenceBreakeven",
+      "doc": "Recurrence break-even gate: returns true iff expectedRuns > 0, compileCostMicroUsd >= 0, workflowRunCostMicroUsd >= 0, agentRunCostMicroUsd > workflowRunCostMicroUsd, and expectedRuns * (agentRunCostMicroUsd - workflowRunCostMicroUsd) >= compileCostMicroUsd.",
+      "params": [
+        ["expectedRuns", "number"],
+        ["compileCostMicroUsd", "number"],
+        ["agentRunCostMicroUsd", "number"],
+        ["workflowRunCostMicroUsd", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "expectedRuns", 0],
+        ["number/greaterThanOrEqualTo", "compileCostMicroUsd", 0],
+        ["number/greaterThanOrEqualTo", "workflowRunCostMicroUsd", 0],
+        ["number/greaterThan", "agentRunCostMicroUsd", "workflowRunCostMicroUsd"],
+        [
+          "number/greaterThanOrEqualTo",
+          [
+            "number/multiply",
+            "expectedRuns",
+            ["number/subtract", "agentRunCostMicroUsd", "workflowRunCostMicroUsd"]
+          ],
+          "compileCostMicroUsd"
+        ]
+      ]
+    },
+    {
+      "name": "hasEnoughDiverseTraces",
+      "doc": "Diverse verified trace gate: requires at least 3 distinct verified traces AND at least minTraces before compiling a workflow.",
+      "params": [
+        ["distinctVerifiedTraceCount", "number"],
+        ["minTraces", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "distinctVerifiedTraceCount", 3],
+        ["number/greaterThanOrEqualTo", "distinctVerifiedTraceCount", "minTraces"]
+      ]
+    },
+    {
+      "name": "isValidWorkflowNodeRouting",
+      "doc": "Workflow node routing invariant: nodeKindRank 0=EXECUTE, 1=DECIDE, 2=GENERATE; rejects out-of-range kinds and strictly forbids GENERATE nodes (rank 2) from emitting control-flow routes.",
+      "params": [
+        ["nodeKindRank", "number"],
+        ["emitsControlFlowRoute", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThanOrEqualTo", "nodeKindRank", 0],
+        ["number/lessThanOrEqualTo", "nodeKindRank", 2],
+        [
+          "boolean/not",
+          ["and", ["=", "nodeKindRank", 2], "emitsControlFlowRoute"]
+        ]
+      ]
+    },
+    {
+      "name": "shouldDispatchCompiledWorkflow",
+      "doc": "Engine-owned dispatch gate: dispatches a compiled workflow iff it is active, matches the requested task family, passes live binding checks, and has a valid non-routing DAG.",
+      "params": [
+        ["workflowActive", "boolean"],
+        ["familyMatches", "boolean"],
+        ["bindingCheckPassed", "boolean"],
+        ["graphValid", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "workflowActive",
+        "familyMatches",
+        "bindingCheckPassed",
+        "graphValid"
+      ]
+    },
+    {
+      "name": "workflowOutputPassesFallbackGuard",
+      "doc": "Post-execution fallback guard: accepts a compiled workflow result iff all tool bindings stayed intact and output passed schema/fits? validation; otherwise forces fallback to @lionlang/agent.",
+      "params": [
+        ["bindingsIntact", "boolean"],
+        ["outputFitsSchema", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": ["and", "bindingsIntact", "outputFitsSchema"]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "meetsWorkflowRecurrenceBreakeven fails closed whenever expectedRuns <= 0, compileCost < 0, workflowCost < 0, workflow does not reduce cost, or R * (a - r) < C",
+      "goal": [
+        "and",
+        [
+          "not",
+          [
+            "exists",
+            ["?r", "?c"],
+            [
+              "and",
+              ["schema/fits?", "?r", "value/integer?"],
+              ["schema/fits?", "?c", "value/integer?"],
+              [
+                "or",
+                ["number/lessThanOrEqualTo", "?r", 0],
+                ["number/lessThan", "?c", 0],
+                ["number/lessThan", ["number/multiply", "?r", 10], "?c"]
+              ],
+              ["=", ["meetsWorkflowRecurrenceBreakeven", "?r", "?c", 20, 10], true]
+            ]
+          ]
+        ],
+        [
+          "not",
+          [
+            "exists",
+            ["?c", "?a", "?w"],
+            [
+              "and",
+              ["schema/fits?", "?c", "value/integer?"],
+              ["schema/fits?", "?a", "value/integer?"],
+              ["schema/fits?", "?w", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", "?c", 0],
+                ["number/lessThan", "?w", 0],
+                ["number/lessThanOrEqualTo", "?a", "?w"],
+                [
+                  "number/lessThan",
+                  ["number/multiply", 10, ["number/subtract", "?a", "?w"]],
+                  "?c"
+                ]
+              ],
+              ["=", ["meetsWorkflowRecurrenceBreakeven", 10, "?c", "?a", "?w"], true]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "hasEnoughDiverseTraces always rejects fewer than 3 distinct verified traces or counts below minTraces",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", "?n", 3],
+              ["number/lessThan", "?n", "?m"]
+            ],
+            ["=", ["hasEnoughDiverseTraces", "?n", "?m"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isValidWorkflowNodeRouting strictly forbids GENERATE nodes (rank 2) from choosing control-flow routes and rejects out-of-range node ranks",
+      "goal": [
+        "and",
+        ["=", ["isValidWorkflowNodeRouting", 2, true], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?k"],
+            [
+              "and",
+              ["schema/fits?", "?k", "value/integer?"],
+              [
+                "or",
+                ["number/lessThan", "?k", 0],
+                ["number/greaterThan", "?k", 2]
+              ],
+              [
+                "or",
+                ["=", ["isValidWorkflowNodeRouting", "?k", false], true],
+                ["=", ["isValidWorkflowNodeRouting", "?k", true], true]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldDispatchCompiledWorkflow fails closed (forces fallback) whenever any required dispatch guard is false",
+      "goal": [
+        "and",
+        ["=", ["shouldDispatchCompiledWorkflow", false, true, true, true], false],
+        ["=", ["shouldDispatchCompiledWorkflow", true, false, true, true], false],
+        ["=", ["shouldDispatchCompiledWorkflow", true, true, false, true], false],
+        ["=", ["shouldDispatchCompiledWorkflow", true, true, true, false], false],
+        ["=", ["shouldDispatchCompiledWorkflow", true, true, true, true], true]
+      ]
+    },
+    {
+      "name": "workflowOutputPassesFallbackGuard rejects any binding drift or schema mismatch",
+      "goal": [
+        "and",
+        ["=", ["workflowOutputPassesFallbackGuard", false, true], false],
+        ["=", ["workflowOutputPassesFallbackGuard", true, false], false],
+        ["=", ["workflowOutputPassesFallbackGuard", true, true], true]
+      ]
+    }
+  ]
+}

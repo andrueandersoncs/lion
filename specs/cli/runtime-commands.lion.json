@@ -149,7 +149,7 @@
   "functions": [
     {
       "name": "readDatabaseOrEmpty",
-      "export": false,
+      "export": true,
       "params": [
         [
           "path",

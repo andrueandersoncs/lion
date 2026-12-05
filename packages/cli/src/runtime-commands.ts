@@ -25,7 +25,7 @@ import { reportServeOsc } from "./ui-commands.ts";
 import { toUserError } from "./ast-commands.ts";
 import { type CliTraceSourceFormat, type CliTraceTrustTier, ingestTraceText } from "./trace-ingest.ts";
 
-const readDatabaseOrEmpty = (path: string): Effect.Effect<{ readonly existed: boolean; readonly store: LogicDatabase }, unknown> => {
+export const readDatabaseOrEmpty = (path: string): Effect.Effect<{ readonly existed: boolean; readonly store: LogicDatabase }, unknown> => {
   return Effect.gen(function* () {
   const text = yield* Effect.tryPromise({ "catch": ((cause) => cause), "try": (async () => {
   try {

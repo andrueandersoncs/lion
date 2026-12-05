@@ -10,11 +10,11 @@ import type { JournaledDatabase } from "@lionlang/core/logic/journal";
 import { quoteData } from "@lionlang/core/logic/reconcile";
 import { Effect } from "effect";
 import { collectRedactionSecrets, redactDiagnosticText } from "./diagnostics.ts";
-import { type AtifTrajectoryExport, type CurationProposal, exportAtifTrajectory, type ProposalEnqueueDecision, type ProposalStatus, type WorkloadBudgetStatus, type WorkloadKind } from "./governance.ts";
+import { type AtifTrajectoryExport, computeUsageCostUsd, type CurationProposal, exportAtifTrajectory, type ProposalEnqueueDecision, type ProposalStatus, type WorkloadBudgetStatus, type WorkloadKind } from "./governance.ts";
 import { adjustProceduralMemory, type ConsolidationHostContext, type ProceduralAdjustmentRequest, type ProceduralAdjustmentResult, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { estimateTokenCountFromLength } from "./runtime-kernel.ts";
 import { computePhase1BackoffMs, isTraceIdleEligible, isValidAtTimestamp, passesTraceDistillationGate, poemAllowsSafetySkip, shouldRunPhase2Consolidation, taintAllowsAutoPromote } from "./trace-memory-kernel.ts";
-import type { ConsolidationCheckpoint, ConsolidationResult, ConsolidationVariant } from "./runtime.ts";
+import type { AgentModelPricing, ConsolidationCheckpoint, ConsolidationResult, ConsolidationVariant, ModelAdapter } from "./runtime.ts";
 
 export interface NormalizedTraceStep {
   readonly content: string;
@@ -231,17 +231,27 @@ export interface Phase1TraceClaim {
   readonly runId: string;
 }
 
+export interface MemoryProposalApprovalResult {
+  readonly approved: boolean;
+  readonly memoryId?: string;
+  readonly proposal?: CurationProposal;
+  readonly reason?: string;
+  readonly revision: number;
+}
+
 export interface Phase1DistillationOptions {
   readonly baseBackoffMs?: number;
   readonly estimatedCostUsdPerTrace?: number;
-  readonly extractCandidates: (prompt: QuarantinedTracePrompt, bundle: NormalizedTraceBundle) => Promise<{ readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number }> | { readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number };
+  readonly extractCandidates?: (prompt: QuarantinedTracePrompt, bundle: NormalizedTraceBundle) => Promise<{ readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number }> | { readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number };
   readonly floors?: TraceDecisionFloors;
   readonly leaseDurationMs?: number;
   readonly maxBackoffMs?: number;
   readonly maxTraces?: number;
   readonly minIdleMs?: number;
+  readonly model?: ModelAdapter;
   readonly nowMs?: () => number;
   readonly owner?: string;
+  readonly pricingPerMillionTokens?: AgentModelPricing;
   readonly proposalQueue?: {
     readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }>;
   };
@@ -297,6 +307,7 @@ export interface Phase2ConsolidationSummary {
 
 export interface TraceMemoryFacade {
   readonly adjustProcedure: (request: ProceduralAdjustmentRequest) => Promise<ProceduralAdjustmentResult>;
+  readonly approveMemoryProposal: (proposalId: string, reviewer: string, note?: string) => Promise<MemoryProposalApprovalResult>;
   readonly attestation: ExecutionAttestationLedger;
   readonly buildQuarantinedPrompt: (bundle: NormalizedTraceBundle, nonce?: string) => QuarantinedTracePrompt;
   readonly currentTxId: () => number;
@@ -306,7 +317,7 @@ export interface TraceMemoryFacade {
   readonly normalize: (input: unknown, options?: NormalizeTraceOptions) => NormalizedTraceBundle;
   readonly queryAsOf: (txId: number, relation: TraceMemoryRelationKind, validAtMs: number) => readonly Record<string, unknown>[];
   readonly queryValidAt: (relation: TraceMemoryRelationKind, validAtMs: number) => readonly Record<string, unknown>[];
-  readonly runPhase1: (options: Omit<Phase1DistillationOptions, "nowMs" | "proposalQueue" | "workloadBudget">) => Promise<Phase1DistillationSummary>;
+  readonly runPhase1: (options?: Omit<Phase1DistillationOptions, "nowMs" | "proposalQueue" | "workloadBudget">) => Promise<Phase1DistillationSummary>;
   readonly runPhase2: (options?: Omit<Phase2ConsolidationOptions, "consolidationCtx" | "nowMs" | "workloadBudget">) => Promise<Phase2ConsolidationSummary>;
 }
 
@@ -874,8 +885,10 @@ const safeEqualHex = (a: string, b: string): boolean => {
 /** Creates a host-only HMAC-SHA256 chained ExecutionAttestationLedger whose signing key stays strictly in host closure memory outside the Lion journal. Dual-verifies cryptographic HMAC chain integrity and Datalog allow_skip_safety_check + verified poemAllowsSafetySkip. */
 export const createExecutionAttestationLedger = (journal: JournaledDatabase, nowMs: () => number, secretKey?: Buffer): ExecutionAttestationLedger => {
   const keyBuf = secretKey ?? randomBytes(32);
-  let tailHmac = GENESIS_HMAC;
   const readRows = () => Effect.runSync(journal.read(["query", ["execution_attestation", "?run_id", "?check_id", "?subject", "?tree_sha", "?attested_at_ms", "?ttl_ms", "?prev_hmac", "?hmac"], { "order": ["attested_at_ms", "run_id", "check_id"] }])) as readonly { readonly attested_at_ms: number; readonly check_id: string; readonly hmac: string; readonly prev_hmac: string; readonly run_id: string; readonly subject: string; readonly tree_sha: string; readonly ttl_ms: number }[];
+  const initialRows = readRows();
+  const lastInitialRow = initialRows.length > 0 ? initialRows[(initialRows.length - 1)] : undefined;
+  let tailHmac = (lastInitialRow) === undefined ? GENESIS_HMAC : lastInitialRow.hmac;
   const verifyChain = (): AttestationVerificationResult => {
   const rows = readRows();
   let expectedPrev = GENESIS_HMAC;
@@ -1045,9 +1058,13 @@ export const runPhase1TraceDistillation = async (journal: JournaledDatabase, opt
         continue;
       }
       try {
+        const extractor = options.extractCandidates ?? (!(((options.model) === undefined)) ? createModelTraceExtractor(options.model, { ...(!(((options.pricingPerMillionTokens) === undefined)) ? { "pricingPerMillionTokens": options.pricingPerMillionTokens } : {}), "fallbackCostUsd": estCost }) : undefined);
         const qPrompt = buildQuarantinedTracePrompt(bundle, undefined);
+        if ((extractor) === undefined) {
+          throw new Error("Phase-1 trace distillation requires either extractCandidates or a ModelAdapter.");
+        }
         llmCalls += 1;
-        const extracted = await options.extractCandidates(qPrompt, bundle);
+        const extracted = await extractor(qPrompt, bundle);
         if (!(((options.workloadBudget) === undefined))) {
           await options.workloadBudget.recordSpend("extraction", (extracted.costUsd ?? estCost), `phase1:${claim.runId}`);
         }
@@ -1172,12 +1189,63 @@ export const runPhase2TraceConsolidation = async (journal: JournaledDatabase, op
   return { appliedDeltas, "budgetBlocked": false, ...(!(((consolidationResult) === undefined)) ? { "consolidation": consolidationResult } : {}), l0ProjectedIds, llmCalls, "revision": journal.revision, "skipped": false };
 };
 
-/** Creates the unified Stage-1 TraceMemoryFacade wired onto AgentHost with host-only ExecutionAttestationLedger, multi-format trace ingestion, quarantined contrastive distillation, two-phase was-fenced consolidation, Memp procedural adjustment, and bi-temporal queries. */
-export const createTraceMemoryFacade = (deps: { readonly consolidationCtx: ConsolidationHostContext; readonly journal: JournaledDatabase; readonly l0MaxChars: number; readonly l0MaxEntries: number; readonly nowMs: () => number; readonly proposalQueue: { readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }> }; readonly workloadBudget: { readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus; readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus> } }): TraceMemoryFacade => {
-  const attestation = createExecutionAttestationLedger(deps.journal, deps.nowMs, undefined);
-  return { "adjustProcedure": ((req: ProceduralAdjustmentRequest) => adjustProceduralMemory(deps.consolidationCtx, req)), attestation, "buildQuarantinedPrompt": ((bundle: NormalizedTraceBundle, nonce: string | undefined) => buildQuarantinedTracePrompt(bundle, nonce)), "currentTxId": (() => deps.journal.database.lastTxReport?.tx ?? Math.max(0, (deps.journal.database.nextTxId - 1))), "distill": ((bundle: NormalizedTraceBundle, candidates: readonly RawDistillationCandidate[], floors: TraceDecisionFloors | undefined) => distillTraceCandidates(bundle, candidates, (floors ?? DEFAULT_TRACE_DECISION_FLOORS))), "hydrateSpill": ((step: NormalizedTraceStep, spills: readonly NormalizedTraceSpill[]) => hydrateTraceStepSpill(step, spills)), "ingest": (async (input: unknown, opts: NormalizeTraceOptions | undefined) => {
+/** Default LLM-backed trace distillation adapter wrapping @lionlang/agent's ModelAdapter: sends the quarantined nonce-framed prompt, parses and validates candidate memory JSON strictly, and reports exact token/USD spend via computeUsageCostUsd. */
+export const createModelTraceExtractor = (model: ModelAdapter, options: { readonly fallbackCostUsd?: number; readonly pricingPerMillionTokens?: AgentModelPricing } | undefined = undefined): (prompt: QuarantinedTracePrompt, bundle: NormalizedTraceBundle) => Promise<{ readonly candidates: readonly RawDistillationCandidate[]; readonly costUsd?: number }> => {
+  return async (qPrompt: QuarantinedTracePrompt, _bundle: NormalizedTraceBundle) => {
+  const response = await Effect.runPromise(model.generate({ "decisions": [], "l0Entries": [], "messages": [{ "content": qPrompt.prompt, "role": "user", "seq": 1, "tokens": estimateTokenCountFromLength(qPrompt.prompt.length) }], "notes": [], "systemPrompt": qPrompt.systemInstruction, "turnSeq": 1 }));
+  const rawText = ((response.text ?? "")).trim();
+  const stripped = (rawText.replace(new RegExp("^```(?:json)?\\s*", "i"), "")).replace(new RegExp("\\s*```$"), "");
+  let parsed = undefined as unknown;
+  try {
+    parsed = JSON.parse(stripped);
+  } catch (_parseErr) {
+    parsed = [];
+  }
+  const rawItems = Array.isArray(parsed) ? parsed : (isRecord(parsed) && Array.isArray(((parsed as Record<string, unknown>)).candidates) ? ((parsed as Record<string, unknown>)).candidates : []);
+  const validKinds = new Set<string>(["episodic_intent", "failure_guardrail", "procedural_memory", "semantic_memory"]);
+  const candidates = [] as RawDistillationCandidate[];
+  const axisScore = (v: unknown) => ((typeof v) === "number") && Number.isFinite(v) ? (v as number) : 0;
+  for (const item of rawItems as readonly unknown[]) {
+    if (isRecord(item)) {
+      const r = item as Record<string, unknown>;
+      const k = r.kind;
+      const stepsVal = r.stepIndices;
+      const scoresVal = r.scores;
+      if (((typeof k) === "string") && validKinds.has(k) && Array.isArray(stepsVal) && isRecord(scoresVal)) {
+        const sc = scoresVal as Record<string, unknown>;
+        const cleanSteps = (stepsVal.filter(((v) => ((typeof v) === "number") && Number.isInteger(v)))).map(((v) => v as number));
+        (candidates).push({ ...(((r as unknown) as RawDistillationCandidate)), "kind": k as DistilledMemoryKind, "scores": { "atomic": axisScore(sc.atomic), "attribution": axisScore(sc.attribution), "distinct": axisScore(sc.distinct), "grounded": axisScore(sc.grounded), "selfContained": axisScore(sc.selfContained), "useful": axisScore(sc.useful) }, "stepIndices": cleanSteps });
+      }
+    }
+  }
+  const computedCost = computeUsageCostUsd(response.usage, options?.pricingPerMillionTokens);
+  const costUsd = ((typeof computedCost) === "number") && Number.isFinite(computedCost) ? computedCost : options?.fallbackCostUsd;
+  return { candidates, ...(!(((costUsd) === undefined)) ? { costUsd } : {}) };
+};
+};
+
+/** One-call HITL approval bridge: approves a pending curation_proposal in proposalQueue and atomically commits its host-only memory_approval fact so untrusted procedural_memory or failure_guardrail items activate immediately in Datalog. */
+export const approveTraceMemoryProposal = async (deps: { readonly journal: JournaledDatabase; readonly nowMs: () => number; readonly proposalQueue: { readonly approve: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }> } }, proposalId: string, reviewer: string, note = ""): Promise<MemoryProposalApprovalResult> => {
+  const decision = await deps.proposalQueue.approve(proposalId, note);
+  if (!(decision.ok) || ((decision.proposal) === undefined)) {
+    return { "approved": false, "reason": "proposal_not_found", "revision": decision.revision };
+  }
+  const proposal = decision.proposal;
+  const rawMemId = proposal.payload.memoryId;
+  if (((typeof rawMemId) !== "string") || (((rawMemId as string)).length === 0)) {
+    return { "approved": true, proposal, "reason": "proposal_approved_without_memory_id", "revision": decision.revision };
+  }
+  const memoryId = rawMemId as string;
+  await Effect.runPromise(deps.journal.commit(["fact", ["memory_approval", quoteData(memoryId), "approved", quoteData(reviewer), deps.nowMs(), quoteData(note)]]));
+  return { "approved": true, memoryId, proposal, "revision": deps.journal.revision };
+};
+
+/** Creates the unified TraceMemoryFacade wired onto AgentHost with host-only ExecutionAttestationLedger (with cross-process persisted tailHmac recovery), multi-format trace ingestion, default ModelAdapter quarantined contrastive distillation, one-call HITL approveMemoryProposal bridge, two-phase was-fenced consolidation, Memp procedural adjustment, and bi-temporal queries. */
+export const createTraceMemoryFacade = (deps: { readonly attestationSecretKey?: Buffer; readonly consolidationCtx: ConsolidationHostContext; readonly journal: JournaledDatabase; readonly l0MaxChars: number; readonly l0MaxEntries: number; readonly model?: ModelAdapter; readonly nowMs: () => number; readonly pricingPerMillionTokens?: AgentModelPricing; readonly proposalQueue: { readonly approve: (id: string, reason?: string) => Promise<{ readonly ok: boolean; readonly proposal?: CurationProposal; readonly revision: number }>; readonly enqueue: (request: { readonly allowAutoApply?: boolean; readonly evidenceTx?: number; readonly id: string; readonly kind: string; readonly payload: Readonly<Record<string, unknown>>; readonly proposalKey: string }) => Promise<{ readonly decision: ProposalEnqueueDecision; readonly proposal?: CurationProposal; readonly revision: number }> }; readonly workloadBudget: { readonly check: (workload: WorkloadKind, requestedUsd: number, dayKey?: string) => WorkloadBudgetStatus; readonly recordSpend: (workload: WorkloadKind, costUsd: number, note?: string, dayKey?: string) => Promise<WorkloadBudgetStatus> } }): TraceMemoryFacade => {
+  const attestation = createExecutionAttestationLedger(deps.journal, deps.nowMs, deps.attestationSecretKey);
+  return { "adjustProcedure": ((req: ProceduralAdjustmentRequest) => adjustProceduralMemory(deps.consolidationCtx, req)), "approveMemoryProposal": ((proposalId: string, reviewer: string, note = "") => approveTraceMemoryProposal(deps, proposalId, reviewer, note)), attestation, "buildQuarantinedPrompt": ((bundle: NormalizedTraceBundle, nonce: string | undefined) => buildQuarantinedTracePrompt(bundle, nonce)), "currentTxId": (() => deps.journal.database.lastTxReport?.tx ?? Math.max(0, (deps.journal.database.nextTxId - 1))), "distill": ((bundle: NormalizedTraceBundle, candidates: readonly RawDistillationCandidate[], floors: TraceDecisionFloors | undefined) => distillTraceCandidates(bundle, candidates, (floors ?? DEFAULT_TRACE_DECISION_FLOORS))), "hydrateSpill": ((step: NormalizedTraceStep, spills: readonly NormalizedTraceSpill[]) => hydrateTraceStepSpill(step, spills)), "ingest": (async (input: unknown, opts: NormalizeTraceOptions | undefined) => {
   const bundle = normalizeExecutionTrace(input, { "nowMs": deps.nowMs(), ...((opts ?? {  })) });
   await Effect.runPromise(deps.journal.commit(buildTraceIngestProgram(bundle)));
   return { bundle, "revision": deps.journal.revision };
-}), "normalize": ((input: unknown, opts: NormalizeTraceOptions | undefined) => normalizeExecutionTrace(input, { "nowMs": deps.nowMs(), ...((opts ?? {  })) })), "queryAsOf": ((txRev: number, relation: TraceMemoryRelationKind, validAtMs: number) => queryMemoryAsOf(deps.journal, txRev, relation, validAtMs)), "queryValidAt": ((relation: TraceMemoryRelationKind, validAtMs: number) => queryMemoryValidAt(deps.journal, relation, validAtMs)), "runPhase1": ((opts: Omit<Phase1DistillationOptions, "nowMs" | "proposalQueue" | "workloadBudget">) => runPhase1TraceDistillation(deps.journal, { ...(opts), "nowMs": deps.nowMs, "proposalQueue": deps.proposalQueue, "workloadBudget": deps.workloadBudget })), "runPhase2": ((opts: Omit<Phase2ConsolidationOptions, "consolidationCtx" | "nowMs" | "workloadBudget"> | undefined) => runPhase2TraceConsolidation(deps.journal, { "l0MaxChars": deps.l0MaxChars, "l0MaxEntries": deps.l0MaxEntries, ...((opts ?? {  })), "consolidationCtx": deps.consolidationCtx, "nowMs": deps.nowMs, "workloadBudget": deps.workloadBudget })) };
+}), "normalize": ((input: unknown, opts: NormalizeTraceOptions | undefined) => normalizeExecutionTrace(input, { "nowMs": deps.nowMs(), ...((opts ?? {  })) })), "queryAsOf": ((txRev: number, relation: TraceMemoryRelationKind, validAtMs: number) => queryMemoryAsOf(deps.journal, txRev, relation, validAtMs)), "queryValidAt": ((relation: TraceMemoryRelationKind, validAtMs: number) => queryMemoryValidAt(deps.journal, relation, validAtMs)), "runPhase1": ((opts: Omit<Phase1DistillationOptions, "nowMs" | "proposalQueue" | "workloadBudget"> | undefined) => runPhase1TraceDistillation(deps.journal, { ...(!(((deps.model) === undefined)) ? { "model": deps.model } : {}), ...(!(((deps.pricingPerMillionTokens) === undefined)) ? { "pricingPerMillionTokens": deps.pricingPerMillionTokens } : {}), ...((opts ?? {  })), "nowMs": deps.nowMs, "proposalQueue": deps.proposalQueue, "workloadBudget": deps.workloadBudget })), "runPhase2": ((opts: Omit<Phase2ConsolidationOptions, "consolidationCtx" | "nowMs" | "workloadBudget"> | undefined) => runPhase2TraceConsolidation(deps.journal, { "l0MaxChars": deps.l0MaxChars, "l0MaxEntries": deps.l0MaxEntries, ...((opts ?? {  })), "consolidationCtx": deps.consolidationCtx, "nowMs": deps.nowMs, "workloadBudget": deps.workloadBudget })) };
 };
