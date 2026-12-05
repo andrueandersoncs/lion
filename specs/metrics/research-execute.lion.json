@@ -56,8 +56,8 @@
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "ResearchExecutionCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly budget: {\n    readonly circuitBreakerMinPromotions: number;\n    readonly circuitBreakerWindow: number;\n    readonly dailyMaxCents: number;\n    readonly perRunMaxCents: number;\n    readonly tier2DeepDiveCostCents: number;\n    readonly weeklyMaxCents: number;\n  };\n  readonly schedule: {\n    readonly branchPrefix: string;\n    readonly digestDir: string;\n    readonly mergeCommand: string;\n  };\n}",
     "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
-    "AutonomousResearchRunOptions": "{\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly model?: string | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
-    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly ok: boolean;\n  readonly prefix: string;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
+    "AutonomousResearchRunOptions": "{\n  readonly charter: ResearchExecutionCharter;\n  readonly critic?: boolean | undefined;\n  readonly dateCompact: string;\n  readonly deepReview?: boolean | undefined;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly model?: string | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
+    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly criticApplied?: boolean | undefined;\n  readonly deepReviewApplied?: boolean | undefined;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly explorerAvailable?: boolean | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly ok: boolean;\n  readonly prefix: string;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
   "constants": [
     {
@@ -677,25 +677,80 @@
             ["if", ["not", "probeLintOk"], [".call", "detailLog", "push", ["template", ["quote", "ultracite check on research/probes/"], "slug", ["quote", " failed (hoist top-level regexes and format cleanly): "], [".call", ["??", [".", "lintRes", "stderr"], [".", "lintRes", "stdout"], ["quote", "lint error"]], "slice", 0, 350]]]]
           ]
         ],
-        ["define", "policyOk", ["and", ["=", [".", "polRes", "status"], 0], "probeLintOk"]],
+        ["define", "unrelatedDiffRes", ["gitExec", "worktreeDir", ["array/make", ["quote", "diff"], ["quote", "--name-only"], ["quote", "HEAD"]]]],
+        ["define", "unrelatedFiles", ["findUnrelatedModifiedResearchFiles", ["cond", [[".", "unrelatedDiffRes", "ok"], [".call", [".", "unrelatedDiffRes", "stdout"], "split", ["quote", "\n"]]], ["else", ["array/make"]]], "slug", "prefix"]],
+        ["define", "isolationOk", ["=", [".", "unrelatedFiles", "length"], 0]],
+        ["if", ["not", "isolationOk"], [".call", "detailLog", "push", ["template", ["quote", "Unrelated prior-run research files modified (restore via `git checkout HEAD -- <file>`): "], [".call", "unrelatedFiles", "join", ["quote", ", "]]]]],
+        ["define", "policyOk", ["and", ["=", [".", "polRes", "status"], 0], "probeLintOk", "isolationOk"]],
         ["if", ["!=", [".", "polRes", "status"], 0], [".call", "detailLog", "push", ["template", ["quote", "bun run policy failed: "], [".call", ["??", [".", "polRes", "stderr"], [".", "polRes", "stdout"], ["quote", "error"]], "slice", 0, 400]]]],
         ["define", "artRes", ["spawnSync", ["quote", "bun"], ["array/make", ["quote", "run"], ["quote", "--cwd"], ["quote", "packages/site-runtime"], ["quote", "artifacts"]], { "cwd": "absWorktreeDir", "encoding": ["quote", "utf8"], "env": ["cleanGitEnv"], "maxBuffer": 33554432 }]],
         ["define", "artifactsOk", ["=", [".", "artRes", "status"], 0]],
         ["if", ["not", "artifactsOk"], [".call", "detailLog", "push", ["template", ["quote", "site-runtime artifacts failed: "], [".call", ["??", [".", "artRes", "stderr"], [".", "artRes", "stdout"], ["quote", "error"]], "slice", 0, 350]]]],
         ["define", "checks", { "artifactsOk": "artifactsOk", "corroboratedPublishersOk": "corroboratedPublishersOk", "formalProofPresent": "formalProofPresent", "hostProbePresent": "hostProbePresent", "liveCapProbesPresent": "liveCapProbesPresent", "obligationsClosed": "obligationsClosed", "pageBuiltOk": "pageBuiltOk", "policyOk": "policyOk", "quotesOk": "quotesOk", "replayOk": "replayOk", "reportSubstantive": "reportSubstantive", "zeroMisquoted": "zeroMisquoted", "zeroUnexamined": "zeroUnexamined", "zeroUnquoted": "zeroUnquoted" }],
         ["define", "scorecard", ["evaluateResearchQualityGates", "checks"]],
+        ["return", { "candidatesCount": "candidatesCount", "checks": "checks", "closedObligationsCount": "closedObligationsCount", "detailLog": "detailLog", "externalPublishersCount": "externalPublishersCount", "liveCapProbesCount": "liveCapProbesCount", "reportBytes": "reportBytes", "scorecard": "scorecard" }]
+      ]
+    },
+    {
+      "name": "findUnrelatedModifiedResearchFiles",
+      "export": true,
+      "doc": "Filters `git diff --name-only HEAD` paths to flag any pre-existing tracked file under research/{steps,notes,sources,runs} belonging to an earlier unrelated research run.",
+      "params": [
+        ["modifiedPaths", "readonly string[]"],
+        ["slug", "string"],
+        ["prefix", "string"]
+      ],
+      "returns": "readonly string[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "flagged", ["as", ["array/make"], "string[]"]],
         [
-          "return",
-          {
-            "candidatesCount": "candidatesCount",
-            "checks": "checks",
-            "closedObligationsCount": "closedObligationsCount",
-            "detailLog": "detailLog",
-            "externalPublishersCount": "externalPublishersCount",
-            "liveCapProbesCount": "liveCapProbesCount",
-            "reportBytes": "reportBytes",
-            "scorecard": "scorecard"
-          }
+          "for-of",
+          "rawRel",
+          "modifiedPaths",
+          [
+            "begin",
+            ["define", "rel", [".call", "rawRel", "trim"]],
+            ["if", ["=", [".", "rel", "length"], 0], ["continue"]],
+            ["define", "isPriorHistory", ["or", [".call", "rel", "startsWith", ["quote", "research/steps/"]], [".call", "rel", "startsWith", ["quote", "research/notes/"]], [".call", "rel", "startsWith", ["quote", "research/sources/"]]]],
+            ["define", "belongsToRun", ["or", [".call", "rel", "includes", ["template", ["quote", "-"], "prefix", ["quote", "-"]]], [".call", "rel", "includes", ["template", ["quote", "/"], "prefix", ["quote", "-"]]], [".call", "rel", "includes", "slug"]]],
+            ["if", ["and", "isPriorHistory", ["not", "belongsToRun"]], [".call", "flagged", "push", "rel"]],
+            ["if", ["and", [".call", "rel", "startsWith", ["quote", "research/runs/"]], ["not", [".call", "rel", "startsWith", ["template", ["quote", "research/runs/"], "slug", ["quote", "/"]]]]], [".call", "flagged", "push", "rel"]]
+          ]
+        ],
+        ["return", "flagged"]
+      ]
+    },
+    {
+      "name": "buildAdversarialReviewPrompt",
+      "export": true,
+      "doc": "Builds an independent principal-architect adversarial review & elevation prompt executed after baseline 12-gate verification passes when `--deep-review` is enabled.",
+      "params": [
+        ["meta", "HydratedLeadMetadata"],
+        ["prefix", "string"]
+      ],
+      "returns": "string",
+      "runtimeOnly": true,
+      "body": [
+        "return",
+        [
+          "template",
+          ["quote", "Independent Adversarial Principal-Architect Review Pass for research run `"],
+          [".", "meta", "slug"],
+          ["quote", "` (prefix `"],
+          "prefix",
+          ["quote", "`, target "],
+          [".", "meta", "url"],
+          ["quote", ").\n\nAll baseline 12 mechanical gates passed. Perform one focused critique & elevation pass:\n1. **Primary-Source & Failure-Mode Depth:** Verify `research/runs/"],
+          [".", "meta", "slug"],
+          ["quote", "/report.md` inspects concrete source code, algorithms, and failure modes rather than surface README claims; deepen any thin technical claim or counter-evidence with verbatim quotes.\n2. **Lion Host Audit Sharpness:** Check `research/probes/"],
+          [".", "meta", "slug"],
+          ["quote", "/run.mjs` for missed Lion edge cases, security/policy blind spots, or `@lionlang/core` bloat boundaries.\n3. **Formal Proof Non-Triviality:** Ensure every `proof/prove`, `proof/bounds`, `proof/invariant`, `proof/bmc`, or `proof/smt` theorem in `research/probes/"],
+          "prefix",
+          ["quote", "-*.json` proves a genuine non-tautological domain property with `proof/valid? = true`.\n4. **Strict Isolation & Green Gates:** NEVER modify pre-existing files in `research/steps/`, `research/notes/`, `research/sources/`, or `research/runs/` belonging to earlier runs. Rebuild `explorer.html`, run `bun run --cwd packages/site-runtime artifacts`, verify `replay.mjs --no-cache`, `check-quotes.mjs`, `bunx ultracite check research/probes/"],
+          [".", "meta", "slug"],
+          ["quote", "`, and `bun run policy` pass with 0 errors. Do NOT run `git commit`."]
         ]
       ]
     },
@@ -845,6 +900,7 @@
         ["let", "totalCostUsd", 0, "number"],
         ["let", "repairAttempted", false, "boolean"],
         ["let", "criticApplied", false, "boolean"],
+        ["let", "deepReviewApplied", false, "boolean"],
         ["let", "explorerAvailable", false, "boolean"],
         ["let", "errMsg", ["undefined"], "string | undefined"],
         ["let", "audit", { "candidatesCount": 0, "checks": "emptyChecks", "closedObligationsCount": 0, "detailLog": ["array/make"], "externalPublishersCount": 0, "liveCapProbesCount": 0, "reportBytes": 0, "scorecard": ["evaluateResearchQualityGates", "emptyChecks"] }, "ResearchAuditMetrics"],
@@ -934,24 +990,42 @@
                 [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] pass 2 quality scorecard: "], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates passed\n"]]]
               ]
             ],
-            ["define", "shouldRunCritic", ["or", ["=", [".", "options", "critic"], true], ["and", ["!=", [".", "options", "critic"], false], ["=", [".", "options", "executeAgent"], ["undefined"]]]]],
+            ["define", "shouldDeepReview", ["or", ["=", [".", "options", "deepReview"], true], ["=", [".", "options", "critic"], true], ["and", ["!=", [".", "options", "critic"], false], ["!=", [".", "options", "deepReview"], false], ["=", [".", "options", "executeAgent"], ["undefined"]]]]],
             [
               "if",
-              ["and", [".", [".", "audit", "scorecard"], "passedAll"], "shouldRunCritic"],
+              ["and", "shouldDeepReview", [".", [".", "audit", "scorecard"], "passedAll"]],
               [
                 "block",
-                [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] Phase 3: running adversarial critic & depth refiner pass...\n"]],
-                ["define", "criticPrompt", ["buildAdversarialCriticPrompt", "slug", "prefix", [".", "meta", "url"], [".", [".", "audit", "scorecard"], "passedCount"], [".", [".", "audit", "scorecard"], "totalCount"]]],
-                ["define", "pass3", ["ts/await", ["ts/call", "invokeResearcher", "criticPrompt", true]]],
+                ["set!", "deepReviewApplied", true],
                 ["set!", "criticApplied", true],
-                ["set!", "totalTurns", ["number/add", "totalTurns", [".", "pass3", "turns"]]],
-                ["set!", "totalTokens", ["number/add", "totalTokens", [".", "pass3", "tokens"]]],
-                ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "pass3", "inputTokens"], 0]]],
-                ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "pass3", "outputTokens"], 0]]],
-                ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "pass3", "cacheReadTokens"], 0]]],
-                ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "pass3", "costUsd"]]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] running independent adversarial principal-architect critique pass...\n"]],
+                ["define", "revPass", ["ts/await", ["ts/call", "invokeResearcher", ["buildAdversarialReviewPrompt", "meta", "prefix"], false]]],
+                ["set!", "totalTurns", ["number/add", "totalTurns", [".", "revPass", "turns"]]],
+                ["set!", "totalTokens", ["number/add", "totalTokens", [".", "revPass", "tokens"]]],
+                ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "revPass", "inputTokens"], 0]]],
+                ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "revPass", "outputTokens"], 0]]],
+                ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "revPass", "cacheReadTokens"], 0]]],
+                ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "revPass", "costUsd"]]],
+                [".call", [".", ["global", "process"], "stderr"], "write", ["quote", "[research] re-running 12-gate quality audit after adversarial review...\n"]],
                 ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]],
-                [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] post-critic scorecard: "], [".", [".", "audit", "scorecard"], "passedCount"], ["quote", "/"], [".", [".", "audit", "scorecard"], "totalCount"], ["quote", " gates passed\n"]]]
+                [
+                  "if",
+                  ["not", [".", [".", "audit", "scorecard"], "passedAll"]],
+                  [
+                    "block",
+                    ["set!", "repairAttempted", true],
+                    ["define", "revDiag", ["template", ["quote", "Failing gates after adversarial review: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]], ["quote", "\nDetails:\n- "], [".call", [".", "audit", "detailLog"], "join", ["quote", "\n- "]]]],
+                    ["define", "postRevPrompt", ["buildAutonomousResearchPrompt", "meta", "prefix", "dateCompact", "ontSummary", "prefetched", ["??", [".", "options", "notes"], ["quote", ""]], "revDiag"]],
+                    ["define", "postRev", ["ts/await", ["ts/call", "invokeResearcher", "postRevPrompt", true]]],
+                    ["set!", "totalTurns", ["number/add", "totalTurns", [".", "postRev", "turns"]]],
+                    ["set!", "totalTokens", ["number/add", "totalTokens", [".", "postRev", "tokens"]]],
+                    ["set!", "totalInputTokens", ["number/add", "totalInputTokens", ["??", [".", "postRev", "inputTokens"], 0]]],
+                    ["set!", "totalOutputTokens", ["number/add", "totalOutputTokens", ["??", [".", "postRev", "outputTokens"], 0]]],
+                    ["set!", "totalCacheReadTokens", ["number/add", "totalCacheReadTokens", ["??", [".", "postRev", "cacheReadTokens"], 0]]],
+                    ["set!", "totalCostUsd", ["number/add", "totalCostUsd", [".", "postRev", "costUsd"]]],
+                    ["set!", "audit", ["auditAutonomousResearchWorktree", "wtDir", "slug", "prefix"]]
+                  ]
+                ]
               ]
             ],
             ["define", "finalDec", ["selectResearchRunDecision", [".", [".", "audit", "scorecard"], "passedAll"], true]],
@@ -1060,6 +1134,7 @@
             "costCents": "costCents",
             "costUsd": "totalCostUsd",
             "criticApplied": "criticApplied",
+            "deepReviewApplied": "deepReviewApplied",
             "digestPath": "digestRel",
             "domain": [".", "meta", "domain"],
             "dryRun": false,

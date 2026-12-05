@@ -75,6 +75,7 @@ export interface AutonomousResearchRunOptions {
   readonly charter: ResearchExecutionCharter;
   readonly critic?: boolean | undefined;
   readonly dateCompact: string;
+  readonly deepReview?: boolean | undefined;
   readonly domain?: string | undefined;
   readonly dryRun?: boolean | undefined;
   readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;
@@ -101,6 +102,7 @@ export interface AutonomousResearchRunReport {
   readonly costCents: number;
   readonly costUsd: number;
   readonly criticApplied?: boolean | undefined;
+  readonly deepReviewApplied?: boolean | undefined;
   readonly digestPath: string;
   readonly domain: string;
   readonly dryRun: boolean;
@@ -427,7 +429,13 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
       }
     }
   }
-  const policyOk = (polRes.status === 0) && probeLintOk;
+  const unrelatedDiffRes = gitExec(worktreeDir, ["diff", "--name-only", "HEAD"]);
+  const unrelatedFiles = findUnrelatedModifiedResearchFiles((unrelatedDiffRes.ok ? unrelatedDiffRes.stdout.split("\n") : []), slug, prefix);
+  const isolationOk = unrelatedFiles.length === 0;
+  if (!(isolationOk)) {
+    detailLog.push(`Unrelated prior-run research files modified (restore via \`git checkout HEAD -- <file>\`): ${unrelatedFiles.join(", ")}`);
+  }
+  const policyOk = (polRes.status === 0) && probeLintOk && isolationOk;
   if (polRes.status !== 0) {
     detailLog.push(`bun run policy failed: ${((polRes.stderr ?? polRes.stdout)).slice(0, 400)}`);
   }
@@ -439,6 +447,33 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
   const checks = { artifactsOk, corroboratedPublishersOk, formalProofPresent, hostProbePresent, liveCapProbesPresent, obligationsClosed, pageBuiltOk, policyOk, quotesOk, replayOk, reportSubstantive, zeroMisquoted, zeroUnexamined, zeroUnquoted };
   const scorecard = evaluateResearchQualityGates(checks);
   return { candidatesCount, checks, closedObligationsCount, detailLog, externalPublishersCount, liveCapProbesCount, reportBytes, scorecard };
+};
+
+/** Filters `git diff --name-only HEAD` paths to flag any pre-existing tracked file under research/{steps,notes,sources,runs} belonging to an earlier unrelated research run. */
+export const findUnrelatedModifiedResearchFiles = (modifiedPaths: readonly string[], slug: string, prefix: string): readonly string[] => {
+  const flagged = [] as string[];
+  for (const rawRel of modifiedPaths) {
+    {
+      const rel = rawRel.trim();
+      if (rel.length === 0) {
+        continue;
+      }
+      const isPriorHistory = rel.startsWith("research/steps/") || rel.startsWith("research/notes/") || rel.startsWith("research/sources/");
+      const belongsToRun = rel.includes(`-${prefix}-`) || rel.includes(`/${prefix}-`) || rel.includes(slug);
+      if (isPriorHistory && !(belongsToRun)) {
+        flagged.push(rel);
+      }
+      if (rel.startsWith("research/runs/") && !(rel.startsWith(`research/runs/${slug}/`))) {
+        flagged.push(rel);
+      }
+    }
+  }
+  return flagged;
+};
+
+/** Builds an independent principal-architect adversarial review & elevation prompt executed after baseline 12-gate verification passes when `--deep-review` is enabled. */
+export const buildAdversarialReviewPrompt = (meta: HydratedLeadMetadata, prefix: string): string => {
+  return `Independent Adversarial Principal-Architect Review Pass for research run \`${meta.slug}\` (prefix \`${prefix}\`, target ${meta.url}).\n\nAll baseline 12 mechanical gates passed. Perform one focused critique & elevation pass:\n1. **Primary-Source & Failure-Mode Depth:** Verify \`research/runs/${meta.slug}/report.md\` inspects concrete source code, algorithms, and failure modes rather than surface README claims; deepen any thin technical claim or counter-evidence with verbatim quotes.\n2. **Lion Host Audit Sharpness:** Check \`research/probes/${meta.slug}/run.mjs\` for missed Lion edge cases, security/policy blind spots, or \`@lionlang/core\` bloat boundaries.\n3. **Formal Proof Non-Triviality:** Ensure every \`proof/prove\`, \`proof/bounds\`, \`proof/invariant\`, \`proof/bmc\`, or \`proof/smt\` theorem in \`research/probes/${prefix}-*.json\` proves a genuine non-tautological domain property with \`proof/valid? = true\`.\n4. **Strict Isolation & Green Gates:** NEVER modify pre-existing files in \`research/steps/\`, \`research/notes/\`, \`research/sources/\`, or \`research/runs/\` belonging to earlier runs. Rebuild \`explorer.html\`, run \`bun run --cwd packages/site-runtime artifacts\`, verify \`replay.mjs --no-cache\`, \`check-quotes.mjs\`, \`bunx ultracite check research/probes/${meta.slug}\`, and \`bun run policy\` pass with 0 errors. Do NOT run \`git commit\`.`;
 };
 
 const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: string, meta: HydratedLeadMetadata, status: string, branchName: string, qualityScore: string): void => {
@@ -517,6 +552,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   let totalCostUsd: number = 0;
   let repairAttempted: boolean = false;
   let criticApplied: boolean = false;
+  let deepReviewApplied: boolean = false;
   let explorerAvailable: boolean = false;
   let errMsg: string | undefined = undefined;
   let audit: ResearchAuditMetrics = { "candidatesCount": 0, "checks": emptyChecks, "closedObligationsCount": 0, "detailLog": [], "externalPublishersCount": 0, "liveCapProbesCount": 0, "reportBytes": 0, "scorecard": evaluateResearchQualityGates(emptyChecks) };
@@ -593,21 +629,36 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           process.stderr.write(`[research] pass 2 quality scorecard: ${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates passed\n`);
         }
       }
-      const shouldRunCritic = (options.critic === true) || ((options.critic !== false) && (options.executeAgent === undefined));
-      if (audit.scorecard.passedAll && shouldRunCritic) {
+      const shouldDeepReview = (options.deepReview === true) || (options.critic === true) || ((options.critic !== false) && (options.deepReview !== false) && (options.executeAgent === undefined));
+      if (shouldDeepReview && audit.scorecard.passedAll) {
         {
-          process.stderr.write("[research] Phase 3: running adversarial critic & depth refiner pass...\n");
-          const criticPrompt = buildAdversarialCriticPrompt(slug, prefix, meta.url, audit.scorecard.passedCount, audit.scorecard.totalCount);
-          const pass3 = await invokeResearcher(criticPrompt, true);
+          deepReviewApplied = true;
           criticApplied = true;
-          totalTurns += pass3.turns;
-          totalTokens += pass3.tokens;
-          totalInputTokens += (pass3.inputTokens ?? 0);
-          totalOutputTokens += (pass3.outputTokens ?? 0);
-          totalCacheReadTokens += (pass3.cacheReadTokens ?? 0);
-          totalCostUsd += pass3.costUsd;
+          process.stderr.write("[research] running independent adversarial principal-architect critique pass...\n");
+          const revPass = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix), false);
+          totalTurns += revPass.turns;
+          totalTokens += revPass.tokens;
+          totalInputTokens += (revPass.inputTokens ?? 0);
+          totalOutputTokens += (revPass.outputTokens ?? 0);
+          totalCacheReadTokens += (revPass.cacheReadTokens ?? 0);
+          totalCostUsd += revPass.costUsd;
+          process.stderr.write("[research] re-running 12-gate quality audit after adversarial review...\n");
           audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
-          process.stderr.write(`[research] post-critic scorecard: ${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates passed\n`);
+          if (!(audit.scorecard.passedAll)) {
+            {
+              repairAttempted = true;
+              const revDiag = `Failing gates after adversarial review: ${audit.scorecard.failingGates.join(", ")}\nDetails:\n- ${audit.detailLog.join("\n- ")}`;
+              const postRevPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), revDiag);
+              const postRev = await invokeResearcher(postRevPrompt, true);
+              totalTurns += postRev.turns;
+              totalTokens += postRev.tokens;
+              totalInputTokens += (postRev.inputTokens ?? 0);
+              totalOutputTokens += (postRev.outputTokens ?? 0);
+              totalCacheReadTokens += (postRev.cacheReadTokens ?? 0);
+              totalCostUsd += postRev.costUsd;
+              audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
+            }
+          }
         }
       }
       const finalDec = selectResearchRunDecision(audit.scorecard.passedAll, true);
@@ -675,7 +726,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   rmSync(wtDir, { "force": true, "recursive": true });
   const costCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, charter.budget.tier2DeepDiveCostCents);
   const verdictSummary = reportMarkdown.length > 0 ? extractVerdictExcerpt(reportMarkdown) : (errMsg ?? "(no report produced)");
-  const finalReport = { audit, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, criticApplied, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, explorerAvailable, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, prefix, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
+  const finalReport = { audit, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, criticApplied, deepReviewApplied, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, explorerAvailable, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, prefix, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
   try {
     {
       mkdirSync(reportDir, { "recursive": true });
