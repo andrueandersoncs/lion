@@ -10,6 +10,7 @@ import {
   resolveCheckScopeFiles,
   sumSeconds,
 } from "../affected-check-scope.ts";
+import { cleanGitEnv } from "../git-env.ts";
 
 const slugArb = Arbitrary.schema(
   Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9-]{2,10}$/))
@@ -135,9 +136,9 @@ describe("affected --check --changed / --only scoping", () => {
           "packages/metrics/affected.ts",
           "--check",
           "--only",
-          "packages/examples/index.ts",
+          "packages/metrics/src/nonexistent-unmutated-sentinel.ts",
         ],
-        { cwd: REPO_ROOT, encoding: "utf8" }
+        { cwd: REPO_ROOT, encoding: "utf8", env: cleanGitEnv() }
       );
       expect(ran.status).toBe(0);
       expect(ran.stdout).toContain("0 of 0 mutations in scope");

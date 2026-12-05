@@ -92,3 +92,36 @@ export const assertWorktreeGitHealthy = (
     throw new Error(health.message);
   }
 };
+
+/**
+ * Safely auto-heals accidental `core.bare = true` on a non-bare working checkout
+ * (using `evaluateWorktreeGitHealth`, isomorphic to `shouldAutoHealBareWorktree`
+ * while staying Stage-0 bootstrap-safe with zero spec-target imports, so genuine
+ * `--bare` repositories are never modified). Returns `true` iff config was healed.
+ */
+export const healAccidentalBareWorktreeConfig = (
+  repoRoot: string = REPOSITORY
+): boolean => {
+  const hasWorkingCheckout =
+    existsSync(join(repoRoot, ".git")) ||
+    existsSync(join(repoRoot, "package.json"));
+  const res = spawnSync("git", ["config", "--get", "core.bare"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: cleanGitEnv(process.env),
+  });
+  const health = evaluateWorktreeGitHealth({
+    coreBare: res.status === 0 ? res.stdout : undefined,
+    hasWorkingCheckout,
+    repoRoot,
+  });
+  if (health.ok) {
+    return false;
+  }
+  const fix = spawnSync("git", ["config", "core.bare", "false"], {
+    cwd: repoRoot,
+    encoding: "utf8",
+    env: cleanGitEnv(process.env),
+  });
+  return fix.status === 0;
+};
