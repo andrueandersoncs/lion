@@ -16,7 +16,11 @@ import {
 } from "../ops-kernel.ts";
 import { startOpsServer } from "../ops-server.ts";
 import type { OpsSnapshot } from "../ops-snapshot.ts";
-import { buildOpsDashboardUi, createDefaultOpsUiState } from "../ops-ui.ts";
+import {
+  buildOpsDashboardUi,
+  createDefaultOpsUiState,
+  runOpsFormalVerification,
+} from "../ops-ui.ts";
 
 const LOOPBACK_ERR_RE = /loopback/i;
 
@@ -28,7 +32,14 @@ const slugArb = Arbitrary.schema(
 );
 
 const tabArb = Arbitrary.schema(
-  Schema.Literals(["overview", "queue", "workers", "researchers", "merge"])
+  Schema.Literals([
+    "overview",
+    "queue",
+    "workers",
+    "researchers",
+    "merge",
+    "proofs",
+  ])
 );
 
 const makeSyntheticSnapshot = (
@@ -135,6 +146,16 @@ const makeSyntheticSnapshot = (
       taskId: `task-${taskSlug}`,
     },
   ],
+  scoutLeads: [
+    {
+      domain: "pl_compilers",
+      id: `scout-${taskSlug}`,
+      level: "system",
+      source: "arxiv",
+      title: `Discovered paper ${taskSlug}`,
+      url: `https://arxiv.org/abs/2601.${taskSlug}`,
+    },
+  ],
   storePath: "/tmp/lion-project.sqlite",
   tasks: [
     {
@@ -231,6 +252,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
 
       expect(taskStatusTone("done", true, true)).toBe("ok");
       expect(taskStatusTone("claimed", false, true)).toBe("error");
+      expect(taskStatusTone("open", false, true)).toBe("accent");
       expect(taskStatusTone("open", true, false)).toBe("warn");
       expect(taskStatusTone("claimed", false, false)).toBe("accent");
       expect(taskStatusTone("open", false, false)).toBe("accent");
@@ -269,8 +291,24 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
+  it("verifies all 15 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+    const checks = runOpsFormalVerification();
+    expect(checks.length).toBeGreaterThanOrEqual(15);
+    for (const c of checks) {
+      expect(c.holds).toBe(true);
+      expect(c.valid).toBe(true);
+    }
+    const kinds = new Set(checks.map((c) => c.kind));
+    expect(kinds.has("proof/prove")).toBe(true);
+    expect(kinds.has("proof/smt")).toBe(true);
+    expect(kinds.has("TLA+ proof/invariant")).toBe(true);
+    expect(kinds.has("TLA+ proof/bmc (neg)")).toBe(true);
+    expect(kinds.has("TLA+ proof/liveness")).toBe(true);
+    expect(kinds.has("TLA+ proof/refines")).toBe(true);
+  });
+
   it.effect.prop(
-    "buildOpsDashboardUi passes Lion's formal Datalog verifyUiTree across every Mission Control tab",
+    "buildOpsDashboardUi evaluates pure Lion app.lion.json and passes Lion's formal Datalog verifyUiTree across all 6 tabs",
     {
       covered: intBetween(0, 4),
       slug: slugArb,
@@ -285,7 +323,16 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           activeTab: tab,
           toast: { message: `Loaded ${tab}`, tone: "ok" as const },
         };
-        const tree = buildOpsDashboardUi(snap, state);
+        const sampleProofs = [
+          {
+            detail: "Verified inductive safety invariant",
+            holds: true,
+            kind: "TLA+ proof/invariant",
+            name: `inv-${slug}`,
+            valid: true,
+          },
+        ];
+        const tree = buildOpsDashboardUi(snap, state, sampleProofs);
         const verified = yield* verifyUiTree(tree);
         expect(verified.violations).toEqual([]);
         expect(verified.hardPassed).toBe(true);
@@ -459,17 +506,42 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           ) as { readonly items: readonly unknown[] };
           expect(inboxAfter.items).toHaveLength(0);
 
-          // Switch tabs across all 5 views cleanly
+          // Switch tabs across all 6 views cleanly + re-verify models & queue scout lead
           for (const tab of [
             "queue",
             "workers",
             "researchers",
             "merge",
+            "proofs",
             "overview",
           ]) {
             const tabRes = await postAction({ tab, type: "set-tab" });
             expect(tabRes.status).toBe(200);
           }
+
+          const debouncedRes = await postAction(
+            { debounce: true, field: "taskId", type: "update-draft" },
+            `deb-${slug}`
+          );
+          expect(debouncedRes.status).toBe(200);
+          const debJson = (await debouncedRes.json()) as {
+            readonly ok: boolean;
+            readonly tree?: unknown;
+          };
+          expect(debJson.ok).toBe(true);
+          expect(debJson.tree).toBeUndefined();
+
+          const queueLeadRes = await postAction({
+            domain: "pl_compilers",
+            level: "system",
+            title: `Scout ${slug}`,
+            type: "queue-scout-lead",
+            url: `https://arxiv.org/abs/2601.${slug}`,
+          });
+          expect(queueLeadRes.status).toBe(200);
+
+          const verifyRes = await postAction({ type: "verify-models" });
+          expect(verifyRes.status).toBe(200);
 
           // Seed a dummy file just to ensure cleanup handles nested artifacts
           writeFileSync(join(tmpDir, "ok.txt"), "ok", "utf8");

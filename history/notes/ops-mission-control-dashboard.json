@@ -92,9 +92,41 @@
         "behavior": "live-shell-disconnect-banner-and-rev-guard",
         "is": "fixed"
       }
+    },
+    {
+      "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-app-in-lion",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-formal-spec-verified",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ops-tla-model-verified",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
+      "says": {
+        "area": "metrics",
+        "behavior": "ui-select-preserved-across-rerender",
+        "is": "fixed"
+      }
     }
   ],
-  "consequences": "Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses.",
+  "consequences": "Operators launch bun run ops to inspect and control workers, researchers, queued items, dependency DAGs, MAP-Elites frontier coverage, telemetry/AFI, run reports, live blog links, and merge queues at http://127.0.0.1:3040 with zero @lionlang/core LOC and a JSON+SSE API consumable by @lionlang/repl. The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses. Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders.",
   "context": "Lion now runs autonomous multi-worktree workers (bun run worker), nonstop research loops (research-scout/research-runner), a Research-to-Queue bridge, and a CALM SQLite WAL work/merge queue, creating a need for a unified visual control plane to inspect and manage all three live.",
   "decision": "Build bun run ops as a loopback-only HTTP+SSE Lion Mission Control server and reusable @lionlang/ui live-shell bundle visualizing and managing autonomous workers, nonstop researchers, and the CALM SQLite WAL work queue with zero @lionlang/core changes.",
   "title": "Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items"

@@ -6,14 +6,14 @@
  * - [prove] clampOpsPort always yields a port inside [1024, 65535] (proved: true, proof/valid?: true)
  * - [prove] isLoopbackHost accepts loopback addresses and rejects wildcard/external hosts (proved: true, proof/valid?: true)
  * - [prove] isAllowedOpsAction accepts known control actions and rejects arbitrary strings (proved: true, proof/valid?: true)
- * - [prove] taskStatusTone prioritizes done > expired lease > blocked > active/open (proved: true, proof/valid?: true)
+ * - [prove] taskStatusTone prioritizes done > expired claimed lease > blocked > active/open (open never shows error) (proved: true, proof/valid?: true)
  * - [prove] frontierCellTone maps 0 -> muted, 1 -> accent, and >= 2 -> ok (proved: true, proof/valid?: true)
  * - [prove] validateInboxUrl accepts clean http/https URLs and rejects file/javascript/whitespace inputs (proved: true, proof/valid?: true)
  */
 
 export type OpsTone = "ok" | "warn" | "error" | "accent" | "muted";
 
-export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "clear-toast", "enqueue-task", "promote-candidate", "promote-run", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "run-merge-queue", "run-research-digest", "run-scout-harvest", "select-process", "select-run", "set-tab", "start-worker", "stop-process", "update-draft"];
+export const ALLOWED_OPS_ACTIONS: readonly string[] = ["add-inbox-lead", "advance-clock", "clear-toast", "enqueue-task", "promote-candidate", "promote-run", "queue-scout-lead", "refresh", "refresh-roadmap", "release-task", "remove-inbox-lead", "run-merge-queue", "run-research-cycle", "run-research-digest", "run-scout-harvest", "select-process", "select-run", "set-tab", "start-worker", "stop-process", "update-draft", "verify-models"];
 
 /** Clamps the Mission Control HTTP port into [1024, 65535], defaulting non-positive values to 3040. */
 export const clampOpsPort = (port: number): number => {
@@ -44,7 +44,7 @@ export const taskStatusTone = (status: string, isBlocked: boolean, hasExpiredLea
   if (status === "done") {
     return "ok";
   }
-  if (hasExpiredLease) {
+  if ((status === "claimed") && hasExpiredLease) {
     return "error";
   }
   if (isBlocked) {

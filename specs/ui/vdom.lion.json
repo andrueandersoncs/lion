@@ -15,7 +15,7 @@
     }
   ],
   "interfaces": {
-    "DomElementVNode": "{\n  readonly attrs?:\n    | Readonly<Record<string, string | number | boolean | undefined>>\n    | undefined;\n  readonly checked?: boolean | undefined;\n  readonly children?: readonly DomVChild[] | undefined;\n  readonly className?: string | undefined;\n  readonly dataset?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly disabled?: boolean | undefined;\n  readonly events?:\n    | Readonly<Record<string, DomEventHandler | undefined>>\n    | undefined;\n  readonly hidden?: boolean | undefined;\n  /** Applied only when mounting a new `<details>` element so user toggles persist. */\n  readonly initialOpen?: boolean | undefined;\n  readonly key?: string | undefined;\n  /** Controls native `<dialog>.showModal()` / `.close()` with focus restoration on close. */\n  readonly modalOpen?: boolean | undefined;\n  readonly ns?: \"html\" | \"svg\" | undefined;\n  /** Controls native Popover API `showPopover()` / `hidePopover()` visibility. */\n  readonly popoverOpen?: boolean | undefined;\n  /** When true (e.g. opaque `ui/island`), host-managed children are preserved across re-renders. */\n  readonly preserveChildren?: boolean | undefined;\n  /** When true, value sync is skipped while this element has focus (text/number/textarea). */\n  readonly skipValueWhenFocused?: boolean | undefined;\n  readonly style?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly tabIndex?: number | undefined;\n  readonly tag: string;\n  readonly type?: string | undefined;\n  readonly value?: string | undefined;\n}",
+    "DomElementVNode": "{\n  readonly attrs?:\n    | Readonly<Record<string, string | number | boolean | undefined>>\n    | undefined;\n  readonly checked?: boolean | undefined;\n  readonly children?: readonly DomVChild[] | undefined;\n  readonly className?: string | undefined;\n  readonly dataset?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly disabled?: boolean | undefined;\n  readonly events?:\n    | Readonly<Record<string, DomEventHandler | undefined>>\n    | undefined;\n  readonly hidden?: boolean | undefined;\n  /** Applied only when mounting a new element so imperative toggles (e.g. select menus) survive re-renders. */\n  readonly initialHidden?: boolean | undefined;\n  /** Applied only when mounting a new `<details>` element so user toggles persist. */\n  readonly initialOpen?: boolean | undefined;\n  readonly key?: string | undefined;\n  /** Controls native `<dialog>.showModal()` / `.close()` with focus restoration on close. */\n  readonly modalOpen?: boolean | undefined;\n  readonly ns?: \"html\" | \"svg\" | undefined;\n  /** Controls native Popover API `showPopover()` / `hidePopover()` visibility. */\n  readonly popoverOpen?: boolean | undefined;\n  /** When true (e.g. opaque `ui/island`), host-managed children are preserved across re-renders. */\n  readonly preserveChildren?: boolean | undefined;\n  /** When true, value sync is skipped while this element has focus (text/number/textarea). */\n  readonly skipValueWhenFocused?: boolean | undefined;\n  readonly style?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly tabIndex?: number | undefined;\n  readonly tag: string;\n  readonly type?: string | undefined;\n  readonly value?: string | undefined;\n}",
     "private:NodeMeta": "{\n  attrs: Set<string>;\n  dataset: Set<string>;\n  events: Map<string, DomEventHandler>;\n  key: string;\n  ns: \"html\" | \"svg\";\n  styles: Set<string>;\n  tag: string;\n  wiredEvents: Set<string>;\n}"
   },
   "types": {
@@ -1888,6 +1888,37 @@
         [
           "if",
           [
+            "and",
+            "isNew",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "vnode",
+                  "initialHidden"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            "set-prop!",
+            "htmlEl",
+            "hidden",
+            [
+              ".",
+              "vnode",
+              "initialHidden"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
             "not",
             [
               "=",
@@ -3382,9 +3413,17 @@
         [
           "if",
           [
-            ".",
-            "vnode",
-            "hidden"
+            "or",
+            [
+              ".",
+              "vnode",
+              "hidden"
+            ],
+            [
+              ".",
+              "vnode",
+              "initialHidden"
+            ]
           ],
           [
             "stmt",
