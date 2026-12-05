@@ -286,6 +286,19 @@ const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = 
   return out.slice(0, 25);
 };
 
+/** Reads a persisted .cache/research-runs/<runId>.explorer.html file safely after rejecting path traversal and whitespace. */
+export const readResearchExplorerHtml = (repoRoot: string, runIdParam: string): { readonly error?: string; readonly html?: string; readonly status: number } => {
+  const safeId = (runIdParam.length > 0) && !(runIdParam.includes("..")) && !(runIdParam.includes("/")) && !(runIdParam.includes("\\")) && !(runIdParam.includes(" "));
+  if (!(safeId)) {
+    return { "error": "Invalid research run id", "status": 400 };
+  }
+  const expPath = join(repoRoot, ".cache/research-runs", `${runIdParam}.explorer.html`);
+  if (!(existsSync(expPath))) {
+    return { "error": "Interactive explorer not found for run", "status": 404 };
+  }
+  return { "html": readFileSync(expPath, "utf8"), "status": 200 };
+};
+
 const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
   const dir = join(repoRoot, ".cache/research-runs");
   if (!(existsSync(dir))) {

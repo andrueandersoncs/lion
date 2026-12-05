@@ -161,6 +161,25 @@
       ]
     },
     {
+      "name": "readResearchExplorerHtml",
+      "export": true,
+      "doc": "Reads a persisted .cache/research-runs/<runId>.explorer.html file safely after rejecting path traversal and whitespace.",
+      "params": [
+        ["repoRoot", "string"],
+        ["runIdParam", "string"]
+      ],
+      "returns": "{ readonly error?: string; readonly html?: string; readonly status: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "safeId", ["and", ["number/greaterThan", [".", "runIdParam", "length"], 0], ["not", [".call", "runIdParam", "includes", ["quote", ".."]]], ["not", [".call", "runIdParam", "includes", ["quote", "/"]]], ["not", [".call", "runIdParam", "includes", ["quote", "\\"]]], ["not", [".call", "runIdParam", "includes", ["quote", " "]]]]],
+        ["if", ["not", "safeId"], ["return", { "error": ["quote", "Invalid research run id"], "status": 400 }]],
+        ["define", "expPath", ["join", "repoRoot", ["quote", ".cache/research-runs"], ["template", "runIdParam", ["quote", ".explorer.html"]]]],
+        ["if", ["not", ["existsSync", "expPath"]], ["return", { "error": ["quote", "Interactive explorer not found for run"], "status": 404 }]],
+        ["return", { "html": ["readFileSync", "expPath", ["quote", "utf8"]], "status": 200 }]
+      ]
+    },
+    {
       "name": "readResearchRunReports",
       "export": false,
       "params": [["repoRoot", "string"]],
