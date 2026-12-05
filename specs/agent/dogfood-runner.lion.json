@@ -1,0 +1,279 @@
+{
+  "module": "agent-dogfood-runner",
+  "target": "packages/agent/src/dogfood-runner.ts",
+  "tier": "compiled-module",
+  "description": "First-class autonomous worktree execution harness for dogfooding @lionlang/agent (bun run worker --runner lion & Mission Control) with confined Node workspace + shell, preloaded Lion trace-memory/L0 journal seeding, live tool-call log streaming, BudgetPool enforcement, and lossless ATIF-v1.6 trajectory export.",
+  "imports": [
+    {
+      "from": "effect",
+      "names": ["Effect"]
+    },
+    {
+      "from": "./governance.ts",
+      "names": ["createBudgetPool"],
+      "typeNames": ["AgentHook", "AtifTrajectoryExport", "BudgetPoolSnapshot", "HookContext"]
+    },
+    {
+      "from": "./models.ts",
+      "names": [
+        "CLAUDE_CLI_DEFAULT_MODEL_ID",
+        "CLAUDE_CLI_DEFAULT_PRICING",
+        "createClaudeCliModelAdapter",
+        "createFireworksModelAdapter",
+        "createSubqModelAdapter",
+        "DEFAULT_AGENT_SYSTEM_PROMPT",
+        "SUBQ_SAVANT_PRICING_PER_MILLION"
+      ]
+    },
+    {
+      "from": "./runtime.ts",
+      "names": [
+        "createAgentHost",
+        "createNodeShellAdapter",
+        "createNodeWorkspace"
+      ],
+      "typeNames": [
+        "AgentModelPricing",
+        "ModelAdapter",
+        "ShellAdapter",
+        "WorkspaceAdapter"
+      ]
+    }
+  ],
+  "interfaces": {
+    "LionAgentWorktreeTaskOptions": "{\n  readonly claudeBin?: string | undefined;\n  readonly cwd: string;\n  readonly enableShellExec?: boolean | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly modelAdapter?: ModelAdapter | undefined;\n  readonly modelId?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly pricingPerMillionTokens?: AgentModelPricing | undefined;\n  readonly prompt: string;\n  readonly provider?: \"claude\" | \"fireworks\" | \"subq\" | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly shell?: ShellAdapter | undefined;\n  readonly systemPrompt?: string | undefined;\n  readonly workspace?: WorkspaceAdapter | undefined;\n}",
+    "LionAgentWorktreeTaskResult": "{\n  readonly atif: AtifTrajectoryExport;\n  readonly budgetSnapshot: BudgetPoolSnapshot;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly ok: boolean;\n  readonly tokens: number;\n  readonly toolCalls: readonly string[];\n  readonly turns: number;\n}"
+  },
+  "functions": [
+    {
+      "name": "resolveDogfoodModelAdapter",
+      "export": false,
+      "params": [
+        ["options", "LionAgentWorktreeTaskOptions"],
+        ["costTracker", "{ totalCostUsd: number }"]
+      ],
+      "returns": "{ readonly model: ModelAdapter; readonly pricing: AgentModelPricing | undefined }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "if",
+          ["!=", [".", "options", "modelAdapter"], ["undefined"]],
+          ["return", { "model": [".", "options", "modelAdapter"], "pricing": ["??", [".", "options", "pricingPerMillionTokens"], "CLAUDE_CLI_DEFAULT_PRICING"] }]
+        ],
+        ["define", "env", [".", ["global", "process"], "env"]],
+        ["define", "prov", ["??", [".", "options", "provider"], ["cond", [["ts/call", ["global", "Boolean"], [".", "env", "SUBQ_API_KEY"]], ["quote", "subq"]], [["ts/call", ["global", "Boolean"], [".", "env", "FIREWORKS_API_KEY"]], ["quote", "fireworks"]], ["else", ["quote", "claude"]]]]],
+        [
+          "if",
+          ["=", "prov", ["quote", "subq"]],
+          [
+            "return",
+            {
+              "model": [
+                "createSubqModelAdapter",
+                [
+                  "object/spread",
+                  ["prop", "enableShellExec", ["!=", [".", "options", "enableShellExec"], false]],
+                  ["when", ["!=", [".", "options", "modelId"], ["undefined"]], "modelId", [".", "options", "modelId"]],
+                  ["when", ["!=", [".", "options", "systemPrompt"], ["undefined"]], "systemPrompt", [".", "options", "systemPrompt"]]
+                ]
+              ],
+              "pricing": ["??", [".", "options", "pricingPerMillionTokens"], "SUBQ_SAVANT_PRICING_PER_MILLION"]
+            }
+          ]
+        ],
+        [
+          "if",
+          ["=", "prov", ["quote", "fireworks"]],
+          [
+            "return",
+            {
+              "model": [
+                "createFireworksModelAdapter",
+                [
+                  "object/spread",
+                  ["prop", "enableShellExec", ["!=", [".", "options", "enableShellExec"], false]],
+                  ["when", ["!=", [".", "options", "modelId"], ["undefined"]], "modelId", [".", "options", "modelId"]],
+                  ["when", ["!=", [".", "options", "systemPrompt"], ["undefined"]], "systemPrompt", [".", "options", "systemPrompt"]]
+                ]
+              ],
+              "pricing": [".", "options", "pricingPerMillionTokens"]
+            }
+          ]
+        ],
+        [
+          "return",
+          {
+            "model": [
+              "createClaudeCliModelAdapter",
+              [
+                "object/spread",
+                ["when", ["!=", [".", "options", "claudeBin"], ["undefined"]], "claudeBin", [".", "options", "claudeBin"]],
+                ["prop", "cwd", [".", "options", "cwd"]],
+                ["prop", "enableShellExec", ["!=", [".", "options", "enableShellExec"], false]],
+                ["prop", "modelId", ["??", [".", "options", "modelId"], "CLAUDE_CLI_DEFAULT_MODEL_ID"]],
+                [
+                  "prop",
+                  "onCost",
+                  [
+                    "lambda",
+                    [["usd", "number"]],
+                    ["set!", [".", "costTracker", "totalCostUsd"], ["number/add", [".", "costTracker", "totalCostUsd"], "usd"]]
+                  ]
+                ],
+                ["when", ["!=", [".", "options", "onLogChunk"], ["undefined"]], "onLogChunk", [".", "options", "onLogChunk"]],
+                ["when", ["!=", [".", "options", "systemPrompt"], ["undefined"]], "systemPrompt", [".", "options", "systemPrompt"]]
+              ]
+            ],
+            "pricing": ["??", [".", "options", "pricingPerMillionTokens"], "CLAUDE_CLI_DEFAULT_PRICING"]
+          }
+        ]
+      ]
+    },
+    {
+      "name": "runLionAgentWorktreeTask",
+      "export": true,
+      "async": true,
+      "doc": "Executes an autonomous coding task using Lion's own @lionlang/agent inside an isolated git worktree, seeding preloaded Lion trace memories before turn 1, streaming live tool progress, and exporting a lossless ATIF-v1.6 trajectory.",
+      "params": [["options", "LionAgentWorktreeTaskOptions"]],
+      "returns": "Promise<LionAgentWorktreeTaskResult>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "maxTurns", [".call", ["global", "Math"], "max", 1, [".call", ["global", "Math"], "min", 60, [".call", ["global", "Math"], "floor", ["??", [".", "options", "maxTurns"], 20]]]]],
+        ["define", "maxBudgetUsd", [".call", ["global", "Math"], "max", 0.05, [".call", ["global", "Math"], "min", 25, ["??", [".", "options", "maxBudgetUsd"], 2]]]],
+        ["define", "budgetPool", ["createBudgetPool", { "maxCalls": ["number/multiply", "maxTurns", 2], "maxCostUsd": "maxBudgetUsd" }]],
+        ["define", "costTracker", { "totalCostUsd": 0 }],
+        ["define", "resolved", ["resolveDogfoodModelAdapter", "options", "costTracker"]],
+        ["define", "toolCalls", ["as", ["array/make"], "string[]"]],
+        ["define", "emitLog", [".", "options", "onLogChunk"]],
+        [
+          "define",
+          "hooks",
+          [
+            "as",
+            [
+              "array/make",
+              {
+                "name": ["quote", "dogfood-tool-telemetry"],
+                "onEvent": [
+                  "lambda",
+                  [["ctx", "HookContext"]],
+                  [
+                    "begin",
+                    [
+                      "if",
+                      ["and", ["=", [".", "ctx", "stage"], ["quote", "ToolExecComplete"]], ["!=", [".", "ctx", "toolName"], ["undefined"]]],
+                      [
+                        "block",
+                        [".call", "toolCalls", "push", [".", "ctx", "toolName"]],
+                        [
+                          "if",
+                          ["!=", "emitLog", ["undefined"]],
+                          ["ts/call", "emitLog", ["quote", "stdout"], ["template", ["quote", "{\"type\":\"tool_use\",\"name\":"], [".call", ["global", "JSON"], "stringify", [".", "ctx", "toolName"]], ["quote", ",\"ok\":"], ["if", ["=", [".", "ctx", "error"], ["undefined"]], ["quote", "true"], ["quote", "false"]], ["quote", "}\n"]]]
+                        ]
+                      ]
+                    ],
+                    ["return", ["undefined"]]
+                  ]
+                ]
+              }
+            ],
+            "readonly AgentHook[]"
+          ]
+        ],
+        ["define", "workspace", ["??", [".", "options", "workspace"], ["createNodeWorkspace", [".", "options", "cwd"]]]],
+        ["define", "shell", ["cond", [["!=", [".", "options", "shell"], ["undefined"]], [".", "options", "shell"]], [["=", [".", "options", "enableShellExec"], false], ["undefined"]], ["else", ["createNodeShellAdapter", { "cwd": [".", "options", "cwd"] }]]]],
+        ["define", "sysPrompt", ["??", [".", "options", "systemPrompt"], "DEFAULT_AGENT_SYSTEM_PROMPT"]],
+        [
+          "define",
+          "host",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromise",
+              [
+                "createAgentHost",
+                [
+                  "object/spread",
+                  ["prop", "budgetPool", "budgetPool"],
+                  ["prop", "hooks", "hooks"],
+                  ["prop", "maxToolSteps", "maxTurns"],
+                  ["prop", "model", [".", "resolved", "model"]],
+                  ["when", ["!=", [".", "resolved", "pricing"], ["undefined"]], "pricingPerMillionTokens", [".", "resolved", "pricing"]],
+                  ["when", ["!=", "shell", ["undefined"]], "shell", "shell"],
+                  ["prop", "systemPrompt", "sysPrompt"],
+                  ["prop", "workspace", "workspace"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          ["and", ["!=", [".", "options", "seedMemoryForms"], ["undefined"]], ["number/greaterThan", [".", [".", "options", "seedMemoryForms"], "length"], 0]],
+          [
+            "try",
+            [
+              "block",
+              ["stmt", [".call", "host", "commitMemory", ["array/concat", ["array/make", ["quote", "begin"]], [".", "options", "seedMemoryForms"]]]]
+            ],
+            "seedErr",
+            ["undefined"]
+          ]
+        ],
+        ["let", "finalText", ["quote", ""], "string"],
+        ["let", "ok", true, "boolean"],
+        ["let", "errMsg", ["as", ["undefined"], "string | undefined"]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "turnRes", ["ts/await", [".call", "host", "submitUserMessage", [".", "options", "prompt"]]]],
+            ["define", "lastMsg", [".call", [".", "turnRes", "assistantMessages"], "at", -1]],
+            ["set!", "finalText", ["??", ["?.", "lastMsg", "content"], ["quote", ""]]],
+            [
+              "if",
+              ["!=", "emitLog", ["undefined"]],
+              ["ts/call", "emitLog", ["quote", "stdout"], ["quote", "{\"type\":\"result\",\"subtype\":\"success\"}\n"]]
+            ]
+          ],
+          "runErr",
+          [
+            "block",
+            ["set!", "ok", false],
+            ["set!", "errMsg", ["cond", [["instanceof", "runErr", "Error"], [".", "runErr", "message"]], ["else", ["ts/call", ["global", "String"], "runErr"]]]],
+            [
+              "if",
+              ["!=", "emitLog", ["undefined"]],
+              ["ts/call", "emitLog", ["quote", "stderr"], ["template", ["quote", "lion-agent error: "], "errMsg", ["quote", "\n"]]]
+            ]
+          ]
+        ],
+        ["define", "atif", [".call", "host", "exportAtif"]],
+        ["define", "snap", [".call", "budgetPool", "getSnapshot"]],
+        ["define", "tokens", ["number/add", [".", "snap", "promptTokens"], [".", "snap", "completionTokens"], [".", "snap", "cachedTokens"]]],
+        ["define", "costUsd", ["cond", [["number/greaterThan", [".", "costTracker", "totalCostUsd"], 0], [".", "costTracker", "totalCostUsd"]], ["else", [".", "snap", "usedCostUsd"]]]],
+        ["define", "turns", [".call", ["global", "Math"], "max", 1, [".", "snap", "usedCalls"]]],
+        [
+          "return",
+          [
+            "object/spread",
+            ["prop", "atif", "atif"],
+            ["prop", "budgetSnapshot", "snap"],
+            ["prop", "costUsd", "costUsd"],
+            ["when", ["!=", "errMsg", ["undefined"]], "error", "errMsg"],
+            ["prop", "finalText", "finalText"],
+            ["prop", "ok", "ok"],
+            ["prop", "tokens", "tokens"],
+            ["prop", "toolCalls", "toolCalls"],
+            ["prop", "turns", "turns"]
+          ]
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

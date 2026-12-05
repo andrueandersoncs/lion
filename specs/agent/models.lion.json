@@ -2483,6 +2483,30 @@
         ],
         [
           "if",
+          ["=", "explicit", ["quote", "claude"]],
+          [
+            "block",
+            ["define", "modelId", ["??", [".", "env", "LION_AGENT_CLAUDE_MODEL"], "CLAUDE_CLI_DEFAULT_MODEL_ID"]],
+            ["define", "tier", ["resolveExplicitTier", [".", "env", "LION_AGENT_TIER"], ["quote", "frontier-minimal"]]],
+            ["define", "profile", ["index", "AGENT_TIER_PROFILES", "tier"]],
+            [
+              "return",
+              {
+                "autoCompactMode": [".", "profile", "autoCompactMode"],
+                "compactThreshold": "SUBQ_DEFAULT_COMPACT_THRESHOLD",
+                "contextLimit": "SUBQ_DEFAULT_CONTEXT_LIMIT",
+                "model": ["createClaudeCliModelAdapter", { "modelId": "modelId", "systemPrompt": "systemPrompt", "tier": "tier" }],
+                "modelId": "modelId",
+                "pricingPerMillionTokens": "CLAUDE_CLI_DEFAULT_PRICING",
+                "provider": ["quote", "claude"],
+                "systemPrompt": "systemPrompt",
+                "tier": "tier"
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
           "useSubq",
           [
             "block",
@@ -2851,6 +2875,338 @@
       ],
       "returns": "ResolvedAgentModelConfig",
       "runtimeOnly": true
+    },
+    {
+      "name": "parseClaudeCliJsonOutput",
+      "export": true,
+      "doc": "Parses headless `claude -p --output-format json` stdout into result text, USD cost, model, duration, and token usage.",
+      "params": [["rawStdout", "string"]],
+      "returns": "ClaudeCliJsonEnvelope",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "empty", { "costUsd": 0, "durationMs": 0, "model": ["quote", "unknown"], "result": ["quote", ""], "usage": { "cachedTokens": 0, "completionTokens": 0, "promptTokens": 0 } }],
+        ["define", "trimmed", [".call", "rawStdout", "trim"]],
+        ["if", ["=", [".", "trimmed", "length"], 0], ["return", "empty"]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "parsed", [".call", ["global", "JSON"], "parse", "trimmed"]],
+            ["define", "rec", ["as", ["cond", [[".call", ["global", "Array"], "isArray", "parsed"], ["??", [".call", "parsed", "find", ["lambda", [["it", "unknown"]], ["and", ["!=", "it", null], ["=", ["typeof", "it"], ["quote", "object"]], ["=", [".", ["as", "it", "Record<string, unknown>"], "type"], ["quote", "result"]]]]], {}]], ["else", "parsed"]], "Record<string, unknown>"]],
+            ["define", "u", ["as", ["??", [".", "rec", "usage"], {}], "Record<string, unknown>"]],
+            ["define", "mu", ["as", ["??", [".", "rec", "modelUsage"], {}], "Record<string, Record<string, unknown>>"]],
+            ["define", "muKeys", [".call", ["global", "Object"], "keys", "mu"]],
+            ["define", "firstKey", ["index", "muKeys", 0]],
+            ["define", "canonical", ["cond", [["!=", "firstKey", ["undefined"]], ["ts/call", ["global", "String"], ["??", ["?.", ["index", "mu", "firstKey"], "canonicalModel"], "firstKey"]]], ["else", ["quote", "claude"]]]],
+            [
+              "return",
+              {
+                "costUsd": ["ts/call", ["global", "Number"], ["??", [".", "rec", "total_cost_usd"], 0]],
+                "durationMs": ["ts/call", ["global", "Number"], ["??", [".", "rec", "duration_ms"], 0]],
+                "model": "canonical",
+                "result": ["ts/call", ["global", "String"], ["??", [".", "rec", "result"], ["quote", ""]]],
+                "usage": {
+                  "cachedTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "cache_read_input_tokens"], 0]],
+                  "completionTokens": ["ts/call", ["global", "Number"], ["??", [".", "u", "output_tokens"], 0]],
+                  "promptTokens": ["number/add", ["ts/call", ["global", "Number"], ["??", [".", "u", "input_tokens"], 0]], ["ts/call", ["global", "Number"], ["??", [".", "u", "cache_creation_input_tokens"], 0]]]
+                }
+              }
+            ]
+          ],
+          "parseErr",
+          ["return", ["object/spread", ["...", "empty"], ["prop", "result", "trimmed"]]]
+        ]
+      ]
+    },
+    {
+      "name": "parseClaudeCliStructuredTurn",
+      "export": true,
+      "doc": "Parses a stateless Claude CLI response into either Lion Agent toolCalls or final answer text.",
+      "params": [["rawResult", "string"]],
+      "returns": "AgentModelResponse",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "clean", [".call", "rawResult", "trim"]],
+        ["define", "fenced", [".call", "CLAUDE_JSON_FENCE_RE", "exec", "clean"]],
+        ["define", "body", ["cond", [["and", ["!=", "fenced", null], ["!=", ["index", "fenced", 1], ["undefined"]]], [".call", ["index", "fenced", 1], "trim"]], ["else", "clean"]]],
+        ["define", "firstBrace", [".call", "body", "indexOf", ["quote", "{"]]],
+        ["define", "lastBrace", [".call", "body", "lastIndexOf", ["quote", "}"]]],
+        ["define", "jsonSlice", ["cond", [["and", ["number/greaterThanOrEqualTo", "firstBrace", 0], ["number/greaterThan", "lastBrace", "firstBrace"]], [".call", "body", "slice", "firstBrace", ["number/add", "lastBrace", 1]]], ["else", "body"]]],
+        [
+          "try",
+          [
+            "block",
+            ["define", "obj", ["as", [".call", ["global", "JSON"], "parse", "jsonSlice"], "Record<string, unknown>"]],
+            ["define", "rawCalls", [".", "obj", "toolCalls"]],
+            [
+              "if",
+              ["and", [".call", ["global", "Array"], "isArray", "rawCalls"], ["number/greaterThan", [".", "rawCalls", "length"], 0]],
+              [
+                "block",
+                ["define", "calls", ["as", ["array/make"], "AgentToolCall[]"]],
+                [
+                  "for-range",
+                  "ci",
+                  0,
+                  [".", "rawCalls", "length"],
+                  [
+                    "block",
+                    ["define", "rc", ["as", ["index", "rawCalls", "ci"], "Record<string, unknown>"]],
+                    ["define", "tName", ["ts/call", ["global", "String"], ["??", [".", "rc", "tool"], [".", "rc", "name"], ["quote", ""]]]],
+                    [
+                      "if",
+                      ["number/greaterThan", [".", "tName", "length"], 0],
+                      [
+                        ".call",
+                        "calls",
+                        "push",
+                        {
+                          "args": ["as", ["cond", [["and", ["!=", [".", "rc", "args"], null], ["=", ["typeof", [".", "rc", "args"]], ["quote", "object"]]], [".", "rc", "args"]], ["else", {}]], "Readonly<Record<string, unknown>>"],
+                          "id": ["ts/call", ["global", "String"], ["??", [".", "rc", "id"], ["template", ["quote", "claude-call-"], "ci"]]],
+                          "tool": "tName"
+                        }
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  ["number/greaterThan", [".", "calls", "length"], 0],
+                  ["return", { "text": ["ts/call", ["global", "String"], ["??", [".", "obj", "thought"], [".", "obj", "text"], ["quote", ""]]], "toolCalls": "calls" }]
+                ]
+              ]
+            ],
+            [
+              "if",
+              ["!=", [".", "obj", "answer"], ["undefined"]],
+              ["return", { "text": ["ts/call", ["global", "String"], [".", "obj", "answer"]] }]
+            ]
+          ],
+          "jsonErr",
+          ["undefined"]
+        ],
+        ["return", { "text": "clean" }]
+      ]
+    },
+    {
+      "name": "createClaudeCliModelAdapter",
+      "export": true,
+      "doc": "Creates a zero-API-key @lionlang/agent ModelAdapter backed by the local `claude` CLI in pure stateless JSON mode (`--tools \"\" --no-session-persistence`) so ONLY Lion Agent's own tools and journal execute.",
+      "params": [["options", "ClaudeCliModelAdapterOptions", {}]],
+      "returns": "ModelAdapter",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "claudeBin", ["??", [".", "options", "claudeBin"], ["quote", "claude"]]],
+        ["define", "modelId", ["??", [".", "options", "modelId"], "CLAUDE_CLI_DEFAULT_MODEL_ID"]],
+        ["define", "timeoutMs", [".call", ["global", "Math"], "max", 10000, [".call", ["global", "Math"], "floor", ["??", [".", "options", "timeoutMs"], 120000]]]],
+        ["define", "enableShell", ["!=", [".", "options", "enableShellExec"], false]],
+        [
+          "define",
+          "toolProtocol",
+          [
+            "template",
+            ["quote", "LION AGENT TOOL PROTOCOL (STRICT JSON RESPONSE REQUIRED):\nYou are the reasoning brain inside @lionlang/agent. Claude built-in tools are disabled; ONLY Lion Agent tools below exist.\nReturn ONLY a JSON object with EITHER:\n1) {\"thought\": \"brief plan\", \"toolCalls\": [{\"id\": \"c1\", \"tool\": \"<tool-name>\", \"args\": {...}}]}\n2) {\"answer\": \"final concise summary when the task is fully complete\"}\n\nAVAILABLE LION TOOLS:\n- read-directory: {\"path\": \".\"}\n- read-file: {\"path\": \"relative/path\"}\n- edit-file: {\"path\": \"relative/path\", \"old-string\": \"exact unique snippet\", \"new-string\": \"replacement\"}\n- write-file: {\"path\": \"relative/path\", \"content\": \"full utf8 content\"}\n- lion-check: {\"programJson\": \"[...]\", \"applyFixes\": false}\n- lion-eval: {\"programJson\": \"[...]\"}\n- memory-query: {\"programJson\": \"[...]\"}\n- memory-commit: {\"programJson\": \"[...]\"}\n- log-search: {\"query\": \"terms\", \"limit\": 5, \"relation\": \"message\"}\n- log-read: {\"fromSeq\": 1, \"toSeq\": 10, \"limit\": 10}"],
+            ["cond", ["enableShell", ["quote", "\n- shell-exec: {\"command\": \"shell command\", \"timeout_s\": 60}"]], ["else", ["quote", ""]]]
+          ]
+        ],
+        [
+          "define",
+          "invokeOnce",
+          [
+            "lambda",
+            [["sysPromptText", "string"], ["promptText", "string"]],
+            [
+              "new",
+              "Promise<ClaudeCliJsonEnvelope>",
+              [
+                "lambda",
+                [["resolve", "(v: ClaudeCliJsonEnvelope) => void"], ["reject", "(e: Error) => void"]],
+                [
+                  "begin",
+                  ["define", "childEnv", ["object/spread", ["...", [".", ["global", "process"], "env"]], ["prop", "CLAUDECODE", ["undefined"]]]],
+                  [
+                    "define",
+                    "child",
+                    [
+                      "spawn",
+                      "claudeBin",
+                      [
+                        "array/make",
+                        ["quote", "-p"],
+                        ["quote", "--output-format"],
+                        ["quote", "json"],
+                        ["quote", "--model"],
+                        "modelId",
+                        ["quote", "--tools"],
+                        ["quote", ""],
+                        ["quote", "--strict-mcp-config"],
+                        ["quote", "--mcp-config"],
+                        ["quote", "{\"mcpServers\":{}}"],
+                        ["quote", "--disable-slash-commands"],
+                        ["quote", "--setting-sources"],
+                        ["quote", ""],
+                        ["quote", "--no-session-persistence"],
+                        ["quote", "--system-prompt"],
+                        "sysPromptText"
+                      ],
+                      ["object/spread", ["when", ["!=", [".", "options", "cwd"], ["undefined"]], "cwd", [".", "options", "cwd"]], ["prop", "env", "childEnv"], ["prop", "stdio", ["array/make", ["quote", "pipe"], ["quote", "pipe"], ["quote", "pipe"]]]]
+                    ]
+                  ],
+                  ["let", "out", ["quote", ""], "string"],
+                  ["let", "errOut", ["quote", ""], "string"],
+                  ["let", "settled", false, "boolean"],
+                  [
+                    "define",
+                    "timer",
+                    [
+                      "ts/call",
+                      ["global", "setTimeout"],
+                      [
+                        "lambda",
+                        [],
+                        [
+                          "if",
+                          ["not", "settled"],
+                          ["block", ["set!", "settled", true], [".call", "child", "kill", ["quote", "SIGKILL"]], ["reject", ["new", "Error", ["template", ["quote", "claude CLI timed out after "], "timeoutMs", ["quote", "ms"]]]]]
+                        ]
+                      ],
+                      "timeoutMs"
+                    ]
+                  ],
+                  [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["set!", "out", ["template", "out", [".call", "chunk", "toString", ["quote", "utf8"]]]]]],
+                  [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", [["chunk", "Buffer"]], ["block", ["define", "s", [".call", "chunk", "toString", ["quote", "utf8"]]], ["set!", "errOut", ["template", "errOut", "s"]], ["if", ["!=", [".", "options", "onLogChunk"], ["undefined"]], [".call", [".", "options", "onLogChunk"], "call", ["undefined"], ["quote", "stderr"], "s"]]]]],
+                  [".call", "child", "on", ["quote", "error"], ["lambda", [["e", "Error"]], ["if", ["not", "settled"], ["block", ["set!", "settled", true], ["ts/call", ["global", "clearTimeout"], "timer"], ["reject", "e"]]]]],
+                  [
+                    ".call",
+                    "child",
+                    "on",
+                    ["quote", "close"],
+                    [
+                      "lambda",
+                      [["code", "number | null"]],
+                      [
+                        "if",
+                        ["not", "settled"],
+                        [
+                          "block",
+                          ["set!", "settled", true],
+                          ["ts/call", ["global", "clearTimeout"], "timer"],
+                          [
+                            "if",
+                            ["!=", "code", 0],
+                            ["reject", ["new", "Error", ["template", ["quote", "claude CLI exited with code "], ["??", "code", -1], ["quote", ": "], [".call", "errOut", "slice", 0, 500]]]],
+                            ["resolve", ["parseClaudeCliJsonOutput", "out"]]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ],
+                  [".call", [".", "child", "stdin"], "write", "promptText"],
+                  [".call", [".", "child", "stdin"], "end"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        ["let", "turnCounter", 0, "number"],
+        [
+          "return",
+          {
+            "generate": [
+              "lambda",
+              [["req", "AgentModelRequest"]],
+              [
+                ".call",
+                "Effect",
+                "tryPromise",
+                {
+                  "catch": "toError",
+                  "try": [
+                    "ts/async-lambda",
+                    [],
+                    [
+                      "begin",
+                      ["set!", "turnCounter", ["number/add", "turnCounter", 1]],
+                      ["define", "sys", ["??", [".", "req", "systemPrompt"], [".", "options", "systemPrompt"], "DEFAULT_AGENT_SYSTEM_PROMPT"]],
+                      ["define", "fullSys", ["template", "sys", ["quote", "\n\n"], "toolProtocol"]],
+                      ["define", "lines", ["as", ["array/make", ["quote", "CONVERSATION:"]], "string[]"]],
+                      [
+                        "for-of",
+                        "m",
+                        [".", "req", "messages"],
+                        [".call", "lines", "push", ["template", ["quote", "["], ["if", ["=", [".", "m", "role"], ["quote", "assistant"]], ["quote", "assistant (prior step)"], [".", "m", "role"]], ["quote", "] "], [".", "m", "content"]]]
+                      ],
+                      [".call", "lines", "push", ["quote", "NEXT RESPONSE (RAW JSON ONLY — NO PROSE OUTSIDE JSON): Output ONE raw JSON object. To invoke Lion tools: {\"thought\":\"brief plan\",\"toolCalls\":[{\"id\":\"c1\",\"tool\":\"<name>\",\"args\":{...}}]}. ONLY after all edits and verification commands have succeeded: {\"answer\":\"concise verified summary\"}."]],
+                      ["define", "promptBody", [".call", "lines", "join", ["quote", "\n\n"]]],
+                      ["let", "envRes", ["ts/await", ["invokeOnce", "fullSys", "promptBody"]], "ClaudeCliJsonEnvelope"],
+                      ["let", "turn", ["parseClaudeCliStructuredTurn", [".", "envRes", "result"]], "AgentModelResponse"],
+                      ["let", "totalCost", [".", "envRes", "costUsd"], "number"],
+                      ["let", "usage", [".", "envRes", "usage"]],
+                      [
+                        "if",
+                        ["and", ["=", [".", "turn", "toolCalls"], ["undefined"]], ["not", [".call", [".", "envRes", "result"], "includes", ["quote", "\"answer\""]]]],
+                        [
+                          "block",
+                          ["define", "repairPrompt", ["template", "promptBody", ["quote", "\n\nFORMAT CORRECTION: Your previous reply was not valid JSON with `toolCalls` or `answer` (got: "], [".call", [".", "envRes", "result"], "slice", 0, 200], ["quote", "). Reply NOW with ONLY a raw JSON object containing either {\"thought\":\"...\",\"toolCalls\":[...]} to run your next Lion tool, or {\"answer\":\"...\"} if completely done."]]],
+                          ["define", "retryRes", ["ts/await", ["invokeOnce", "fullSys", "repairPrompt"]]],
+                          ["set!", "totalCost", ["number/add", "totalCost", [".", "retryRes", "costUsd"]]],
+                          ["set!", "usage", { "cachedTokens": ["number/add", [".", "usage", "cachedTokens"], [".", [".", "retryRes", "usage"], "cachedTokens"]], "completionTokens": ["number/add", [".", "usage", "completionTokens"], [".", [".", "retryRes", "usage"], "completionTokens"]], "promptTokens": ["number/add", [".", "usage", "promptTokens"], [".", [".", "retryRes", "usage"], "promptTokens"]] }],
+                          ["set!", "turn", ["parseClaudeCliStructuredTurn", [".", "retryRes", "result"]]]
+                        ]
+                      ],
+                      [
+                        "if",
+                        ["and", ["!=", [".", "turn", "toolCalls"], ["undefined"]], ["number/greaterThan", [".", [".", "turn", "toolCalls"], "length"], 0]],
+                        [
+                          "set!",
+                          "turn",
+                          [
+                            "object/spread",
+                            ["...", "turn"],
+                            [
+                              "prop",
+                              "toolCalls",
+                              [
+                                ".call",
+                                [".", "turn", "toolCalls"],
+                                "map",
+                                [
+                                  "lambda",
+                                  [["tc", "AgentToolCall"], ["idx", "number"]],
+                                  ["object/spread", ["...", "tc"], ["prop", "id", ["template", ["quote", "claude-t"], "turnCounter", ["quote", "-"], "idx", ["quote", "-"], [".", "tc", "id"]]]]
+                                ]
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "if",
+                        ["and", ["!=", [".", "options", "onCost"], ["undefined"]], ["number/greaterThan", "totalCost", 0]],
+                        [".call", [".", "options", "onCost"], "call", ["undefined"], "totalCost"]
+                      ],
+                      ["return", ["object/spread", ["...", "turn"], ["prop", "usage", "usage"]]]
+                    ]
+                  ]
+                }
+              ]
+            ],
+            "summarize": [
+              "lambda",
+              [["msgs", "readonly { readonly content: string; readonly role: string }[]"]],
+              [
+                ".call",
+                "Effect",
+                "succeed",
+                ["template", ["quote", "Compacted "], [".", "msgs", "length"], ["quote", " prior messages."]]
+              ]
+            ]
+          }
+        ]
+      ]
     }
   ],
   "module": "agent-models",
@@ -2858,6 +3214,12 @@
   "theorems": [],
   "tier": "compiled-module",
   "imports": [
+    {
+      "from": "node:child_process",
+      "names": [
+        "spawn"
+      ]
+    },
     {
       "from": "@ai-sdk/fireworks",
       "names": [
@@ -2948,11 +3310,13 @@
     "AgentModelPrompt": "{\n  readonly instructions?: string;\n  readonly messages: ModelMessage[];\n}",
     "SubqModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly baseRetryDelayMs?: number;\n  readonly baseURL?: string;\n  readonly enableShellExec?: boolean;\n  readonly fetch?: typeof fetch;\n  readonly maxConcurrentInputTokens?: number;\n  readonly maxConcurrentRequests?: number;\n  readonly maxOutputTokens?: number;\n  readonly maxRetries?: number;\n  readonly maxRetryDelayMs?: number;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly random?: () => number;\n  readonly reasoningEffort?: SubqReasoningEffort;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
     "FireworksModelAdapterOptions": "{\n  readonly apiKey?: string;\n  readonly enableShellExec?: boolean;\n  readonly model?: LanguageModel;\n  readonly modelId?: string;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n}",
+    "ClaudeCliModelAdapterOptions": "{\n  readonly claudeBin?: string;\n  readonly cwd?: string;\n  readonly enableShellExec?: boolean;\n  readonly modelId?: string;\n  readonly onCost?: (costUsd: number) => void;\n  readonly onLogChunk?: (stream: \"stderr\" | \"stdout\", chunk: string) => void;\n  readonly systemPrompt?: string;\n  readonly tier?: AgentHarnessTier;\n  readonly timeoutMs?: number;\n}",
+    "ClaudeCliJsonEnvelope": "{\n  readonly costUsd: number;\n  readonly durationMs: number;\n  readonly model: string;\n  readonly result: string;\n  readonly usage: { readonly cachedTokens: number; readonly completionTokens: number; readonly promptTokens: number };\n}",
     "ResolvedAgentModelConfig": "{\n  readonly autoCompactMode: AgentAutoCompactMode;\n  readonly compactThreshold: number;\n  readonly contextLimit: number;\n  readonly contextWindow?: number;\n  readonly model: ModelAdapter;\n  readonly modelId: string;\n  readonly pricingPerMillionTokens?: AgentModelPricing;\n  readonly provider: AgentModelProvider;\n  readonly systemPrompt: string;\n  readonly tier: AgentHarnessTier;\n}"
   },
   "types": {
     "SubqReasoningEffort": "\"high\" | \"low\" | \"max\"",
-    "AgentModelProvider": "\"fireworks\" | \"subq\"",
+    "AgentModelProvider": "\"claude\" | \"fireworks\" | \"subq\"",
     "AgentHarnessTier": "\"frontier-minimal\" | \"guided-scaffold\"",
     "AtifTrajectoryDiff": "AtifTrajectoryDiffSpec",
     "RecordedModelTurn": "RecordedModelTurnSpec",
@@ -3276,6 +3640,48 @@
                   [
                     "quote",
                     "File path to edit."
+                  ]
+                ]
+              }
+            ]
+          }
+        ],
+        "write-file": [
+          "tool",
+          {
+            "description": [
+              "quote",
+              "Create or overwrite a UTF-8 file inside the confined workspace root (creates parent directories automatically)."
+            ],
+            "inputSchema": [
+              ".call",
+              "z",
+              "strictObject",
+              {
+                "content": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Full UTF-8 contents to write."
+                  ]
+                ],
+                "path": [
+                  ".call",
+                  [
+                    ".call",
+                    "z",
+                    "string"
+                  ],
+                  "describe",
+                  [
+                    "quote",
+                    "Relative workspace file path to create or overwrite."
                   ]
                 ]
               }
@@ -4216,10 +4622,36 @@
           [
             "quote",
             "subagent-invoke"
+          ],
+          [
+            "quote",
+            "write-file"
           ]
         ],
         "const"
       ]
+    },
+    {
+      "export": true,
+      "name": "CLAUDE_CLI_DEFAULT_MODEL_ID",
+      "type": "string",
+      "value": ["quote", "haiku"]
+    },
+    {
+      "export": true,
+      "name": "CLAUDE_CLI_DEFAULT_PRICING",
+      "type": "AgentModelPricing",
+      "value": {
+        "cachedInput": 0.1,
+        "input": 1.0,
+        "output": 5.0
+      }
+    },
+    {
+      "export": false,
+      "name": "CLAUDE_JSON_FENCE_RE",
+      "type": "RegExp",
+      "value": ["regex", "```(?:json)?\\s*([\\s\\S]*?)```", "i"]
     },
     {
       "export": true,

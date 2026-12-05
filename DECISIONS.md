@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 578 questions have been decided, 336 records explain them, and of what the records assert, 1759 hold when Lion is run, 0 are broken, 750 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 582 questions have been decided, 338 records explain them, and of what the records assert, 1772 hold when Lion is run, 0 are broken, 754 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -583,7 +583,11 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`duodiscover-stage2-fleet-and-funnel-design`](#duodiscover-stage2-fleet-and-funnel-design) | `duodiscover-stage2-fleet-and-funnel` | [DuoDiscover Stage 2A + 2B: bottom-up progress fleet orchestrator and multi-fidelity GEPA / metaOptimize funnel](#duodiscover-stage2-fleet-and-funnel) |
 | 2026-12-05 | [`merge-queue-auto-conflict-resolver-design`](#merge-queue-auto-conflict-resolver-design) | `bounded-conflict-resolver-and-sweeper` | [Automated Merge-Queue Conflict Resolution, Schema-Safe Refresh, Merge Sweeper, and UI Oracle Gates](#merge-queue-auto-conflict-resolver) |
 | 2026-12-05 | [`autonomous-research-execution-qa-design`](#autonomous-research-execution-qa-design) | `verified-autonomous-research-executor-and-ops-ux` | [Autonomous research execution engine, Mission Control QA fixes, and PostHog/coherence dogfooding](#autonomous-research-execution-qa) |
+| 2026-12-05 | [`agent-trace-memory-stage4-operational-activation`](#agent-trace-memory-stage4-operational-activation) | `dogfood-lion-agent-and-close-live-memory-loop` | [Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)](#agent-trace-memory-stage4) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
+| 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
+| 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 
 <a id="program-representation"></a>
 
@@ -14343,6 +14347,43 @@ Recorded 2026-12-05 in `history/notes/autonomous-research-execution-qa.json`.
 - Holds when Lion is run: `mission-control-real-research-ux` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
 - Holds when Lion is run: `posthog-coherence-autonomous-run` is `supported`. "build a formally verified autonomous research execution engine with mechanical anti-slop gates, adversarial self-healing critique, and full Mission Control web UX"
 
+<a id="agent-trace-memory-stage4-operational-activation"></a>
+
+## agent-trace-memory-stage4-operational-activation
+
+Now: `dogfood-lion-agent-and-close-live-memory-loop`.
+
+- 2026-12-05 `agent-trace-memory-stage4-operational-activation`: `dogfood-lion-agent-and-close-live-memory-loop` over `external-runners-only-without-lion-agent`, `auto-applying-untrusted-worker-procedures`, `cloud-api-key-only-lion-agent`: "Implement Stage 4 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly outside @lionlang/core: upgrade @lionlang/agent with confined write-file tool, first-class local createClaudeCliModelAdapter, and runLionAgentWorktreeTask; wire --runner lion into agent-runner and worker-cli; close the live trace -> auto-distill -> project:prime/worker guardrail-injection loop via verified worker-memory-loop-kernel; add 1-click CSRF-gated approve-proposal/reject-proposal curation and lion runner selection in Mission Control; and expose --operator-token / LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo." (`agent-trace-memory-stage4.json`)
+
+<a id="agent-trace-memory-stage4"></a>
+
+### Agent execution trace-to-memory Stage 4 (Operational loop activation and dogfooding @lionlang/agent as a first-class worker runner)
+
+Recorded 2026-12-05 in `history/notes/agent-trace-memory-stage4.json`.
+
+**Context.** Stages 1-3 built and verified the full trace-to-memory, workflow compiler, hybrid ANN, operator MCP approve, worker trace ingest, Mission Control visibility, and live jaz-eval stack. Stage 4 closes the operational loop so past worker runs automatically distill guardrails surfaced in project:prime and future worker prompts, Mission Control curates pending proposals with 1 click, CLI/repo MCP forwards operator tokens, and Lion's own @lionlang/agent is upgraded and dogfooded as a first-class autonomous worker runner.
+
+**Decision.** Implement Stage 4 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly outside @lionlang/core: upgrade @lionlang/agent with confined write-file tool, first-class local createClaudeCliModelAdapter, and runLionAgentWorktreeTask; wire --runner lion into agent-runner and worker-cli; close the live trace -> auto-distill -> project:prime/worker guardrail-injection loop via verified worker-memory-loop-kernel; add 1-click CSRF-gated approve-proposal/reject-proposal curation and lion runner selection in Mission Control; and expose --operator-token / LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo. Specifically: specs/agent/runtime.lion.json, specs/agent/models.lion.json, and specs/agent/dogfood-runner.lion.json add confined write-file tool support, first-class createClaudeCliModelAdapter (provider claude), and runLionAgentWorktreeTask with preloaded L0/guardrail journal seeding and lossless ATIF-v1.6 export. specs/metrics/worker-memory-loop-kernel.lion.json and specs/metrics/worker-memory-loop.lion.json verify shouldAutoPromoteWorkerGuardrail and close the live trace -> auto-distill -> hybrid-ranked guardrail injection loop across bun run worker and bun run project:prime. specs/metrics/agent-runner.lion.json and specs/metrics/worker-cli.lion.json expose --runner lion executing @lionlang/agent in isolated git worktrees with native ATIF-v1.6 trace ingestion and live guardrail seeding. specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, and packages/metrics/ops/app.lion.json add CSRF-gated approve-proposal and reject-proposal buttons plus lion runner selection in Mission Control while preserving all formal proofs and verifyUiTree. specs/cli/runtime-commands.lion.json, specs/metrics/mcp-repo.lion.json, and docs-model/pages/reference/cli.json expose --operator-token and LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo. specs/metrics/mutations.lion.json adds Stage-4 mutation anchors covering shouldAutoPromoteWorkerGuardrail, ops approve-proposal allowlist, and agent write-file confinement.
+
+**Consequences.** Zero changes to @lionlang/core; @lionlang/agent becomes a first-class dogfoodable autonomous coding worker (bun run worker --runner lion and Mission Control) inside a closed-loop trace -> auto-distill -> preflight/worker guardrail injection and 1-click Mission Control human curation cycle.
+
+**Alternatives considered.**
+
+- Keep bun run worker restricted to external agy/claude/cmd CLIs without a first-class @lionlang/agent runner. Leaves Lion unable to dogfood its own reified journal agent, L0 memory seeding, native ATIF-v1.6 trajectory capture, and write-file/shell confinement on real repository tasks.
+- Auto-apply all untrusted distilled worker procedural strategies directly without curation or Mission Control operator review. Violates PoEM/MINJA provenance separation; only host-attested failure guardrails from observed bounces/failures auto-activate, while untrusted procedural strategies stage into curation_proposal for 1-click CSRF-gated Mission Control or constant-time operator-token MCP approval.
+- Require cloud API keys to run @lionlang/agent locally during dogfooding. Blocks zero-key local dogfooding; adding createClaudeCliModelAdapter directly to @lionlang/agent alongside subq and fireworks runs Lion's own agent loop and tools over the local claude CLI cleanly.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `agent-trace-memory-stage4-operational-activation`: `dogfood-lion-agent-and-close-live-memory-loop`. "Implement Stage 4 of Agent Execution Trace-to-Memory and @lionlang/agent dogfooding strictly outside @lionlang/core: upgrade @lionlang/agent with confined write-file tool, first-class local createClaudeCliModelAdapter, and runLionAgentWorktreeTask; wire --runner lion into agent-runner and worker-cli; close the live trace -> auto-distill -> project:prime/worker guardrail-injection loop via verified worker-memory-loop-kernel; add 1-click CSRF-gated approve-proposal/reject-proposal curation and lion runner selection in Mission Control; and expose --operator-token / LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo."
+- Holds when Lion is run: rule `agent-dogfood-write-file-and-local-claude-rule` holds. "specs/agent/runtime.lion.json, specs/agent/models.lion.json, and specs/agent/dogfood-runner.lion.json add confined write-file tool support, first-class createClaudeCliModelAdapter (provider claude), and runLionAgentWorktreeTask with preloaded L0/guardrail journal seeding and lossless ATIF-v1.6 export."
+- Holds when Lion is run: `agent-write-file-claude-adapter-and-dogfood-runner` is `supported`. "specs/agent/runtime.lion.json, specs/agent/models.lion.json, and specs/agent/dogfood-runner.lion.json add confined write-file tool support, first-class createClaudeCliModelAdapter (provider claude), and runLionAgentWorktreeTask with preloaded L0/guardrail journal seeding and lossless ATIF-v1.6 export."
+- Holds when Lion is run: `metrics-worker-memory-loop-and-preflight-guardrails` is `supported`. "specs/metrics/worker-memory-loop-kernel.lion.json and specs/metrics/worker-memory-loop.lion.json verify shouldAutoPromoteWorkerGuardrail and close the live trace -> auto-distill -> hybrid-ranked guardrail injection loop across bun run worker and bun run project:prime."
+- Holds when Lion is run: `metrics-first-class-lion-agent-worker-runner` is `supported`. "specs/metrics/agent-runner.lion.json and specs/metrics/worker-cli.lion.json expose --runner lion executing @lionlang/agent in isolated git worktrees with native ATIF-v1.6 trace ingestion and live guardrail seeding."
+- Holds when Lion is run: `metrics-ops-proposal-curation-and-lion-runner` is `supported`. "specs/metrics/ops-kernel.lion.json, specs/metrics/ops-server.lion.json, and packages/metrics/ops/app.lion.json add CSRF-gated approve-proposal and reject-proposal buttons plus lion runner selection in Mission Control while preserving all formal proofs and verifyUiTree."
+- Holds when Lion is run: `cli-and-repo-mcp-operator-token-plumbing` is `supported`. "specs/cli/runtime-commands.lion.json, specs/metrics/mcp-repo.lion.json, and docs-model/pages/reference/cli.json expose --operator-token and LION_MCP_OPERATOR_TOKEN on lion mcp and bun run mcp:repo."
+- Holds when Lion is run: `metrics-stage4-mutation-anchors` is `supported`. "specs/metrics/mutations.lion.json adds Stage-4 mutation anchors covering shouldAutoPromoteWorkerGuardrail, ops approve-proposal allowlist, and agent write-file confinement."
+
 <a id="duodiscover-live-fleet-and-ops-activation-design"></a>
 
 ## duodiscover-live-fleet-and-ops-activation-design
@@ -14374,3 +14415,56 @@ Recorded 2026-12-05 in `history/notes/duodiscover-live-fleet-and-ops-activation.
 - Holds when Lion is run: rule `duodiscover-live-fleet-and-ops-invariant` holds. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
 - Holds when Lion is run: `duodiscover-live-fleet-and-ops-ready` is `supported`. "activate DuoDiscover Stage 1 and Stage 2 live inside runWorkerPool (cross-worker briefing injection, stall/budget cap orchestration, and shared fleet-state persistence), surface live fleet and yardstick telemetry in pure Lion Mission Control with formal proofs and TLA+ checks, and verify paired multi-fidelity proc-eval savings plus live Gate-12 self-repair and browser QA with 0 core LOC"
 - Holds when Lion is run: `ui-overflow-x-flex-shrink-collapse` is `fixed`. "Live browser QA also caught and permanently fixed overflow-x flex-column table collapse in @lionlang/ui via flex-shrink: 0 and the universal css/shrinkable-overflow-scroll-box Datalog verifier rule, plus upgraded Stage 1/2 blog snippets to executable Lion JSON proofs."
+
+<a id="single-source-ast-walk-and-primitives"></a>
+
+## single-source-ast-walk-and-primitives
+
+Now: `shared-eval-ast-walker-and-terms-primitives`.
+
+- 2026-12-05 `single-source-ast-walk-and-primitives`: `shared-eval-ast-walker-and-terms-primitives` over `per-module-raw-ast-walkers-and-micro-primitives`: "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="single-source-core-grammar-tables-and-ast-walk"></a>
+
+### Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker
+
+Recorded 2026-12-05 in `history/notes/single-source-core-grammar-tables-and-ast-walk.json`.
+
+**Context.** The code-redundancy architectural audit (pillar 4: single-source-core-grammar-tables-and-ast-walk) identified duplicated grammar/option tables in json-schema.ts (missing QueryOptions.stats and 7 RelationOptions keys), drifted effect-purity tables in lint.ts and induction.ts (missing fact, retract, shared/write, shared/update from calm-kernel.ts), 4 scattered aggregate lists, duplicated comparison-op maps, 10+ ad-hoc AST walkers (including proof.ts walking into quote), buggy fit.ts isRecord, and duplicated micro-primitives (lowerBound, BinaryHeap, RENAMED regex, throughNames/optionalInner, SchemaDescriptor).
+
+**Decision.** Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts. Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts. Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts.
+
+**Consequences.** Eliminates grammar option drift in json-schema.ts, fixes missing linear effect ops in analysis/lint.ts and induction.ts, fixes fit.ts isRecord accepting Exact/ScalarsetAtom/Delayed, fixes proof.ts walking into quoted forms, and consolidates aggregate flags, comparison ops, schema combinator descriptors, AST walking, and core micro-primitives under verified Lion specs while respecting forbidden_layer_edge, pure_kernel_file, and compiled.ts zero-allocation hot paths.
+
+**Alternatives considered.**
+
+- Patch json-schema.ts and lint.ts point-by-point while leaving duplicate tables and AST walkers intact. Leaves k >= 2 independent copies of grammar options, effect purity tables, aggregate capabilities, comparison ops, schema combinator dispatches, and Lion AST walkers that mechanically drift apart.
+- Move shared AST walker into analysis/ or pull core tables into compiled.ts. Violates forbidden_layer_edge (evaluation/logic cannot import analysis) or adds allocation overhead to compiled.ts hot paths.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `single-source-core-grammar-tables-design`: `single-source-json-schema-derivation`. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Stated, not checked by running Lion: decided `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables`. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Stated, not checked by running Lion: decided `single-source-ast-walk-and-primitives`: `shared-eval-ast-walker-and-terms-primitives`. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+- Holds when Lion is run: rule `json-schema-derives-from-query-options-and-special-forms` holds. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Holds when Lion is run: rule `lint-and-induction-derive-purity-from-calm-kernel` holds. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Holds when Lion is run: rule `shared-scope-aware-ast-walker-and-primitives` holds. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+- Holds when Lion is run: `json-schema-derived-from-core-tables` is `supported`. "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+- Holds when Lion is run: `purity-and-aggregate-tables-from-kernels` is `supported`. "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts"
+- Holds when Lion is run: `shared-ast-walk-and-core-micro-primitives` is `supported`. "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts"
+
+<a id="single-source-core-grammar-tables-design"></a>
+
+## single-source-core-grammar-tables-design
+
+Now: `single-source-json-schema-derivation`.
+
+- 2026-12-05 `single-source-core-grammar-tables-design`: `single-source-json-schema-derivation` over `hand-duplicated-json-schema-tables`: "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)
+
+<a id="single-source-effect-and-aggregate-kernels"></a>
+
+## single-source-effect-and-aggregate-kernels
+
+Now: `verified-kernel-capability-tables`.
+
+- 2026-12-05 `single-source-effect-and-aggregate-kernels`: `verified-kernel-capability-tables` over `duplicated-lint-and-induction-op-sets`: "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts" (`single-source-core-grammar-tables-and-ast-walk.json`)

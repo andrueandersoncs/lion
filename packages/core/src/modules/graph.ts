@@ -3,14 +3,14 @@
  * Lion standard library `graph/*` computed-relation algorithms: betweenness (Brandes), components, cycles, dominators (Cooper-Harvey-Kennedy), exact-rational influence, LCA, PageRank, shortestPath (Dijkstra), simplePaths, stronglyConnected (Tarjan SCC), topologicalOrder (Kahn), and transitiveReduction.
  *
  * Formally verified in Lion (`proof/valid?` = true):
- * - [prove] binary heap parent/child index arithmetic inverts left and right child indices for all non-negative integers (proved: true, proof/valid?: true)
+ * - [prove] prefersRoute is irreflexive and strictly asymmetric and isCyclicScc matches SCC cycle semantics (proved: true, proof/valid?: true)
  */
 
 import { defineAlgorithm } from "@/logic/algorithms";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { stronglyConnected as stronglyConnectedGroups } from "@/logic/strata";
-import { addMapSet, compareValues, getMapMap, pushMap, valueKey } from "@/logic/terms";
-import { heapLeft, heapParent, heapRight, isCyclicScc, pageRankBaseMass, prefersRoute, roundMicro } from "@/modules/graph-kernel";
+import { addMapSet, BinaryHeap as Heap, compareValues, getMapMap, pushMap, valueKey } from "@/logic/terms";
+import { isCyclicScc, pageRankBaseMass, prefersRoute, roundMicro } from "@/modules/graph-kernel";
 import { add as addRat, compareNumbers, fromRational, isNumber, type LionNumber, multiply as mulRat, ONE as ONE_RAT, type Rational, sum, toRational, ZERO as ZERO_RAT } from "@/numbers/exact";
 import { graphInfluenceLimitMsg, graphSimplePathsLimitMsg } from "@/logic/solver";
 
@@ -686,62 +686,6 @@ const graphAlgorithm = (name: string, weighted: boolean, extraInputs: readonly s
   const edges = readEdges(name, (tuples as readonly Row[]), weighted);
   return (typeof edges) === "string" ? edges : compute(edges, ...(rest));
 } });
-
-/** A binary heap ordered by `before`. */
-class Heap<T> {
-  private readonly items: T[] = [];
-
-  private readonly before: (a: T, b: T) => boolean;
-
-  constructor(before: (a: T, b: T) => boolean) {
-    this.before = before;
-  }
-
-  get size() {
-    return this.items.length;
-  }
-
-  push(item: T) {
-    const { items } = this;
-    items.push(item);
-    let at = items.length - 1;
-    while (at > 0) {
-      const parent = heapParent(at);
-      if (!(this.before((items[at] as T), (items[parent] as T)))) {
-        break;
-      }
-      [items[at], items[parent]] = [(items[parent] as T), (items[at] as T)];
-      at = parent;
-    }
-  }
-
-  pop(): T | undefined {
-    const { items } = this;
-    const top = items[0];
-    const last = items.pop();
-    if ((items.length > 0) && (last !== undefined)) {
-      items[0] = last;
-      let at = 0;
-      for (; ; ) {
-        const left = heapLeft(at);
-        const right = heapRight(at);
-        let next = at;
-        if ((left < items.length) && this.before((items[left] as T), (items[next] as T))) {
-          next = left;
-        }
-        if ((right < items.length) && this.before((items[right] as T), (items[next] as T))) {
-          next = right;
-        }
-        if (next === at) {
-          break;
-        }
-        [items[at], items[next]] = [(items[next] as T), (items[at] as T)];
-        at = next;
-      }
-    }
-    return top;
-  }
-}
 
 const DAMPING = 0.85;
 

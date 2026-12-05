@@ -1,0 +1,123 @@
+{
+  "alternatives": [
+    {
+      "option": "Patch json-schema.ts and lint.ts point-by-point while leaving duplicate tables and AST walkers intact",
+      "rejected": "Leaves k >= 2 independent copies of grammar options, effect purity tables, aggregate capabilities, comparison ops, schema combinator dispatches, and Lion AST walkers that mechanically drift apart."
+    },
+    {
+      "option": "Move shared AST walker into analysis/ or pull core tables into compiled.ts",
+      "rejected": "Violates forbidden_layer_edge (evaluation/logic cannot import analysis) or adds allocation overhead to compiled.ts hot paths."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts",
+      "says": {
+        "area": "logic",
+        "because": "Single-source derivation eliminates QueryOptions/RelationOptions option drift and dangling special-form $refs mechanically",
+        "chose": "single-source-json-schema-derivation",
+        "decision": "single-source-core-grammar-tables-design",
+        "over": [
+          "hand-duplicated-json-schema-tables"
+        ]
+      }
+    },
+    {
+      "quote": "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts",
+      "says": {
+        "area": "logic",
+        "because": "Putting capability metadata in pure verified-kernel specs keeps pure_kernel_file boundaries intact while preventing linear/markov op drift like missing fact/retract/shared/* ops",
+        "chose": "verified-kernel-capability-tables",
+        "decision": "single-source-effect-and-aggregate-kernels",
+        "over": [
+          "duplicated-lint-and-induction-op-sets"
+        ]
+      }
+    },
+    {
+      "quote": "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts",
+      "says": {
+        "area": "evaluation",
+        "because": "Placing the shared scope-aware AST walker in evaluation/ respects forbidden_layer_edge below analysis/, fixes proof.ts walking into quote, keeps compiled.ts zero-allocation, and removes fit.ts's buggy isRecord check",
+        "chose": "shared-eval-ast-walker-and-terms-primitives",
+        "decision": "single-source-ast-walk-and-primitives",
+        "over": [
+          "per-module-raw-ast-walkers-and-micro-primitives"
+        ]
+      }
+    },
+    {
+      "quote": "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts",
+      "says": {
+        "area": "logic",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "json-schema-derived-from-core-tables",
+            "is": "supported"
+          }
+        ],
+        "rule": "json-schema-derives-from-query-options-and-special-forms",
+        "statement": "packages/core/src/logic/json-schema.ts derives QueryOptions, RelationOptions, and special-form defs from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts"
+      }
+    },
+    {
+      "quote": "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts",
+      "says": {
+        "area": "logic",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "purity-and-aggregate-tables-from-kernels",
+            "is": "supported"
+          }
+        ],
+        "rule": "lint-and-induction-derive-purity-from-calm-kernel",
+        "statement": "packages/core/src/analysis/lint.ts and packages/core/src/logic/induction.ts derive effect purity from calm-kernel.ts, aggregate flags from aggregate-kernel.ts, and comparison ops from range-index-kernel.ts"
+      }
+    },
+    {
+      "quote": "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts",
+      "says": {
+        "area": "evaluation",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "shared-ast-walk-and-core-micro-primitives",
+            "is": "supported"
+          }
+        ],
+        "rule": "shared-scope-aware-ast-walker-and-primitives",
+        "statement": "evaluation/ast-walk.ts provides a shared scope-aware AST walker used across core, cli, and history, while terms.ts unifies describeSchema, throughNames/optionalInner, stripRenameSuffix, lowerBound, and BinaryHeap"
+      }
+    },
+    {
+      "quote": "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts",
+      "says": {
+        "area": "logic",
+        "behavior": "json-schema-derived-from-core-tables",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts",
+      "says": {
+        "area": "logic",
+        "behavior": "purity-and-aggregate-tables-from-kernels",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts",
+      "says": {
+        "area": "evaluation",
+        "behavior": "shared-ast-walk-and-core-micro-primitives",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates grammar option drift in json-schema.ts, fixes missing linear effect ops in analysis/lint.ts and induction.ts, fixes fit.ts isRecord accepting Exact/ScalarsetAtom/Delayed, fixes proof.ts walking into quoted forms, and consolidates aggregate flags, comparison ops, schema combinator descriptors, AST walking, and core micro-primitives under verified Lion specs while respecting forbidden_layer_edge, pure_kernel_file, and compiled.ts zero-allocation hot paths.",
+  "context": "The code-redundancy architectural audit (pillar 4: single-source-core-grammar-tables-and-ast-walk) identified duplicated grammar/option tables in json-schema.ts (missing QueryOptions.stats and 7 RelationOptions keys), drifted effect-purity tables in lint.ts and induction.ts (missing fact, retract, shared/write, shared/update from calm-kernel.ts), 4 scattered aggregate lists, duplicated comparison-op maps, 10+ ad-hoc AST walkers (including proof.ts walking into quote), buggy fit.ts isRecord, and duplicated micro-primitives (lowerBound, BinaryHeap, RENAMED regex, throughNames/optionalInner, SchemaDescriptor).",
+  "decision": "Derive json-schema.ts option schemas and special-form grammar directly from SPECIAL_FORM_NAMES, query-options.ts FORM_OPTIONS, and aggregate-kernel.ts. Derive lint.ts and induction.ts effect purity tables from calm-kernel.ts, unify aggregate capability flags in aggregate-kernel.ts, and unify comparison ops in range-index-kernel.ts. Share one scope-aware walkLionAst/mapLionAst module in evaluation/ast-walk.ts across core, cli, and history, and unify SchemaDescriptor, throughNames/optionalInner, isPlainObject, lowerBound, BinaryHeap, and stripRenameSuffix in terms.ts.",
+  "title": "Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker"
+}

@@ -55,15 +55,16 @@
         "isRelational",
         "isWaitingForm",
         "LogicForm",
+        "logicKey",
         "LogicValue",
         "LogicVariable",
-        "logicKey",
         "memoWeak",
         "ownVariables",
         "patternParts",
         "render",
         "replaceVariables",
         "show",
+        "stripRenameSuffix",
         "termVariables"
       ],
       "typeNames": [
@@ -163,16 +164,6 @@
           "made",
           false
         ]
-      ]
-    },
-    {
-      "name": "RENAMED",
-      "export": false,
-      "afterFunctions": true,
-      "runtimeOnly": true,
-      "value": [
-        "regex",
-        "#\\d+$"
       ]
     },
     {
@@ -4252,11 +4243,8 @@
                       "?"
                     ],
                     [
-                      ".call",
-                      "name",
-                      "replace",
-                      "RENAMED",
-                      ""
+                      "stripRenameSuffix",
+                      "name"
                     ]
                   ]
                 ]

@@ -10,6 +10,10 @@
       "typeNames": ["ChildProcess"]
     },
     {
+      "from": "node:crypto",
+      "names": ["randomBytes"]
+    },
+    {
       "from": "node:fs",
       "names": ["existsSync", "mkdirSync", "readFileSync", "renameSync", "statSync"]
     },
@@ -73,6 +77,10 @@
     {
       "from": "./work-queue.ts",
       "names": ["advanceWorkClock", "enqueueMergeItem", "enqueueWorkTask", "releaseWorkLease"]
+    },
+    {
+      "from": "./worker-memory-loop.ts",
+      "names": ["curateOpsProposalOnSession"]
     }
   ],
   "interfaces": {
@@ -161,6 +169,7 @@
         ["define", "requestedPort", ["if", ["=", [".", "options", "port"], 0], 0, ["clampOpsPort", ["??", [".", "options", "port"], 3040]]]],
         ["define", "storePath", [".", "options", "storePath"]],
         ["define", "pollMs", ["??", [".", "options", "pollIntervalMs"], 2500]],
+        ["define", "opsOperatorToken", [".call", ["randomBytes", 16], "toString", ["quote", "hex"]]],
         ["let", "replicaHandle", ["ts/await", ["openSharedQueueSession", "repoRoot", "storePath", { "readOnly": true }]], "SharedQueueSessionHandle"],
         ["let", "pollInFlight", false, "boolean"],
         ["let", "uiState", ["createDefaultOpsUiState"], "OpsUiState"],
@@ -960,6 +969,17 @@
                   ["if", ["and", ["!=", "found", ["undefined"]], ["!=", [".", "found", "child"], ["null"]]], ["block", ["set!", [".", "found", "status"], ["quote", "stopped"]], [".call", [".", "found", "child"], "kill", ["quote", "SIGTERM"]]]],
                   ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
                   ["return", ["template", ["quote", "Sent SIGTERM to "], "pidTarget"]]
+                ]
+              ],
+              [
+                "if",
+                ["or", ["=", "type", ["quote", "approve-proposal"]], ["=", "type", ["quote", "reject-proposal"]]],
+                [
+                  "block",
+                  ["define", "dec", ["if", ["=", "type", ["quote", "approve-proposal"]], ["quote", "approved"], ["quote", "rejected"]]],
+                  ["define", "msg", ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["curateOpsProposalOnSession", [".", "h", "session"], "opsOperatorToken", "dec", "action"]]]]]],
+                  ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+                  ["return", "msg"]
                 ]
               ],
               ["return", ["quote", "OK"]]
