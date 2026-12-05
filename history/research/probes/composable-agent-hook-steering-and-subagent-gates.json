@@ -1,0 +1,117 @@
+[
+  {
+    "area": "record",
+    "case": "hook-verified-kernel-and-tla",
+    "program": [
+      "begin",
+      ["define", "cli_files", ["repo/files", ["quote", "packages/cli/src"]]],
+      ["define", "pkg_files", ["repo/files", ["quote", "packages/cli"]]],
+      ["define", "has_k", ["array/includes?", "cli_files", ["quote", "packages/cli/src/hook-kernel.ts"]]],
+      ["define", "has_tla", ["array/includes?", "pkg_files", ["quote", "packages/cli/hook-protocol-tla.lion.json"]]],
+      [
+        "cond",
+        [
+          ["and", "has_k", "has_tla"],
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/cli/src/hook-kernel.ts"]]],
+            ["define", "tla", ["repo/read", ["quote", "packages/cli/hook-protocol-tla.lion.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "classifyHookExitCode"]],
+                  ["array/includes?", "exps", ["quote", "classifyHookOutcome"]],
+                  ["array/includes?", "exps", ["quote", "deriveStopHookActive"]],
+                  ["array/includes?", "exps", ["quote", "effectiveContextCharLimit"]],
+                  ["array/includes?", "exps", ["quote", "isOwnLionHookCommand"]],
+                  ["repo/includes-tokens?", "tla", ["quote", ["proof/prove", "proof/smt", "proof/bounds", "proof/invariant", "proof/bmc", "proof/liveness", "proof/refines", "proof/valid?"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "hook-composable-runner-and-cli-commands",
+    "program": [
+      "begin",
+      ["define", "cli_files", ["repo/files", ["quote", "packages/cli/src"]]],
+      ["define", "has_r", ["array/includes?", "cli_files", ["quote", "packages/cli/src/hook-runner.ts"]]],
+      ["define", "has_i", ["array/includes?", "cli_files", ["quote", "packages/cli/src/hook-install.ts"]]],
+      [
+        "cond",
+        [
+          ["and", "has_r", "has_i"],
+          [
+            "begin",
+            ["define", "idx", ["repo/read", ["quote", "packages/cli/src/index.ts"]]],
+            ["define", "r_exps", ["repo/exports", ["quote", "packages/cli/src/hook-runner.ts"]]],
+            ["define", "i_exps", ["repo/exports", ["quote", "packages/cli/src/hook-install.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "idx", ["quote", ["hookCommand", "hooksCommand", "HookContributor"]]],
+                  ["array/includes?", "r_exps", ["quote", "runContributors"]],
+                  ["array/includes?", "r_exps", ["quote", "DEFAULT_CONTRIBUTORS"]],
+                  ["array/includes?", "i_exps", ["quote", "installHooks"]],
+                  ["array/includes?", "i_exps", ["quote", "checkHooks"]],
+                  ["array/includes?", "i_exps", ["quote", "uninstallHooks"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "hook-multi-host-configs-installed",
+    "program": [
+      "begin",
+      ["define", "claude", ["repo/read", ["quote", ".claude/settings.json"]]],
+      ["define", "codex_files", ["repo/files", ["quote", ".codex"]]],
+      ["define", "agy_files", ["repo/files", ["quote", ".agents"]]],
+      ["define", "has_codex", ["array/includes?", "codex_files", ["quote", ".codex/hooks.json"]]],
+      ["define", "has_agy", ["array/includes?", "agy_files", ["quote", ".agents/hooks.json"]]],
+      [
+        "cond",
+        [
+          ["and", "has_codex", "has_agy"],
+          [
+            "begin",
+            ["define", "codex", ["repo/read", ["quote", ".codex/hooks.json"]]],
+            ["define", "agy", ["repo/read", ["quote", ".agents/hooks.json"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["repo/includes-tokens?", "claude", ["quote", ["SessionStart", "PreToolUse", "PostToolUse", "Stop", "SubagentStop", "bun fix --skip=correctness/noUnusedImports"]]],
+                  ["repo/includes-tokens?", "codex", ["quote", ["SessionStart", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"]]],
+                  ["repo/includes-tokens?", "agy", ["quote", ["SessionStart", "PreInvocation", "PreToolUse", "PostToolUse", "Stop", "SubagentStop"]]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

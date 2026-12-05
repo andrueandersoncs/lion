@@ -2968,8 +2968,25 @@
         ["define", "taskRow", ["index", "taskRows", 0]],
         [
           "if",
-          ["=", "taskRow", ["undefined"]],
-          ["return", { "quarantined": "quarantined", "revision": "baseRev" }]
+          ["or", ["=", "taskRow", ["undefined"]], ["=", ["ts/call", ["global", "String"], ["??", [".", "taskRow", "status"], ["quote", ""]]], ["quote", "done"]]],
+          ["return", { "quarantined": false, "revision": "baseRev" }]
+        ],
+        [
+          "define",
+          "existingLeases",
+          ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/lease"], ["qStr", "taskId"], ["quote", "?agent"], ["quote", "?ep"], ["quote", "?_exp"]]]]]
+        ],
+        ["let", "leaseAgent", [".", "req", "agentId"], "string"],
+        ["let", "leaseEpoch", [".", "req", "epoch"], "number"],
+        [
+          "for-of",
+          "lr",
+          "existingLeases",
+          [
+            "block",
+            ["define", "lep", ["ts/call", ["global", "Number"], ["??", [".", "lr", "ep"], 0]]],
+            ["if", ["number/greaterThanOrEqualTo", "lep", "leaseEpoch"], ["block", ["set!", "leaseEpoch", "lep"], ["set!", "leaseAgent", ["ts/call", ["global", "String"], ["??", [".", "lr", "agent"], [".", "req", "agentId"]]]]]]
+          ]
         ],
         [
           "define",
@@ -3017,8 +3034,8 @@
               "array/make",
               ["quote", "work/lease"],
               ["qStr", "taskId"],
-              ["qStr", [".", "req", "agentId"]],
-              [".", "req", "epoch"],
+              ["qStr", "leaseAgent"],
+              "leaseEpoch",
               0
             ],
             [

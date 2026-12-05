@@ -8,14 +8,18 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { resolveSharedProjectDbPath } from "./project-db-collectors.ts";
+import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
-import { cleanSourceTitle, deriveResearchSlug, deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, inferDomainFromText, inferLevelFromText, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision } from "./research-quality-kernel.ts";
-import { assertBranchIsolatedSafety, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
+import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
+import { cleanSourceTitle, deriveResearchSlug, deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, extractArxivIdFromUrl, extractGitHubRepoFromUrl, extractVerdictExcerpt, inferDomainFromText, inferLevelFromText, isCleanHttpUrl, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision, shouldAutoPromoteResearchRun } from "./research-quality-kernel.ts";
+import { assertBranchIsolatedSafety, canAutoLandResearchBranch, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
+import { enqueueMergeItem } from "./work-queue.ts";
 
 export interface HydratedLeadMetadata {
   readonly abstract: string;
@@ -46,6 +50,7 @@ export interface ResearchAuditMetrics {
 
 export interface ResearchExecutionCharter {
   readonly allowAutoMergeToMain: boolean;
+  readonly autoPromoteToQueue?: boolean | undefined;
   readonly budget: {
     readonly circuitBreakerMinPromotions: number;
     readonly circuitBreakerWindow: number;
@@ -74,8 +79,11 @@ export interface AutonomousResearchAgentOutcome {
 }
 
 export interface AutonomousResearchRunOptions {
+  readonly autoLand?: boolean | undefined;
   readonly charter: ResearchExecutionCharter;
+  readonly critic?: boolean | undefined;
   readonly dateCompact: string;
+  readonly deepReview?: boolean | undefined;
   readonly domain?: string | undefined;
   readonly dryRun?: boolean | undefined;
   readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;
@@ -86,31 +94,41 @@ export interface AutonomousResearchRunOptions {
   readonly model?: string | undefined;
   readonly notes?: string | undefined;
   readonly printTimeout?: string | undefined;
+  readonly relatedUrls?: readonly string[] | undefined;
   readonly repoRoot?: string | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
+  readonly storePath?: string | undefined;
   readonly title?: string | undefined;
   readonly url: string;
 }
 
 export interface AutonomousResearchRunReport {
   readonly audit: ResearchAuditMetrics;
+  readonly autoPromotedCount?: number | undefined;
   readonly branchName: string;
   readonly changedFiles: readonly string[];
   readonly commitSha: string;
   readonly completedAt: string;
   readonly costCents: number;
   readonly costUsd: number;
+  readonly criticApplied?: boolean | undefined;
+  readonly deepReviewApplied?: boolean | undefined;
   readonly digestPath: string;
   readonly domain: string;
   readonly dryRun: boolean;
   readonly error: string | undefined;
+  readonly explorerAvailable?: boolean | undefined;
   readonly id: string;
   readonly leadId: string;
   readonly level: string;
   readonly mergeCommand: string;
+  readonly mergeQueued?: boolean | undefined;
   readonly ok: boolean;
+  readonly phase?: "agent" | "failed" | "prefetch" | "repair" | "staged" | "verify" | undefined;
   readonly prefix: string;
+  readonly promotedTaskIds?: readonly string[] | undefined;
+  readonly relatedUrls?: readonly string[] | undefined;
   readonly repairAttempted: boolean;
   readonly reportMarkdown: string;
   readonly reportPath: string;
@@ -139,10 +157,30 @@ const AUTHOR_RE: RegExp = new RegExp("<author>[\\s\\S]*?<name>([\\s\\S]*?)<\\/na
 
 const WS_RE: RegExp = new RegExp("\\s+", "g");
 
+const URL_SPLIT_RE: RegExp = new RegExp("[\\s,]+");
+
 const DIST_PACKAGES: readonly string[] = ["core", "cli", "ui", "rex", "typesafe-ai", "agent", "examples", "history", "site-runtime"];
 
 const collapseSpaces = (raw: string): string =>
   (raw.replace(WS_RE, " ")).trim();
+
+/** Parses whitespace-, newline-, or comma-separated companion URLs into a deduplicated array of clean http/https URLs. */
+export const parseRelatedUrlsText = (raw: string): readonly string[] => {
+  const seen = new Set<string>();
+  const out = [] as string[];
+  for (const part of (raw.trim()).split(URL_SPLIT_RE)) {
+    {
+      const u = part.trim();
+      if (isCleanHttpUrl(u) && !(seen.has(u))) {
+        {
+          seen.add(u);
+          out.push(u);
+        }
+      }
+    }
+  }
+  return out;
+};
 
 /** Fetches official arXiv Atom metadata, GitHub repository API metadata, or cleaned HTML title for a submitted URL, auto-classifies MAP-Elites domain & abstraction level, and derives a clean research slug. */
 export const hydrateResearchLeadMetadata = async (rawUrl: string, existingTitle: string = "", existingDomain: string = "", existingLevel: string = "", fetchFn: typeof fetch | undefined = undefined): Promise<HydratedLeadMetadata> => {
@@ -285,7 +323,7 @@ export const hydrateResearchLeadMetadata = async (rawUrl: string, existingTitle:
   return { abstract, arxivId, authors, categories, defaultBranch, domain, githubRepo, htmlUrl, level, publishedCompact, slug, title, "url": canonicalUrl };
 };
 
-const prefetchPrimarySources = async (worktreeDir: string, prefix: string, meta: HydratedLeadMetadata, fetchFn: typeof fetch | undefined = undefined): Promise<readonly string[]> => {
+const prefetchPrimarySources = async (worktreeDir: string, prefix: string, meta: HydratedLeadMetadata, relatedUrls: readonly string[] = [], fetchFn: typeof fetch | undefined = undefined): Promise<readonly string[]> => {
   const saved = [] as string[];
   const fn = fetchFn ?? fetch;
   const pageTextScript = join(worktreeDir, "skills/lion-research/scripts/page-text.mjs");
@@ -361,6 +399,20 @@ const prefetchPrimarySources = async (worktreeDir: string, prefix: string, meta:
   } else {
     fetchAndSave(meta.url, `${prefix}-primary-source`);
   }
+  let relIdx: number = 0;
+  for (const relUrl of relatedUrls) {
+    {
+      if (!(isCleanHttpUrl(relUrl)) || (relUrl === meta.url)) {
+        continue;
+      }
+      relIdx += 1;
+      fetchAndSave(relUrl, `${prefix}-rel-${relIdx}`);
+      const relArxiv = extractArxivIdFromUrl(relUrl);
+      if (relArxiv.length > 0) {
+        fetchAndSave(`https://arxiv.org/html/${relArxiv}`, `${prefix}-rel-${relIdx}-full`);
+      }
+    }
+  }
   return saved;
 };
 
@@ -371,9 +423,10 @@ const buildExistingOntologySummary = (repoRoot: string): string => {
 };
 
 /** Builds the full Lion proof-building autonomous research prompt (or targeted self-repair prompt) enforcing verbatim quotes, multi-publisher corroboration, live codebase probes, formal Lion proofs, live capability probes, caveats, and all 12 mechanical quality gates. */
-export const buildAutonomousResearchPrompt = (meta: HydratedLeadMetadata, prefix: string, dateCompact: string, ontologySummary: string, prefetchedFiles: readonly string[], userNotes: string = "", repairDiagnostics: string = ""): string => {
+export const buildAutonomousResearchPrompt = (meta: HydratedLeadMetadata, prefix: string, dateCompact: string, ontologySummary: string, prefetchedFiles: readonly string[], userNotes: string = "", repairDiagnostics: string = "", relatedUrls: readonly string[] = []): string => {
   const slug = meta.slug;
   const prefetchedBlock = prefetchedFiles.length > 0 ? prefetchedFiles.join("\n- ") : "(none pre-fetched; fetch primary text via page-text.mjs)";
+  const relatedBlock = relatedUrls.length > 0 ? `\n- Companion Related URLs to synthesize together:\n  - ${relatedUrls.join("\n  - ")}` : "";
   const repairBlock = (repairDiagnostics.trim()).length > 0 ? `\n\nCRITICAL SELF-REPAIR PASS — Fix ALL failing mechanical quality gates below without regressing passing gates:\n${repairDiagnostics}\nRe-run replay, check-quotes, build-explorer, bun run policy, and bun run --cwd packages/site-runtime artifacts before finishing.\n` : "";
   const notesBlock = (userNotes.trim()).length > 0 ? `\nUser focus notes: ${userNotes.trim()}` : "";
   const pubDateHint = meta.publishedCompact.length > 0 ? meta.publishedCompact : dateCompact;
@@ -381,21 +434,27 @@ export const buildAutonomousResearchPrompt = (meta: HydratedLeadMetadata, prefix
   const isGitHub = ghRepo.length > 0;
   const subjectKind = isGitHub ? "GitHub Repository" : (meta.arxivId.length > 0 ? "arXiv Paper" : "Web Source");
   const repoDeepGuide = isGitHub ? `\n   - GITHUB REPOSITORY COMPLETENESS RULE: Inspect the pre-fetched complete file tree (\`research/sources/${prefix}-repo-tree.txt\`) and README (\`research/sources/${prefix}-repo-readme.txt\`). Fetch and save verbatim raw primary sources under \`research/sources/\` for EVERY top-level skill/module/component in the repository (INCLUDING deferred or rejected ones — NEVER describe or count details of a skill/script/module without saving its verbatim source file!) plus key executable/security/measurement scripts (e.g. redactors, test suites, CLI/measurement harnesses, manifests). Ground your comprehensiveness proof universe directly in the exact repository tree count.` : "";
-  return `You are Lion's Autonomous Proof-Building Research Agent executing a complete, publication-grade deep research run inside an isolated git worktree.\nYour output is graded mechanically against 12 strict Lion quality gates and MUST match or exceed the rigor of Lion's best manual research runs (e.g. research/runs/nonstop-research/report.md and research/runs/code-redundancy/report.md).\n${repairBlock}\nTarget Research Subject (${subjectKind}):\n- Title: ${meta.title}\n- URL: ${meta.url}\n- Full-Text HTML URL: ${meta.htmlUrl.length > 0 ? meta.htmlUrl : "(same as URL)"}\n- Authors / Maintainer: ${meta.authors.length > 0 ? meta.authors : "(inspect source)"}\n- Published / Updated: ${pubDateHint}\n- MAP-Elites Niche: domain=\`${meta.domain}\`, level=\`${meta.level}\`\n- Run Slug: \`${slug}\` | Run ID Prefix: \`${prefix}-\` | Today UTC: \`${dateCompact}\`${notesBlock}\n- Pre-fetched primary source files already saved in this worktree:\n- ${prefetchedBlock}\n- ${ontologySummary}\n\nMandatory Proof-Building Research Procedure (follow guidelines/researching.md & skills/lion-research/SKILL.md strictly):\n1. READ FULL PRIMARY EVIDENCE & CORROBORATE INDEPENDENTLY:\n   - Read the pre-fetched primary source text(s) thoroughly (every mechanism, algorithm, script, benchmark, ablation, security boundary, and limitation).${repoDeepGuide}\n   - Fetch and save AT LEAST 2 additional independent external primary sources (from distinct publishers — e.g. key baselines, open specifications, benchmarks, or foundational papers cited by this work, or official primary docs) using \`node skills/lion-research/scripts/page-text.mjs "<url>" > research/sources/${prefix}-<name>.txt\` so findings achieve >= 3 distinct external publishers and multi-publisher \`corroborated\` status.\n   - Check existing runs in \`research/runs/\` (especially \`moldable-ux\`, \`repl-on-lion-ui\`, \`rex-integration\`, \`self-improvement\`, \`nonstop-research\`, \`unified-project-db\`, \`jaz-harness\`, \`autofit\`, \`code-redundancy\`) to reuse vocabulary and build directly on prior Lion findings.\n2. AUDIT LION LIVE AT HEAD (HOST PROBE) + PROVE BOUNDS & SAFETY IN LION (FORMAL PROBE):\n   - Inspect ALL Lion packages relevant to this subject (check \`packages/ui\`, \`packages/rex\` including \`<lion-rex-canvas>\`, \`packages/repl\`, \`packages/site-runtime\`, \`packages/agent\`, \`packages/cli\`, \`packages/metrics\`, \`packages/core\`, \`improvement/\`, \`policy/\`, \`skills/\`, \`docs-model/\`).\n   - Write an executable host audit probe \`research/probes/${slug}/run.mjs\` (hoist all regexes to top-level constants and run \`bunx ultracite check research/probes/${slug}\` so Pass 1 passes lint cleanly!) that measures concrete, real Lion codebase metrics/gaps relevant to the subject and saves verbatim output via \`emitOrSnapshot\` (from \`research/probes/safe-runner.mjs\`) into \`research/sources/lion-host-${prefix}-${dateCompact}.txt\`. Run it with \`--snapshot\`.\n   - Write an executable Lion formal proof suite \`research/probes/${prefix}-formal-proofs.json\` using real \`proof/bounds\`, \`proof/prove\`, \`proof/smt\`, \`proof/invariant\`, \`proof/bmc\`, and \`proof/valid?\` proving quantitative speedup/cost/fidelity bounds and safety/refinement guarantees relevant to adopting the paper's mechanisms in Lion! Run \`node research/probes/run.mjs lion-probes-${prefix}-${dateCompact} ${prefix}-formal-proofs\` so its verbatim \`proof/valid? = true\` output is saved in \`research/sources/lion-probes-${prefix}-${dateCompact}.txt\`. Also write a kernel-verified Lion proof of comprehensiveness \`research/probes/${prefix}-comprehensiveness-proof.json\` (\`proof/prove\` + \`proof/valid?\` + counterfactual \`assuming\` omission checks over the grounded scope universe, verified with \`bun packages/cli/dist/bin.mjs\`) and register \`["comprehensiveness_proof", "${slug}", <universe_n>, <covered_n>, "research/probes/${prefix}-comprehensiveness-proof.json"]\` in the frame step (enforced by \`bun run policy\`).\n   - IMPORTANT timestamp rule: for any \`Lion probes\` source published today, ALWAYS use 14-digit timestamp integer \`${dateCompact}HHMMSS\` (e.g. \`${dateCompact}153000\`) instead of 8-digit \`${dateCompact}\` to avoid same-day \`probe_contradiction\` ties!\n3. EXTEND LION'S SHARED RESEARCH ONTOLOGY (\`research/steps/\` & \`research/notes/\`):\n   - Read \`research/steps/01-frame.src.json\` and a recent frame step like \`research/steps/20261204-142000-mux-frame.json\` (plus \`research/runs/nonstop-research/page.json\`) so every relation & \`Says\` schema matches 100%.\n   - Create conflict-free timestamped steps:\n     * \`research/steps/${dateCompact}-150000-${prefix}-frame.json\`: weigh >= 5 concrete candidates (\`candidate\`, \`weighed_in\` with \`"${slug}"\`, \`uses\`, \`offers\`, \`builds_on\` where staged, plus at least 1 deferred/rejected option so tradeoffs are sharp!), explicit \`concern\`, \`concern_meta\` (\`inherent_limit\`|\`gateable_tradeoff\`|\`complexity_cost\`|\`composability_break\`), \`mitigation\`, >= 3 formal \`obligation\`s (\`${prefix}-ob-...\`) with data-driven \`closed_obligation\` rules, >= 3 \`assumption\`s (\`${prefix}-a-...\`) with \`violated\` rules (testing real hypotheses where evidence confirms or overturns them!), and the mandatory \`["invariant", ["and", ["weighed_in", "?c", ["quote", "${slug}"]], ["unexamined_adoption", "?c"]], {"assert": "none"}]\`.\n     * \`research/notes/${dateCompact}-150001-${prefix}-sources.json\` -> \`node skills/lion-research/scripts/record.mjs ...\` -> \`research/steps/${dateCompact}-150001-${prefix}-sources.json\` (verbatim quotes from all external sources, including \`covers\` with \`"is": false\` for every \`concern_meta\` caveat — NEVER \`is: true\`!).\n     * \`research/notes/${dateCompact}-150002-${prefix}-lion.json\` -> \`record.mjs\` -> \`research/steps/${dateCompact}-150002-${prefix}-lion.json\` (verbatim quotes from host probe & formal proof probe outputs!).\n   - Every number in \`says\` MUST appear verbatim as digits in its \`quote\` (keep \`unquoted = []\`!). Every claim MUST be read by an \`answer\` rule.\n4. LIVE OFFLINE CAPABILITY PROBES (\`research/probes/capabilities/${slug}.json\`):\n   - Create \`research/probes/capabilities/${slug}.json\` with >= 4 deterministic offline boolean probes (\`{"id": "cap-${prefix}-...", "run": "${slug}", "feature": "<exact feature string matching offers/lion claim>", "program": <pure Lion expr using repo/files, repo/read, repo/json, string/includes, array/length, and/or/cond — NO repo/run, NO network>}\`) covering EVERY present-tense \`{"lion": feature, "has": true/false}\` claim in this run.\n5. REPORT, INTERACTIVE PAGE, README & FRONTIER TAXONOMY:\n   - Write \`research/runs/${slug}/report.md\` (thorough, deeply specific, >= 5,000 bytes) with sections: \`## Verdict\`, deep technical analysis of the paper's mechanisms & empirical benchmarks, \`## Staged Adoption Roadmap, Package Placement & Concrete Lion Caveats\` (explicit table with \`@lionlang/core\` LOC impact, Goal #1 composability, Goal #2 complexity, package placement, and concrete gates for every adopted option), \`## Already Covered, Deferred & Rejected Options\`, \`## Formal Proof Obligations\`, \`## Assumptions Tested\`, \`## Epistemic Integrity, Corroboration & Limits\`, and \`## Sources\`.\n   - Write \`research/runs/${slug}/page.json\` matching the exact schema of \`research/runs/nonstop-research/page.json\`.\n   - Append a row for \`${slug}\` to the runs table in \`research/README.md\`.\n   - Add \`["explored_run", "${slug}", "${meta.domain}", "${meta.level}"]\` to the fact block in \`research/frontier/taxonomy.json\`.\n6. VERIFY ALL 12 MECHANICAL GATES BEFORE FINISHING (DO NOT run git commit; leave verified files in working tree):\n   - \`(cd research && LION_CLI="bun ../packages/cli/dist/bin.mjs" node ../skills/lion-research/scripts/replay.mjs --no-cache)\`\n   - \`(cd research && node ../skills/lion-research/scripts/check-quotes.mjs)\`\n   - \`(cd research && LION_CLI="bun ../packages/cli/dist/bin.mjs" node ../skills/lion-research/scripts/lion.mjs checks.json --database model.json)\` -> confirm 0 unquoted, 0 misquoted, 0 probe_contradiction, 0 inverted_concern_claim, 0 unexamined_adoption, 0 unjudged, 0 unread claims, 0 open_obligation for \`${prefix}-\`.\n   - \`(cd research && LION_CLI="bun ../packages/cli/dist/bin.mjs" node ../skills/lion-research/scripts/build-explorer.mjs model.json --page runs/${slug}/page.json --out runs/${slug}/explorer.html)\` -> confirm clean build, then remove untracked \`research/model.json\`, \`research/runs/${slug}/explorer.html\`, and \`research/runs/${slug}/page-check.json\`.\n   - \`bun run policy\` -> confirm 0 violations!\n   - \`bun run --cwd packages/site-runtime artifacts\` -> confirm \`docs/research.html\` builds cleanly!\n`;
+  return `You are Lion's Autonomous Proof-Building Research Agent executing a complete, publication-grade deep research run inside an isolated git worktree.\nYour output is graded mechanically against 12 strict Lion quality gates and MUST match or exceed the rigor of Lion's best manual research runs (e.g. research/runs/nonstop-research/report.md and research/runs/code-redundancy/report.md).\n${repairBlock}\nTarget Research Subject (${subjectKind}):\n- Title: ${meta.title}\n- URL: ${meta.url}\n- Full-Text HTML URL: ${meta.htmlUrl.length > 0 ? meta.htmlUrl : "(same as URL)"}\n- Authors / Maintainer: ${meta.authors.length > 0 ? meta.authors : "(inspect source)"}\n- Published / Updated: ${pubDateHint}\n- MAP-Elites Niche: domain=\`${meta.domain}\`, level=\`${meta.level}\`\n- Run Slug: \`${slug}\` | Run ID Prefix: \`${prefix}-\` | Today UTC: \`${dateCompact}\`${relatedBlock}${notesBlock}\n- Pre-fetched primary source files already saved in this worktree:\n- ${prefetchedBlock}\n- ${ontologySummary}\n\nMandatory Proof-Building Research Procedure (follow guidelines/researching.md & skills/lion-research/SKILL.md strictly):\n1. READ FULL PRIMARY EVIDENCE & CORROBORATE INDEPENDENTLY:\n   - Read the pre-fetched primary source text(s) thoroughly (every mechanism, algorithm, script, benchmark, ablation, security boundary, and limitation).${repoDeepGuide}\n   - Fetch and save AT LEAST 2 additional independent external primary sources (from distinct publishers — e.g. key baselines, open specifications, benchmarks, or foundational papers cited by this work, or official primary docs) using \`node skills/lion-research/scripts/page-text.mjs "<url>" > research/sources/${prefix}-<name>.txt\` so findings achieve >= 3 distinct external publishers and multi-publisher \`corroborated\` status.\n   - Check existing runs in \`research/runs/\` (especially \`moldable-ux\`, \`repl-on-lion-ui\`, \`rex-integration\`, \`self-improvement\`, \`nonstop-research\`, \`unified-project-db\`, \`jaz-harness\`, \`autofit\`, \`code-redundancy\`) to reuse vocabulary and build directly on prior Lion findings.\n2. AUDIT LION LIVE AT HEAD (HOST PROBE) + PROVE BOUNDS & SAFETY IN LION (FORMAL PROBE):\n   - Inspect ALL Lion packages relevant to this subject (check \`packages/ui\`, \`packages/rex\` including \`<lion-rex-canvas>\`, \`packages/repl\`, \`packages/site-runtime\`, \`packages/agent\`, \`packages/cli\`, \`packages/metrics\`, \`packages/core\`, \`improvement/\`, \`policy/\`, \`skills/\`, \`docs-model/\`).\n   - Write an executable host audit probe \`research/probes/${slug}/run.mjs\` (hoist all regexes to top-level constants and run \`bunx ultracite check research/probes/${slug}\` so Pass 1 passes lint cleanly!) that measures concrete, real Lion codebase metrics/gaps relevant to the subject and saves verbatim output via \`emitOrSnapshot\` (from \`research/probes/safe-runner.mjs\`) into \`research/sources/lion-host-${prefix}-${dateCompact}.txt\`. Run it with \`--snapshot\`.\n   - Write an executable Lion formal proof suite \`research/probes/${prefix}-formal-proofs.json\` using real \`proof/bounds\`, \`proof/prove\`, \`proof/smt\`, \`proof/invariant\`, \`proof/bmc\`, and \`proof/valid?\` proving quantitative speedup/cost/fidelity bounds and safety/refinement guarantees relevant to adopting the paper's mechanisms in Lion! Run \`node research/probes/run.mjs lion-probes-${prefix}-${dateCompact} ${prefix}-formal-proofs\` so its verbatim \`proof/valid? = true\` output is saved in \`research/sources/lion-probes-${prefix}-${dateCompact}.txt\`. Also write a kernel-verified Lion proof of comprehensiveness \`research/probes/${prefix}-comprehensiveness-proof.json\` (\`proof/prove\` + \`proof/valid?\` + counterfactual \`assuming\` omission checks over the grounded scope universe, verified with \`bun packages/cli/dist/bin.mjs\`) and register \`["comprehensiveness_proof", "${slug}", <universe_n>, <covered_n>, "research/probes/${prefix}-comprehensiveness-proof.json"]\` in the frame step (enforced by \`bun run policy\`).\n   - IMPORTANT timestamp rule: for any \`Lion probes\` source published today, ALWAYS use 14-digit timestamp integer \`${dateCompact}HHMMSS\` (e.g. \`${dateCompact}153000\`) instead of 8-digit \`${dateCompact}\` to avoid same-day \`probe_contradiction\` ties!\n3. EXTEND LION'S SHARED RESEARCH ONTOLOGY (\`research/steps/\` & \`research/notes/\`):\n   - Read \`research/steps/01-frame.src.json\` and a recent frame step like \`research/steps/20261204-142000-mux-frame.json\` (plus \`research/runs/nonstop-research/page.json\`) so every relation & \`Says\` schema matches 100%.\n   - Create conflict-free timestamped steps:\n     * \`research/steps/${dateCompact}-150000-${prefix}-frame.json\`: weigh >= 5 concrete candidates (\`candidate\`, \`weighed_in\` with \`"${slug}"\`, \`uses\`, \`offers\`, \`builds_on\` where staged, plus at least 1 deferred/rejected option so tradeoffs are sharp!), explicit \`concern\`, \`concern_meta\` (\`inherent_limit\`|\`gateable_tradeoff\`|\`complexity_cost\`|\`composability_break\`), \`mitigation\`, >= 3 formal \`obligation\`s (\`${prefix}-ob-...\`) with data-driven \`closed_obligation\` rules, >= 3 \`assumption\`s (\`${prefix}-a-...\`) with \`violated\` rules (testing real hypotheses where evidence confirms or overturns them!), and the mandatory \`["invariant", ["and", ["weighed_in", "?c", ["quote", "${slug}"]], ["unexamined_adoption", "?c"]], {"assert": "none"}]\`.\n     * \`research/notes/${dateCompact}-150001-${prefix}-sources.json\` -> \`node skills/lion-research/scripts/record.mjs ...\` -> \`research/steps/${dateCompact}-150001-${prefix}-sources.json\` (verbatim quotes from all external sources, including \`covers\` with \`"is": false\` for every \`concern_meta\` caveat — NEVER \`is: true\`!).\n     * \`research/notes/${dateCompact}-150002-${prefix}-lion.json\` -> \`record.mjs\` -> \`research/steps/${dateCompact}-150002-${prefix}-lion.json\` (verbatim quotes from host probe & formal proof probe outputs!).\n   - Every number in \`says\` MUST appear verbatim as digits in its \`quote\` (keep \`unquoted = []\`!). Every claim MUST be read by an \`answer\` rule.\n4. LIVE OFFLINE CAPABILITY PROBES (\`research/probes/capabilities/${slug}.json\`):\n   - Create \`research/probes/capabilities/${slug}.json\` with >= 4 deterministic offline boolean probes (\`{"id": "cap-${prefix}-...", "run": "${slug}", "feature": "<exact feature string matching offers/lion claim>", "program": <pure Lion expr using repo/files, repo/read, repo/json, string/includes, array/length, and/or/cond — NO repo/run, NO network>}\`) covering EVERY present-tense \`{"lion": feature, "has": true/false}\` claim in this run.\n5. REPORT, INTERACTIVE PAGE, README & FRONTIER TAXONOMY:\n   - Write \`research/runs/${slug}/report.md\` (thorough, deeply specific, >= 5,000 bytes) with sections: \`## Verdict\`, deep technical analysis of the paper's mechanisms & empirical benchmarks, \`## Staged Adoption Roadmap, Package Placement & Concrete Lion Caveats\` (explicit table with \`@lionlang/core\` LOC impact, Goal #1 composability, Goal #2 complexity, package placement, and concrete gates for every adopted option), \`## Already Covered, Deferred & Rejected Options\`, \`## Formal Proof Obligations\`, \`## Assumptions Tested\`, \`## Epistemic Integrity, Corroboration & Limits\`, and \`## Sources\`.\n   - Write \`research/runs/${slug}/page.json\` matching the exact schema of \`research/runs/nonstop-research/page.json\`.\n   - Append a row for \`${slug}\` to the runs table in \`research/README.md\`.\n   - Add \`["explored_run", "${slug}", "${meta.domain}", "${meta.level}"]\` to the fact block in \`research/frontier/taxonomy.json\`.\n6. VERIFY ALL 12 MECHANICAL GATES BEFORE FINISHING (DO NOT run git commit; leave verified files in working tree):\n   - \`(cd research && LION_CLI="bun ../packages/cli/dist/bin.mjs" node ../skills/lion-research/scripts/replay.mjs --no-cache)\`\n   - \`(cd research && node ../skills/lion-research/scripts/check-quotes.mjs)\`\n   - \`(cd research && LION_CLI="bun ../packages/cli/dist/bin.mjs" node ../skills/lion-research/scripts/lion.mjs checks.json --database model.json)\` -> confirm 0 unquoted, 0 misquoted, 0 probe_contradiction, 0 inverted_concern_claim, 0 unexamined_adoption, 0 unjudged, 0 unread claims, 0 open_obligation for \`${prefix}-\`.\n   - \`(cd research && LION_CLI="bun ../packages/cli/dist/bin.mjs" node ../skills/lion-research/scripts/build-explorer.mjs model.json --page runs/${slug}/page.json --out runs/${slug}/explorer.html)\` -> confirm clean build, then remove untracked \`research/model.json\`, \`research/runs/${slug}/explorer.html\`, and \`research/runs/${slug}/page-check.json\`.\n   - \`bun run policy\` -> confirm 0 violations!\n   - \`bun run --cwd packages/site-runtime artifacts\` -> confirm \`docs/research.html\` builds cleanly!\n`;
 };
 
-/** Independently audits an autonomous research worktree against all 12 mechanical quality gates (replay, quotes, Datalog hygiene, closed obligations, substantive report, explorer build, multi-publisher corroboration, host/formal/live capability probes, policy, and site artifacts). */
+/** Builds a Phase-3 adversarial senior-maintainer critic-and-refiner prompt auditing a passing research run against Lion's manual gold-standard bar to expand sources, codebase precision, formal rigor, and caveats. */
+export const buildAdversarialCriticPrompt = (slug: string, prefix: string, url: string, passedCount: number, totalCount: number): string => {
+  return `Adversarial Critic & Depth Refinement Pass for autonomous research run \`${slug}\` (prefix \`${prefix}-\`, target: ${url}, current scorecard: ${passedCount}/${totalCount}).\nAudit and UPGRADE the worktree directly against our gold-standard manual run \`research/runs/duckdb/report.md\` across five dimensions:\n1. SOURCE COMPLETENESS: Archive missed subpages/specs on \`${url}\` and ensure every recommended adoption has >= 3 independent external publishers.\n2. LION CODEBASE PRECISION: Verify every present-tense Lion capability claim against actual files in \`packages/core\`, \`packages/metrics\`, \`packages/agent\`, \`packages/cli\`, \`skills/\` and back it with deterministic offline capability probes in \`research/probes/capabilities/${slug}.json\`.\n3. FORMAL PROOF RIGOR: Strengthen obligations using real Lion solver proofs (\`proof/prove\`, \`proof/smt\`, \`proof/bounds\`, \`proof/invariant\`, \`proof/bmc\`, \`proof/liveness\`, \`proof/refines\`, \`proof/sensitivity\`, \`graph/cycles\`, \`graph/dominators\`).\n4. CAVEATS & ANTI-PATTERNS: Ensure every adoption states concrete Goal #1/#2 tradeoffs, package placement, and required gates, and model conflicting patterns as deferred/rejected.\n5. STRICT PROSE & LINT CHECK: Re-run \`replay.mjs --no-cache\`, \`check-quotes.mjs\`, \`check-report.mjs --report research/runs/${slug}/report.md --facts research/model.json\`, \`build-explorer.mjs model.json --page runs/${slug}/page.json --out runs/${slug}/explorer.html\`, \`bunx ultracite check research/probes/${slug}\`, \`bun run --cwd packages/site-runtime artifacts\`, and \`bun run policy\`. Remove untracked \`research/model.json\`, \`explorer.html\`, and \`page-check.json\`. Do NOT commit.`;
+};
+
+/** Independently audits an autonomous research worktree against all 12 mechanical quality gates (replay, quotes, Datalog hygiene, closed obligations, substantive report + check-report.mjs --facts, explorer build, multi-publisher corroboration, host/formal/live capability probes, policy + ultracite probe lint, and site artifacts). */
 export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: string, prefix: string): ResearchAuditMetrics => {
+  const absWorktreeDir = resolve(worktreeDir);
   const detailLog = [] as string[];
-  const researchDir = join(worktreeDir, "research");
-  const cliBin = join(worktreeDir, "packages/cli/dist/bin.mjs");
-  const lionEnv = { ...(gitEnvForCwd(worktreeDir)), "LION_CLI": `bun ${cliBin}` };
-  const replayRes = spawnSync("node", [join(worktreeDir, "skills/lion-research/scripts/replay.mjs"), "--no-cache"], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
+  const researchDir = join(absWorktreeDir, "research");
+  const cliBin = join(absWorktreeDir, "packages/cli/dist/bin.mjs");
+  const lionEnv = { ...(gitEnvForCwd(absWorktreeDir)), "LION_CLI": `bun ${cliBin}` };
+  const replayRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/replay.mjs"), "--no-cache"], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
   const replayOk = replayRes.status === 0;
   if (!(replayOk)) {
     detailLog.push(`replay.mjs failed: ${(((replayRes.stderr ?? replayRes.stdout) ?? "error")).slice(0, 400)}`);
   }
-  const quotesRes = spawnSync("node", [join(worktreeDir, "skills/lion-research/scripts/check-quotes.mjs")], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 16_777_216 });
+  const quotesRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/check-quotes.mjs")], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 16_777_216 });
   const quotesOk = quotesRes.status === 0;
   if (!(quotesOk)) {
     detailLog.push(`check-quotes.mjs failed: ${(((quotesRes.stderr ?? quotesRes.stdout) ?? "error")).slice(0, 400)}`);
@@ -413,7 +472,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
     {
       const prefDash = `${prefix}-`;
       const auditProg = JSON.stringify({ "candidates": ["find", "?c", ["weighed_in", "?c", ["quote", slug]]], "closedObs": ["find", "?o", ["and", ["closed_obligation", "?o", "?_s", "?_d"], ["string/startsWith", "?o", ["quote", prefDash]]]], "extPubs": ["aggregate/unique", ["find", "?p", ["and", ["source", "?s", "?_u", "?_t", "?p", "?_k", "?_d"], ["string/startsWith", "?s", ["quote", prefDash]], ["!=", "?p", ["quote", "Lion probes"]]]]], "inverted": ["find", "?c", ["inverted_concern_claim", "?c", "?_f", "?_t"]], "misquoted": ["find", "?c", ["misquoted", "?c", "?_to", "?_q", "?_r", "?_s"]], "openObs": ["find", "?o", ["and", ["open_obligation", "?o"], ["string/startsWith", "?o", ["quote", prefDash]]]], "probeContra": ["find", "?f", ["probe_contradiction", "?f"]], "unexamined": ["find", "?c", ["and", ["weighed_in", "?c", ["quote", slug]], ["unexamined_adoption", "?c"]]], "unjudged": ["find", "?c", ["and", ["weighed_in", "?c", ["quote", slug]], ["unjudged", "?c"]]], "unquoted": ["find", "?c", ["and", ["unquoted", "?c", "?_f", "?_v"], ["string/startsWith", "?c", ["quote", prefDash]]]], "unreadClaims": ["find", "?c", ["and", ["claim", "?c", "?_s", "?_q", "?_y"], ["string/startsWith", "?c", ["quote", prefDash]], ["not", ["answer", "?_a", "?_v", "?c"]]]] });
-      const qRes = spawnSync("bun", [cliBin, "-e", auditProg, "--database", modelPath], { "cwd": worktreeDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
+      const qRes = spawnSync("bun", [cliBin, "-e", auditProg, "--database", modelPath], { "cwd": absWorktreeDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
       if (qRes.status === 0) {
         try {
           {
@@ -466,9 +525,19 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
       const repTxt = readFileSync(reportFile, "utf8");
       reportBytes = (statSync(reportFile)).size;
       const repLower = repTxt.toLowerCase();
-      reportSubstantive = (reportBytes >= 3500) && repLower.includes("verdict") && repLower.includes("caveat") && repLower.includes("obligation") && repLower.includes("assumption") && repLower.includes("sources");
+      let proseOk: boolean = true;
+      if (replayOk && existsSync(modelPath) && existsSync(join(absWorktreeDir, "skills/lion-research/scripts/check-report.mjs"))) {
+        {
+          const crRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/check-report.mjs"), "--report", reportFile, "--facts", modelPath], { "cwd": absWorktreeDir, "encoding": "utf8", "env": lionEnv });
+          proseOk = crRes.status === 0;
+          if (!(proseOk)) {
+            detailLog.push(`check-report.mjs --facts failed: ${((crRes.stderr ?? crRes.stdout)).slice(0, 350)}`);
+          }
+        }
+      }
+      reportSubstantive = proseOk && (reportBytes >= 3500) && repLower.includes("verdict") && repLower.includes("caveat") && repLower.includes("obligation") && repLower.includes("assumption") && repLower.includes("sources");
       if (!(reportSubstantive)) {
-        detailLog.push(`report.md too thin or missing required sections (${reportBytes} bytes)`);
+        detailLog.push(`report.md too thin, failed check-report.mjs --facts, or missing required sections (${reportBytes} bytes)`);
       }
     }
   } else {
@@ -479,7 +548,7 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
   let pageBuiltOk: boolean = false;
   if (replayOk && existsSync(pageFile) && existsSync(modelPath)) {
     {
-      const expRes = spawnSync("node", [join(worktreeDir, "skills/lion-research/scripts/build-explorer.mjs"), "model.json", "--page", `runs/${slug}/page.json`, "--out", `runs/${slug}/explorer.html`], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
+      const expRes = spawnSync("node", [join(absWorktreeDir, "skills/lion-research/scripts/build-explorer.mjs"), "model.json", "--page", `runs/${slug}/page.json`, "--out", `runs/${slug}/explorer.html`], { "cwd": researchDir, "encoding": "utf8", "env": lionEnv, "maxBuffer": 33_554_432 });
       pageBuiltOk = (expRes.status === 0) && existsSync(expOut);
       if (!(pageBuiltOk)) {
         detailLog.push(`build-explorer.mjs failed: ${(((expRes.stderr ?? expRes.stdout) ?? "error")).slice(0, 350)}`);
@@ -518,22 +587,28 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
   if (!(liveCapProbesPresent)) {
     detailLog.push(`Need >= 3 live capability probes in research/probes/capabilities/${slug}.json (found ${liveCapProbesCount})`);
   }
-  const polRes = spawnSync("bun", ["run", "policy"], { "cwd": worktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 33_554_432 });
+  const polRes = spawnSync("bun", ["run", "policy"], { "cwd": absWorktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 33_554_432 });
   let probeLintOk: boolean = true;
   if (hostProbePresent) {
     {
-      const lintRes = spawnSync("bunx", ["ultracite", "check", `research/probes/${slug}`], { "cwd": worktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
+      const lintRes = spawnSync("bunx", ["ultracite", "check", `research/probes/${slug}`], { "cwd": absWorktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 16_777_216 });
       probeLintOk = lintRes.status === 0;
       if (!(probeLintOk)) {
         detailLog.push(`ultracite check on research/probes/${slug} failed (hoist top-level regexes and format cleanly): ${(((lintRes.stderr ?? lintRes.stdout) ?? "lint error")).slice(0, 350)}`);
       }
     }
   }
-  const policyOk = (polRes.status === 0) && probeLintOk;
+  const unrelatedDiffRes = gitExec(worktreeDir, ["diff", "--name-only", "HEAD"]);
+  const unrelatedFiles = findUnrelatedModifiedResearchFiles((unrelatedDiffRes.ok ? unrelatedDiffRes.stdout.split("\n") : []), slug, prefix);
+  const isolationOk = unrelatedFiles.length === 0;
+  if (!(isolationOk)) {
+    detailLog.push(`Unrelated prior-run research files modified (restore via \`git checkout HEAD -- <file>\`): ${unrelatedFiles.join(", ")}`);
+  }
+  const policyOk = (polRes.status === 0) && probeLintOk && isolationOk;
   if (polRes.status !== 0) {
     detailLog.push(`bun run policy failed: ${(((polRes.stderr ?? polRes.stdout) ?? "error")).slice(0, 400)}`);
   }
-  const artRes = spawnSync("bun", ["run", "--cwd", "packages/site-runtime", "artifacts"], { "cwd": worktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 33_554_432 });
+  const artRes = spawnSync("bun", ["run", "--cwd", "packages/site-runtime", "artifacts"], { "cwd": absWorktreeDir, "encoding": "utf8", "env": cleanGitEnv(), "maxBuffer": 33_554_432 });
   const artifactsOk = artRes.status === 0;
   if (!(artifactsOk)) {
     detailLog.push(`site-runtime artifacts failed: ${(((artRes.stderr ?? artRes.stdout) ?? "error")).slice(0, 350)}`);
@@ -541,6 +616,33 @@ export const auditAutonomousResearchWorktree = (worktreeDir: string, slug: strin
   const checks = { artifactsOk, corroboratedPublishersOk, formalProofPresent, hostProbePresent, liveCapProbesPresent, obligationsClosed, pageBuiltOk, policyOk, quotesOk, replayOk, reportSubstantive, zeroMisquoted, zeroUnexamined, zeroUnquoted };
   const scorecard = evaluateResearchQualityGates(checks);
   return { candidatesCount, checks, closedObligationsCount, detailLog, externalPublishersCount, liveCapProbesCount, reportBytes, scorecard };
+};
+
+/** Filters `git diff --name-only HEAD` paths to flag any pre-existing tracked file under research/{steps,notes,sources,runs} belonging to an earlier unrelated research run. */
+export const findUnrelatedModifiedResearchFiles = (modifiedPaths: readonly string[], slug: string, prefix: string): readonly string[] => {
+  const flagged = [] as string[];
+  for (const rawRel of modifiedPaths) {
+    {
+      const rel = rawRel.trim();
+      if (rel.length === 0) {
+        continue;
+      }
+      const isPriorHistory = rel.startsWith("research/steps/") || rel.startsWith("research/notes/") || rel.startsWith("research/sources/");
+      const belongsToRun = rel.includes(`-${prefix}-`) || rel.includes(`/${prefix}-`) || rel.includes(slug);
+      if (isPriorHistory && !(belongsToRun)) {
+        flagged.push(rel);
+      }
+      if (rel.startsWith("research/runs/") && !(rel.startsWith(`research/runs/${slug}/`))) {
+        flagged.push(rel);
+      }
+    }
+  }
+  return flagged;
+};
+
+/** Builds an independent principal-architect adversarial review & elevation prompt executed after baseline 12-gate verification passes when `--deep-review` is enabled. */
+export const buildAdversarialReviewPrompt = (meta: HydratedLeadMetadata, prefix: string): string => {
+  return `Independent Adversarial Principal-Architect Review Pass for research run \`${meta.slug}\` (prefix \`${prefix}\`, target ${meta.url}).\n\nAll baseline 12 mechanical gates passed. Perform one focused critique & elevation pass:\n1. **Primary-Source & Failure-Mode Depth:** Verify \`research/runs/${meta.slug}/report.md\` inspects concrete source code, algorithms, and failure modes rather than surface README claims; deepen any thin technical claim or counter-evidence with verbatim quotes.\n2. **Lion Host Audit Sharpness:** Check \`research/probes/${meta.slug}/run.mjs\` for missed Lion edge cases, security/policy blind spots, or \`@lionlang/core\` bloat boundaries.\n3. **Formal Proof Non-Triviality:** Ensure every \`proof/prove\`, \`proof/bounds\`, \`proof/invariant\`, \`proof/bmc\`, or \`proof/smt\` theorem in \`research/probes/${prefix}-*.json\` proves a genuine non-tautological domain property with \`proof/valid? = true\`.\n4. **Strict Isolation & Green Gates:** NEVER modify pre-existing files in \`research/steps/\`, \`research/notes/\`, \`research/sources/\`, or \`research/runs/\` belonging to earlier runs. Rebuild \`explorer.html\`, run \`bun run --cwd packages/site-runtime artifacts\`, verify \`replay.mjs --no-cache\`, \`check-quotes.mjs\`, \`bunx ultracite check research/probes/${meta.slug}\`, and \`bun run policy\` pass with 0 errors. Do NOT run \`git commit\`.`;
 };
 
 const updateInboxLeadStatus = (repoRoot: string, leadId: string, url: string, meta: HydratedLeadMetadata, status: string, branchName: string, qualityScore: string): void => {
@@ -606,11 +708,13 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
     }
   }
   mkdirSync(dirname(wtDir), { "recursive": true });
+  const baseSha = resolveGitSha(repoRoot, "HEAD");
   const addRes = gitExec(repoRoot, ["worktree", "add", "-B", branchName, wtDir, "HEAD"]);
   if (!(addRes.ok)) {
     throw new Error(`git worktree add failed: ${addRes.stderr}`);
   }
   process.stderr.write(`[research] created isolated worktree on ${branchName} (${meta.domain} / ${meta.level})\n`);
+  const relatedUrls = options.relatedUrls ?? [];
   let totalTurns: number = 0;
   let totalTokens: number = 0;
   let totalInputTokens: number = 0;
@@ -618,6 +722,9 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   let totalCacheReadTokens: number = 0;
   let totalCostUsd: number = 0;
   let repairAttempted: boolean = false;
+  let criticApplied: boolean = false;
+  let deepReviewApplied: boolean = false;
+  let explorerAvailable: boolean = false;
   let errMsg: string | undefined = undefined;
   let audit: ResearchAuditMetrics = { "candidatesCount": 0, "checks": emptyChecks, "closedObligationsCount": 0, "detailLog": [], "externalPublishersCount": 0, "liveCapProbesCount": 0, "reportBytes": 0, "scorecard": evaluateResearchQualityGates(emptyChecks) };
   let ok: boolean = false;
@@ -625,8 +732,22 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   let commitSha: string = "";
   let changedFiles: readonly string[] = [] as readonly string[];
   let reportMarkdown: string = "";
+  let autoPromotedCount: number = 0;
+  let promotedTaskIds: readonly string[] = [] as readonly string[];
+  const persistPhase = (phaseName: "agent" | "failed" | "prefetch" | "repair" | "staged" | "verify") => {
   try {
     {
+      mkdirSync(reportDir, { "recursive": true });
+      const prog = { audit, autoPromotedCount, branchName, changedFiles, commitSha, "completedAt": "", "costCents": 0, "costUsd": totalCostUsd, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, "phase": phaseName, prefix, promotedTaskIds, relatedUrls, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, "verdictSummary": `Running phase: ${phaseName}`, wipSaved };
+      writeFileSync(reportPath, `${JSON.stringify(prog, null, 2)}\n`, "utf8");
+    }
+  } catch (progErr) {
+    undefined;
+  }
+};
+  try {
+    {
+      persistPhase("prefetch");
       if (existsSync(join(wtDir, "bun.lock")) && !(existsSync(join(wtDir, "node_modules")))) {
         {
           process.stderr.write("[research] installing workspace dependencies in isolated worktree...\n");
@@ -649,9 +770,9 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           }
         }
       }
-      const prefetched = await prefetchPrimarySources(wtDir, prefix, meta, options.fetchFn);
+      const prefetched = await prefetchPrimarySources(wtDir, prefix, meta, relatedUrls, options.fetchFn);
       const ontSummary = buildExistingOntologySummary(repoRoot);
-      const initialPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), "");
+      const initialPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), "", relatedUrls);
       const invokeResearcher = async (prompt: string, isRepair: boolean) => {
   if (options.executeAgent !== undefined) {
     return await options.executeAgent({ branchName, isRepair, prefix, prompt, slug, "worktreeDir": wtDir });
@@ -662,6 +783,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   const res = await runAgentPromptAsync({ "cwd": wtDir, "extraEnv": { "LION_RESEARCH_BRANCH": branchName, "LION_RESEARCH_RUN": slug, "LION_RESEARCH_URL": meta.url }, "model": modelId, "onProgress": ((pLine: string) => process.stderr.write(`[research] ${pLine}\n`)), "printTimeout": (options.printTimeout ?? "0s"), prompt, "rolloutId": `research-${runId}${isRepair ? "-repair" : ""}`, "runner": runnerKind, "runnerBin": options.runnerBin });
   return { "cacheReadTokens": res.parsed.cacheReadTokens, "costUsd": res.parsed.costUsd, "error": (res.exitCode === 0 ? undefined : `agent-exit-${res.exitCode}:${res.rawStderr.slice(0, 200)}`), "finalText": res.parsed.finalText, "inputTokens": res.parsed.inputTokens, "ok": (res.exitCode === 0), "outputTokens": res.parsed.outputTokens, "tokens": res.parsed.totalTokens, "turns": res.parsed.turns };
 };
+      persistPhase("agent");
       const pass1 = await invokeResearcher(initialPrompt, false);
       totalTurns += pass1.turns;
       totalTokens += pass1.tokens;
@@ -673,6 +795,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
         errMsg = pass1.error;
       }
       process.stderr.write("[research] running independent 12-gate quality audit...\n");
+      persistPhase("verify");
       audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
       process.stderr.write(`[research] pass 1 quality scorecard: ${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates passed\n`);
       if (!(audit.scorecard.passedAll)) {
@@ -687,8 +810,9 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       if (dec1 === "run_repair") {
         {
           repairAttempted = true;
+          persistPhase("repair");
           const diagText = `Failing gates: ${audit.scorecard.failingGates.join(", ")}\nDetails:\n- ${audit.detailLog.join("\n- ")}`;
-          const repairPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), diagText);
+          const repairPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), diagText, relatedUrls);
           const pass2 = await invokeResearcher(repairPrompt, true);
           totalTurns += pass2.turns;
           totalTokens += pass2.tokens;
@@ -697,6 +821,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           totalCacheReadTokens += (pass2.cacheReadTokens ?? 0);
           totalCostUsd += pass2.costUsd;
           process.stderr.write("[research] re-running 12-gate quality audit after self-repair...\n");
+          persistPhase("verify");
           audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
           process.stderr.write(`[research] pass 2 quality scorecard: ${audit.scorecard.passedCount}/${audit.scorecard.totalCount} gates passed\n`);
           if (!(audit.scorecard.passedAll)) {
@@ -709,14 +834,71 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
           }
         }
       }
+      const shouldDeepReview = (options.deepReview === true) || (options.critic === true) || ((options.critic !== false) && (options.deepReview !== false) && (options.executeAgent === undefined));
+      if (shouldDeepReview && audit.scorecard.passedAll) {
+        {
+          deepReviewApplied = true;
+          criticApplied = true;
+          process.stderr.write("[research] running independent adversarial principal-architect critique pass...\n");
+          const revPass = await invokeResearcher(buildAdversarialReviewPrompt(meta, prefix), false);
+          totalTurns += revPass.turns;
+          totalTokens += revPass.tokens;
+          totalInputTokens += (revPass.inputTokens ?? 0);
+          totalOutputTokens += (revPass.outputTokens ?? 0);
+          totalCacheReadTokens += (revPass.cacheReadTokens ?? 0);
+          totalCostUsd += revPass.costUsd;
+          process.stderr.write("[research] re-running 12-gate quality audit after adversarial review...\n");
+          audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
+          if (!(audit.scorecard.passedAll)) {
+            {
+              repairAttempted = true;
+              const revDiag = `Failing gates after adversarial review: ${audit.scorecard.failingGates.join(", ")}\nDetails:\n- ${audit.detailLog.join("\n- ")}`;
+              const postRevPrompt = buildAutonomousResearchPrompt(meta, prefix, dateCompact, ontSummary, prefetched, (options.notes ?? ""), revDiag, relatedUrls);
+              const postRev = await invokeResearcher(postRevPrompt, true);
+              totalTurns += postRev.turns;
+              totalTokens += postRev.tokens;
+              totalInputTokens += (postRev.inputTokens ?? 0);
+              totalOutputTokens += (postRev.outputTokens ?? 0);
+              totalCacheReadTokens += (postRev.cacheReadTokens ?? 0);
+              totalCostUsd += postRev.costUsd;
+              audit = auditAutonomousResearchWorktree(wtDir, slug, prefix);
+            }
+          }
+        }
+      }
       const finalDec = selectResearchRunDecision(audit.scorecard.passedAll, true);
       ok = finalDec === "commit_staged";
       if (!(ok)) {
         errMsg = `quality-gates-failed (${audit.scorecard.passedCount}/${audit.scorecard.totalCount}): ${audit.scorecard.failingGates.join(", ")}`;
       }
+      if (shouldAutoPromoteResearchRun(ok, (charter.autoPromoteToQueue === true), audit.checks.zeroUnexamined, audit.candidatesCount)) {
+        try {
+          {
+            const targetStore = options.storePath ?? resolveSharedProjectDbPath(repoRoot);
+            const promoRes = await promoteRoadmapCandidatesToQueue({ "repoRoot": wtDir, "runId": slug, "storePath": targetStore });
+            autoPromotedCount = promoRes.enqueuedCount;
+            promotedTaskIds = (promoRes.results.filter(((r: typeof promoRes.results[number]) => r.status === "enqueued"))).map(((r: typeof promoRes.results[number]) => r.taskId));
+            process.stderr.write(`[research] auto-promoted ${autoPromotedCount} candidate(s) into CALM work queue: ${promotedTaskIds.join(", ")}\n`);
+          }
+        } catch (promoErr) {
+          process.stderr.write(`[research] auto-promote warning: ${promoErr instanceof Error ? promoErr.message : String(promoErr)}\n`);
+        }
+      }
+      const wtExpPath = join(wtDir, "research/runs", slug, "explorer.html");
+      if (existsSync(wtExpPath)) {
+        try {
+          {
+            mkdirSync(reportDir, { "recursive": true });
+            cpSync(wtExpPath, join(reportDir, `${runId}.explorer.html`));
+            explorerAvailable = true;
+          }
+        } catch (expCopyErr) {
+          undefined;
+        }
+      }
       rmSync(join(wtDir, "research/model.json"), { "force": true });
       rmSync(join(wtDir, "research/.cache"), { "force": true, "recursive": true });
-      rmSync(join(wtDir, "research/runs", slug, "explorer.html"), { "force": true });
+      rmSync(wtExpPath, { "force": true });
       rmSync(join(wtDir, "research/runs", slug, "page-check.json"), { "force": true });
       const repFile = join(wtDir, "research/runs", slug, "report.md");
       if (existsSync(repFile)) {
@@ -724,7 +906,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       }
       const digestFull = join(wtDir, digestRel);
       mkdirSync(dirname(digestFull), { "recursive": true });
-      writeFileSync(digestFull, `# Autonomous Research Run: ${meta.title}\n\n- **Run Slug:** \`${slug}\` | **Branch:** \`${branchName}\`\n- **Source:** ${meta.url}\n- **MAP-Elites Niche:** \`${meta.domain}\` / \`${meta.level}\`\n- **12-Gate Quality Scorecard:** **${audit.scorecard.passedCount} / ${audit.scorecard.totalCount}** (${ok ? "PASSED — ready for HITL review" : `FAILED: ${audit.scorecard.failingGates.join(", ")}`})\n- **Evidence Depth:** ${audit.externalPublishersCount} external publishers · ${audit.candidatesCount} candidates · ${audit.closedObligationsCount} closed obligations · ${audit.liveCapProbesCount} live capability probes\n- **Human Merge Approval:** inspect \`research/runs/${slug}/report.md\` and run \`${charter.schedule.mergeCommand}\` (never auto-merged to main).\n`, "utf8");
+      writeFileSync(digestFull, `# Autonomous Research Run: ${meta.title}\n\n- **Run Slug:** \`${slug}\` | **Branch:** \`${branchName}\`\n- **Source:** ${meta.url}\n- **MAP-Elites Niche:** \`${meta.domain}\` / \`${meta.level}\`\n- **12-Gate Quality Scorecard:** **${audit.scorecard.passedCount} / ${audit.scorecard.totalCount}** (${ok ? (canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName) ? "PASSED — 12/12 gates verified, queued for automatic landing on main" : "PASSED — 12/12 gates verified, ready to land") : `FAILED: ${audit.scorecard.failingGates.join(", ")}`})\n- **Evidence Depth:** ${audit.externalPublishersCount} external publishers · ${audit.candidatesCount} candidates · ${audit.closedObligationsCount} closed obligations · ${audit.liveCapProbesCount} live capability probes\n- **Landing:** report in \`research/runs/${slug}/report.md\`; ${canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName) ? `12/12 gates passed — queued for automatic speculative merge onto \`main\` via \`${charter.schedule.mergeCommand}\`.\n` : `run \`${charter.schedule.mergeCommand}\` after verification.\n`}`, "utf8");
       const stRes = gitExec(wtDir, ["status", "--porcelain", "-uall"]);
       if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
         {
@@ -762,7 +944,20 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   rmSync(wtDir, { "force": true, "recursive": true });
   const costCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, charter.budget.tier2DeepDiveCostCents);
   const verdictSummary = reportMarkdown.length > 0 ? extractVerdictExcerpt(reportMarkdown) : (errMsg ?? "(no report produced)");
-  const finalReport = { audit, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, prefix, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
+  let mergeQueued: boolean = false;
+  if (ok && (options.autoLand !== false) && (commitSha.length > 0) && canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName)) {
+    try {
+      {
+        const mqId = `mq-res-${runId}`;
+        await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": branchName, "epoch": 1, "headSha": commitSha, "id": mqId, "status": "queued" })));
+        mergeQueued = true;
+        process.stderr.write(`[research] 12/12 gates passed — auto-enqueued ${branchName} into speculative merge queue (${mqId})\n`);
+      }
+    } catch (mqErr) {
+      process.stderr.write(`[research] merge-queue auto-enqueue skipped: ${String(mqErr)}\n`);
+    }
+  }
+  const finalReport = { audit, autoPromotedCount, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, criticApplied, deepReviewApplied, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, explorerAvailable, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, mergeQueued, ok, "phase": ((ok ? "staged" : "failed") as "failed" | "staged"), prefix, promotedTaskIds, relatedUrls, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
   try {
     {
       mkdirSync(reportDir, { "recursive": true });
@@ -772,7 +967,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
     undefined;
   }
   try {
-    recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "discard_branch"), "promoted": ok, "weekKey": isoWeekKeyFromDateCompact(dateCompact) });
+    recordResearchLedgerEntry(ledgerPath, { branchName, "channel": "autonomous-execute", costCents, dateCompact, "domain": meta.domain, "id": runId, "level": meta.level, "outcome": (ok ? "promote_to_deep_dive" : "discard_branch"), "promoted": ok, "tokens": totalTokens, "weekKey": isoWeekKeyFromDateCompact(dateCompact) });
   } catch (ledErr) {
     undefined;
   }

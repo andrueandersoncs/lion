@@ -1,0 +1,83 @@
+[
+  {
+    "area": "record",
+    "case": "loopback-http-verified-kernel",
+    "program": [
+      "begin",
+      ["define", "files", ["repo/files", ["quote", "packages/rex/src"]]],
+      ["define", "has_k", ["array/includes?", "files", ["quote", "packages/rex/src/loopback-http-kernel.ts"]]],
+      [
+        "cond",
+        [
+          "has_k",
+          [
+            "begin",
+            ["define", "exps", ["repo/exports", ["quote", "packages/rex/src/loopback-http-kernel.ts"]]],
+            [
+              "cond",
+              [
+                [
+                  "and",
+                  ["array/includes?", "exps", ["quote", "isExactLoopbackHostHeader"]],
+                  ["array/includes?", "exps", ["quote", "isSameLoopbackOrigin"]],
+                  ["array/includes?", "exps", ["quote", "isAllowedCorsOrigin"]],
+                  ["array/includes?", "exps", ["quote", "classifyLoopbackHttpAdmission"]],
+                  ["array/includes?", "exps", ["quote", "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS"]],
+                  ["array/includes?", "exps", ["quote", "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS"]],
+                  ["array/includes?", "exps", ["quote", "LOOPBACK_HTTP_MAX_CONNECTIONS"]]
+                ],
+                ["quote", "supported"]
+              ],
+              ["else", ["quote", "missing"]]
+            ]
+          ]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "loopback-http-all-four-servers-hardened",
+    "program": [
+      "begin",
+      ["define", "o", ["repo/read", ["quote", "packages/metrics/src/ops-server.ts"]]],
+      ["define", "s", ["repo/read", ["quote", "packages/cli/src/server.ts"]]],
+      ["define", "b", ["repo/read", ["quote", "packages/rex/src/bridge.ts"]]],
+      ["define", "u", ["repo/read", ["quote", "packages/cli/src/ui-commands.ts"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["repo/includes-tokens?", "o", ["quote", ["sec-fetch-site", "timingSafeEqual", "headersTimeout", "requestTimeout", "classifyLoopbackHttpAdmission"]]],
+            ["repo/includes-tokens?", "s", ["quote", ["classifyLoopbackHttpAdmission", "headersTimeout", "requestTimeout"]]],
+            ["boolean/not", ["string/includes", "s", ["quote", "\"access-control-allow-origin\": \"*\""]]],
+            ["repo/includes-tokens?", "b", ["quote", ["classifyLoopbackHttpAdmission", "headersTimeout", "requestTimeout"]]],
+            ["boolean/not", ["string/includes", "b", ["quote", "\"access-control-allow-origin\": \"*\""]]],
+            ["boolean/not", ["string/includes", "b", ["quote", "searchParams.get(\"token\")"]]],
+            ["repo/includes-tokens?", "u", ["quote", ["classifyLoopbackHttpAdmission", "headersTimeout", "requestTimeout", "LOOPBACK_HTTP_MAX_BODY_BYTES"]]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "record",
+    "case": "loopback-http-live-shell-bearer-auth",
+    "program": [
+      "begin",
+      ["define", "ls", ["repo/read", ["quote", "packages/ui/src/live-shell.ts"]]],
+      [
+        "cond",
+        [
+          ["repo/includes-tokens?", "ls", ["quote", ["data-auth-token", "Bearer ", "Authorization"]]],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

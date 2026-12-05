@@ -70,6 +70,26 @@
         ]
       },
       {
+        "from": "./loopback-http-kernel.ts",
+        "reExportNames": [
+          "LOOPBACK_HTTP_HEADERS_TIMEOUT_MS",
+          "LOOPBACK_HTTP_KEEPALIVE_TIMEOUT_MS",
+          "LOOPBACK_HTTP_MAX_BODY_BYTES",
+          "LOOPBACK_HTTP_MAX_CONNECTIONS",
+          "LOOPBACK_HTTP_REQUEST_TIMEOUT_MS",
+          "classifyLoopbackHttpAdmission",
+          "isAllowedCorsOrigin",
+          "isCrossSiteFetchMetadata",
+          "isExactLoopbackHostHeader",
+          "isSameLoopbackOrigin",
+          "loopbackAdmissionStatusCode",
+          "parseCookieValue"
+        ],
+        "reExportTypeNames": [
+          "LoopbackAdmissionVerdict"
+        ]
+      },
+      {
         "from": "./lua-kernel.ts",
         "reExportNames": [
           "LION_REX_BEGIN_MARKER",
@@ -173,6 +193,19 @@
           "RexShellAdapterOptions",
           "RexShellExecResult",
           "RexSubagentPaneHandle"
+        ]
+      },
+      {
+        "from": "./supervision-kernel.ts",
+        "reExportNames": [
+          "REX_DEFAULT_MAX_TIMEOUT_S",
+          "REX_MIN_TIMEOUT_S",
+          "clampRexShellTimeoutS",
+          "computeRexCommandTimeoutMs",
+          "computeSupervisionProgress",
+          "isRexRuntimeEnvActive",
+          "matchesRexEnvAllowlistEntry",
+          "shouldEnableRexSupervision"
         ]
       },
       {

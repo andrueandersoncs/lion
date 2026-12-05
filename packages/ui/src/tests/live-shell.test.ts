@@ -582,4 +582,110 @@ describe("@lionlang/ui live-shell disconnect banner and monotonic revision order
     },
     { arbitrary: { runs: 15 } }
   );
+
+  it.effect.prop(
+    "attaches Authorization: Bearer from data-auth-token on fetch requests, scrubs ?token= from location history, and never leaks tokens in EventSource URLs",
+    {
+      token: slugArb,
+    },
+    ({ token }) =>
+      Effect.promise(async () => {
+        const fakeDoc: Record<string, unknown> = {
+          addEventListener() {
+            // noop
+          },
+          createElement(tag: string) {
+            return makeFakeNode(tag, fakeDoc);
+          },
+          createElementNS(_ns: string, tag: string) {
+            return makeFakeNode(tag, fakeDoc);
+          },
+          createTextNode(text: string) {
+            const t = makeFakeNode("#text", fakeDoc);
+            t.textContent = text;
+            return t;
+          },
+        };
+        const root = makeFakeNode("main", fakeDoc);
+        root.setAttribute("data-auth-token", token);
+        const replacedUrls: string[] = [];
+        const fakeWindow = {
+          addEventListener() {
+            // noop
+          },
+          history: {
+            replaceState(_s: unknown, _t: string, url: string) {
+              replacedUrls.push(url);
+            },
+          },
+          location: {
+            hash: "#queue",
+            pathname: "/",
+            search: `?token=${token}`,
+          },
+          removeEventListener() {
+            // noop
+          },
+        };
+
+        const sseUrls: string[] = [];
+        const fetchCalls: {
+          readonly headers: Record<string, string>;
+          readonly url: string;
+        }[] = [];
+        class FakeEventSource {
+          constructor(url: string) {
+            sseUrls.push(url);
+          }
+          addEventListener() {
+            // noop
+          }
+          close() {
+            // noop
+          }
+        }
+
+        const origWindow = (globalThis as Record<string, unknown>).window;
+        const origFetch = globalThis.fetch;
+        const origEventSource = globalThis.EventSource;
+        (globalThis as Record<string, unknown>).window = fakeWindow;
+        globalThis.EventSource =
+          FakeEventSource as unknown as typeof EventSource;
+        globalThis.fetch = ((
+          url: string | URL | Request,
+          init?: RequestInit
+        ) => {
+          const hdrs = (init?.headers ?? {}) as Record<string, string>;
+          fetchCalls.push({ headers: hdrs, url: String(url) });
+          return Promise.resolve({
+            json: () =>
+              Promise.resolve({
+                activeTab: "queue",
+                rev: fetchCalls.length,
+                tree: makeTextTree("authed"),
+              }),
+          });
+        }) as unknown as typeof fetch;
+
+        const dispose = mountLiveUiShell(
+          root as unknown as HTMLElement,
+          "/api/ops",
+          "light"
+        );
+        try {
+          await new Promise((r) => setTimeout(r, 15));
+          expect(replacedUrls).toEqual(["/#queue"]);
+          expect(fetchCalls.length).toBeGreaterThanOrEqual(1);
+          expect(fetchCalls[0]?.headers.Authorization).toBe(`Bearer ${token}`);
+          expect(sseUrls[0]).toBe("/api/ops/events");
+          expect(sseUrls[0]).not.toContain(token);
+        } finally {
+          dispose();
+          (globalThis as Record<string, unknown>).window = origWindow;
+          globalThis.fetch = origFetch;
+          globalThis.EventSource = origEventSource;
+        }
+      }),
+    { arbitrary: { runs: 8 } }
+  );
 });

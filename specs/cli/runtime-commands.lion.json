@@ -5,12 +5,25 @@
   "description": "Server (HTTP/SSE/MCP), stdio MCP, JSON Schema generation, Apache Ossie export/import, and declarative ingestion CLI commands.",
   "imports": [
     {
+      "from": "node:crypto",
+      "names": [
+        "randomBytes"
+      ]
+    },
+    {
       "from": "node:fs/promises",
       "names": [
+        "chmod",
         "mkdir",
         "readFile",
         "stat",
         "writeFile"
+      ]
+    },
+    {
+      "from": "node:os",
+      "names": [
+        "tmpdir"
       ]
     },
     {
@@ -673,6 +686,39 @@
       ]
     },
     {
+      "name": "operatorTokenFlag",
+      "export": false,
+      "afterFunctions": true,
+      "runtimeOnly": true,
+      "value": [
+        ".call",
+        [
+          ".call",
+          "Flag",
+          "String",
+          [
+            "quote",
+            "operator-token"
+          ]
+        ],
+        "pipe",
+        [
+          ".call",
+          "Flag",
+          "withDescription",
+          [
+            "quote",
+            "Operator approval token enabling lion_memory_approve (falls back to $LION_MCP_OPERATOR_TOKEN)"
+          ]
+        ],
+        [
+          ".",
+          "Flag",
+          "optional"
+        ]
+      ]
+    },
+    {
       "name": "maxStepsFlag",
       "export": false,
       "afterFunctions": true,
@@ -926,6 +972,34 @@
                 ".call",
                 "Flag",
                 "withDefault",
+                0
+              ]
+            ],
+            "corsOrigins": [
+              ".call",
+              [
+                ".call",
+                "Flag",
+                "String",
+                [
+                  "quote",
+                  "cors-origin"
+                ]
+              ],
+              "pipe",
+              [
+                ".call",
+                "Flag",
+                "withDescription",
+                [
+                  "quote",
+                  "Exact browser Origin to allow via CORS (repeatable; never \"*\")"
+                ]
+              ],
+              [
+                ".call",
+                "Flag",
+                "atLeast",
                 0
               ]
             ],
@@ -1724,6 +1798,14 @@
                   ]
                 ],
                 [
+                  "let",
+                  "autoTokenPath",
+                  [
+                    "undefined"
+                  ],
+                  "string | undefined"
+                ],
+                [
                   "if",
                   [
                     "not",
@@ -1737,6 +1819,165 @@
                     "serverOpts",
                     "authToken",
                     "resolvedAuth"
+                  ],
+                  [
+                    "if",
+                    [
+                      "not",
+                      [
+                        ".",
+                        "args",
+                        "allowInsecureNoAuth"
+                      ]
+                    ],
+                    [
+                      "block",
+                      [
+                        "define",
+                        "generatedAuth",
+                        [
+                          ".call",
+                          [
+                            "randomBytes",
+                            24
+                          ],
+                          "toString",
+                          [
+                            "quote",
+                            "base64url"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "tokDir",
+                        [
+                          "joinPath",
+                          [
+                            "tmpdir"
+                          ],
+                          [
+                            "quote",
+                            "lion-serve"
+                          ]
+                        ]
+                      ],
+                      [
+                        "define",
+                        "tokFile",
+                        [
+                          "joinPath",
+                          "tokDir",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              "token-"
+                            ],
+                            [
+                              ".",
+                              "args",
+                              "port"
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "yield*",
+                        [
+                          ".call",
+                          "Effect",
+                          "tryPromise",
+                          {
+                            "catch": "toUserError",
+                            "try": [
+                              "ts/async-lambda",
+                              [],
+                              [
+                                "begin",
+                                [
+                                  "ts/await",
+                                  [
+                                    "mkdir",
+                                    "tokDir",
+                                    {
+                                      "mode": 448,
+                                      "recursive": true
+                                    }
+                                  ]
+                                ],
+                                [
+                                  "ts/await",
+                                  [
+                                    "writeFile",
+                                    "tokFile",
+                                    [
+                                      "template",
+                                      "generatedAuth",
+                                      [
+                                        "quote",
+                                        "\n"
+                                      ]
+                                    ],
+                                    {
+                                      "encoding": [
+                                        "quote",
+                                        "utf8"
+                                      ],
+                                      "mode": 384
+                                    }
+                                  ]
+                                ],
+                                [
+                                  "ts/await",
+                                  [
+                                    "chmod",
+                                    "tokFile",
+                                    384
+                                  ]
+                                ]
+                              ]
+                            ]
+                          }
+                        ]
+                      ],
+                      [
+                        "set!",
+                        "autoTokenPath",
+                        "tokFile"
+                      ],
+                      [
+                        "set-prop!",
+                        "serverOpts",
+                        "authToken",
+                        "generatedAuth"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "number/greaterThan",
+                    [
+                      "array/length",
+                      [
+                        ".",
+                        "args",
+                        "corsOrigins"
+                      ]
+                    ],
+                    0
+                  ],
+                  [
+                    "set-prop!",
+                    "serverOpts",
+                    "corsOrigins",
+                    [
+                      ".",
+                      "args",
+                      "corsOrigins"
+                    ]
                   ]
                 ],
                 [
@@ -2179,6 +2420,34 @@
                         ".",
                         "running",
                         "url"
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "value/undefined?",
+                            "autoTokenPath"
+                          ],
+                          [
+                            "quote",
+                            ""
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "template",
+                            [
+                              "quote",
+                              " (bearer token mode 0600: "
+                            ],
+                            "autoTokenPath",
+                            [
+                              "quote",
+                              ")"
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -2235,6 +2504,7 @@
           {
             "maxFacts": "maxFactsFlag",
             "maxSteps": "maxStepsFlag",
+            "operatorToken": "operatorTokenFlag",
             "readOnly": "serveReadOnlyFlag",
             "replica": "replicaFlag",
             "store": "storeFlag"
@@ -2521,6 +2791,63 @@
                     "mcpOpts",
                     "replica",
                     true
+                  ]
+                ],
+                [
+                  "define",
+                  "operatorTokenVal",
+                  [
+                    "??",
+                    [
+                      ".call",
+                      "Option",
+                      "getOrUndefined",
+                      [
+                        ".",
+                        "args",
+                        "operatorToken"
+                      ]
+                    ],
+                    [
+                      ".",
+                      [
+                        ".",
+                        [
+                          "global",
+                          "process"
+                        ],
+                        "env"
+                      ],
+                      "LION_MCP_OPERATOR_TOKEN"
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        "operatorTokenVal"
+                      ]
+                    ],
+                    [
+                      "number/greaterThan",
+                      [
+                        ".",
+                        "operatorTokenVal",
+                        "length"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "mcpOpts",
+                    "operatorToken",
+                    "operatorTokenVal"
                   ]
                 ],
                 [

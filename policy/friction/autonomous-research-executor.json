@@ -1,0 +1,33 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "friction_lesson",
+      "autonomous-research-stage-stub-gap",
+      "human",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/research-execute.ts",
+      "probe:autonomous-research-execute-kernel-and-engine"
+    ],
+    [
+      "friction_lesson",
+      "ops-fresh-worktree-roadmap-and-multi-url-inbox",
+      "human",
+      "metrics",
+      "promoted",
+      "packages/metrics/src/ops-server.ts",
+      "probe:ops-mission-control-autonomous-research-ux"
+    ],
+    [
+      "friction_lesson",
+      "ui-table-badge-and-token-wrapping",
+      "human",
+      "ui",
+      "promoted",
+      "packages/ui/src/styles.css",
+      "probe:ops-mission-control-autonomous-research-ux"
+    ]
+  ]
+]

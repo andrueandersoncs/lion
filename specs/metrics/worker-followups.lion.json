@@ -1,0 +1,198 @@
+{
+  "module": "metrics-worker-followups",
+  "target": "packages/metrics/src/worker-followups.ts",
+  "tier": "compiled-module",
+  "description": "Bounded automatic FOLLOWUP task extraction and deduplicated SQLite work/task enqueueing for completed autonomous worker runs.",
+  "imports": [
+    {
+      "from": "../../cli/src/mcp.ts",
+      "typeNames": [
+        "LionRuntimeSession"
+      ]
+    },
+    {
+      "from": "./merge-queue-cli.ts",
+      "typeNames": [
+        "GitMergeCycleReport"
+      ]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": [
+        "enqueueWorkTask",
+        "queryRows"
+      ]
+    },
+    {
+      "from": "./worker-procedure-kernel.ts",
+      "names": [
+        "clampMaxFollowups"
+      ]
+    }
+  ],
+  "interfaces": {
+    "FollowupTaskDraft": "{\n  readonly id: string;\n  readonly magnitude: \"XS\" | \"S\" | \"M\" | \"L\";\n  readonly title: string;\n}"
+  },
+  "functions": [
+    {
+      "name": "extractFollowupTasks",
+      "doc": "Parses bounded FOLLOWUP: <slug> | <XS|S|M|L> | <title> lines from worker final output, deduplicating, excluding the parent task, and capping via verified clampMaxFollowups.",
+      "export": true,
+      "params": [
+        ["finalText", "string"],
+        ["parentTaskId", "string"],
+        ["maxFollowups", "number", 3]
+      ],
+      "returns": "readonly FollowupTaskDraft[]",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "cap", ["clampMaxFollowups", "maxFollowups"]],
+        ["if", ["or", ["number/lessThanOrEqualTo", "cap", 0], ["=", [".", "finalText", "length"], 0]], ["return", ["array/make"]]],
+        ["define", "out", ["as", ["array/make"], "FollowupTaskDraft[]"]],
+        ["define", "parentNorm", [".call", [".call", [".call", "parentTaskId", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]]],
+        ["define", "seen", ["new", "Set<string>", ["array/make", "parentTaskId", "parentNorm", ["template", ["quote", "followup-"], "parentNorm"]]]],
+        [
+          "for-of",
+          "rawLine",
+          [".call", "finalText", "split", ["quote", "\n"]],
+          [
+            "block",
+            ["if", ["number/greaterThanOrEqualTo", [".", "out", "length"], "cap"], ["break"]],
+            ["define", "stripped", [".call", [".call", [".call", [".call", "rawLine", "trim"], "replace", ["regex", "^(?:[-*]|\\d+[.)])\\s+", ""], ["quote", ""]], "replace", ["regex", "^`+|`+$", "g"], ["quote", ""]], "trim"]],
+            ["define", "m", [".call", ["regex", "^FOLLOWUP:\\s*(.+)$", "i"], "exec", "stripped"]],
+            ["if", ["or", ["=", "m", ["null"]], ["=", ["index", "m", 1], ["undefined"]]], ["continue"]],
+            ["define", "payload", [".call", ["index", "m", 1], "trim"]],
+            ["define", "parts", [".call", [".call", "payload", "split", ["quote", "|"]], "map", ["lambda", [["p", "string"]], [".call", "p", "trim"]]]],
+            ["let", "rawSlug", ["quote", ""], "string"],
+            ["let", "rawMag", ["quote", "M"], "string"],
+            ["let", "rawTitle", ["quote", ""], "string"],
+            [
+              "if",
+              ["number/greaterThanOrEqualTo", [".", "parts", "length"], 3],
+              [
+                "block",
+                ["set!", "rawSlug", ["??", ["index", "parts", 0], ["quote", ""]]],
+                ["set!", "rawMag", [".call", ["??", ["index", "parts", 1], ["quote", "M"]], "toUpperCase"]],
+                ["set!", "rawTitle", [".call", [".call", [".call", "parts", "slice", 2], "join", ["quote", " | "]], "trim"]]
+              ],
+              [
+                "if",
+                ["=", [".", "parts", "length"], 2],
+                [
+                  "block",
+                  ["set!", "rawSlug", ["??", ["index", "parts", 0], ["quote", ""]]],
+                  ["set!", "rawTitle", ["??", ["index", "parts", 1], ["quote", ""]]]
+                ],
+                [
+                  "block",
+                  ["set!", "rawTitle", ["??", ["index", "parts", 0], ["quote", ""]]],
+                  ["set!", "rawSlug", [".call", "rawTitle", "slice", 0, 48]]
+                ]
+              ]
+            ],
+            ["if", ["number/lessThan", [".", "rawTitle", "length"], 4], ["continue"]],
+            ["define", "mag", ["as", ["if", ["or", ["=", "rawMag", ["quote", "XS"]], ["=", "rawMag", ["quote", "S"]], ["=", "rawMag", ["quote", "M"]], ["=", "rawMag", ["quote", "L"]]], "rawMag", ["quote", "M"]], "\"XS\" | \"S\" | \"M\" | \"L\""]],
+            ["define", "cleanSlug", [".call", [".call", [".call", [".call", "rawSlug", "toLowerCase"], "replace", ["regex", "[^a-z0-9-]+", "g"], ["quote", "-"]], "replace", ["regex", "^-+|-+$", "g"], ["quote", ""]], "slice", 0, 48]],
+            ["if", ["=", [".", "cleanSlug", "length"], 0], ["continue"]],
+            ["define", "id", ["if", ["or", [".call", "cleanSlug", "startsWith", ["quote", "followup-"]], [".call", "cleanSlug", "startsWith", ["quote", "reconcile-"]]], "cleanSlug", ["template", ["quote", "followup-"], "cleanSlug"]]],
+            ["if", [".call", "seen", "has", "id"], ["continue"]],
+            [".call", "seen", "add", "id"],
+            [".call", "out", "push", { "id": "id", "magnitude": "mag", "title": [".call", "rawTitle", "slice", 0, 240] }]
+          ]
+        ],
+        ["return", "out"]
+      ]
+    },
+    {
+      "name": "enqueueDiscoveredFollowups",
+      "doc": "Parses bounded FOLLOWUP lines from a completed worker output and enqueues any unseen follow-up tasks into the shared SQLite work/task queue.",
+      "export": true,
+      "async": true,
+      "params": [
+        ["session", "LionRuntimeSession"],
+        ["finalText", "string"],
+        ["parentTaskId", "string"],
+        ["maxFollowups", "number", 3]
+      ],
+      "returns": "Promise<readonly string[]>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "parsed", ["extractFollowupTasks", "finalText", "parentTaskId", "maxFollowups"]],
+        ["if", ["=", [".", "parsed", "length"], 0], ["return", ["array/make"]]],
+        ["define", "enqueued", ["as", ["array/make"], "string[]"]],
+        ["define", "existingRows", ["ts/await", ["queryRows", "session", ["array/make", ["quote", "query"], ["array/make", ["quote", "work/task"], ["quote", "?id"], ["quote", "?_t"], ["quote", "?_m"], ["quote", "?_st"], ["quote", "?_ts"]]]]]],
+        ["define", "existingIds", ["new", "Set<string>"]],
+        [
+          "for-of",
+          "row",
+          "existingRows",
+          [".call", "existingIds", "add", ["ts/call", ["global", "String"], ["??", ["index", "row", ["quote", "id"]], ["quote", ""]]]]
+        ],
+        [
+          "for-of",
+          "fu",
+          "parsed",
+          [
+            "if",
+            ["not", [".call", "existingIds", "has", [".", "fu", "id"]]],
+            [
+              "block",
+              [
+                "ts/await",
+                [
+                  "enqueueWorkTask",
+                  "session",
+                  {
+                    "createdAtMs": [".call", ["global", "Date"], "now"],
+                    "id": [".", "fu", "id"],
+                    "magnitude": [".", "fu", "magnitude"],
+                    "title": [".", "fu", "title"]
+                  }
+                ]
+              ],
+              [".call", "existingIds", "add", [".", "fu", "id"]],
+              [".call", "enqueued", "push", [".", "fu", "id"]]
+            ]
+          ]
+        ],
+        ["return", "enqueued"]
+      ]
+    },
+    {
+      "name": "mergeWorkerMergeReports",
+      "doc": "Accumulates sequential single-flight speculative merge-queue cycle reports into one combined GitMergeCycleReport.",
+      "export": true,
+      "params": [
+        ["prev", "GitMergeCycleReport | undefined"],
+        ["next", "GitMergeCycleReport"]
+      ],
+      "returns": "GitMergeCycleReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["if", ["=", "prev", ["undefined"]], ["return", "next"]],
+        [
+          "return",
+          {
+            "cycle": {
+              "batchSize": ["number/add", [".", [".", "prev", "cycle"], "batchSize"], [".", [".", "next", "cycle"], "batchSize"]],
+              "bisectionSteps": ["number/add", [".", [".", "prev", "cycle"], "bisectionSteps"], [".", [".", "next", "cycle"], "bisectionSteps"]],
+              "deferred": [".", [".", "next", "cycle"], "deferred"],
+              "merged": ["array/make", ["spread", [".", [".", "prev", "cycle"], "merged"]], ["spread", [".", [".", "next", "cycle"], "merged"]]],
+              "nextWindow": [".", [".", "next", "cycle"], "nextWindow"],
+              "rejected": ["array/make", ["spread", [".", [".", "prev", "cycle"], "rejected"]], ["spread", [".", [".", "next", "cycle"], "rejected"]]],
+              "validationsRun": ["number/add", [".", [".", "prev", "cycle"], "validationsRun"], [".", [".", "next", "cycle"], "validationsRun"]]
+            },
+            "dryRun": [".", "next", "dryRun"],
+            "finalTargetSha": [".", "next", "finalTargetSha"],
+            "initialTargetSha": [".", "prev", "initialTargetSha"],
+            "targetBranch": [".", "next", "targetBranch"]
+          }
+        ]
+      ]
+    }
+  ],
+  "theorems": []
+}

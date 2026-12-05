@@ -19,6 +19,7 @@ import { loadResearchCharter, todayCompactUtc } from "./research-runner.ts";
 import { REPOSITORY } from "./sources.ts";
 import { queryRows } from "./work-queue.ts";
 import { resolveSharedWorkerRunsDir, sanitizeBranchSegment } from "./worker-cli.ts";
+import { type LiveFleetStateSnapshot, readLiveFleetSnapshot } from "./worker-fleet-live.ts";
 
 export interface OpsTaskItem {
   readonly blockedBy: readonly string[];
@@ -113,6 +114,7 @@ export interface OpsInboxItem {
   readonly level: string;
   readonly notes: string;
   readonly qualityScore?: string | undefined;
+  readonly relatedUrls?: readonly string[] | undefined;
   readonly runId?: string | undefined;
   readonly status?: string | undefined;
   readonly title: string;
@@ -120,6 +122,7 @@ export interface OpsInboxItem {
 }
 
 export interface OpsResearchRunReport {
+  readonly autoPromotedCount?: number | undefined;
   readonly branchName: string;
   readonly candidatesCount: number;
   readonly changedFiles: readonly string[];
@@ -128,8 +131,10 @@ export interface OpsResearchRunReport {
   readonly completedAt: string;
   readonly costCents: number;
   readonly costUsd: number;
+  readonly criticApplied?: boolean | undefined;
   readonly domain: string;
   readonly error: string | undefined;
+  readonly explorerAvailable?: boolean | undefined;
   readonly externalPublishersCount: number;
   readonly failingGates: readonly string[];
   readonly id: string;
@@ -138,6 +143,9 @@ export interface OpsResearchRunReport {
   readonly liveCapProbesCount: number;
   readonly ok: boolean;
   readonly passedCount: number;
+  readonly phase?: string | undefined;
+  readonly promotedTaskIds?: readonly string[] | undefined;
+  readonly relatedUrls?: readonly string[] | undefined;
   readonly repairAttempted: boolean;
   readonly reportMarkdown: string;
   readonly slug: string;
@@ -231,6 +239,7 @@ export interface OpsSnapshot {
   readonly branches: OpsBranchSummary;
   readonly budget: OpsResearchBudget;
   readonly claimableCount: number;
+  readonly fleetState?: LiveFleetStateSnapshot | undefined;
   readonly frictionEvents: readonly OpsFrictionItem[];
   readonly frontier: OpsFrontierSummary;
   readonly inboxItems: readonly OpsInboxItem[];
@@ -284,6 +293,19 @@ const readWorkerRunReports = (repoRoot: string, storePath: string | undefined = 
   return out.slice(0, 25);
 };
 
+/** Reads a persisted .cache/research-runs/<runId>.explorer.html file safely after rejecting path traversal and whitespace. */
+export const readResearchExplorerHtml = (repoRoot: string, runIdParam: string): { readonly error?: string; readonly html?: string; readonly status: number } => {
+  const safeId = (runIdParam.length > 0) && !(runIdParam.includes("..")) && !(runIdParam.includes("/")) && !(runIdParam.includes("\\")) && !(runIdParam.includes(" "));
+  if (!(safeId)) {
+    return { "error": "Invalid research run id", "status": 400 };
+  }
+  const expPath = join(repoRoot, ".cache/research-runs", `${runIdParam}.explorer.html`);
+  if (!(existsSync(expPath))) {
+    return { "error": "Interactive explorer not found for run", "status": 404 };
+  }
+  return { "html": readFileSync(expPath, "utf8"), "status": 200 };
+};
+
 const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport[] => {
   const dir = join(repoRoot, ".cache/research-runs");
   if (!(existsSync(dir))) {
@@ -300,7 +322,9 @@ const readResearchRunReports = (repoRoot: string): readonly OpsResearchRunReport
         const repMd = String((raw["reportMarkdown"] ?? ""));
         const rawVerdict = String((raw["verdictSummary"] ?? ""));
         const cleanVerdict = repMd.length > 0 ? extractVerdictExcerpt(repMd) : rawVerdict;
-        out.push({ "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? 0)), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? 0)), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? "")), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? 0)), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : []), "id": String((raw["id"] ?? f)), "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? 0)), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? 0)), "repairAttempted": (raw["repairAttempted"] === true), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? 12)), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
+        const runIdVal = String((raw["id"] ?? f));
+        const expOnDisk = existsSync(join(dir, `${runIdVal}.explorer.html`));
+        out.push({ "autoPromotedCount": Number((raw["autoPromotedCount"] ?? 0)), "branchName": String((raw["branchName"] ?? "")), "candidatesCount": Number((audit["candidatesCount"] ?? 0)), "changedFiles": (Array.isArray(raw["changedFiles"]) ? ((raw["changedFiles"] as unknown[])).map(((x: unknown) => String(x))) : []), "closedObligationsCount": Number((audit["closedObligationsCount"] ?? 0)), "commitSha": String((raw["commitSha"] ?? "")), "completedAt": String((raw["completedAt"] ?? "")), "costCents": Number((raw["costCents"] ?? 0)), "costUsd": Number((raw["costUsd"] ?? 0)), "criticApplied": (raw["criticApplied"] === true), "domain": String((raw["domain"] ?? "")), "error": ((typeof raw["error"]) === "string" ? (raw["error"] as string) : undefined), "explorerAvailable": ((raw["explorerAvailable"] === true) || expOnDisk), "externalPublishersCount": Number((audit["externalPublishersCount"] ?? 0)), "failingGates": (Array.isArray(sc["failingGates"]) ? ((sc["failingGates"] as unknown[])).map(((x: unknown) => String(x))) : []), "id": runIdVal, "leadId": String((raw["leadId"] ?? "")), "level": String((raw["level"] ?? "system")), "liveCapProbesCount": Number((audit["liveCapProbesCount"] ?? 0)), "ok": (raw["ok"] === true), "passedCount": Number((sc["passedCount"] ?? 0)), "phase": ((typeof raw["phase"]) === "string" ? (raw["phase"] as string) : (raw["ok"] === true ? "staged" : "failed")), "promotedTaskIds": (Array.isArray(raw["promotedTaskIds"]) ? ((raw["promotedTaskIds"] as unknown[])).map(((x: unknown) => String(x))) : []), "relatedUrls": (Array.isArray(raw["relatedUrls"]) ? ((raw["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : []), "repairAttempted": (raw["repairAttempted"] === true), "reportMarkdown": repMd, "slug": String((raw["slug"] ?? "")), "title": String((raw["title"] ?? "")), "tokens": Number((raw["tokens"] ?? 0)), "totalCount": Number((sc["totalCount"] ?? 12)), "turns": Number((raw["turns"] ?? 0)), "url": String((raw["url"] ?? "")), "verdictSummary": cleanVerdict, "wipSaved": (raw["wipSaved"] === true) });
       }
     } catch (parseErr) {
       undefined;
@@ -418,7 +442,7 @@ export const readResearchInbox = (repoRoot: string): readonly OpsInboxItem[] => 
       for (const item of rawItems) {
         {
           idx += 1;
-          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
+          out.push({ "addedAt": String((item["addedAt"] ?? "")), "branchName": ((typeof item["branchName"]) === "string" ? (item["branchName"] as string) : undefined), "domain": String((item["domain"] ?? "pl_compilers")), "id": String((item["id"] ?? `inbox-${idx}`)), "level": String((item["level"] ?? "system")), "notes": String(((item["notes"] ?? item["note"]) ?? "")), "qualityScore": ((typeof item["qualityScore"]) === "string" ? (item["qualityScore"] as string) : undefined), "relatedUrls": (Array.isArray(item["relatedUrls"]) ? ((item["relatedUrls"] as unknown[])).map(((x: unknown) => String(x))) : undefined), "runId": ((typeof item["runId"]) === "string" ? (item["runId"] as string) : undefined), "status": ((typeof item["status"]) === "string" ? (item["status"] as string) : undefined), "title": String(((item["title"] ?? item["url"]) ?? "Untitled lead")), "url": String((item["url"] ?? "")) });
         }
       }
       return out;
@@ -704,5 +728,5 @@ export const collectOpsSnapshot = async (options: {
     }
   }
   liveWorkers.sort(((a: OpsLiveWorkerItem, b: OpsLiveWorkerItem) => (`${a.agentId}:${a.taskId}`).localeCompare(`${b.agentId}:${b.taskId}`)));
-  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
+  return { branches, "budget": readResearchBudget(repoRoot), claimableCount, "fleetState": readLiveFleetSnapshot(repoRoot), frictionEvents, "frontier": readFrontierMatrix(repoRoot), "inboxItems": readResearchInbox(repoRoot), liveWorkers, mergeItems, "processes": (options.processes ?? []), "researchRuns": readResearchRunReports(repoRoot), roadmap, roadmapLoaded, scopeLocks, "scoutLeads": readLatestScoutLeads(repoRoot), "storePath": resolvedStore, tasks, telemetry, traceMemory, "updatedAt": (new Date()).toISOString(), "workerRuns": readWorkerRunReports(repoRoot, resolvedStore) };
 };

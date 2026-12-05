@@ -5,7 +5,9 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { randomBytes } from "node:crypto";
+import { chmod, mkdir, readFile, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join as joinPath, relative as relativePath, resolve as resolvePath } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { readJson, writeJson } from "@lionlang/core/evaluation/reading";
@@ -94,6 +96,8 @@ const readOssieBundleFromPath = async (sourcePath: string): Promise<{ readonly "
 
 const dbOptFlag = (Flag.String("database")).pipe(Flag.withDescription("Path to a saved Lion database file"), Flag.optional);
 
+const operatorTokenFlag = (Flag.String("operator-token")).pipe(Flag.withDescription("Operator approval token enabling lion_memory_approve (falls back to $LION_MCP_OPERATOR_TOKEN)"), Flag.optional);
+
 const maxStepsFlag = (Flag.Int("max-steps")).pipe(Flag.withDescription("Maximum evaluation steps per request"), Flag.optional);
 
 const maxFactsFlag = (Flag.Int("max-facts")).pipe(Flag.withDescription("Maximum base facts allowed in the database"), Flag.optional);
@@ -104,7 +108,7 @@ const storeFlag = (Flag.String("store")).pipe(Flag.withDescription("Durable obje
 
 const replicaFlag = (Flag.Boolean("replica")).pipe(Flag.withDescription("Run as a read-only SWMR replica tailing --store without fencing the writer"), Flag.withDefault(false));
 
-export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Flag.Boolean("allow-insecure-no-auth")).pipe(Flag.withDefault(false)), "authToken": (Flag.String("auth-token")).pipe(Flag.optional), "cacheDir": (Flag.String("cache-dir")).pipe(Flag.optional), "compactEvery": (Flag.Int("compact-every")).pipe(Flag.withDefault(0)), "groupCommitMs": (Flag.Int("group-commit-ms")).pipe(Flag.withDefault(0)), "host": (Flag.String("host")).pipe(Flag.withDefault("127.0.0.1")), "idleMs": (Flag.Int("idle-ms")).pipe(Flag.withDefault(60_000)), "live": (Flag.String("live")).pipe(Flag.optional), "maxBodyBytes": (Flag.Int("max-body-bytes")).pipe(Flag.optional), "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "maxTenants": (Flag.Int("max-tenants")).pipe(Flag.withDefault(128)), "multiTenant": (Flag.Boolean("multi-tenant")).pipe(Flag.withDefault(false)), "peerSyncMs": (Flag.Int("peer-sync-ms")).pipe(Flag.withDefault(5000)), "peers": (Flag.String("peer")).pipe(Flag.atLeast(0)), "port": (Flag.Int("port")).pipe(Flag.withDefault(4100)), "quorumNode": (Flag.String("quorum-node")).pipe(Flag.optional), "quorumPeers": (Flag.String("quorum-peer")).pipe(Flag.atLeast(0)), "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "spillThreshold": (Flag.Int("spill-threshold")).pipe(Flag.withDefault(0)), "store": storeFlag, "syncMs": (Flag.Int("sync-ms")).pipe(Flag.withDefault(1000)) }, ((args) => (Effect.gen(function* () {
+export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Flag.Boolean("allow-insecure-no-auth")).pipe(Flag.withDefault(false)), "authToken": (Flag.String("auth-token")).pipe(Flag.optional), "cacheDir": (Flag.String("cache-dir")).pipe(Flag.optional), "compactEvery": (Flag.Int("compact-every")).pipe(Flag.withDefault(0)), "corsOrigins": (Flag.String("cors-origin")).pipe(Flag.withDescription("Exact browser Origin to allow via CORS (repeatable; never \"*\")"), Flag.atLeast(0)), "groupCommitMs": (Flag.Int("group-commit-ms")).pipe(Flag.withDefault(0)), "host": (Flag.String("host")).pipe(Flag.withDefault("127.0.0.1")), "idleMs": (Flag.Int("idle-ms")).pipe(Flag.withDefault(60_000)), "live": (Flag.String("live")).pipe(Flag.optional), "maxBodyBytes": (Flag.Int("max-body-bytes")).pipe(Flag.optional), "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "maxTenants": (Flag.Int("max-tenants")).pipe(Flag.withDefault(128)), "multiTenant": (Flag.Boolean("multi-tenant")).pipe(Flag.withDefault(false)), "peerSyncMs": (Flag.Int("peer-sync-ms")).pipe(Flag.withDefault(5000)), "peers": (Flag.String("peer")).pipe(Flag.atLeast(0)), "port": (Flag.Int("port")).pipe(Flag.withDefault(4100)), "quorumNode": (Flag.String("quorum-node")).pipe(Flag.optional), "quorumPeers": (Flag.String("quorum-peer")).pipe(Flag.atLeast(0)), "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "spillThreshold": (Flag.Int("spill-threshold")).pipe(Flag.withDefault(0)), "store": storeFlag, "syncMs": (Flag.Int("sync-ms")).pipe(Flag.withDefault(1000)) }, ((args) => (Effect.gen(function* () {
   if ((args.port < 1) || (args.port > 65_535)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("Port must be between 1 and 65535.") }));
   }
@@ -146,8 +150,25 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
     serverOpts.allowInsecureNoAuth = true;
   }
   const resolvedAuth = Option.getOrUndefined(args.authToken) ?? process.env.LION_AUTH_TOKEN;
+  let autoTokenPath: string | undefined = undefined;
   if (!(((resolvedAuth) === undefined))) {
     serverOpts.authToken = resolvedAuth;
+  } else if (!(args.allowInsecureNoAuth)) {
+    {
+      const generatedAuth = (randomBytes(24)).toString("base64url");
+      const tokDir = joinPath(tmpdir(), "lion-serve");
+      const tokFile = joinPath(tokDir, `token-${args.port}`);
+      yield* Effect.tryPromise({ "catch": toUserError, "try": (async () => {
+  await mkdir(tokDir, { "mode": 448, "recursive": true });
+  await writeFile(tokFile, `${generatedAuth}\n`, { "encoding": "utf8", "mode": 384 });
+  return await chmod(tokFile, 384);
+}) });
+      autoTokenPath = tokFile;
+      serverOpts.authToken = generatedAuth;
+    }
+  }
+  if ((args.corsOrigins).length > 0) {
+    serverOpts.corsOrigins = args.corsOrigins;
   }
   if (args.compactEvery > 0) {
     serverOpts.compactEvery = args.compactEvery;
@@ -203,11 +224,11 @@ export const serveCommand = (Command.make("serve", { "allowInsecureNoAuth": (Fla
   const running = yield* Effect.tryPromise({ "catch": toUserError, "try": (() => startLionServer(((serverOpts as unknown) as Parameters<typeof startLionServer>[0]))) });
   reportServeOsc(running.url, storeSpec, args.host, args.port);
   const modeLabel = args.multiTenant ? "multi-tenant" : running.session.mode;
-  yield* Console.log(`Lion server (${modeLabel}) listening at ${running.url}`);
+  yield* Console.log(`Lion server (${modeLabel}) listening at ${running.url}${(autoTokenPath) === undefined ? "" : ` (bearer token mode 0600: ${autoTokenPath})`}`);
   return yield* Effect.never;
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Serve a sandboxed, journaled Lion HTTP + SSE + Streamable MCP API (with --store, --replica, --multi-tenant, --group-commit-ms, --compact-every, --peer gossip, and --auth-token)"));
 
-export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
+export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxSteps": maxStepsFlag, "operatorToken": operatorTokenFlag, "readOnly": serveReadOnlyFlag, "replica": replicaFlag, "store": storeFlag }, ((args) => (Effect.gen(function* () {
   const storeSpec = Option.getOrUndefined(args.store);
   if (args.replica && ((storeSpec) === undefined)) {
     return yield* Effect.fail(new CliError.UserError({ "cause": new Error("--replica requires --store <path-or-s3-url>.") }));
@@ -239,6 +260,10 @@ export const mcpCommand = (Command.make("mcp", { "maxFacts": maxFactsFlag, "maxS
   }
   if (args.replica) {
     mcpOpts.replica = true;
+  }
+  const operatorTokenVal = Option.getOrUndefined(args.operatorToken) ?? process.env.LION_MCP_OPERATOR_TOKEN;
+  if (!(((operatorTokenVal) === undefined)) && (operatorTokenVal.length > 0)) {
+    mcpOpts.operatorToken = operatorTokenVal;
   }
   return yield* (serveMcpStdio(((mcpOpts as unknown) as Parameters<typeof serveMcpStdio>[0]))).pipe(Effect.mapError(toUserError));
 })).pipe(Effect.mapError(toUserError))))).pipe(Command.withDescription("Run a Model Context Protocol (MCP) JSON-RPC 2.0 server over stdio (with optional --store durability and --replica SWMR mode)"));

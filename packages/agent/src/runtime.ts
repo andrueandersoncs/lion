@@ -8,7 +8,7 @@
 import { spawn } from "node:child_process";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { dirname, isAbsolute, relative, resolve } from "node:path";
 import { analyze, flattenAnalysis } from "@lionlang/core/analysis/analyze";
 import { applyJsonPatches, type JsonPatchOp, suggestFixes } from "@lionlang/core/analysis/autofix";
 import { lint } from "@lionlang/core/analysis/lint";
@@ -21,7 +21,6 @@ import { watchQuery } from "@lionlang/core/logic/watch";
 import { safeStdlib, stdlib } from "@lionlang/core/modules";
 import type { LionExpressionType } from "@lionlang/core/schemas/lion-expression";
 import { createOsc7501Reporter, createOsc7577Reporter } from "@lionlang/rex/osc";
-import { createRexShellAdapter, type RexShellAdapter, type RexShellAdapterOptions } from "@lionlang/rex/shell-adapter";
 import { Effect, Semaphore } from "effect";
 import { computeEpochMemory, enrichContextMessages, formatShellCloseResult, type FrozenMemoryEpoch, omitUndefined, parseJsonIfString, type StoredReasoningRow, type StoredToolRequestRow, type StoredToolResultRow, tryParseJsonValue } from "./context-helpers.ts";
 import contractRefinementProgram from "./contract-refinement.json";
@@ -32,6 +31,7 @@ import harnessProgram from "./harness.json";
 import { captureChildTrajectory, computeBlockedToolsForFork, listPersistedHelpers, parseSubagentInvokeArgs, type PersistedHelperInfo, readLatestSystemPromptEpoch, resolveActiveSystemPrompt, runMetaOptimize, runSubagentsParallel } from "./meta-optimize.ts";
 import { computeL0Context, computeResourceMeter, computeUsageSummary, createAgentProtocol, runConsolidateMemory } from "./protocol-and-consolidation.ts";
 import { extractRecordedTurnsFromJournal, type RecordedModelTurn } from "./replay.ts";
+import { resolveForkedChildShell } from "./rex-shell-wiring.ts";
 import { type AgentAutoCompactMode, type AgentCodeletFact, type AgentContextMessage, type AgentL0Entry, type AgentMemoryDecision, type AgentMemoryNote, type AgentModelPricing, type AgentModelRequest, type AgentModelResponse, type AgentResourceMeter, type AgentUsageSummary, type CodeletReflexRequest, type CodeletReflexResponse, type ConsolidationCheckpoint, type ConsolidationResult, type ConsolidationVariant, type ContextCurationRequest, type ContextCurationResult, DEFAULT_QUERY_LIMITS, filterShellEnv as filterShellEnvImpl, isJournalStore, type ShellEnvironmentPolicy, type ShellExecResult, truncateMiddleWithSpill as truncateMiddleWithSpillImpl } from "./runtime-helpers.ts";
 import { canSpawnSubagentDepth, estimateTokenCountFromLength, isToolStepLimitExceeded } from "./runtime-kernel.ts";
 import { applyAgentReturnGuards, assembleAgentDiagnosticBundle, buildApprovalCommitForms, buildInitialAgentConfigFacts, buildMemoryWorkspace, collectAgentTailWarnings, readAgentContext, readAgentStatus, runBoundedLogRead, runBoundedSessionsRead, runContextCurateArgs, runCurateContext, runLogDescribeTool, runLogSearchTool, runOverflowCompaction, runSessionsListTool, runSessionsSearchTool, runShellExecArgs } from "./tool-and-status-helpers.ts";
@@ -44,6 +44,7 @@ export type { GroundingAuditOptions, GroundingAuditResult, GroundingTag, Sentenc
 export type { AgentAutoCompactMode, AgentCodeletFact, AgentContextMessage, AgentL0Entry, AgentMemoryDecision, AgentMemoryNote, AgentMemorySnapshot, AgentModelPricing, AgentModelRequest, AgentModelResponse, AgentModelUsage, AgentResourceMeter, AgentToolCall, AgentUsageSummary, CodeletReflexRequest, CodeletReflexResponse, ConsolidationCheckpoint, ConsolidationResult, ConsolidationVariant, ConsolidationVariantScore, ContextCurationRequest, ContextCurationResult, MiddleTruncateOptions, ShellEnvironmentPolicy, ShellExecResult } from "./runtime-helpers.ts";
 export { makeAgentBindings, makeAgentModule } from "./context-helpers.ts";
 export { auditSentenceGrounding } from "./grounding.ts";
+export { createAgentRexShellAdapter, isRexShellAdapter, type ResolveAgentRexShellOptions, resolveDefaultAgentShellAdapter } from "./rex-shell-wiring.ts";
 
 export interface WorkspaceAdapter {
   readonly editFile: (
@@ -55,6 +56,10 @@ export interface WorkspaceAdapter {
     path: string
   ) => Effect.Effect<readonly string[], Error>;
   readonly readFile: (path: string) => Effect.Effect<string, Error>;
+  readonly writeFile?: (
+    path: string,
+    content: string
+  ) => Effect.Effect<string, Error>;
 }
 
 export interface CodeletAdapter {
@@ -601,9 +606,6 @@ export const createAgentHook = (name: string, onEvent: (
     | undefined): AgentHook =>
   ({ name, onEvent });
 
-export const createAgentRexShellAdapter = (options?: RexShellAdapterOptions): RexShellAdapter =>
-  createRexShellAdapter(options);
-
 export const estimateTokens = (text: string): number =>
   estimateTokenCountFromLength(text.length);
 
@@ -637,7 +639,12 @@ export const createNodeWorkspace = (rootDir?: string): WorkspaceAdapter =>
   const updated = `${parts[0] ?? ""}${newString}${parts[1] ?? ""}`;
   fs.writeFileSync(resolved, updated);
   return updated;
-}) })), "readDirectory": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readdirSync(resolveConfinedPath(rootDir, path))) })), "readFile": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8")) })) });
+}) })), "readDirectory": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readdirSync(resolveConfinedPath(rootDir, path))) })), "readFile": ((path) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => fs.readFileSync(resolveConfinedPath(rootDir, path), "utf8")) })), "writeFile": ((path, content) => Effect.try({ "catch": ((err) => err instanceof Error ? err : new Error(String(err))), "try": (() => {
+  const resolved = resolveConfinedPath(rootDir, path);
+  fs.mkdirSync(dirname(resolved), { "recursive": true });
+  fs.writeFileSync(resolved, content, "utf8");
+  return `Wrote ${content.length} bytes to ${path}`;
+}) })) });
 
 export const createNodeShellAdapter = (options: NodeShellAdapterOptions = {  }): ShellAdapter => {
   const maxTimeoutS = Math.max(1, Math.floor((options.maxTimeoutS ?? 300)));
@@ -851,7 +858,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   const buildChildHostOptions = (forkOpts: SubagentForkOptions): ResolvedHostBuildOptions => {
   const inheritedBudget = forkOpts.budgetPool ?? (forkOpts.inheritBudgetPool === false ? undefined : options.budgetPool);
   const isolatedWorkspace = forkOpts.workspace ?? (forkOpts.workspaceRoot === undefined ? options.workspace : createNodeWorkspace(forkOpts.workspaceRoot));
-  const isolatedShell = forkOpts.shell ?? ((forkOpts.workspaceRoot !== undefined) && (options.shell !== undefined) ? createNodeShellAdapter({ "cwd": forkOpts.workspaceRoot }) : options.shell);
+  const isolatedShell = resolveForkedChildShell(forkOpts.shell, forkOpts.workspaceRoot, options.shell, ((cwd) => createNodeShellAdapter({ cwd })));
   return { ...(options), ...(omitUndefined({ "budgetPool": inheritedBudget, "maxToolSteps": (forkOpts.maxToolSteps ?? options.maxToolSteps), "pricingPerMillionTokens": (forkOpts.pricingPerMillionTokens ?? options.pricingPerMillionTokens), "returnSchema": (forkOpts.returnSchema ?? options.returnSchema), "shell": isolatedShell, "systemPrompt": (forkOpts.systemPrompt ?? options.systemPrompt), "validateReturn": (forkOpts.validateReturn ?? options.validateReturn) })), "depth": options.depth + 1, "hooks": forkOpts.hooks ?? options.hooks, "maxDepth": forkOpts.maxDepth ?? options.maxDepth, "maxReturnValidationRetries": forkOpts.maxReturnValidationRetries ?? options.maxReturnValidationRetries, "model": forkOpts.model ?? options.model, "rejectFinishOnUnobservedOutput": forkOpts.rejectFinishOnUnobservedOutput ?? options.rejectFinishOnUnobservedOutput, "workspace": isolatedWorkspace };
 };
   const applyForkBootstrapFacts = async (childJournal: JournaledDatabase, forkOpts: SubagentForkOptions): Promise<void> => {
@@ -980,6 +987,8 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
       return Effect.map(options.workspace.readDirectory(String((args.path ?? "."))), ((entries) => capAndSpillOutput("read-directory", entries)));
     case "edit-file":
       return Effect.map(options.workspace.editFile(String((args.path ?? "")), String(((args["old-string"] ?? args.oldString) ?? "")), String(((args["new-string"] ?? args.newString) ?? ""))), ((updated) => capAndSpillOutput("edit-file", updated)));
+    case "write-file":
+      return options.workspace.writeFile === undefined ? Effect.fail(new Error("write-file is not supported by the configured WorkspaceAdapter.")) : Effect.map(options.workspace.writeFile(String((args.path ?? "")), String((args.content ?? ""))), ((written) => capAndSpillOutput("write-file", written)));
     case "lion-check":
       return Effect.succeed(capAndSpillOutput("lion-check", checkLion(args.programJson, (args.applyFixes === true))));
     case "lion-eval":
@@ -1384,8 +1393,9 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
   return new Promise<AgentStatus>(((resolvePromise, rejectPromise) => {
   let settled = false;
   let unlisten: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   const cleanup = () => {
-  clearTimeout("timer");
+  clearTimeout(timer);
   if (unlisten !== undefined) {
     {
       unlisten();
@@ -1393,7 +1403,7 @@ const buildAgentHost = (journal: JournaledDatabase, options: ResolvedHostBuildOp
     }
   }
 };
-  const timer = setTimeout((() => {
+  timer = setTimeout((() => {
   if (settled) {
     {
       return;

@@ -12,7 +12,7 @@ import { Effect } from "effect";
 import { LogicError } from "@/errors/evaluation";
 import { AGGREGATORS } from "@/logic/aggregates";
 import { isNonNegativeInt as isCount, isValidAssert, repeatedIn, useTopKSelection, validateKeyColumns } from "@/logic/query-options-kernel";
-import { compareValues, type CustomMerge, isPlainObject, show } from "@/logic/terms";
+import { BinaryHeap, compareValues, type CustomMerge, isPlainObject, show } from "@/logic/terms";
 import { fitsForm } from "@/schemas/evaluation";
 
 interface IndexedRow {
@@ -36,10 +36,10 @@ export interface QueryOptions {
 export type Assertion = "some" | "none";
 
 /** The options each form takes, and an options record to show in messages. */
-const FORMS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert", "stats"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "backfill", "description", "fulltext", "synonyms", "certified", "history", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
+export const FORM_OPTIONS = { "define": { "example": "{\"persist\": true}", "names": ["persist"] }, "invariant": { "example": "{\"assert\": \"none\"}", "names": ["assert"] }, "query": { "example": "{\"order\": \"-points\", \"limit\": 10}", "names": ["order", "limit", "offset", "assert", "stats"] }, "relation": { "example": "{\"key\": [\"id\"]}", "names": ["key", "schema", "merge", "backfill", "description", "fulltext", "synonyms", "certified", "history", "references"] }, "retract": { "example": "{\"where\": [\"source\", \"?s\", \"?_\", \"?_\", \"?_\", \"tertiary\", \"?_\"]}", "names": ["where"] } };
 
-/** Every option key accepted by any Lion form, derived from the canonical `FORMS` table. */
-export const FORM_OPTION_NAMES: readonly string[] = [...(new Set((Object.values(FORMS)).flatMap(((form) => form.names)))).values()];
+/** Every option key accepted by any Lion form, derived from the canonical `FORM_OPTIONS` table. */
+export const FORM_OPTION_NAMES: readonly string[] = [...(new Set((Object.values(FORM_OPTIONS)).flatMap(((form) => form.names)))).values()];
 
 /** `"-points"` sorts by `?points` in descending order; a `?` is optional. */
 const SORT_KEY = /^(-?)\??([A-Za-z_][\w-]*)$/;
@@ -67,8 +67,8 @@ export const checkOptionRecord = (subject: string, form: string, example: string
 };
 
 /** Reads the options record of a form, and fails with what is wrong with it. */
-export const readOptions = (form: keyof typeof FORMS, options: unknown): Effect.Effect<Record<string, unknown>, LogicError> =>
-  Effect.flatMap(checkOptionRecord(capitalizeForm(form), form, FORMS[form].example, FORMS[form].names, options), ((checked) => {
+export const readOptions = (form: keyof typeof FORM_OPTIONS, options: unknown): Effect.Effect<Record<string, unknown>, LogicError> =>
+  Effect.flatMap(checkOptionRecord(capitalizeForm(form), form, FORM_OPTIONS[form].example, FORM_OPTIONS[form].names, options), ((checked) => {
   const count = (["limit", "offset"]).find(((name) => (checked[name] !== undefined) && !(isCount(checked[name]))));
   if (count !== undefined) {
     return fail(`The ${form} option "${count}" must be a whole number of at least 0, but found ${show(checked[count])}.`);
@@ -358,77 +358,30 @@ const compareIndexed = (cmp: (a: Record<string, unknown>, b: Record<string, unkn
   return order !== 0 ? order : (a.index - b.index);
 };
 
-/** Restores the max-heap property upward from `idx`. */
-const siftUp = (heap: IndexedRow[], idx: number, less: (a: IndexedRow, b: IndexedRow) => number): void => {
-  let i = idx;
-  while (i > 0) {
-    const parent = Math.floor(((i - 1) / 2));
-    const cur = heap[i];
-    const par = heap[parent];
-    if ((cur === undefined) || (par === undefined) || (less(cur, par) <= 0)) {
-      break;
-    }
-    heap[i] = par;
-    heap[parent] = cur;
-    i = parent;
-  }
-};
-
-/** Restores the max-heap property downward from `idx`. */
-const siftDown = (heap: IndexedRow[], idx: number, less: (a: IndexedRow, b: IndexedRow) => number): void => {
-  let i = idx;
-  const len = (heap).length;
-  while (true) {
-    const left = (i * 2) + 1;
-    const right = left + 1;
-    let largest = i;
-    const leftItem = heap[left];
-    const largestItem = heap[largest];
-    if ((left < len) && (leftItem !== undefined) && (largestItem !== undefined) && (less(leftItem, largestItem) > 0)) {
-      largest = left;
-    }
-    const rightItem = heap[right];
-    const bestItem = heap[largest];
-    if ((right < len) && (rightItem !== undefined) && (bestItem !== undefined) && (less(rightItem, bestItem) > 0)) {
-      largest = right;
-    }
-    if (largest === i) {
-      break;
-    }
-    const cur = heap[i];
-    const swap = heap[largest];
-    if ((cur === undefined) || (swap === undefined)) {
-      break;
-    }
-    heap[i] = swap;
-    heap[largest] = cur;
-    i = largest;
-  }
-};
-
 /** Selects the smallest `k` rows in `O(N log K)` time and `O(K)` space using a bounded binary max-heap, preserving exact stability order of `Array.sort`. */
 const selectTopK = (rows: readonly Record<string, unknown>[], k: number, cmp: (a: Record<string, unknown>, b: Record<string, unknown>) => number): readonly Record<string, unknown>[] => {
   const less = compareIndexed(cmp);
-  const heap: IndexedRow[] = [];
-  for (let index = 0; index < (rows).length; index += 1) {
+  const heap = new BinaryHeap<IndexedRow>(((a, b) => less(a, b) > 0));
+  for (let index = 0; index < rows.length; index += 1) {
     const row = rows[index];
     if (row === undefined) {
       continue;
     }
     const item: IndexedRow = { index, row };
-    if ((heap).length < k) {
-      (heap).push(item);
-      siftUp(heap, ((heap).length - 1), less);
+    if (heap.size < k) {
+      heap.push(item);
     } else {
-      const top = heap[0];
-      if ((top !== undefined) && (less(item, top) < 0)) {
-        heap[0] = item;
-        siftDown(heap, 0, less);
+      {
+        const top = heap.peek();
+        if ((top !== undefined) && (less(item, top) < 0)) {
+          heap.replaceTop(item);
+        }
       }
     }
   }
-  heap.sort(less);
-  return (heap).map(((item) => item.row));
+  const items = heap.toArray();
+  items.sort(less);
+  return items.map(((item) => item.row));
 };
 
 /** Sorts and pages a query's answers. Its assertion is checked before. */

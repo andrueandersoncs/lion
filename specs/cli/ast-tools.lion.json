@@ -489,280 +489,114 @@
       "body": [
         "begin",
         [
-          "if",
+          "let",
+          "hidden",
+          0
+        ],
+        [
+          "define",
+          "value",
           [
-            ".call",
+            "mapLionAst",
+            "node",
             [
-              "global",
-              "Array"
-            ],
-            "isArray",
-            "node"
-          ],
-          [
-            "block",
-            [
-              "if",
+              "lambda",
               [
-                "=",
-                [
-                  "index",
-                  "node",
-                  0
-                ],
-                [
-                  "quote",
-                  "quote"
-                ]
+                "cur"
               ],
               [
-                "block",
+                "begin",
                 [
-                  "return",
-                  {
-                    "hidden": 0,
-                    "value": "node"
-                  }
-                ]
-              ]
-            ],
-            [
-              "if",
-              [
-                "and",
-                [
-                  "=",
+                  "if",
                   [
-                    "typeof",
+                    "and",
                     [
-                      "index",
-                      "node",
-                      0
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "string"
-                  ]
-                ],
-                [
-                  ".call",
-                  [
-                    "index",
-                    "node",
-                    0
-                  ],
-                  "startsWith",
-                  [
-                    "quote",
-                    "proof/"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return",
-                  {
-                    "hidden": 1,
-                    "value": [
-                      "array/make",
+                      ".call",
                       [
-                        "quote",
-                        "proof/hidden"
+                        "global",
+                        "Array"
+                      ],
+                      "isArray",
+                      "cur"
+                    ],
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        [
+                          "index",
+                          "cur",
+                          0
+                        ]
                       ],
                       [
-                        "index",
-                        "node",
-                        0
-                      ]
-                    ]
-                  }
-                ]
-              ]
-            ],
-            [
-              "let",
-              "hidden",
-              0
-            ],
-            [
-              "define",
-              "mapped",
-              [
-                ".call",
-                "node",
-                "map",
-                [
-                  "lambda",
-                  [
-                    "item"
-                  ],
-                  [
-                    "begin",
-                    [
-                      "define",
-                      "sub",
-                      [
-                        "hideProofNodes",
-                        "item"
+                        "quote",
+                        "string"
                       ]
                     ],
+                    [
+                      ".call",
+                      [
+                        "index",
+                        "cur",
+                        0
+                      ],
+                      "startsWith",
+                      [
+                        "quote",
+                        "proof/"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
                     [
                       "set!",
                       "hidden",
                       [
                         "number/add",
                         "hidden",
-                        [
-                          ".",
-                          "sub",
-                          "hidden"
-                        ]
+                        1
                       ]
                     ],
                     [
                       "return",
-                      [
-                        ".",
-                        "sub",
-                        "value"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ],
-            [
-              "return",
-              {
-                "hidden": "hidden",
-                "value": "mapped"
-              }
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "node",
-                [
-                  "null"
-                ]
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                "node"
-              ],
-              [
-                "quote",
-                "object"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "let",
-              "hidden",
-              0
-            ],
-            [
-              "define",
-              "out",
-              [
-                "as",
-                {},
-                "Record<string, unknown>"
-              ]
-            ],
-            [
-              "for-of",
-              "__item1",
-              [
-                ".call",
-                [
-                  "global",
-                  "Object"
-                ],
-                "entries",
-                "node"
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "k",
-                  [
-                    "index",
-                    "__item1",
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "v",
-                  [
-                    "index",
-                    "__item1",
-                    1
-                  ]
-                ],
-                [
-                  "define",
-                  "sub",
-                  [
-                    "hideProofNodes",
-                    "v"
-                  ]
-                ],
-                [
-                  "set!",
-                  "hidden",
-                  [
-                    "number/add",
-                    "hidden",
-                    [
-                      ".",
-                      "sub",
-                      "hidden"
+                      {
+                        "handled": true,
+                        "value": [
+                          "array/make",
+                          [
+                            "quote",
+                            "proof/hidden"
+                          ],
+                          [
+                            "index",
+                            "cur",
+                            0
+                          ]
+                        ]
+                      }
                     ]
                   ]
                 ],
                 [
-                  "set-index!",
-                  "out",
-                  "k",
+                  "return",
                   [
-                    ".",
-                    "sub",
-                    "value"
+                    "undefined"
                   ]
                 ]
               ]
             ],
-            [
-              "return",
-              {
-                "hidden": "hidden",
-                "value": "out"
-              }
-            ]
+            {
+              "trackScope": false
+            }
           ]
         ],
         [
           "return",
           {
-            "hidden": 0,
-            "value": "node"
+            "hidden": "hidden",
+            "value": "value"
           }
         ]
       ],
@@ -779,326 +613,68 @@
     },
     {
       "body": [
-        "begin",
+        "walkLionAst",
+        "node",
         [
-          "define",
-          "nextBound",
+          "lambda",
           [
-            "new",
-            "Set",
-            "bound"
-          ]
-        ],
-        [
-          "define",
-          "params",
-          [
-            "index",
-            "node",
-            1
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "params"
-            ],
-            [
-              "quote",
-              "string"
-            ]
+            "cur",
+            "ctx"
           ],
           [
-            "block",
+            "begin",
             [
-              ".call",
-              "nextBound",
-              "add",
-              "params"
-            ]
-          ],
-          [
-            "if",
-            [
-              ".call",
+              "if",
               [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              "params"
-            ],
-            [
-              "block",
-              [
-                "for-of",
-                "p",
-                "params",
+                "=",
                 [
-                  "block",
+                  "typeof",
+                  "cur"
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "if",
                   [
-                    "if",
+                    "not",
                     [
-                      "=",
-                      [
-                        "typeof",
-                        "p"
-                      ],
-                      [
-                        "quote",
-                        "string"
-                      ]
-                    ],
-                    [
-                      "block",
+                      "or",
                       [
                         ".call",
-                        "nextBound",
-                        "add",
-                        "p"
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "and",
+                        "cur",
+                        "startsWith",
                         [
-                          ".call",
-                          [
-                            "global",
-                            "Array"
-                          ],
-                          "isArray",
-                          "p"
-                        ],
-                        [
-                          "=",
-                          [
-                            "typeof",
-                            [
-                              "index",
-                              "p",
-                              0
-                            ]
-                          ],
-                          [
-                            "quote",
-                            "string"
-                          ]
+                          "quote",
+                          "?"
                         ]
                       ],
                       [
-                        "block",
+                        ".call",
                         [
-                          ".call",
-                          "nextBound",
-                          "add",
-                          [
-                            "index",
-                            "p",
-                            0
-                          ]
+                          ".",
+                          "ctx",
+                          "bound"
                         ],
-                        [
-                          "if",
-                          [
-                            "number/greaterThanOrEqualTo",
-                            [
-                              ".",
-                              "p",
-                              "length"
-                            ],
-                            2
-                          ],
-                          [
-                            "block",
-                            [
-                              "collectSymbols",
-                              [
-                                "index",
-                                "p",
-                                1
-                              ],
-                              "out",
-                              "bound"
-                            ]
-                          ]
-                        ]
+                        "has",
+                        "cur"
                       ]
                     ]
+                  ],
+                  [
+                    ".call",
+                    "out",
+                    "add",
+                    "cur"
                   ]
+                ],
+                [
+                  "return"
                 ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "collectSymbols",
-          [
-            "index",
-            "node",
-            2
-          ],
-          "out",
-          "nextBound"
-        ],
-        [
-          "if",
-          [
-            "number/greaterThanOrEqualTo",
-            [
-              ".",
-              "node",
-              "length"
-            ],
-            4
-          ],
-          [
-            "block",
-            [
-              "collectSymbols",
-              [
-                "index",
-                "node",
-                3
-              ],
-              "out",
-              "bound"
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "collectLambdaSymbols",
-      "params": [
-        [
-          "node",
-          "readonly unknown[]"
-        ],
-        [
-          "out",
-          "Set<string>"
-        ],
-        [
-          "bound",
-          "ReadonlySet<string>"
-        ]
-      ],
-      "returns": "void",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "or",
-            [
-              "=",
-              [
-                ".",
-                "node",
-                "length"
-              ],
-              0
-            ],
-            [
-              "=",
-              [
-                "index",
-                "node",
-                0
-              ],
-              [
-                "quote",
-                "quote"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "=",
-              [
-                "index",
-                "node",
-                0
-              ],
-              [
-                "quote",
-                "lambda"
-              ]
-            ],
-            [
-              "number/greaterThanOrEqualTo",
-              [
-                ".",
-                "node",
-                "length"
-              ],
-              3
-            ]
-          ],
-          [
-            "block",
-            [
-              "collectLambdaSymbols",
-              "node",
-              "out",
-              "bound"
-            ],
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "for",
-          [
-            "let",
-            "i",
-            0
-          ],
-          [
-            "number/lessThan",
-            "i",
-            [
-              ".",
-              "node",
-              "length"
-            ]
-          ],
-          [
-            "set!",
-            "i",
-            [
-              "number/add",
-              "i",
-              1
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "item",
-              [
-                "index",
-                "node",
-                "i"
               ]
             ],
             [
@@ -1106,195 +682,85 @@
               [
                 "and",
                 [
-                  "=",
-                  "i",
+                  ".call",
+                  [
+                    "global",
+                    "Array"
+                  ],
+                  "isArray",
+                  "cur"
+                ],
+                [
+                  "number/greaterThan",
+                  [
+                    ".",
+                    "cur",
+                    "length"
+                  ],
                   0
                 ],
                 [
                   "=",
                   [
                     "typeof",
-                    "item"
+                    [
+                      "index",
+                      "cur",
+                      0
+                    ]
                   ],
                   [
                     "quote",
                     "string"
                   ]
-                ]
-              ],
-              [
-                "block",
+                ],
                 [
-                  ".call",
-                  "out",
-                  "add",
-                  "item"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "collectSymbols",
-                  "item",
-                  "out",
-                  "bound"
-                ]
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "collectArraySymbols",
-      "params": [
-        [
-          "node",
-          "readonly unknown[]"
-        ],
-        [
-          "out",
-          "Set<string>"
-        ],
-        [
-          "bound",
-          "ReadonlySet<string>"
-        ]
-      ],
-      "returns": "void",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "if",
-          [
-            "=",
-            [
-              "typeof",
-              "node"
-            ],
-            [
-              "quote",
-              "string"
-            ]
-          ],
-          [
-            "block",
-            [
-              "if",
-              [
-                "not",
-                [
-                  "or",
+                  "not",
                   [
-                    ".call",
-                    "node",
-                    "startsWith",
+                    "=",
+                    [
+                      "index",
+                      "cur",
+                      0
+                    ],
                     [
                       "quote",
-                      "?"
+                      "quote"
                     ]
-                  ],
+                  ]
+                ],
+                [
+                  "not",
                   [
-                    ".call",
-                    "bound",
-                    "has",
-                    "node"
+                    "=",
+                    [
+                      "index",
+                      "cur",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "lambda"
+                    ]
                   ]
                 ]
               ],
               [
-                "block",
-                [
-                  ".call",
-                  "out",
-                  "add",
-                  "node"
-                ]
-              ]
-            ],
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            ".call",
-            [
-              "global",
-              "Array"
-            ],
-            "isArray",
-            "node"
-          ],
-          [
-            "block",
-            [
-              "collectArraySymbols",
-              "node",
-              "out",
-              "bound"
-            ],
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "node",
-                [
-                  "null"
-                ]
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                "node"
-              ],
-              [
-                "quote",
-                "object"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "for-of",
-              "v",
-              [
                 ".call",
+                "out",
+                "add",
                 [
-                  "global",
-                  "Object"
-                ],
-                "values",
-                "node"
-              ],
-              [
-                "block",
-                [
-                  "collectSymbols",
-                  "v",
-                  "out",
-                  "bound"
+                  "index",
+                  "cur",
+                  0
                 ]
               ]
             ]
           ]
-        ]
+        ],
+        {
+          "bound": "bound"
+        }
       ],
       "export": false,
       "name": "collectSymbols",
@@ -2967,307 +2433,164 @@
     },
     {
       "body": [
-        "begin",
+        "walkLionAst",
+        "node",
         [
-          "if",
+          "lambda",
           [
-            "=",
-            [
-              "typeof",
-              "node"
-            ],
-            [
-              "quote",
-              "string"
-            ]
+            "cur",
+            "ctx"
           ],
           [
-            "block",
+            "if",
             [
-              "if",
+              "and",
               [
                 "=",
-                "node",
-                "targetName"
-              ],
-              [
-                "block",
                 [
-                  "define",
-                  "ptr",
-                  [
-                    "pathToPointer",
-                    "path"
-                  ]
+                  "typeof",
+                  "cur"
                 ],
                 [
-                  ".call",
-                  "hits",
-                  "push",
-                  {
-                    "file": "file",
-                    "kind": [
-                      "cond",
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "=",
+                "cur",
+                "targetName"
+              ]
+            ],
+            [
+              "block",
+              [
+                "define",
+                "fullPath",
+                [
+                  "array/make",
+                  [
+                    "spread",
+                    "path"
+                  ],
+                  [
+                    "spread",
+                    [
+                      ".",
+                      "ctx",
+                      "path"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "define",
+                "ptr",
+                [
+                  "pathToPointer",
+                  "fullPath"
+                ]
+              ],
+              [
+                ".call",
+                "hits",
+                "push",
+                {
+                  "file": "file",
+                  "kind": [
+                    "cond",
+                    [
                       [
+                        "and",
                         [
-                          "and",
+                          "=",
                           [
-                            "=",
-                            [
-                              ".",
-                              "def",
-                              "name"
-                            ],
-                            "targetName"
+                            ".",
+                            "def",
+                            "name"
                           ],
-                          [
-                            "number/lessThanOrEqualTo",
-                            [
-                              ".",
-                              "path",
-                              "length"
-                            ],
-                            2
-                          ]
+                          "targetName"
                         ],
                         [
-                          "quote",
-                          "definition"
+                          "number/lessThanOrEqualTo",
+                          [
+                            ".",
+                            "fullPath",
+                            "length"
+                          ],
+                          2
                         ]
-                      ],
-                      [
-                        "else",
-                        [
-                          "quote",
-                          "reference"
-                        ]
-                      ]
-                    ],
-                    "location": [
-                      "template",
-                      [
-                        ".",
-                        "def",
-                        "name"
                       ],
                       [
                         "quote",
-                        "@"
-                      ],
-                      [
-                        ".",
-                        "def",
-                        "codeHash"
-                      ],
-                      [
-                        "quote",
-                        "#"
-                      ],
-                      [
-                        "or",
-                        "ptr",
-                        [
-                          "quote",
-                          "/"
-                        ]
+                        "definition"
                       ]
                     ],
-                    "name": [
+                    [
+                      "else",
+                      [
+                        "quote",
+                        "reference"
+                      ]
+                    ]
+                  ],
+                  "location": [
+                    "template",
+                    [
                       ".",
                       "def",
                       "name"
                     ],
-                    "pointer": "ptr",
-                    "summary": [
-                      ".call",
+                    [
+                      "quote",
+                      "@"
+                    ],
+                    [
+                      ".",
+                      "def",
+                      "codeHash"
+                    ],
+                    [
+                      "quote",
+                      "#"
+                    ],
+                    [
+                      "or",
+                      "ptr",
                       [
-                        "global",
-                        "JSON"
-                      ],
-                      "stringify",
-                      [
-                        ".",
-                        "def",
-                        "interfaceForm"
+                        "quote",
+                        "/"
                       ]
                     ]
-                  }
-                ]
+                  ],
+                  "name": [
+                    ".",
+                    "def",
+                    "name"
+                  ],
+                  "pointer": "ptr",
+                  "summary": [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    [
+                      ".",
+                      "def",
+                      "interfaceForm"
+                    ]
+                  ]
+                }
               ]
-            ],
-            [
-              "return"
             ]
           ]
         ],
-        [
-          "if",
-          [
-            ".call",
-            [
-              "global",
-              "Array"
-            ],
-            "isArray",
-            "node"
-          ],
-          [
-            "block",
-            [
-              "if",
-              [
-                "=",
-                [
-                  "index",
-                  "node",
-                  0
-                ],
-                [
-                  "quote",
-                  "quote"
-                ]
-              ],
-              [
-                "block",
-                [
-                  "return"
-                ]
-              ]
-            ],
-            [
-              "for",
-              [
-                "let",
-                "i",
-                0
-              ],
-              [
-                "number/lessThan",
-                "i",
-                [
-                  ".",
-                  "node",
-                  "length"
-                ]
-              ],
-              [
-                "set!",
-                "i",
-                [
-                  "number/add",
-                  "i",
-                  1
-                ]
-              ],
-              [
-                "block",
-                [
-                  "walkReferences",
-                  [
-                    "index",
-                    "node",
-                    "i"
-                  ],
-                  [
-                    "array/make",
-                    [
-                      "spread",
-                      "path"
-                    ],
-                    "i"
-                  ],
-                  "file",
-                  "def",
-                  "targetName",
-                  "hits"
-                ]
-              ]
-            ],
-            [
-              "return"
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "and",
-            [
-              "not",
-              [
-                "=",
-                "node",
-                [
-                  "null"
-                ]
-              ]
-            ],
-            [
-              "=",
-              [
-                "typeof",
-                "node"
-              ],
-              [
-                "quote",
-                "object"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "for-of",
-              "__item3",
-              [
-                ".call",
-                [
-                  "global",
-                  "Object"
-                ],
-                "entries",
-                "node"
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "k",
-                  [
-                    "index",
-                    "__item3",
-                    0
-                  ]
-                ],
-                [
-                  "define",
-                  "v",
-                  [
-                    "index",
-                    "__item3",
-                    1
-                  ]
-                ],
-                [
-                  "walkReferences",
-                  "v",
-                  [
-                    "array/make",
-                    [
-                      "spread",
-                      "path"
-                    ],
-                    "k"
-                  ],
-                  "file",
-                  "def",
-                  "targetName",
-                  "hits"
-                ]
-              ]
-            ]
-          ]
-        ]
+        {
+          "trackPath": true,
+          "trackScope": false
+        }
       ],
       "export": false,
       "name": "walkReferences",
@@ -6730,6 +6053,13 @@
       ],
       "typeNames": [
         "MergeResult"
+      ]
+    },
+    {
+      "from": "@lionlang/core/evaluation/ast-walk",
+      "names": [
+        "mapLionAst",
+        "walkLionAst"
       ]
     }
   ],

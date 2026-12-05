@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DuoDiscover Live in Production: Worker-Pool Fleet Briefings, Multi-Fidelity proc-eval, and Mission Control Telemetry — Lion Blog</title>
+    <meta name="description" content="Activating DuoDiscover Stage 1+2 live inside Lion's autonomous worker pool (bun run worker), multi-fidelity GEPA procedure evaluator (bun run proc-eval --yardstick-category), and pure-Lion Mission Control (36/36 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified end-to-end with live browser QA and Gate-12 self-repair stress testing.">
+    <meta name="theme-color" content="#09090b">
+    <link rel="canonical" href="https://lionlang.dev/blog/duodiscover-live-fleet-and-ops.html">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Lion">
+    <meta property="og:url" content="https://lionlang.dev/blog/duodiscover-live-fleet-and-ops.html">
+    <meta property="og:title" content="DuoDiscover Live in Production: Worker-Pool Fleet Briefings, Multi-Fidelity proc-eval, and Mission Control Telemetry">
+    <meta property="og:description" content="Activating DuoDiscover Stage 1+2 live inside Lion's autonomous worker pool (bun run worker), multi-fidelity GEPA procedure evaluator (bun run proc-eval --yardstick-category), and pure-Lion Mission Control (36/36 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified end-to-end with live browser QA and Gate-12 self-repair stress testing.">
+    <meta property="article:published_time" content="2026-12-05">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="DuoDiscover Live in Production: Worker-Pool Fleet Briefings, Multi-Fidelity proc-eval, and Mission Control Telemetry">
+    <meta name="twitter:description" content="Activating DuoDiscover Stage 1+2 live inside Lion's autonomous worker pool (bun run worker), multi-fidelity GEPA procedure evaluator (bun run proc-eval --yardstick-category), and pure-Lion Mission Control (36/36 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified end-to-end with live browser QA and Gate-12 self-repair stress testing.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../styles.css?v=344e90e440">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
+    <style>
+.blog-page { min-height: 100vh; display: flex; flex-direction: column; }
+.blog-main { flex: 1; width: 100%; max-width: 920px; margin: 0 auto; padding: 6.5rem 1.5rem 5rem; }
+.blog-main-article { max-width: 820px; }
+.blog-back { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; font-weight: 500; color: var(--muted); text-decoration: none; margin-bottom: 1.5rem; transition: color 0.2s; }
+.blog-back:hover { color: var(--accent-bright); }
+.blog-hero { margin-bottom: 2.75rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border); }
+.blog-kicker { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-bright); background: var(--accent-muted); border: 1px solid rgba(245, 158, 11, 0.28); border-radius: 999px; padding: 0.24rem 0.75rem; margin-bottom: 1rem; }
+.blog-title { font-size: clamp(1.95rem, 4.4vw, 3rem); font-weight: 800; line-height: 1.12; letter-spacing: -0.03em; color: var(--foreground); margin-bottom: 1rem; overflow-wrap: anywhere; }
+.blog-lead { font-size: 1.12rem; line-height: 1.68; color: var(--muted); max-width: 68ch; }
+.blog-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; margin-top: 1.25rem; font-size: 0.86rem; color: var(--muted); font-family: var(--font-mono); }
+.blog-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 1rem; }
+.blog-tag { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent-bright); background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.24); border-radius: 999px; padding: 0.16rem 0.62rem; }
+.blog-share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin-top: 1.45rem; }
+.blog-btn { display: inline-flex; align-items: center; gap: 0.45rem; font-family: var(--font-sans); font-size: 0.85rem; font-weight: 600; padding: 0.5rem 0.95rem; border-radius: var(--radius-sm); text-decoration: none; cursor: pointer; transition: border-color 0.2s, background-color 0.2s, color 0.2s; border: 1px solid var(--border-strong); background: var(--card-solid); color: var(--foreground); }
+.blog-btn:hover { border-color: var(--accent); color: var(--accent-bright); }
+.blog-btn-primary { background: linear-gradient(135deg, var(--accent-bright), var(--accent)); border-color: transparent; color: var(--background); }
+.blog-btn-primary:hover { filter: brightness(1.06); color: var(--background); border-color: transparent; }
+.blog-index-grid { display: grid; gap: 1.35rem; }
+.blog-card { display: block; padding: 1.65rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.blog-card:hover { border-color: rgba(245, 158, 11, 0.5); transform: translateY(-2px); }
+.blog-card-meta { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); margin-bottom: 0.65rem; }
+.blog-card-title { font-size: 1.38rem; font-weight: 700; line-height: 1.28; letter-spacing: -0.02em; color: var(--foreground); margin-bottom: 0.6rem; overflow-wrap: anywhere; }
+.blog-card-summary { font-size: 0.98rem; line-height: 1.65; color: var(--muted); margin-bottom: 1rem; }
+.blog-card-cta { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 600; color: var(--accent-bright); }
+.blog-article { display: flex; flex-direction: column; gap: 1.15rem; font-size: 1.03rem; line-height: 1.78; color: #d4d4d8; }
+.blog-article h2 { font-size: 1.48rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--foreground); margin: 1.85rem 0 0.2rem; padding-top: 0.35rem; border-top: 1px solid rgba(39, 39, 42, 0.7); }
+.blog-article h3 { font-size: 1.14rem; font-weight: 700; line-height: 1.35; color: var(--foreground); margin: 1.1rem 0 0.1rem; }
+.blog-article p { margin: 0; overflow-wrap: anywhere; }
+.blog-article strong { color: var(--foreground); font-weight: 650; }
+.blog-article a { color: var(--accent-bright); text-decoration: underline; text-underline-offset: 3px; }
+.blog-article a:hover { color: var(--foreground); }
+.blog-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin: 0.6rem 0; }
+.blog-metric { padding: 1rem 1.1rem; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--card-solid); min-width: 0; }
+.blog-metric-value { font-family: var(--font-mono); font-size: clamp(1.02rem, 1.9vw, 1.24rem); font-weight: 700; color: var(--accent-bright); line-height: 1.2; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.blog-metric-label { font-size: 0.84rem; font-weight: 600; color: var(--foreground); }
+.blog-metric-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.22rem; line-height: 1.4; }
+.blog-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-solid); margin: 0.5rem 0; }
+.blog-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; text-align: left; }
+.blog-table th, .blog-table td { padding: 0.7rem 0.9rem; border-bottom: 1px solid var(--border); vertical-align: top; }
+.blog-table th { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); background: rgba(255, 255, 255, 0.025); }
+.blog-table tr:last-child td { border-bottom: none; }
+.blog-code-wrap { margin: 0.4rem 0; max-width: 100%; }
+.blog-code-label { font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); margin-bottom: 0.4rem; }
+.blog-code-wrap .code-block { max-width: 100%; overflow-x: auto; }
+.blog-code-wrap .code-block pre { overflow-x: auto; }
+.blog-callout { padding: 1.05rem 1.2rem; border-radius: var(--radius-sm); border: 1px solid rgba(245, 158, 11, 0.3); border-left: 3px solid var(--accent); background: rgba(245, 158, 11, 0.06); margin: 0.5rem 0; }
+.blog-callout-warn { border-color: rgba(248, 113, 113, 0.32); border-left-color: #f87171; background: rgba(248, 113, 113, 0.06); }
+.blog-callout-info { border-color: var(--border-strong); border-left-color: #60a5fa; background: rgba(96, 165, 250, 0.06); }
+.blog-callout-title { font-weight: 700; font-size: 0.9rem; color: var(--foreground); margin-bottom: 0.35rem; }
+.blog-list { padding-left: 1.35rem; display: grid; gap: 0.55rem; margin: 0.25rem 0; }
+.blog-list li { overflow-wrap: anywhere; }
+.blog-cta-box { margin-top: 2.5rem; padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--card); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.blog-cta-copy h2 { font-size: 1.1rem; font-weight: 700; color: var(--foreground); margin-bottom: 0.25rem; }
+.blog-cta-copy p { font-size: 0.9rem; color: var(--muted); }
+.blog-page .footer-bottom a { color: var(--accent-bright); text-decoration: none; }
+.blog-page .footer-bottom a:hover { text-decoration: underline; }
+@media (max-width: 640px) {
+  .blog-main { padding: 5.5rem 1rem 3.5rem; }
+  .blog-card { padding: 1.2rem; }
+  .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
+}
+    </style>
+    <script type="module" src="../script.js?v=344e90e440"></script>
+  </head>
+  <body class="blog-page">
+    <!-- Generated from Lion docs-model/blog/duodiscover-live-fleet-and-ops.json by `bun run docs`. Edit the Lion source, not this file. -->
+    <div class="vignette" aria-hidden="true"></div>
+    <nav class="nav is-scrolled">
+      <div class="nav-content">
+        <a href="../index.html" class="logo" aria-label="Lion home">
+          <span class="logo-mark" aria-hidden="true">[ ]</span>
+          <span class="logo-icon">Lion</span>
+        </a>
+        <div class="nav-links">
+          <a href="../playground.html">Studio</a>
+          <a href="../index.html#proof-apps">Proof Apps</a>
+          <a href="../index.html#agents">For agents</a>
+          <a href="../index.html#packages">Packages</a>
+          <a href="../docs.html">Docs</a>
+          <a href="../artifacts/capability-atlas.html">Capabilities</a>
+          <a href="../blog.html" aria-current="page">Blog</a>
+          <a href="../research.html">Research</a>
+          <a href="../llms.txt">llms.txt</a>
+          <a href="../changelog.html">Changelog</a>
+          <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener" class="nav-github"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>GitHub</a>
+        </div>
+        <button type="button" class="mobile-menu-btn" aria-label="Toggle menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../playground.html">Studio</a>
+        <a href="../index.html#proof-apps">Proof Apps</a>
+        <a href="../index.html#agents">For agents</a>
+        <a href="../index.html#packages">Packages</a>
+        <a href="../docs.html">Docs</a>
+        <a href="../artifacts/capability-atlas.html">Capabilities</a>
+        <a href="../blog.html" aria-current="page">Blog</a>
+        <a href="../research.html">Research</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../changelog.html">Changelog</a>
+        <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </nav>
+    <main class="blog-main blog-main-article">
+      <a class="blog-back" href="../blog.html">← All blog posts</a>
+      <header class="blog-hero">
+        <span class="blog-kicker">Lion Engineering</span>
+        <h1 class="blog-title">DuoDiscover Live in Production: Worker-Pool Fleet Briefings, Multi-Fidelity proc-eval, and Mission Control Telemetry</h1>
+        <p class="blog-lead">Activating DuoDiscover Stage 1+2 live inside Lion's autonomous worker pool (bun run worker), multi-fidelity GEPA procedure evaluator (bun run proc-eval --yardstick-category), and pure-Lion Mission Control (36/36 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified end-to-end with live browser QA and Gate-12 self-repair stress testing.</p>
+        <div class="blog-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>2 min read</span></div>
+        <div class="blog-tags"><span class="blog-tag">duodiscover</span><span class="blog-tag">ops</span><span class="blog-tag">workers</span><span class="blog-tag">proc-eval</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span></div>
+        <div class="blog-share-bar">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=DuoDiscover%20Live%20in%20Production%3A%20Worker-Pool%20Fleet%20Briefings%2C%20Multi-Fidelity%20proc-eval%2C%20and%20Mission%20Control%20Telemetry&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fduodiscover-live-fleet-and-ops.html" target="_blank" rel="noopener">Share on X →</a>
+          <button type="button" class="blog-btn" data-copy-text="https://lionlang.dev/blog/duodiscover-live-fleet-and-ops.html">Copy link</button>
+        </div>
+      </header>
+      <article class="blog-article">
+<p>With DuoDiscover's Stage-1 yardstick fidelity gates and Stage-2 bottom-up fleet orchestrator &amp; multi-fidelity funnels verified at <code>100%</code> roadmap completion, we have now activated them <strong>live across Lion's runtime loops</strong>: every <code>bun run worker</code> wave executes bottom-up fleet orchestration and injects live cross-worker briefings into subsequent prompts, <code>bun run proc-eval --gepa-step --yardstick-category &lt;cat&gt;</code> screens procedure candidates cheaply per failure category, and <strong>Lion Mission Control (<code>bun run ops</code>)</strong> surfaces live fleet slot allocations and briefings in pure Lion with <strong><code>36/36</code> formal proofs &amp; TLA+ checks</strong> and <strong><code>0</code> <code>@lionlang/core</code> LOC</strong>.</p>
+<div class="blog-metrics">
+<div class="blog-metric"><div class="blog-metric-value">36/36</div><div class="blog-metric-label">Mission Control Proofs</div><div class="blog-metric-note">Up from 34/34 to 36/36 with live fleet slot &amp; WAL invariants</div></div>
+<div class="blog-metric"><div class="blog-metric-value">100%</div><div class="blog-metric-label">DuoDiscover Roadmap</div><div class="blog-metric-note">All 8 capability probes live, 3 guardrails false, 0 open items</div></div>
+<div class="blog-metric"><div class="blog-metric-value">0 core LOC</div><div class="blog-metric-label">Worker &amp; Ops Deltas</div><div class="blog-metric-note">Modular worker-fleet-live.ts (125 LOC); worker-cli.ts +4 LOC</div></div>
+<div class="blog-metric"><div class="blog-metric-value">12/12</div><div class="blog-metric-label">Self-Repair &amp; Streaming</div><div class="blog-metric-note">Gate-12 ultracite repair trigger &amp; onProgress streaming verified</div></div>
+</div>
+<h2 id="1-live-worker-pool-orchestration-cross-worker-briefing-injection">1. Live Worker-Pool Orchestration &amp; Cross-Worker Briefing Injection</h2>
+<p>A new modular spec (<code>specs/metrics/worker-fleet-live.lion.json</code>, <code>125</code> LOC) bridges <code>fleet-orchestrator.ts</code> cleanly into <code>runWorkerPool</code> with only <code>+4</code> LOC added to <code>worker-cli.ts</code> (<code>958 / 1000</code> LOC):</p>
+<p>- <strong>End-of-wave fleet orchestration (<code>recordLiveFleetWaveSnapshot</code>)</strong>: After every active worker wave, <code>runWorkerPool</code> aggregates worker outcomes into <code>FleetWorkerSummary[]</code>, runs <code>planBottomUpFleetRound</code> (enforcing stall/budget caps, target deduplication, progress-weighted compute-slot allocation, transfers, and combine eligibility), and persists <code>.cache/worker-runs/fleet-state.json</code>.</p>
+<p>- <strong>Automatic cross-worker briefing injection (<code>loadLiveFleetBriefingSection</code>)</strong>: Every newly dispatched worker automatically receives a concise <code>## Live DuoDiscover Fleet Briefing</code> section naming confirmed winning targets, stalled dead-ends to avoid, and higher-gain transfer candidates.</p>
+<h2 id="2-multi-fidelity-proc-eval-pure-lion-mission-control-telemetry">2. Multi-Fidelity proc-eval &amp; Pure-Lion Mission Control Telemetry</h2>
+<p>- <strong>Per-category GEPA screening (<code>bun run proc-eval --gepa-step --yardstick-category &lt;cat&gt;</code>)</strong>: Uses <code>buildProcEvalCategoryYardstick</code> to build a validated per-category yardstick screening out weak candidates before multi-seed paired <code>harness-stats.ts</code> evaluation while keeping <code>pinnedJudgeAllowsPromotion</code> strictly fail-closed.</p>
+<p>- <strong>Mission Control <code>DuoDiscover Live Fleet &amp; Yardsticks</code> card (<code>packages/metrics/ops/app.lion.json</code>)</strong>: Reads <code>.cache/worker-runs/fleet-state.json</code> via <code>readLiveFleetSnapshot</code> with zero SQLite WAL writes (<code>fleet_ops_telemetry_safety</code> TLA+ invariant), showing active/slots, terminated, deduplicated, and combine-ready KPIs plus per-worker slot allocation tables verified by <code>@lionlang/ui/verify</code> <code>verifyUiTree</code>.</p>
+<div class="blog-code-wrap"><div class="blog-code-label">Running live multi-fidelity proc-eval and Mission Control fleet telemetry</div><div class="code-block terminal"><pre><code># Run GEPA procedure hill-climbing with a validated per-category DuoDiscover yardstick
+bun run proc-eval --gepa-step --yardstick-category spec-extract-bounce --json
+
+# Launch Lion Mission Control to inspect live fleet briefings, slot weights &amp; Report Inspector
+bun run ops</code></pre></div></div>
+<h2 id="3-caveats-operational-boundaries">3. Caveats &amp; Operational Boundaries</h2>
+<ul class="blog-list">
+<li><strong>Read-only snapshot isolation</strong>: <code>readLiveFleetSnapshot</code> reads <code>.cache/worker-runs/fleet-state.json</code> strictly read-only so Mission Control refreshes never fence active SQLite WAL writers (<code>fleet_ops_telemetry_safety</code>).</li>
+<li><strong>Zero reverse package coupling</strong>: <code>worker-fleet-live.ts</code> uses structural typing for <code>ProcEvalCategoryYardstickConfig</code> so <code>proc-eval.ts</code> never creates an import cycle with <code>gepa-procedure.ts</code> (<code>acyclic-dependency-cohesion = 1.0</code>).</li>
+<li><strong>Hitl merge governance unchanged</strong>: <code>allowAutoMergeToMain: false</code> remains enforced across all autonomous research runs.</li>
+</ul>
+      </article>
+      <aside class="blog-cta-box" aria-label="Share and explore">
+        <div class="blog-cta-copy">
+          <h2>Try it or share this post</h2>
+          <p>Every benchmark, proof, and spec in this post lives in the Lion monorepo.</p>
+        </div>
+        <div class="blog-share-bar" style="margin-top: 0;">
+          <a class="blog-btn blog-btn-primary" href="https://x.com/intent/tweet?text=DuoDiscover%20Live%20in%20Production%3A%20Worker-Pool%20Fleet%20Briefings%2C%20Multi-Fidelity%20proc-eval%2C%20and%20Mission%20Control%20Telemetry&amp;url=https%3A%2F%2Flionlang.dev%2Fblog%2Fduodiscover-live-fleet-and-ops.html" target="_blank" rel="noopener">Share on X →</a>
+          <a class="blog-btn" href="../blog.html">All posts</a>
+          <a class="blog-btn" href="../docs.html">Read docs</a>
+        </div>
+      </aside>
+    </main>
+    <footer class="footer">
+      <div class="footer-content">
+        <div class="footer-logo">
+          <span class="logo-icon">Lion</span>
+          <p>Executable JSON. Verifiable logic.</p>
+        </div>
+        <div class="footer-links">
+          <div class="footer-column">
+            <h4>Resources</h4>
+            <a href="../playground.html">Lion Studio</a>
+            <a href="../docs.html">Documentation</a>
+            <a href="../blog.html">Blog</a>
+            <a href="../research.html">Research</a>
+            <a href="../llms.txt">llms.txt</a>
+            <a href="../changelog.html">Changelog</a>
+          </div>
+          <div class="footer-column">
+            <h4>Community</h4>
+            <a href="https://github.com/andrueandersoncs/lion" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://github.com/andrueandersoncs/lion/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/andrueandersoncs/lion/pulls" target="_blank" rel="noopener">Contribute</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>Lion is released under the MIT License. Blog posts are authored in Lion under <a href="https://github.com/andrueandersoncs/lion/tree/main/docs-model/blog" target="_blank" rel="noopener">docs-model/blog/</a> and generated via <code>bun run docs</code>.</p>
+      </div>
+    </footer>
+  </body>
+</html>

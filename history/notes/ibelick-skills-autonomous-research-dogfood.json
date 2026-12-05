@@ -7,6 +7,10 @@
   ],
   "claims": [
     {
+      "commits": [
+        "17eeaa23",
+        "5a919398"
+      ],
       "quote": "Upgrade Lion's autonomous research executor and Mission Control web app for GitHub repositories, non-blocking formal verification, live 120ms SSE log streaming, bounded ui/code keys, auto-bootstrapping roadmaps, full-report inspection, HITL-gated merge controls, and land the 12/12 ibelick-skills research run.",
       "says": {
         "area": "metrics",

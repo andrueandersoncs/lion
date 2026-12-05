@@ -11,6 +11,8 @@
  * - [prove] extractVerdictExcerpt skips **Run:** metadata headers and strips inline markdown from ## Verdict prose (proved: true, proof/valid?: true)
  * - [prove] extractGitHubRepoFromUrl and cleanSourceTitle normalize GitHub repository URLs and derive clean owner-repo slugs without github- prefixes (proved: true, proof/valid?: true)
  * - [prove] estimateResearchRunCostCents uses exact reportedCostUsd when positive, token estimates when agy reports 0, and fallback when tokens are 0 (proved: true, proof/valid?: true)
+ * - [prove] isCleanHttpUrl accepts clean http/https URLs and rejects unsafe schemes or whitespace (proved: true, proof/valid?: true)
+ * - [prove] shouldAutoPromoteResearchRun fails closed unless passedAll, enabled in charter, zeroUnexamined, and candidatesCount > 0 (proved: true, proof/valid?: true)
  */
 
 export interface ResearchQualityChecks {
@@ -313,3 +315,13 @@ export const estimateResearchRunCostCents = (reportedCostUsd: number, inputToken
   }
   return fb;
 };
+
+/** Returns true iff rawUrl trims to a valid http:// or https:// URL with a dotted host and zero embedded spaces, tabs, or newlines. */
+export const isCleanHttpUrl = (rawUrl: string): boolean => {
+  const s = (rawUrl).trim();
+  return ((s).startsWith("https://") || (s).startsWith("http://")) && ((s).length > 10) && (s).includes(".") && !((s).includes(" ")) && !((s).includes("\n")) && !((s).includes("\t"));
+};
+
+/** Fail-closed auto-promotion gate: permits enqueueing verified to_build research candidates into Lion's CALM work queue iff all 12 mechanical quality gates passed, charter autoPromoteToQueue is enabled, zero unexamined adoptions remain, and at least one weighed candidate exists. */
+export const shouldAutoPromoteResearchRun = (passedAll: boolean, autoPromoteToQueue: boolean, zeroUnexamined: boolean, candidatesCount: number): boolean =>
+  passedAll && autoPromoteToQueue && zeroUnexamined && (candidatesCount > 0);

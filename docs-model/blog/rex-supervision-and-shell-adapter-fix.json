@@ -1,0 +1,120 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "blog_post",
+      "rex-supervision-and-shell-adapter-fix",
+      "2026-12-05",
+      "Eliminating 15s Timeout Drops and Dogfooding Gated Superlogical Rex Supervision Across Lion",
+      "How Lion formally fixed RexShellAdapter's 15s command timeout truncation and LION_* env stripping, verified safety/liveness/refinement in Lion formal-spec and TLA+ models, and dogfooded gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across workers, Mission Control, proc-eval, and @lionlang/agent with 0 @lionlang/core LOC.",
+      [
+        "quote",
+        ["rex", "dogfooding", "formal-verification", "tla-plus", "agents"]
+      ],
+      [
+        "quote",
+        [
+          {
+            "kind": "prose",
+            "text": [
+              "During our comprehensive repository dogfooding audit (`research/runs/dogfooding/`), Lion's own `proof/prove` solver caught a subtle runtime bug in `@lionlang/rex` with a minimal counterexample witness `{?req_s: 16}`: `RexShellAdapter.exec` carefully clamped `effectiveTimeout` in seconds and then dropped it on the floor when calling `client.runCommand(args, options.cwd)`, leaving `RexClient.defaultRunner` to kill every command longer than `15,000` ms. At the same time, `filterRexSafeEnv` stripped non-secret `LION_*` variables, `@lionlang/metrics` had `0` imports of `@lionlang/rex`, and `@lionlang/agent` never wired `createAgentRexShellAdapter` at startup.",
+              "We fixed the entire class at the root inside declarative Lion specs (`specs/rex/supervision-kernel.lion.json`, `specs/rex/client.lion.json`, `specs/rex/shell-adapter.lion.json`, `specs/agent/rex-shell-wiring.lion.json`, and `specs/metrics/*.lion.json`), backed by a pure-Lion formal specification and TLA+ behavioral model triple (`packages/rex/supervision/{supervision,formal-spec,tla-model}.lion.json`) — adding `0` lines to `@lionlang/core`."
+            ]
+          },
+          {
+            "items": [
+              {
+                "label": "Core Engine Delta",
+                "note": "All Rex fixes, kernels, and wiring live outside @lionlang/core",
+                "value": "0 LOC"
+              },
+              {
+                "label": "Formal & TLA+ Proofs",
+                "note": "proof/prove, proof/smt, proof/bounds, invariant, 3x neg-BMC, WF/SF liveness, refines",
+                "value": "14 / 14 valid"
+              },
+              {
+                "label": "Kernel Spec Theorems",
+                "note": "Verified during bun run extract in supervision-kernel.lion.json",
+                "value": "4 proved"
+              },
+              {
+                "label": "Live Probes Flipped",
+                "note": "cap-df-rex-timeout-and-env-fix + cap-df-rex-wired-in-metrics-and-agent",
+                "value": "2 / 2 true"
+              }
+            ],
+            "kind": "metrics"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "1. Forwarding Per-Call Timeouts and Fail-Closed Env Allowlists"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "`RexClient.runCommand` now accepts an optional per-call `timeoutMs?: number` parameter (`effectiveTimeoutMs = timeoutMs ?? options.timeoutMs`) and preserves explicit `timed out` diagnostics when `execFile` terminates a slow process. `RexShellAdapter.exec` computes `computeRexCommandTimeoutMs(timeoutS, maxTimeoutS)` from our formally verified `supervision-kernel` (default ceiling `600s`) and forwards the exact millisecond timeout to `client.runCommand`.",
+              "`filterRexSafeEnv(env, extraAllowlist?)` now preserves non-secret `LION_*` variables (such as `LION_PROJECT_DB`, `LION_TASK_ID`, and `LION_WORKER_ID`) and supports exact or trailing-`*` caller `extraAllowlist` entries while enforcing `SECRET_ENV_NAME_RE` first so keys containing `KEY`, `SECRET`, `TOKEN`, `PASSWORD`, `AUTH`, `CREDENTIAL`, `COOKIE`, or `PRIVATE` can never leak — even if explicitly listed in `extraAllowlist`."
+            ]
+          },
+          {
+            "code": "[\n  \"begin\",\n  [\"define\", \"clamp_s\", [\"lambda\", [\"t\", \"m\"], [\"cond\", [[\"number/lessThan\", \"t\", 1], 1], [[\"number/greaterThan\", \"t\", \"m\"], \"m\"], [\"else\", \"t\"]]]],\n  [\"define\", \"p\", [\"proof/prove\", [\"not\", [\"exists\", [\"?t\"], [\"and\", [\"schema/fits?\", \"?t\", \"value/integer?\"], [\"number/greaterThanOrEqualTo\", \"?t\", 1], [\"number/lessThanOrEqualTo\", \"?t\", 600], [\"not\", [\"=\", [\"number/multiply\", [\"clamp_s\", \"?t\", 600], 1000], [\"number/multiply\", \"?t\", 1000]]]]]]]],\n  {\"proved\": [\"object/get\", \"p\", \"proved\"], \"valid\": [\"proof/valid?\", \"p\"]}\n]",
+            "kind": "code",
+            "label": "Kernel-checked Lion proof that forwarded timeouts never suffer 15s truncation across 1..600s",
+            "lang": "json"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "2. Pure-Lion Formal Specification and TLA+ Behavioral Model"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Following Lion's Goal 11 triple architecture, `packages/rex/supervision/` ships `supervision.lion.json` (declarative gating and env-policy Datalog rules), `formal-spec.lion.json` (`8` kernel-verified checks across `proof/prove`, `proof/smt`, and `proof/bounds`), and `tla-model.lion.json` (`6` TLA+ checks across `proof/invariant`, three negative `proof/bmc` counterexample checks catching the old `15s` timeout drop, secret allowlist bypass, and headless CI OSC leak, `proof/liveness` with `wf`/`sf` fairness, and `proof/refines` mapping local and Rex-pane states onto `{idle, busy}`)."
+            ]
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "3. Gated Supervision Across Workers, Mission Control, Proc-Eval, and Agent"
+          },
+          {
+            "kind": "prose",
+            "text": [
+              "Every newly wired surface obeys Gate `df-c-rex-optional-external-runtime`: Rex supervision activates strictly behind `--rex` or active `$REX_BLOCK` / `$REX_SERVER` environment variables, and drops to a silent zero-cost no-op in headless CI, non-TTY pipes, or `--json` mode:"
+            ]
+          },
+          {
+            "code": "# Autonomous workers with OSC 7501 slot progress & watchable panes (--runner cmd)\nbun run worker --concurrency 2 --rex --once\n\n# Mission Control with OSC 7501 managed-process status & automatic openInRexBrowser\nbun run ops --rex --with-roadmap\n\n# Procedure eval suite with 0..100% OSC 7501 task/round progress\nbun run proc-eval --agents --rex --concurrency 2",
+            "kind": "code",
+            "label": "Opt-in Superlogical Rex supervision across Lion's tooling CLIs",
+            "lang": "bash"
+          },
+          {
+            "kind": "callout",
+            "text": "Replaying `research/model.json` evaluates both live dogfooding probes (`cap-df-rex-timeout-and-env-fix` and `cap-df-rex-wired-in-metrics-and-agent`) to `true`, automatically flipping `df-rex-supervision-and-shell-adapter-fix` to `Lion does this already`.",
+            "title": "Research roadmap closed automatically via live probes",
+            "tone": "emerald"
+          },
+          {
+            "kind": "heading",
+            "level": 2,
+            "text": "Caveats & tradeoffs"
+          },
+          {
+            "items": [
+              "**Optional external runtime**: Superlogical Rex is an external macOS/Linux terminal multiplexer; in headless CI or machines without `rex`, `shouldEnableRexSupervision` and `resolveDefaultAgentShellAdapter` remain silent zero-cost no-ops.",
+              "**Explicit `--rex` pane activation for workers**: Inside a developer's Rex terminal (`$REX_BLOCK` set), OSC 7501 stderr progress activates automatically when TTY and non-JSON, whereas routing `--runner cmd` into live watchable Rex panes requires explicit `--rex` so background test suites never spawn unexpected host panes.",
+              "**Fail-closed secret regex**: `SECRET_ENV_NAME_RE` always runs ahead of `LION_*` and `extraAllowlist`, so non-secret custom env vars whose names happen to contain `KEY` or `TOKEN` are intentionally rejected."
+            ],
+            "kind": "list",
+            "ordered": false
+          }
+        ]
+      ]
+    ]
+  ]
+]

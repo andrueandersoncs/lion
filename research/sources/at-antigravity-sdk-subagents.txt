@@ -1,0 +1,287 @@
+Skip to content Google Antigravity Docs
+Search docs... ⌘K
+? ESC Cancel
+All App × CLI × IDE × Extensions × SDK × Blog × Releases ×
+Explore Antigravity
+Getting Started Install & launch your first agent → Remote Control Drive desktop & CLI sessions from any browser → Agent Skills & Rules Reusable workflows & workspace instructions → Subagents & Teamwork Parallel multi-agent orchestration → Antigravity SDK Build custom Python agents & hooks → Permissions & Sandbox File access controls & safe execution →
+Try searching Remote Control Agent skills Custom subagents IDE extensions Sandbox permissions
+↑ ↓ Navigate ↵ Open esc Close
+Open web app Download
+Select theme Dark Light Auto
+EN English (United States) Bahasa Indonesia (Indonesia) Deutsch (Deutschland) English (Canada) English (United Kingdom) Español (España) Español (México) Français (France) Italiano (Italia) Polski (Polska) Português (Brasil) हिन्दी (भारत) ไทย (ประเทศไทย) 日本語 (日本) 简体中文 (中国) 繁體中文 (台灣) 한국어 (대한민국)
+Get Started Features Commands Learn SDK
+Changelog Blog ↗
+New Gemini 4 Neon and Orchestrator now in Google Antigravity Read post
+Overview
+Start here
+Quickstart
+Authenticate
+Choose a model
+Build with Google
+IDE extensions
+Overview
+Visual Studio Code
+Visual Studio
+Eclipse
+JetBrains IDEs
+Android Studio
+Zed
+Xcode
+Other editors (ACP)
+Antigravity CLI
+Settings and tips
+Troubleshooting
+CLI features
+Migrate to Antigravity
+Claude Code
+Codex
+Cursor
+Gemini CLI
+Firebase Studio
+Workflows to skills
+Plans and billing
+Plans
+Enterprise
+Google Workspace accounts
+Pay As You Go
+CLI AI credits
+Resources
+FAQ
+Overview
+Work with agents
+Projects
+Mentions and quoting
+Voice mode
+Search and command palette
+Side panel and Overview panel
+Jupyter notebooks
+Browser Browser use
+Allowlist and denylist
+IDE browser overview
+Browser recordings
+Chrome profile
+Work remotely
+Remote Control
+Connect over SSH
+Remote Agents
+Extend
+Custom subagents
+Customization discovery
+Lifecycle hooks
+Marketplace
+MCP
+MCP Apps
+Plugins
+Rules
+Sidecars
+Skills
+Build plugins
+Security and settings
+Permissions
+Terminal sandbox
+Settings Overview
+Agent settings
+Artifact review
+Review agent work
+Review changes
+Artifacts Overview
+Implementation plan
+Walkthrough
+Visual screenshots
+CLI and editors
+Antigravity CLI Best practices
+Prompting and interaction
+Managing conversations
+Execution modes
+Reviewing artifacts
+Headless mode
+Agent Client Protocol (ACP)
+Status line customization
+Terminal title customization
+Vim editor mode
+IDE extensions Agent side panel
+Agent overview
+Review changes in the editor
+Antigravity IDE Tab completion
+Task groups
+IDE workflows
+Overview
+CLI reference
+Featured
+Planning /plan
+Design interview /grill-me
+Goals /goal
+Deep reasoning /boost
+Swarms /swarm
+Agent teams /teamwork
+Dynamic workflows /run-workflow
+App and CLI
+/agy-customizations
+/antigravity-guide
+/boost
+/browser
+/btw
+/compact
+/goal
+/grill-me
+/learn
+/plan
+/run-workflow
+/schedule
+/swarm
+/teamwork
+App only
+/automation
+/generative_ui
+/mcp-app-development
+CLI only
+/agents
+/changelog
+/codesearch
+/context
+/credits
+/diff
+/effort
+/permissions
+/resume
+/statusline
+/title
+/usage
+/voice
+Overview
+AI foundations
+Prompting and instructions
+Context windows and tokens
+How AI agents work
+Verification and guardrails
+Build guides
+Playable 3D browser world
+ANTIGRAVITY SDK
+Overview and quickstart
+Local models
+Personas
+Tools and skills
+MCP
+Policies
+Subagents
+Structured output
+Lifecycle and hooks
+Select theme Dark Light Auto
+On this page Overview
+Dynamic self-cloning subagents
+Static custom subagents Configuring subagent skills (skills_config)
+Sample code
+On this page
+Overview
+Dynamic self-cloning subagents
+Static custom subagents Configuring subagent skills (skills_config)
+Sample code
+Subagents - Antigravity SDK sdk Antigravity SDK Antigravity SDK Subagents - Antigravity SDK Antigravity SDK Antigravity SDK Antigravity SDK
+Antigravity SDK Subagents Markdown Copy Markdown View Markdown
+Multi-agent subagent delegation
+Section titled “Multi-agent subagent delegation”
+Orchestrate complex tasks across specialized subagents with isolated toolsets
+and execution contexts.
+Subagents can help your main agent work on complex tasks. The main agent can
+decompose a task and delegate subtasks to subagents where each subagent has its
+own independent context window.
+Depending on your use case, you can leverage
+dynamic self-cloning subagents or
+static custom subagents .
+Dynamic self-cloning subagents
+Section titled “Dynamic self-cloning subagents”
+Your main agent can create subagents that inherit its permissions and toolsets.
+For example, you can enable dynamic subagent creation during execution so that
+your main agent can spawn subagents on demand:
+from google.antigravity import Agent, LocalAgentConfig, types
+config = LocalAgentConfig(
+capabilities = types.CapabilitiesConfig( enable_subagents = True )
+)
+async with Agent(config) as agent:
+response = await agent.chat( "Decompose and audit this codebase." )
+print ( await response.text())
+Static custom subagents
+Section titled “Static custom subagents”
+You can use the SDK to define subagents with dedicated tools, model overrides,
+skill configurations, or specific system instructions that differ from the main
+agent. Custom tools passed to a subagent’s tools list are automatically
+registered with the runtime and scoped to that subagent’s context unless also
+included in the parent agent’s tools list.
+For example, you can configure a subagent that specializes in code reviews:
+from google.antigravity import Agent, LocalAgentConfig, types
+def my_custom_reviewer_tool (file_path: str ) -> str :
+"""Audits docstrings in a python file."""
+# Add your custom tool logic here
+return f "Verified { file_path } "
+reviewer = types.SubagentConfig(
+name = "code_reviewer" ,
+description = "Audits source code for style compliance." ,
+system_instructions = "Check function docstrings in Python files." ,
+tools = [my_custom_reviewer_tool],
+)
+config = LocalAgentConfig(
+subagents = [reviewer],
+)
+async with Agent(config) as agent:
+response = await agent.chat(
+"Check function docstrings in Python files under src/."
+)
+print ( await response.text())
+Configuring subagent skills ( skills_config )
+Section titled “Configuring subagent skills (skills_config)”
+By default, subagents inherit all skills configured on the parent agent. You can
+control how each subagent discovers and accesses skills by setting
+skills_config on SubagentConfig to one of three modes (or wrapping one in
+types.SubagentSkillsConfig ):
+types.SubagentInheritSkillsConfig : Inherits parent skills, optionally
+filtered to an allowlist of skill_names and augmented with additional
+filesystem directories in extra_skills_paths .
+types.SubagentOverrideSkillsConfig : Replaces parent skills entirely with
+subagent-specific skills_paths or in-memory inline_skills
+( types.InlineSkill ). At least one of skills_paths or inline_skills must
+be non-empty.
+types.SubagentNoneSkillsConfig : Disables all skills for the subagent,
+isolating its context from parent skills.
+from google.antigravity import Agent, InlineSkill, LocalAgentConfig, types
+# 1. Filter inherited parent skills by name and add an extra directory
+security_auditor = types.SubagentConfig(
+name = "security_auditor" ,
+description = "Audits code using security skills." ,
+skills_config = types.SubagentInheritSkillsConfig(
+skill_names = [ "owasp-check" ],
+extra_skills_paths = [ "/path/to/security-skills" ],
+),
+)
+# 2. Override parent skills with subagent-only paths or inline skills
+style_reviewer = types.SubagentConfig(
+name = "style_reviewer" ,
+description = "Checks formatting rules with dedicated skills." ,
+skills_config = types.SubagentOverrideSkillsConfig(
+skills_paths = [ "/path/to/style-skills" ],
+inline_skills = [
+InlineSkill(
+name = "docstring-style" ,
+description = "Google Python docstring conventions." ,
+content = "# Docstrings \n Require Args and Returns sections." ,
+)
+],
+),
+)
+# 3. Disable all skills for a lightweight helper subagent
+summarizer = types.SubagentConfig(
+name = "summarizer" ,
+description = "Summarizes findings without loading any skills." ,
+skills_config = types.SubagentNoneSkillsConfig(),
+)
+config = LocalAgentConfig(
+skills_paths = [ "/path/to/parent-skills" ],
+subagents = [security_auditor, style_reviewer, summarizer],
+)
+Sample code
+Section titled “Sample code”
+For full working code examples, check out the GitHub repository:
+subagents.py
+Previous
+Policies Next
+Structured output
+About Google Google Products Privacy Terms Manage cookies

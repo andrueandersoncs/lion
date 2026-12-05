@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Schema } from "effect";
 import { run } from "@/evaluation/evaluate";
+import { BUILTIN_AGGREGATE_OPS } from "@/logic/aggregate-kernel";
 import { LogicDatabase } from "@/logic/database";
 import {
   databaseToJsonSchema,
@@ -8,6 +9,7 @@ import {
   lionProgramJsonSchema,
   toJsonSchema,
 } from "@/logic/json-schema";
+import { FORM_OPTIONS } from "@/logic/query-options";
 import { safeStdlib, stdlib } from "@/modules";
 import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 
@@ -431,6 +433,76 @@ describe("JSON Schema compiler", () => {
       // Binary `!=` is valid in full, query, and mutation modes; unary `!=` is rejected.
       expect(matchesJsonSchema(["!=", left, right], schema, defs)).toBe(true);
       expect(matchesJsonSchema(["!=", left], schema, defs)).toBe(false);
+    }
+  );
+
+  it.prop(
+    "derives QueryOptions, RelationOptions, and merge aggregate ops directly from FORM_OPTIONS and BUILTIN_AGGREGATE_OPS",
+    {
+      aggIdx: Arbitrary.schema(
+        Schema.Int.check(
+          Schema.isBetween({
+            minimum: 0,
+            maximum: BUILTIN_AGGREGATE_OPS.length - 1,
+          })
+        )
+      ),
+      stats: Arbitrary.schema(Schema.Boolean),
+    },
+    ({ aggIdx, stats }) => {
+      const schema = lionProgramJsonSchema({ mode: "full" });
+      const defs = schema.$defs as Record<string, JsonSchema>;
+      const queryProps = Object.keys(
+        (defs.QueryOptions?.properties ?? {}) as Record<string, unknown>
+      ).sort();
+      const relProps = Object.keys(
+        (defs.RelationOptions?.properties ?? {}) as Record<string, unknown>
+      ).sort();
+      expect(queryProps).toEqual([...FORM_OPTIONS.query.names].sort());
+      expect(relProps).toEqual([...FORM_OPTIONS.relation.names].sort());
+
+      const aggOp = BUILTIN_AGGREGATE_OPS[aggIdx] as string;
+      expect(
+        matchesJsonSchema(
+          ["query", ["edge", "?a", "?b"], { stats }],
+          schema,
+          defs
+        )
+      ).toBe(true);
+      expect(
+        matchesJsonSchema(
+          [
+            "relation",
+            "item",
+            ["id", "score", "body"],
+            {
+              backfill: { score: 0 },
+              certified: true,
+              description: "Item table",
+              fulltext: ["body"],
+              history: false,
+              key: ["id"],
+              merge: { score: aggOp },
+              references: { id: ["other", "id"] },
+              synonyms: ["entry"],
+            },
+          ],
+          schema,
+          defs
+        )
+      ).toBe(true);
+      expect(
+        matchesJsonSchema(
+          [
+            "relation",
+            "item",
+            ["id", "score"],
+            { key: ["id"], merge: { score: "aggregate/notReal" } },
+          ],
+          schema,
+          defs
+        )
+      ).toBe(false);
     }
   );
 });

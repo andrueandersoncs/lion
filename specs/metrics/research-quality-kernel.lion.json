@@ -758,6 +758,47 @@
           ["else", "fb"]
         ]
       ]
+    },
+    {
+      "name": "isCleanHttpUrl",
+      "doc": "Returns true iff rawUrl trims to a valid http:// or https:// URL with a dotted host and zero embedded spaces, tabs, or newlines.",
+      "params": [["rawUrl", "string"]],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        ["define", "s", ["string/trim", "rawUrl"]],
+        [
+          "and",
+          [
+            "or",
+            ["string/startsWith", "s", ["quote", "https://"]],
+            ["string/startsWith", "s", ["quote", "http://"]]
+          ],
+          ["number/greaterThan", ["string/length", "s"], 10],
+          ["string/includes", "s", ["quote", "."]],
+          ["not", ["string/includes", "s", ["quote", " "]]],
+          ["not", ["string/includes", "s", ["quote", "\n"]]],
+          ["not", ["string/includes", "s", ["quote", "\t"]]]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoPromoteResearchRun",
+      "doc": "Fail-closed auto-promotion gate: permits enqueueing verified to_build research candidates into Lion's CALM work queue iff all 12 mechanical quality gates passed, charter autoPromoteToQueue is enabled, zero unexamined adoptions remain, and at least one weighed candidate exists.",
+      "params": [
+        ["passedAll", "boolean"],
+        ["autoPromoteToQueue", "boolean"],
+        ["zeroUnexamined", "boolean"],
+        ["candidatesCount", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "passedAll",
+        "autoPromoteToQueue",
+        "zeroUnexamined",
+        ["number/greaterThan", "candidatesCount", 0]
+      ]
     }
   ],
   "theorems": [
@@ -904,6 +945,28 @@
         ["=", ["estimateResearchRunCostCents", 0, 200000, 50000, 100000, 350000, 400], 78],
         ["=", ["estimateResearchRunCostCents", 0, 0, 0, 0, 447455, 400], 112],
         ["=", ["estimateResearchRunCostCents", 0, 0, 0, 0, 0, 400], 400]
+      ]
+    },
+    {
+      "name": "isCleanHttpUrl accepts clean http/https URLs and rejects unsafe schemes or whitespace",
+      "goal": [
+        "and",
+        ["=", ["isCleanHttpUrl", ["quote", "https://arxiv.org/abs/0704.1147"]], true],
+        ["=", ["isCleanHttpUrl", ["quote", "https://www.giulioruffini.com/kt/"]], true],
+        ["=", ["isCleanHttpUrl", ["quote", "file:///etc/passwd"]], false],
+        ["=", ["isCleanHttpUrl", ["quote", "https://bad url.com/a"]], false]
+      ]
+    },
+    {
+      "name": "shouldAutoPromoteResearchRun fails closed unless passedAll, enabled in charter, zeroUnexamined, and candidatesCount > 0",
+      "goal": [
+        "and",
+        ["=", ["shouldAutoPromoteResearchRun", true, true, true, 1], true],
+        ["=", ["shouldAutoPromoteResearchRun", true, true, true, 9], true],
+        ["=", ["shouldAutoPromoteResearchRun", false, true, true, 9], false],
+        ["=", ["shouldAutoPromoteResearchRun", true, false, true, 9], false],
+        ["=", ["shouldAutoPromoteResearchRun", true, true, false, 9], false],
+        ["=", ["shouldAutoPromoteResearchRun", true, true, true, 0], false]
       ]
     }
   ]

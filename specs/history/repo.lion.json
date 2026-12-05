@@ -1136,369 +1136,24 @@
         "begin",
         [
           "define",
-          "next",
+          "calls",
           [
-            "new",
-            "Set",
-            "bound"
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
+            "as",
             [
-              "typeof",
-              "params"
+              "array/make"
             ],
-            [
-              "quote",
-              "string"
-            ]
+            "StaticRepoCall[]"
           ],
-          [
-            "block",
-            [
-              ".call",
-              "next",
-              "add",
-              "params"
-            ]
-          ],
-          [
-            "if",
-            [
-              ".call",
-              [
-                "global",
-                "Array"
-              ],
-              "isArray",
-              "params"
-            ],
-            [
-              "block",
-              [
-                "for-of",
-                "p",
-                "params",
-                [
-                  "block",
-                  [
-                    "if",
-                    [
-                      "=",
-                      [
-                        "typeof",
-                        "p"
-                      ],
-                      [
-                        "quote",
-                        "string"
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        ".call",
-                        "next",
-                        "add",
-                        "p"
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
+          "StaticRepoCall[]"
         ],
         [
-          "return",
-          "next"
-        ]
-      ],
-      "export": false,
-      "name": "addLambdaParams",
-      "params": [
-        [
-          "params",
-          "unknown"
-        ],
-        [
-          "bound",
-          "ReadonlySet<string>"
-        ]
-      ],
-      "returns": "Set<string>",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "if",
+          "walkLionAst",
+          "program",
           [
-            "=",
+            "lambda",
             [
-              "typeof",
-              "target"
-            ],
-            [
-              "quote",
-              "string"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              "target"
-            ]
-          ]
-        ],
-        [
-          "return",
-          [
-            "cond",
-            [
-              [
-                "and",
-                [
-                  ".call",
-                  [
-                    "global",
-                    "Array"
-                  ],
-                  "isArray",
-                  "target"
-                ],
-                [
-                  "=",
-                  [
-                    "typeof",
-                    [
-                      "index",
-                      "target",
-                      0
-                    ]
-                  ],
-                  [
-                    "quote",
-                    "string"
-                  ]
-                ]
-              ],
-              [
-                "index",
-                "target",
-                0
-              ]
-            ],
-            [
-              "else",
-              [
-                "undefined"
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "defineTargetName",
-      "params": [
-        [
-          "target",
-          "unknown"
-        ]
-      ],
-      "returns": "string | undefined",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "bindings",
-          [
-            "index",
-            "form",
-            1
-          ]
-        ],
-        [
-          "define",
-          "next",
-          [
-            "new",
-            "Set",
-            "bound"
-          ]
-        ],
-        [
-          "if",
-          [
-            ".call",
-            [
-              "global",
-              "Array"
-            ],
-            "isArray",
-            "bindings"
-          ],
-          [
-            "block",
-            [
-              "for-of",
-              "pair",
-              "bindings",
-              [
-                "block",
-                [
-                  "if",
-                  [
-                    "and",
-                    [
-                      ".call",
-                      [
-                        "global",
-                        "Array"
-                      ],
-                      "isArray",
-                      "pair"
-                    ],
-                    [
-                      "number/greaterThanOrEqualTo",
-                      [
-                        ".",
-                        "pair",
-                        "length"
-                      ],
-                      2
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      "visit",
-                      [
-                        "index",
-                        "pair",
-                        1
-                      ],
-                      [
-                        "cond",
-                        [
-                          "sequential",
-                          "next"
-                        ],
-                        [
-                          "else",
-                          "bound"
-                        ]
-                      ]
-                    ],
-                    [
-                      "if",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          [
-                            "index",
-                            "pair",
-                            0
-                          ]
-                        ],
-                        [
-                          "quote",
-                          "string"
-                        ]
-                      ],
-                      [
-                        "block",
-                        [
-                          ".call",
-                          "next",
-                          "add",
-                          [
-                            "index",
-                            "pair",
-                            0
-                          ]
-                        ]
-                      ]
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          "for-of",
-          "bodyForm",
-          [
-            ".call",
-            "form",
-            "slice",
-            2
-          ],
-          [
-            "block",
-            [
-              "visit",
-              "bodyForm",
-              "next"
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "visitLetForm",
-      "params": [
-        [
-          "form",
-          "readonly unknown[]"
-        ],
-        [
-          "bound",
-          "ReadonlySet<string>"
-        ],
-        [
-          "sequential",
-          "boolean"
-        ],
-        [
-          "visit",
-          "(node: unknown, env: ReadonlySet<string>) => void"
-        ]
-      ],
-      "returns": "void",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "next",
-          [
-            "new",
-            "Set",
-            "bound"
-          ]
-        ],
-        [
-          "for-of",
-          "form",
-          "forms",
-          [
-            "block",
-            [
-              "visit",
-              "form",
-              "next"
+              "term",
+              "ctx"
             ],
             [
               "if",
@@ -1511,530 +1166,81 @@
                     "Array"
                   ],
                   "isArray",
-                  "form"
+                  "term"
                 ],
                 [
                   "=",
                   [
-                    "index",
-                    "form",
-                    0
-                  ],
-                  [
-                    "quote",
-                    "define"
-                  ]
-                ]
-              ],
-              [
-                "block",
-                [
-                  "define",
-                  "name",
-                  [
-                    "defineTargetName",
-                    [
-                      "index",
-                      "form",
-                      1
-                    ]
-                  ]
-                ],
-                [
-                  "if",
-                  [
-                    "not",
-                    [
-                      "=",
-                      "name",
-                      [
-                        "undefined"
-                      ]
-                    ]
-                  ],
-                  [
-                    "block",
-                    [
-                      ".call",
-                      "next",
-                      "add",
-                      "name"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ]
-      ],
-      "export": false,
-      "name": "visitBeginForm",
-      "params": [
-        [
-          "forms",
-          "readonly unknown[]"
-        ],
-        [
-          "bound",
-          "ReadonlySet<string>"
-        ],
-        [
-          "visit",
-          "(node: unknown, env: ReadonlySet<string>) => void"
-        ]
-      ],
-      "returns": "void",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "head",
-          [
-            "index",
-            "term",
-            0
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "head",
-            [
-              "quote",
-              "quote"
-            ]
-          ],
-          [
-            "block",
-            [
-              "return",
-              true
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "head",
-            [
-              "quote",
-              "lambda"
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "inner",
-              [
-                "addLambdaParams",
-                [
-                  "index",
-                  "term",
-                  1
-                ],
-                "bound"
-              ]
-            ],
-            [
-              "for-of",
-              "bodyForm",
-              [
-                ".call",
-                "term",
-                "slice",
-                2
-              ],
-              [
-                "block",
-                [
-                  "visit",
-                  "bodyForm",
-                  "inner"
-                ]
-              ]
-            ],
-            [
-              "return",
-              true
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "or",
-            [
-              "=",
-              "head",
-              [
-                "quote",
-                "let"
-              ]
-            ],
-            [
-              "=",
-              "head",
-              [
-                "quote",
-                "let*"
-              ]
-            ]
-          ],
-          [
-            "block",
-            [
-              "visitLetForm",
-              "term",
-              "bound",
-              [
-                "=",
-                "head",
-                [
-                  "quote",
-                  "let*"
-                ]
-              ],
-              "visit"
-            ],
-            [
-              "return",
-              true
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "head",
-            [
-              "quote",
-              "begin"
-            ]
-          ],
-          [
-            "block",
-            [
-              "visitBeginForm",
-              [
-                ".call",
-                "term",
-                "slice",
-                1
-              ],
-              "bound",
-              "visit"
-            ],
-            [
-              "return",
-              true
-            ]
-          ]
-        ],
-        [
-          "if",
-          [
-            "=",
-            "head",
-            [
-              "quote",
-              "define"
-            ]
-          ],
-          [
-            "block",
-            [
-              "define",
-              "inner",
-              [
-                "cond",
-                [
-                  [
-                    ".call",
-                    [
-                      "global",
-                      "Array"
-                    ],
-                    "isArray",
+                    "typeof",
                     [
                       "index",
                       "term",
-                      1
+                      0
                     ]
                   ],
                   [
-                    "addLambdaParams",
-                    [
-                      ".call",
-                      [
-                        "index",
-                        "term",
-                        1
-                      ],
-                      "slice",
-                      1
-                    ],
-                    "bound"
+                    "quote",
+                    "string"
                   ]
                 ],
                 [
-                  "else",
-                  "bound"
-                ]
-              ]
-            ],
-            [
-              "for-of",
-              "bodyForm",
-              [
-                ".call",
-                "term",
-                "slice",
-                2
-              ],
-              [
-                "block",
-                [
-                  "visit",
-                  "bodyForm",
-                  "inner"
-                ]
-              ]
-            ],
-            [
-              "return",
-              true
-            ]
-          ]
-        ],
-        [
-          "return",
-          false
-        ]
-      ],
-      "export": false,
-      "name": "visitSpecialForm",
-      "params": [
-        [
-          "term",
-          "readonly unknown[]"
-        ],
-        [
-          "bound",
-          "ReadonlySet<string>"
-        ],
-        [
-          "visit",
-          "(node: unknown, env: ReadonlySet<string>) => void"
-        ]
-      ],
-      "returns": "boolean",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
-        "begin",
-        [
-          "define",
-          "calls",
-          [
-            "as",
-            [
-              "array/make"
-            ],
-            "StaticRepoCall[]"
-          ],
-          "StaticRepoCall[]"
-        ],
-        [
-          "define",
-          "visit",
-          [
-            "lambda",
-            [
-              [
-                "term",
-                "unknown"
-              ],
-              [
-                "bound",
-                "ReadonlySet<string>"
-              ]
-            ],
-            [
-              "begin",
-              [
-                "if",
+                  ".call",
+                  "REPO_PATH_OP_SET",
+                  "has",
+                  [
+                    "index",
+                    "term",
+                    0
+                  ]
+                ],
                 [
                   "not",
                   [
                     ".call",
                     [
-                      "global",
-                      "Array"
+                      ".",
+                      "ctx",
+                      "bound"
                     ],
-                    "isArray",
-                    "term"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    "if",
-                    [
-                      "and",
-                      [
-                        "=",
-                        [
-                          "typeof",
-                          "term"
-                        ],
-                        [
-                          "quote",
-                          "object"
-                        ]
-                      ],
-                      [
-                        "not",
-                        [
-                          "=",
-                          "term",
-                          [
-                            "null"
-                          ]
-                        ]
-                      ]
-                    ],
-                    [
-                      "block",
-                      [
-                        "for-of",
-                        "value",
-                        [
-                          ".call",
-                          [
-                            "global",
-                            "Object"
-                          ],
-                          "values",
-                          "term"
-                        ],
-                        [
-                          "block",
-                          [
-                            "visit",
-                            "value",
-                            "bound"
-                          ]
-                        ]
-                      ]
-                    ]
-                  ],
-                  [
-                    "return"
-                  ]
-                ]
-              ],
-              [
-                "if",
-                [
-                  "visitSpecialForm",
-                  "term",
-                  "bound",
-                  "visit"
-                ],
-                [
-                  "block",
-                  [
-                    "return"
-                  ]
-                ]
-              ],
-              [
-                "define",
-                "head",
-                [
-                  "index",
-                  "term",
-                  0
-                ]
-              ],
-              [
-                "if",
-                [
-                  "and",
-                  [
-                    "=",
-                    [
-                      "typeof",
-                      "head"
-                    ],
-                    [
-                      "quote",
-                      "string"
-                    ]
-                  ],
-                  [
-                    ".call",
-                    "REPO_PATH_OP_SET",
                     "has",
-                    "head"
-                  ]
-                ],
-                [
-                  "block",
-                  [
-                    ".call",
-                    "calls",
-                    "push",
-                    {
-                      "arg": [
-                        "staticPathArg",
-                        [
-                          "index",
-                          "term",
-                          1
-                        ],
-                        "bound"
-                      ],
-                      "op": [
-                        "as",
-                        "head",
-                        "RepoPathOp"
-                      ]
-                    }
+                    [
+                      "index",
+                      "term",
+                      0
+                    ]
                   ]
                 ]
               ],
               [
-                "for-of",
-                "child",
-                "term",
-                [
-                  "block",
-                  [
-                    "visit",
-                    "child",
-                    "bound"
+                ".call",
+                "calls",
+                "push",
+                {
+                  "arg": [
+                    "staticPathArg",
+                    [
+                      "index",
+                      "term",
+                      1
+                    ],
+                    [
+                      ".",
+                      "ctx",
+                      "bound"
+                    ]
+                  ],
+                  "op": [
+                    "as",
+                    [
+                      "index",
+                      "term",
+                      0
+                    ],
+                    "RepoPathOp"
                   ]
-                ]
+                }
               ]
-            ],
-            "void"
-          ]
-        ],
-        [
-          "visit",
-          "program",
-          [
-            "new",
-            "Set"
+            ]
           ]
         ],
         [
@@ -3389,6 +2595,11 @@
               false
             ],
             [
+              "let-decl",
+              "timer",
+              "ReturnType<typeof setTimeout> | undefined"
+            ],
+            [
               "define",
               "finish",
               [
@@ -3432,7 +2643,7 @@
               ]
             ],
             [
-              "define",
+              "set!",
               "timer",
               [
                 "ts/call",
@@ -4718,6 +3929,12 @@
         "ExportDeclaration",
         "Node",
         "Statement"
+      ]
+    },
+    {
+      "from": "@lionlang/core/evaluation/ast-walk",
+      "names": [
+        "walkLionAst"
       ]
     }
   ],

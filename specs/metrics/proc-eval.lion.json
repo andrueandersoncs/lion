@@ -75,6 +75,10 @@
         ],
         [
           "quote",
+          "rex"
+        ],
+        [
+          "quote",
           "shared"
         ]
       ]
@@ -170,6 +174,10 @@
               [
                 "quote",
                 "version"
+              ],
+              [
+                "quote",
+                "yardstick-category"
               ]
             ]
           ]
@@ -363,6 +371,15 @@
                 "record-db"
               ]
             ],
+            "rex": [
+              ".call",
+              "args",
+              "flag",
+              [
+                "quote",
+                "rex"
+              ]
+            ],
             "rounds": [
               "parseOptNum",
               [
@@ -528,6 +545,15 @@
               "args",
               "unknownFlags",
               "KNOWN_PROC_EVAL_FLAGS"
+            ],
+            "yardstickCategory": [
+              ".call",
+              "args",
+              "option",
+              [
+                "quote",
+                "yardstick-category"
+              ]
             ]
           }
         ]

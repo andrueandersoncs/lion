@@ -23,22 +23,6 @@
     },
     {
       "body": [
-        "createRexShellAdapter",
-        "options"
-      ],
-      "export": true,
-      "name": "createAgentRexShellAdapter",
-      "params": [
-        [
-          "options?",
-          "RexShellAdapterOptions"
-        ]
-      ],
-      "returns": "RexShellAdapter",
-      "runtimeOnly": true
-    },
-    {
-      "body": [
         "estimateTokenCountFromLength",
         [
           ".",
@@ -482,6 +466,111 @@
                   [
                     "quote",
                     "utf8"
+                  ]
+                ]
+              ]
+            }
+          ]
+        ],
+        "writeFile": [
+          "lambda",
+          [
+            "path",
+            "content"
+          ],
+          [
+            ".call",
+            "Effect",
+            "try",
+            {
+              "catch": [
+                "lambda",
+                [
+                  "err"
+                ],
+                [
+                  "cond",
+                  [
+                    [
+                      "instanceof",
+                      "err",
+                      "Error"
+                    ],
+                    "err"
+                  ],
+                  [
+                    "else",
+                    [
+                      "new",
+                      "Error",
+                      [
+                        "ts/call",
+                        [
+                          "global",
+                          "String"
+                        ],
+                        "err"
+                      ]
+                    ]
+                  ]
+                ]
+              ],
+              "try": [
+                "lambda",
+                [],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "resolved",
+                    [
+                      "resolveConfinedPath",
+                      "rootDir",
+                      "path"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    "fs",
+                    "mkdirSync",
+                    [
+                      "dirname",
+                      "resolved"
+                    ],
+                    {
+                      "recursive": true
+                    }
+                  ],
+                  [
+                    ".call",
+                    "fs",
+                    "writeFileSync",
+                    "resolved",
+                    "content",
+                    [
+                      "quote",
+                      "utf8"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "template",
+                      [
+                        "quote",
+                        "Wrote "
+                      ],
+                      [
+                        ".",
+                        "content",
+                        "length"
+                      ],
+                      [
+                        "quote",
+                        " bytes to "
+                      ],
+                      "path"
+                    ]
                   ]
                 ]
               ]
@@ -3056,64 +3145,32 @@
                 "define",
                 "isolatedShell",
                 [
-                  "??",
+                  "resolveForkedChildShell",
                   [
                     ".",
                     "forkOpts",
                     "shell"
                   ],
                   [
-                    "cond",
+                    ".",
+                    "forkOpts",
+                    "workspaceRoot"
+                  ],
+                  [
+                    ".",
+                    "options",
+                    "shell"
+                  ],
+                  [
+                    "lambda",
                     [
-                      [
-                        "and",
-                        [
-                          "not",
-                          [
-                            "=",
-                            [
-                              ".",
-                              "forkOpts",
-                              "workspaceRoot"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ]
-                        ],
-                        [
-                          "not",
-                          [
-                            "=",
-                            [
-                              ".",
-                              "options",
-                              "shell"
-                            ],
-                            [
-                              "undefined"
-                            ]
-                          ]
-                        ]
-                      ],
-                      [
-                        "createNodeShellAdapter",
-                        {
-                          "cwd": [
-                            ".",
-                            "forkOpts",
-                            "workspaceRoot"
-                          ]
-                        }
-                      ]
+                      "cwd"
                     ],
                     [
-                      "else",
-                      [
-                        ".",
-                        "options",
-                        "shell"
-                      ]
+                      "createNodeShellAdapter",
+                      {
+                        "cwd": "cwd"
+                      }
                     ]
                   ]
                 ]
@@ -5240,6 +5297,120 @@
                             "edit-file"
                           ],
                           "updated"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "case",
+                  [
+                    [
+                      "quote",
+                      "write-file"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "cond",
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            [
+                              ".",
+                              "options",
+                              "workspace"
+                            ],
+                            "writeFile"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          ".call",
+                          "Effect",
+                          "fail",
+                          [
+                            "new",
+                            "Error",
+                            [
+                              "quote",
+                              "write-file is not supported by the configured WorkspaceAdapter."
+                            ]
+                          ]
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          ".call",
+                          "Effect",
+                          "map",
+                          [
+                            ".call",
+                            [
+                              ".",
+                              "options",
+                              "workspace"
+                            ],
+                            "writeFile",
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "args",
+                                  "path"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ],
+                            [
+                              "ts/call",
+                              [
+                                "global",
+                                "String"
+                              ],
+                              [
+                                "??",
+                                [
+                                  ".",
+                                  "args",
+                                  "content"
+                                ],
+                                [
+                                  "quote",
+                                  ""
+                                ]
+                              ]
+                            ]
+                          ],
+                          [
+                            "lambda",
+                            [
+                              "written"
+                            ],
+                            [
+                              "capAndSpillOutput",
+                              [
+                                "quote",
+                                "write-file"
+                              ],
+                              "written"
+                            ]
+                          ]
                         ]
                       ]
                     ]
@@ -10704,6 +10875,11 @@
                         "(() => void) | undefined"
                       ],
                       [
+                        "let-decl",
+                        "timer",
+                        "ReturnType<typeof setTimeout> | undefined"
+                      ],
+                      [
                         "define",
                         "cleanup",
                         [
@@ -10749,7 +10925,7 @@
                         ]
                       ],
                       [
-                        "define",
+                        "set!",
                         "timer",
                         [
                           "ts/call",
@@ -11624,6 +11800,7 @@
     {
       "from": "node:path",
       "names": [
+        "dirname",
         "isAbsolute",
         "relative",
         "resolve"
@@ -11721,16 +11898,6 @@
       "names": [
         "createOsc7501Reporter",
         "createOsc7577Reporter"
-      ]
-    },
-    {
-      "from": "@lionlang/rex/shell-adapter",
-      "names": [
-        "createRexShellAdapter"
-      ],
-      "typeNames": [
-        "RexShellAdapter",
-        "RexShellAdapterOptions"
       ]
     },
     {
@@ -11837,6 +12004,12 @@
       ],
       "typeNames": [
         "RecordedModelTurn"
+      ]
+    },
+    {
+      "from": "./rex-shell-wiring.ts",
+      "names": [
+        "resolveForkedChildShell"
       ]
     },
     {
@@ -12001,10 +12174,21 @@
       "names": [
         "auditSentenceGrounding"
       ]
+    },
+    {
+      "from": "./rex-shell-wiring.ts",
+      "names": [
+        "createAgentRexShellAdapter",
+        "isRexShellAdapter",
+        "resolveDefaultAgentShellAdapter"
+      ],
+      "typeNames": [
+        "ResolveAgentRexShellOptions"
+      ]
     }
   ],
   "interfaces": {
-    "WorkspaceAdapter": "{\n  readonly editFile: (\n    path: string,\n    oldString: string,\n    newString: string\n  ) => Effect.Effect<string, Error>;\n  readonly readDirectory: (\n    path: string\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly readFile: (path: string) => Effect.Effect<string, Error>;\n}",
+    "WorkspaceAdapter": "{\n  readonly editFile: (\n    path: string,\n    oldString: string,\n    newString: string\n  ) => Effect.Effect<string, Error>;\n  readonly readDirectory: (\n    path: string\n  ) => Effect.Effect<readonly string[], Error>;\n  readonly readFile: (path: string) => Effect.Effect<string, Error>;\n  readonly writeFile?: (\n    path: string,\n    content: string\n  ) => Effect.Effect<string, Error>;\n}",
     "CodeletAdapter": "{\n  readonly runReflex: (\n    request: CodeletReflexRequest\n  ) => Effect.Effect<CodeletReflexResponse, Error>;\n}",
     "ShellAdapter": "{\n  readonly defaultTimeoutS: number;\n  readonly exec: (\n    command: string,\n    timeoutS: number\n  ) => Effect.Effect<ShellExecResult, Error>;\n  readonly maxTimeoutS: number;\n  readonly preExec?: (command: string) => string | undefined;\n}",
     "ModelAdapter": "{\n  readonly generate: (\n    request: AgentModelRequest\n  ) => Effect.Effect<AgentModelResponse, Error>;\n  readonly summarize: (\n    messages: readonly AgentContextMessage[]\n  ) => Effect.Effect<string, Error>;\n}",

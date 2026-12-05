@@ -12,9 +12,11 @@ import { type NumberSym, numberSym, numeratorOf, type PolyComparison, polyMul, p
 import { flipOp } from "@/logic/polynomial-ops";
 import { allOfNoKindMsg, dependentConcreteFieldMsg, isPredicate, leavesNoNumberOpenMsg, listWithoutMost, namesItself, notAShape, openWithoutRest, schemaBeingDeclaredMsg, schemaFnNoValuesMsg, schemaNoKindMsg } from "@/logic/reasons";
 import { constant, type Constraint, fromNumber, type Linear, meets, meetsSign, minus, solverLimitMsg, type Sort, times, toNumber, valueAt, type Values, variable } from "@/logic/solver";
-import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, sameValue, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, Unknown, valueKey } from "@/logic/terms";
+import { allowedBy, buildOf, isPlainObject, type LambdaInfo, nameOf, optionalInner, sameValue, scalarsetAtoms, scalarsetSpec, type SchemaInfo, schemaOf, show, stripRenameSuffix, throughNames, Unknown, valueKey } from "@/logic/terms";
 import { add, compare, divide, isNumber, multiply, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
 import { isRecursiveInductive, mentionsInductiveName } from "@/logic/fit";
+
+export { optionalInner, throughNames } from "@/logic/terms";
 
 interface Shaped {
   readonly cases: readonly { readonly when: Formula; readonly sym: Sym }[];
@@ -114,7 +116,7 @@ const canonical = (c: Constraint): Constraint => {
 
 /** Formats an internal solver/variable name for user-facing display (`?x`). */
 export const cleanVar = (name: string) =>
-  `?${name.replace(VAR_SUFFIX_RE, "")}`;
+  `?${stripRenameSuffix(name)}`;
 
 /** Applies polynomial variable substitutions (`var -> poly`) to a `NumberSym`. */
 export const applyPolySubs = (sym: NumberSym, subs: ReadonlyMap<string, NumberSym> | undefined): NumberSym => {
@@ -672,12 +674,6 @@ export const fieldsOf = (sym: Sym): ReadonlyMap<string, Sym> | undefined => {
   return (rec === undefined) || (rec.rest !== undefined) ? undefined : rec.fields;
 };
 
-/** The inner schema of a `schema/optional`, or undefined for any other schema. */
-export const optionalInner = (schema: unknown): unknown => {
-  const built = buildOf(throughNames(schema));
-  return (built !== undefined) && (nameOf(built.by) === "schema/optional") ? built.args[0] : undefined;
-};
-
 /** List items of a symbolic value (preserving open `rest` when present). */
 export const itemsWithRest = (sym: Sym): { readonly items: readonly Sym[]; readonly rest?: unknown } | undefined => {
   if (sym.kind === "list") {
@@ -740,16 +736,6 @@ export const isConcrete = (sym: Sym) =>
 /** A value that has no unknown in it, as a plain value. */
 export const plainOf = (sym: Sym): unknown =>
   concrete(sym, new Map());
-
-/** What a schema is through its names. */
-export const throughNames = (schema: unknown, seen = new Set<unknown>()): unknown => {
-  const named = schemaOf(schema);
-  if ((named?.shape === undefined) || seen.has(schema)) {
-    return schema;
-  }
-  seen.add(schema);
-  return throughNames(named.shape, seen);
-};
 
 const opaqueShape = (of: OpaqueKind, path: string, sorts: Map<string, Sort>): Shaped => {
   sorts.set(path, "integer");
@@ -1240,8 +1226,6 @@ export class Shapeless {
     this.why = why;
   }
 }
-
-const VAR_SUFFIX_RE = /#\d+$/;
 
 /** Sentinel schema meaning any value, used as the rest of open records/lists. */
 export const ANY_REST_SCHEMA = Symbol("any rest schema");

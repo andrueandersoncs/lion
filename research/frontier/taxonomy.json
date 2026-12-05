@@ -50,6 +50,8 @@
     ["explored_run", "freehand-harness", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "autofit", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "nonstop-research", "ai_agents_neurosymbolic", "subfield"],
+    ["explored_run", "laws-of-physics-and-kolmogorov-complexity", "ai_agents_neurosymbolic", "paradigm"],
+    ["explored_run", "antigravity-teamwork", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "repl-on-lion-ui", "hci_ux_end_user", "system"],
     ["explored_run", "full-repo-spec-extraction", "incremental_build_systems", "paradigm"],
     ["explored_run", "self-improvement", "incremental_build_systems", "subfield"],
@@ -59,6 +61,7 @@
     ["explored_run", "moldable-ux", "hci_ux_end_user", "ux_pattern"],
     ["explored_run", "agent-trace-memory", "ai_agents_neurosymbolic", "feature"],
     ["explored_run", "duodiscover", "ai_agents_neurosymbolic", "system"],
+    ["explored_run", "posthog-coherence", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "ibelick-skills", "ai_agents_neurosymbolic", "system"],
 
     ["seed_direction", "seed-egglog", "pl_compilers", "paradigm", ["quote", "Equality saturation unified with Datalog (egglog / e-graphs)"], ["quote", "https://github.com/egraphs-good/egglog"], "github"],

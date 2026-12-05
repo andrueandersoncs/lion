@@ -1,0 +1,90 @@
+{
+  "alternatives": [
+    {
+      "option": "Raise RexClient's hardcoded 15s default timeout without forwarding per-call timeoutMs or adding env allowlist support",
+      "rejected": "Still violates caller timeout semantics (truncating long commands or stalling short ones), continues stripping LION_* env vars, and leaves @lionlang/rex unwired across metrics workers, ops, proc-eval, and agent."
+    },
+    {
+      "option": "Unconditionally enable Rex panes and OSC 7501 emission across metrics and agent",
+      "rejected": "Violates Gate df-c-rex-optional-external-runtime by breaking headless CI, non-TTY pipes, and --json machine output when Rex is not installed."
+    }
+  ],
+  "claims": [
+    {
+      "quote": "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.",
+      "says": {
+        "area": "packages",
+        "because": "RexShellAdapter dropped effectiveTimeout (causing 15s command kills for any command >15s), stripped LION_* vars, and left @lionlang/rex unimported across @lionlang/metrics and unwired in @lionlang/agent startup.",
+        "chose": "timeout-safe-gated-rex-supervision",
+        "decision": "rex-supervision-and-shell-adapter-fix-design",
+        "over": [
+          "bump-global-15s-default-only",
+          "unconditional-rex-activation"
+        ]
+      }
+    },
+    {
+      "quote": "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.",
+      "says": {
+        "area": "packages",
+        "holds": true,
+        "predicts": [
+          {
+            "behavior": "rex-client-timeout-and-allowlist-fixed",
+            "is": "supported"
+          },
+          {
+            "behavior": "rex-supervision-formal-and-tla-triple",
+            "is": "supported"
+          },
+          {
+            "behavior": "rex-supervision-wired-metrics-and-agent",
+            "is": "supported"
+          },
+          {
+            "behavior": "rex-supervision-blog-published",
+            "is": "supported"
+          }
+        ],
+        "rule": "rex-supervision-and-shell-adapter-invariant",
+        "statement": "RexClient.runCommand forwards per-call timeoutMs, filterRexSafeEnv enforces fail-closed secret scrubbing while honoring non-secret LION_* and extraAllowlist, and metrics/agent dogfood @lionlang/rex strictly behind $REX_BLOCK/$REX_SERVER/--rex gating with silent no-op CI fallback."
+      }
+    },
+    {
+      "quote": "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.",
+      "says": {
+        "area": "packages",
+        "behavior": "rex-client-timeout-and-allowlist-fixed",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.",
+      "says": {
+        "area": "packages",
+        "behavior": "rex-supervision-formal-and-tla-triple",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.",
+      "says": {
+        "area": "metrics",
+        "behavior": "rex-supervision-wired-metrics-and-agent",
+        "is": "supported"
+      }
+    },
+    {
+      "quote": "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.",
+      "says": {
+        "area": "docs",
+        "behavior": "rex-supervision-blog-published",
+        "is": "supported"
+      }
+    }
+  ],
+  "consequences": "Eliminates 15s RexShellAdapter command kills up to 600s+, preserves non-secret LION_* and caller extraAllowlist keys without ever leaking secrets, proves safety/liveness/refinement in Lion formal-spec + TLA+ models, wires gated @lionlang/rex supervision across worker-cli, ops-server, proc-eval, and agent with zero headless CI cost, and flips both dogfooding Rex capability probes.",
+  "context": "The dogfooding audit (research/runs/dogfooding/report.md) proved via proof/prove that RexShellAdapter drops effectiveTimeout while RexClient.defaultRunner kills commands at 15,000ms (witness {?req_s: 16}), filterRexSafeEnv strips LION_* vars without an allowlist option, and @lionlang/rex has 0 imports in @lionlang/metrics and no default wiring in @lionlang/agent.",
+  "decision": "Forward per-call timeoutMs through RexClient.runCommand and RexShellAdapter.exec, add configurable secret-scrubbed extraAllowlist plus default non-secret LION_* passthrough in filterRexSafeEnv, ship a pure-Lion Rex supervision formal-spec and TLA+ model triple, and dogfood gated @lionlang/rex OSC 7501 progress, openInRexBrowser, and watchable panes across metrics workers, ops, proc-eval, and @lionlang/agent.",
+  "title": "Fix RexShellAdapter timeout/env allowlist and dogfood @lionlang/rex supervision"
+}

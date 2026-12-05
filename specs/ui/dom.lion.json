@@ -73,6 +73,10 @@
             [
               "quote",
               "is-open"
+            ],
+            [
+              "quote",
+              "is-flip-up"
             ]
           ]
         ],
@@ -296,21 +300,40 @@
           "if",
           "opening",
           [
-            "stmt",
+            "block",
             [
-              ".call",
-              "OPEN_SELECTS",
-              "add",
-              "root"
+              "if",
+              ["=", ["typeof", [".", "trigger", "getBoundingClientRect"]], ["quote", "function"]],
+              [
+                "block",
+                ["define", "rect", [".call", "trigger", "getBoundingClientRect"]],
+                ["define", "winH", ["??", [".", ["as", ["global", "globalThis"], "{ readonly innerHeight?: number }"], "innerHeight"], 800]],
+                ["define", "spaceBelow", ["number/subtract", "winH", [".", "rect", "bottom"]]],
+                ["define", "flipUp", ["and", ["number/lessThan", "spaceBelow", 260], ["number/greaterThan", [".", "rect", "top"], "spaceBelow"]]],
+                ["stmt", [".call", [".", "root", "classList"], "toggle", ["quote", "is-flip-up"], "flipUp"]]
+              ]
+            ],
+            [
+              "stmt",
+              [
+                ".call",
+                "OPEN_SELECTS",
+                "add",
+                "root"
+              ]
             ]
           ],
           [
-            "stmt",
+            "block",
+            ["stmt", [".call", [".", "root", "classList"], "remove", ["quote", "is-flip-up"]]],
             [
-              ".call",
-              "OPEN_SELECTS",
-              "delete",
-              "root"
+              "stmt",
+              [
+                ".call",
+                "OPEN_SELECTS",
+                "delete",
+                "root"
+              ]
             ]
           ]
         ]

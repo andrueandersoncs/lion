@@ -35,6 +35,50 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   let eventSource: EventSource | null = null;
   let bannerEl: HTMLElement | null = null;
   const tabHashEnabled = root.getAttribute("data-lion-tab-hash") === "1";
+  const resolveAuthToken = () => {
+  const attrTok = root.getAttribute("data-auth-token") ?? "";
+  if ((attrTok.trim()).length > 0) {
+    return attrTok.trim();
+  }
+  if (((typeof window) !== "undefined") && (window.location !== undefined)) {
+    try {
+      {
+        const sp = new URLSearchParams(window.location.search);
+        const qTok = sp.get("token") ?? "";
+        if ((qTok.trim()).length > 0) {
+          {
+            sp.delete("token");
+            const remQ = sp.toString();
+            const cleanUrl = `${window.location.pathname}${remQ.length > 0 ? `?${remQ}` : ""}${window.location.hash}`;
+            if ((window.history !== undefined) && ((typeof window.history.replaceState) === "function")) {
+              window.history.replaceState(null, "", cleanUrl);
+            }
+            return qTok.trim();
+          }
+        }
+      }
+    } catch (tokErr) {
+      undefined;
+    }
+  }
+  return "";
+};
+  const authToken = resolveAuthToken();
+  if ((authToken.length > 0) && ((typeof window) !== "undefined") && (window.location !== undefined) && window.location.search.includes("token=")) {
+    try {
+      {
+        const spClean = new URLSearchParams(window.location.search);
+        spClean.delete("token");
+        const remQ2 = spClean.toString();
+        const cleanUrl2 = `${window.location.pathname}${remQ2.length > 0 ? `?${remQ2}` : ""}${window.location.hash}`;
+        if ((window.history !== undefined) && ((typeof window.history.replaceState) === "function")) {
+          window.history.replaceState(null, "", cleanUrl2);
+        }
+      }
+    } catch (scrubErr) {
+      undefined;
+    }
+  }
   const getWindowHash = () => {
   return ((typeof window) !== "undefined") && (window.location !== undefined) ? window.location.hash : undefined;
 };
@@ -147,7 +191,7 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   }
   try {
     {
-      const res = await fetch(withTabQuery(`${apiBase}/action`), { "body": JSON.stringify({ action, value }), "headers": { "Content-Type": "application/json", "X-Lion-Ops": "1" }, "method": "POST" });
+      const res = await fetch(withTabQuery(`${apiBase}/action`), { "body": JSON.stringify({ action, value }), "headers": (authToken.length > 0 ? { "Authorization": `Bearer ${authToken}`, "Content-Type": "application/json", "X-Lion-Ops": "1" } : { "Content-Type": "application/json", "X-Lion-Ops": "1" }), "method": "POST" });
       const payload = (await res.json()) as LiveUiPayload;
       setDisconnected(undefined);
       if (tabHashEnabled && ((typeof payload.activeTab) === "string") && (payload.activeTab !== currentTab)) {
@@ -271,7 +315,8 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   inFlight = true;
   try {
     {
-      const res = await fetch(withTabQuery(`${apiBase}/ui`));
+      const uiUrl = withTabQuery(`${apiBase}/ui`);
+      const res = await (authToken.length > 0 ? fetch(uiUrl, { "headers": { "Authorization": `Bearer ${authToken}` } }) : fetch(uiUrl));
       const payload = (await res.json()) as LiveUiPayload;
       setDisconnected(undefined);
       applyTree(payload.tree, payload.rev);

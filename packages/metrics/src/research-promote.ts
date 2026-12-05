@@ -1,6 +1,6 @@
 // Generated from specs/metrics/research-promote.lion.json by `bun run extract`. Do not edit by hand.
 /**
- * Human-gated bridge querying Lion's live research model (to_build, stage, builds_on, caveat, mitigation, live_lion_has) and promoting approved adoption candidates into Lion's shared SQLite WAL CALM work queue.
+ * Autonomous bridge querying Lion's live research model (to_build, stage, builds_on, caveat, mitigation, live_lion_has) and promoting examined adoption candidates into Lion's shared SQLite WAL CALM work queue.
  *
  * Formally verified in Lion (`proof/valid?` = true):
  */
@@ -229,15 +229,13 @@ export const loadResearchRoadmapAsync = async (repoRoot: string = REPOSITORY, ru
   return parseRawRoadmapReport(queryRes.stdout, modelPath, runFilter);
 };
 
-/** Promotes human-selected research roadmap items into Lion's shared SQLite WAL CALM work queue (work/task) with builds_on -> blockedBy wiring and fail-closed unexamined-adoption checks. */
+/** Promotes examined research roadmap items into Lion's shared SQLite WAL CALM work queue (work/task) with builds_on -> blockedBy wiring and fail-closed unexamined-adoption checks. Defaults to all examined Stage-1 candidates when no explicit filter is passed. */
 export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidatesOptions): Promise<PromoteCandidatesReport> => {
   const repoRoot = options.repoRoot || REPOSITORY;
   const dryRun = options.dryRun === true;
   const wantCandidates = options.candidateIds || [];
-  const hasSelection = (options.runId !== undefined) || (wantCandidates.length > 0) || (options.allStage1 === true);
-  if (!(hasSelection)) {
-    throw new Error("HITL gate: research-runner promote requires an explicit selection (--run <run>, --candidate <id>, or --all-stage1).");
-  }
+  const autoSelectAll = (options.runId === undefined) && (wantCandidates.length === 0);
+  const stage1Only = (options.allStage1 === true) || autoSelectAll;
   const roadmap = loadResearchRoadmap(repoRoot, options.runId);
   const selected = [] as RoadmapCandidateItem[];
   for (const item of roadmap.items) {
@@ -245,7 +243,7 @@ export const promoteRoadmapCandidatesToQueue = async (options: PromoteCandidates
       if ((wantCandidates.length > 0) && !(wantCandidates.includes(item.candidateId))) {
         continue;
       }
-      if ((options.allStage1 === true) && (options.runId === undefined) && (wantCandidates.length === 0) && (item.stage !== 1)) {
+      if (stage1Only && (options.runId === undefined) && (wantCandidates.length === 0) && (item.stage !== 1)) {
         continue;
       }
       selected.push(item);

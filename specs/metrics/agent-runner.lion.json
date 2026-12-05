@@ -2,7 +2,7 @@
   "module": "metrics-agent-runner",
   "target": "packages/metrics/src/agent-runner.ts",
   "tier": "compiled-module",
-  "description": "Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|claude|cmd, NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.",
+  "description": "Shared headless agent runner defaulting to Antigravity CLI (agy --output-format stream-json) with pluggable --runner agy|claude|cmd|lion (dogfooding @lionlang/agent with native ATIF-v1.6 export), NDJSON telemetry parsing, and proved concurrency/heartbeat bounds.",
   "imports": [
     {
       "from": "node:child_process",
@@ -26,6 +26,24 @@
       ]
     },
     {
+      "from": "../../agent/src/dogfood-runner.ts",
+      "names": [
+        "runLionAgentWorktreeTask"
+      ]
+    },
+    {
+      "from": "../../agent/src/governance.ts",
+      "typeNames": [
+        "AtifTrajectoryExport"
+      ]
+    },
+    {
+      "from": "../../agent/src/runtime.ts",
+      "typeNames": [
+        "ModelAdapter"
+      ]
+    },
+    {
       "from": "./failure-analysis.ts",
       "typeNames": [
         "TraceCommandRecord",
@@ -40,13 +58,13 @@
     }
   ],
   "types": {
-    "AgentRunnerKind": "\"agy\" | \"claude\" | \"cmd\""
+    "AgentRunnerKind": "\"agy\" | \"claude\" | \"cmd\" | \"lion\""
   },
   "interfaces": {
     "AgentToolCall": "{\n  readonly command?: string | undefined;\n  readonly exitCode?: number | undefined;\n  readonly name: string;\n  readonly stepIndex: number;\n}",
     "ParsedAgentTranscript": "{\n  readonly cacheReadTokens: number;\n  readonly commands: readonly TraceCommandRecord[];\n  readonly costUsd: number;\n  readonly durationSeconds: number;\n  readonly events: readonly TraceEventRecord[];\n  readonly extractBounces: number;\n  readonly finalText: string;\n  readonly inputTokens: number;\n  readonly lintBounces: number;\n  readonly outputTokens: number;\n  readonly policyBounces: number;\n  readonly queriedBeforeFirstEdit: boolean;\n  readonly retries: number;\n  readonly status: string;\n  readonly thinkingTokens: number;\n  readonly toolCalls: readonly AgentToolCall[];\n  readonly totalTokens: number;\n  readonly turns: number;\n}",
-    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly settingsJson?: string | undefined;\n}",
-    "AgentRunResult": "{\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
+    "AgentRunRequest": "{\n  readonly customCmd?: string | undefined;\n  readonly cwd: string;\n  readonly effort?: string | undefined;\n  readonly extraEnv?: Readonly<Record<string, string | undefined>> | undefined;\n  readonly lionModelAdapter?: ModelAdapter | undefined;\n  readonly liveLogPath?: string | undefined;\n  readonly maxBudgetUsd?: number | undefined;\n  readonly maxTurns?: number | undefined;\n  readonly model?: string | undefined;\n  readonly onLogChunk?: ((stream: \"stderr\" | \"stdout\", chunk: string) => void) | undefined;\n  readonly onProgress?: ((line: string) => void) | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly prompt: string;\n  readonly rolloutId?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly seedMemoryForms?: readonly unknown[] | undefined;\n  readonly settingsJson?: string | undefined;\n}",
+    "AgentRunResult": "{\n  readonly atifTrajectory?: AtifTrajectoryExport | undefined;\n  readonly commandLine: string;\n  readonly exitCode: number;\n  readonly parsed: ParsedAgentTranscript;\n  readonly rawStderr: string;\n  readonly rawStdout: string;\n  readonly runner: AgentRunnerKind;\n}"
   },
   "constants": [
     {
@@ -211,6 +229,24 @@
             [
               "quote",
               "cmd"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "raw",
+            [
+              "quote",
+              "lion"
+            ]
+          ],
+          [
+            "return",
+            [
+              "quote",
+              "lion"
             ]
           ]
         ],
@@ -3115,8 +3151,9 @@
     },
     {
       "name": "runAgentPromptAsync",
-      "doc": "Executes one headless agent prompt asynchronously via non-blocking child_process.spawn so parallel worker pools and parallel proc-eval worktrees run concurrently without blocking the event loop.",
+      "doc": "Executes one headless agent prompt asynchronously via @lionlang/agent (--runner lion) or non-blocking child_process.spawn (agy/claude/cmd) so parallel worker pools and proc-eval worktrees run concurrently.",
       "export": true,
+      "async": true,
       "params": [
         [
           "req",
@@ -3127,6 +3164,79 @@
       "runtimeOnly": true,
       "body": [
         "begin",
+        [
+          "if",
+          ["=", ["resolveRunnerKind", [".", "req", "runner"]], ["quote", "lion"]],
+          [
+            "block",
+            ["define", "startedAt", [".call", ["global", "Date"], "now"]],
+            [
+              "define",
+              "lionRes",
+              [
+                "ts/await",
+                [
+                  "runLionAgentWorktreeTask",
+                  {
+                    "claudeBin": [".", "req", "runnerBin"],
+                    "cwd": [".", "req", "cwd"],
+                    "maxBudgetUsd": [".", "req", "maxBudgetUsd"],
+                    "maxTurns": [".", "req", "maxTurns"],
+                    "modelAdapter": [".", "req", "lionModelAdapter"],
+                    "modelId": [".", "req", "model"],
+                    "onLogChunk": [".", "req", "onLogChunk"],
+                    "prompt": [".", "req", "prompt"],
+                    "seedMemoryForms": [".", "req", "seedMemoryForms"]
+                  }
+                ]
+              ]
+            ],
+            ["define", "durationSeconds", ["number/divide", ["number/subtract", [".call", ["global", "Date"], "now"], "startedAt"], 1000]],
+            ["define", "toolCalls", ["as", ["array/make"], "AgentToolCall[]"]],
+            ["let", "stepIdx", 0, "number"],
+            [
+              "for-of",
+              "tName",
+              [".", "lionRes", "toolCalls"],
+              [
+                "block",
+                ["set!", "stepIdx", ["number/add", "stepIdx", 1]],
+                [".call", "toolCalls", "push", { "name": "tName", "stepIndex": "stepIdx" }]
+              ]
+            ],
+            [
+              "return",
+              {
+                "atifTrajectory": [".", "lionRes", "atif"],
+                "commandLine": ["template", ["quote", "@lionlang/agent (model="], ["??", [".", "req", "model"], ["quote", "default"]], ["quote", ")"]],
+                "exitCode": ["if", [".", "lionRes", "ok"], 0, 1],
+                "parsed": {
+                  "cacheReadTokens": 0,
+                  "commands": ["array/make"],
+                  "costUsd": [".", "lionRes", "costUsd"],
+                  "durationSeconds": "durationSeconds",
+                  "events": ["array/make"],
+                  "extractBounces": 0,
+                  "finalText": [".", "lionRes", "finalText"],
+                  "inputTokens": [".", "lionRes", "tokens"],
+                  "lintBounces": 0,
+                  "outputTokens": 0,
+                  "policyBounces": 0,
+                  "queriedBeforeFirstEdit": true,
+                  "retries": 0,
+                  "status": ["if", [".", "lionRes", "ok"], ["quote", "ok"], ["quote", "error"]],
+                  "thinkingTokens": 0,
+                  "toolCalls": "toolCalls",
+                  "totalTokens": [".", "lionRes", "tokens"],
+                  "turns": [".", "lionRes", "turns"]
+                },
+                "rawStderr": ["??", [".", "lionRes", "error"], ["quote", ""]],
+                "rawStdout": [".", "lionRes", "finalText"],
+                "runner": ["quote", "lion"]
+              }
+            ]
+          ]
+        ],
         [
           "define",
           "inv",
