@@ -44,6 +44,7 @@
         ["quote", "select-process"],
         ["quote", "select-research-run"],
         ["quote", "select-run"],
+        ["quote", "set-auto-land"],
         ["quote", "set-autonomy"],
         ["quote", "set-tab"],
         ["quote", "start-worker"],
@@ -163,6 +164,26 @@
         ["number/lessThan", "spentTodayCents", "dailyCapCents"],
         ["number/lessThan", "spentWeekCents", "weeklyCapCents"],
         ["number/greaterThanOrEqualTo", "elapsedMs", ["number/multiply", "intervalMin", 60000]]
+      ]
+    },
+    {
+      "name": "shouldAutoLandMergeQueue",
+      "doc": "Fail-closed guard for automatic background branch landing: returns true iff auto-land is enabled, queuedCount > 0, no merge-queue cycle is currently running, cooldownMs >= 0, and elapsedMs >= cooldownMs.",
+      "params": [
+        ["enabled", "boolean"],
+        ["queuedCount", "number"],
+        ["runningMergeCount", "number"],
+        ["elapsedMs", "number"],
+        ["cooldownMs", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "enabled",
+        ["number/greaterThan", "queuedCount", 0],
+        ["number/lessThanOrEqualTo", "runningMergeCount", 0],
+        ["number/greaterThanOrEqualTo", "cooldownMs", 0],
+        ["number/greaterThanOrEqualTo", "elapsedMs", "cooldownMs"]
       ]
     },
     {
@@ -286,6 +307,38 @@
               ["number/greaterThanOrEqualTo", "?st", "?dc"],
               ["number/greaterThanOrEqualTo", "?sw", "?wc"],
               ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "shouldAutoLandMergeQueue never triggers when disabled, empty, overlapping, or inside cooldown",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?q", "?r", "?el", "?cd"],
+          [
+            "and",
+            ["schema/fits?", "?q", "value/integer?"],
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "or",
+              ["=", ["shouldAutoLandMergeQueue", false, "?q", "?r", "?el", "?cd"], true],
+              [
+                "and",
+                ["=", ["shouldAutoLandMergeQueue", true, "?q", "?r", "?el", "?cd"], true],
+                [
+                  "or",
+                  ["number/lessThanOrEqualTo", "?q", 0],
+                  ["number/greaterThan", "?r", 0],
+                  ["number/lessThan", "?cd", 0],
+                  ["number/lessThan", "?el", "?cd"]
+                ]
+              ]
             ]
           ]
         ]

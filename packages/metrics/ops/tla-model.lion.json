@@ -1053,6 +1053,124 @@
   ],
   [
     "define",
+    "auto_land_and_reconcile_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "queued"], 1],
+            ["=", ["object/get", "s", "runningMerge"], 0],
+            ["=", ["object/get", "s", "landed"], 0],
+            ["=", ["object/get", "s", "reconcileAttempts"], 0],
+            ["=", ["object/get", "s", "total"], 1]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "queued"], 0],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "landed"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "landed"], ["object/get", "s", "total"]],
+            ["or", ["=", ["object/get", "s", "runningMerge"], 0], ["=", ["object/get", "s", "runningMerge"], 1]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "reconcileAttempts"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "reconcileAttempts"], 2]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "queued"], 0],
+              ["=", ["object/get", "s", "runningMerge"], 0],
+              ["=", ["object/get", "s2", "queued"], ["object/get", "s", "queued"]],
+              ["=", ["object/get", "s2", "runningMerge"], 1],
+              ["=", ["object/get", "s2", "landed"], ["object/get", "s", "landed"]],
+              ["=", ["object/get", "s2", "reconcileAttempts"], ["object/get", "s", "reconcileAttempts"]],
+              ["=", ["object/get", "s2", "total"], ["object/get", "s", "total"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "queued"], 0],
+              ["=", ["object/get", "s", "runningMerge"], 1],
+              ["number/lessThan", ["object/get", "s", "landed"], ["object/get", "s", "total"]],
+              ["=", ["object/get", "s2", "queued"], ["number/subtract", ["object/get", "s", "queued"], 1]],
+              ["=", ["object/get", "s2", "runningMerge"], 0],
+              ["=", ["object/get", "s2", "landed"], ["number/add", ["object/get", "s", "landed"], 1]],
+              ["=", ["object/get", "s2", "reconcileAttempts"], ["object/get", "s", "reconcileAttempts"]],
+              ["=", ["object/get", "s2", "total"], ["object/get", "s", "total"]]
+            ],
+            [
+              "and",
+              ["number/greaterThan", ["object/get", "s", "queued"], 0],
+              ["=", ["object/get", "s", "runningMerge"], 1],
+              ["number/lessThan", ["object/get", "s", "reconcileAttempts"], 2],
+              ["=", ["object/get", "s2", "queued"], ["object/get", "s", "queued"]],
+              ["=", ["object/get", "s2", "runningMerge"], 0],
+              ["=", ["object/get", "s2", "landed"], ["object/get", "s", "landed"]],
+              ["=", ["object/get", "s2", "reconcileAttempts"], ["number/add", ["object/get", "s", "reconcileAttempts"], 1]],
+              ["=", ["object/get", "s2", "total"], ["object/get", "s", "total"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "queued"], ["number/add", ["object/get", "s", "queued"], 1]],
+              ["=", ["object/get", "s2", "runningMerge"], ["object/get", "s", "runningMerge"]],
+              ["=", ["object/get", "s2", "landed"], ["object/get", "s", "landed"]],
+              ["=", ["object/get", "s2", "reconcileAttempts"], ["object/get", "s", "reconcileAttempts"]],
+              ["=", ["object/get", "s2", "total"], ["number/add", ["object/get", "s", "total"], 1]]
+            ]
+          ]
+        ],
+        "vars": {
+          "landed": "value/integer?",
+          "queued": "value/integer?",
+          "reconcileAttempts": "value/integer?",
+          "runningMerge": "value/integer?",
+          "total": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
+    "define",
+    "auto_land_step",
+    [
+      "lambda",
+      ["s", "act"],
+      [
+        "cond",
+        [["=", "act", "stutter"], "s"],
+        [["and", ["=", "act", "queue_branch"], ["=", "s", 0]], 1],
+        [["and", ["=", "act", "auto_regen_and_land"], ["=", "s", 1]], 2],
+        ["else", null]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_land_liveness",
+    [
+      "proof/liveness",
+      {
+        "actions": ["array/make", "stutter", "queue_branch", "auto_regen_and_land"],
+        "init": ["array/make", 0],
+        "p": 1,
+        "q": 2,
+        "step": "auto_land_step",
+        "wf": ["array/make", "auto_regen_and_land"]
+      }
+    ]
+  ],
+  [
+    "define",
     "merge_lifecycle_safety",
     [
       "proof/invariant",
@@ -1782,6 +1900,20 @@
       "kind": ["quote", "TLA+ proof/liveness"],
       "name": ["quote", "research_pipeline_liveness"],
       "valid": ["proof/valid?", "research_pipeline_liveness"]
+    },
+    {
+      "detail": ["quote", "Automatic branch landing keeps single-flight merge execution (runningMerge <= 1), landed <= total, and reconcileAttempts <= 2"],
+      "holds": ["=", ["object/get", "auto_land_and_reconcile_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "auto_land_and_reconcile_safety"],
+      "valid": ["proof/valid?", "auto_land_and_reconcile_safety"]
+    },
+    {
+      "detail": ["quote", "Under WF(auto_regen_and_land), queued worker branches with clean or generated-only diffs always land automatically on main"],
+      "holds": ["=", ["object/get", "auto_land_liveness", "holds"], true],
+      "kind": ["quote", "TLA+ proof/liveness"],
+      "name": ["quote", "auto_land_liveness"],
+      "valid": ["proof/valid?", "auto_land_liveness"]
     },
     {
       "detail": ["quote", "Tasks reach done iff merge item merged, attempts stay <= maxAttempts, and maxAttempts without merge quarantines"],
