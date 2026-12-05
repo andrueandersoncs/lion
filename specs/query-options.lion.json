@@ -1615,7 +1615,35 @@
         ],
         [
           "else",
-          ["template", "The ", "label", " of \"", "name", "\" must be a list of non-empty strings, but found ", ["show", "raw"], "."]
+          ["relationMetaMsg", "name", "label", ["quote", "string[]"], ["show", "raw"]]
+        ]
+      ]
+    },
+    {
+      "name": "relationMetaMsg",
+      "export": false,
+      "functionDecl": true,
+      "runtimeOnly": true,
+      "params": [
+        ["name", "string"],
+        ["field", "string"],
+        ["expected", "string"],
+        ["found", "string"]
+      ],
+      "returns": "string",
+      "body": [
+        "return",
+        [
+          "template",
+          ["quote", "The "],
+          "field",
+          ["quote", " of \""],
+          "name",
+          ["quote", "\" expects "],
+          "expected",
+          ["quote", ", got "],
+          "found",
+          ["quote", "."]
         ]
       ]
     },
@@ -1646,7 +1674,7 @@
       "returns": "Effect.Effect<never, LogicError>",
       "body": [
         "fail",
-        ["template", "The ", "option", " option of \"", "name", "\" must be true or false, but found ", ["show", "value"], "."]
+        ["relationMetaMsg", "name", "option", ["quote", "boolean"], ["show", "value"]]
       ]
     },
     {
@@ -1758,15 +1786,20 @@
                 [
                   "fail",
                   [
-                    "template",
-                    "The description of \"",
+                    "relationMetaMsg",
                     "name",
-                    "\" must be a string, but found ",
+                    [
+                      "quote",
+                      "description"
+                    ],
+                    [
+                      "quote",
+                      "string"
+                    ],
                     [
                       "show",
                       "description"
-                    ],
-                    "."
+                    ]
                   ]
                 ]
               ]
@@ -1949,15 +1982,20 @@
                 [
                   "fail",
                   [
-                    "template",
-                    "The references of \"",
+                    "relationMetaMsg",
                     "name",
-                    "\" must map a column name to [relation, column], as in {\"supplier_id\": [\"supplier\", \"id\"]}, but found ",
+                    [
+                      "quote",
+                      "references"
+                    ],
+                    [
+                      "quote",
+                      "column->[rel,col]"
+                    ],
                     [
                       "show",
                       "references"
-                    ],
-                    "."
+                    ]
                   ]
                 ]
               ]
@@ -2044,18 +2082,18 @@
             [
               "else",
               [
-                "template",
-                "The references of \"",
+                "relationMetaMsg",
                 "name",
-                "\" name \"",
-                "missing",
-                "\", which is not one of its columns (",
+                [
+                  "quote",
+                  "references"
+                ],
                 [
                   "string/join",
                   "columns",
                   ", "
                 ],
-                ")."
+                "missing"
               ]
             ]
           ]

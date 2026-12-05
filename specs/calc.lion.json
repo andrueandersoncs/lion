@@ -16,6 +16,9 @@
         "expects",
         "expectsField",
         "logicError"
+      ],
+      "typeNames": [
+        "LogicError"
       ]
     },
     {
@@ -84,6 +87,33 @@
     }
   ],
   "functions": [
+    {
+      "name": "calcSpecError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": [
+        "logicError",
+        [
+          "template",
+          [
+            "quote",
+            "proof/calc invalid spec: "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
     {
       "name": "buildCalcCertificate",
       "doc": "Constructs a canonical `calc` certificate record from verified chain endpoints and steps.",
@@ -241,15 +271,14 @@
             [
               "return",
               [
-                "logicError",
+                "calcSpecError",
                 [
                   "template",
-                  "proof/calc unsupported step operator ",
+                  "unsupported op ",
                   [
                     "show",
                     "op"
-                  ],
-                  "."
+                  ]
                 ]
               ]
             ]
@@ -714,8 +743,11 @@
             [
               "yield*",
               [
-                "logicError",
-                "proof/calc expects a \"start\" expression."
+                "calcSpecError",
+                [
+                  "quote",
+                  "missing start"
+                ]
               ]
             ]
           ]
@@ -834,18 +866,17 @@
               [
                 "yield*",
                 [
-                  "logicError",
+                  "calcSpecError",
                   [
                     "template",
-                    "proof/calc cannot compose operators \"",
+                    "cannot compose ",
                     "combinedOp",
-                    "\" and \"",
+                    "/",
                     [
                       ".",
                       "step",
                       "op"
-                    ],
-                    "\"."
+                    ]
                   ]
                 ]
               ]

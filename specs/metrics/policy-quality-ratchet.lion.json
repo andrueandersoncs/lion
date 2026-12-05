@@ -73,14 +73,14 @@
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 465
+      "value": 425
     },
     {
       "name": "UNEXTRACTED_SURFACE_BPS_CEILING",
       "export": true,
       "type": "number",
       "runtimeOnly": true,
-      "value": 2700
+      "value": 2400
     },
     {
       "name": "qualityRatchetExtension",

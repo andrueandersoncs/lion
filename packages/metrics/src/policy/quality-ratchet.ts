@@ -19,9 +19,9 @@ export const CYCLIC_IMPORT_FILE_CEILING: number = 0;
 
 export const DUPLICATE_SPEC_EXPORT_CEILING: number = 11;
 
-export const MESSAGE_READINGS_CEILING: number = 465;
+export const MESSAGE_READINGS_CEILING: number = 425;
 
-export const UNEXTRACTED_SURFACE_BPS_CEILING: number = 2700;
+export const UNEXTRACTED_SURFACE_BPS_CEILING: number = 2400;
 
 /** Counts files belonging to strongly-connected components of size >= 2 (or self-loops) in the runtime import graph via Tarjan SCC. */
 export const countCyclicImportFiles = (files: readonly string[], edges: readonly (readonly [string, string])[]): number => {

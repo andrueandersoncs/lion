@@ -245,6 +245,9 @@ export class LogicDatabase {
   }
 }
 
+const evolutionErrorMsg = (relation: string, detail: string): string =>
+  `Relation evolution error ("${relation}"): ${detail}.`;
+
 /** Registers proof/bounds/sensitivity evaluators for Models created by LogicDatabase (avoids circular runtime import with logic/proof). */
 export const registerModelProvers = (provers: ModelProvers): void => {
   registeredModelProvers = provers;
@@ -332,12 +335,12 @@ const evolutionKeyProblem = (existing: RelationInfo, relation: RelationInfo, bac
   const oldKey = existing.key ?? [];
   const newKey = relation.key ?? [];
   if ((newKey.length < oldKey.length) || !(oldKey.every(((pos, idx) => newKey[idx] === pos)))) {
-    return `Relation "${existing.name}" cannot shrink or reorder its existing key when evolving.`;
+    return evolutionErrorMsg(existing.name, "cannot shrink/reorder key");
   }
   for (const pos of newKey.slice(oldKey.length)) {
     const colName = relation.columns[pos];
     if ((pos < existing.columns.length) || (colName === undefined) || (backfill[colName] === undefined) || (backfill[colName] === null)) {
-      return `Relation "${existing.name}" cannot widen its key with "${colName ?? ""}" without a non-null backfill value.`;
+      return evolutionErrorMsg(existing.name, `${colName ?? ""}: non-null backfill`);
     }
   }
   return undefined;
@@ -352,7 +355,7 @@ const evolveRelation = (database: LogicDatabase, existing: RelationInfo, relatio
   const oldCols = existing.columns;
   const newCols = relation.columns;
   if ((newCols.length <= oldCols.length) || !(oldCols.every(((col, idx) => newCols[idx] === col)))) {
-    return logicError(`Relation "${existing.name}" can only evolve by appending new columns after ${JSON.stringify(oldCols)}.`);
+    return logicError(evolutionErrorMsg(existing.name, "appending new columns"));
   }
   const addedCols = newCols.slice(oldCols.length);
   const unknownCol = (Object.keys(backfill)).find(((col) => !(addedCols.includes(col))));
@@ -364,12 +367,12 @@ const evolveRelation = (database: LogicDatabase, existing: RelationInfo, relatio
     return logicError(keyIssue);
   }
   if (relationHasRuleRef(database, existing.name)) {
-    return logicError(`Relation "${existing.name}" already has rules referencing its ${oldCols.length} columns and cannot evolve its arity.`);
+    return logicError(evolutionErrorMsg(existing.name, `rules fix arity=${oldCols.length}`));
   }
   const backfillValues = addedCols.map(((col) => Object.hasOwn(backfill, col) ? backfill[col] : null));
   const badVal = backfillValues.find(((val) => !(isData(val))));
   if (badVal !== undefined) {
-    return logicError(`Backfill values for "${existing.name}" may only contain data, but found ${notData(badVal)}`);
+    return logicError(evolutionErrorMsg(existing.name, `non-data backfill ${notData(badVal)}`));
   }
   const oldFacts = database.facts.get(existing.name);
   const migrated = new TupleSet();

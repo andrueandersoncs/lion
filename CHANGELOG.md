@@ -10,6 +10,9 @@
 - unify redundant multi-wording error templates across @lionlang/core specs (wire, transport, prolly, mock, calm, envelope) and sync packages/metrics/src/message-rules.json while lowering MESSAGE_READINGS_CEILING, HANDWRITTEN_TS_CLONE_CEILING, and UNEXTRACTED_SURFACE_BPS_CEILING (`stage9-conceptual-ratchets-tightened` is `enforced`)
 - upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests (`stage9-spec-lift-namespace-and-jsdoc` is `enforced`)
 - eliminate all 6 remaining handwritten TypeScript AST clones by extracting shared helpers into specs/metrics/repo-helpers.lion.json, reusing walkDirectory from packages/metrics/src/sources.ts, and sharing listenHttpServer from @lionlang/rex with @lionlang/cli (`stage9-zero-handwritten-ts-clones` is `enforced`)
+- guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests (`stage10-spec-grammar-replace-and-satisfies` is `enforced`)
+- extract 18 clean non-bootstrap modules across packages/history (plan-scaffold-io, git, model) and packages/metrics (13 policy extensions, spine-reach, merge-main) into canonical specs and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2400 plus outer-host-boundary ceilings for history and metrics (`stage10-sub25-extraction-wave` is `enforced`)
+- unify redundant multi-wording error templates across @lionlang/core specs (object-store, quorum, solver, proof, calm, calc, sat, relation-evolution), sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 425 (`stage10-sub50-message-wording` is `enforced`)
 
 ### Documentation
 
@@ -25,6 +28,7 @@
 - add `--from-db` in `specs/metrics/proc-eval-engine.lion.json` and `specs/metrics/proc-eval.lion.json` to score live production `work/telemetry` + `work/friction_event` rows from the shared WAL and synthesize GEPA proposals (`proc-eval-from-db-live-telemetry-and-gepa`: `proc-eval-from-db-shared-wal-ingestion` over `synthetic-eval-only-gepa`)
 - upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode (`worker-live-telemetry-observations-and-watch-daemon`: `closed-loop-worker-telemetry-staleness-and-watch-daemon` over `one-shot-worker-without-telemetry`, `manual-polling-wrapper-scripts`)
 - Execute Stage 9 across all three quality pillars: reduce core message wording redundancy, eliminate all 6 remaining handwritten TypeScript AST clones with tighter ratchets, and upgrade spec-lift for namespace imports and leading file JSDoc (`quality-stage9-conceptual-clones-and-spec-lift`: `stage9-three-pillar-quality-upgrade` over `leave-remaining-ts-clones-and-message-excess`, `cross-package-cyclic-sharing`)
+- Execute Stage 10 across three structural pillars: push unextracted-surface-rate below 25% with an 18-module history and metrics extraction wave, push core message-wording-excess-rate below 50%, and add static 1-arg .replace() and satisfies lifting guards (`quality-stage10-sub25-extraction-and-sub50-messages`: `stage10-sub25-extraction-and-sub50-messages` over `leave-history-at-99pct-ceiling`, `couple-standalone-skill-scripts`)
 
 ### Rules
 
@@ -38,6 +42,7 @@
 - publish `docs-model/blog/unified-project-database-and-parallel-agents.json` via `bun run docs` generating `docs/blog/unified-project-database-and-parallel-agents.html` (rule `unified-project-db-blog-post-in-docs-model`)
 - upgrade `specs/metrics/worker-cli.lion.json` and `specs/metrics/worker-entry.lion.json` so every worker task records `work/telemetry` (turns, tokens, AFI, passed) and `work/observation` hashes on touched files, checks `work/stale_observation` before enqueuing `work/merge_item`, and supports `--watch [--poll <ms> --max-idle <n>]` continuous daemon mode (rule `worker-records-telemetry-staleness-and-supports-watch-daemon`)
 - upgrade specs/metrics/spec-lift.lion.json to rewrite import * as ns namespace imports into named names/typeNames imports and preserve leading file JSDoc into spec.description automatically, backed by property tests (rule `stage9-spec-lift-namespace-and-jsdoc-live`)
+- guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests (rule `stage10-spec-grammar-replace-and-satisfies-live`)
 
 ## 2026-12-04 — @lionlang/core 0.27.0, @lionlang/cli 0.27.0, @lionlang/typesafe-ai 0.2.0
 

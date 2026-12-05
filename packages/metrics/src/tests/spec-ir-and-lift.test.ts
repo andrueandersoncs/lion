@@ -576,4 +576,76 @@ export const leak = (): unknown => ${nsAlias};
     },
     OPTIONS
   );
+
+  it.prop(
+    "validateSpecAst rejects 1-arg string replace/replaceAll .call forms and spec-lift lowers satisfies expressions natively",
+    {
+      fnName: identArb,
+      method: Arbitrary.schema(
+        Schema.Literals(["replace", "replaceAll"] as const)
+      ),
+      modSlug: identArb,
+    },
+    ({ fnName, method, modSlug }) => {
+      const badSpec = {
+        description: "missing replacement arg guard",
+        functions: [
+          {
+            body: ["return", [".call", "s", method, ["quote", "a"]]],
+            export: true,
+            name: fnName,
+            params: [["s", "string"]],
+            returns: "string",
+            runtimeOnly: true,
+          },
+        ],
+        module: `rep-bad-${modSlug}`,
+        target: `packages/metrics/src/rep-bad-${modSlug}.ts`,
+        theorems: [],
+        tier: "compiled-module",
+      } as unknown as LionModuleSpec;
+      const badErrs = validateSpecAst(badSpec, new Map());
+      expect(
+        badErrs.some((e) => e.includes(`"${method}" requires 2 arguments`))
+      ).toBe(true);
+
+      const goodSpec = {
+        ...badSpec,
+        functions: [
+          {
+            body: [
+              "return",
+              [".call", "s", method, ["quote", "a"], ["quote", "b"]],
+            ],
+            export: true,
+            name: fnName,
+            params: [["s", "string"]],
+            returns: "string",
+            runtimeOnly: true,
+          },
+        ],
+      } as unknown as LionModuleSpec;
+      expect(validateSpecAst(goodSpec, new Map())).toEqual([]);
+
+      const satSource = `/** Validates satisfies lifting. */
+export interface Box {
+  readonly value: number;
+}
+export const ${fnName} = (n: number): Box => ({ value: n } satisfies Box);
+`;
+      const { spec, warnings } = liftTypeScriptToSpec(satSource, {
+        moduleName: `sat-${modSlug}`,
+        targetPath: `packages/metrics/src/sat-${modSlug}.ts`,
+      });
+      expect(warnings).toEqual([]);
+      const verified = verifyLiftedSpec(
+        spec,
+        `specs/metrics/sat-${modSlug}.lion.json`
+      );
+      expect(verified.errors).toEqual([]);
+      expect(verified.ok).toBe(true);
+      expect(verified.emitted ?? "").toContain("satisfies Box");
+    },
+    OPTIONS
+  );
 });

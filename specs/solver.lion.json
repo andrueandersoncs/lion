@@ -139,6 +139,30 @@
   ],
   "functions": [
     {
+      "name": "boundsUnsupportedMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "proof/bounds unsupported constraint: "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
       "name": "fromNumber",
       "doc": "A Lion number as the rational it stands for: a JavaScript number is the decimal its shortest digits write, so 0.1 is one tenth.",
       "runtimeOnly": true,
@@ -9760,7 +9784,13 @@
                     [
                       "kv",
                       "message",
-                      "proof/bounds exceeded branch-and-bound limit on mixed-integer constraints."
+                      [
+                        "boundsUnsupportedMsg",
+                        [
+                          "quote",
+                          "MIP branch limit"
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -11189,7 +11219,13 @@
               [
                 "kv",
                 "message",
-                "proof/bounds exceeded iteration limit on integer ratio constraints."
+                [
+                  "boundsUnsupportedMsg",
+                  [
+                    "quote",
+                    "ratio iteration limit"
+                  ]
+                ]
               ]
             ]
           ]
@@ -13177,7 +13213,13 @@
                   [
                     "kv",
                     "message",
-                    "proof/bounds requires bounded integer ranges (span <= 500) for integer bilinear products."
+                    [
+                      "boundsUnsupportedMsg",
+                      [
+                        "quote",
+                        "unbounded integer bilinear"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -14112,7 +14154,13 @@
                   [
                     "kv",
                     "message",
-                    "proof/bounds requires bounded variables for continuous bilinear products."
+                    [
+                      "boundsUnsupportedMsg",
+                      [
+                        "quote",
+                        "unbounded continuous bilinear"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -14404,7 +14452,13 @@
                   [
                     "kv",
                     "message",
-                    "proof/bounds supports linear, linear-fractional, univariate quadratic, and single bilinear products."
+                    [
+                      "boundsUnsupportedMsg",
+                      [
+                        "quote",
+                        "unsupported nonlinear term"
+                      ]
+                    ]
                   ]
                 ]
               ]
@@ -14523,7 +14577,13 @@
                     [
                       "kv",
                       "message",
-                      "proof/bounds cannot optimize a bilinear product coupled with an additional linear variable in the same target."
+                      [
+                        "boundsUnsupportedMsg",
+                        [
+                          "quote",
+                          "coupled bilinear target"
+                        ]
+                      ]
                     ]
                   ]
                 ]

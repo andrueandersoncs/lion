@@ -82,6 +82,10 @@ const RESTART_BASE = 64;
 
 const VSIDS_DECAY = 0.95;
 
+function satFormulaMsg(kind: string, detail: string): string {
+  return `proof/sat invalid formula (${kind}): ${detail}.`;
+}
+
 export const freshSatVar = (ctx: BoolEncodeContext): number => {
   const id = ctx.nextVar;
   ctx.nextVar += 1;
@@ -95,7 +99,7 @@ export const emitConstLit = (clauses: number[][], fresh: () => number, bit: bool
 };
 
 export const unreadableFormulaError = (node: unknown) =>
-  logicError(`proof/sat could not read formula ${show(node)}.`);
+  logicError(satFormulaMsg("unreadable", show(node)));
 
 const normalizeBoolHead = (head: string, allowPrefix: boolean): string =>
   allowPrefix && head.startsWith("boolean/") ? head.slice(8) : head;
@@ -529,7 +533,7 @@ const parseMaxDecisions = (input: unknown): Effect.Effect<number, EvaluationErro
   }
   const raw = input.maxDecisions;
   if ((((typeof raw) !== "number") || !(Number.isInteger(raw))) || (raw < 1)) {
-    return logicError(`proof/sat could not read formula ${show(input)}.`);
+    return logicError(satFormulaMsg("unreadable", show(input)));
   }
   return Effect.succeed(raw);
 };
@@ -710,6 +714,6 @@ const SAT_ENCODE_HOOKS: BoolEncodeHooks<BoolEncodeContext> = { "onLeaf": (formul
     return Effect.succeed(formula);
   }
   return undefined;
-}, "onUnknownCompound": (formula) => logicError(`proof/sat unsupported propositional form ${show(formula)}.`), "strictArity": true };
+}, "onUnknownCompound": (formula) => logicError(satFormulaMsg("unsupported", show(formula))), "strictArity": true };
 
 const addWatch = pushMap<number, number>;

@@ -110,6 +110,9 @@ type BoundAccumulator = BoundsAcc<WitnessRecord>;
 
 const isRecord = isPlainObject;
 
+const proofRulesMsg = (subject: string, detail: string): string =>
+  `proof/rules verification failed (${subject}): ${detail}.`;
+
 const verifyAbsentWay = (way: unknown): boolean => {
   if (!(isRecord(way))) {
     return false;
@@ -592,7 +595,7 @@ const bindInFilter = (filter: Literal, elem: LogicVariable, listTerm: unknown, l
   for (const lc of listCases) {
     const items = symListItems(lc.sym);
     if (items === undefined) {
-      return logicError(`proof/rules cannot enumerate non-fixed list in ${show(filter)}.`);
+      return logicError(proofRulesMsg("list", `non-fixed ${show(filter)}`));
     }
     for (const item of items) {
       itemCases.push({ "sym": item, "when": lc.when });
@@ -683,7 +686,7 @@ const checkHeadRecord = (rule: CompiledRule, headRecord: Extract<Sym, { readonly
 }))), "ok": false } as const;
     }
     if (!(refuteLinearPieces(full, localCtx.sorts, allCerts))) {
-      return yield* logicError(`proof/rules could not construct a certificate for rule ${show(rule.source)}.`);
+      return yield* logicError(proofRulesMsg("certificate", show(rule.source)));
     }
   }
   return { "ok": true } as const;
@@ -767,7 +770,7 @@ const abstractAggregateHead = (aggCall: DeferredCall, at: number, premise: Formu
   if (((kind === "sum") || (kind === "mean")) || (kind === "median")) {
     return abstractNumericAggregate(kind, at, elemCases, premise, localCtx);
   }
-  return logicError(`proof/rules cannot prove aggregate/${kind ?? "unknown"}.`);
+  return logicError(proofRulesMsg("aggregate", `unsupported aggregate/${kind ?? "unknown"}`));
 }));
 };
 
@@ -847,7 +850,7 @@ const checkRuleByInduction = (rule: CompiledRule, targetSchema: unknown, targets
   return (((arg instanceof DeferredCall) && ((typeof arg.aggregate) === "string")) && SUPPORTED_RULE_AGGREGATES.has(arg.aggregate)) && (arg.args.length === 1);
 }));
   if (!(supportedAggregates) || (rule.invents !== undefined)) {
-    return yield* logicError(`proof/rules cannot prove a rule with this aggregate or existential head: ${show(rule.source)}.`);
+    return yield* logicError(proofRulesMsg("head", show(rule.source)));
   }
   const sorts = new Map<string, Sort>();
   const context = noEvalContext(sorts, includes);
@@ -863,7 +866,7 @@ const checkRuleByInduction = (rule: CompiledRule, targetSchema: unknown, targets
     }
   }
   return { "ok": true as const, "proof": { "case": `rule ${caseIndex + 1}: ${show(rule.source)}`, "certificates": allCerts.length === 0 ? [contradictionCertificate()] : allCerts } };
-})).pipe(Effect.mapError(((e) => e instanceof LogicError ? e : new LogicError({ "message": `proof/rules could not prove rule ${show(rule.source)}: ${errorMessage(e)}` }))));
+})).pipe(Effect.mapError(((e) => e instanceof LogicError ? e : new LogicError({ "message": proofRulesMsg(show(rule.source), errorMessage(e)) }))));
 
 const parseRuleTargets = (database: LogicDatabase, target: unknown, schema?: unknown): Effect.Effect<Map<string, RuleTarget>, LogicError> => {
   const targets = new Map<string, RuleTarget>();
@@ -904,7 +907,7 @@ const checkExistingFacts = (database: LogicDatabase, targets: TargetMap): Effect
       const row = Object.fromEntries(relation.columns.map(((col, i) => [col, tuple[i]])));
       const ok = yield* (((fits(targetSchema, row) as unknown) as Effect.Effect<unknown, Error>)).pipe(Effect.mapError(asLogicFailure));
       if (ok !== true) {
-        return { "counterexample": row, "proved": false, "reason": `existing fact in "${name}" does not fit schema`, "relation": name } satisfies RuleInductionResult;
+        return { "counterexample": row, "proved": false, "reason": proofRulesMsg(name, "fact fails schema"), "relation": name } satisfies RuleInductionResult;
       }
     }
   }
@@ -914,9 +917,9 @@ const checkExistingFacts = (database: LogicDatabase, targets: TargetMap): Effect
 const checkBaseRelationTarget = (name: string, targetSchema: unknown, baseSchemas: ReadonlyMap<string, readonly unknown[]>): Effect.Effect<RuleProofCase | RuleInductionResult, LogicError> => {
   const declared = baseSchemas.get(name);
   if ((declared === undefined) || (declared.length === 0)) {
-    return logicError(`proof/rules cannot prove "${name}": it has no rules and no declared row schema.`);
+    return logicError(proofRulesMsg(name, "no rules/schema"));
   }
-  return Effect.map(includes(declared[0], targetSchema), ((ok) => ok ? ({ "case": `base(${name})`, "certificates": [contradictionCertificate()] } satisfies RuleProofCase) : ({ "counterexample": {  }, "proved": false, "reason": `declared schema of "${name}" is not included in target schema`, "relation": name } satisfies RuleInductionResult)));
+  return Effect.map(includes(declared[0], targetSchema), ((ok) => ok ? ({ "case": `base(${name})`, "certificates": [contradictionCertificate()] } satisfies RuleProofCase) : ({ "counterexample": {  }, "proved": false, "reason": proofRulesMsg(name, "schema not included"), "relation": name } satisfies RuleInductionResult)));
 };
 
 /** CIC-style rule induction (`proof/rules`): proves that every row derived in a relation (or mutually recursive map of relations) satisfies its target schema across ALL databases whose base relations fit their declared schemas. */
@@ -944,7 +947,7 @@ export const proveRules = (database: LogicDatabase, target: unknown, schema?: un
       const res = yield* checkRuleByInduction(rule, targetSchema, targets, baseSchemas, ruleIndex);
       ruleIndex += 1;
       if (!(res.ok)) {
-        return { "counterexample": res.counterexample, "proved": false, "reason": `rule for "${name}" can produce a row outside the target schema`, "relation": name, "rule": rule.source };
+        return { "counterexample": res.counterexample, "proved": false, "reason": proofRulesMsg(name, "outside target schema"), "relation": name, "rule": rule.source };
       }
       cases.push(res.proof);
     }
@@ -1115,7 +1118,7 @@ const existsParts = (form: unknown): | { readonly body: unknown; readonly params
 };
 
 const expectsAggregateArg = (what: string, kind: string) =>
-  logicError(`proof/rules expects ${what} for aggregate/${kind}.`);
+  logicError(proofRulesMsg(`aggregate/${kind}`, `expects ${what}`));
 
 const extractVerifiedLemmas = (options: unknown): Effect.Effect<readonly VerifiedLemma[], LogicError> =>
   Effect.flatMap(checkOptionRecord("proof/prove", "proof/prove", "{\"using\": [lemma]}", ["using"], options), ((checked) => {

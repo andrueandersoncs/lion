@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
+import { type BinaryExpression, type Block, createSourceFile, type Expression, isArrayBindingPattern, isArrayLiteralExpression, isArrowFunction, isAsExpression, isAwaitExpression, isBinaryExpression, isBindingElement, isBlock, isBreakStatement, isCallExpression, isConditionalExpression, isContinueStatement, isElementAccessExpression, isExportDeclaration, isExpressionStatement, isForOfStatement, isForStatement, isFunctionDeclaration, isFunctionExpression, isIdentifier, isIfStatement, isImportDeclaration, isInterfaceDeclaration, isMetaProperty, isNamedExports, isNamedImports, isNamespaceImport, isNewExpression, isNoSubstitutionTemplateLiteral, isNumericLiteral, isObjectBindingPattern, isObjectLiteralExpression, isParenthesizedExpression, isPrefixUnaryExpression, isPropertyAccessExpression, isPropertyAssignment, isRegularExpressionLiteral, isReturnStatement, isSatisfiesExpression, isShorthandPropertyAssignment, isSpreadAssignment, isSpreadElement, isStringLiteral, isTemplateExpression, isThrowStatement, isTryStatement, isTypeAliasDeclaration, isTypeOfExpression, isVariableDeclarationList, isVariableStatement, isWhileStatement, isYieldExpression, type ModifierLike, type Node, type NodeArray, NodeFlags, type ParameterDeclaration, ScriptKind, ScriptTarget, type SourceFile, type Statement, SyntaxKind, type VariableDeclaration } from "typescript";
 import type { LionConstantSpec, LionFunctionSpec, LionImportSpec, LionModuleSpec, LionParamSpec, LionReExportSpec } from "./extract-ts-core.ts";
 import { extractLeadingJsDoc, type NamespaceBinding, rewriteSpecNamespaces } from "./spec-lift-helpers.ts";
 
@@ -407,6 +407,9 @@ const liftExpr = (node: Expression, ctx: LiftCtx): unknown => {
   if (isAsExpression(node)) {
     return ["as", liftExpr(node.expression, ctx), node.type.getText(ctx.sf)];
   }
+  if (isSatisfiesExpression(node)) {
+    return ["ts/satisfies", liftExpr(node.expression, ctx), node.type.getText(ctx.sf)];
+  }
   if (isAwaitExpression(node)) {
     return ["ts/await", liftExpr(node.expression, ctx)];
   }
@@ -728,6 +731,12 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
               continue;
             }
           }
+          if (!(((clause) === undefined)) && !(((clause.name) === undefined)) && ((clause.namedBindings) === undefined) && (from === "typescript")) {
+            {
+              nsBindings.set(clause.name.text, { from, "runtimeNames": new Set<string>(), "typeNames": new Set<string>() });
+              continue;
+            }
+          }
           const names = [] as string[];
           const typeNames = [] as string[];
           if (!(((clause) === undefined)) && !(((clause.namedBindings) === undefined)) && isNamedImports(clause.namedBindings)) {
@@ -807,7 +816,7 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
           const fName = !(((stmt.name) === undefined)) ? stmt.name.text : "anonymous";
           const isExp = hasModifier(stmt.modifiers, SyntaxKind.ExportKeyword);
           const isAsync = hasModifier(stmt.modifiers, SyntaxKind.AsyncKeyword);
-          const ret = !(((stmt.type) === undefined)) ? stmt.type.getText(sf) : "void";
+          const ret = !(((stmt.type) === undefined)) ? stmt.type.getText(sf) : "";
           const ps = extractParamSpecsWithPrelude(stmt.parameters, ctx);
           const rawBody = !(((stmt.body) === undefined)) ? liftBlock(stmt.body, ctx, true) : ["begin"];
           const body = prependPreludeToBody(ps.prelude, rawBody, true);
@@ -834,7 +843,7 @@ export const liftTypeScriptToSpec = (sourceText: string, options: LiftSpecOption
               if (!(((init) === undefined)) && (isArrowFunction(init) || isFunctionExpression(init))) {
                 {
                   const isAsync = hasModifier(init.modifiers, SyntaxKind.AsyncKeyword);
-                  const ret = !(((init.type) === undefined)) ? init.type.getText(sf) : "unknown";
+                  const ret = !(((init.type) === undefined)) ? init.type.getText(sf) : "";
                   const ps = extractParamSpecsWithPrelude(init.parameters, ctx);
                   const rawBody = isBlock(init.body) ? liftBlock(init.body, ctx, true) : liftExpr(init.body, ctx);
                   const body = prependPreludeToBody(ps.prelude, rawBody, isBlock(init.body));

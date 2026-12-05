@@ -142,6 +142,10 @@ export interface QuorumNodeOptions {
 
 export type QuorumRole = "candidate" | "follower" | "leader";
 
+function quorumMsg(subject: string, detail: string): string {
+  return `Quorum consensus error (${subject}): ${detail}.`;
+}
+
 const cloneState = (state: PersistedQuorumState): PersistedQuorumState =>
   JSON.parse(JSON.stringify(state)) as PersistedQuorumState;
 
@@ -177,7 +181,7 @@ export class ObjectStoreQuorumStateStore implements QuorumStateStore {
   }
 
   load(): Effect.Effect<PersistedQuorumState | undefined, LogicError> {
-    return readJsonObject<PersistedQuorumState>(this.store, this.path, this.path, ((detail) => new LogicError({ "message": `Invalid persisted quorum state at "${this.path}": ${detail}.` })));
+    return readJsonObject<PersistedQuorumState>(this.store, this.path, this.path, ((detail) => new LogicError({ "message": quorumMsg("state", `invalid ${this.path}: ${detail}`) })));
   }
 
   save(state: PersistedQuorumState): Effect.Effect<void, LogicError> {
@@ -438,7 +442,7 @@ export class QuorumNode {
     return Effect.gen({ self: this }, function* () {
   const target = upToIndex ?? this._lastApplied;
   if (target > this._lastApplied) {
-    return yield* Effect.fail(new LogicError({ "message": `Cannot compact quorum log to index ${target} past lastApplied (${this._lastApplied}).` }));
+    return yield* Effect.fail(new LogicError({ "message": quorumMsg("compact", `index=${target}>${this._lastApplied}`) }));
   }
   if (target <= this._snapshotIndex) {
     const root = this._snapshotRoot ?? (yield* this.journal.merkleRoot());
@@ -686,11 +690,11 @@ export class QuorumNode {
   commit(program: unknown, options: CommitOptions = {  }): Effect.Effect<QuorumCommitResult, EvaluationError> {
     return Effect.gen({ self: this }, function* () {
   if (this._role !== "leader") {
-    return yield* this.conflict(`Node "${this.nodeId}" is not the quorum leader.`);
+    return yield* this.conflict(quorumMsg("leader", `${this.nodeId} not leader`));
   }
   const reachable = (this.remotePeers.length === 0) || ((yield* this.replicatePeers()) >= this.quorumSize);
   if (!(reachable) || (this._role !== "leader")) {
-    return yield* this.conflict(`Quorum unreachable on node "${this.nodeId}" (requires ${this.quorumSize} of ${this.peers.length}).`);
+    return yield* this.conflict(quorumMsg("quorum", `${this.nodeId} unreachable (${this.quorumSize}/${this.peers.length})`));
   }
   const preview = yield* this.journal.fork("__quorum_preview");
   const previewResult = yield* preview.journal.commit(program, options);
@@ -702,7 +706,7 @@ export class QuorumNode {
   yield* this.persistState();
   yield* this.replicateAll();
   if ((this._role !== "leader") || (this._commitIndex < entry.index)) {
-    return yield* this.conflict(`Quorum commit failed at index ${entry.index} on node "${this.nodeId}".`);
+    return yield* this.conflict(quorumMsg("commit", `index ${entry.index} @${this.nodeId}`));
   }
   const applied = this._lastCommitResult ?? previewResult;
   return { ...(applied), "commitIndex": this._commitIndex, "index": entry.index, "term": entry.term };

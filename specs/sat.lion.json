@@ -203,18 +203,14 @@
             [
               "logicError",
               [
-                "template",
+                "satFormulaMsg",
                 [
                   "quote",
-                  "proof/sat unsupported propositional form "
+                  "unsupported"
                 ],
                 [
                   "show",
                   "formula"
-                ],
-                [
-                  "quote",
-                  "."
                 ]
               ]
             ]
@@ -240,6 +236,43 @@
     }
   ],
   "functions": [
+    {
+      "name": "satFormulaMsg",
+      "export": false,
+      "functionDecl": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "return",
+        [
+          "template",
+          [
+            "quote",
+            "proof/sat invalid formula ("
+          ],
+          "kind",
+          [
+            "quote",
+            "): "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
     {
       "name": "freshSatVar",
       "runtimeOnly": true,
@@ -345,18 +378,14 @@
       "body": [
         "logicError",
         [
-          "template",
+          "satFormulaMsg",
           [
             "quote",
-            "proof/sat could not read formula "
+            "unreadable"
           ],
           [
             "show",
             "node"
-          ],
-          [
-            "quote",
-            "."
           ]
         ]
       ]
@@ -4657,18 +4686,14 @@
               [
                 "logicError",
                 [
-                  "template",
+                  "satFormulaMsg",
                   [
                     "quote",
-                    "proof/sat could not read formula "
+                    "unreadable"
                   ],
                   [
                     "show",
                     "input"
-                  ],
-                  [
-                    "quote",
-                    "."
                   ]
                 ]
               ]

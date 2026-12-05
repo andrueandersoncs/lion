@@ -2842,6 +2842,11 @@
         ],
         [
           "if",
+          ["and", ["not", ["or", ["value/equals?", "head", ["quote", "."]], ["value/equals?", "head", ["quote", "?."]]]], ["or", ["value/equals?", ["index", "expr", 2], ["quote", "replace"]], ["value/equals?", ["index", "expr", 2], ["quote", "replaceAll"]]], ["number/lessThan", [".", "expr", "length"], 5]],
+          [".call", [".", "ctx", "errors"], "push", ["template", [".", "ctx", "where"], ["quote", ": \""], ["as", ["index", "expr", 2], "string"], ["quote", "\" requires 2 arguments (pattern, replacement); missing replacement emits undefined"]]]
+        ],
+        [
+          "if",
           [
             "and",
             ["number/greaterThan", [".", "expr", "length"], 1],

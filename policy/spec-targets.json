@@ -753,8 +753,20 @@
       "target": "packages/history/src/dist-freshness.ts"
     },
     {
+      "spec": "specs/history/git.lion.json",
+      "target": "packages/history/src/git.ts"
+    },
+    {
+      "spec": "specs/history/model.lion.json",
+      "target": "packages/history/src/model.ts"
+    },
+    {
       "spec": "specs/history/plan-kernel.lion.json",
       "target": "packages/history/src/plan-kernel.ts"
+    },
+    {
+      "spec": "specs/history/plan-scaffold-io.lion.json",
+      "target": "packages/history/src/plan-scaffold-io.ts"
     },
     {
       "spec": "specs/history/probe-hints.lion.json",
@@ -997,6 +1009,10 @@
       "target": "packages/metrics/src/merge-file-sets.ts"
     },
     {
+      "spec": "specs/metrics/merge-main.lion.json",
+      "target": "packages/metrics/src/merge-main.ts"
+    },
+    {
       "spec": "specs/metrics/merge-queue-cli.lion.json",
       "target": "packages/metrics/src/merge-queue-cli.ts"
     },
@@ -1029,12 +1045,20 @@
       "target": "packages/metrics/src/policy/cli-docs-parity.ts"
     },
     {
+      "spec": "specs/metrics/policy-composite-vitest-tsconfig.lion.json",
+      "target": "packages/metrics/src/policy/composite-vitest-tsconfig.ts"
+    },
+    {
       "spec": "specs/metrics/policy-docs-model-merge-safety.lion.json",
       "target": "packages/metrics/src/policy/docs-model-merge-safety.ts"
     },
     {
       "spec": "specs/metrics/policy-dom-boundary-hygiene.lion.json",
       "target": "packages/metrics/src/policy/dom-boundary-hygiene.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-duplicate-tooling-exports.lion.json",
+      "target": "packages/metrics/src/policy/duplicate-tooling-exports.ts"
     },
     {
       "spec": "specs/metrics/policy-external-cli-contracts.lion.json",
@@ -1069,6 +1093,18 @@
       "target": "packages/metrics/src/policy/no-inline-js-strings.ts"
     },
     {
+      "spec": "specs/metrics/policy-outer-host-boundary.lion.json",
+      "target": "packages/metrics/src/policy/outer-host-boundary.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-policy-extension-exports.lion.json",
+      "target": "packages/metrics/src/policy/policy-extension-exports.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-policy-modularity.lion.json",
+      "target": "packages/metrics/src/policy/policy-modularity.ts"
+    },
+    {
       "spec": "specs/metrics/policy-test-fixtures.lion.json",
       "target": "packages/metrics/src/policy/policy-test-fixtures.ts"
     },
@@ -1077,8 +1113,24 @@
       "target": "packages/metrics/src/policy/probe-brittle-patterns.ts"
     },
     {
+      "spec": "specs/metrics/policy-probe-path-existence.lion.json",
+      "target": "packages/metrics/src/policy/probe-path-existence.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-probe-strict-boolean-guard.lion.json",
+      "target": "packages/metrics/src/policy/probe-strict-boolean-guard.ts"
+    },
+    {
       "spec": "specs/metrics/policy-quality-ratchet.lion.json",
       "target": "packages/metrics/src/policy/quality-ratchet.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-repo-probe-ops.lion.json",
+      "target": "packages/metrics/src/policy/repo-probe-ops.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-research-core-parity.lion.json",
+      "target": "packages/metrics/src/policy/research-core-parity.ts"
     },
     {
       "spec": "specs/metrics/policy-research-live-probes.lion.json",
@@ -1089,12 +1141,20 @@
       "target": "packages/metrics/src/policy/site-catalog-sync.ts"
     },
     {
+      "spec": "specs/metrics/policy-spec-native-policy.lion.json",
+      "target": "packages/metrics/src/policy/spec-native-policy.ts"
+    },
+    {
       "spec": "specs/metrics/policy-spec-proof-trust.lion.json",
       "target": "packages/metrics/src/policy/spec-proof-trust.ts"
     },
     {
       "spec": "specs/metrics/policy-test-determinism-guards.lion.json",
       "target": "packages/metrics/src/policy/test-determinism-guards.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-tooling-file-size-ceiling.lion.json",
+      "target": "packages/metrics/src/policy/tooling-file-size-ceiling.ts"
     },
     {
       "spec": "specs/metrics/policy-tsdown-asset-exports.lion.json",
@@ -1113,8 +1173,16 @@
       "target": "packages/metrics/src/policy/types.ts"
     },
     {
+      "spec": "specs/metrics/policy-unisolated-process-global-test.lion.json",
+      "target": "packages/metrics/src/policy/unisolated-process-global-test.ts"
+    },
+    {
       "spec": "specs/metrics/policy-unsanitized-git-spawn.lion.json",
       "target": "packages/metrics/src/policy/unsanitized-git-spawn.ts"
+    },
+    {
+      "spec": "specs/metrics/policy-vitest-shared-config.lion.json",
+      "target": "packages/metrics/src/policy/vitest-shared-config.ts"
     },
     {
       "spec": "specs/metrics/probe-ast.lion.json",
@@ -1283,6 +1351,10 @@
     {
       "spec": "specs/metrics/spec-lift.lion.json",
       "target": "packages/metrics/src/spec-lift.ts"
+    },
+    {
+      "spec": "specs/metrics/spine-reach.lion.json",
+      "target": "packages/metrics/src/spine-reach.ts"
     },
     {
       "spec": "specs/metrics/telemetry.lion.json",
@@ -1798,7 +1870,10 @@
     "packages/examples/cloudflare-do-kernel.ts",
     "packages/history/src/changelog.ts",
     "packages/history/src/dist-freshness.ts",
+    "packages/history/src/git.ts",
+    "packages/history/src/model.ts",
     "packages/history/src/plan-kernel.ts",
+    "packages/history/src/plan-scaffold-io.ts",
     "packages/history/src/probe-hints.ts",
     "packages/history/src/ts-closure.ts",
     "packages/metrics/affected.ts",
@@ -1859,6 +1934,7 @@
     "packages/metrics/src/loop.ts",
     "packages/metrics/src/marker-block-merge.ts",
     "packages/metrics/src/merge-file-sets.ts",
+    "packages/metrics/src/merge-main.ts",
     "packages/metrics/src/merge-queue-cli.ts",
     "packages/metrics/src/merge-queue.ts",
     "packages/metrics/src/message-rules.ts",
@@ -1867,8 +1943,10 @@
     "packages/metrics/src/policy-ast-helpers.ts",
     "packages/metrics/src/policy/bundled-asset-paths.ts",
     "packages/metrics/src/policy/cli-docs-parity.ts",
+    "packages/metrics/src/policy/composite-vitest-tsconfig.ts",
     "packages/metrics/src/policy/docs-model-merge-safety.ts",
     "packages/metrics/src/policy/dom-boundary-hygiene.ts",
+    "packages/metrics/src/policy/duplicate-tooling-exports.ts",
     "packages/metrics/src/policy/external-cli-contracts.ts",
     "packages/metrics/src/policy/extract-bootstrap-safety.ts",
     "packages/metrics/src/policy/generated-artifacts-sync.ts",
@@ -1877,18 +1955,29 @@
     "packages/metrics/src/policy/lockfile-workspace-version-sync.ts",
     "packages/metrics/src/policy/metrics-cli-flag-validation.ts",
     "packages/metrics/src/policy/no-inline-js-strings.ts",
+    "packages/metrics/src/policy/outer-host-boundary.ts",
+    "packages/metrics/src/policy/policy-extension-exports.ts",
+    "packages/metrics/src/policy/policy-modularity.ts",
     "packages/metrics/src/policy/policy-test-fixtures.ts",
     "packages/metrics/src/policy/probe-brittle-patterns.ts",
+    "packages/metrics/src/policy/probe-path-existence.ts",
+    "packages/metrics/src/policy/probe-strict-boolean-guard.ts",
     "packages/metrics/src/policy/quality-ratchet.ts",
+    "packages/metrics/src/policy/repo-probe-ops.ts",
+    "packages/metrics/src/policy/research-core-parity.ts",
     "packages/metrics/src/policy/research-live-probes.ts",
     "packages/metrics/src/policy/site-catalog-sync.ts",
+    "packages/metrics/src/policy/spec-native-policy.ts",
     "packages/metrics/src/policy/spec-proof-trust.ts",
     "packages/metrics/src/policy/test-determinism-guards.ts",
+    "packages/metrics/src/policy/tooling-file-size-ceiling.ts",
     "packages/metrics/src/policy/tsdown-asset-exports.ts",
     "packages/metrics/src/policy/turbo-docs-cache.ts",
     "packages/metrics/src/policy/turbo-test-deps.ts",
     "packages/metrics/src/policy/types.ts",
+    "packages/metrics/src/policy/unisolated-process-global-test.ts",
     "packages/metrics/src/policy/unsanitized-git-spawn.ts",
+    "packages/metrics/src/policy/vitest-shared-config.ts",
     "packages/metrics/src/probe-ast.ts",
     "packages/metrics/src/proc-eval.ts",
     "packages/metrics/src/project-db-collectors.ts",
@@ -1931,6 +2020,7 @@
     "packages/metrics/src/spec-grammar-rules.ts",
     "packages/metrics/src/spec-lift-helpers.ts",
     "packages/metrics/src/spec-lift.ts",
+    "packages/metrics/src/spine-reach.ts",
     "packages/metrics/src/telemetry.ts",
     "packages/metrics/src/timeout.ts",
     "packages/metrics/src/tsdown-asset-exports-kernel.ts",

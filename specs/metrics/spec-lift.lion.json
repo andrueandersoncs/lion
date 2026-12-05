@@ -46,6 +46,7 @@
         "isPropertyAssignment",
         "isRegularExpressionLiteral",
         "isReturnStatement",
+        "isSatisfiesExpression",
         "isShorthandPropertyAssignment",
         "isSpreadAssignment",
         "isSpreadElement",
@@ -3890,6 +3891,46 @@
         [
           "if",
           [
+            "isSatisfiesExpression",
+            "node"
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "quote",
+                "ts/satisfies"
+              ],
+              [
+                "liftExpr",
+                [
+                  ".",
+                  "node",
+                  "expression"
+                ],
+                "ctx"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "node",
+                  "type"
+                ],
+                "getText",
+                [
+                  ".",
+                  "ctx",
+                  "sf"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
             "isAwaitExpression",
             "node"
           ],
@@ -6892,6 +6933,80 @@
                   ]
                 ],
                 [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        "clause"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        [
+                          ".",
+                          "clause",
+                          "name"
+                        ]
+                      ]
+                    ],
+                    [
+                      "value/undefined?",
+                      [
+                        ".",
+                        "clause",
+                        "namedBindings"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "from",
+                      [
+                        "quote",
+                        "typescript"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "nsBindings",
+                        "set",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "clause",
+                            "name"
+                          ],
+                          "text"
+                        ],
+                        {
+                          "from": "from",
+                          "runtimeNames": [
+                            "new",
+                            "Set<string>"
+                          ],
+                          "typeNames": [
+                            "new",
+                            "Set<string>"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "continue"
+                    ]
+                  ]
+                ],
+                [
                   "define",
                   "names",
                   [
@@ -7660,7 +7775,7 @@
                       "else",
                       [
                         "quote",
-                        "void"
+                        ""
                       ]
                     ]
                   ]
@@ -8005,7 +8120,7 @@
                               "else",
                               [
                                 "quote",
-                                "unknown"
+                                ""
                               ]
                             ]
                           ]

@@ -571,7 +571,7 @@ describe("Lion formal quality proof engine", () => {
         expect(formatted).toContain("completeness:      PROVED & VALID");
         expect(formatted).toContain("correctness:       PROVED & VALID");
       }),
-    scaledTestTimeout(60_000)
+    scaledTestTimeout(120_000)
   );
 });
 

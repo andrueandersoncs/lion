@@ -83,6 +83,9 @@ type End = Range["low"];
 export type Enumerated = | { readonly solutions: readonly Values[] }
   | { readonly infinite: string };
 
+const boundsUnsupportedMsg = (detail: string): string =>
+  `proof/bounds unsupported constraint: ${detail}.`;
+
 /** A Lion number as the rational it stands for: a JavaScript number is the decimal its shortest digits write, so 0.1 is one tenth. */
 export const fromNumber = (value: LionNumber): Rational => {
   if (!(isNumber(value))) {
@@ -992,7 +995,7 @@ const mixedBranchAndBound = (branch: readonly Constraint[], extSorts: ReadonlyMa
   while (stack.length > 0) {
     nodes += 1;
     if (nodes > MAX_BNB_NODES) {
-      throw new LogicError({ "message": "proof/bounds exceeded branch-and-bound limit on mixed-integer constraints." });
+      throw new LogicError({ "message": boundsUnsupportedMsg("MIP branch limit") });
     }
     const cur = stack.pop() as readonly Constraint[];
     const lp = lpOptimum(cur, realSorts, targetName, isLow);
@@ -1103,7 +1106,7 @@ const dinkelbachEnd = (branchConstraints: readonly Constraint[], sorts: Readonly
     lambda = nextLambda;
     witness = nextWitness;
   }
-  throw new LogicError({ "message": "proof/bounds exceeded iteration limit on integer ratio constraints." });
+  throw new LogicError({ "message": boundsUnsupportedMsg("ratio iteration limit") });
 };
 
 /** Exact tight lower and upper bounds of a linear-fractional ratio `num / den` via Charnes-Cooper over continuous variables and exact Dinkelbach parametric optimization when any variable is integer-sorted. */
@@ -1264,7 +1267,7 @@ const bilinearIntegerSlice = (branch: readonly Constraint[], sorts: ReadonlyMap<
     return undefined;
   }
   if (((sBounds.low === undefined) || (sBounds.high === undefined)) || ((sBounds.high.value.n - sBounds.low.value.n) > MAX_BILINEAR_INT_SLICE)) {
-    throw new LogicError({ "message": "proof/bounds requires bounded integer ranges (span <= 500) for integer bilinear products." });
+    throw new LogicError({ "message": boundsUnsupportedMsg("unbounded integer bilinear") });
   }
   const acc = makeBoundsAcc();
   for (let m = sBounds.low.value.n; m <= sBounds.high.value.n; m += 1n) {
@@ -1326,7 +1329,7 @@ const bilinearBounds2d = (branch: readonly Constraint[], sorts: ReadonlyMap<stri
     return undefined;
   }
   if ((((xRange.low === undefined) || (xRange.high === undefined)) || (yRange.low === undefined)) || (yRange.high === undefined)) {
-    throw new LogicError({ "message": "proof/bounds requires bounded variables for continuous bilinear products." });
+    throw new LogicError({ "message": boundsUnsupportedMsg("unbounded continuous bilinear") });
   }
   const poly = withoutReals(branch, relaxSorts(sorts, [xName, yName]));
   if (poly === false) {
@@ -1348,7 +1351,7 @@ const parseQuadraticTarget = (constraints: readonly Constraint[], linear: Linear
   const entry = nonlinear.size === 1 ? ([...(nonlinear.entries())])[0] : undefined;
   const factors = entry?.[0]?.split("*");
   if ((entry === undefined) || (factors?.length !== 2)) {
-    throw new LogicError({ "message": "proof/bounds supports linear, linear-fractional, univariate quadratic, and single bilinear products." });
+    throw new LogicError({ "message": boundsUnsupportedMsg("unsupported nonlinear term") });
   }
   const [, k] = entry;
   const [xName, yName] = factors as [string, string];
@@ -1359,7 +1362,7 @@ const parseQuadraticTarget = (constraints: readonly Constraint[], linear: Linear
       continue;
     }
     if (coupled.has(name)) {
-      throw new LogicError({ "message": "proof/bounds cannot optimize a bilinear product coupled with an additional linear variable in the same target." });
+      throw new LogicError({ "message": boundsUnsupportedMsg("coupled bilinear target") });
     }
     restCoeffs.set(name, coeff);
   }

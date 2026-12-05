@@ -348,7 +348,7 @@ export interface RepoBrainOptions {
 }
 
 const TRANSIENT_WAL_FENCE_RE =
-  /Writer epoch \d+ is fenced|ConflictError|Manifest CAS update failed|SQLITE_BUSY|database is locked/i;
+  /\bepoch \d+ (?:is )?fenced|ConflictError|manifest.*CAS update failed|SQLITE_BUSY|database is locked/i;
 
 /** Returns true when an error reflects a transient multi-process shared-WAL epoch fence or CAS contention. */
 export const isTransientWalFenceError = (err: unknown): boolean =>

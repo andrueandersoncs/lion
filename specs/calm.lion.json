@@ -141,6 +141,39 @@
       ]
     },
     {
+      "name": "calmCoordMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "CALM coordination required ("
+        ],
+        "subject",
+        [
+          "quote",
+          "): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
       "name": "buildMonotonicDelta",
       "doc": "Constructs a versioned v1 MonotonicDelta payload from wire-encoded confluent facts.",
       "export": false,
@@ -974,7 +1007,7 @@
                   "points",
                   {
                     "kind": "dependency",
-                    "reason": ["template", "Relation \"", "headName", "\" depends on coordinated relation \"", "dep", "\"."],
+                    "reason": ["calmCoordMsg", "headName", ["template", "depends on ", "dep"]],
                     "target": "headName"
                   }
                 ],
@@ -1079,35 +1112,36 @@
                     {
                       "kind": "non-lattice-aggregate",
                       "reason": [
-                        "template",
-                        "Keyed relation \"",
+                        "calmCoordMsg",
                         [
                           ".",
                           "relation",
                           "name"
                         ],
-                        "\" uses an uncertified custom merge on ",
                         [
-                          "string/join",
+                          "template",
+                          "uncertified merge ",
                           [
-                            "array/map",
-                            "uncertified",
+                            "string/join",
                             [
-                              "lambda",
+                              "array/map",
+                              "uncertified",
                               [
-                                "c"
-                              ],
-                              [
-                                "template",
-                                "\"",
-                                "c",
-                                "\""
+                                "lambda",
+                                [
+                                  "c"
+                                ],
+                                [
+                                  "template",
+                                  "\"",
+                                  "c",
+                                  "\""
+                                ]
                               ]
-                            ]
-                          ],
-                          ", "
-                        ],
-                        " (not proved associative, commutative, and idempotent)."
+                            ],
+                            ", "
+                          ]
+                        ]
                       ],
                       "target": [
                         ".",
@@ -1121,14 +1155,16 @@
                     {
                       "kind": "unmerged-keyed-upsert",
                       "reason": [
-                        "template",
-                        "Keyed relation \"",
+                        "calmCoordMsg",
                         [
                           ".",
                           "relation",
                           "name"
                         ],
-                        "\" overwrites non-key columns without a lattice merge."
+                        [
+                          "quote",
+                          "non-lattice upsert"
+                        ]
                       ],
                       "target": [
                         ".",
@@ -1215,14 +1251,20 @@
             {
               "kind": "invariant",
               "reason": [
-                "template",
-                "Invariant #",
+                "calmCoordMsg",
                 [
-                  "number/add",
-                  "i",
-                  1
+                  "template",
+                  "invariant#",
+                  [
+                    "number/add",
+                    "i",
+                    1
+                  ]
                 ],
-                " enforces a global assertion across commits."
+                [
+                  "quote",
+                  "global assertion"
+                ]
               ],
               "target": [
                 "template",
@@ -1590,10 +1632,12 @@
                     "LogicError",
                     {
                       "message": [
-                        "template",
-                        "Relation \"",
+                        "calmCoordMsg",
                         "name",
-                        "\" is not CALM-confluent and cannot be synced coordination-free."
+                        [
+                          "quote",
+                          "non-confluent sync"
+                        ]
                       ]
                     }
                   ]
@@ -1750,13 +1794,15 @@
                     "LogicError",
                     {
                       "message": [
-                        "template",
-                        "Cannot merge delta fact for non-confluent relation \"",
+                        "calmCoordMsg",
                         [
                           "number/toString",
                           "relName"
                         ],
-                        "\"."
+                        [
+                          "quote",
+                          "non-confluent delta"
+                        ]
                       ]
                     }
                   ]

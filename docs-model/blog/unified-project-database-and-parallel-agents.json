@@ -57,13 +57,13 @@
             "text": "Before touching a file, an agent runs `bun run project:prime --fast --files <targets>` (or queries `work/preflight` directly over MCP via `bun run mcp:repo`). In under a second, one declarative Datalog join surfaces every fact governing those files: whether a `.ts` file is spec-generated, every standing rule and historical friction trap touching it, any active peer `work/scope_lock`, a direct `Quick test cmd` derived from cached `code/reaches`, a compact `Spec DSL tip`, and a line-numbered `Spec outline` (`constants@L`, `insertFnBefore=L`, `theorems@L`, `fns[N]`) so agents jump directly to the exact line in a multi-thousand-line `.lion.json` spec."
           },
           {
-            "code": "[\n  \"query\",\n  [\"work/preflight\", [\"quote\", \"packages/metrics/src/worker-cli.ts\"], \"?kind\", \"?ref\", \"?detail\"]\n]",
+            "code": "[\n  \"begin\",\n  [\"relation\", \"work/preflight\", [\"file\", \"kind\", \"ref\", \"detail\"]],\n  [\"fact\", [\"work/preflight\", \"packages/metrics/src/worker-cli.ts\", \"spec-generated\", \"specs/metrics/worker-cli.lion.json\", \"Edit spec, never generated TS\"]],\n  [\"query\", [\"work/preflight\", \"packages/metrics/src/worker-cli.ts\", \"?kind\", \"?ref\", \"?detail\"]]\n]",
             "kind": "code",
             "label": "Cross-domain Datalog preflight query over the Unified Project DB",
             "lang": "json"
           },
           {
-            "code": "[\n  \"begin\",\n  [\"query\", [\"work/claimable\", \"?task_id\", \"?title\", \"?magnitude\"]],\n  [\"query\", [\"work/stale_observation\", \"?agent\", \"?path\", \"?observed_hash\", \"?current_hash\"]]\n]",
+            "code": "[\n  \"begin\",\n  [\"relation\", \"work/claimable\", [\"task_id\", \"title\", \"magnitude\"]],\n  [\"relation\", \"work/stale_observation\", [\"agent\", \"path\", \"observed_hash\", \"current_hash\"]],\n  [\"fact\", [\"work/claimable\", \"res-typed-hole\", \"Typed hole live incomplete eval\", \"M\"]],\n  [\"query\", [\"work/claimable\", \"?task_id\", \"?title\", \"?magnitude\"]],\n  [\"query\", [\"work/stale_observation\", \"?agent\", \"?path\", \"?observed_hash\", \"?current_hash\"]]\n]",
             "kind": "code",
             "label": "Live swarm claimability and mid-flight stale observation detection",
             "lang": "json"
