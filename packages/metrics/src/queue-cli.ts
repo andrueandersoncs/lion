@@ -284,9 +284,11 @@ export const sleepWatchMs = (ms: number): Promise<void> =>
 export const queryQueueStatus = async (session: LionRuntimeSession, storePath: string): Promise<QueueStatusSnapshot> => {
   const tasks = await querySimpleRows(session, ["query", ["work/task", "?id", "?title", "?magnitude", "?status", "?created_at"]]);
   const claimable = await queryClaimableWork(session);
+  const claimedTaskIds = new Set<string>((tasks.filter(((t) => t.status === "claimed"))).map(((t) => String(t.id))));
   const activeLeaseRel = session.database.relations.has("work/lease_active_claimed") ? "work/lease_active_claimed" : "work/lease_active";
-  const liveLeases = await querySimpleRows(session, ["query", [activeLeaseRel, "?task_id", "?agent_id", "?epoch"]]);
-  const expiredLeases = await querySimpleRows(session, ["query", ["work/lease_expired", "?task_id", "?agent_id", "?epoch"]]);
+  const liveLeases = ((await querySimpleRows(session, ["query", [activeLeaseRel, "?task_id", "?agent_id", "?epoch"]]))).filter(((r) => claimedTaskIds.has(String(r.task_id))));
+  const expiredLeaseRel = session.database.relations.has("work/lease_expired_claimed") ? "work/lease_expired_claimed" : "work/lease_expired";
+  const expiredLeases = ((await querySimpleRows(session, ["query", [expiredLeaseRel, "?task_id", "?agent_id", "?epoch"]]))).filter(((r) => claimedTaskIds.has(String(r.task_id))));
   const scopeLocks = await querySimpleRows(session, ["query", ["work/scope_lock", "?task_id", "?agent_id", "?path_prefix", "?mode"]]);
   const mergeItems = await querySimpleRows(session, ["query", ["work/merge_item", "?id", "?branch", "?base_sha", "?head_sha", "?epoch", "?status"]]);
   return { claimable, expiredLeases, liveLeases, mergeItems, scopeLocks, storePath, tasks };
@@ -391,17 +393,6 @@ const dispatchQueueCommand = async (handle: { readonly close: () => void; readon
       return snap;
     }
   }
-  if (cmd === "compact") {
-    {
-      const j = handle.session.journal;
-      const osj = handle.session.objectStoreJournal;
-      const cpRev = j !== undefined ? ((await Effect.runPromise(j.compact()))).revision : handle.session.revision;
-      const gcRes = osj !== undefined ? (await Effect.runPromise(osj.gc({ "graceMs": 0 }))) : { "deletedBlocks": 0, "deletedManifests": 0, "deletedWalObjects": 0 };
-      const out = { "checkpointRevision": cpRev, "deletedBlocks": gcRes.deletedBlocks, "deletedManifests": gcRes.deletedManifests, "deletedWalObjects": gcRes.deletedWalObjects, "storePath": handle.storePath };
-      emitOutput(args.json, out, `Compacted queue (${handle.storePath}) at rev ${cpRev}: deleted ${gcRes.deletedWalObjects} WAL, ${gcRes.deletedManifests} manifests, ${gcRes.deletedBlocks} blocks`);
-      return out;
-    }
-  }
   throw new Error(`Unknown queue command: ${cmd}`);
 };
 
@@ -421,6 +412,13 @@ export const runQueueCli = async (args: QueueCliOptions): Promise<unknown> => {
     }
   }
   const repoRoot = args.repoRoot ?? REPOSITORY;
+  if (args.command === "compact") {
+    {
+      const out = await compactSharedQueue(repoRoot, args.storePath);
+      emitOutput(args.json, out, `Compacted queue (${out.storePath}) at rev ${out.checkpointRevision}: ${out.beforeBytes} -> ${out.afterBytes} bytes (deleted ${out.deletedWalObjects} WAL, ${out.deletedManifests} manifests, ${out.deletedBlocks} blocks)`);
+      return out;
+    }
+  }
   if (args.command === "watch") {
     {
       const intervalMs = clampWatchIntervalMs((args.intervalMs ?? 2000));
