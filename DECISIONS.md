@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 589 questions have been decided, 345 records explain them, and of what the records assert, 1802 hold when Lion is run, 0 are broken, 763 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 591 questions have been decided, 347 records explain them, and of what the records assert, 1812 hold when Lion is run, 0 are broken, 765 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -589,10 +589,12 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`autonomous-research-executor-design`](#autonomous-research-executor-design) | `host-gated-autonomous-research-executor-and-ops-ux` | [End-to-End Autonomous Research Executor & Mission Control Research UX](#autonomous-research-executor) |
 | 2026-12-05 | [`duodiscover-live-fleet-and-ops-activation-design`](#duodiscover-live-fleet-and-ops-activation-design) | `duodiscover-live-fleet-and-ops-activation` | [DuoDiscover Live Activation: worker-pool fleet orchestration, multi-fidelity proc-eval, and Mission Control telemetry](#duodiscover-live-fleet-and-ops-activation) |
 | 2026-12-05 | [`full-autonomous-landing-no-hitl-design`](#full-autonomous-landing-no-hitl-design) | `immediate-worker-landing-and-12-gate-research-auto-land` | [Immediate worker auto-landing, 12-gate research auto-merge, and unified zero-HITL Mission Control](#full-autonomous-landing-no-hitl) |
+| 2026-12-05 | [`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) | `stage14-94pct-pareto-merge-safety-and-sub12-extraction` | [Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction](#quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction) |
 | 2026-12-05 | [`single-source-ast-walk-and-primitives`](#single-source-ast-walk-and-primitives) | `shared-eval-ast-walker-and-terms-primitives` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-core-grammar-tables-design`](#single-source-core-grammar-tables-design) | `single-source-json-schema-derivation` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`single-source-effect-and-aggregate-kernels`](#single-source-effect-and-aggregate-kernels) | `verified-kernel-capability-tables` | [Single-source core grammar tables, verified capability kernels, and shared scope-aware Lion AST walker](#single-source-core-grammar-tables-and-ast-walk) |
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
+| 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
 | 2026-12-05 | [`merge-queue-live-dogfood-hardening-design`](#merge-queue-live-dogfood-hardening-design) | `hook-free-temp-worktrees-and-post-hydrate-writer-claim` | [Live Dogfood Hardening for Temp Merge Worktrees, Semantic Conflicts, CAS Retries, and Post-Hydration WAL Writer Claims](#merge-queue-live-dogfood-hardening) |
 
@@ -14567,6 +14569,39 @@ Recorded 2026-12-05 in `history/notes/full-autonomous-landing-no-hitl.json`.
 - Holds when Lion is run: rule `declarative-research-charter-12gate-auto-land-rule` holds. "research/charter.json enables allowAutoMergeToMain = true (mode branch_isolated_auto_land), research-runner-kernel enforces canAutoLandResearchBranch requiring 12/12 gates and research/auto/* isolation, research-execute auto-enqueues passing branches into work/merge_item, and merge-queue auto-promotes examined Stage-1 candidates after landing research/auto/* branches."
 - Holds when Lion is run: `research-12-gate-auto-landing-no-hitl` is `supported`. "research/charter.json enables allowAutoMergeToMain = true (mode branch_isolated_auto_land), research-runner-kernel enforces canAutoLandResearchBranch requiring 12/12 gates and research/auto/* isolation, research-execute auto-enqueues passing branches into work/merge_item, and merge-queue auto-promotes examined Stage-1 candidates after landing research/auto/* branches."
 
+<a id="quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction"></a>
+
+## quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction
+
+Now: `stage14-94pct-pareto-merge-safety-and-sub12-extraction`.
+
+- 2026-12-05 `quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`: `stage14-94pct-pareto-merge-safety-and-sub12-extraction` over `leave-merge-main-and-ceiling-friction`, `stop-at-92pct-pareto-health`: "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface" (`quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction.json`)
+
+<a id="quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction"></a>
+
+### Stage 14: Merge-main safety, ceiling relief, 80%+ core error topic locality, and sub-12% unextracted extraction
+
+Recorded 2026-12-05 in `history/notes/quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction.json`.
+
+**Context.** Stage 13 landed at 92.14% Unified Pareto Health (482 specs, 14.54% unextracted, 256 core readings / 19.92% excess, 71.71% topic locality) and surfaced three structural friction classes: repeated capability-atlas.json merge conflicts on parallel main merges, extract --changed silently overwriting concurrent handwritten main edits on newly lifted files, and spec-grammar-rules.ts hitting 1000/1000 lines (100% ceiling).
+
+**Decision.** Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface: (1) classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines; (2) centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255; and (3) extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings.
+
+**Consequences.** Parallel merges no longer stall on capability-atlas.json or risk silent lifted-vs-handwritten clobbering, spec-grammar-rules.ts regains clean line-ceiling headroom, core error topic locality climbs above 80% with <= 255 readings, and unextracted TypeScript drops below 12% (ratcheted <= 1200 bps).
+
+**Alternatives considered.**
+
+- Leave capability-atlas.json as a manual merge conflict, allow extract --changed to silently overwrite main's handwritten edits to newly lifted files, and leave spec-grammar-rules.ts at 1000/1000 lines. Stage 13 exposed all three as recurring merge and tooling friction classes; classifying capability-atlas.json as an auto-regenerated build output, gating merge-main against lifted-vs-handwritten divergence before extraction, and splitting spec-grammar-rules helper validators eliminates all three classes permanently.
+- Stop at 92.14% Unified Pareto Health with 71.71% topic locality and 14.54% unextracted surface. Centralizing fitting, solver, forms, and data core error topics pushes topic-locality-cohesion past 80% and conceptual/cohesion past 83%, while lifting another 15+ clean library modules drives unextracted surface below 12% and pushes Unified Pareto Health toward 94%.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage14-94pct-pareto-merge-safety-and-sub12-extraction`: `stage14-94pct-pareto-merge-safety-and-sub12-extraction`. "Execute Stage 14 to fix Stage 13's merge-main friction roots, relieve tight tooling ceilings, centralize fitting/solver/forms/data core error topics, and lift the next workspace wave below 12% unextracted surface"
+- Holds when Lion is run: rule `stage14-merge-main-safety-and-ceiling-relief-live` holds. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
+- Holds when Lion is run: `stage14-merge-main-safety-and-ceiling-relief` is `enforced`. "classify packages/examples/capability-atlas.json as auto-regenerated in merge-main, detect lifted-on-branch vs handwritten-on-main divergence before extract --changed runs, and split spec-grammar-rules helpers below 900 lines"
+- Holds when Lion is run: `stage14-core-topic-locality-80pct-and-sub255-messages` is `enforced`. "centralize fitting, solver, forms, and data @lionlang/core error topics into canonical DAG-safe specs and ratchet MESSAGE_READINGS_CEILING <= 255"
+- Holds when Lion is run: `stage14-sub12-extraction-wave` is `enforced`. "extract the Stage 14 wave of workspace library and CLI modules so UNEXTRACTED_SURFACE_BPS_CEILING <= 1200 with tightened outer-host-boundary ceilings"
+
 <a id="single-source-ast-walk-and-primitives"></a>
 
 ## single-source-ast-walk-and-primitives
@@ -14652,6 +14687,41 @@ Recorded 2026-12-05 in `history/notes/loopback-http-guard-hardening.json`.
 - Holds when Lion is run: `loopback-http-verified-kernel` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-all-four-servers-hardened` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
 - Holds when Lion is run: `loopback-http-live-shell-bearer-auth` is `supported`. "enforce one formally verified 4-predicate loopback HTTP admission guard, mode-0600 bearer token, zero wildcard CORS, and bounded timeouts across all 4 local Lion servers"
+
+<a id="antigravity-teamwork-stage1-adoptions-design"></a>
+
+## antigravity-teamwork-stage1-adoptions-design
+
+Now: `antigravity-teamwork-stage1-adoptions-full-stack`.
+
+- 2026-12-05 `antigravity-teamwork-stage1-adoptions-design`: `antigravity-teamwork-stage1-adoptions-full-stack` over `python-workflows-in-core`, `prompt-only-ownership-and-llm-only-merge`: "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes." (`antigravity-teamwork-stage1-adoptions.json`)
+
+<a id="antigravity-teamwork-stage1-adoptions"></a>
+
+### Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs
+
+Recorded 2026-12-05 in `history/notes/antigravity-teamwork-stage1-adoptions.json`.
+
+**Context.** Following the 100/100 (12/12 gates) autonomous research run on Antigravity Teamwork (https://antigravity.google/docs/teamwork/), Lion's research roadmap surfaced four Stage-1 to_build candidates backed by 10 live capability probes and a live shell-substitution bypass in packages/agent/src/harness.json.
+
+**Decision.** Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes.
+
+**Consequences.** Closes all four open Stage-1 candidates and all 10 live capability probes from the antigravity-teamwork research run (0 open candidates, 0 probe contradictions, 0 @lionlang/core LOC), hardens multi-agent shell/approval security, adds independent verification and integrity screening to the worker and merge-queue pipelines, adds declarative Lion workflows and worktree-isolated subagents in @lionlang/agent, and surfaces briefs, coordination board posts, stall watchdog alerts, verification gates, and milestones in Lion Mission Control.
+
+**Alternatives considered.**
+
+- Add Python workflow runtime or multi-agent swarm syntax inside @lionlang/core. Violates Lion's zero-core-bloat invariant and breaks JSON-Lisp purity; declarative workflow combinators belong in outer @lionlang/agent.
+- Use prompt-only ownership, eight fixed personas on small tasks, or turbo LLM-only auto-merge. Bypassing CALM fenced scope locks, paying 4x overhead on XS/S tasks, or dropping HITL merge governance weakens formal safety guarantees.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `antigravity-teamwork-stage1-adoptions-design`: `antigravity-teamwork-stage1-adoptions-full-stack`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: rule `antigravity-teamwork-stage1-adoptions-invariant` holds. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-deny-ask-allow-bubbling-and-board-watchdog` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-independent-verifier-and-integrity-modes` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-declarative-workflows-and-subagent-worktrees` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-brief-scoping-milestone-handoffs-and-ops-ui` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
+- Holds when Lion is run: `teamwork-stage1-formal-proofs-and-tla` is `supported`. "Implement all four Stage-1 Antigravity Teamwork research adoptions across @lionlang/agent, @lionlang/metrics, policy/work-queue.json, and Lion Mission Control with formal proofs, TLA+ behavioral models, and zero @lionlang/core source changes."
 
 <a id="composable-agent-hook-steering-and-subagent-gates-design"></a>
 

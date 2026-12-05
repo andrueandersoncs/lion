@@ -345,6 +345,56 @@
   ],
   [
     "relation",
+    "policy_shell_substitution_token",
+    ["token"],
+    {
+      "certified": true,
+      "description": "Shell command-substitution or config-injection tokens that fail closed to unsafe_tool_request unless matched by an exact permission_allow rule",
+      "key": ["token"]
+    }
+  ],
+  [
+    "relation",
+    "permission_deny",
+    ["tool", "match_mode", "pattern", "reason"],
+    {
+      "certified": true,
+      "description": "Host-only target-rule deny policy (highest precedence: Deny > Ask > Allow; match_mode in any|exact|prefix|contains)",
+      "key": ["tool", "match_mode", "pattern"]
+    }
+  ],
+  [
+    "relation",
+    "permission_ask",
+    ["tool", "match_mode", "pattern", "reason"],
+    {
+      "certified": true,
+      "description": "Host-only target-rule approval-required policy (middle precedence: Deny > Ask > Allow; match_mode in any|exact|prefix|contains)",
+      "key": ["tool", "match_mode", "pattern"]
+    }
+  ],
+  [
+    "relation",
+    "permission_allow",
+    ["tool", "match_mode", "pattern"],
+    {
+      "certified": true,
+      "description": "Host-only target-rule allow policy (lowest precedence: Deny > Ask > Allow; exact mode is required to permit shell-substitution tokens)",
+      "key": ["tool", "match_mode", "pattern"]
+    }
+  ],
+  [
+    "relation",
+    "child_pending_approval",
+    ["child_run_id", "call_id", "tool", "args", "status"],
+    {
+      "certified": true,
+      "description": "Host-only bubbled pending approval from a forked child subagent awaiting human decision on the parent host",
+      "key": ["child_run_id", "call_id"]
+    }
+  ],
+  [
+    "relation",
     "meta_optimization_run",
     [
       "run_id",
@@ -436,6 +486,13 @@
     ["policy_blocked_command", "auth.json"],
     ["policy_blocked_command", "/etc/shadow"],
     ["policy_blocked_command", "printenv"],
+    ["policy_shell_substitution_token", "$("],
+    ["policy_shell_substitution_token", "`"],
+    ["policy_shell_substitution_token", "<("],
+    ["policy_shell_substitution_token", ">("],
+    ["policy_shell_substitution_token", "git -c "],
+    ["policy_shell_substitution_token", "git --config-env"],
+    ["policy_shell_substitution_token", "eval "],
     ["mutating_tool", "edit-file"],
     ["mutating_tool", "write-file"],
     ["mutating_tool", "shell-exec"],
@@ -685,7 +742,173 @@
     ["not", ["act_done", "?id", "?_"]],
     ["not", ["act_failed", "?id", "?_"]]
   ],
+  ["relation", "tool_request_target", ["id", "tool", "target"]],
+  [
+    "rule",
+    ["tool_request_target", "?id", "shell-exec", "?cmd"],
+    ["tool_request", "?id", "?_", "shell-exec", "?args"],
+    ["value/object?", "?args"],
+    ["object/has?", "?args", "command"],
+    ["=", "?cmd", ["object/get", "?args", "command"]],
+    ["value/string?", "?cmd"]
+  ],
+  [
+    "rule",
+    ["tool_request_target", "?id", "?tool", "?p"],
+    ["tool_request", "?id", "?_", "?tool", "?args"],
+    ["not", ["=", "?tool", "shell-exec"]],
+    ["value/object?", "?args"],
+    ["object/has?", "?args", "path"],
+    ["=", "?p", ["object/get", "?args", "path"]],
+    ["value/string?", "?p"]
+  ],
+  [
+    "rule",
+    ["tool_request_target", "?id", "?tool", ""],
+    ["tool_request", "?id", "?_", "?tool", "?args"],
+    ["not", ["and", ["=", "?tool", "shell-exec"], ["value/object?", "?args"], ["object/has?", "?args", "command"], ["value/string?", ["object/get", "?args", "command"]]]],
+    ["not", ["and", ["not", ["=", "?tool", "shell-exec"]], ["value/object?", "?args"], ["object/has?", "?args", "path"], ["value/string?", ["object/get", "?args", "path"]]]]
+  ],
+  ["relation", "permission_rule_matches_deny", ["id", "reason"]],
+  [
+    "rule",
+    ["permission_rule_matches_deny", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?_target"],
+    ["permission_deny", "?rtool", "any", "?_", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_deny", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_deny", "?rtool", "exact", "?pat", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["=", "?target", "?pat"]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_deny", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_deny", "?rtool", "prefix", "?pat", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["string/startsWith", "?target", "?pat"]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_deny", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_deny", "?rtool", "contains", "?pat", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["string/includes", "?target", "?pat"]
+  ],
+  ["relation", "permission_rule_matches_ask", ["id", "reason"]],
+  [
+    "rule",
+    ["permission_rule_matches_ask", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?_target"],
+    ["permission_ask", "?rtool", "any", "?_", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_ask", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_ask", "?rtool", "exact", "?pat", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["=", "?target", "?pat"]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_ask", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_ask", "?rtool", "prefix", "?pat", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["string/startsWith", "?target", "?pat"]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_ask", "?id", "?reason"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_ask", "?rtool", "contains", "?pat", "?reason"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["string/includes", "?target", "?pat"]
+  ],
+  ["relation", "permission_rule_matches_exact_allow", ["id"]],
+  [
+    "rule",
+    ["permission_rule_matches_exact_allow", "?id"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_allow", "?rtool", "exact", "?pat"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["=", "?target", "?pat"],
+    ["not", ["permission_rule_matches_deny", "?id", "?_"]]
+  ],
+  ["relation", "permission_rule_matches_allow", ["id"]],
+  [
+    "rule",
+    ["permission_rule_matches_allow", "?id"],
+    ["tool_request_target", "?id", "?tool", "?_target"],
+    ["permission_allow", "?rtool", "any", "?_"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
+    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_allow", "?id"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_allow", "?rtool", "exact", "?pat"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["=", "?target", "?pat"],
+    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
+    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_allow", "?id"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_allow", "?rtool", "prefix", "?pat"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["string/startsWith", "?target", "?pat"],
+    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
+    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+  ],
+  [
+    "rule",
+    ["permission_rule_matches_allow", "?id"],
+    ["tool_request_target", "?id", "?tool", "?target"],
+    ["permission_allow", "?rtool", "contains", "?pat"],
+    ["or", ["=", "?rtool", "?tool"], ["=", "?rtool", "*"]],
+    ["string/includes", "?target", "?pat"],
+    ["not", ["permission_rule_matches_deny", "?id", "?_"]],
+    ["not", ["permission_rule_matches_ask", "?id", "?_"]]
+  ],
   ["relation", "unsafe_tool_request", ["id", "reason"]],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Permission deny policy: ", "?reason"]
+    ],
+    ["permission_rule_matches_deny", "?id", "?reason"]
+  ],
+  [
+    "rule",
+    [
+      "unsafe_tool_request",
+      "?id",
+      ["string/concat", "Blocked shell substitution policy (requires exact allow): ", "?tok"]
+    ],
+    ["tool_request", "?id", "?_", "shell-exec", "?args"],
+    ["value/object?", "?args"],
+    ["object/has?", "?args", "command"],
+    ["=", "?cmd", ["object/get", "?args", "command"]],
+    ["value/string?", "?cmd"],
+    ["policy_shell_substitution_token", "?tok"],
+    ["string/includes", "?cmd", "?tok"],
+    ["not", ["permission_rule_matches_exact_allow", "?id"]]
+  ],
   [
     "rule",
     [
@@ -767,15 +990,23 @@
   [
     "rule",
     ["tool_requires_approval", "?id", "?tool"],
+    ["safe_pending_tool", "?id", "?_", "?tool", "?_"],
+    ["permission_rule_matches_ask", "?id", "?_"]
+  ],
+  [
+    "rule",
+    ["tool_requires_approval", "?id", "?tool"],
     ["approval_mode", "all"],
-    ["safe_pending_tool", "?id", "?_", "?tool", "?_"]
+    ["safe_pending_tool", "?id", "?_", "?tool", "?_"],
+    ["not", ["permission_rule_matches_allow", "?id"]]
   ],
   [
     "rule",
     ["tool_requires_approval", "?id", "?tool"],
     ["approval_mode", "mutating"],
     ["safe_pending_tool", "?id", "?_", "?tool", "?_"],
-    ["mutating_tool", "?tool"]
+    ["mutating_tool", "?tool"],
+    ["not", ["permission_rule_matches_allow", "?id"]]
   ],
   ["relation", "pending_approval", ["id", "turn_seq", "tool", "args"]],
   [
@@ -1042,6 +1273,15 @@
       "and",
       ["want_act", "?id", "tool", "?_"],
       ["unsafe_tool_request", "?id", "?_"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      ["want_act", "?id", "tool", "?_"],
+      ["permission_rule_matches_deny", "?id", "?_"]
     ],
     { "assert": "none" }
   ],

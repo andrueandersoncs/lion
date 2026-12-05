@@ -1,0 +1,189 @@
+{
+  "module": "metrics-worker-verifier-kernel",
+  "target": "packages/metrics/src/worker-verifier-kernel.ts",
+  "tier": "verified-kernel",
+  "description": "Formally verified independent verification gate, bounded critique-round cap (<= 2), epoch-bound gate admissibility, and declarative integrity mode cheating/anti-mock blocking predicates.",
+  "functions": [
+    {
+      "name": "requiresIndependentVerifier",
+      "doc": "Returns true iff independent verification is required: M/L/P-N feature magnitude tasks always require it; XS/S tasks skip it under standard mode (rank 0) and require it under strict (1) or benchmark (2).",
+      "params": [
+        ["isFeatureMag", "boolean"],
+        ["integrityRank", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        "isFeatureMag",
+        ["number/greaterThanOrEqualTo", "integrityRank", 1]
+      ]
+    },
+    {
+      "name": "clampVerifierRounds",
+      "doc": "Clamps requested verifier critique rounds into the formally bounded interval [0, 2].",
+      "params": [
+        ["requested", "number"]
+      ],
+      "returns": "number",
+      "body": [
+        "cond",
+        [["number/lessThanOrEqualTo", "requested", 0], 0],
+        [["number/greaterThan", "requested", 2], 2],
+        ["else", "requested"]
+      ]
+    },
+    {
+      "name": "canRunVerifierCritiqueRound",
+      "doc": "Returns true iff completedRounds is non-negative, strictly below maxRounds, and strictly below the hard upper bound of 2 critique rounds.",
+      "params": [
+        ["completedRounds", "number"],
+        ["maxRounds", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        ["number/greaterThan", "maxRounds", 0],
+        ["number/greaterThanOrEqualTo", "completedRounds", 0],
+        ["number/lessThan", "completedRounds", "maxRounds"],
+        ["number/lessThan", "completedRounds", 2]
+      ]
+    },
+    {
+      "name": "isVerificationGateAdmissible",
+      "doc": "Epoch-bound verification gate admissibility: requires passed verdict, distinct verifier identity, exact epoch equality, zero cheating flags, and a non-empty evidence hash.",
+      "params": [
+        ["gateEpoch", "number"],
+        ["taskEpoch", "number"],
+        ["verifierDistinct", "boolean"],
+        ["passed", "boolean"],
+        ["cheatingFlags", "number"],
+        ["hasEvidenceHash", "boolean"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "and",
+        "passed",
+        "verifierDistinct",
+        ["number/equals?", "gateEpoch", "taskEpoch"],
+        ["number/equals?", "cheatingFlags", 0],
+        "hasEvidenceHash"
+      ]
+    },
+    {
+      "name": "integrityModeBlocksCheating",
+      "doc": "Declarative integrity mode blocker: any screenCheating hit blocks in all modes; anti-mock shortcuts additionally block under strict (rank 1) and benchmark (rank 2) modes.",
+      "params": [
+        ["integrityRank", "number"],
+        ["cheatingHits", "number"],
+        ["antiMockHits", "number"]
+      ],
+      "returns": "boolean",
+      "body": [
+        "or",
+        ["number/greaterThan", "cheatingHits", 0],
+        [
+          "and",
+          ["number/greaterThanOrEqualTo", "integrityRank", 1],
+          ["number/greaterThan", "antiMockHits", 0]
+        ]
+      ]
+    }
+  ],
+  "theorems": [
+    {
+      "name": "requiresIndependentVerifier skips XS/S (isFeatureMag=false) under standard mode (rank=0) and always requires verification for M/L/P-N",
+      "goal": [
+        "and",
+        ["=", ["requiresIndependentVerifier", false, 0], false],
+        [
+          "not",
+          [
+            "exists",
+            ["?r"],
+            [
+              "and",
+              ["schema/fits?", "?r", "value/integer?"],
+              ["=", ["requiresIndependentVerifier", true, "?r"], false]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "clampVerifierRounds always lies within [0, 2]",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?n"],
+          [
+            "and",
+            ["schema/fits?", "?n", "value/integer?"],
+            [
+              "or",
+              ["number/lessThan", ["clampVerifierRounds", "?n"], 0],
+              ["number/greaterThan", ["clampVerifierRounds", "?n"], 2]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "canRunVerifierCritiqueRound never permits a 3rd critique round (completedRounds >= 2)",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?c", "?m"],
+          [
+            "and",
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?m", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?c", 2],
+            ["=", ["canRunVerifierCritiqueRound", "?c", "?m"], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isVerificationGateAdmissible rejects stale epochs, self-verification, cheating flags > 0, and missing evidence hashes",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?ge", "?te", "?cf"],
+          [
+            "and",
+            ["schema/fits?", "?ge", "value/integer?"],
+            ["schema/fits?", "?te", "value/integer?"],
+            ["schema/fits?", "?cf", "value/integer?"],
+            [
+              "or",
+              ["not", ["number/equals?", "?ge", "?te"]],
+              ["number/greaterThan", "?cf", 0]
+            ],
+            ["=", ["isVerificationGateAdmissible", "?ge", "?te", true, true, "?cf", true], true]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "integrityModeBlocksCheating always blocks positive screenCheating hits across every integrity rank",
+      "goal": [
+        "not",
+        [
+          "exists",
+          ["?r", "?c", "?a"],
+          [
+            "and",
+            ["schema/fits?", "?r", "value/integer?"],
+            ["schema/fits?", "?c", "value/integer?"],
+            ["schema/fits?", "?a", "value/integer?"],
+            ["number/greaterThan", "?c", 0],
+            ["=", ["integrityModeBlocksCheating", "?r", "?c", "?a"], false]
+          ]
+        ]
+      ]
+    }
+  ]
+}

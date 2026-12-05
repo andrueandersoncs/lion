@@ -8,7 +8,7 @@
 import { Array as Arr, Effect, Schema } from "effect";
 import { atLeast, filterBooleanMsg, logicError } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
-import { compareValues, containsScalarset, listMaker, sameValue, show } from "@/logic/terms";
+import { compareValues, containsScalarset, listMaker, sameValue, SCALARSET_EQUALITY_ONLY_MSG, show } from "@/logic/terms";
 import { combining, over, overEffect, slicing } from "@/modules/lib/shared";
 import { IndexOutOfBoundsError } from "@/modules/object";
 import { rangeLimitMsg } from "@/logic/solver";
@@ -96,7 +96,7 @@ export const module = { "symbol": Symbol("array"), "make": listMaker(((...args: 
 }))), "reverse": over([List], ((list): unknown[] => ([...(list)]).reverse())), "sort": overEffect([List, Schema.Any], ((list, before) => {
   if (before === undefined) {
     if (list.some(containsScalarset)) {
-      return logicError("Scalarset values support equality (=) only, not ordering.");
+      return logicError(SCALARSET_EQUALITY_ONLY_MSG);
     }
     return Effect.succeed(([...(list)]).sort(compareValues));
   }

@@ -1,0 +1,72 @@
+[
+  {
+    "area": "metrics",
+    "case": "stage14-merge-main-safety-and-ceiling-relief",
+    "program": [
+      "begin",
+      ["define", "mmSrc", ["repo/read", "packages/metrics/src/merge-main.ts"]],
+      ["define", "mmCli", ["repo/read", "packages/metrics/merge-main.ts"]],
+      ["define", "grammar", ["repo/read", "packages/metrics/src/spec-grammar-rules.ts"]],
+      ["define", "grammarLines", ["array/length", ["string/split", "grammar", "\n"]]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["string/includes", "mmSrc", "capability-atlas.json"],
+            ["string/includes", "mmSrc", "detectLiftedMergeClobbers"],
+            ["string/includes", "mmCli", "detectLiftedMergeClobbers"],
+            ["number/lessThan", "grammarLines", 900]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage14-core-topic-locality-80pct-and-sub255-messages",
+    "program": [
+      "begin",
+      ["define", "ratchet", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "consts", ["object/get", "ratchet", "constants"]],
+      ["define", "msgConst", ["array/at", ["array/filter", "consts", ["lambda", ["c"], ["=", ["object/get", "c", "name"], "MESSAGE_READINGS_CEILING"]]], 0]],
+      ["define", "msgVal", ["object/get", "msgConst", "value"]],
+      ["define", "fitSpec", ["repo/read", "specs/fit.lion.json"]],
+      ["define", "solverSpec", ["repo/read", "specs/solver.lion.json"]],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["number/lessThanOrEqualTo", "msgVal", 255],
+            ["string/includes", "fitSpec", "doesNotFitMsg"],
+            ["string/includes", "solverSpec", "solverCannotReasonMsg"]
+          ],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  },
+  {
+    "area": "metrics",
+    "case": "stage14-sub12-extraction-wave",
+    "program": [
+      "begin",
+      ["define", "ratchet", ["repo/json", "specs/metrics/policy-quality-ratchet.lion.json"]],
+      ["define", "consts", ["object/get", "ratchet", "constants"]],
+      ["define", "unextConst", ["array/at", ["array/filter", "consts", ["lambda", ["c"], ["=", ["object/get", "c", "name"], "UNEXTRACTED_SURFACE_BPS_CEILING"]]], 0]],
+      ["define", "unextVal", ["object/get", "unextConst", "value"]],
+      [
+        "cond",
+        [
+          ["number/lessThanOrEqualTo", "unextVal", 1200],
+          ["quote", "enforced"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
+  }
+]

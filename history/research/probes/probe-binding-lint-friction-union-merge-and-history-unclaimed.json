@@ -81,7 +81,7 @@
                 ]
               ]
             ],
-            ["repo/includes-normalized?", "cli", "unclaimed:"]
+            ["repo/includes-normalized?", "cli", "\"unclaimed\":"]
           ],
           ["quote", "supported"]
         ],

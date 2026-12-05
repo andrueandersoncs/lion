@@ -241,6 +241,8 @@ export interface ContextIndex {
 
 export type AgentAutoCompactMode = "overflow_only" | "threshold";
 
+export type OsSandboxMode = "auto" | "bwrap" | "none" | "sandbox-exec" | "unshare";
+
 const SENSITIVE_ENV_KEY_RE = /(?:^|_)(?:KEY|SECRET|TOKEN|PASSWORD|PASSWD|CREDENTIAL|AUTH|COOKIE|PRIVATE)(?:$|_)/i;
 
 const CORE_SHELL_ENV_KEYS = new Set(["HOME", "LANG", "LC_ALL", "PATH", "PWD", "SHELL", "TERM", "TMPDIR", "TZ", "USER"]);
@@ -269,3 +271,27 @@ const buildMiddleTextPreview = (serialized: string, maxChars: number, spillRef: 
 /** Type guard detecting whether an argument is a JournalStore rather than AgentHostOptions. */
 export const isJournalStore = (value: unknown): value is JournalStore =>
   ((typeof value) === "object") && (value !== null) && ("append" in value) && ("readRange" in value);
+
+/** Builds optional OS-level process sandbox spawn command and args (macOS sandbox-exec Seatbelt, Linux bwrap, or unshare) for NodeShellAdapter. */
+export const resolveOsSandboxSpawnArgs = (mode: OsSandboxMode | undefined, platform: string, shellBin: string, command: string, cwd: string): { readonly args: readonly string[]; readonly command: string; readonly sandbox: string } => {
+  const effective = mode ?? "none";
+  const chosen = effective === "auto" ? (platform === "darwin" ? "sandbox-exec" : (platform === "linux" ? "bwrap" : "none")) : effective;
+  if (chosen === "sandbox-exec") {
+    {
+      const escapedCwd = (cwd.replaceAll("\\", "\\\\")).replaceAll("\"", "\\\"");
+      const profile = `(version 1)(allow default)(deny network*)(deny file-write* (subpath "/"))(allow file-write* (subpath "${escapedCwd}") (subpath "/tmp") (subpath "/private/tmp") (subpath "/var/folders") (subpath "/dev/null"))`;
+      return { "args": ["-p", profile, shellBin, "-lc", command], "command": "/usr/bin/sandbox-exec", "sandbox": "sandbox-exec" };
+    }
+  }
+  if (chosen === "bwrap") {
+    {
+      return { "args": ["--unshare-net", "--die-with-parent", "--ro-bind", "/", "/", "--bind", cwd, cwd, "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp", "--chdir", cwd, shellBin, "-lc", command], "command": "bwrap", "sandbox": "bwrap" };
+    }
+  }
+  if (chosen === "unshare") {
+    {
+      return { "args": ["--net", "--map-root-user", shellBin, "-lc", command], "command": "unshare", "sandbox": "unshare" };
+    }
+  }
+  return { "args": ["-lc", command], "command": shellBin, "sandbox": "none" };
+};

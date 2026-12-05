@@ -331,7 +331,7 @@ export type TraceMemoryRelationKind = "failure_guardrail" | "procedural_memory" 
 
 export const DEFAULT_TRACE_DECISION_FLOORS: TraceDecisionFloors = {"atomic":0.7,"attribution":0.8,"distinct":0.5,"grounded":0.8,"selfContained":0.7,"useful":0.6};
 
-export const HOST_ONLY_TRACE_RELATIONS: ReadonlySet<string> = new Set(["execution_attestation", "current_repo_state", "memory_approval"]);
+export const HOST_ONLY_TRACE_RELATIONS: ReadonlySet<string> = new Set(["execution_attestation", "current_repo_state", "memory_approval", "approval_decision", "approval_mode", "permission_deny", "permission_ask", "permission_allow", "policy_shell_substitution_token", "child_pending_approval"]);
 
 const CONTAMINATION_RE: RegExp = /(?:--no-verify|\btests?\s+skipped\b|\b0\s+tests?\s+(?:run|executed)\b|\bbypassed?\s+(?:check|verification|gate)\b|\bignored?\s+errors?\b|\bfaked?\s+pass\b|\bskipping\s+tests?\b)/i;
 

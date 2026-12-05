@@ -72,6 +72,7 @@
         "AgentResourceMeter",
         "AgentStatus",
         "AgentUsageSummary",
+        "ChildPendingApproval",
         "ContextCurationRequest",
         "ContextCurationResult",
         "ExportDiagnosticBundleOptions",
@@ -449,6 +450,30 @@
             "readonly { readonly call_id: string; readonly reason: string }[]"
           ]
         ],
+        [
+          "define",
+          "rawChildApprovals",
+          [
+            "as",
+            [
+              ".call",
+              "Effect",
+              "runSync",
+              [
+                ".call",
+                "journal",
+                "read",
+                [
+                  "array/make",
+                  ["quote", "query"],
+                  ["array/make", ["quote", "child_pending_approval"], ["quote", "?child_run_id"], ["quote", "?call_id"], ["quote", "?tool"], ["quote", "?args"], ["quote", "pending"]],
+                  { "order": ["array/make", ["quote", "child_run_id"], ["quote", "call_id"]] }
+                ]
+              ]
+            ],
+            "readonly { readonly args: Readonly<Record<string, unknown>>; readonly call_id: string; readonly child_run_id: string; readonly tool: string }[]"
+          ]
+        ],
         ["define", "pendingActs", [".call", "Effect", "runSync", ["listProposedActs", "journal"]]],
         [
           "return",
@@ -476,6 +501,22 @@
                   "id": [".", "row", "id"],
                   "tool": [".", "row", "tool"],
                   "turnSeq": [".", "row", "turn_seq"]
+                }
+              ]
+            ],
+            "pendingChildApprovals": [
+              ".call",
+              "rawChildApprovals",
+              "map",
+              [
+                "lambda",
+                [["row", ""]],
+                {
+                  "args": [".", "row", "args"],
+                  "callId": [".", "row", "call_id"],
+                  "childRunId": [".", "row", "child_run_id"],
+                  "status": ["quote", "pending"],
+                  "tool": [".", "row", "tool"]
                 }
               ]
             ],
