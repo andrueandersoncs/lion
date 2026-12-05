@@ -10,7 +10,7 @@ import { arrayIsCallMsg, computesWithUnknown, existsVarFreshMsg, goalShapeMsg, i
 import { aggregateCall } from "@/logic/aggregates";
 import { unlisted } from "@/logic/listing";
 import { isInductiveSchema, symbolic } from "@/logic/symbols";
-import { Atom, callsOf, containsNestedLogic, DeferredCall, getOrSet, type Goal, isForm, isGoal, isQuestion, isRelational, isWaitingForm, LogicForm, logicKey, LogicValue, LogicVariable, memoWeak, type MergeKind, ownVariables, patternParts, type RelationInfo, render, replaceVariables, show, termVariables } from "@/logic/terms";
+import { Atom, callsOf, containsNestedLogic, DeferredCall, getOrSet, type Goal, isForm, isGoal, isQuestion, isRelational, isWaitingForm, LogicForm, logicKey, LogicValue, LogicVariable, memoWeak, type MergeKind, ownVariables, patternParts, type RelationInfo, render, replaceVariables, show, stripRenameSuffix, termVariables } from "@/logic/terms";
 import { solverLimitMsg } from "@/logic/solver";
 
 export interface CompiledRule {
@@ -533,7 +533,7 @@ const callNote = (literal: Literal) => {
 
 /** Variables as the program wrote them, without what `exists` adds. */
 const variableNames = (names: readonly string[]) =>
-  ([...(new Set(names.map(((name) => `?${name.replace(RENAMED, "")}`))))]).join(", ");
+  ([...(new Set(names.map(((name) => `?${stripRenameSuffix(name)}`))))]).join(", ");
 
 /** True for a schema check that would bind the value it checks to each value its schema allows, because nothing has bound the value yet. */
 const lists = (literal: Literal, bound: ReadonlySet<string>, scope: ReadonlySet<string>) =>
@@ -889,8 +889,6 @@ let anonymous = 0;
 let local = 0;
 
 const NOWHERE: Origin = { "columns": new Map(), "made": false };
-
-const RENAMED = /#\d+$/;
 
 const PLANS = new WeakMap<LogicValue, Map<string, readonly Plan[]>>();
 

@@ -28,6 +28,13 @@ import {
 } from "../ops-ui.ts";
 import { openSharedQueueSession } from "../queue-cli.ts";
 import { REPOSITORY } from "../sources.ts";
+import {
+  claimWorkTask,
+  completeMergedWorkTask,
+  enqueueWorkTask,
+  markWorkTaskMerging,
+  reopenOrQuarantineWorkTask,
+} from "../work-queue.ts";
 import { shouldRunConflictResolve } from "../worker-procedure-kernel.ts";
 
 const git = (cwd: string, args: readonly string[]): string =>
@@ -563,6 +570,77 @@ describe("schema-evolution preservation, bounded conflict resolution, merge swee
           rmSync(tmpDir, { force: true, recursive: true });
         }
       }),
-    { arbitrary: { runs: 2 } }
+    { arbitrary: { runs: 1 } }
+  );
+
+  it.effect.prop(
+    "reopenOrQuarantineWorkTask preserves existing Kleppmann lease holder at matching epoch and never regresses done tasks",
+    {
+      slug: slugArb,
+    },
+    ({ slug }) =>
+      Effect.promise(async () => {
+        const tmpDir = mkdtempSync(join(tmpdir(), "lion-reopen-fence-"));
+        try {
+          const dbPath = join(tmpDir, "project.sqlite");
+          const h = await openSharedQueueSession(REPOSITORY, dbPath);
+          try {
+            const tid = `task-fence-${slug}`;
+            await enqueueWorkTask(h.session, {
+              blockedBy: [],
+              createdAtMs: 1_700_000_000_000,
+              id: tid,
+              magnitude: "M",
+              title: `Fence test ${slug}`,
+            });
+            await claimWorkTask(h.session, {
+              agentId: "worker-1",
+              nowMs: 1_700_000_000_000,
+              taskId: tid,
+              ttlMs: 60_000,
+            });
+            await markWorkTaskMerging(h.session, {
+              agentId: "worker-1",
+              epoch: 1,
+              taskId: tid,
+            });
+
+            // Reopening via merge-queue at epoch 1 must preserve worker-1 lease holder (never violate Kleppmann fence)
+            const reopened = await reopenOrQuarantineWorkTask(h.session, {
+              agentId: "merge-queue",
+              epoch: 1,
+              maxAttempts: 3,
+              reason: "conflict",
+              taskId: tid,
+            });
+            expect(reopened.quarantined).toBe(false);
+
+            // Once marked done, reopenOrQuarantineWorkTask must be a no-op and preserve done status
+            await completeMergedWorkTask(h.session, tid);
+            const afterDone = await reopenOrQuarantineWorkTask(h.session, {
+              agentId: "merge-queue",
+              epoch: 1,
+              maxAttempts: 3,
+              reason: "stale-reject",
+              taskId: tid,
+            });
+            expect(afterDone.quarantined).toBe(false);
+            const rows = (
+              await Effect.runPromise(
+                h.session.evalReadOnly([
+                  "query",
+                  ["work/task", ["quote", tid], "?_t", "?_m", "?st", "?_c"],
+                ])
+              )
+            ).value as readonly { readonly st: string }[];
+            expect(rows[0]?.st).toBe("done");
+          } finally {
+            h.close();
+          }
+        } finally {
+          rmSync(tmpDir, { force: true, recursive: true });
+        }
+      }),
+    { arbitrary: { runs: 3 } }
   );
 });

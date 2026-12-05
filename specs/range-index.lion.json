@@ -16,6 +16,7 @@
       "names": [
         "clampRangeEnd",
         "clampRangeStart",
+        "flipComparisonOp",
         "isInclusiveRangeOp",
         "isLowerBoundOp",
         "isUpperBoundOp"
@@ -28,6 +29,7 @@
         "compareValues",
         "DeferredCall",
         "LogicVariable",
+        "lowerBound",
         "nameOf"
       ]
     },
@@ -48,15 +50,92 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["a", "SortedEntry"],
-        ["b", "SortedEntry"]
+        [
+          "a",
+          "SortedEntry"
+        ],
+        [
+          "b",
+          "SortedEntry"
+        ]
       ],
       "returns": "number",
       "body": [
         "begin",
-        ["define", "cmp", ["compareValues", [".", "a", "value"], [".", "b", "value"]]],
-        ["if", ["not", ["=", "cmp", 0]], ["return", "cmp"]],
-        ["return", ["cond", [["string/lessThan", [".", "a", "key"], [".", "b", "key"]], -1], [["string/greaterThan", [".", "a", "key"], [".", "b", "key"]], 1], ["else", 0]]]
+        [
+          "define",
+          "cmp",
+          [
+            "compareValues",
+            [
+              ".",
+              "a",
+              "value"
+            ],
+            [
+              ".",
+              "b",
+              "value"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "cmp",
+              0
+            ]
+          ],
+          [
+            "return",
+            "cmp"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "string/lessThan",
+                [
+                  ".",
+                  "a",
+                  "key"
+                ],
+                [
+                  ".",
+                  "b",
+                  "key"
+                ]
+              ],
+              -1
+            ],
+            [
+              [
+                "string/greaterThan",
+                [
+                  ".",
+                  "a",
+                  "key"
+                ],
+                [
+                  ".",
+                  "b",
+                  "key"
+                ]
+              ],
+              1
+            ],
+            [
+              "else",
+              0
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -65,29 +144,67 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly SortedEntry[]"],
-        ["target", "unknown"],
-        ["strict", "boolean"]
+        [
+          "entries",
+          "readonly SortedEntry[]"
+        ],
+        [
+          "target",
+          "unknown"
+        ],
+        [
+          "strict",
+          "boolean"
+        ]
       ],
       "returns": "number",
       "body": [
-        "begin",
-        ["let", "lo", 0],
-        ["let", "hi", [".", "entries", "length"]],
+        "lowerBound",
+        "entries",
         [
-          "while",
-          ["number/lessThan", "lo", "hi"],
-          ["define", "mid", ["number/floor", ["number/divide", ["number/add", "lo", "hi"], 2]]],
-          ["define", "entry", ["as", ["index", "entries", "mid"], "SortedEntry"]],
-          ["define", "cmp", ["compareValues", [".", "entry", "value"], "target"]],
+          "lambda",
           [
-            "if",
-            ["cond", ["strict", ["number/lessThanOrEqualTo", "cmp", 0]], ["else", ["number/lessThan", "cmp", 0]]],
-            ["set!", "lo", ["number/add", "mid", 1]],
-            ["set!", "hi", "mid"]
+            "entry"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "cmp",
+              [
+                "compareValues",
+                [
+                  ".",
+                  "entry",
+                  "value"
+                ],
+                "target"
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  "strict",
+                  [
+                    "number/lessThanOrEqualTo",
+                    "cmp",
+                    0
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "number/lessThan",
+                    "cmp",
+                    0
+                  ]
+                ]
+              ]
+            ]
           ]
-        ],
-        ["return", "lo"]
+        ]
       ]
     },
     {
@@ -95,45 +212,34 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["entries", "readonly SortedEntry[]"],
-        ["entry", "SortedEntry"]
+        [
+          "entries",
+          "readonly SortedEntry[]"
+        ],
+        [
+          "entry",
+          "SortedEntry"
+        ]
       ],
       "returns": "number",
       "body": [
-        "begin",
-        ["let", "lo", 0],
-        ["let", "hi", [".", "entries", "length"]],
+        "lowerBound",
+        "entries",
         [
-          "while",
-          ["number/lessThan", "lo", "hi"],
-          ["define", "mid", ["number/floor", ["number/divide", ["number/add", "lo", "hi"], 2]]],
+          "lambda",
           [
-            "if",
-            ["number/lessThan", ["compareEntries", ["as", ["index", "entries", "mid"], "SortedEntry"], "entry"], 0],
-            ["set!", "lo", ["number/add", "mid", 1]],
-            ["set!", "hi", "mid"]
+            "other"
+          ],
+          [
+            "number/lessThan",
+            [
+              "compareEntries",
+              "other",
+              "entry"
+            ],
+            0
           ]
-        ],
-        ["return", "lo"]
-      ]
-    },
-    {
-      "name": "flipComparison",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        ["op", "string"]
-      ],
-      "returns": "string | undefined",
-      "body": [
-        "cond",
-        [["=", "op", "number/lessThan"], "number/greaterThan"],
-        [["=", "op", "number/lessThanOrEqualTo"], "number/greaterThanOrEqualTo"],
-        [["=", "op", "number/greaterThan"], "number/lessThan"],
-        [["=", "op", "number/greaterThanOrEqualTo"], "number/lessThanOrEqualTo"],
-        [["=", "op", "string/lessThan"], "string/greaterThan"],
-        [["=", "op", "string/greaterThan"], "string/lessThan"],
-        ["else", ["undefined"]]
+        ]
       ]
     },
     {
@@ -141,25 +247,82 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["arg", "unknown"],
-        ["vars", "ReadonlyMap<string, unknown>"]
+        [
+          "arg",
+          "unknown"
+        ],
+        [
+          "vars",
+          "ReadonlyMap<string, unknown>"
+        ]
       ],
       "returns": "{ readonly bound: boolean; readonly value: unknown }",
       "body": [
         "cond",
         [
-          ["instanceof", "arg", "LogicVariable"],
+          [
+            "instanceof",
+            "arg",
+            "LogicVariable"
+          ],
           [
             "cond",
-            [[".call", "vars", "has", [".", "arg", "name"]], { "bound": true, "value": [".call", "vars", "get", [".", "arg", "name"]] }],
-            ["else", { "bound": false, "value": ["undefined"] }]
+            [
+              [
+                ".call",
+                "vars",
+                "has",
+                [
+                  ".",
+                  "arg",
+                  "name"
+                ]
+              ],
+              {
+                "bound": true,
+                "value": [
+                  ".call",
+                  "vars",
+                  "get",
+                  [
+                    ".",
+                    "arg",
+                    "name"
+                  ]
+                ]
+              }
+            ],
+            [
+              "else",
+              {
+                "bound": false,
+                "value": [
+                  "undefined"
+                ]
+              }
+            ]
           ]
         ],
         [
-          ["instanceof", "arg", "DeferredCall"],
-          { "bound": false, "value": ["undefined"] }
+          [
+            "instanceof",
+            "arg",
+            "DeferredCall"
+          ],
+          {
+            "bound": false,
+            "value": [
+              "undefined"
+            ]
+          }
         ],
-        ["else", { "bound": true, "value": "arg" }]
+        [
+          "else",
+          {
+            "bound": true,
+            "value": "arg"
+          }
+        ]
       ]
     },
     {
@@ -167,35 +330,187 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["a0", "unknown"],
-        ["a1", "unknown"],
-        ["rawOp", "string"],
-        ["unboundPos", "ReadonlyMap<string, number>"],
-        ["vars", "ReadonlyMap<string, unknown>"]
+        [
+          "a0",
+          "unknown"
+        ],
+        [
+          "a1",
+          "unknown"
+        ],
+        [
+          "rawOp",
+          "string"
+        ],
+        [
+          "unboundPos",
+          "ReadonlyMap<string, number>"
+        ],
+        [
+          "vars",
+          "ReadonlyMap<string, unknown>"
+        ]
       ],
       "returns": "{ readonly boundVal: unknown; readonly op: string; readonly varName: string } | undefined",
       "body": [
         "begin",
         [
           "if",
-          ["and", ["instanceof", "a0", "LogicVariable"], [".call", "unboundPos", "has", [".", "a0", "name"]]],
+          [
+            "and",
+            [
+              "instanceof",
+              "a0",
+              "LogicVariable"
+            ],
+            [
+              ".call",
+              "unboundPos",
+              "has",
+              [
+                ".",
+                "a0",
+                "name"
+              ]
+            ]
+          ],
           [
             "block",
-            ["define", "r1", ["resolveOperand", "a1", "vars"]],
-            ["return", ["cond", [[".", "r1", "bound"], { "boundVal": [".", "r1", "value"], "op": "rawOp", "varName": [".", "a0", "name"] }], ["else", ["undefined"]]]]
+            [
+              "define",
+              "r1",
+              [
+                "resolveOperand",
+                "a1",
+                "vars"
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    ".",
+                    "r1",
+                    "bound"
+                  ],
+                  {
+                    "boundVal": [
+                      ".",
+                      "r1",
+                      "value"
+                    ],
+                    "op": "rawOp",
+                    "varName": [
+                      ".",
+                      "a0",
+                      "name"
+                    ]
+                  }
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
         [
           "if",
-          ["and", ["instanceof", "a1", "LogicVariable"], [".call", "unboundPos", "has", [".", "a1", "name"]]],
+          [
+            "and",
+            [
+              "instanceof",
+              "a1",
+              "LogicVariable"
+            ],
+            [
+              ".call",
+              "unboundPos",
+              "has",
+              [
+                ".",
+                "a1",
+                "name"
+              ]
+            ]
+          ],
           [
             "block",
-            ["define", "r0", ["resolveOperand", "a0", "vars"]],
-            ["define", "flipped", ["flipComparison", "rawOp"]],
-            ["return", ["cond", [["and", [".", "r0", "bound"], ["not", ["=", "flipped", ["undefined"]]]], { "boundVal": [".", "r0", "value"], "op": "flipped", "varName": [".", "a1", "name"] }], ["else", ["undefined"]]]]
+            [
+              "define",
+              "r0",
+              [
+                "resolveOperand",
+                "a0",
+                "vars"
+              ]
+            ],
+            [
+              "define",
+              "flipped",
+              [
+                "flipComparisonOp",
+                "rawOp"
+              ]
+            ],
+            [
+              "return",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    [
+                      ".",
+                      "r0",
+                      "bound"
+                    ],
+                    [
+                      "not",
+                      [
+                        "=",
+                        "flipped",
+                        [
+                          "undefined"
+                        ]
+                      ]
+                    ]
+                  ],
+                  {
+                    "boundVal": [
+                      ".",
+                      "r0",
+                      "value"
+                    ],
+                    "op": "flipped",
+                    "varName": [
+                      ".",
+                      "a1",
+                      "name"
+                    ]
+                  }
+                ],
+                [
+                  "else",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ]
           ]
         ],
-        ["return", ["undefined"]]
+        [
+          "return",
+          [
+            "undefined"
+          ]
+        ]
       ]
     },
     {
@@ -203,21 +518,237 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["lit", "Literal"],
-        ["unboundPos", "ReadonlyMap<string, number>"],
-        ["vars", "ReadonlyMap<string, unknown>"]
+        [
+          "lit",
+          "Literal"
+        ],
+        [
+          "unboundPos",
+          "ReadonlyMap<string, number>"
+        ],
+        [
+          "vars",
+          "ReadonlyMap<string, unknown>"
+        ]
       ],
       "returns": "{ readonly boundVal: unknown; readonly kind: \"number\" | \"string\"; readonly op: string; readonly varName: string } | undefined",
       "body": [
         "begin",
-        ["if", ["or", ["not", ["instanceof", "lit", "DeferredCall"]], ["not", ["=", [".", [".", "lit", "args"], "length"], 2]]], ["return", ["undefined"]]],
-        ["define", "rawOp", ["nameOf", [".", "lit", "fn"]]],
-        ["if", ["or", ["=", "rawOp", ["undefined"]], ["not", ["or", ["isLowerBoundOp", "rawOp"], ["isUpperBoundOp", "rawOp"]]]], ["return", ["undefined"]]],
-        ["define", "oriented", ["orientComparison", ["index", [".", "lit", "args"], 0], ["index", [".", "lit", "args"], 1], "rawOp", "unboundPos", "vars"]],
-        ["if", ["=", "oriented", ["undefined"]], ["return", ["undefined"]]],
-        ["define", "isNumOp", [".call", [".", "oriented", "op"], "startsWith", "number/"]],
-        ["if", ["not", ["cond", ["isNumOp", ["isNumber", [".", "oriented", "boundVal"]]], ["else", ["=", ["typeof", [".", "oriented", "boundVal"]], "string"]]]], ["return", ["undefined"]]],
-        ["return", { "boundVal": [".", "oriented", "boundVal"], "kind": ["as", ["cond", ["isNumOp", "number"], ["else", "string"]], "\"number\" | \"string\""], "op": [".", "oriented", "op"], "varName": [".", "oriented", "varName"] }]
+        [
+          "if",
+          [
+            "or",
+            [
+              "not",
+              [
+                "instanceof",
+                "lit",
+                "DeferredCall"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  [
+                    ".",
+                    "lit",
+                    "args"
+                  ],
+                  "length"
+                ],
+                2
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "rawOp",
+          [
+            "nameOf",
+            [
+              ".",
+              "lit",
+              "fn"
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "=",
+              "rawOp",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "not",
+              [
+                "or",
+                [
+                  "isLowerBoundOp",
+                  "rawOp"
+                ],
+                [
+                  "isUpperBoundOp",
+                  "rawOp"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "oriented",
+          [
+            "orientComparison",
+            [
+              "index",
+              [
+                ".",
+                "lit",
+                "args"
+              ],
+              0
+            ],
+            [
+              "index",
+              [
+                ".",
+                "lit",
+                "args"
+              ],
+              1
+            ],
+            "rawOp",
+            "unboundPos",
+            "vars"
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "oriented",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "isNumOp",
+          [
+            ".call",
+            [
+              ".",
+              "oriented",
+              "op"
+            ],
+            "startsWith",
+            "number/"
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "cond",
+              [
+                "isNumOp",
+                [
+                  "isNumber",
+                  [
+                    ".",
+                    "oriented",
+                    "boundVal"
+                  ]
+                ]
+              ],
+              [
+                "else",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    [
+                      ".",
+                      "oriented",
+                      "boundVal"
+                    ]
+                  ],
+                  "string"
+                ]
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "boundVal": [
+              ".",
+              "oriented",
+              "boundVal"
+            ],
+            "kind": [
+              "as",
+              [
+                "cond",
+                [
+                  "isNumOp",
+                  "number"
+                ],
+                [
+                  "else",
+                  "string"
+                ]
+              ],
+              "\"number\" | \"string\""
+            ],
+            "op": [
+              ".",
+              "oriented",
+              "op"
+            ],
+            "varName": [
+              ".",
+              "oriented",
+              "varName"
+            ]
+          }
+        ]
       ]
     },
     {
@@ -225,45 +756,170 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["cur", "{ hasLower: boolean; hasUpper: boolean; kind: \"number\" | \"string\"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }"],
-        ["op", "string"],
-        ["boundVal", "unknown"]
+        [
+          "cur",
+          "{ hasLower: boolean; hasUpper: boolean; kind: \"number\" | \"string\"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }"
+        ],
+        [
+          "op",
+          "string"
+        ],
+        [
+          "boundVal",
+          "unknown"
+        ]
       ],
       "returns": "void",
       "body": [
         "begin",
-        ["define", "inc", ["isInclusiveRangeOp", "op"]],
+        [
+          "define",
+          "inc",
+          [
+            "isInclusiveRangeOp",
+            "op"
+          ]
+        ],
         [
           "if",
-          ["isLowerBoundOp", "op"],
+          [
+            "isLowerBoundOp",
+            "op"
+          ],
           [
             "if",
             [
               "or",
-              ["not", [".", "cur", "hasLower"]],
-              ["number/greaterThan", ["compareValues", "boundVal", [".", "cur", "lower"]], 0],
-              ["and", ["=", ["compareValues", "boundVal", [".", "cur", "lower"]], 0], ["not", "inc"]]
+              [
+                "not",
+                [
+                  ".",
+                  "cur",
+                  "hasLower"
+                ]
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "compareValues",
+                  "boundVal",
+                  [
+                    ".",
+                    "cur",
+                    "lower"
+                  ]
+                ],
+                0
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "compareValues",
+                    "boundVal",
+                    [
+                      ".",
+                      "cur",
+                      "lower"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  "inc"
+                ]
+              ]
             ],
             [
               "block",
-              ["set-prop!", "cur", "hasLower", true],
-              ["set-prop!", "cur", "lower", "boundVal"],
-              ["set-prop!", "cur", "lowerInclusive", "inc"]
+              [
+                "set-prop!",
+                "cur",
+                "hasLower",
+                true
+              ],
+              [
+                "set-prop!",
+                "cur",
+                "lower",
+                "boundVal"
+              ],
+              [
+                "set-prop!",
+                "cur",
+                "lowerInclusive",
+                "inc"
+              ]
             ]
           ],
           [
             "if",
             [
               "or",
-              ["not", [".", "cur", "hasUpper"]],
-              ["number/lessThan", ["compareValues", "boundVal", [".", "cur", "upper"]], 0],
-              ["and", ["=", ["compareValues", "boundVal", [".", "cur", "upper"]], 0], ["not", "inc"]]
+              [
+                "not",
+                [
+                  ".",
+                  "cur",
+                  "hasUpper"
+                ]
+              ],
+              [
+                "number/lessThan",
+                [
+                  "compareValues",
+                  "boundVal",
+                  [
+                    ".",
+                    "cur",
+                    "upper"
+                  ]
+                ],
+                0
+              ],
+              [
+                "and",
+                [
+                  "=",
+                  [
+                    "compareValues",
+                    "boundVal",
+                    [
+                      ".",
+                      "cur",
+                      "upper"
+                    ]
+                  ],
+                  0
+                ],
+                [
+                  "not",
+                  "inc"
+                ]
+              ]
             ],
             [
               "block",
-              ["set-prop!", "cur", "hasUpper", true],
-              ["set-prop!", "cur", "upper", "boundVal"],
-              ["set-prop!", "cur", "upperInclusive", "inc"]
+              [
+                "set-prop!",
+                "cur",
+                "hasUpper",
+                true
+              ],
+              [
+                "set-prop!",
+                "cur",
+                "upper",
+                "boundVal"
+              ],
+              [
+                "set-prop!",
+                "cur",
+                "upperInclusive",
+                "inc"
+              ]
             ]
           ]
         ]
@@ -274,40 +930,202 @@
       "doc": "Scans trailing comparison literals in `body` after `at` for lower/upper bounds on an unbound variable of plain `atom`, returning tightened `RangeBounds` when an ordered index seek applies.",
       "runtimeOnly": true,
       "params": [
-        ["atom", "Atom"],
-        ["body", "readonly Literal[]"],
-        ["at", "number"],
-        ["vars", "ReadonlyMap<string, unknown>"]
+        [
+          "atom",
+          "Atom"
+        ],
+        [
+          "body",
+          "readonly Literal[]"
+        ],
+        [
+          "at",
+          "number"
+        ],
+        [
+          "vars",
+          "ReadonlyMap<string, unknown>"
+        ]
       ],
       "returns": "RangeBounds | undefined",
       "body": [
         "begin",
-        ["define", "unboundPos", ["map/new", "string, number"]],
+        [
+          "define",
+          "unboundPos",
+          [
+            "map/new",
+            "string, number"
+          ]
+        ],
         [
           "for-range",
           "i",
           0,
-          [".", [".", "atom", "args"], "length"],
-          ["define", "arg", ["index", [".", "atom", "args"], "i"]],
+          [
+            ".",
+            [
+              ".",
+              "atom",
+              "args"
+            ],
+            "length"
+          ],
+          [
+            "define",
+            "arg",
+            [
+              "index",
+              [
+                ".",
+                "atom",
+                "args"
+              ],
+              "i"
+            ]
+          ],
           [
             "if",
-            ["and", ["instanceof", "arg", "LogicVariable"], ["not", [".call", "vars", "has", [".", "arg", "name"]]], ["not", [".call", "unboundPos", "has", [".", "arg", "name"]]]],
-            [".call", "unboundPos", "set", [".", "arg", "name"], "i"]
+            [
+              "and",
+              [
+                "instanceof",
+                "arg",
+                "LogicVariable"
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "vars",
+                  "has",
+                  [
+                    ".",
+                    "arg",
+                    "name"
+                  ]
+                ]
+              ],
+              [
+                "not",
+                [
+                  ".call",
+                  "unboundPos",
+                  "has",
+                  [
+                    ".",
+                    "arg",
+                    "name"
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "unboundPos",
+              "set",
+              [
+                ".",
+                "arg",
+                "name"
+              ],
+              "i"
+            ]
           ]
         ],
-        ["if", ["=", [".", "unboundPos", "size"], 0], ["return", ["undefined"]]],
-        ["define", "boundsByVar", ["map/new", "string, { hasLower: boolean; hasUpper: boolean; kind: \"number\" | \"string\"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }"]],
+        [
+          "if",
+          [
+            "=",
+            [
+              ".",
+              "unboundPos",
+              "size"
+            ],
+            0
+          ],
+          [
+            "return",
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "boundsByVar",
+          [
+            "map/new",
+            "string, { hasLower: boolean; hasUpper: boolean; kind: \"number\" | \"string\"; lower: unknown; lowerInclusive: boolean; position: number; upper: unknown; upperInclusive: boolean }"
+          ]
+        ],
         [
           "for-range",
           "j",
-          ["number/add", "at", 1],
-          [".", "body", "length"],
-          ["define", "parsed", ["parseComparisonBound", ["as", ["index", "body", "j"], "Literal"], "unboundPos", "vars"]],
-          ["if", ["=", "parsed", ["undefined"]], ["continue"]],
-          ["let", "cur", [".call", "boundsByVar", "get", [".", "parsed", "varName"]]],
+          [
+            "number/add",
+            "at",
+            1
+          ],
+          [
+            ".",
+            "body",
+            "length"
+          ],
+          [
+            "define",
+            "parsed",
+            [
+              "parseComparisonBound",
+              [
+                "as",
+                [
+                  "index",
+                  "body",
+                  "j"
+                ],
+                "Literal"
+              ],
+              "unboundPos",
+              "vars"
+            ]
+          ],
           [
             "if",
-            ["=", "cur", ["undefined"]],
+            [
+              "=",
+              "parsed",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "continue"
+            ]
+          ],
+          [
+            "let",
+            "cur",
+            [
+              ".call",
+              "boundsByVar",
+              "get",
+              [
+                ".",
+                "parsed",
+                "varName"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              "cur",
+              [
+                "undefined"
+              ]
+            ],
             [
               "block",
               [
@@ -316,31 +1134,131 @@
                 {
                   "hasLower": false,
                   "hasUpper": false,
-                  "kind": [".", "parsed", "kind"],
-                  "lower": ["undefined"],
+                  "kind": [
+                    ".",
+                    "parsed",
+                    "kind"
+                  ],
+                  "lower": [
+                    "undefined"
+                  ],
                   "lowerInclusive": false,
-                  "position": ["as", [".call", "unboundPos", "get", [".", "parsed", "varName"]], "number"],
-                  "upper": ["undefined"],
+                  "position": [
+                    "as",
+                    [
+                      ".call",
+                      "unboundPos",
+                      "get",
+                      [
+                        ".",
+                        "parsed",
+                        "varName"
+                      ]
+                    ],
+                    "number"
+                  ],
+                  "upper": [
+                    "undefined"
+                  ],
                   "upperInclusive": false
                 }
               ],
-              [".call", "boundsByVar", "set", [".", "parsed", "varName"], "cur"]
+              [
+                ".call",
+                "boundsByVar",
+                "set",
+                [
+                  ".",
+                  "parsed",
+                  "varName"
+                ],
+                "cur"
+              ]
             ]
           ],
-          ["if", ["=", [".", "cur", "kind"], [".", "parsed", "kind"]], ["tightenRangeBounds", "cur", [".", "parsed", "op"], [".", "parsed", "boundVal"]]]
+          [
+            "if",
+            [
+              "=",
+              [
+                ".",
+                "cur",
+                "kind"
+              ],
+              [
+                ".",
+                "parsed",
+                "kind"
+              ]
+            ],
+            [
+              "tightenRangeBounds",
+              "cur",
+              [
+                ".",
+                "parsed",
+                "op"
+              ],
+              [
+                ".",
+                "parsed",
+                "boundVal"
+              ]
+            ]
+          ]
         ],
-        ["let", "best", ["undefined"], "RangeBounds | undefined"],
+        [
+          "let",
+          "best",
+          [
+            "undefined"
+          ],
+          "RangeBounds | undefined"
+        ],
         [
           "for-of",
           "cand",
-          [".call", "boundsByVar", "values"],
+          [
+            ".call",
+            "boundsByVar",
+            "values"
+          ],
           [
             "if",
-            ["or", ["=", "best", ["undefined"]], ["and", [".", "cand", "hasLower"], [".", "cand", "hasUpper"]]],
-            ["set!", "best", "cand"]
+            [
+              "or",
+              [
+                "=",
+                "best",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "and",
+                [
+                  ".",
+                  "cand",
+                  "hasLower"
+                ],
+                [
+                  ".",
+                  "cand",
+                  "hasUpper"
+                ]
+              ]
+            ],
+            [
+              "set!",
+              "best",
+              "cand"
+            ]
           ]
         ],
-        ["return", "best"]
+        [
+          "return",
+          "best"
+        ]
       ]
     }
   ],
@@ -349,88 +1267,477 @@
       "name": "SortedColumnIndex",
       "doc": "Contiguous array-backed ordered column index (DataScript BTSet insight) built lazily on first range query and maintained incrementally.",
       "fields": [
-        { "name": "entries", "modifiers": "private", "type": "SortedEntry[]", "init": ["array/make"] },
-        { "name": "nonNumbers", "modifiers": "private", "type": "number", "init": 0 },
-        { "name": "nonStrings", "modifiers": "private", "type": "number", "init": 0 },
-        { "name": "position", "modifiers": "private readonly", "type": "number" }
+        {
+          "name": "entries",
+          "modifiers": "private",
+          "type": "SortedEntry[]",
+          "init": [
+            "array/make"
+          ]
+        },
+        {
+          "name": "nonNumbers",
+          "modifiers": "private",
+          "type": "number",
+          "init": 0
+        },
+        {
+          "name": "nonStrings",
+          "modifiers": "private",
+          "type": "number",
+          "init": 0
+        },
+        {
+          "name": "position",
+          "modifiers": "private readonly",
+          "type": "number"
+        }
       ],
       "methods": [
         {
           "kind": "constructor",
           "name": "constructor",
           "params": [
-            ["position", "number"],
-            ["initial", "Iterable<readonly [string, readonly unknown[], number]>"]
+            [
+              "position",
+              "number"
+            ],
+            [
+              "initial",
+              "Iterable<readonly [string, readonly unknown[], number]>"
+            ]
           ],
           "body": [
             "begin",
-            ["set-prop!", "this", "position", "position"],
+            [
+              "set-prop!",
+              "this",
+              "position",
+              "position"
+            ],
             [
               "for-of",
-              ["key", "tuple", "slot"],
+              [
+                "key",
+                "tuple",
+                "slot"
+              ],
               "initial",
-              ["define", "value", ["index", "tuple", "position"]],
-              ["if", ["not", ["isNumber", "value"]], ["set-prop!", "this", "nonNumbers", ["number/add", [".", "this", "nonNumbers"], 1]]],
-              ["if", ["not", ["=", ["typeof", "value"], "string"]], ["set-prop!", "this", "nonStrings", ["number/add", [".", "this", "nonStrings"], 1]]],
-              [".call", [".", "this", "entries"], "push", { "key": "key", "slot": "slot", "tuple": "tuple", "value": "value" }]
+              [
+                "define",
+                "value",
+                [
+                  "index",
+                  "tuple",
+                  "position"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "isNumber",
+                    "value"
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "nonNumbers",
+                  [
+                    "number/add",
+                    [
+                      ".",
+                      "this",
+                      "nonNumbers"
+                    ],
+                    1
+                  ]
+                ]
+              ],
+              [
+                "if",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "value"
+                    ],
+                    "string"
+                  ]
+                ],
+                [
+                  "set-prop!",
+                  "this",
+                  "nonStrings",
+                  [
+                    "number/add",
+                    [
+                      ".",
+                      "this",
+                      "nonStrings"
+                    ],
+                    1
+                  ]
+                ]
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "entries"
+                ],
+                "push",
+                {
+                  "key": "key",
+                  "slot": "slot",
+                  "tuple": "tuple",
+                  "value": "value"
+                }
+              ]
             ],
-            [".call", [".", "this", "entries"], "sort", "compareEntries"]
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "entries"
+              ],
+              "sort",
+              "compareEntries"
+            ]
           ]
         },
         {
           "name": "isHomogeneous",
           "runtimeOnly": true,
           "params": [
-            ["kind", "\"number\" | \"string\""]
+            [
+              "kind",
+              "\"number\" | \"string\""
+            ]
           ],
           "returns": "boolean",
           "body": [
             "cond",
-            [["=", "kind", "number"], ["=", [".", "this", "nonNumbers"], 0]],
-            ["else", ["=", [".", "this", "nonStrings"], 0]]
+            [
+              [
+                "=",
+                "kind",
+                "number"
+              ],
+              [
+                "=",
+                [
+                  ".",
+                  "this",
+                  "nonNumbers"
+                ],
+                0
+              ]
+            ],
+            [
+              "else",
+              [
+                "=",
+                [
+                  ".",
+                  "this",
+                  "nonStrings"
+                ],
+                0
+              ]
+            ]
           ]
         },
         {
           "name": "add",
           "runtimeOnly": true,
           "params": [
-            ["key", "string"],
-            ["tuple", "readonly unknown[]"],
-            ["slot", "number"]
+            [
+              "key",
+              "string"
+            ],
+            [
+              "tuple",
+              "readonly unknown[]"
+            ],
+            [
+              "slot",
+              "number"
+            ]
           ],
           "returns": "void",
           "body": [
             "begin",
-            ["define", "value", ["index", "tuple", [".", "this", "position"]]],
-            ["if", ["not", ["isNumber", "value"]], ["set-prop!", "this", "nonNumbers", ["number/add", [".", "this", "nonNumbers"], 1]]],
-            ["if", ["not", ["=", ["typeof", "value"], "string"]], ["set-prop!", "this", "nonStrings", ["number/add", [".", "this", "nonStrings"], 1]]],
-            ["define", "entry", { "key": "key", "slot": "slot", "tuple": "tuple", "value": "value" }, "SortedEntry"],
-            ["define", "at", ["findInsertAt", [".", "this", "entries"], "entry"]],
-            [".call", [".", "this", "entries"], "splice", "at", 0, "entry"]
+            [
+              "define",
+              "value",
+              [
+                "index",
+                "tuple",
+                [
+                  ".",
+                  "this",
+                  "position"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "isNumber",
+                  "value"
+                ]
+              ],
+              [
+                "set-prop!",
+                "this",
+                "nonNumbers",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "this",
+                    "nonNumbers"
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "value"
+                  ],
+                  "string"
+                ]
+              ],
+              [
+                "set-prop!",
+                "this",
+                "nonStrings",
+                [
+                  "number/add",
+                  [
+                    ".",
+                    "this",
+                    "nonStrings"
+                  ],
+                  1
+                ]
+              ]
+            ],
+            [
+              "define",
+              "entry",
+              {
+                "key": "key",
+                "slot": "slot",
+                "tuple": "tuple",
+                "value": "value"
+              },
+              "SortedEntry"
+            ],
+            [
+              "define",
+              "at",
+              [
+                "findInsertAt",
+                [
+                  ".",
+                  "this",
+                  "entries"
+                ],
+                "entry"
+              ]
+            ],
+            [
+              ".call",
+              [
+                ".",
+                "this",
+                "entries"
+              ],
+              "splice",
+              "at",
+              0,
+              "entry"
+            ]
           ]
         },
         {
           "name": "remove",
           "runtimeOnly": true,
           "params": [
-            ["key", "string"],
-            ["tuple", "readonly unknown[]"],
-            ["slot", "number"]
+            [
+              "key",
+              "string"
+            ],
+            [
+              "tuple",
+              "readonly unknown[]"
+            ],
+            [
+              "slot",
+              "number"
+            ]
           ],
           "returns": "void",
           "body": [
             "begin",
-            ["define", "value", ["index", "tuple", [".", "this", "position"]]],
-            ["define", "entry", { "key": "key", "slot": "slot", "tuple": "tuple", "value": "value" }, "SortedEntry"],
-            ["define", "at", ["findInsertAt", [".", "this", "entries"], "entry"]],
+            [
+              "define",
+              "value",
+              [
+                "index",
+                "tuple",
+                [
+                  ".",
+                  "this",
+                  "position"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "entry",
+              {
+                "key": "key",
+                "slot": "slot",
+                "tuple": "tuple",
+                "value": "value"
+              },
+              "SortedEntry"
+            ],
+            [
+              "define",
+              "at",
+              [
+                "findInsertAt",
+                [
+                  ".",
+                  "this",
+                  "entries"
+                ],
+                "entry"
+              ]
+            ],
             [
               "if",
-              ["and", ["number/lessThan", "at", [".", [".", "this", "entries"], "length"]], ["=", [".", ["as", ["index", [".", "this", "entries"], "at"], "SortedEntry"], "key"], "key"]],
+              [
+                "and",
+                [
+                  "number/lessThan",
+                  "at",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "this",
+                      "entries"
+                    ],
+                    "length"
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    [
+                      "as",
+                      [
+                        "index",
+                        [
+                          ".",
+                          "this",
+                          "entries"
+                        ],
+                        "at"
+                      ],
+                      "SortedEntry"
+                    ],
+                    "key"
+                  ],
+                  "key"
+                ]
+              ],
               [
                 "block",
-                [".call", [".", "this", "entries"], "splice", "at", 1],
-                ["if", ["not", ["isNumber", "value"]], ["set-prop!", "this", "nonNumbers", ["number/subtract", [".", "this", "nonNumbers"], 1]]],
-                ["if", ["not", ["=", ["typeof", "value"], "string"]], ["set-prop!", "this", "nonStrings", ["number/subtract", [".", "this", "nonStrings"], 1]]]
+                [
+                  ".call",
+                  [
+                    ".",
+                    "this",
+                    "entries"
+                  ],
+                  "splice",
+                  "at",
+                  1
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "isNumber",
+                      "value"
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "this",
+                    "nonNumbers",
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "this",
+                        "nonNumbers"
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "if",
+                  [
+                    "not",
+                    [
+                      "=",
+                      [
+                        "typeof",
+                        "value"
+                      ],
+                      "string"
+                    ]
+                  ],
+                  [
+                    "set-prop!",
+                    "this",
+                    "nonStrings",
+                    [
+                      "number/subtract",
+                      [
+                        ".",
+                        "this",
+                        "nonStrings"
+                      ],
+                      1
+                    ]
+                  ]
+                ]
               ]
             ]
           ]
@@ -439,30 +1746,250 @@
           "name": "lookupRange",
           "runtimeOnly": true,
           "params": [
-            ["bounds", "RangeBounds"]
+            [
+              "bounds",
+              "RangeBounds"
+            ]
           ],
           "returns": "readonly (readonly unknown[])[] | undefined",
           "body": [
             "begin",
-            ["if", ["not", [".call", "this", "isHomogeneous", [".", "bounds", "kind"]]], ["return", ["undefined"]]],
-            ["define", "len", [".", [".", "this", "entries"], "length"]],
+            [
+              "if",
+              [
+                "not",
+                [
+                  ".call",
+                  "this",
+                  "isHomogeneous",
+                  [
+                    ".",
+                    "bounds",
+                    "kind"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "len",
+              [
+                ".",
+                [
+                  ".",
+                  "this",
+                  "entries"
+                ],
+                "length"
+              ]
+            ],
             [
               "define",
               "rawStart",
-              ["cond", [[".", "bounds", "hasLower"], ["findLowerBound", [".", "this", "entries"], [".", "bounds", "lower"], ["not", [".", "bounds", "lowerInclusive"]]]], ["else", 0]]
+              [
+                "cond",
+                [
+                  [
+                    ".",
+                    "bounds",
+                    "hasLower"
+                  ],
+                  [
+                    "findLowerBound",
+                    [
+                      ".",
+                      "this",
+                      "entries"
+                    ],
+                    [
+                      ".",
+                      "bounds",
+                      "lower"
+                    ],
+                    [
+                      "not",
+                      [
+                        ".",
+                        "bounds",
+                        "lowerInclusive"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  0
+                ]
+              ]
             ],
             [
               "define",
               "rawEnd",
-              ["cond", [[".", "bounds", "hasUpper"], ["findLowerBound", [".", "this", "entries"], [".", "bounds", "upper"], [".", "bounds", "upperInclusive"]]], ["else", "len"]]
+              [
+                "cond",
+                [
+                  [
+                    ".",
+                    "bounds",
+                    "hasUpper"
+                  ],
+                  [
+                    "findLowerBound",
+                    [
+                      ".",
+                      "this",
+                      "entries"
+                    ],
+                    [
+                      ".",
+                      "bounds",
+                      "upper"
+                    ],
+                    [
+                      ".",
+                      "bounds",
+                      "upperInclusive"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  "len"
+                ]
+              ]
             ],
-            ["define", "start", ["clampRangeStart", "rawStart", "len"]],
-            ["define", "end", ["clampRangeEnd", "start", "rawEnd", "len"]],
-            ["if", ["=", "start", "end"], ["return", ["array/make"]]],
-            ["if", ["number/greaterThan", ["number/multiply", ["number/subtract", "end", "start"], 2], "len"], ["return", ["undefined"]]],
-            ["define", "matched", [".call", [".", "this", "entries"], "slice", "start", "end"]],
-            ["if", ["number/greaterThan", [".", "matched", "length"], 1], [".call", "matched", "sort", ["lambda", ["a", "b"], ["number/subtract", [".", "a", "slot"], [".", "b", "slot"]]]]],
-            ["return", [".call", "matched", "map", ["lambda", ["e"], [".", "e", "tuple"]]]]
+            [
+              "define",
+              "start",
+              [
+                "clampRangeStart",
+                "rawStart",
+                "len"
+              ]
+            ],
+            [
+              "define",
+              "end",
+              [
+                "clampRangeEnd",
+                "start",
+                "rawEnd",
+                "len"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "start",
+                "end"
+              ],
+              [
+                "return",
+                [
+                  "array/make"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  "number/multiply",
+                  [
+                    "number/subtract",
+                    "end",
+                    "start"
+                  ],
+                  2
+                ],
+                "len"
+              ],
+              [
+                "return",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "matched",
+              [
+                ".call",
+                [
+                  ".",
+                  "this",
+                  "entries"
+                ],
+                "slice",
+                "start",
+                "end"
+              ]
+            ],
+            [
+              "if",
+              [
+                "number/greaterThan",
+                [
+                  ".",
+                  "matched",
+                  "length"
+                ],
+                1
+              ],
+              [
+                ".call",
+                "matched",
+                "sort",
+                [
+                  "lambda",
+                  [
+                    "a",
+                    "b"
+                  ],
+                  [
+                    "number/subtract",
+                    [
+                      ".",
+                      "a",
+                      "slot"
+                    ],
+                    [
+                      ".",
+                      "b",
+                      "slot"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".call",
+                "matched",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "e"
+                  ],
+                  [
+                    ".",
+                    "e",
+                    "tuple"
+                  ]
+                ]
+              ]
+            ]
           ]
         }
       ]
