@@ -35,6 +35,7 @@
     {
       "from": "@/logic/terms",
       "names": [
+        "BinaryHeap",
         "compareValues",
         "isPlainObject",
         "show"
@@ -60,9 +61,9 @@
   },
   "constants": [
     {
-      "name": "FORMS",
+      "name": "FORM_OPTIONS",
       "doc": "The options each form takes, and an options record to show in messages.",
-      "export": false,
+      "export": true,
       "value": {
         "define": {
           "example": "{\"persist\": true}",
@@ -116,7 +117,7 @@
     },
     {
       "name": "FORM_OPTION_NAMES",
-      "doc": "Every option key accepted by any Lion form, derived from the canonical `FORMS` table.",
+      "doc": "Every option key accepted by any Lion form, derived from the canonical `FORM_OPTIONS` table.",
       "runtimeOnly": true,
       "type": "readonly string[]",
       "value": [
@@ -127,7 +128,7 @@
             "array/flat-map",
             [
               "object/values",
-              "FORMS"
+              "FORM_OPTIONS"
             ],
             [
               "lambda",
@@ -435,7 +436,7 @@
       "params": [
         [
           "form",
-          "keyof typeof FORMS"
+          "keyof typeof FORM_OPTIONS"
         ],
         [
           "options",
@@ -456,7 +457,7 @@
             ".",
             [
               "index",
-              "FORMS",
+              "FORM_OPTIONS",
               "form"
             ],
             "example"
@@ -465,7 +466,7 @@
             ".",
             [
               "index",
-              "FORMS",
+              "FORM_OPTIONS",
               "form"
             ],
             "names"
@@ -3737,389 +3738,6 @@
       ]
     },
     {
-      "name": "siftUp",
-      "doc": "Restores the max-heap property upward from `idx`.",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "heap",
-          "IndexedRow[]"
-        ],
-        [
-          "idx",
-          "number"
-        ],
-        [
-          "less",
-          "(a: IndexedRow, b: IndexedRow) => number"
-        ]
-      ],
-      "returns": "void",
-      "body": [
-        "begin",
-        [
-          "let",
-          "i",
-          "idx"
-        ],
-        [
-          "while",
-          [
-            "number/greaterThan",
-            "i",
-            0
-          ],
-          [
-            "define",
-            "parent",
-            [
-              "number/floor",
-              [
-                "number/divide",
-                [
-                  "number/subtract",
-                  "i",
-                  1
-                ],
-                2
-              ]
-            ]
-          ],
-          [
-            "define",
-            "cur",
-            [
-              "index",
-              "heap",
-              "i"
-            ]
-          ],
-          [
-            "define",
-            "par",
-            [
-              "index",
-              "heap",
-              "parent"
-            ]
-          ],
-          [
-            "if",
-            [
-              "or",
-              [
-                "=",
-                "cur",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "=",
-                "par",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "number/lessThanOrEqualTo",
-                [
-                  "less",
-                  "cur",
-                  "par"
-                ],
-                0
-              ]
-            ],
-            [
-              "break"
-            ]
-          ],
-          [
-            "set-index!",
-            "heap",
-            "i",
-            "par"
-          ],
-          [
-            "set-index!",
-            "heap",
-            "parent",
-            "cur"
-          ],
-          [
-            "set!",
-            "i",
-            "parent"
-          ]
-        ]
-      ]
-    },
-    {
-      "name": "siftDown",
-      "doc": "Restores the max-heap property downward from `idx`.",
-      "export": false,
-      "runtimeOnly": true,
-      "params": [
-        [
-          "heap",
-          "IndexedRow[]"
-        ],
-        [
-          "idx",
-          "number"
-        ],
-        [
-          "less",
-          "(a: IndexedRow, b: IndexedRow) => number"
-        ]
-      ],
-      "returns": "void",
-      "body": [
-        "begin",
-        [
-          "let",
-          "i",
-          "idx"
-        ],
-        [
-          "define",
-          "len",
-          [
-            "array/length",
-            "heap"
-          ]
-        ],
-        [
-          "while",
-          true,
-          [
-            "define",
-            "left",
-            [
-              "number/add",
-              [
-                "number/multiply",
-                "i",
-                2
-              ],
-              1
-            ]
-          ],
-          [
-            "define",
-            "right",
-            [
-              "number/add",
-              "left",
-              1
-            ]
-          ],
-          [
-            "let",
-            "largest",
-            "i"
-          ],
-          [
-            "define",
-            "leftItem",
-            [
-              "index",
-              "heap",
-              "left"
-            ]
-          ],
-          [
-            "define",
-            "largestItem",
-            [
-              "index",
-              "heap",
-              "largest"
-            ]
-          ],
-          [
-            "if",
-            [
-              "and",
-              [
-                "number/lessThan",
-                "left",
-                "len"
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "leftItem",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "largestItem",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "number/greaterThan",
-                [
-                  "less",
-                  "leftItem",
-                  "largestItem"
-                ],
-                0
-              ]
-            ],
-            [
-              "set!",
-              "largest",
-              "left"
-            ]
-          ],
-          [
-            "define",
-            "rightItem",
-            [
-              "index",
-              "heap",
-              "right"
-            ]
-          ],
-          [
-            "define",
-            "bestItem",
-            [
-              "index",
-              "heap",
-              "largest"
-            ]
-          ],
-          [
-            "if",
-            [
-              "and",
-              [
-                "number/lessThan",
-                "right",
-                "len"
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "rightItem",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "not",
-                [
-                  "=",
-                  "bestItem",
-                  [
-                    "undefined"
-                  ]
-                ]
-              ],
-              [
-                "number/greaterThan",
-                [
-                  "less",
-                  "rightItem",
-                  "bestItem"
-                ],
-                0
-              ]
-            ],
-            [
-              "set!",
-              "largest",
-              "right"
-            ]
-          ],
-          [
-            "if",
-            [
-              "=",
-              "largest",
-              "i"
-            ],
-            [
-              "break"
-            ]
-          ],
-          [
-            "define",
-            "cur",
-            [
-              "index",
-              "heap",
-              "i"
-            ]
-          ],
-          [
-            "define",
-            "swap",
-            [
-              "index",
-              "heap",
-              "largest"
-            ]
-          ],
-          [
-            "if",
-            [
-              "or",
-              [
-                "=",
-                "cur",
-                [
-                  "undefined"
-                ]
-              ],
-              [
-                "=",
-                "swap",
-                [
-                  "undefined"
-                ]
-              ]
-            ],
-            [
-              "break"
-            ]
-          ],
-          [
-            "set-index!",
-            "heap",
-            "i",
-            "swap"
-          ],
-          [
-            "set-index!",
-            "heap",
-            "largest",
-            "cur"
-          ],
-          [
-            "set!",
-            "i",
-            "largest"
-          ]
-        ]
-      ]
-    },
-    {
       "name": "selectTopK",
       "doc": "Selects the smallest `k` rows in `O(N log K)` time and `O(K)` space using a bounded binary max-heap, preserving exact stability order of `Array.sort`.",
       "export": false,
@@ -4153,17 +3771,34 @@
           "define",
           "heap",
           [
-            "array/make"
-          ],
-          "IndexedRow[]"
+            "new",
+            "BinaryHeap<IndexedRow>",
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                "number/greaterThan",
+                [
+                  "less",
+                  "a",
+                  "b"
+                ],
+                0
+              ]
+            ]
+          ]
         ],
         [
           "for-range",
           "index",
           0,
           [
-            "array/length",
-            "rows"
+            ".",
+            "rows",
+            "length"
           ],
           [
             "define",
@@ -4201,41 +3836,27 @@
             [
               "number/lessThan",
               [
-                "array/length",
-                "heap"
+                ".",
+                "heap",
+                "size"
               ],
               "k"
             ],
             [
-              "begin",
-              [
-                "array/push!",
-                "heap",
-                "item"
-              ],
-              [
-                "siftUp",
-                "heap",
-                [
-                  "number/subtract",
-                  [
-                    "array/length",
-                    "heap"
-                  ],
-                  1
-                ],
-                "less"
-              ]
+              ".call",
+              "heap",
+              "push",
+              "item"
             ],
             [
-              "begin",
+              "block",
               [
                 "define",
                 "top",
                 [
-                  "index",
+                  ".call",
                   "heap",
-                  0
+                  "peek"
                 ]
               ],
               [
@@ -4263,35 +3884,36 @@
                   ]
                 ],
                 [
-                  "begin",
-                  [
-                    "set-index!",
-                    "heap",
-                    0,
-                    "item"
-                  ],
-                  [
-                    "siftDown",
-                    "heap",
-                    0,
-                    "less"
-                  ]
+                  ".call",
+                  "heap",
+                  "replaceTop",
+                  "item"
                 ]
               ]
             ]
           ]
         ],
         [
+          "define",
+          "items",
+          [
+            ".call",
+            "heap",
+            "toArray"
+          ]
+        ],
+        [
           ".call",
-          "heap",
+          "items",
           "sort",
           "less"
         ],
         [
           "return",
           [
-            "array/map",
-            "heap",
+            ".call",
+            "items",
+            "map",
             [
               "lambda",
               [

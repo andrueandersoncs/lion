@@ -12,6 +12,7 @@ import { checkAdtAtomBinding, checkArrayAtomBinding, checkAxiomMembership, claus
 import { appTermId, checkCongruenceCertificate, type CongruenceCertificate, EGraph, exprToPatternTerm, type PatternTerm, type RewriteRule } from "@/logic/euf";
 import { type NumberSym, numberSym, polyAdd, polyMul, polySub } from "@/logic/polynomial";
 import { evaluateCmp } from "@/logic/polynomial-ops";
+import { normalizeComparisonOp } from "@/logic/range-index-kernel";
 import { type BoolEncodeContext, type BoolEncodeHooks, checkRupCertificate, encodeBoolFormula, freshSatVar, type RupCertificate, solveSat } from "@/logic/sat";
 import { arenaNextSize, isValidRlimit, nextRlimitUsed, rlimitExceeded } from "@/logic/smt-arena-kernel";
 import { blastBvPredicate, type BvContext, checkAdtAxiomCertificate, checkAdtEqualities, decodeBvModel, isBvExpr, isBvPredicate, isValidBvWidth, skolemizeFormula } from "@/logic/smt-theories";
@@ -165,7 +166,7 @@ const pairKey = (a: string, b: string): string =>
   a < b ? `${a}\u0000${b}` : `${b}\u0000${a}`;
 
 const isFormulaHead = (head: string): boolean =>
-  BOOL_OPS.has(head) || (head in CMP_OP_MAP);
+  BOOL_OPS.has(head) || (normalizeComparisonOp(head) !== undefined);
 
 const internAtom = (ctx: SmtEncodeContext, op: CmpOp, lhs: unknown, rhs: unknown): number =>
   getOrSet(ctx.atomByKey, JSON.stringify([op, lhs, rhs]), (() => {
@@ -1012,7 +1013,7 @@ const recordEprConstant = (term: unknown, bound: ReadonlySet<string>, constants:
 };
 
 const isEprPredicateHead = (head: string, node: readonly unknown[]): boolean =>
-  isPredicateAtom(head, node) && (!((head in CMP_OP_MAP)) && (!(isBvPredicate(node)) && ((head !== "store") && ((head !== "select") && ((head !== "object/get") && (head !== "object/set"))))));
+  isPredicateAtom(head, node) && ((normalizeComparisonOp(head) === undefined) && (!(isBvPredicate(node)) && ((head !== "store") && ((head !== "select") && ((head !== "object/get") && (head !== "object/set"))))));
 
 const isEprFormula = (node: unknown, bound: ReadonlySet<string>, constants: Set<unknown>): boolean => {
   if (((typeof node) === "boolean") || ((typeof node) === "string")) {
@@ -1458,8 +1459,6 @@ export const checkDpllTCertificate = (proof: unknown): boolean => {
   return proof.lemmas.every(((lemma) => checkSingleDpllTLemma(lemma, rupClauses, atoms, axioms)));
 };
 
-const CMP_OP_MAP: Readonly<Record<string, CmpOp>> = { "!=": "!=", "<": "<", "<=": "<=", "=": "=", ">": ">", ">=": ">=", "number/equals?": "=", "number/greaterThan": ">", "number/greaterThanOrEqualTo": ">=", "number/lessThan": "<", "number/lessThanOrEqualTo": "<=" };
-
 const NEGATE_CMP: Readonly<Record<CmpOp, CmpOp>> = { "!=": "=", "<": ">=", "<=": ">", "=": "!=", ">": "<=", ">=": "<" };
 
 const BOOL_OPS = new Set(["and", "boolean/and", "boolean/not", "boolean/or", "iff", "implies", "not", "or", "xor"]);
@@ -1470,7 +1469,7 @@ const SMT_ENCODE_HOOKS: BoolEncodeHooks<SmtEncodeContext> = { "allowBooleanPrefi
   if (isBvPredicate(node) && (node.length === 3)) {
     return blastBvPredicate((head as "bv/eq" | "bv/ule" | "bv/ult"), node[1], node[2], ctx.bv);
   }
-  const cmp = CMP_OP_MAP[head];
+  const cmp = normalizeComparisonOp(head);
   if ((cmp !== undefined) && (node.length === 3)) {
     if (((cmp === "=") || (cmp === "!=")) && (usesBvOperand(node[1], ctx) || usesBvOperand(node[2], ctx))) {
       return blastBvPredicate(cmp, node[1], node[2], ctx.bv);
