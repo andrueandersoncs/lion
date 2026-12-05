@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 591 questions have been decided, 347 records explain them, and of what the records assert, 1814 hold when Lion is run, 0 are broken, 765 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 592 questions have been decided, 348 records explain them, and of what the records assert, 1818 hold when Lion is run, 0 are broken, 766 are stated but not checked by running Lion, and 44 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -596,6 +596,7 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-05 | [`loopback-http-guard-hardening-design`](#loopback-http-guard-hardening-design) | `unified-verified-loopback-http-guard` | [Unified verified loopback HTTP admission guard across all 4 local Lion servers](#loopback-http-guard-hardening) |
 | 2026-12-05 | [`antigravity-teamwork-stage1-adoptions-design`](#antigravity-teamwork-stage1-adoptions-design) | `antigravity-teamwork-stage1-adoptions-full-stack` | [Antigravity Teamwork Stage-1 Adoptions: Security Permissions, Independent Verifier, Declarative Workflows, and HITL Briefs](#antigravity-teamwork-stage1-adoptions) |
 | 2026-12-05 | [`composable-agent-hook-steering-and-subagent-gates-design`](#composable-agent-hook-steering-and-subagent-gates-design) | `verified-composable-multi-host-hook-runner` | [Composable multi-host agent hook runner, fail-closed SubagentStop gates, and Claude/Codex/Antigravity installer](#composable-agent-hook-steering-and-subagent-gates) |
+| 2026-12-05 | [`mission-control-auto-drain-workers-and-docs`](#mission-control-auto-drain-workers-and-docs) | `mission-control-auto-drain-and-docs` | [Mission Control Auto-Draining Workers and Operator Documentation](#mission-control-auto-drain-and-docs) |
 | 2026-12-05 | [`autonomous-fleet-hardening-followups-design`](#autonomous-fleet-hardening-followups-design) | `autonomous-fleet-hardening-followups` | [Autonomous Fleet Hardening: typecheck validation gate, shared cross-worktree worker runs dir, and merge-queue dedup + rejection diagnostics](#autonomous-fleet-hardening-followups) |
 
 <a id="program-representation"></a>
@@ -14755,6 +14756,39 @@ Recorded 2026-12-05 in `history/notes/composable-agent-hook-steering-and-subagen
 - Holds when Lion is run: `hook-verified-kernel-and-tla` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-composable-runner-and-cli-commands` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
 - Holds when Lion is run: `hook-multi-host-configs-installed` is `supported`. "implement composable multi-host agent hook runner, verified kernel, TLA+ behavioral model, and ownership-safe Claude/Codex/Antigravity installer in @lionlang/cli with 0 @lionlang/core LOC"
+
+<a id="mission-control-auto-drain-workers-and-docs"></a>
+
+## mission-control-auto-drain-workers-and-docs
+
+Now: `mission-control-auto-drain-and-docs`.
+
+- 2026-12-05 `mission-control-auto-drain-workers-and-docs`: `mission-control-auto-drain-and-docs` over `manual-worker-launch-only`, `unbounded-watch-daemon-on-boot`: "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models" (`mission-control-auto-drain-and-docs.json`)
+
+<a id="mission-control-auto-drain-and-docs"></a>
+
+### Mission Control Auto-Draining Workers and Operator Documentation
+
+Recorded 2026-12-05 in `history/notes/mission-control-auto-drain-and-docs.json`.
+
+**Context.** Mission Control previously reclaimed expired leases and auto-landed queued merges on boot, but left claimable work/task items idle until an operator manually launched workers with Watch continuously enabled, and lacked a dedicated Diataxis How-to guide or developer guideline in docs-model/.
+
+**Decision.** Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models, wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control, and author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json.
+
+**Consequences.** Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/.
+
+**Alternatives considered.**
+
+- Require manual Start Workers clicks in Mission Control and keep Mission Control documentation buried inside blog posts. Operators reasonably expect queued tasks to drain automatically alongside auto-landed merges, and scattered blog posts leave no authoritative Diataxis or guideline manual for Mission Control.
+- Spawn an unbounded --watch daemon on ops boot without slot or overlap guards. A permanent watch subprocess ignores UI pause toggles mid-wave and risks double-spawning on top of external CLI workers; bounded wave auto-drain with formal overlap and slot-cap proofs is strictly safer.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `mission-control-auto-drain-workers-and-docs`: `mission-control-auto-drain-and-docs`. "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models"
+- Holds when Lion is run: rule `mission-control-auto-drain-and-docs-invariant` holds. "Operators launching bun run ops get end-to-end autonomous queue draining (auto-drain workers + auto-land merges + auto-promote research) with 1-click pause/resume, external-worker-aware slot capping, formal/TLA+ verification, and discoverable Diataxis + guideline documentation generated from docs-model/."
+- Holds when Lion is run: `ops-auto-drain-kernel-and-proofs` is `supported`. "Implement kernel-verified shouldAutoDrainWorkers and computeAutoDrainSlots with Lion formal proofs and TLA+ safety/negative-BMC/liveness models"
+- Holds when Lion is run: `ops-auto-drain-server-and-ui` is `supported`. "wire default-ON auto-draining bounded worker waves with a UI pause toggle and --no-auto-drain flag into Mission Control"
+- Holds when Lion is run: `ops-mission-control-docs-and-blog` is `supported`. "author permanent Mission Control documentation in docs-model/pages/how-to/mission-control.json, docs-model/repo/guidelines.json, and docs-model/blog/mission-control-auto-drain-workers.json."
 
 <a id="autonomous-fleet-hardening-followups-design"></a>
 

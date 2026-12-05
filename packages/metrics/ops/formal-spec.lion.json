@@ -1011,6 +1011,103 @@
     ]
   ],
   [
+    "define",
+    "auto_drain_workers_guard_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?en", "?claim", "?run", "?alive", "?target", "?el", "?cd"],
+          [
+            "and",
+            ["schema/fits?", "?en", "value/integer?"],
+            ["schema/fits?", "?claim", "value/integer?"],
+            ["schema/fits?", "?run", "value/integer?"],
+            ["schema/fits?", "?alive", "value/integer?"],
+            ["schema/fits?", "?target", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["schema/fits?", "?cd", "value/integer?"],
+            [
+              "or",
+              ["not", ["=", "?en", 1]],
+              ["number/lessThanOrEqualTo", "?claim", 0],
+              ["number/greaterThan", "?run", 0],
+              ["number/lessThan", "?target", 1],
+              ["number/greaterThanOrEqualTo", "?alive", "?target"],
+              ["number/lessThan", "?cd", 0],
+              ["number/lessThan", "?el", "?cd"]
+            ],
+            [
+              "=",
+              [
+                "cond",
+                [
+                  [
+                    "and",
+                    ["=", "?en", 1],
+                    ["number/greaterThan", "?claim", 0],
+                    ["number/lessThanOrEqualTo", "?run", 0],
+                    ["number/greaterThanOrEqualTo", "?target", 1],
+                    ["number/lessThan", "?alive", "?target"],
+                    ["number/greaterThanOrEqualTo", "?cd", 0],
+                    ["number/greaterThanOrEqualTo", "?el", "?cd"]
+                  ],
+                  1
+                ],
+                ["else", 0]
+              ],
+              1
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
+    "define",
+    "auto_drain_slot_bounds_proof",
+    [
+      "proof/prove",
+      [
+        "not",
+        [
+          "exists",
+          ["?claim", "?alive", "?target", "?slots"],
+          [
+            "and",
+            ["schema/fits?", "?claim", "value/integer?"],
+            ["schema/fits?", "?alive", "value/integer?"],
+            ["schema/fits?", "?target", "value/integer?"],
+            ["schema/fits?", "?slots", "value/integer?"],
+            ["number/greaterThanOrEqualTo", "?claim", 0],
+            ["number/greaterThanOrEqualTo", "?alive", 0],
+            ["number/greaterThanOrEqualTo", "?target", 1],
+            ["number/lessThanOrEqualTo", "?target", 16],
+            [
+              "=",
+              "?slots",
+              [
+                "cond",
+                [["or", ["number/lessThanOrEqualTo", "?claim", 0], ["number/lessThanOrEqualTo", ["number/subtract", "?target", "?alive"], 0]], 0],
+                [["number/lessThan", "?claim", ["number/subtract", "?target", "?alive"]], "?claim"],
+                ["else", ["number/subtract", "?target", "?alive"]]
+              ]
+            ],
+            [
+              "or",
+              ["number/lessThan", "?slots", 0],
+              ["number/greaterThan", "?slots", 16],
+              ["number/greaterThan", "?slots", "?claim"],
+              ["and", ["number/lessThanOrEqualTo", "?alive", "?target"], ["number/greaterThan", ["number/add", "?alive", "?slots"], "?target"]]
+            ]
+          ]
+        ]
+      ]
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "clampOpsPort maps all integers into [1024, 65535] and is idempotent"],
@@ -1207,6 +1304,20 @@
       "kind": ["quote", "proof/bounds"],
       "name": ["quote", "gated_vs_eight_persona_ratio"],
       "valid": ["proof/valid?", "gated_vs_eight_persona_ratio", { "atMost": 0.5 }]
+    },
+    {
+      "detail": ["quote", "Mission Control auto-drain workers guard fails closed unless enabled, claimable > 0, no managed worker running, external alive < target, and cooldown elapsed"],
+      "holds": ["=", ["object/get", "auto_drain_workers_guard_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "auto_drain_workers_guard"],
+      "valid": ["proof/valid?", "auto_drain_workers_guard_proof"]
+    },
+    {
+      "detail": ["quote", "Auto-drain worker wave slot allocation stays strictly inside [0, 16], never exceeds claimable tasks, and respects alive + slots <= targetConcurrency"],
+      "holds": ["=", ["object/get", "auto_drain_slot_bounds_proof", "proved"], true],
+      "kind": ["quote", "proof/prove"],
+      "name": ["quote", "auto_drain_slot_bounds"],
+      "valid": ["proof/valid?", "auto_drain_slot_bounds_proof"]
     }
   ]
 ]

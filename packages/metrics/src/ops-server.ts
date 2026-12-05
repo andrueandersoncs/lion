@@ -15,19 +15,20 @@ import type { UiNode } from "../../ui/src/types.ts";
 import { createOsc7501Reporter, type OscStreamWriter, shouldEnableRexSupervision } from "@lionlang/rex";
 import { cleanGitEnv } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
-import { clampOpsPort, isAllowedOpsAction, isLoopbackHost, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
+import { clampOpsPort, computeAutoDrainSlots, isAllowedOpsAction, isLoopbackHost, shouldAutoDrainWorkers, shouldAutoLandMergeQueue, shouldTriggerScheduledResearch, validateInboxUrl } from "./ops-kernel.ts";
 import { collectOpsSnapshot, type OpsManagedProcess, type OpsSnapshot, readResearchInbox } from "./ops-snapshot.ts";
-import { archiveWorkerRunReportFiles, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
+import { archiveWorkerRunReportFiles, buildOpsAutoDrainCmdArgs, buildOpsDashboardUi, buildOpsMergeQueueArgs, buildOpsRetryCmdArgs, buildOpsWorkerCmdArgs, createDefaultOpsUiState, handleOpsMergeItemAction, handleOpsTeamworkAction, normalizeOpsTabValue, type OpsProofCheckResult, type OpsUiState, parseOpsQueryTab, parseOpsQueryToken, persistOpsTokenFile, readOpsRequestBody as readRequestBody, resolveOpsActionMeta, runOpsFormalVerification, sendOpsAdmissionRejection, sendOpsJson as sendJson, tryServeOpsStaticGet, writeInboxItems, writeOpsSseHandshake } from "./ops-ui.ts";
 import { openSharedQueueSession, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { hydrateResearchLeadMetadata, parseRelatedUrlsText } from "./research-execute.ts";
 import { loadResearchRoadmapAsync, promoteRoadmapCandidatesToQueue, type RoadmapCandidateItem } from "./research-promote.ts";
 import { assertBranchIsolatedSafety } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
-import { advanceWorkClock, dismissMergeItem, enqueueMergeItem, enqueueWorkTask, releaseWorkLease, requeueMergeItem } from "./work-queue.ts";
+import { advanceWorkClock, enqueueMergeItem, enqueueWorkTask, releaseWorkLease } from "./work-queue.ts";
 import { curateOpsProposalOnSession } from "./worker-memory-loop.ts";
 
 export interface OpsServerOptions {
   readonly authToken?: string | undefined;
+  readonly autoDrainWorkers?: boolean | undefined;
   readonly autoLandBranches?: boolean | undefined;
   readonly corsOrigins?: readonly string[] | undefined;
   readonly host?: string | undefined;
@@ -106,6 +107,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   let uiState: OpsUiState = createDefaultOpsUiState();
   if (options.autoLandBranches === false) {
     uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoLandBranches": false } };
+  }
+  if (options.autoDrainWorkers === false) {
+    uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoDrainWorkers": false } };
   }
   let rev: number = 1;
   let proofChecks: readonly OpsProofCheckResult[] = [] as readonly OpsProofCheckResult[];
@@ -292,6 +296,13 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       uiState = { ...(uiState), "activeTab": "workers", "selectedProcessId": proc.id, "selectedRunId": uiState.selectedRunId === rid ? undefined : uiState.selectedRunId };
       latestSnap = await buildCurrentSnapshot();
       return `Archived ${rid} and started retry worker for ${tid}`;
+    }
+  }
+  if (type === "set-auto-drain") {
+    {
+      const nextAutoDrain = (typeof value) === "boolean" ? (value as boolean) : ((typeof action["enabled"]) === "boolean" ? (action["enabled"] as boolean) : !(uiState.autonomy.autoDrainWorkers));
+      uiState = { ...(uiState), "autonomy": { ...(uiState.autonomy), "autoDrainWorkers": nextAutoDrain } };
+      return nextAutoDrain ? "Enabled automatic queue-draining workers" : "Paused automatic queue-draining workers";
     }
   }
   if (type === "set-auto-land") {
@@ -600,29 +611,11 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       return type === "auto-resolve-branch" ? `Started auto-resolve merge cycle (${proc.id})` : `Started merge-queue cycle (${proc.id})`;
     }
   }
-  if (type === "requeue-merge-item") {
+  if ((type === "requeue-merge-item") || (type === "dismiss-merge-item")) {
     {
-      const br = (String((action["branch"] ?? ""))).trim();
-      if (br.length === 0) {
-        throw new Error("Missing branch for requeue-merge-item.");
-      }
-      const baseSha = resolveGitSha(repoRoot, "HEAD");
-      const headSha = resolveGitSha(repoRoot, br);
-      const idOpt = (String((action["id"] ?? ""))).trim();
-      const rq = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await requeueMergeItem(h.session, { baseSha, "branch": br, headSha, "id": (idOpt.length > 0 ? idOpt : undefined) })));
+      const msg = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await handleOpsMergeItemAction(h.session, repoRoot, type, action)));
       latestSnap = await buildCurrentSnapshot();
-      return `Requeued ${br} at epoch ${rq.epoch}`;
-    }
-  }
-  if (type === "dismiss-merge-item") {
-    {
-      const target = (String(((action["branch"] ?? action["id"]) ?? ""))).trim();
-      if (target.length === 0) {
-        throw new Error("Missing branch or id for dismiss-merge-item.");
-      }
-      const dm = await withSharedQueueRetry(repoRoot, storePath, (async (h: SharedQueueSessionHandle) => await dismissMergeItem(h.session, target)));
-      latestSnap = await buildCurrentSnapshot();
-      return `Dismissed merge item ${target} (${dm.dismissed} row(s) retracted)`;
+      return msg;
     }
   }
   if (type === "stop-process") {
@@ -680,7 +673,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
       const cookieHeader = (typeof req.headers["cookie"]) === "string" ? (req.headers["cookie"] as string) : "";
       const cookieOk = matchesOpsToken(parseCookieValue(cookieHeader, "lion_ops_session"), authToken);
       const isDocRoot = (reqMethod === "GET") && ((pathOnly === "/") || (pathOnly === "/index.html"));
-      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/"));
+      const isSessionAssetOrSse = (reqMethod === "GET") && ((pathOnly === "/ops-shell.js") || (pathOnly === "/ui-styles.css") || (pathOnly === "/api/ops/events") || pathOnly.startsWith("/api/ops/research-explorer/") || pathOnly.startsWith("/docs/"));
       const queryOk = isDocRoot && matchesOpsToken(parseOpsQueryToken(rawUrl), authToken);
       const requireAuth = reqMethod !== "OPTIONS";
       const tokenOk = isDocRoot ? (bearerOk || cookieOk || queryOk) : (isSessionAssetOrSse ? (bearerOk || cookieOk) : bearerOk);
@@ -798,6 +791,29 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastTriggeredAtMs": nowMs } };
   return true;
 };
+  const maybeAutoDrainWorkers = () => {
+  const autoCfg = uiState.autonomy;
+  if (!(autoCfg.autoDrainWorkers)) {
+    return false;
+  }
+  const runningWorkers = (procs.filter(((p: ManagedProcRecord) => (p.status === "running") && (p.kind === "worker")))).length;
+  const aliveWorkers = (((latestSnap.liveWorkers ?? [])).filter(((w: OpsSnapshot["liveWorkers"][number]) => w.alive))).length;
+  const rawConc = Number(uiState.drafts.workerConcurrency);
+  const targetConc = Number.isFinite(rawConc) && (rawConc > 0) ? Math.floor(rawConc) : 1;
+  const nowMs = Date.now();
+  const cooldownMs = 30_000;
+  const elapsedMs = autoCfg.lastAutoDrainAtMs === 0 ? cooldownMs : (nowMs - autoCfg.lastAutoDrainAtMs);
+  if (!(shouldAutoDrainWorkers(autoCfg.autoDrainWorkers, latestSnap.claimableCount, runningWorkers, aliveWorkers, targetConc, elapsedMs, cooldownMs))) {
+    return false;
+  }
+  const slots = computeAutoDrainSlots(latestSnap.claimableCount, aliveWorkers, targetConc);
+  if (slots <= 0) {
+    return false;
+  }
+  spawnManaged("worker", buildOpsAutoDrainCmdArgs(uiState.drafts, slots, storePath));
+  uiState = { ...(uiState), "autonomy": { ...(autoCfg), "lastAutoDrainAtMs": nowMs } };
+  return true;
+};
   const maybeAutoLandMergeQueue = () => {
   for (const b of latestSnap.branches.workerBranchDetails ?? []) {
     if ((b.status === "orphan") && (b.ahead === 0)) {
@@ -856,6 +872,9 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   if (maybeTriggerScheduledResearch()) {
     uiDirty = true;
   }
+  if (maybeAutoDrainWorkers()) {
+    uiDirty = true;
+  }
   if (maybeAutoLandMergeQueue()) {
     uiDirty = true;
   }
@@ -877,7 +896,7 @@ export const startOpsServer = async (options: OpsServerOptions = {}): Promise<Op
   }
 }), 50) : undefined;
   const pollTimer = pollMs > 0 ? setInterval((() => {
-  if (((sseClients.size > 0) || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0)) && !(pollInFlight)) {
+  if (((sseClients.size > 0) || uiState.autonomy.autoDrainWorkers || uiState.autonomy.autoLandBranches || (uiState.autonomy.researchIntervalMin > 0)) && !(pollInFlight)) {
     {
       pollInFlight = true;
       ((runBackgroundTick()).catch((() => undefined))).finally((() => {
