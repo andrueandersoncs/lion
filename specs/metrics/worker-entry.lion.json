@@ -65,6 +65,10 @@
         ],
         [
           "quote",
+          "no-drain-merge-queue"
+        ],
+        [
+          "quote",
           "once"
         ],
         [
@@ -298,12 +302,15 @@
               ]
             ],
             "drainMergeQueue": [
-              ".call",
-              "args",
-              "flag",
+              "not",
               [
-                "quote",
-                "drain-merge-queue"
+                ".call",
+                "args",
+                "flag",
+                [
+                  "quote",
+                  "no-drain-merge-queue"
+                ]
               ]
             ],
             "effort": [

@@ -34,6 +34,11 @@
       "names": ["gitExec", "resolveGitSha"]
     },
     {
+      "from": "./queue-cli.ts",
+      "names": ["withSharedQueueRetry"],
+      "typeNames": ["SharedQueueSessionHandle"]
+    },
+    {
       "from": "./research-ledger.ts",
       "names": ["defaultResearchLedgerPath", "isoWeekKeyFromDateCompact", "readResearchLedgerSnapshot", "recordResearchLedgerEntry"]
     },
@@ -44,11 +49,15 @@
     },
     {
       "from": "./research-runner-kernel.ts",
-      "names": ["assertBranchIsolatedSafety", "evaluateRunnerCycleAllowance", "formatAutoBranchName"]
+      "names": ["assertBranchIsolatedSafety", "canAutoLandResearchBranch", "evaluateRunnerCycleAllowance", "formatAutoBranchName"]
     },
     {
       "from": "./sources.ts",
       "names": ["REPOSITORY"]
+    },
+    {
+      "from": "./work-queue.ts",
+      "names": ["enqueueMergeItem"]
     }
   ],
   "interfaces": {
@@ -56,8 +65,8 @@
     "ResearchAuditMetrics": "{\n  readonly candidatesCount: number;\n  readonly checks: ResearchQualityChecks;\n  readonly closedObligationsCount: number;\n  readonly detailLog: readonly string[];\n  readonly externalPublishersCount: number;\n  readonly liveCapProbesCount: number;\n  readonly reportBytes: number;\n  readonly scorecard: ResearchQualityScorecard;\n}",
     "ResearchExecutionCharter": "{\n  readonly allowAutoMergeToMain: boolean;\n  readonly budget: {\n    readonly circuitBreakerMinPromotions: number;\n    readonly circuitBreakerWindow: number;\n    readonly dailyMaxCents: number;\n    readonly perRunMaxCents: number;\n    readonly tier2DeepDiveCostCents: number;\n    readonly weeklyMaxCents: number;\n  };\n  readonly schedule: {\n    readonly branchPrefix: string;\n    readonly digestDir: string;\n    readonly mergeCommand: string;\n  };\n}",
     "AutonomousResearchAgentOutcome": "{\n  readonly cacheReadTokens?: number | undefined;\n  readonly costUsd: number;\n  readonly error?: string | undefined;\n  readonly finalText: string;\n  readonly inputTokens?: number | undefined;\n  readonly ok: boolean;\n  readonly outputTokens?: number | undefined;\n  readonly tokens: number;\n  readonly turns: number;\n}",
-    "AutonomousResearchRunOptions": "{\n  readonly charter: ResearchExecutionCharter;\n  readonly dateCompact: string;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly model?: string | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
-    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly ok: boolean;\n  readonly prefix: string;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
+    "AutonomousResearchRunOptions": "{\n  readonly autoLand?: boolean | undefined;\n  readonly charter: ResearchExecutionCharter;\n  readonly dateCompact: string;\n  readonly domain?: string | undefined;\n  readonly dryRun?: boolean | undefined;\n  readonly executeAgent?: ((ctx: { readonly branchName: string; readonly isRepair: boolean; readonly prefix: string; readonly prompt: string; readonly slug: string; readonly worktreeDir: string }) => Promise<AutonomousResearchAgentOutcome>) | undefined;\n  readonly fetchFn?: typeof fetch | undefined;\n  readonly leadId: string;\n  readonly ledgerPath?: string | undefined;\n  readonly level?: string | undefined;\n  readonly model?: string | undefined;\n  readonly notes?: string | undefined;\n  readonly printTimeout?: string | undefined;\n  readonly repoRoot?: string | undefined;\n  readonly runner?: AgentRunnerKind | undefined;\n  readonly runnerBin?: string | undefined;\n  readonly storePath?: string | undefined;\n  readonly title?: string | undefined;\n  readonly url: string;\n}",
+    "AutonomousResearchRunReport": "{\n  readonly audit: ResearchAuditMetrics;\n  readonly branchName: string;\n  readonly changedFiles: readonly string[];\n  readonly commitSha: string;\n  readonly completedAt: string;\n  readonly costCents: number;\n  readonly costUsd: number;\n  readonly digestPath: string;\n  readonly domain: string;\n  readonly dryRun: boolean;\n  readonly error: string | undefined;\n  readonly id: string;\n  readonly leadId: string;\n  readonly level: string;\n  readonly mergeCommand: string;\n  readonly mergeQueued?: boolean | undefined;\n  readonly ok: boolean;\n  readonly prefix: string;\n  readonly repairAttempted: boolean;\n  readonly reportMarkdown: string;\n  readonly reportPath: string;\n  readonly slug: string;\n  readonly title: string;\n  readonly tokens: number;\n  readonly turns: number;\n  readonly url: string;\n  readonly verdictSummary: string;\n  readonly wipSaved: boolean;\n}"
   },
   "constants": [
     {
@@ -800,6 +809,7 @@
         ["define", "wtDir", ["join", "repoRoot", ["quote", ".cache/research-worktrees"], "runId"]],
         ["if", ["existsSync", "wtDir"], ["block", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "remove"], ["quote", "--force"], "wtDir"]], ["rmSync", "wtDir", { "force": true, "recursive": true }]]],
         ["mkdirSync", ["dirname", "wtDir"], { "recursive": true }],
+        ["define", "baseSha", ["resolveGitSha", "repoRoot", ["quote", "HEAD"]]],
         ["define", "addRes", ["gitExec", "repoRoot", ["array/make", ["quote", "worktree"], ["quote", "add"], ["quote", "-B"], "branchName", "wtDir", ["quote", "HEAD"]]]],
         ["if", ["not", [".", "addRes", "ok"]], ["throw", ["new", "Error", ["template", ["quote", "git worktree add failed: "], [".", "addRes", "stderr"]]]]],
         [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] created isolated worktree on "], "branchName", ["quote", " ("], [".", "meta", "domain"], ["quote", " / "], [".", "meta", "level"], ["quote", ")\n"]]],
@@ -931,7 +941,7 @@
                 ["quote", " / "],
                 [".", [".", "audit", "scorecard"], "totalCount"],
                 ["quote", "** ("],
-                ["if", "ok", ["quote", "PASSED — ready for HITL review"], ["template", ["quote", "FAILED: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]]]],
+                ["if", "ok", ["if", ["canAutoLandResearchBranch", [".", "charter", "allowAutoMergeToMain"], "ok", "branchName"], ["quote", "PASSED — 12/12 gates verified, queued for automatic landing on main"], ["quote", "PASSED — 12/12 gates verified, ready to land"]], ["template", ["quote", "FAILED: "], [".call", [".", [".", "audit", "scorecard"], "failingGates"], "join", ["quote", ", "]]]],
                 ["quote", ")\n- **Evidence Depth:** "],
                 [".", "audit", "externalPublishersCount"],
                 ["quote", " external publishers · "],
@@ -940,11 +950,10 @@
                 [".", "audit", "closedObligationsCount"],
                 ["quote", " closed obligations · "],
                 [".", "audit", "liveCapProbesCount"],
-                ["quote", " live capability probes\n- **Human Merge Approval:** inspect `research/runs/"],
+                ["quote", " live capability probes\n- **Landing:** report in `research/runs/"],
                 "slug",
-                ["quote", "/report.md` and run `"],
-                [".", [".", "charter", "schedule"], "mergeCommand"],
-                ["quote", "` (never auto-merged to main).\n"]
+                ["quote", "/report.md`; "],
+                ["if", ["canAutoLandResearchBranch", [".", "charter", "allowAutoMergeToMain"], "ok", "branchName"], ["template", ["quote", "12/12 gates passed — queued for automatic speculative merge onto `main` via `"], [".", [".", "charter", "schedule"], "mergeCommand"], ["quote", "`.\n"]], ["template", ["quote", "run `"], [".", [".", "charter", "schedule"], "mergeCommand"], ["quote", "` after verification.\n"]]]
               ],
               ["quote", "utf8"]
             ],
@@ -976,6 +985,23 @@
         ["rmSync", "wtDir", { "force": true, "recursive": true }],
         ["define", "costCents", ["estimateResearchRunCostCents", "totalCostUsd", "totalInputTokens", "totalOutputTokens", "totalCacheReadTokens", "totalTokens", [".", [".", "charter", "budget"], "tier2DeepDiveCostCents"]]],
         ["define", "verdictSummary", ["if", ["number/greaterThan", [".", "reportMarkdown", "length"], 0], ["extractVerdictExcerpt", "reportMarkdown"], ["??", "errMsg", ["quote", "(no report produced)"]]]],
+        ["let", "mergeQueued", false, "boolean"],
+        [
+          "if",
+          ["and", "ok", ["!=", [".", "options", "autoLand"], false], ["number/greaterThan", [".", "commitSha", "length"], 0], ["canAutoLandResearchBranch", [".", "charter", "allowAutoMergeToMain"], "ok", "branchName"]],
+          [
+            "try",
+            [
+              "block",
+              ["define", "mqId", ["template", ["quote", "mq-res-"], "runId"]],
+              ["ts/await", ["withSharedQueueRetry", "repoRoot", [".", "options", "storePath"], ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["enqueueMergeItem", [".", "h", "session"], { "baseSha": "baseSha", "branch": "branchName", "epoch": 1, "headSha": "commitSha", "id": "mqId", "status": ["quote", "queued"] }]]]]],
+              ["set!", "mergeQueued", true],
+              [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] 12/12 gates passed — auto-enqueued "], "branchName", ["quote", " into speculative merge queue ("], "mqId", ["quote", ")\n"]]]
+            ],
+            "mqErr",
+            [".call", [".", ["global", "process"], "stderr"], "write", ["template", ["quote", "[research] merge-queue auto-enqueue skipped: "], ["ts/call", ["global", "String"], "mqErr"], ["quote", "\n"]]]
+          ]
+        ],
         [
           "define",
           "finalReport",
@@ -995,6 +1021,7 @@
             "leadId": [".", "options", "leadId"],
             "level": [".", "meta", "level"],
             "mergeCommand": [".", [".", "charter", "schedule"], "mergeCommand"],
+            "mergeQueued": "mergeQueued",
             "ok": "ok",
             "prefix": "prefix",
             "repairAttempted": "repairAttempted",

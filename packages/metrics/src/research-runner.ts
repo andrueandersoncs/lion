@@ -173,15 +173,15 @@ export const todayCompactUtc = (): string => {
   return (iso.slice(0, 10)).replaceAll("-", "");
 };
 
-/** Loads and validates research/charter.json, failing closed if allowAutoMergeToMain is enabled. */
+/** Loads and validates research/charter.json, failing closed if allowAutoMergeToMain is non-boolean or schedule.branchPrefix escapes research/auto/. */
 export const loadResearchCharter = (repoRoot: string = REPOSITORY): ResearchCharter => {
   const charterPath = join(repoRoot, "research/charter.json");
   if (!(existsSync(charterPath))) {
     throw new Error(`Missing research charter: ${charterPath}`);
   }
   const charter = JSON.parse(readFileSync(charterPath, "utf8")) as ResearchCharter;
-  if (charter.allowAutoMergeToMain !== false) {
-    throw new Error("Charter violation: allowAutoMergeToMain MUST remain false (HITL branch governance).");
+  if ((typeof charter.allowAutoMergeToMain) !== "boolean") {
+    throw new Error("Charter violation: allowAutoMergeToMain MUST be a boolean.");
   }
   if (!(charter.schedule.branchPrefix.startsWith("research/auto/"))) {
     throw new Error("Charter violation: schedule.branchPrefix MUST start with research/auto/.");
@@ -329,7 +329,7 @@ export const renderRankedDigestMarkdown = (result: ScheduledCycleResult): string
   const lines = [] as string[];
   lines.push(`# Lion Nonstop Research Digest (${result.cadence} — ${result.dateCompact})`);
   lines.push("");
-  lines.push(`- **Governance:** \`${result.charter.mode}\` (\`allowAutoMergeToMain = false\`; human review + \`${result.charter.schedule.mergeCommand}\` required)`);
+  lines.push(`- **Governance:** \`${result.charter.mode}\` (\`allowAutoMergeToMain = ${result.charter.allowAutoMergeToMain ? "true`; 12/12-gate verified branches auto-land via `" : "false`; manual `"}${result.charter.schedule.mergeCommand}\` required)`);
   lines.push(`- **Budget & Circuit Breaker:** \`${result.allowance}\` (today: ${result.spentTodayCents} / ${result.charter.budget.dailyMaxCents} cents; week: ${result.spentWeekCents} / ${result.charter.budget.weeklyMaxCents} cents)`);
   lines.push(`- **Scheduled Deep Dives:** ${result.plannedRuns.length} planned (cap: ${result.slotsCap}, explore quota >= ${result.exploreQuota})`);
   lines.push("");

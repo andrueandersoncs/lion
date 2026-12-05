@@ -166,9 +166,7 @@ export const DEFAULT_WORKER_MAX_ATTEMPTS: number = 3;
 
 export const DEFAULT_WORKER_VALIDATE_CMD: string = "bun run extract --check && bun run policy && bun run check && bun run history check && bun run affected --run";
 
-const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --regen-cmd <cmd>       Single-batch regen command run before validation during --drain-merge-queue\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
-
-const LOCAL_STORE_CHAINS: Map<string, Promise<unknown>> = new Map();
+const WORKER_CLI_USAGE: string = "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n";
 
 /** Converts a completed or failed worker run into a redacted canonical ATIF-v1.6 Lion trace ingestion program (trace_run, trace_step, trace_screening, stage1_trace_memory) with any missing trace schema declarations prepended. */
 export const buildWorkerRunTraceIngestProgram = (input: WorkerTraceRunInput, existingRelations: ReadonlySet<string> | undefined = undefined): { readonly contentHash: string; readonly program: readonly unknown[]; readonly runId: string; readonly screening: unknown; readonly stepCount: number } => {
@@ -278,25 +276,8 @@ export const sanitizeBranchSegment = (raw: string): string => {
   return out.length > 0 ? out : "task";
 };
 
-const withSharedQueueRetry = async <T>(repoRoot: string, storePath: string, fn: (session: SharedQueueSessionHandle["session"]) => Promise<T>, maxAttempts = 8): Promise<T> => {
-  const prev = LOCAL_STORE_CHAINS.get(storePath) ?? Promise.resolve();
-  let release: () => void = () => undefined;
-  const gate = new Promise(((r) => {
-  release = () => r(undefined);
-}));
-  LOCAL_STORE_CHAINS.set(storePath, prev.then((() => gate)));
-  await prev;
-  try {
-    const out = await runWithSharedQueueRetry(repoRoot, storePath, (async (handle) => await fn(handle.session)), maxAttempts);
-    release();
-    return out;
-  } catch (outerErr) {
-    {
-      release();
-      throw outerErr;
-    }
-  }
-};
+const withSharedQueueRetry = async <T>(repoRoot: string, storePath: string, fn: (session: SharedQueueSessionHandle["session"]) => Promise<T>, maxAttempts = 8): Promise<T> =>
+  runWithSharedQueueRetry(repoRoot, storePath, (async (handle) => await fn(handle.session)), maxAttempts);
 
 /** Parses NUL-delimited `git status --porcelain -z -uall` output without trimming leading status spaces, preserving leading dots on dotfiles and skipping rename source tokens. */
 export const parsePorcelainZPaths = (rawStdout: string): readonly string[] => {
@@ -830,6 +811,32 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
   let mergeReport: GitMergeCycleReport | undefined = undefined;
   let idlePolls: number = 0;
   let watchWaves: number = 0;
+  const shouldDrainMerge = options.drainMergeQueue !== false;
+  let mergeDrainChain: Promise<void> = Promise.resolve();
+  const drainMergeNow = async () => {
+  const prev = mergeDrainChain;
+  let release: () => void = () => undefined;
+  mergeDrainChain = new Promise(((r: () => void) => {
+  release = r;
+}));
+  await prev;
+  try {
+    {
+      const waveMerge = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd")), "conflictEffort": options.effort, "conflictModel": options.model, "conflictRunner": options.runner, "drainAll": true, "dryRun": false, "maxAttempts": (options.maxAttempts ?? DEFAULT_WORKER_MAX_ATTEMPTS), "noDefaultValidate": options.noDefaultValidate, "regenCmd": (options.regenCmd !== undefined ? options.regenCmd : ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd") && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_MERGE_REGEN_CMD : undefined)), repoRoot, storePath, targetBranch, "validateCmd": (options.validateCmd !== undefined ? options.validateCmd : ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd") && (options.noDefaultValidate !== true) && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_WORKER_VALIDATE_CMD : undefined)) });
+      if (mergeReport === undefined) {
+        mergeReport = waveMerge;
+      } else {
+        mergeReport = { "cycle": { "batchSize": (mergeReport.cycle.batchSize + waveMerge.cycle.batchSize), "bisectionSteps": (mergeReport.cycle.bisectionSteps + waveMerge.cycle.bisectionSteps), "deferred": waveMerge.cycle.deferred, "merged": [...(mergeReport.cycle.merged), ...(waveMerge.cycle.merged)], "nextWindow": waveMerge.cycle.nextWindow, "rejected": [...(mergeReport.cycle.rejected), ...(waveMerge.cycle.rejected)], "validationsRun": (mergeReport.cycle.validationsRun + waveMerge.cycle.validationsRun) }, "dryRun": waveMerge.dryRun, "finalTargetSha": waveMerge.finalTargetSha, "initialTargetSha": mergeReport.initialTargetSha, "targetBranch": waveMerge.targetBranch };
+      }
+      release();
+    }
+  } catch (drainErr) {
+    {
+      release();
+      throw drainErr;
+    }
+  }
+};
   while (true) {
     watchWaves += 1;
     const beforeWave = outcomes.length;
@@ -874,20 +881,16 @@ export const runWorkerPool = async (options: WorkerPoolOptions = {  }): Promise<
     }
     const outcome = await executeSingleClaimedTask(repoRoot, storePath, targetBranch, agentId, claimed.receipt, claimed.title, claimed.magnitude, ttlMs, options);
     outcomes.push(outcome);
+    if (shouldDrainMerge && outcome.ok && outcome.mergedQueued) {
+      await drainMergeNow();
+    }
   }
 })));
     const waveAdded = outcomes.length - beforeWave;
-    if ((options.drainMergeQueue === true) && ((waveAdded > 0) || ((watchWaves === 1) && !(watchMode)))) {
-      {
-        const waveMerge = await runGitSpeculativeMergeCycle({ "autoResolveConflicts": ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd")), "conflictEffort": options.effort, "conflictModel": options.model, "conflictRunner": options.runner, "drainAll": true, "dryRun": false, "maxAttempts": (options.maxAttempts ?? DEFAULT_WORKER_MAX_ATTEMPTS), "noDefaultValidate": options.noDefaultValidate, "regenCmd": (options.regenCmd !== undefined ? options.regenCmd : ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd") && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_MERGE_REGEN_CMD : undefined)), repoRoot, storePath, targetBranch, "validateCmd": (options.validateCmd !== undefined ? options.validateCmd : ((options.executeTask === undefined) && ((options.runner ?? "agy") !== "cmd") && (options.noDefaultValidate !== true) && existsSync(join(repoRoot, "policy/spec-targets.json")) ? DEFAULT_WORKER_VALIDATE_CMD : undefined)) });
-        if (mergeReport === undefined) {
-          mergeReport = waveMerge;
-        } else {
-          mergeReport = { "cycle": { "batchSize": (mergeReport.cycle.batchSize + waveMerge.cycle.batchSize), "bisectionSteps": (mergeReport.cycle.bisectionSteps + waveMerge.cycle.bisectionSteps), "deferred": waveMerge.cycle.deferred, "merged": [...(mergeReport.cycle.merged), ...(waveMerge.cycle.merged)], "nextWindow": waveMerge.cycle.nextWindow, "rejected": [...(mergeReport.cycle.rejected), ...(waveMerge.cycle.rejected)], "validationsRun": (mergeReport.cycle.validationsRun + waveMerge.cycle.validationsRun) }, "dryRun": waveMerge.dryRun, "finalTargetSha": waveMerge.finalTargetSha, "initialTargetSha": mergeReport.initialTargetSha, "targetBranch": waveMerge.targetBranch };
-        }
-      }
+    if (shouldDrainMerge && ((waveAdded > 0) || ((watchWaves === 1) && !(watchMode)))) {
+      await drainMergeNow();
     }
-    if (!(watchMode) && ((options.once === true) || (waveAdded === 0) || (options.drainMergeQueue !== true))) {
+    if (!(watchMode) && ((options.once === true) || (waveAdded === 0) || !(shouldDrainMerge))) {
       break;
     }
     if (!(watchMode)) {

@@ -221,17 +221,7 @@
       "type": "string",
       "value": [
         "quote",
-        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --regen-cmd <cmd>       Single-batch regen command run before validation during --drain-merge-queue\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Run speculative merge-queue cycle after each active wave\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
-      ]
-    },
-    {
-      "name": "LOCAL_STORE_CHAINS",
-      "export": false,
-      "runtimeOnly": true,
-      "type": "Map<string, Promise<unknown>>",
-      "value": [
-        "new",
-        "Map"
+        "Usage: bun run worker [options]\n\nOptions:\n  --concurrency <n>       Parallel worker count (1..16, default: 2)\n  --runner <agy|claude|cmd> Headless agent runner (default: agy)\n  --runner-bin <path>     Explicit path to agy or claude executable\n  --model <id>            Model id (default: gemini-4-neon-high)\n  --effort <level>        Reasoning effort for agy (low|medium|high|xhigh|max, default: high)\n  --print-timeout <dur>   Headless agy timeout (default: 0s = no timeout)\n  --max-repairs <n>       Automatic self-repair continuation passes on gate failure (0..3, default: 1)\n  --cmd <shell-cmd>       Custom shell executor when --runner cmd is used\n  --target <branch>       Target branch to fork from & merge into (default: main)\n  --run <slug>            Only claim tasks belonging to research run [<slug>]\n  --task <id-or-prefix>   Only claim open tasks matching this ID, prefix, or comma-separated IDs\n  --match <substr>        Only claim tasks whose ID or title contains <substr>\n  --max-attempts <n>      Quarantine persistently failing tasks after N attempts (default: 3)\n  --scope <write:p,read:p> Optional scope lock(s) added alongside per-task [scope:...] tags\n  --ttl <ms>              Lease TTL in milliseconds (default: 300000)\n  --watch                 Keep polling for arriving tasks as a continuous swarm daemon\n  --poll <ms>             Daemon poll interval in ms (100..60000, default: 2000)\n  --max-idle <n>          Stop --watch daemon after N consecutive idle polls (default: 0 = forever)\n  --max-tasks <n>         Maximum tasks processed per worker slot per wave\n  --max-turns <n>         Maximum turns for claude runner (default: 30)\n  --validate-cmd <cmd>    Verification command run before enqueuing merge item\n  --regen-cmd <cmd>       Single-batch regen command run before validation during merge landing\n  --no-default-validate   Disable default repo verification gate (extract/policy/check/history/affected)\n  --strict-procedure      Fail closed if M/L/P-N or research tasks miss required procedure deliverables\n  --drain-merge-queue     Immediately land completed tasks onto target branch via merge-queue (default: ON)\n  --no-drain-merge-queue  Leave completed worker branches queued without immediate merge-queue landing\n  --once                  Each worker executes at most one claimed task per wave\n  --store <path>          Override shared SQLite WAL path (default: <git-common-dir>/lion-project.sqlite)\n  --prefix <id>           Worker agent-id prefix (default: worker)\n  --json                  Emit structured JSON report\n  --help                  Show this help message\n"
       ]
     }
   ],
@@ -668,146 +658,15 @@
       "returns": "Promise<T>",
       "runtimeOnly": true,
       "body": [
-        "begin",
+        "runWithSharedQueueRetry",
+        "repoRoot",
+        "storePath",
         [
-          "define",
-          "prev",
-          [
-            "??",
-            [
-              ".call",
-              "LOCAL_STORE_CHAINS",
-              "get",
-              "storePath"
-            ],
-            [
-              ".call",
-              [
-                "global",
-                "Promise"
-              ],
-              "resolve"
-            ]
-          ]
+          "ts/async-lambda",
+          ["handle"],
+          ["ts/await", ["ts/call", "fn", [".", "handle", "session"]]]
         ],
-        [
-          "let",
-          "release",
-          [
-            "lambda",
-            [],
-            [
-              "undefined"
-            ]
-          ],
-          "() => void"
-        ],
-        [
-          "define",
-          "gate",
-          [
-            "new",
-            "Promise",
-            [
-              "lambda",
-              [
-                "r"
-              ],
-              [
-                "set!",
-                "release",
-                [
-                  "lambda",
-                  [],
-                  [
-                    "ts/call",
-                    "r",
-                    [
-                      "undefined"
-                    ]
-                  ]
-                ]
-              ]
-            ]
-          ]
-        ],
-        [
-          ".call",
-          "LOCAL_STORE_CHAINS",
-          "set",
-          "storePath",
-          [
-            ".call",
-            "prev",
-            "then",
-            [
-              "lambda",
-              [],
-              "gate"
-            ]
-          ]
-        ],
-        [
-          "ts/await",
-          "prev"
-        ],
-        [
-          "try",
-          [
-            "begin",
-            [
-              "define",
-              "out",
-              [
-                "ts/await",
-                [
-                  "runWithSharedQueueRetry",
-                  "repoRoot",
-                  "storePath",
-                  [
-                    "ts/async-lambda",
-                    [
-                      "handle"
-                    ],
-                    [
-                      "ts/await",
-                      [
-                        "ts/call",
-                        "fn",
-                        [
-                          ".",
-                          "handle",
-                          "session"
-                        ]
-                      ]
-                    ]
-                  ],
-                  "maxAttempts"
-                ]
-              ]
-            ],
-            [
-              "ts/call",
-              "release"
-            ],
-            [
-              "return",
-              "out"
-            ]
-          ],
-          "outerErr",
-          [
-            "block",
-            [
-              "ts/call",
-              "release"
-            ],
-            [
-              "throw",
-              "outerErr"
-            ]
-          ]
-        ]
+        "maxAttempts"
       ]
     },
     {
@@ -2874,6 +2733,104 @@
           "number"
         ],
         [
+          "define",
+          "shouldDrainMerge",
+          ["!=", [".", "options", "drainMergeQueue"], false]
+        ],
+        [
+          "let",
+          "mergeDrainChain",
+          [".call", ["global", "Promise"], "resolve"],
+          "Promise<void>"
+        ],
+        [
+          "define",
+          "drainMergeNow",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "begin",
+              ["define", "prev", "mergeDrainChain"],
+              ["let", "release", ["lambda", [], ["undefined"]], "() => void"],
+              ["set!", "mergeDrainChain", ["new", "Promise", ["lambda", [["r", "() => void"]], ["set!", "release", "r"]]]],
+              ["ts/await", "prev"],
+              [
+                "try",
+                [
+                  "block",
+                  [
+                    "define",
+                    "waveMerge",
+                    [
+                      "ts/await",
+                      [
+                        "runGitSpeculativeMergeCycle",
+                        {
+                          "autoResolveConflicts": ["and", ["=", [".", "options", "executeTask"], ["undefined"]], ["!=", ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", "cmd"]]],
+                          "conflictEffort": [".", "options", "effort"],
+                          "conflictModel": [".", "options", "model"],
+                          "conflictRunner": [".", "options", "runner"],
+                          "drainAll": true,
+                          "dryRun": false,
+                          "maxAttempts": ["??", [".", "options", "maxAttempts"], "DEFAULT_WORKER_MAX_ATTEMPTS"],
+                          "noDefaultValidate": [".", "options", "noDefaultValidate"],
+                          "regenCmd": [
+                            "cond",
+                            [["not", ["=", [".", "options", "regenCmd"], ["undefined"]]], [".", "options", "regenCmd"]],
+                            [["and", ["=", [".", "options", "executeTask"], ["undefined"]], ["!=", ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", "cmd"]], ["existsSync", ["join", "repoRoot", ["quote", "policy/spec-targets.json"]]]], "DEFAULT_MERGE_REGEN_CMD"],
+                            ["else", ["undefined"]]
+                          ],
+                          "repoRoot": "repoRoot",
+                          "storePath": "storePath",
+                          "targetBranch": "targetBranch",
+                          "validateCmd": [
+                            "cond",
+                            [["not", ["=", [".", "options", "validateCmd"], ["undefined"]]], [".", "options", "validateCmd"]],
+                            [["and", ["=", [".", "options", "executeTask"], ["undefined"]], ["!=", ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", "cmd"]], ["!=", [".", "options", "noDefaultValidate"], true], ["existsSync", ["join", "repoRoot", ["quote", "policy/spec-targets.json"]]]], "DEFAULT_WORKER_VALIDATE_CMD"],
+                            ["else", ["undefined"]]
+                          ]
+                        }
+                      ]
+                    ]
+                  ],
+                  [
+                    "if",
+                    ["=", "mergeReport", ["undefined"]],
+                    ["set!", "mergeReport", "waveMerge"],
+                    [
+                      "set!",
+                      "mergeReport",
+                      {
+                        "cycle": {
+                          "batchSize": ["number/add", [".", [".", "mergeReport", "cycle"], "batchSize"], [".", [".", "waveMerge", "cycle"], "batchSize"]],
+                          "bisectionSteps": ["number/add", [".", [".", "mergeReport", "cycle"], "bisectionSteps"], [".", [".", "waveMerge", "cycle"], "bisectionSteps"]],
+                          "deferred": [".", [".", "waveMerge", "cycle"], "deferred"],
+                          "merged": ["array/make", ["spread", [".", [".", "mergeReport", "cycle"], "merged"]], ["spread", [".", [".", "waveMerge", "cycle"], "merged"]]],
+                          "nextWindow": [".", [".", "waveMerge", "cycle"], "nextWindow"],
+                          "rejected": ["array/make", ["spread", [".", [".", "mergeReport", "cycle"], "rejected"]], ["spread", [".", [".", "waveMerge", "cycle"], "rejected"]]],
+                          "validationsRun": ["number/add", [".", [".", "mergeReport", "cycle"], "validationsRun"], [".", [".", "waveMerge", "cycle"], "validationsRun"]]
+                        },
+                        "dryRun": [".", "waveMerge", "dryRun"],
+                        "finalTargetSha": [".", "waveMerge", "finalTargetSha"],
+                        "initialTargetSha": [".", "mergeReport", "initialTargetSha"],
+                        "targetBranch": [".", "waveMerge", "targetBranch"]
+                      }
+                    ]
+                  ],
+                  ["ts/call", "release"]
+                ],
+                "drainErr",
+                [
+                  "block",
+                  ["ts/call", "release"],
+                  ["throw", "drainErr"]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
           "while",
           true,
           [
@@ -3151,6 +3108,11 @@
                         "outcomes",
                         "push",
                         "outcome"
+                      ],
+                      [
+                        "if",
+                        ["and", "shouldDrainMerge", [".", "outcome", "ok"], [".", "outcome", "mergedQueued"]],
+                        ["ts/await", ["ts/call", "drainMergeNow"]]
                       ]
                     ]
                   ]
@@ -3175,15 +3137,7 @@
             "if",
             [
               "and",
-              [
-                "=",
-                [
-                  ".",
-                  "options",
-                  "drainMergeQueue"
-                ],
-                true
-              ],
+              "shouldDrainMerge",
               [
                 "or",
                 [
@@ -3205,75 +3159,14 @@
                 ]
               ]
             ],
-            [
-              "block",
-              [
-                "define",
-                "waveMerge",
-                [
-                  "ts/await",
-                  [
-                    "runGitSpeculativeMergeCycle",
-                    {
-                      "autoResolveConflicts": ["and", ["=", [".", "options", "executeTask"], ["undefined"]], ["!=", ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", "cmd"]]],
-                      "conflictEffort": [".", "options", "effort"],
-                      "conflictModel": [".", "options", "model"],
-                      "conflictRunner": [".", "options", "runner"],
-                      "drainAll": true,
-                      "dryRun": false,
-                      "maxAttempts": ["??", [".", "options", "maxAttempts"], "DEFAULT_WORKER_MAX_ATTEMPTS"],
-                      "noDefaultValidate": [".", "options", "noDefaultValidate"],
-                      "regenCmd": [
-                        "cond",
-                        [["not", ["=", [".", "options", "regenCmd"], ["undefined"]]], [".", "options", "regenCmd"]],
-                        [["and", ["=", [".", "options", "executeTask"], ["undefined"]], ["!=", ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", "cmd"]], ["existsSync", ["join", "repoRoot", ["quote", "policy/spec-targets.json"]]]], "DEFAULT_MERGE_REGEN_CMD"],
-                        ["else", ["undefined"]]
-                      ],
-                      "repoRoot": "repoRoot",
-                      "storePath": "storePath",
-                      "targetBranch": "targetBranch",
-                      "validateCmd": [
-                        "cond",
-                        [["not", ["=", [".", "options", "validateCmd"], ["undefined"]]], [".", "options", "validateCmd"]],
-                        [["and", ["=", [".", "options", "executeTask"], ["undefined"]], ["!=", ["??", [".", "options", "runner"], ["quote", "agy"]], ["quote", "cmd"]], ["!=", [".", "options", "noDefaultValidate"], true], ["existsSync", ["join", "repoRoot", ["quote", "policy/spec-targets.json"]]]], "DEFAULT_WORKER_VALIDATE_CMD"],
-                        ["else", ["undefined"]]
-                      ]
-                    }
-                  ]
-                ]
-              ],
-              [
-                "if",
-                ["=", "mergeReport", ["undefined"]],
-                ["set!", "mergeReport", "waveMerge"],
-                [
-                  "set!",
-                  "mergeReport",
-                  {
-                    "cycle": {
-                      "batchSize": ["number/add", [".", [".", "mergeReport", "cycle"], "batchSize"], [".", [".", "waveMerge", "cycle"], "batchSize"]],
-                      "bisectionSteps": ["number/add", [".", [".", "mergeReport", "cycle"], "bisectionSteps"], [".", [".", "waveMerge", "cycle"], "bisectionSteps"]],
-                      "deferred": [".", [".", "waveMerge", "cycle"], "deferred"],
-                      "merged": ["array/make", ["spread", [".", [".", "mergeReport", "cycle"], "merged"]], ["spread", [".", [".", "waveMerge", "cycle"], "merged"]]],
-                      "nextWindow": [".", [".", "waveMerge", "cycle"], "nextWindow"],
-                      "rejected": ["array/make", ["spread", [".", [".", "mergeReport", "cycle"], "rejected"]], ["spread", [".", [".", "waveMerge", "cycle"], "rejected"]]],
-                      "validationsRun": ["number/add", [".", [".", "mergeReport", "cycle"], "validationsRun"], [".", [".", "waveMerge", "cycle"], "validationsRun"]]
-                    },
-                    "dryRun": [".", "waveMerge", "dryRun"],
-                    "finalTargetSha": [".", "waveMerge", "finalTargetSha"],
-                    "initialTargetSha": [".", "mergeReport", "initialTargetSha"],
-                    "targetBranch": [".", "waveMerge", "targetBranch"]
-                  }
-                ]
-              ]
-            ]
+            ["ts/await", ["ts/call", "drainMergeNow"]]
           ],
           [
             "if",
             [
               "and",
               ["not", "watchMode"],
-              ["or", ["=", [".", "options", "once"], true], ["=", "waveAdded", 0], ["!=", [".", "options", "drainMergeQueue"], true]]
+              ["or", ["=", [".", "options", "once"], true], ["=", "waveAdded", 0], ["not", "shouldDrainMerge"]]
             ],
             [
               "break"

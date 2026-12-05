@@ -12,10 +12,12 @@ import { dirname, join } from "node:path";
 import { type AgentRunnerKind, runAgentPromptAsync } from "./agent-runner.ts";
 import { cleanGitEnv, gitEnvForCwd } from "./git-env.ts";
 import { gitExec, resolveGitSha } from "./merge-queue-cli.ts";
+import { type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { defaultResearchLedgerPath, isoWeekKeyFromDateCompact, readResearchLedgerSnapshot, recordResearchLedgerEntry } from "./research-ledger.ts";
 import { deriveResearchSlug, deriveShortPrefixFromSlug, estimateResearchRunCostCents, evaluateResearchQualityGates, extractArxivIdFromUrl, extractVerdictExcerpt, inferDomainFromText, inferLevelFromText, type ResearchQualityChecks, type ResearchQualityScorecard, selectResearchRunDecision } from "./research-quality-kernel.ts";
-import { assertBranchIsolatedSafety, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
+import { assertBranchIsolatedSafety, canAutoLandResearchBranch, evaluateRunnerCycleAllowance, formatAutoBranchName } from "./research-runner-kernel.ts";
 import { REPOSITORY } from "./sources.ts";
+import { enqueueMergeItem } from "./work-queue.ts";
 
 export interface HydratedLeadMetadata {
   readonly abstract: string;
@@ -72,6 +74,7 @@ export interface AutonomousResearchAgentOutcome {
 }
 
 export interface AutonomousResearchRunOptions {
+  readonly autoLand?: boolean | undefined;
   readonly charter: ResearchExecutionCharter;
   readonly dateCompact: string;
   readonly domain?: string | undefined;
@@ -87,6 +90,7 @@ export interface AutonomousResearchRunOptions {
   readonly repoRoot?: string | undefined;
   readonly runner?: AgentRunnerKind | undefined;
   readonly runnerBin?: string | undefined;
+  readonly storePath?: string | undefined;
   readonly title?: string | undefined;
   readonly url: string;
 }
@@ -107,6 +111,7 @@ export interface AutonomousResearchRunReport {
   readonly leadId: string;
   readonly level: string;
   readonly mergeCommand: string;
+  readonly mergeQueued?: boolean | undefined;
   readonly ok: boolean;
   readonly prefix: string;
   readonly repairAttempted: boolean;
@@ -485,6 +490,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
     }
   }
   mkdirSync(dirname(wtDir), { "recursive": true });
+  const baseSha = resolveGitSha(repoRoot, "HEAD");
   const addRes = gitExec(repoRoot, ["worktree", "add", "-B", branchName, wtDir, "HEAD"]);
   if (!(addRes.ok)) {
     throw new Error(`git worktree add failed: ${addRes.stderr}`);
@@ -587,7 +593,7 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
       }
       const digestFull = join(wtDir, digestRel);
       mkdirSync(dirname(digestFull), { "recursive": true });
-      writeFileSync(digestFull, `# Autonomous Research Run: ${meta.title}\n\n- **Run Slug:** \`${slug}\` | **Branch:** \`${branchName}\`\n- **Source:** ${meta.url}\n- **MAP-Elites Niche:** \`${meta.domain}\` / \`${meta.level}\`\n- **12-Gate Quality Scorecard:** **${audit.scorecard.passedCount} / ${audit.scorecard.totalCount}** (${ok ? "PASSED — ready for HITL review" : `FAILED: ${audit.scorecard.failingGates.join(", ")}`})\n- **Evidence Depth:** ${audit.externalPublishersCount} external publishers · ${audit.candidatesCount} candidates · ${audit.closedObligationsCount} closed obligations · ${audit.liveCapProbesCount} live capability probes\n- **Human Merge Approval:** inspect \`research/runs/${slug}/report.md\` and run \`${charter.schedule.mergeCommand}\` (never auto-merged to main).\n`, "utf8");
+      writeFileSync(digestFull, `# Autonomous Research Run: ${meta.title}\n\n- **Run Slug:** \`${slug}\` | **Branch:** \`${branchName}\`\n- **Source:** ${meta.url}\n- **MAP-Elites Niche:** \`${meta.domain}\` / \`${meta.level}\`\n- **12-Gate Quality Scorecard:** **${audit.scorecard.passedCount} / ${audit.scorecard.totalCount}** (${ok ? (canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName) ? "PASSED — 12/12 gates verified, queued for automatic landing on main" : "PASSED — 12/12 gates verified, ready to land") : `FAILED: ${audit.scorecard.failingGates.join(", ")}`})\n- **Evidence Depth:** ${audit.externalPublishersCount} external publishers · ${audit.candidatesCount} candidates · ${audit.closedObligationsCount} closed obligations · ${audit.liveCapProbesCount} live capability probes\n- **Landing:** report in \`research/runs/${slug}/report.md\`; ${canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName) ? `12/12 gates passed — queued for automatic speculative merge onto \`main\` via \`${charter.schedule.mergeCommand}\`.\n` : `run \`${charter.schedule.mergeCommand}\` after verification.\n`}`, "utf8");
       const stRes = gitExec(wtDir, ["status", "--porcelain", "-uall"]);
       if (stRes.ok && ((stRes.stdout.trim()).length > 0)) {
         {
@@ -625,7 +631,20 @@ export const executeAutonomousResearchLead = async (options: AutonomousResearchR
   rmSync(wtDir, { "force": true, "recursive": true });
   const costCents = estimateResearchRunCostCents(totalCostUsd, totalInputTokens, totalOutputTokens, totalCacheReadTokens, totalTokens, charter.budget.tier2DeepDiveCostCents);
   const verdictSummary = reportMarkdown.length > 0 ? extractVerdictExcerpt(reportMarkdown) : (errMsg ?? "(no report produced)");
-  const finalReport = { audit, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, ok, prefix, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
+  let mergeQueued: boolean = false;
+  if (ok && (options.autoLand !== false) && (commitSha.length > 0) && canAutoLandResearchBranch(charter.allowAutoMergeToMain, ok, branchName)) {
+    try {
+      {
+        const mqId = `mq-res-${runId}`;
+        await withSharedQueueRetry(repoRoot, options.storePath, (async (h: SharedQueueSessionHandle) => await enqueueMergeItem(h.session, { baseSha, "branch": branchName, "epoch": 1, "headSha": commitSha, "id": mqId, "status": "queued" })));
+        mergeQueued = true;
+        process.stderr.write(`[research] 12/12 gates passed — auto-enqueued ${branchName} into speculative merge queue (${mqId})\n`);
+      }
+    } catch (mqErr) {
+      process.stderr.write(`[research] merge-queue auto-enqueue skipped: ${String(mqErr)}\n`);
+    }
+  }
+  const finalReport = { audit, branchName, changedFiles, commitSha, "completedAt": (new Date()).toISOString(), costCents, "costUsd": totalCostUsd, "digestPath": digestRel, "domain": meta.domain, "dryRun": false, "error": errMsg, "id": runId, "leadId": options.leadId, "level": meta.level, "mergeCommand": charter.schedule.mergeCommand, mergeQueued, ok, prefix, repairAttempted, reportMarkdown, reportPath, slug, "title": meta.title, "tokens": totalTokens, "turns": totalTurns, "url": meta.url, verdictSummary, wipSaved };
   try {
     {
       mkdirSync(reportDir, { "recursive": true });

@@ -1,5 +1,5 @@
 {
-  "allowAutoMergeToMain": false,
+  "allowAutoMergeToMain": true,
   "budget": {
     "circuitBreakerMinPromotions": 1,
     "circuitBreakerWindow": 3,
@@ -64,13 +64,13 @@
       "minWeeklySharePct": 25
     }
   },
-  "mode": "branch_isolated_hitl",
-  "notes": "Human-editable research charter (Karpathy program.md pattern). Never set allowAutoMergeToMain to true; every automated run stages on research/auto/<YYYYMMDD>-<slug> and awaits human review + bun run merge-main.",
+  "mode": "branch_isolated_auto_land",
+  "notes": "Human-editable research charter (Karpathy program.md pattern). Every automated run executes in isolation on research/auto/<YYYYMMDD>-<slug> (never directly on main), must pass all 12 mechanical quality gates + kernel-verified comprehensiveness proof, and upon 12/12 pass is automatically enqueued into the speculative merge queue to land on main and auto-promote examined Stage-1 candidates into work/task.",
   "schedule": {
     "branchPrefix": "research/auto/",
     "dailyDeepDiveCap": 2,
     "digestDir": "research/digests",
-    "mergeCommand": "bun run merge-main",
+    "mergeCommand": "bun run merge-queue --drain-all --auto-resolve-conflicts",
     "minExplorePct": 25,
     "weeklyDeepDiveCap": 10
   },

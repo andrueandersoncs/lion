@@ -17,6 +17,7 @@ import { type MergeBatchValidationResult, type MergeCycleResult, type MergeQueue
 import { openSharedQueueSession, queryQueueStatus, type SharedQueueSessionHandle, withSharedQueueRetry } from "./queue-cli.ts";
 import { reachMapStatus } from "./reach.ts";
 import { classifyConflicts, generatedPathsOf, isGeneratedPath, resolveFrictionConflictsInRepo } from "./regen.ts";
+import { promoteRoadmapCandidatesToQueue } from "./research-promote.ts";
 import { REPOSITORY } from "./sources.ts";
 import { completeMergedWorkTask, enqueueMergeItem, enqueueWorkTask, extractTaskIdFromMergeItem, queryRows, reopenOrQuarantineWorkTask } from "./work-queue.ts";
 import { type AgentRunnerKind, clampWorkerConcurrency as clampMergeWindow, DEFAULT_WORKER_MODEL, runAgentPromptAsync } from "./agent-runner.ts";
@@ -67,6 +68,7 @@ export interface GitMergeCycleReport {
   readonly finalTargetSha: string;
   readonly initialTargetSha: string;
   readonly probesRefreshed?: boolean | undefined;
+  readonly promotedTasks?: readonly string[] | undefined;
   readonly targetBranch: string;
 }
 
@@ -344,7 +346,7 @@ export const resolveHandwrittenMergeConflicts = async (repoRoot: string, branch:
 
 /** Best-effort post-merge refresh of research/model.json capability probes when one or more research-backed (res-*) branches land on the target branch. */
 export const refreshResearchProbesAfterMerge = (repoRoot: string, mergedItems: readonly MergeQueueCandidate[]): boolean => {
-  const hasResearch = mergedItems.some(((it: MergeQueueCandidate) => it.branch.includes("res-") || it.id.includes("res-")));
+  const hasResearch = mergedItems.some(((it: MergeQueueCandidate) => it.branch.startsWith("research/auto/") || it.branch.includes("res-") || it.id.includes("res-")));
   if (!(hasResearch)) {
     return false;
   }
@@ -588,7 +590,28 @@ export const runGitSpeculativeMergeCycle = async (options: GitMergeCycleOptions 
 }));
   }
   const probesRefreshed = !(dryRun) && (options.refreshProbes !== false) && (cycle.merged.length > 0) ? refreshResearchProbesAfterMerge(repoRoot, cycle.merged) : false;
-  return { "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, targetBranch };
+  const promotedTasks = [] as string[];
+  if (!(dryRun) && useDb && (cycle.merged.length > 0)) {
+    for (const mItem of cycle.merged) {
+      if (mItem.branch.startsWith("research/auto/")) {
+        try {
+          {
+            const rawTail = mItem.branch.slice(14);
+            const runSlug = rawTail.replace(new RegExp("^\\d{8}-"), "");
+            const promRep = await promoteRoadmapCandidatesToQueue({ "dryRun": false, repoRoot, "runId": runSlug, "storePath": options.storePath });
+            for (const pRow of promRep.results) {
+              if (pRow.status === "enqueued") {
+                promotedTasks.push(pRow.taskId);
+              }
+            }
+          }
+        } catch (promErr) {
+          undefined;
+        }
+      }
+    }
+  }
+  return { "conflictResolutions": resolveStats.count, cycle, dryRun, enqueuedReconciles, "finalTargetSha": currentTargetSha, initialTargetSha, probesRefreshed, promotedTasks, targetBranch };
 };
 
 /** Executes bun run merge-queue CLI against the shared Project DB and detached git worktrees. */

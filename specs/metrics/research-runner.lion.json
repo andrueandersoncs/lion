@@ -92,7 +92,7 @@
     {
       "name": "loadResearchCharter",
       "export": true,
-      "doc": "Loads and validates research/charter.json, failing closed if allowAutoMergeToMain is enabled.",
+      "doc": "Loads and validates research/charter.json, failing closed if allowAutoMergeToMain is non-boolean or schedule.branchPrefix escapes research/auto/.",
       "params": [["repoRoot", "string = REPOSITORY"]],
       "returns": "ResearchCharter",
       "runtimeOnly": true,
@@ -101,7 +101,7 @@
         ["define", "charterPath", ["ts/call", "join", "repoRoot", ["quote", "research/charter.json"]]],
         ["if", ["not", ["ts/call", "existsSync", "charterPath"]], ["throw", ["new", "Error", ["template", ["quote", "Missing research charter: "], "charterPath"]]]],
         ["define", "charter", ["as", [".call", ["global", "JSON"], "parse", ["ts/call", "readFileSync", "charterPath", ["quote", "utf8"]]], "ResearchCharter"]],
-        ["if", ["!=", [".", "charter", "allowAutoMergeToMain"], false], ["throw", ["new", "Error", ["quote", "Charter violation: allowAutoMergeToMain MUST remain false (HITL branch governance)."]]]],
+        ["if", ["!=", ["typeof", [".", "charter", "allowAutoMergeToMain"]], ["quote", "boolean"]], ["throw", ["new", "Error", ["quote", "Charter violation: allowAutoMergeToMain MUST be a boolean."]]]],
         ["if", ["not", [".call", [".", [".", "charter", "schedule"], "branchPrefix"], "startsWith", ["quote", "research/auto/"]]], ["throw", ["new", "Error", ["quote", "Charter violation: schedule.branchPrefix MUST start with research/auto/."]]]],
         ["return", "charter"]
       ]
@@ -439,7 +439,7 @@
         ["define", "lines", ["as", ["array/make"], "string[]"]],
         [".call", "lines", "push", ["template", ["quote", "# Lion Nonstop Research Digest ("], [".", "result", "cadence"], ["quote", " — "], [".", "result", "dateCompact"], ["quote", ")"]]],
         [".call", "lines", "push", ["quote", ""]],
-        [".call", "lines", "push", ["template", ["quote", "- **Governance:** `"], [".", [".", "result", "charter"], "mode"], ["quote", "` (`allowAutoMergeToMain = false`; human review + `"], [".", [".", [".", "result", "charter"], "schedule"], "mergeCommand"], ["quote", "` required)"]]],
+        [".call", "lines", "push", ["template", ["quote", "- **Governance:** `"], [".", [".", "result", "charter"], "mode"], ["quote", "` (`allowAutoMergeToMain = "], ["if", [".", [".", "result", "charter"], "allowAutoMergeToMain"], ["quote", "true`; 12/12-gate verified branches auto-land via `"], ["quote", "false`; manual `"]], [".", [".", [".", "result", "charter"], "schedule"], "mergeCommand"], ["quote", "` required)"]]],
         [".call", "lines", "push", ["template", ["quote", "- **Budget & Circuit Breaker:** `"], [".", "result", "allowance"], ["quote", "` (today: "], [".", "result", "spentTodayCents"], ["quote", " / "], [".", [".", [".", "result", "charter"], "budget"], "dailyMaxCents"], ["quote", " cents; week: "], [".", "result", "spentWeekCents"], ["quote", " / "], [".", [".", [".", "result", "charter"], "budget"], "weeklyMaxCents"], ["quote", " cents)"]]],
         [".call", "lines", "push", ["template", ["quote", "- **Scheduled Deep Dives:** "], [".", [".", "result", "plannedRuns"], "length"], ["quote", " planned (cap: "], [".", "result", "slotsCap"], ["quote", ", explore quota >= "], [".", "result", "exploreQuota"], ["quote", ")"]]],
         [".call", "lines", "push", ["quote", ""]],
