@@ -3024,7 +3024,7 @@ A question about those relations, such as a goal under `not`, would then go thro
 Error:
 
 ```text
-LogicError: Rule ["rule",["listed","?c","?m"],["mother","?c","?m"],["not",["private","?c"]]] asks about "private", which depends on "listed". A question, such as a find or a goal used as a value, cannot go through recursion.
+LogicError: "private (in rule ["rule",["listed","?c","?m"],["mother","?c","?m"],["not",["private","?c"]]] depending on "listed")" cannot be queried recursively: a question, such as a find or a goal used as a value, cannot go through recursion.
 ```
 
 Lion follows each value through the columns of the rules, so a question beside the unknowns, about columns no invented value reaches, is allowed. An unknown that a fact holds is a stated value, and no equality rule changes it; the invariant reports such a pair.
@@ -3079,7 +3079,7 @@ Rules that invent can recurse, as long as what they invent never flows back into
 Error:
 
 ```text
-LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] invents a value for "?m" in its head while recursing, which may never finish. Invent the value in a rule that does not recurse.
+LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] introduces a new value (some "?m") in its head while recursing, which may never finish; compute or invent it outside recursion, or aggregate with aggregate/min, aggregate/max, aggregate/shortest, or aggregate/union.
 ```
 
 Invent the value in a rule that does not recurse. A rule that invents also cannot aggregate. See [Termination](https://lionlang.dev/docs.html#guarantee-termination) for the rule.
@@ -10668,7 +10668,7 @@ Every person has a mother, and every mother is a person. Each mother a rule inve
 Error:
 
 ```text
-LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] invents a value for "?m" in its head while recursing, which may never finish. Invent the value in a rule that does not recurse.
+LogicError: Rule ["rule",["exists",["?m"],["mother","?p","?m"]],["person","?p"]] introduces a new value (some "?m") in its head while recursing, which may never finish; compute or invent it outside recursion, or aggregate with aggregate/min, aggregate/max, aggregate/shortest, or aggregate/union.
 ```
 
 ### Keys
@@ -10697,7 +10697,7 @@ Here twins share a mother, and an equality rule makes each child's invented moth
 Error:
 
 ```text
-LogicError: "mother" is keyed by ["child"], but ["rule",["mother","?a","?m"],["twin","?a","?b"],["mother","?b","?m"]] derived ["mother","ann","fay"] while ["mother","ann","eve"] holds.
+LogicError: "mother" is keyed by ["child"], conflict: ["rule",["mother","?a","?m"],["twin","?a","?b"],["mother","?b","?m"]] derived ["mother","ann","fay"] while ["mother","ann","eve"] holds.
 ```
 
 ### Changes are all or nothing

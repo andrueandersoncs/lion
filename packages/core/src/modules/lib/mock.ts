@@ -12,10 +12,10 @@ import { isPlainObject, show } from "@/logic/terms";
 import { mockAllowed, virtualClockAdvance } from "@/modules/lib/mock-kernel";
 
 const mockError = (requirement: string) =>
-  logicError(`func/mock invalid spec: requires ${requirement}.`);
+  mockOrClockError("func/mock invalid spec", `requires ${requirement}`);
 
 const mockContractError = (method: string, phase: string) =>
-  logicError(`Mock method "${method}" ${phase} contract failed.`);
+  mockOrClockError(`Mock method "${method}"`, `${phase} contract failed`);
 
 const clockError = (op: string, expected: string) =>
   logicError(`VirtualClock ${op} expects ${expected}.`);
@@ -127,3 +127,7 @@ export const createVirtualClock = (startMs?: unknown) => {
   return Effect.succeed({ "now": nowMs, fired });
 })) });
 };
+
+/** Canonical [library] error for func/mock and VirtualClock. */
+const mockOrClockError = (subject: string, detail: string) =>
+  logicError(`${subject}: ${detail}.`);

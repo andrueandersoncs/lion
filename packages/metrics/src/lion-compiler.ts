@@ -64,7 +64,7 @@ const wrapRecv = (expr: unknown): string =>
 
 /** True when `expr` is a statement-only Lion compiler form (if/while/for/switch/try/throw/return/set!) that must compile inside a block. */
 const isStatementForm = (expr: unknown): boolean =>
-  Array.isArray(expr) && (typeof (((expr as unknown as readonly unknown[])).at(0)) === "string") && ((["if","while","for","for-of","for-range","switch","try","try-finally","throw","return","set!","set-prop!","set-index!"] as unknown as readonly unknown[])).includes(((expr as unknown as readonly unknown[])).at(0));
+  Array.isArray(expr) && (typeof (((expr as unknown as readonly unknown[])).at(0)) === "string") && ((["if","while","for","for-of","for-await","for-range","switch","try","try-finally","throw","return","set!","set-prop!","set-index!"] as unknown as readonly unknown[])).includes(((expr as unknown as readonly unknown[])).at(0));
 
 /** Whether a TypeScript expression string is a simple bigint literal like 0n or -1n. */
 const isBigintLiteralStr = (text: unknown): boolean => {
@@ -928,6 +928,12 @@ const compileObjectSpread = (entries: unknown, env: unknown): string =>
   if (Array.isArray(entry) && (((entry as unknown as readonly unknown[])).at(0) === "computed") && (((entry as unknown as readonly unknown[])).length === 3)) {
     return `${"["}${stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(1), env))}${"]: "}${stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(2), env))}`;
   }
+  if (Array.isArray(entry) && (((entry as unknown as readonly unknown[])).at(0) === "getter") && (((entry as unknown as readonly unknown[])).length === 3)) {
+    const bodyForm = ((entry as unknown as readonly unknown[])).at(2);
+    const blk = emitStmtOrBlockBody(bodyForm, env, "  ");
+    const bodyTs = (blk) === undefined ? emitStatementReturn(bodyForm, env, "  ", null) : blk;
+    return `${"get "}${((entry as unknown as readonly unknown[])).at(1)}${"() {\n"}${bodyTs}${"\n}"}`;
+  }
   if (Array.isArray(entry) && ((((entry as unknown as readonly unknown[])).at(0) === "when") || (((entry as unknown as readonly unknown[])).at(0) === "unless")) && (((entry as unknown as readonly unknown[])).length === 4)) {
     const condTs = stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(1), env));
     const kvStr = formatSpreadKv((((entry as unknown as readonly unknown[])).at(2) ?? ""), stripOuterParens(compileExpr(((entry as unknown as readonly unknown[])).at(3), env)));
@@ -1557,7 +1563,7 @@ const emitCondStatements = (clauses: unknown, env: unknown, indent: unknown, tai
 
 /** Whether a Lion AST form is an explicit statement rather than an implicit return expression. */
 const isExplicitStmtForm = (form: unknown): boolean =>
-  Array.isArray(form) && ((["if", "while", "for", "for-of", "for-range", "switch", "try", "try-finally", "return", "throw", "continue", "break", "set!", "set-prop!", "set-index!", "assign", "block", "stmt", "let-decl", "define-destr", "let-destr"] as unknown as readonly unknown[])).includes((((form as unknown as readonly unknown[])).at(0) ?? ""));
+  Array.isArray(form) && ((["if", "while", "for", "for-of", "for-await", "for-range", "switch", "try", "try-finally", "return", "throw", "continue", "break", "set!", "set-prop!", "set-index!", "assign", "block", "stmt", "let-decl", "define-destr", "let-destr"] as unknown as readonly unknown[])).includes((((form as unknown as readonly unknown[])).at(0) ?? ""));
 
 /** Whether a Lion AST form is a local `define`, `let`, `let-decl`, `define-destr`, or `let-destr` binding. */
 const isBindingForm = (form: unknown): boolean =>
@@ -1673,7 +1679,7 @@ const emitForOfStmt = (form: unknown, env: unknown, indent: unknown, tailTarget:
   const bindTs = forOfBindTs(binding);
   const iterTs = stripOuterParens(compileExpr(((form as unknown as readonly unknown[])).at(2), env));
   const loopEnv = { ...((env as unknown as Record<string, unknown>)), locals: loopLocals };
-  return `${indent}${"for (const "}${bindTs}${" of "}${iterTs}${") {\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(3), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
+  return `${indent}${(((form as unknown as readonly unknown[])).at(0) === "for-await" ? "for await (const " : "for (const ")}${bindTs}${" of "}${iterTs}${") {\n"}${emitStmtSequence(((form as unknown as readonly unknown[])).slice(3), loopEnv, `${indent}${"  "}`, tailTarget)}${"\n"}${indent}${"}"}`;
 };
 
 /** Emits a TypeScript `for (let i = start; i < end; i += 1)` loop statement. */
@@ -1784,7 +1790,7 @@ const emitControlStmt = (head: unknown, form: unknown, env: unknown, indent: unk
   if ((head === "for") && (((form as unknown as readonly unknown[])).length >= 5)) {
     return emitForStmt(form, env, indent, tailTarget);
   }
-  if ((head === "for-of") && (((form as unknown as readonly unknown[])).length >= 4)) {
+  if (((head === "for-of") || (head === "for-await")) && (((form as unknown as readonly unknown[])).length >= 4)) {
     return emitForOfStmt(form, env, indent, tailTarget);
   }
   if ((head === "for-range") && (((form as unknown as readonly unknown[])).length >= 5)) {
@@ -2170,14 +2176,19 @@ const importKeyBefore = (a: unknown, b: unknown): boolean => {
 
 /** Emits a Biome-sorted TypeScript import or re-export declaration. */
 const emitImportOrExportLine = (keyword: unknown, imp: unknown): string => {
+  const defName = keyword === "import" ? __get(imp, "defaultName", "") : "";
   const vNames = __get(imp, "names", []);
   const tNames = __get(imp, "typeNames", []);
   const fromStr = JSON.stringify(__get(imp, "from", ""));
-  if ((((vNames as unknown as readonly unknown[])).length === 0) && (((tNames as unknown as readonly unknown[])).length > 0)) {
+  if ((((defName as unknown as string)).length > 0) && (((vNames as unknown as readonly unknown[])).length === 0) && (((tNames as unknown as readonly unknown[])).length === 0)) {
+    return `${keyword}${" "}${defName}${" from "}${fromStr}${";"}`;
+  }
+  if ((((defName as unknown as string)).length === 0) && (((vNames as unknown as readonly unknown[])).length === 0) && (((tNames as unknown as readonly unknown[])).length > 0)) {
     return `${keyword}${" type { "}${(([...((tNames as unknown as readonly unknown[]))].sort((__a, __b) => { const __before = ((a: unknown, b: unknown) => importKeyBefore(a, b)); if (__before(__a, __b)) { return -1; } return __before(__b, __a) ? 1 : 0; }) as unknown as readonly unknown[])).join(", ")}${" } from "}${fromStr}${";"}`;
   }
   const entries = [...(([...((((vNames as unknown as readonly unknown[])).map(((n: unknown) => ({ "key": n, "text": n }))) as unknown as readonly unknown[])), ...((((tNames as unknown as readonly unknown[])).map(((t: unknown) => ({ "key": t, "text": `${"type "}${t}` }))) as unknown as readonly unknown[]))] as unknown as readonly unknown[]))].sort((__a, __b) => { const __before = ((a: unknown, b: unknown) => importKeyBefore(keyOfEntry(a), keyOfEntry(b))); if (__before(__a, __b)) { return -1; } return __before(__b, __a) ? 1 : 0; });
-  return `${keyword}${" { "}${(((entries).map(((e: unknown) => __get(e, "text", ""))) as unknown as readonly unknown[])).join(", ")}${" } from "}${fromStr}${";"}`;
+  const defPrefix = ((defName as unknown as string)).length > 0 ? `${defName}${", "}` : "";
+  return `${keyword}${" "}${defPrefix}${"{ "}${(((entries).map(((e: unknown) => __get(e, "text", ""))) as unknown as readonly unknown[])).join(", ")}${" } from "}${fromStr}${";"}`;
 };
 
 /** Emits a Biome-sorted TypeScript import declaration. */
@@ -2350,7 +2361,11 @@ export const emitModuleRaw = (spec: Record<string, unknown>, specRelPath: string
   const imps = __get(spec, "imports", []);
   const reExps = __get(spec, "reExports", []);
   const siblings = (([...((fns as unknown as readonly unknown[])), ...((consts as unknown as readonly unknown[])), ...((clsList as unknown as readonly unknown[]))] as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, item: unknown) => ({ ...((acc as unknown as Record<string, unknown>)), [(__get(item, "name", "") as unknown as string)]: true })), {  });
-  const imported = ((imps as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, imp: unknown) => ((__get(imp, "names", []) as unknown as readonly unknown[])).reduce<unknown>(((inner: unknown, n: unknown) => ({ ...((inner as unknown as Record<string, unknown>)), [(importLocalName(n) as unknown as string)]: true })), acc)), {  });
+  const imported = ((imps as unknown as readonly unknown[])).reduce<unknown>(((acc: unknown, imp: unknown) => {
+  const defName = __get(imp, "defaultName", "");
+  const accWithDef = ((defName as unknown as string)).length > 0 ? { ...((acc as unknown as Record<string, unknown>)), [(defName as unknown as string)]: true } : acc;
+  return ((((__get(imp, "names", []) as unknown as readonly unknown[])).reduce<unknown>(((inner: unknown, n: unknown) => ({ ...((inner as unknown as Record<string, unknown>)), [(importLocalName(n) as unknown as string)]: true })), accWithDef)) as unknown as string);
+}), {  });
   const thmLines = (theorems).map(((t: unknown) => `${" * - ["}${__get(t, "kind", "prove")}${"] "}${escapeJsDoc((__get(t, "name", "") as unknown as string))}${" (proved: "}${__get(t, "proved", false)}${", proof/valid?: "}${__get(t, "proofValid", false)}${")"}`));
   const header = (([`${"// Generated from "}${specRelPath}${" by `bun run extract`. Do not edit by hand."}`, ...((__get(spec, "fileDirectives", []) as unknown as readonly unknown[])), "/**", `${" * "}${escapeJsDoc((__get(spec, "description", "") as unknown as string))}`, " *", " * Formally verified in Lion (`proof/valid?` = true):", ...(thmLines), " */"] as unknown as readonly unknown[])).join("\n");
   const barrelSec = emitBarrel(__get(spec, "barrel", null));

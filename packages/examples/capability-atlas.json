@@ -3642,9 +3642,9 @@
     [
       "ref_section",
       "cli",
-      "All 31 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
+      "All 0 CLI Subcommands (CLI_SUBCOMMAND_REGISTRY)",
       "Plus root lion [files|-|--eval] [--database --read-only --bind --bind-file]. Verified from packages/cli/src/index.ts.",
-      31,
+      29,
       [
         "quote",
         [
@@ -3836,23 +3836,6 @@
               }
             ],
             "name": "UI Verification, Artifacts, Architecture, Rex, Skills & Docs (6)"
-          },
-          {
-            "items": [
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion trace",
-                "searchText": "lion trace registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (2)",
-                "tag": ""
-              },
-              {
-                "desc": "Registered CLI subcommand in CLI_SUBCOMMAND_REGISTRY.",
-                "name": "lion memory",
-                "searchText": "lion memory registered cli subcommand in cli_subcommand_registry.  additional cli subcommands (2)",
-                "tag": ""
-              }
-            ],
-            "name": "Additional CLI Subcommands (2)"
           }
         ]
       ]
@@ -5932,7 +5915,7 @@
                     "tone": "muted"
                   },
                   {
-                    "label": "207 Stdlib · 31 CLI · 45 UI",
+                    "label": "207 Stdlib · 0 CLI · 45 UI",
                     "tone": "muted"
                   }
                 ]
@@ -5990,7 +5973,7 @@
                 "caption": "28 kernel cert kinds · 20 proof/* ops",
                 "label": "Reference Entries",
                 "tone": "accent",
-                "value": "431"
+                "value": "429"
               }
             ]
           ],
@@ -6024,7 +6007,7 @@
                     "label": "Packages & Specs"
                   },
                   {
-                    "badge": "431",
+                    "badge": "429",
                     "id": "reference",
                     "label": "Complete Reference Index"
                   },

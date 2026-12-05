@@ -32,7 +32,7 @@
     "CustomMerge": "{\n  /** Whether Lion's symbolic solver proved associativity, commutativity, and idempotence. */\n  readonly aci: boolean;\n  /** Suspended form closed over captured values, for snapshots. */\n  readonly closed?: unknown;\n  /** The two-argument Lion function that joins two candidate values. */\n  readonly fn: unknown;\n  /** Canonical text key for comparing merge specifications and caching rules. */\n  readonly id: string;\n  /** The merge lambda form as written, for descriptions and snapshots. */\n  readonly written: unknown;\n}",
     "ComputedRelation": "{\n  /** The function that builds it, such as `\"graph/shortestPath\"`. */\n  readonly callee: string;\n  /** Returns the rows for some input values, or a message when it cannot. */\n  readonly compute: (\n    tuples: (relation: string) => readonly (readonly unknown[])[],\n    inputs: readonly unknown[]\n  ) => readonly (readonly unknown[])[] | string;\n  /** Relations whose tuples the computation reads. */\n  readonly dependencies: readonly string[];\n  /** The call that builds a goal: the callee, then its inputs and columns. */\n  readonly form: (args: readonly unknown[]) => unknown[];\n  /** How many leading columns are inputs, bound before the goal runs. */\n  readonly inputs: number;\n}",
     "RelationMetadata": "{\n  /** True when this relation is governed/verified for production analytics. */\n  readonly certified?: boolean;\n  /** Human-readable business meaning of this relation. */\n  readonly description?: string;\n  /** Opt-in column names indexed for `db/search` full-text retrieval. */\n  readonly fulltext?: readonly string[];\n  /** When false, omits this relation's facts from the in-memory `txLog` history. Defaults to true. */\n  readonly history?: boolean;\n  /** Declared foreign keys mapping column name -> [targetRelation, targetColumn]. */\n  readonly references?: Readonly<\n    Record<string, readonly [targetRelation: string, targetColumn: string]>\n  >;\n  /** Alternate domain terms used to discover this relation. */\n  readonly synonyms?: readonly string[];\n}",
-    "RelationInfo": "extends RelationMetadata {\n  readonly columns: readonly string[];\n  /** Set for relations computed from other relations instead of declared. */\n  readonly computed?: ComputedRelation;\n  /** Positions of the key columns; a keyed relation has one row per key. */\n  readonly key?: readonly number[];\n  /**\n   * How the rows of a key combine, column by column: a position and the\n   * lattice aggregate that joins the values it gets there, such as `min`.\n   * Every row a key gets, from a fact or a rule, is a candidate, and the key\n   * holds their join; a column that does not merge must agree.\n   */\n  readonly merge?: readonly (readonly [position: number, kind: MergeKind])[];\n  readonly name: string;\n}",
+    "RelationInfo": "extends RelationMetadata {\n  readonly columns: readonly string[];\n  /** Set for relations computed from other relations instead of declared. */\n  readonly computed?: ComputedRelation;\n  /** Positions of the key columns; a keyed relation has one row per key. */\n  readonly key?: readonly number[];\n  /**\n   * How the rows of a key combine across columns: a position and the\n   * lattice aggregate that joins the values it gets there, such as `min`.\n   * Every row a key gets, from a fact or a rule, is a candidate, and the key\n   * holds their join; a column that does not merge must agree.\n   */\n  readonly merge?: readonly (readonly [position: number, kind: MergeKind])[];\n  readonly name: string;\n}",
     "LambdaInfo": "{\n  readonly body: unknown;\n  /** The scope the lambda closes over; undefined when it closes over none. */\n  readonly environment: Environment | undefined;\n  readonly parameters: readonly string[];\n  /** Evaluated return-contract schema when the lambda checks its result. */\n  readonly returnCheck?: unknown;\n  /** The return-contract schema expression as written, when present. */\n  readonly returns?: unknown;\n  /**\n   * True for a closed expression whose body defines local bindings (such as a\n   * closed recursive lambda): `writeCall` keeps the outer `lambda` wrapper\n   * even with no arguments so those `define` forms stay lexically scoped.\n   */\n  readonly scoped?: true;\n  /**\n   * The parameters as written, when some have contracts: names with\n   * schemas; or the one name of a lambda that takes any number of\n   * arguments, bound to the list of them.\n   */\n  readonly written?: readonly unknown[] | string;\n}",
     "SchemaInfo": "{\n  /**\n   * The shape's form, closed over the values its names had when the schema\n   * was declared: what a snapshot writes, and what tells declarations apart.\n   * Undefined while the schema is being declared.\n   */\n  definition: DeferredCall | undefined;\n  /**\n   * The names of the schemas declared in one form with this one, in the\n   * order written. They can name each other, so a snapshot writes them\n   * together.\n   */\n  group: readonly string[];\n  readonly name: string;\n  /** The evaluated shape: what a value must fit. */\n  shape: unknown;\n  /**\n   * The strings the shape uses as data: those it mentions outside `quote`\n   * that named nothing when the schema was declared. What they mean must\n   * not change, so nothing can be declared under one of them afterwards.\n   */\n  strings: ReadonlySet<string>;\n}",
     "Built": "{\n  readonly args: readonly unknown[];\n  readonly by: LionFunction;\n}",
@@ -8317,6 +8317,192 @@
         ]
       ],
       "export": true
+    },
+    {
+      "name": "calmCoordinationMsg",
+      "doc": "Canonical [logic] message for CALM coordination requirements.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "CALM coordination required ("
+        ],
+        "subject",
+        [
+          "quote",
+          "): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "quorumConsensusMsg",
+      "doc": "Canonical [logic] message for quorum consensus failures.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Quorum consensus error ("
+        ],
+        "subject",
+        [
+          "quote",
+          "): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "cartesianProductWarningMsg",
+      "doc": "Canonical [logic] warning when a query clause introduces a Cartesian product.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "clauseText",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Clause "
+        ],
+        "clauseText",
+        [
+          "quote",
+          " shares no bound variables with prior clauses, causing a Cartesian product."
+        ]
+      ]
+    },
+    {
+      "name": "journalIdempotencyMsg",
+      "doc": "Canonical [logic] conflict message for mismatched idempotency keys.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "idempotencyKey",
+          "string"
+        ],
+        [
+          "revision",
+          "number"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Idempotency key \""
+        ],
+        "idempotencyKey",
+        [
+          "quote",
+          "\" was already committed with a different program at revision "
+        ],
+        "revision",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
+      "name": "reconcileActHandlerMsg",
+      "doc": "Canonical [logic] error when no reconcile act handler is registered.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "id",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "No act handler registered for kind \""
+        ],
+        "kind",
+        [
+          "quote",
+          "\" (act \""
+        ],
+        "id",
+        [
+          "quote",
+          "\")."
+        ]
+      ]
+    },
+    {
+      "name": "trajectoryRuleFalseMsg",
+      "doc": "Canonical [logic] failure when a trajectory invariant returns false.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "name",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Trajectory rule \""
+        ],
+        "name",
+        [
+          "quote",
+          "\" returned false."
+        ]
+      ]
     }
   ],
   "theorems": []

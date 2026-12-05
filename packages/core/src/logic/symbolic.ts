@@ -21,7 +21,7 @@ import { allowedBy, Atom, buildOf, compareValues, DeferredCall, getOrSet, isList
 import { differentUnitsError, wrongUnitError } from "@/modules/quantity";
 import { multiplyUnits as multiplyVerifiedUnits, normalizeUnit as normalizeVerifiedUnit, powerUnit as powerVerifiedUnit, sameUnit as sameVerifiedUnit, type Unit as SymUnit } from "@/modules/quantity-kernel";
 import { daysFromCivilBig, validCivilDate } from "@/numbers/calendar-kernel";
-import { DIGITS, divide, floor as exactFloor, isZero, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
+import { DIGITS, divByZeroMsg, divide, floor as exactFloor, isZero, negate, ONE, ratio, type Rational, ZERO } from "@/numbers/exact";
 import { isMatchCase, parameterNames, parameterSchemas } from "@/schemas/evaluation";
 
 export interface InductiveContext {
@@ -430,7 +430,7 @@ const numDivSync = (aSym: Sym, bSym: Sym, name: string, context: Context): Cases
     return guardedCases([[ratioSym, atom({ "linear": b, "relation": ">" })], [ratioSym, atom({ "linear": times(b, negate(ONE)), "relation": ">" })]]);
   }
   if (isZero(b.constant)) {
-    throw new LogicError({ "message": `${name} by zero has no finite result.` });
+    throw new LogicError({ "message": divByZeroMsg(name) });
   }
   return one(polyScale(a, divide(ONE, b.constant)));
 };
@@ -480,7 +480,7 @@ const numRemainderSync = (args: readonly Sym[], name: string, context: Context):
     return symbolicInductiveRemainderSync((dividend as Linear), b, name, context);
   }
   if (isZero(b.constant)) {
-    throw new LogicError({ "message": `${name} by zero has no finite result.` });
+    throw new LogicError({ "message": divByZeroMsg(name) });
   }
   const k: Rational = b.constant.n < 0n ? negate(b.constant) : b.constant;
   const scaled = times((dividend as Linear), divide(ONE, k));

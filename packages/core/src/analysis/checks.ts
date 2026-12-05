@@ -16,6 +16,7 @@ import { parseInvariantOptions, parseQueryOptions, parseQueryOptionsShape, parse
 import { isNamespacedName, LogicVariable, relationOf } from "@/logic/terms";
 import { SPECIAL_FORM_NAMES } from "@/schemas/evaluation";
 import type { LionExpressionType } from "@/schemas/lion-expression";
+import { callHeadTypoMessage } from "@/errors/evaluation";
 
 interface GoalInfo {
   readonly transparent: boolean;
@@ -43,7 +44,7 @@ export const suggestBareCallHead = (name: string, scope: Scope): string | undefi
   const maxEdits = bareSuggestionMaxEdits(name.length);
   const candidates = ([...(SPECIAL_FORM_NAMES), ...(([...(boundNames(scope))]).filter(((candidate) => !(isNamespacedName(candidate)))))]).filter(((candidate) => candidate.length >= 2));
   const nearest = nearestName(name, candidates, maxEdits);
-  return nearest === null ? undefined : `Nothing in scope binds "${name}". Did you mean "${nearest}"?`;
+  return nearest === null ? undefined : callHeadTypoMessage(name, nearest);
 };
 
 export const childByRole = (node: SemanticNode, role: string) =>

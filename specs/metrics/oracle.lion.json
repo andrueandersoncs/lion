@@ -1,0 +1,1624 @@
+{
+  "description": "The solver checked against plain code. Each case is a goal on one number, bounded on both sides and typed by a schema, which the solver decides: whether some value meets it, and, where only a few do, which. Plain code then runs the same goal at sample points inside the bounds, with the point written in: decimals, a fraction, integers past 2^53, and a tiny number, where exact arithmetic and a double's would part. A case disagrees when the solver proves that no value meets the goal and plain code finds a sample that does, or when a value the solver gives is one plain code says does not. Either is a proof Lion's plain code would contradict: the number gap, found mechanically.",
+  "functions": [
+    {
+      "body": [
+        ".call",
+        "TEMPLATES",
+        "flatMap",
+        [
+          "lambda",
+          [
+            "template"
+          ],
+          [
+            ".call",
+            [
+              "cond",
+              [
+                [
+                  "=",
+                  [
+                    ".",
+                    "template",
+                    "uses"
+                  ],
+                  [
+                    "quote",
+                    ""
+                  ]
+                ],
+                [
+                  "array/make",
+                  0
+                ]
+              ],
+              [
+                "else",
+                "CONSTANTS"
+              ]
+            ],
+            "flatMap",
+            [
+              "lambda",
+              [
+                "a"
+              ],
+              [
+                ".call",
+                [
+                  "cond",
+                  [
+                    [
+                      "=",
+                      [
+                        ".",
+                        "template",
+                        "uses"
+                      ],
+                      [
+                        "quote",
+                        "ak"
+                      ]
+                    ],
+                    "FACTORS"
+                  ],
+                  [
+                    "else",
+                    [
+                      "array/make",
+                      1
+                    ]
+                  ]
+                ],
+                "flatMap",
+                [
+                  "lambda",
+                  [
+                    "k"
+                  ],
+                  [
+                    ".call",
+                    "BOUNDS",
+                    "flatMap",
+                    [
+                      "lambda",
+                      [
+                        "__p0"
+                      ],
+                      [
+                        "begin",
+                        [
+                          "define",
+                          "lo",
+                          [
+                            "index",
+                            "__p0",
+                            0
+                          ]
+                        ],
+                        [
+                          "define",
+                          "hi",
+                          [
+                            "index",
+                            "__p0",
+                            1
+                          ]
+                        ],
+                        [
+                          "return",
+                          [
+                            ".call",
+                            "SCHEMAS",
+                            "map",
+                            [
+                              "lambda",
+                              [
+                                "schema"
+                              ],
+                              {
+                                "a": "a",
+                                "bounds": [
+                                  "as",
+                                  [
+                                    "array/make",
+                                    "lo",
+                                    "hi"
+                                  ],
+                                  "const"
+                                ],
+                                "k": "k",
+                                "schema": "schema",
+                                "template": "template"
+                              }
+                            ]
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "buildOracleCases",
+      "params": [],
+      "returns": "Case[]",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        ".call",
+        "POINTS",
+        "filter",
+        [
+          "lambda",
+          [
+            "__p0"
+          ],
+          [
+            "begin",
+            [
+              "define",
+              "at",
+              [
+                ".",
+                "__p0",
+                "at"
+              ]
+            ],
+            [
+              "return",
+              [
+                "and",
+                [
+                  "and",
+                  [
+                    "number/greaterThan",
+                    "at",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "c",
+                        "bounds"
+                      ],
+                      0
+                    ]
+                  ],
+                  [
+                    "number/lessThan",
+                    "at",
+                    [
+                      "index",
+                      [
+                        ".",
+                        "c",
+                        "bounds"
+                      ],
+                      1
+                    ]
+                  ]
+                ],
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "c",
+                      "schema"
+                    ],
+                    [
+                      "quote",
+                      "value/number?"
+                    ]
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "Number"
+                    ],
+                    "isInteger",
+                    "at"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "samplesOf",
+      "params": [
+        [
+          "c",
+          "Case"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "array/make",
+        [
+          "quote",
+          "and"
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "schema/fits?"
+          ],
+          "X",
+          [
+            ".",
+            "c",
+            "schema"
+          ]
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "number/greaterThan"
+          ],
+          "X",
+          [
+            "index",
+            [
+              ".",
+              "c",
+              "bounds"
+            ],
+            0
+          ]
+        ],
+        [
+          "array/make",
+          [
+            "quote",
+            "number/lessThan"
+          ],
+          "X",
+          [
+            "index",
+            [
+              ".",
+              "c",
+              "bounds"
+            ],
+            1
+          ]
+        ],
+        [
+          ".call",
+          [
+            ".",
+            "c",
+            "template"
+          ],
+          "goal",
+          [
+            ".",
+            "c",
+            "a"
+          ],
+          [
+            ".",
+            "c",
+            "k"
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "constrained",
+      "params": [
+        [
+          "c",
+          "Case"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": {
+        "none": [
+          "array/make",
+          [
+            "quote",
+            "query"
+          ],
+          [
+            "array/make",
+            [
+              "quote",
+              "not"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "exists"
+              ],
+              [
+                "array/make",
+                "X"
+              ],
+              [
+                "constrained",
+                "c"
+              ]
+            ]
+          ]
+        ],
+        "plain": [
+          "array/make",
+          [
+            "quote",
+            "array/make"
+          ],
+          [
+            "spread",
+            [
+              ".call",
+              [
+                "samplesOf",
+                "c"
+              ],
+              "map",
+              [
+                "lambda",
+                [
+                  "__p0"
+                ],
+                [
+                  "begin",
+                  [
+                    "define",
+                    "written",
+                    [
+                      ".",
+                      "__p0",
+                      "written"
+                    ]
+                  ],
+                  [
+                    "return",
+                    [
+                      "substitute",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "c",
+                          "template"
+                        ],
+                        "goal",
+                        [
+                          ".",
+                          "c",
+                          "a"
+                        ],
+                        [
+                          ".",
+                          "c",
+                          "k"
+                        ]
+                      ],
+                      "written"
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      },
+      "export": false,
+      "name": "programOf",
+      "params": [
+        [
+          "c",
+          "Case"
+        ]
+      ],
+      "returns": "unknown",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        ".call",
+        "Effect",
+        "map",
+        [
+          "evaluate",
+          "lion",
+          [
+            "array/make",
+            [
+              "quote",
+              "and"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "number/greaterThan"
+              ],
+              "value",
+              [
+                "index",
+                [
+                  ".",
+                  "c",
+                  "bounds"
+                ],
+                0
+              ]
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "number/lessThan"
+              ],
+              "value",
+              [
+                "index",
+                [
+                  ".",
+                  "c",
+                  "bounds"
+                ],
+                1
+              ]
+            ],
+            [
+              "substitute",
+              [
+                ".call",
+                [
+                  ".",
+                  "c",
+                  "template"
+                ],
+                "goal",
+                [
+                  ".",
+                  "c",
+                  "a"
+                ],
+                [
+                  ".",
+                  "c",
+                  "k"
+                ]
+              ],
+              "value"
+            ]
+          ]
+        ],
+        [
+          "lambda",
+          [
+            "outcome"
+          ],
+          [
+            "and",
+            [
+              ".",
+              "outcome",
+              "ok"
+            ],
+            [
+              "=",
+              [
+                ".",
+                "outcome",
+                "value"
+              ],
+              true
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "plainHolds",
+      "params": [
+        [
+          "lion",
+          "Lion"
+        ],
+        [
+          "c",
+          "Case"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "effect/gen",
+        [
+          "define",
+          "outcome",
+          [
+            "yield*",
+            [
+              "evaluate",
+              "lion",
+              [
+                "programOf",
+                "c"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              ".",
+              "outcome",
+              "ok"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "kind": [
+                  "quote",
+                  "undecided"
+                ],
+                "why": [
+                  ".",
+                  "outcome",
+                  "error"
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "__d1",
+          [
+            "as",
+            [
+              ".",
+              "outcome",
+              "value"
+            ],
+            "{\n      none: unknown[];\n      plain: unknown[];\n    }"
+          ]
+        ],
+        [
+          "define",
+          "none",
+          [
+            ".",
+            "__d1",
+            "none"
+          ]
+        ],
+        [
+          "define",
+          "plain",
+          [
+            ".",
+            "__d1",
+            "plain"
+          ]
+        ],
+        [
+          "define",
+          "found",
+          [
+            "cond",
+            [
+              [
+                ".",
+                [
+                  ".",
+                  "c",
+                  "template"
+                ],
+                "answers"
+              ],
+              [
+                "yield*",
+                [
+                  "evaluate",
+                  "lion",
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "find"
+                    ],
+                    "X",
+                    [
+                      "constrained",
+                      "c"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "answers",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  "?.",
+                  "found",
+                  "ok"
+                ],
+                true
+              ],
+              [
+                "as",
+                [
+                  ".",
+                  "found",
+                  "value"
+                ],
+                "unknown[]"
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "proved",
+          [
+            "and",
+            [
+              ".call",
+              [
+                "global",
+                "Array"
+              ],
+              "isArray",
+              "none"
+            ],
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "none",
+                "length"
+              ],
+              0
+            ]
+          ]
+        ],
+        [
+          "define",
+          "samples",
+          [
+            "samplesOf",
+            "c"
+          ]
+        ],
+        [
+          "define",
+          "met",
+          [
+            ".call",
+            "plain",
+            "flatMap",
+            [
+              "lambda",
+              [
+                "value",
+                "at"
+              ],
+              [
+                "cond",
+                [
+                  [
+                    "=",
+                    "value",
+                    true
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "index",
+                      "samples",
+                      "at"
+                    ]
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "array/make"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "wrong",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "unknown[]"
+          ],
+          "unknown[]"
+        ],
+        [
+          "for-of",
+          "value",
+          "answers",
+          [
+            "block",
+            [
+              "if",
+              [
+                "not",
+                [
+                  "yield*",
+                  [
+                    "plainHolds",
+                    "lion",
+                    "c",
+                    "value"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  ".call",
+                  "wrong",
+                  "push",
+                  "value"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "verdictOf",
+            "proved",
+            [
+              ".call",
+              "met",
+              "map",
+              [
+                "lambda",
+                [
+                  "point"
+                ],
+                [
+                  "?.",
+                  "point",
+                  "written"
+                ]
+              ]
+            ],
+            "wrong"
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "judge",
+      "params": [
+        [
+          "lion",
+          "Lion"
+        ],
+        [
+          "c",
+          "Case"
+        ]
+      ],
+      "returns": "Effect.Effect<Judged>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "and",
+            "proved",
+            [
+              "number/greaterThan",
+              [
+                ".",
+                "met",
+                "length"
+              ],
+              0
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "kind": [
+                  "quote",
+                  "disagrees"
+                ],
+                "why": [
+                  "template",
+                  [
+                    "quote",
+                    "the solver proves no value meets it, and plain code at "
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    [
+                      "index",
+                      "met",
+                      0
+                    ]
+                  ],
+                  [
+                    "quote",
+                    " says one does"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "number/greaterThan",
+            [
+              ".",
+              "wrong",
+              "length"
+            ],
+            0
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "kind": [
+                  "quote",
+                  "disagrees"
+                ],
+                "why": [
+                  "template",
+                  [
+                    "quote",
+                    "the solver gives "
+                  ],
+                  [
+                    ".call",
+                    [
+                      "global",
+                      "JSON"
+                    ],
+                    "stringify",
+                    [
+                      "index",
+                      "wrong",
+                      0
+                    ]
+                  ],
+                  [
+                    "quote",
+                    ", and plain code says it does not meet the goal"
+                  ]
+                ]
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "kind": [
+              "quote",
+              "agrees"
+            ]
+          }
+        ]
+      ],
+      "export": true,
+      "name": "verdictOf",
+      "params": [
+        [
+          "proved",
+          "boolean"
+        ],
+        [
+          "met",
+          "readonly unknown[]"
+        ],
+        [
+          "wrong",
+          "readonly unknown[]"
+        ]
+      ],
+      "returns": "Judged",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "template",
+        [
+          ".",
+          [
+            ".",
+            "c",
+            "template"
+          ],
+          "name"
+        ],
+        [
+          "quote",
+          ", a = "
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          [
+            ".",
+            "c",
+            "a"
+          ]
+        ],
+        [
+          "quote",
+          ", k = "
+        ],
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          [
+            ".",
+            "c",
+            "k"
+          ]
+        ],
+        [
+          "quote",
+          ", "
+        ],
+        [
+          "index",
+          [
+            ".",
+            "c",
+            "bounds"
+          ],
+          0
+        ],
+        [
+          "quote",
+          " < x < "
+        ],
+        [
+          "index",
+          [
+            ".",
+            "c",
+            "bounds"
+          ],
+          1
+        ],
+        [
+          "quote",
+          ", "
+        ],
+        [
+          ".",
+          "c",
+          "schema"
+        ]
+      ],
+      "export": true,
+      "name": "caseText",
+      "params": [
+        [
+          "c",
+          "Case"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "metrics-oracle",
+  "target": "packages/metrics/src/oracle.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "effect",
+      "names": [
+        "Effect"
+      ]
+    },
+    {
+      "from": "./grid.ts",
+      "names": [
+        "substitute"
+      ]
+    },
+    {
+      "from": "./lion.ts",
+      "names": [
+        "evaluate"
+      ],
+      "typeNames": [
+        "Lion"
+      ]
+    }
+  ],
+  "interfaces": {
+    "Template": "{\n  /** Whether few enough values meet it that each can be an answer. */\n  readonly answers: boolean;\n  readonly goal: (a: unknown, k: unknown) => unknown;\n  readonly name: string;\n  /** The constants it is made of: a, a and k, or none. */\n  readonly uses: \"\" | \"a\" | \"ak\";\n}",
+    "Case": "{\n  readonly a: unknown;\n  readonly bounds: readonly [number, number];\n  readonly k: unknown;\n  readonly schema: (typeof SCHEMAS)[number];\n  readonly template: Template;\n}"
+  },
+  "types": {
+    "Judged": "| { readonly kind: \"agrees\" }\n  | { readonly kind: \"undecided\"; readonly why: string }\n  | { readonly kind: \"disagrees\"; readonly why: string }"
+  },
+  "constants": [
+    {
+      "export": false,
+      "name": "X",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "?x"
+      ]
+    },
+    {
+      "export": false,
+      "name": "third",
+      "runtimeOnly": true,
+      "value": [
+        "array/make",
+        [
+          "quote",
+          "number/divide"
+        ],
+        1,
+        3
+      ]
+    },
+    {
+      "export": false,
+      "name": "TWO_53",
+      "runtimeOnly": true,
+      "value": 9007199254740992
+    },
+    {
+      "export": true,
+      "name": "POINTS",
+      "runtimeOnly": true,
+      "type": "readonly {\n  readonly at: number;\n  readonly written: unknown;\n}[]",
+      "value": [
+        "array/make",
+        {
+          "at": -3,
+          "written": -3
+        },
+        {
+          "at": -1,
+          "written": -1
+        },
+        {
+          "at": 0,
+          "written": 0
+        },
+        {
+          "at": 1e-10,
+          "written": 1e-10
+        },
+        {
+          "at": 0.1,
+          "written": 0.1
+        },
+        {
+          "at": 0.15,
+          "written": 0.15
+        },
+        {
+          "at": 0.2,
+          "written": 0.2
+        },
+        {
+          "at": 0.25,
+          "written": 0.25
+        },
+        {
+          "at": [
+            "number/divide",
+            1,
+            3
+          ],
+          "written": "third"
+        },
+        {
+          "at": 0.5,
+          "written": 0.5
+        },
+        {
+          "at": 1,
+          "written": 1
+        },
+        {
+          "at": 2.5,
+          "written": 2.5
+        },
+        {
+          "at": 3,
+          "written": 3
+        },
+        {
+          "at": "TWO_53",
+          "written": "TWO_53"
+        },
+        {
+          "at": [
+            "number/add",
+            "TWO_53",
+            1
+          ],
+          "written": [
+            "array/make",
+            [
+              "quote",
+              "number/add"
+            ],
+            "TWO_53",
+            1
+          ]
+        },
+        {
+          "at": 100000000000000000000,
+          "written": 100000000000000000000
+        }
+      ]
+    },
+    {
+      "export": true,
+      "name": "TEMPLATES",
+      "runtimeOnly": true,
+      "type": "readonly Template[]",
+      "value": [
+        "array/make",
+        {
+          "answers": false,
+          "goal": [
+            "lambda",
+            [
+              "a"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "="
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "number/subtract"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "number/add"
+                  ],
+                  "X",
+                  "a"
+                ],
+                "a"
+              ],
+              "X"
+            ]
+          ],
+          "name": [
+            "quote",
+            "adding a and taking it away gives x"
+          ],
+          "uses": [
+            "quote",
+            "a"
+          ]
+        },
+        {
+          "answers": false,
+          "goal": [
+            "lambda",
+            [
+              "a"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "not"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "="
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "number/subtract"
+                  ],
+                  [
+                    "array/make",
+                    [
+                      "quote",
+                      "number/add"
+                    ],
+                    "X",
+                    "a"
+                  ],
+                  "a"
+                ],
+                "X"
+              ]
+            ]
+          ],
+          "name": [
+            "quote",
+            "adding a and taking it away gives other than x"
+          ],
+          "uses": [
+            "quote",
+            "a"
+          ]
+        },
+        {
+          "answers": true,
+          "goal": [
+            "lambda",
+            [
+              "a",
+              "k"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "="
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "number/multiply"
+                ],
+                "X",
+                "k"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "number/add"
+                ],
+                "X",
+                "a"
+              ]
+            ]
+          ],
+          "name": [
+            "quote",
+            "k times x is x plus a"
+          ],
+          "uses": [
+            "quote",
+            "ak"
+          ]
+        },
+        {
+          "answers": true,
+          "goal": [
+            "lambda",
+            [
+              "a",
+              "k"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "="
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "number/divide"
+                ],
+                "X",
+                "k"
+              ],
+              "a"
+            ]
+          ],
+          "name": [
+            "quote",
+            "x divided by k is a"
+          ],
+          "uses": [
+            "quote",
+            "ak"
+          ]
+        },
+        {
+          "answers": false,
+          "goal": [
+            "lambda",
+            [
+              "a",
+              "k"
+            ],
+            [
+              "array/make",
+              [
+                "quote",
+                "number/lessThan"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "number/multiply"
+                ],
+                "X",
+                "k"
+              ],
+              "a"
+            ]
+          ],
+          "name": [
+            "quote",
+            "k times x is less than a"
+          ],
+          "uses": [
+            "quote",
+            "ak"
+          ]
+        },
+        {
+          "answers": false,
+          "goal": [
+            "lambda",
+            [],
+            [
+              "array/make",
+              [
+                "quote",
+                "not"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "="
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "number/add"
+                  ],
+                  "X",
+                  1
+                ],
+                "X"
+              ]
+            ]
+          ],
+          "name": [
+            "quote",
+            "x plus 1 is other than x"
+          ],
+          "uses": [
+            "quote",
+            ""
+          ]
+        },
+        {
+          "answers": false,
+          "goal": [
+            "lambda",
+            [],
+            [
+              "array/make",
+              [
+                "quote",
+                "="
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "number/add"
+                ],
+                "X",
+                1
+              ],
+              "X"
+            ]
+          ],
+          "name": [
+            "quote",
+            "x plus 1 is x"
+          ],
+          "uses": [
+            "quote",
+            ""
+          ]
+        }
+      ]
+    },
+    {
+      "export": false,
+      "name": "CONSTANTS",
+      "runtimeOnly": true,
+      "type": "readonly unknown[]",
+      "value": [
+        "array/make",
+        0.1,
+        0.2,
+        "third",
+        1,
+        "TWO_53"
+      ]
+    },
+    {
+      "export": false,
+      "name": "FACTORS",
+      "runtimeOnly": true,
+      "type": "readonly unknown[]",
+      "value": [
+        "array/make",
+        2,
+        3,
+        -1,
+        0.5
+      ]
+    },
+    {
+      "export": false,
+      "name": "BOUNDS",
+      "runtimeOnly": true,
+      "type": "readonly (readonly [number, number])[]",
+      "value": [
+        "array/make",
+        [
+          "array/make",
+          0,
+          1
+        ],
+        [
+          "array/make",
+          -3,
+          3
+        ],
+        [
+          "array/make",
+          0.1,
+          0.2
+        ],
+        [
+          "array/make",
+          [
+            "number/subtract",
+            "TWO_53",
+            1
+          ],
+          [
+            "number/add",
+            "TWO_53",
+            2
+          ]
+        ],
+        [
+          "array/make",
+          0,
+          1e+21
+        ]
+      ]
+    },
+    {
+      "export": false,
+      "name": "SCHEMAS",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "value/number?"
+          ],
+          [
+            "quote",
+            "value/integer?"
+          ]
+        ],
+        "const"
+      ]
+    },
+    {
+      "afterFunctions": true,
+      "export": true,
+      "name": "cases",
+      "runtimeOnly": true,
+      "type": "() => readonly Case[]",
+      "value": "buildOracleCases"
+    }
+  ]
+}

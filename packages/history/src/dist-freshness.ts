@@ -38,11 +38,10 @@ export interface TreeFreshnessInfo {
 
 export const DEFAULT_DIST_TARGETS: readonly DistTarget[] = [{ "distDir": "packages/core/dist", "name": "@lionlang/core", "srcDir": "packages/core/src" }, { "distDir": "packages/cli/dist", "name": "@lionlang/cli", "srcDir": "packages/cli/src" }];
 
+export const findStaleBuiltPackages: (repoRoot: string) => readonly string[] = findStaleDistBuiltPackageNames;
+
 export const discoverDistBuiltPackages = (repoRoot: string): readonly string[] =>
   discoverDistBuiltPackageNames(repoRoot);
-
-export const findStaleBuiltPackages = (repoRoot: string): readonly string[] =>
-  findStaleDistBuiltPackageNames(repoRoot);
 
 export const treeFreshness = (dir: string, skipTests: boolean, repoRoot?: string): TreeFreshnessInfo => {
   const scanned = scanDistTree(dir, (repoRoot === undefined ? { skipTests } : { repoRoot, skipTests }));
