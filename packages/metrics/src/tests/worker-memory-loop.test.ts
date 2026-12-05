@@ -431,22 +431,26 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
           const approveId = `prop:proc:worker:r-app-${slug}`;
           const rejectId = `prop:proc:worker:r-rej-${slug}`;
 
-          // Missing CSRF header -> 403 fail-closed
+          // Missing CSRF header -> 403 fail-closed (even with valid Bearer token)
           const noCsrf = await fetch(`${srv.url}/api/ops/action`, {
             body: JSON.stringify({
               action: { proposalId: approveId, type: "approve-proposal" },
             }),
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              Authorization: `Bearer ${srv.authToken}`,
+              "Content-Type": "application/json",
+            },
             method: "POST",
           });
           expect(noCsrf.status).toBe(403);
 
-          // 1-click Approve with CSRF header -> 200 & commits memory_approval
+          // 1-click Approve with CSRF + Bearer header -> 200 & commits memory_approval
           const appRes = await fetch(`${srv.url}/api/ops/action`, {
             body: JSON.stringify({
               action: { proposalId: approveId, type: "approve-proposal" },
             }),
             headers: {
+              Authorization: `Bearer ${srv.authToken}`,
               "Content-Type": "application/json",
               "X-Lion-Ops": "1",
             },
@@ -454,12 +458,13 @@ describe("Stage-4 closed trace-memory loop, --runner lion, and Mission Control c
           });
           expect(appRes.status).toBe(200);
 
-          // 1-click Reject with CSRF header -> 200 & commits proposal_rejection
+          // 1-click Reject with CSRF + Bearer header -> 200 & commits proposal_rejection
           const rejRes = await fetch(`${srv.url}/api/ops/action`, {
             body: JSON.stringify({
               action: { proposalId: rejectId, type: "reject-proposal" },
             }),
             headers: {
+              Authorization: `Bearer ${srv.authToken}`,
               "Content-Type": "application/json",
               "X-Lion-Ops": "1",
             },

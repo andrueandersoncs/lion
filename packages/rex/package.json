@@ -23,6 +23,7 @@
     "./client": "./dist/client.mjs",
     "./conductor": "./dist/conductor.mjs",
     "./events": "./dist/events.mjs",
+    "./loopback-http-kernel": "./dist/loopback-http-kernel.mjs",
     "./lua-kernel": "./dist/lua-kernel.mjs",
     "./osc": "./dist/osc.mjs",
     "./osc-kernel": "./dist/osc-kernel.mjs",

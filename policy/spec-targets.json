@@ -1761,6 +1761,10 @@
       "target": "packages/rex/src/index.ts"
     },
     {
+      "spec": "specs/rex/loopback-http-kernel.lion.json",
+      "target": "packages/rex/src/loopback-http-kernel.ts"
+    },
+    {
       "spec": "specs/rex/lua-kernel.lion.json",
       "target": "packages/rex/src/lua-kernel.ts"
     },
@@ -2438,6 +2442,7 @@
     "packages/rex/src/cli-contract-kernel.ts",
     "packages/rex/src/client.ts",
     "packages/rex/src/index.ts",
+    "packages/rex/src/loopback-http-kernel.ts",
     "packages/rex/src/lua-kernel.ts",
     "packages/rex/src/mcp-kernel.ts",
     "packages/rex/src/osc-kernel.ts",

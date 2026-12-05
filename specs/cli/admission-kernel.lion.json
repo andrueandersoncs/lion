@@ -17,6 +17,7 @@
         [["value/equals?", "code", "not_found"], 404],
         [["value/equals?", "code", "conflict"], 409],
         [["value/equals?", "code", "payload_too_large"], 413],
+        [["value/equals?", "code", "misdirected_request"], 421],
         [["value/equals?", "code", "overloaded"], 429],
         [["value/equals?", "code", "rate_limited"], 429],
         [["value/equals?", "code", "internal_error"], 500],
@@ -68,6 +69,7 @@
         [["value/equals?", "code", "overloaded"], "ResourceLimitError"],
         [["value/equals?", "code", "rate_limited"], "ResourceLimitError"],
         [["value/equals?", "code", "payload_too_large"], "PayloadTooLargeError"],
+        [["value/equals?", "code", "misdirected_request"], "MisdirectedRequestError"],
         [["value/equals?", "code", "service_unavailable"], "ServiceUnavailableError"],
         [["value/equals?", "code", "unauthorized"], "UnauthorizedError"],
         [["value/equals?", "code", "unknown_outcome"], "UnknownOutcomeError"],
@@ -88,6 +90,7 @@
         [["value/equals?", "tag", "NotFoundError"], "not_found"],
         [["value/equals?", "tag", "UnauthorizedError"], "unauthorized"],
         [["value/equals?", "tag", "PayloadTooLargeError"], "payload_too_large"],
+        [["value/equals?", "tag", "MisdirectedRequestError"], "misdirected_request"],
         [["value/equals?", "tag", "OverloadedError"], "overloaded"],
         [["value/equals?", "tag", "ServiceUnavailableError"], "service_unavailable"],
         [["value/equals?", "tag", "UnknownOutcomeError"], "unknown_outcome"],
@@ -146,7 +149,7 @@
             [
               "in",
               "?tag",
-              ["quote", ["ConflictError", "PermissionError", "ResourceLimitError", "NotFoundError", "UnauthorizedError", "PayloadTooLargeError", "ServiceUnavailableError", "UnknownOutcomeError"]]
+              ["quote", ["ConflictError", "PermissionError", "ResourceLimitError", "NotFoundError", "UnauthorizedError", "PayloadTooLargeError", "MisdirectedRequestError", "ServiceUnavailableError", "UnknownOutcomeError"]]
             ],
             ["not", ["=", ["defaultTagForCode", ["mapTagToErrorCode", "?tag"]], "?tag"]]
           ]
@@ -165,7 +168,7 @@
             [
               "in",
               "?code",
-              ["quote", ["bad_request", "unauthorized", "forbidden", "not_found", "conflict", "payload_too_large", "overloaded", "rate_limited", "internal_error", "service_unavailable", "unknown_outcome"]]
+              ["quote", ["bad_request", "unauthorized", "forbidden", "not_found", "conflict", "payload_too_large", "misdirected_request", "overloaded", "rate_limited", "internal_error", "service_unavailable", "unknown_outcome"]]
             ],
             [
               "or",

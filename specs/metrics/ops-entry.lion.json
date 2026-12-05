@@ -127,7 +127,7 @@
           ".call",
           [".", ["global", "process"], "stdout"],
           "write",
-          ["template", ["quote", "Lion Mission Control running at "], [".", "handle", "url"], ["quote", " (API: "], [".", "handle", "url"], ["quote", "/api/ops/snapshot)\nPress Ctrl+C to stop.\n"]]
+          ["template", ["quote", "Lion Mission Control running at "], [".", "handle", "launchUrl"], ["quote", "\nBearer token (mode 0600): "], [".", "handle", "tokenPath"], ["quote", "\nAPI (Authorization: Bearer): "], [".", "handle", "url"], ["quote", "/api/ops/snapshot\nPress Ctrl+C to stop.\n"]]
         ],
         [
           "define",
