@@ -217,6 +217,10 @@
       "target": "packages/core/src/evaluation/asking.ts"
     },
     {
+      "spec": "specs/eval-ast-walk.lion.json",
+      "target": "packages/core/src/evaluation/ast-walk.ts"
+    },
+    {
       "spec": "specs/bf-array.lion.json",
       "target": "packages/core/src/evaluation/base-forms/array.ts"
     },
@@ -2040,6 +2044,7 @@
     "packages/core/src/analysis/checks.ts",
     "packages/core/src/analysis/lint.ts",
     "packages/core/src/evaluation/asking.ts",
+    "packages/core/src/evaluation/ast-walk.ts",
     "packages/core/src/evaluation/base-forms/array.ts",
     "packages/core/src/evaluation/base-forms/primitive.ts",
     "packages/core/src/evaluation/base-forms/record.ts",
