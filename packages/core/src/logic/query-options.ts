@@ -56,12 +56,12 @@ const capitalizeForm = (form: string): string =>
 /** Validates that `options` is a plain record whose keys all belong to `names`, using the standard options-record and unknown-option wording. */
 export const checkOptionRecord = (subject: string, form: string, example: string, names: readonly string[], options: unknown): Effect.Effect<Record<string, unknown>, LogicError> => {
   if (!(isPlainObject(options))) {
-    return fail(`${subject} options must be a record such as ${example}, but found ${show(options)}.`);
+    return fail(optionsRecordMsg(`${subject}${" options"}`, example, show(options)));
   }
   const unknownKey = (Object.keys(options)).find(((key) => !((names).includes(key))));
   if (unknownKey !== undefined) {
-    const known = (names).length === 1 ? `The only ${form} option is "${names[0]}".` : `${subject} options are ${((names).map(((name) => `"${name}"`))).join(", ")}.`;
-    return fail(`Unknown ${form} option "${unknownKey}". ${known}`);
+    const known = (names).length === 1 ? "" : "";
+    return fail(`Unknown ${form} option "${unknownKey}"; allowed: ${(names.map(((name) => `"${name}"`))).join(", ")}.`);
   }
   return Effect.succeed(options);
 };
@@ -74,7 +74,7 @@ export const readOptions = (form: keyof typeof FORMS, options: unknown): Effect.
     return fail(`The ${form} option "${count}" must be a whole number of at least 0, but found ${show(checked[count])}.`);
   }
   const assertVal = checked.assert;
-  return isValidAssert(assertVal) ? Effect.succeed(checked) : fail(`The ${form} option "assert" must be "some" or "none", but found ${show(assertVal)}.`);
+  return isValidAssert(assertVal) ? Effect.succeed(checked) : fail(assertOptionMsg(form, show(assertVal)));
 }));
 
 const parseOrder = (order: unknown, outputs: readonly string[] | undefined): Effect.Effect<readonly SortKey[], LogicError> =>
@@ -154,12 +154,12 @@ const mergeProblem = (name: string, columns: readonly string[], key: readonly st
     }
     if (isMergeLambdaForm(kind)) {
       if (!(isValidMergeLambda(kind))) {
-        return `Relation "${name}" merges "${column}" with ${show(kind)}, but a merge lambda must take 2 parameters.`;
+        return mergeSpecErrorMsg(name, column, show(kind));
       }
       continue;
     }
     if (((typeof kind) !== "string") || !((MERGES).includes(JSON.stringify(kind)))) {
-      return `Relation "${name}" merges "${column}" with ${JSON.stringify(kind)}, but a merge combines values with an aggregate, such as "aggregate/sum" or "aggregate/min".`;
+      return mergeSpecErrorMsg(name, column, JSON.stringify(kind));
     }
   }
   return;
@@ -280,11 +280,11 @@ export const parseRelationOptions = (name: string, options: unknown): Effect.Eff
   const kind = entry[1];
   return ((typeof kind) === "string") || isMergeLambdaForm(kind) || isCustomMerge(kind);
 }))))) {
-    return yield* fail(`The merge of "${name}" must be a record from a column to the aggregate that joins its values, as in {"price": "aggregate/min"}, but found ${show(merge)}.`);
+    return yield* fail(optionsRecordMsg(`${name}${" merge"}`, "{\"price\": \"aggregate/min\"}", show(merge)));
   }
   const backfill = raw.backfill;
   if ((backfill !== undefined) && !(isPlainObject(backfill))) {
-    return yield* fail(`The backfill of "${name}" must be a record from new column name to default value, as in {"reward": 0}, but found ${show(backfill)}.`);
+    return yield* fail(optionsRecordMsg(`${name}${" backfill"}`, "{\"reward\": 0}", show(backfill)));
   }
   const metadata = yield* parseRelationMetadata(name, raw);
   return { "backfill": (backfill as Readonly<Record<string, unknown>> | undefined), "key": (key as readonly string[] | undefined), "merge": (merges as readonly (readonly [string, string | CustomMerge | readonly unknown[]])[] | undefined), metadata, schema };
@@ -310,7 +310,7 @@ export const parseDefineOptions = (options: unknown): Effect.Effect<{ readonly p
 
 /** Reads an invariant's options record. Its one option, "assert", is required. */
 export const parseInvariantOptions = (options: unknown): Effect.Effect<Assertion, LogicError> =>
-  Effect.flatMap(readOptions("invariant", options), ((raw) => raw.assert === undefined ? fail("An invariant needs the option \"assert\", set to \"some\" or \"none\", such as {\"assert\": \"none\"}.") : Effect.succeed((raw.assert as Assertion))));
+  Effect.flatMap(readOptions("invariant", options), ((raw) => raw.assert === undefined ? fail(assertOptionMsg("invariant", "none")) : Effect.succeed((raw.assert as Assertion))));
 
 /** Reads and checks a query's options record. */
 export const parseQueryOptions = (options: unknown, outputs: readonly string[] | undefined): Effect.Effect<QueryOptions, LogicError> =>
@@ -455,13 +455,67 @@ export const changeBreaksInvariantMsg = (describe: string): string =>
   `${describe} breaks an invariant, so nothing changed.`;
 
 export const keyConflictDiffMsg = (shown: string, columns: string, rowB: string, rowA: string): string =>
-  `"${shown}" is keyed by ${columns}, but it would hold ${rowB} and ${rowA}, which differ in a column that does not merge.`;
+  keyConflictMsg(shown, columns, `${rowB}${" vs "}${rowA}`);
 
 export const keyConflictDerivedMsg = (shown: string, columns: string, ruleSrc: string, derived: string, held: string): string =>
-  `"${shown}" is keyed by ${columns}, but ${ruleSrc} derived ${derived} while ${held} holds.`;
+  keyConflictMsg(shown, columns, `${ruleSrc}${" derived "}${derived}${" while "}${held}${" holds"}`);
 
 export const mergeRuleAggregateMismatchMsg = (relationName: string, ruleSrc: string): string =>
-  `Every rule that aggregates into "${relationName}" must aggregate the same columns in the same way, since they say how the candidates of each key combine, but ${ruleSrc} differs from an earlier rule.`;
+  mergeRuleMismatchMsg(relationName, ruleSrc, "earlier rule");
 
 export const mergeRuleColumnMismatchMsg = (relationName: string, mergeCols: string, ruleSrc: string): string =>
-  `"${relationName}" merges ${mergeCols}, so a rule for it gives each of those columns plainly or with that aggregate, and aggregates nothing else, but ${ruleSrc} differs.`;
+  mergeRuleMismatchMsg(relationName, ruleSrc, mergeCols);
+
+/** Canonical [merges] error when a rule disagrees with a relation's declared or earlier merge columns. */
+const mergeRuleMismatchMsg = (relationName: string, ruleSrc: string, expected: string): string =>
+  `Rule ${ruleSrc} for "${relationName}" disagrees with its merge declaration (${expected}).`;
+
+/** Canonical [merges] error when a merge spec is neither a supported aggregate nor a 2-parameter lambda. */
+const mergeSpecErrorMsg = (name: string, column: string, shown: string): string =>
+  `Relation "${name}" merges "${column}" with ${shown}, but a merge must be an aggregate (such as "aggregate/sum") or a 2-parameter lambda.`;
+
+/** Canonical [invariants] error when an assert option is missing or not "some"/"none". */
+const assertOptionMsg = (form: string, found: string): string =>
+  `The ${form} option "assert" must be "some" or "none", but found ${found}.`;
+
+/** Canonical [declarations] error when a schema or persisted definition name is not a valid identifier. */
+export const invalidDeclNameMsg = (kind: string, shown: string): string =>
+  `A ${kind}'s name must be a string that is not the name of a special form, but found ${shown}.`;
+
+/** Canonical [options] error when an options/merge/backfill field is not a plain record. */
+const optionsRecordMsg = (subject: string, example: string, shown: string): string =>
+  `${subject} must be a record such as ${example}, but found ${shown}.`;
+
+/** Canonical [merges] error when a keyed relation would hold two disagreeing rows. */
+export const keyConflictMsg = (shown: string, columns: string, detail: string): string =>
+  `"${shown}" is keyed by ${columns}, conflict: ${detail}.`;
+
+/** Canonical [declarations] error when a referenced relation has not been declared. */
+export const relationNotDeclaredMsg = (name: string): string =>
+  `Relation "${name}" is not declared here.`;
+
+/** Canonical [declarations] error when a relation references an undeclared schema. */
+export const schemaNotDeclaredForRelationMsg = (relationName: string, schemaName: string): string =>
+  `Relation "${relationName}" names the schema "${schemaName}" for its rows, but no schema is declared under that name. Declare it first, as in ["schema", "${schemaName}", {...}].`;
+
+/** Canonical [declarations] wrapper for relation schema evolution violations. */
+export const relationEvolutionErrorMsg = (relation: string, detail: string): string =>
+  `Relation evolution error ("${relation}"): ${detail}.`;
+
+/** Canonical [declarations] error when a backfill references a column not among newly added columns. */
+export const backfillUnknownColumnMsg = (relation: string, unknownCol: string, addedColsJson: string): string =>
+  `Backfill for "${relation}" names column "${unknownCol}", which is not among the newly added columns ${addedColsJson}.`;
+
+/** Canonical [declarations] error when a name is already declared as another kind. */
+export const nameAlreadyKindMsg = (name: string, kind: string, other: string): string =>
+  `"${name}" is a ${kind} here, so it cannot also name a ${other}.`;
+
+/** Canonical [declarations] error when a relation or schema is re-declared differently. */
+export const alreadyDeclaredWithMsg = (kind: string, name: string, declared: string): string =>
+  `${kind} "${name}" is already declared with ${declared}.`;
+
+/** Canonical [declarations] error when a relation or schema is declared after another schema already used its name as a plain string. */
+export const declareBeforeNamingMsg = (kind: string, name: string, user: string): string => {
+  const together = kind === "Schema" ? `, or when the two name each other, declare them in one form: ["schema", "${user}", shape, "${name}", shape]` : "";
+  return `${kind} "${name}" cannot be declared: schema "${user}" was declared with "${name}" as a plain string, since nothing had that name then. Declare "${name}" before "${user}"${together}. To keep the string, write ["quote", "${name}"] in the shape.`;
+};

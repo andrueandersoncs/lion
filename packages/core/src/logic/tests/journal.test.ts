@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Arbitrary, Effect, Exit, Schema } from "effect";
+import { LogicError } from "@/errors/evaluation";
 import { run } from "@/evaluation/evaluate";
 import {
+  type JournalStore,
   MemoryJournalStore,
   openJournal,
   openReadReplica,
@@ -295,6 +297,55 @@ describe("incremental WAL journal, compaction, OCC, time-travel, and branching",
           }
         }
         expect(journal.revision).toBe(revBefore + 1);
+      })
+  );
+
+  it.effect.prop(
+    "restores in-memory snapshots on store.append failure with zero WAL readRange replays",
+    { a: smallInt, b: smallInt },
+    ({ a, b }) =>
+      Effect.gen(function* () {
+        const inner = new MemoryJournalStore();
+        let readRangeCalls = 0;
+        let failAppend = false;
+        const instrumentedStore: JournalStore = {
+          append: (entry) =>
+            failAppend
+              ? Effect.fail(
+                  new LogicError({
+                    message: "fenced: simulated stale writer epoch conflict",
+                  })
+                )
+              : inner.append(entry),
+          latestCheckpoint: (upTo) => inner.latestCheckpoint(upTo),
+          readRange: (fromRev, toRev) => {
+            readRangeCalls += 1;
+            return inner.readRange(fromRev, toRev);
+          },
+          saveCheckpoint: (cp) => inner.saveCheckpoint(cp),
+        };
+
+        const journal = yield* openJournal(instrumentedStore, safeStdlib);
+        yield* journal.commit([
+          "begin",
+          ["relation", "kv", ["k", "v"], { key: ["k"] }],
+          ["fact", ["kv", "init", a]],
+        ]);
+        const revBefore = journal.revision;
+        readRangeCalls = 0;
+        failAppend = true;
+
+        const nextVal = b === a ? b + 1 : b;
+        const failedExit = yield* Effect.exit(
+          journal.commit(["fact", ["kv", "init", nextVal]])
+        );
+        expect(Exit.isFailure(failedExit)).toBe(true);
+        // Rollback MUST use the in-memory snapshot — zero WAL readRange calls!
+        expect(readRangeCalls).toBe(0);
+        expect(journal.revision).toBe(revBefore);
+        expect(
+          yield* journal.read(["find", "?v", ["kv", "init", "?v"]])
+        ).toEqual([a]);
       })
   );
 });

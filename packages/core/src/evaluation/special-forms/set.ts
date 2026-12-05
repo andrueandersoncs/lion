@@ -6,7 +6,7 @@
  */
 
 import { Context, Effect, Fiber, Option } from "effect";
-import { LogicError, unboundSet } from "@/errors/evaluation";
+import { LogicError, setNotInRuleMessage, unboundSet } from "@/errors/evaluation";
 import { andThen, compile, type Compiled, Pending } from "@/evaluation/compiled";
 import { assign, declares, type Environment, type Scope, scopeOf } from "@/evaluation/environment";
 import type { SetFormSchema } from "@/schemas/evaluation";
@@ -23,7 +23,7 @@ const orderedSince = () => {
 export const refusedSet = (environment: Environment, id: string) => {
   const since = orderedSince();
   const scope = since === undefined ? undefined : scopeOf(environment, id);
-  return ((scope === undefined) || (since === undefined)) || ((scope.made ?? 0) > since) ? undefined : new LogicError({ "message": `set! cannot change "${id}" while a rule, query, or find runs: the engine chooses when and how often its parts run, so a change to a binding made outside it would not happen once for each answer. Change it outside, or derive the value with a rule or an aggregate.` });
+  return ((scope === undefined) || (since === undefined)) || ((scope.made ?? 0) > since) ? undefined : new LogicError({ "message": setNotInRuleMessage(id) });
 };
 
 /** Changes the value of the nearest binding of a name, in the scopes the form is written in, and gives the value, as `set!` does in Scheme. A name no scope declares has no binding to change, so the form fails, and so does a change where the engine chooses the order, to a binding made before. */

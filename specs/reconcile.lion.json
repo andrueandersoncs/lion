@@ -6,36 +6,58 @@
   "imports": [
     {
       "from": "effect",
-      "names": ["Effect", "Exit"]
+      "names": [
+        "Effect",
+        "Exit"
+      ]
     },
     {
       "from": "@/errors/evaluation",
-      "names": ["LogicError"]
+      "names": [
+        "LogicError"
+      ]
     },
     {
       "from": "@/logic/database",
-      "typeNames": ["LogicDatabase"]
+      "typeNames": [
+        "LogicDatabase"
+      ]
     },
     {
       "from": "@/logic/journal",
-      "names": ["MemoryJournalStore", "openJournal"],
-      "typeNames": ["JournaledDatabase"]
+      "names": [
+        "MemoryJournalStore",
+        "openJournal"
+      ],
+      "typeNames": [
+        "JournaledDatabase"
+      ]
     },
     {
       "from": "@/logic/terms",
-      "names": ["valueKey"]
+      "names": [
+        "valueKey",
+        "reconcileActHandlerMsg",
+        "trajectoryRuleFalseMsg"
+      ]
     },
     {
       "from": "@/logic/watch",
-      "names": ["watchQuery"]
+      "names": [
+        "watchQuery"
+      ]
     },
     {
       "from": "@/modules",
-      "names": ["safeStdlib"]
+      "names": [
+        "safeStdlib"
+      ]
     },
     {
       "from": "@/types/evaluation",
-      "typeNames": ["EvaluationError"]
+      "typeNames": [
+        "EvaluationError"
+      ]
     }
   ],
   "interfaces": {
@@ -62,17 +84,26 @@
     {
       "name": "DEFAULT_WANT",
       "export": false,
-      "value": ["quote", "want_act"]
+      "value": [
+        "quote",
+        "want_act"
+      ]
     },
     {
       "name": "DEFAULT_DONE",
       "export": false,
-      "value": ["quote", "act_done"]
+      "value": [
+        "quote",
+        "act_done"
+      ]
     },
     {
       "name": "DEFAULT_FAILED",
       "export": false,
-      "value": ["quote", "act_failed"]
+      "value": [
+        "quote",
+        "act_failed"
+      ]
     },
     {
       "name": "DEFAULT_MAX_STEPS",
@@ -84,92 +115,244 @@
     {
       "name": "quoteData",
       "doc": "Quotes an arbitrary JSON value so Lion stores it as data rather than evaluating it.",
-      "params": [["value", "unknown"]],
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
       "returns": "unknown",
-      "body": ["array/make", ["quote", "quote"], "value"]
+      "body": [
+        "array/make",
+        [
+          "quote",
+          "quote"
+        ],
+        "value"
+      ]
     },
     {
       "name": "normalizeChanges",
       "doc": "Normalizes a single Lion mutation form, a `begin` block, or a list of forms into a flat change list.",
       "export": false,
-      "params": [["candidate", "unknown"]],
+      "params": [
+        [
+          "candidate",
+          "unknown"
+        ]
+      ],
       "returns": "readonly unknown[]",
       "body": [
         "cond",
         [
           [
             "and",
-            ["value/array?", "candidate"],
-            ["=", ["array/at", "candidate", 0], ["quote", "begin"]]
+            [
+              "value/array?",
+              "candidate"
+            ],
+            [
+              "=",
+              [
+                "array/at",
+                "candidate",
+                0
+              ],
+              [
+                "quote",
+                "begin"
+              ]
+            ]
           ],
-          ["array/slice", "candidate", 1]
+          [
+            "array/slice",
+            "candidate",
+            1
+          ]
         ],
         [
           [
             "and",
-            ["value/array?", "candidate"],
-            ["value/string?", ["array/at", "candidate", 0]]
+            [
+              "value/array?",
+              "candidate"
+            ],
+            [
+              "value/string?",
+              [
+                "array/at",
+                "candidate",
+                0
+              ]
+            ]
           ],
-          ["array/make", "candidate"]
+          [
+            "array/make",
+            "candidate"
+          ]
         ],
-        [["value/array?", "candidate"], "candidate"],
-        ["else", ["array/make"]]
+        [
+          [
+            "value/array?",
+            "candidate"
+          ],
+          "candidate"
+        ],
+        [
+          "else",
+          [
+            "array/make"
+          ]
+        ]
       ]
     },
     {
       "name": "wantOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["protocol?", "ActProtocol"]],
+      "params": [
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
+      ],
       "returns": "string",
-      "body": ["??", ["?.", "protocol", "wantRelation"], "DEFAULT_WANT"]
+      "body": [
+        "??",
+        [
+          "?.",
+          "protocol",
+          "wantRelation"
+        ],
+        "DEFAULT_WANT"
+      ]
     },
     {
       "name": "doneOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["protocol?", "ActProtocol"]],
+      "params": [
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
+      ],
       "returns": "string",
-      "body": ["??", ["?.", "protocol", "doneRelation"], "DEFAULT_DONE"]
+      "body": [
+        "??",
+        [
+          "?.",
+          "protocol",
+          "doneRelation"
+        ],
+        "DEFAULT_DONE"
+      ]
     },
     {
       "name": "failedOf",
       "export": false,
       "runtimeOnly": true,
-      "params": [["protocol?", "ActProtocol"]],
+      "params": [
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
+      ],
       "returns": "string",
-      "body": ["??", ["?.", "protocol", "failedRelation"], "DEFAULT_FAILED"]
+      "body": [
+        "??",
+        [
+          "?.",
+          "protocol",
+          "failedRelation"
+        ],
+        "DEFAULT_FAILED"
+      ]
     },
     {
       "name": "defaultCommitProgram",
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["outcome", "ActOutcome"],
-        ["protocol?", "ActProtocol"]
+        [
+          "outcome",
+          "ActOutcome"
+        ],
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
       ],
       "returns": "unknown",
       "body": [
         "begin",
         [
           "if",
-          ["not", ["=", ["?.", "protocol", "onResult"], ["undefined"]]],
-          ["return", [".call", "protocol", "onResult", "outcome"]]
+          [
+            "not",
+            [
+              "=",
+              [
+                "?.",
+                "protocol",
+                "onResult"
+              ],
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            [
+              ".call",
+              "protocol",
+              "onResult",
+              "outcome"
+            ]
+          ]
         ],
         [
           "return",
           [
             "cond",
             [
-              [".", "outcome", "ok"],
+              [
+                ".",
+                "outcome",
+                "ok"
+              ],
               [
                 "array/make",
-                ["quote", "fact"],
+                [
+                  "quote",
+                  "fact"
+                ],
                 [
                   "array/make",
-                  ["doneOf", "protocol"],
-                  [".", "outcome", "id"],
-                  ["quoteData", ["??", [".", "outcome", "result"], ["null"]]]
+                  [
+                    "doneOf",
+                    "protocol"
+                  ],
+                  [
+                    ".",
+                    "outcome",
+                    "id"
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "outcome",
+                        "result"
+                      ],
+                      [
+                        "null"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ],
@@ -177,12 +360,36 @@
               "else",
               [
                 "array/make",
-                ["quote", "fact"],
+                [
+                  "quote",
+                  "fact"
+                ],
                 [
                   "array/make",
-                  ["failedOf", "protocol"],
-                  [".", "outcome", "id"],
-                  ["quoteData", ["??", [".", "outcome", "error"], ["quote", "failed"]]]
+                  [
+                    "failedOf",
+                    "protocol"
+                  ],
+                  [
+                    ".",
+                    "outcome",
+                    "id"
+                  ],
+                  [
+                    "quoteData",
+                    [
+                      "??",
+                      [
+                        ".",
+                        "outcome",
+                        "error"
+                      ],
+                      [
+                        "quote",
+                        "failed"
+                      ]
+                    ]
+                  ]
                 ]
               ]
             ]
@@ -194,41 +401,95 @@
       "name": "wantQuery",
       "export": false,
       "runtimeOnly": true,
-      "params": [["protocol?", "ActProtocol"]],
+      "params": [
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "array/make",
-        ["quote", "query"],
+        [
+          "quote",
+          "query"
+        ],
         [
           "array/make",
-          ["wantOf", "protocol"],
-          ["quote", "?id"],
-          ["quote", "?kind"],
-          ["quote", "?payload"]
+          [
+            "wantOf",
+            "protocol"
+          ],
+          [
+            "quote",
+            "?id"
+          ],
+          [
+            "quote",
+            "?kind"
+          ],
+          [
+            "quote",
+            "?payload"
+          ]
         ],
-        { "order": ["quote", "id"] }
+        {
+          "order": [
+            "quote",
+            "id"
+          ]
+        }
       ]
     },
     {
       "name": "wantFind",
       "export": false,
       "runtimeOnly": true,
-      "params": [["protocol?", "ActProtocol"]],
+      "params": [
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
+      ],
       "returns": "unknown",
       "body": [
         "array/make",
-        ["quote", "find"],
+        [
+          "quote",
+          "find"
+        ],
         {
-          "id": ["quote", "?id"],
-          "kind": ["quote", "?kind"],
-          "payload": ["quote", "?payload"]
+          "id": [
+            "quote",
+            "?id"
+          ],
+          "kind": [
+            "quote",
+            "?kind"
+          ],
+          "payload": [
+            "quote",
+            "?payload"
+          ]
         },
         [
           "array/make",
-          ["wantOf", "protocol"],
-          ["quote", "?id"],
-          ["quote", "?kind"],
-          ["quote", "?payload"]
+          [
+            "wantOf",
+            "protocol"
+          ],
+          [
+            "quote",
+            "?id"
+          ],
+          [
+            "quote",
+            "?kind"
+          ],
+          [
+            "quote",
+            "?payload"
+          ]
         ]
       ]
     },
@@ -236,36 +497,144 @@
       "name": "toProposedActs",
       "export": false,
       "runtimeOnly": true,
-      "params": [["rows", "unknown"]],
+      "params": [
+        [
+          "rows",
+          "unknown"
+        ]
+      ],
       "returns": "readonly ProposedAct[]",
       "body": [
         "begin",
-        ["if", ["not", ["value/array?", "rows"]], ["return", ["array/make"]]],
-        ["define", "acts", ["array/make"], "ProposedAct[]"],
+        [
+          "if",
+          [
+            "not",
+            [
+              "value/array?",
+              "rows"
+            ]
+          ],
+          [
+            "return",
+            [
+              "array/make"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "acts",
+          [
+            "array/make"
+          ],
+          "ProposedAct[]"
+        ],
         [
           "for-of",
           "row",
           "rows",
           [
             "if",
-            ["or", ["not", ["=", ["typeof", "row"], ["quote", "object"]]], ["=", "row", ["null"]]],
-            ["continue"]
+            [
+              "or",
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "typeof",
+                    "row"
+                  ],
+                  [
+                    "quote",
+                    "object"
+                  ]
+                ]
+              ],
+              [
+                "=",
+                "row",
+                [
+                  "null"
+                ]
+              ]
+            ],
+            [
+              "continue"
+            ]
           ],
-          ["define", "rec", ["as", "row", "Record<string, unknown>"]],
+          [
+            "define",
+            "rec",
+            [
+              "as",
+              "row",
+              "Record<string, unknown>"
+            ]
+          ],
           [
             "if",
             [
               "and",
-              ["=", ["typeof", [".", "rec", "id"]], ["quote", "string"]],
-              ["=", ["typeof", [".", "rec", "kind"]], ["quote", "string"]]
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "rec",
+                    "id"
+                  ]
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ],
+              [
+                "=",
+                [
+                  "typeof",
+                  [
+                    ".",
+                    "rec",
+                    "kind"
+                  ]
+                ],
+                [
+                  "quote",
+                  "string"
+                ]
+              ]
             ],
             [
               "array/push!",
               "acts",
               {
-                "id": ["as", [".", "rec", "id"], "string"],
-                "kind": ["as", [".", "rec", "kind"], "string"],
-                "payload": [".", "rec", "payload"]
+                "id": [
+                  "as",
+                  [
+                    ".",
+                    "rec",
+                    "id"
+                  ],
+                  "string"
+                ],
+                "kind": [
+                  "as",
+                  [
+                    ".",
+                    "rec",
+                    "kind"
+                  ],
+                  "string"
+                ],
+                "payload": [
+                  ".",
+                  "rec",
+                  "payload"
+                ]
               }
             ]
           ]
@@ -276,7 +645,27 @@
             ".call",
             "acts",
             "sort",
-            ["lambda", ["a", "b"], [".call", [".", "a", "id"], "localeCompare", [".", "b", "id"]]]
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "a",
+                  "id"
+                ],
+                "localeCompare",
+                [
+                  ".",
+                  "b",
+                  "id"
+                ]
+              ]
+            ]
           ]
         ]
       ]
@@ -285,11 +674,33 @@
       "name": "actKey",
       "export": false,
       "runtimeOnly": true,
-      "params": [["act", "ProposedAct"]],
+      "params": [
+        [
+          "act",
+          "ProposedAct"
+        ]
+      ],
       "returns": "string",
       "body": [
         "valueKey",
-        ["array/make", [".", "act", "id"], [".", "act", "kind"], [".", "act", "payload"]]
+        [
+          "array/make",
+          [
+            ".",
+            "act",
+            "id"
+          ],
+          [
+            ".",
+            "act",
+            "kind"
+          ],
+          [
+            ".",
+            "act",
+            "payload"
+          ]
+        ]
       ]
     },
     {
@@ -297,21 +708,69 @@
       "doc": "Queries all actions currently proposed by the database's `want_act` relation.",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["protocol?", "ActProtocol"]
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
       ],
       "returns": "Effect.Effect<readonly ProposedAct[], EvaluationError>",
       "body": [
         "begin",
-        ["define", "rel", ["wantOf", "protocol"]],
+        [
+          "define",
+          "rel",
+          [
+            "wantOf",
+            "protocol"
+          ]
+        ],
         [
           "if",
-          ["not", ["map/has?", [".", [".", "journal", "database"], "relations"], "rel"]],
-          ["return", ["effect/succeed", ["array/make"]]]
+          [
+            "not",
+            [
+              "map/has?",
+              [
+                ".",
+                [
+                  ".",
+                  "journal",
+                  "database"
+                ],
+                "relations"
+              ],
+              "rel"
+            ]
+          ],
+          [
+            "return",
+            [
+              "effect/succeed",
+              [
+                "array/make"
+              ]
+            ]
+          ]
         ],
         [
           "return",
-          ["effect/map", [".call", "journal", "read", ["wantQuery", "protocol"]], "toProposedActs"]
+          [
+            "effect/map",
+            [
+              ".call",
+              "journal",
+              "read",
+              [
+                "wantQuery",
+                "protocol"
+              ]
+            ],
+            "toProposedActs"
+          ]
         ]
       ]
     },
@@ -320,21 +779,58 @@
       "doc": "Counterfactually previews which actions `candidateChanges` would propose or cancel using Lion's `assuming`, without mutating the journal or running side effects.",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["candidateChanges", "unknown"],
-        ["protocol?", "ActProtocol"]
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "candidateChanges",
+          "unknown"
+        ],
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
       ],
       "returns": "Effect.Effect<ActPreview, EvaluationError>",
       "body": [
         "effect/gen",
-        ["define", "before", ["yield*", ["listProposedActs", "journal", "protocol"]]],
-        ["define", "changes", ["normalizeChanges", "candidateChanges"]],
+        [
+          "define",
+          "before",
+          [
+            "yield*",
+            [
+              "listProposedActs",
+              "journal",
+              "protocol"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "changes",
+          [
+            "normalizeChanges",
+            "candidateChanges"
+          ]
+        ],
         [
           "define",
           "all",
           [
             "cond",
-            [["=", ["array/length", "changes"], 0], "before"],
+            [
+              [
+                "=",
+                [
+                  "array/length",
+                  "changes"
+                ],
+                0
+              ],
+              "before"
+            ],
             [
               "else",
               [
@@ -345,21 +841,97 @@
                     ".call",
                     "journal",
                     "read",
-                    ["array/make", ["quote", "assuming"], ["spread", "changes"], ["wantFind", "protocol"]]
+                    [
+                      "array/make",
+                      [
+                        "quote",
+                        "assuming"
+                      ],
+                      [
+                        "spread",
+                        "changes"
+                      ],
+                      [
+                        "wantFind",
+                        "protocol"
+                      ]
+                    ]
                   ]
                 ]
               ]
             ]
           ]
         ],
-        ["define", "beforeKeys", ["set/from", ["array/map", "before", "actKey"]]],
-        ["define", "afterKeys", ["set/from", ["array/map", "all", "actKey"]]],
+        [
+          "define",
+          "beforeKeys",
+          [
+            "set/from",
+            [
+              "array/map",
+              "before",
+              "actKey"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "afterKeys",
+          [
+            "set/from",
+            [
+              "array/map",
+              "all",
+              "actKey"
+            ]
+          ]
+        ],
         [
           "return",
           {
-            "added": ["array/filter", "all", ["lambda", ["act"], ["not", ["set/has?", "beforeKeys", ["actKey", "act"]]]]],
+            "added": [
+              "array/filter",
+              "all",
+              [
+                "lambda",
+                [
+                  "act"
+                ],
+                [
+                  "not",
+                  [
+                    "set/has?",
+                    "beforeKeys",
+                    [
+                      "actKey",
+                      "act"
+                    ]
+                  ]
+                ]
+              ]
+            ],
             "all": "all",
-            "removed": ["array/filter", "before", ["lambda", ["act"], ["not", ["set/has?", "afterKeys", ["actKey", "act"]]]]]
+            "removed": [
+              "array/filter",
+              "before",
+              [
+                "lambda",
+                [
+                  "act"
+                ],
+                [
+                  "not",
+                  [
+                    "set/has?",
+                    "afterKeys",
+                    [
+                      "actKey",
+                      "act"
+                    ]
+                  ]
+                ]
+              ]
+            ]
           }
         ]
       ]
@@ -368,13 +940,53 @@
       "name": "errorText",
       "export": false,
       "runtimeOnly": true,
-      "params": [["cause", "unknown"]],
+      "params": [
+        [
+          "cause",
+          "unknown"
+        ]
+      ],
       "returns": "string",
       "body": [
         "cond",
-        [["instanceof", "cause", "Error"], [".", "cause", "message"]],
-        [["=", ["typeof", "cause"], ["quote", "string"]], "cause"],
-        ["else", [".call", ["global", "JSON"], "stringify", "cause"]]
+        [
+          [
+            "instanceof",
+            "cause",
+            "Error"
+          ],
+          [
+            ".",
+            "cause",
+            "message"
+          ]
+        ],
+        [
+          [
+            "=",
+            [
+              "typeof",
+              "cause"
+            ],
+            [
+              "quote",
+              "string"
+            ]
+          ],
+          "cause"
+        ],
+        [
+          "else",
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            "cause"
+          ]
+        ]
       ]
     },
     {
@@ -390,13 +1002,46 @@
       "returns": "unknown",
       "body": [
         "begin",
-        ["define", "first", ["index", [".", "cause", "reasons"], 0]],
+        [
+          "define",
+          "first",
+          [
+            "index",
+            [
+              ".",
+              "cause",
+              "reasons"
+            ],
+            0
+          ]
+        ],
         [
           "return",
           [
             "cond",
-            [["=", ["?.", "first", "_tag"], ["quote", "Fail"]], [".", "first", "error"]],
-            ["else", "cause"]
+            [
+              [
+                "=",
+                [
+                  "?.",
+                  "first",
+                  "_tag"
+                ],
+                [
+                  "quote",
+                  "Fail"
+                ]
+              ],
+              [
+                ".",
+                "first",
+                "error"
+              ]
+            ],
+            [
+              "else",
+              "cause"
+            ]
           ]
         ]
       ]
@@ -407,18 +1052,48 @@
       "typeParams": "R",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["act", "ProposedAct"],
-        ["handlers", "ActHandlers<R>"],
-        ["protocol?", "ActProtocol"]
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "act",
+          "ProposedAct"
+        ],
+        [
+          "handlers",
+          "ActHandlers<R>"
+        ],
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly outcome: ActOutcome; readonly program: unknown }, EvaluationError, R>",
       "body": [
         "effect/gen",
-        ["define", "handler", ["index", "handlers", [".", "act", "kind"]]],
+        [
+          "define",
+          "handler",
+          [
+            "index",
+            "handlers",
+            [
+              ".",
+              "act",
+              "kind"
+            ]
+          ]
+        ],
         [
           "if",
-          ["=", "handler", ["undefined"]],
+          [
+            "=",
+            "handler",
+            [
+              "undefined"
+            ]
+          ],
           [
             "return",
             [
@@ -430,12 +1105,17 @@
                   "LogicError",
                   {
                     "message": [
-                      "template",
-                      ["quote", "No act handler registered for kind \""],
-                      [".", "act", "kind"],
-                      ["quote", "\" (act \""],
-                      [".", "act", "id"],
-                      ["quote", "\")."]
+                      "reconcileActHandlerMsg",
+                      [
+                        ".",
+                        "act",
+                        "kind"
+                      ],
+                      [
+                        ".",
+                        "act",
+                        "id"
+                      ]
                     ]
                   }
                 ]
@@ -454,12 +1134,28 @@
               "exit",
               [
                 "handler",
-                [".", "act", "payload"],
+                [
+                  ".",
+                  "act",
+                  "payload"
+                ],
                 {
-                  "id": [".", "act", "id"],
+                  "id": [
+                    ".",
+                    "act",
+                    "id"
+                  ],
                   "journal": "journal",
-                  "kind": [".", "act", "kind"],
-                  "revision": [".", "journal", "revision"]
+                  "kind": [
+                    ".",
+                    "act",
+                    "kind"
+                  ],
+                  "revision": [
+                    ".",
+                    "journal",
+                    "revision"
+                  ]
                 }
               ]
             ]
@@ -471,31 +1167,90 @@
           [
             "cond",
             [
-              [".call", "Exit", "isSuccess", "exit"],
+              [
+                ".call",
+                "Exit",
+                "isSuccess",
+                "exit"
+              ],
               {
-                "id": [".", "act", "id"],
-                "kind": [".", "act", "kind"],
+                "id": [
+                  ".",
+                  "act",
+                  "id"
+                ],
+                "kind": [
+                  ".",
+                  "act",
+                  "kind"
+                ],
                 "ok": true,
-                "payload": [".", "act", "payload"],
-                "result": [".", "exit", "value"],
-                "revision": [".", "journal", "revision"]
+                "payload": [
+                  ".",
+                  "act",
+                  "payload"
+                ],
+                "result": [
+                  ".",
+                  "exit",
+                  "value"
+                ],
+                "revision": [
+                  ".",
+                  "journal",
+                  "revision"
+                ]
               }
             ],
             [
               "else",
               {
-                "error": ["errorText", ["firstCauseError", [".", "exit", "cause"]]],
-                "id": [".", "act", "id"],
-                "kind": [".", "act", "kind"],
+                "error": [
+                  "errorText",
+                  [
+                    "firstCauseError",
+                    [
+                      ".",
+                      "exit",
+                      "cause"
+                    ]
+                  ]
+                ],
+                "id": [
+                  ".",
+                  "act",
+                  "id"
+                ],
+                "kind": [
+                  ".",
+                  "act",
+                  "kind"
+                ],
                 "ok": false,
-                "payload": [".", "act", "payload"],
-                "revision": [".", "journal", "revision"]
+                "payload": [
+                  ".",
+                  "act",
+                  "payload"
+                ],
+                "revision": [
+                  ".",
+                  "journal",
+                  "revision"
+                ]
               }
             ]
           ],
           "ActOutcome"
         ],
-        ["define", "program", ["defaultCommitProgram", "draft", "protocol"]],
+        [
+          "define",
+          "program",
+          [
+            "defaultCommitProgram",
+            "draft",
+            "protocol"
+          ]
+        ],
         [
           "define",
           "committed",
@@ -507,7 +1262,18 @@
               "commit",
               "program",
               {
-                "idempotencyKey": ["template", ["quote", "act:"], [".", "act", "id"]]
+                "idempotencyKey": [
+                  "template",
+                  [
+                    "quote",
+                    "act:"
+                  ],
+                  [
+                    ".",
+                    "act",
+                    "id"
+                  ]
+                ]
               }
             ]
           ]
@@ -517,8 +1283,19 @@
           {
             "outcome": [
               "object/spread",
-              ["...", "draft"],
-              ["kv", "revision", [".", "committed", "revision"]]
+              [
+                "...",
+                "draft"
+              ],
+              [
+                "kv",
+                "revision",
+                [
+                  ".",
+                  "committed",
+                  "revision"
+                ]
+              ]
             ],
             "program": "program"
           }
@@ -531,27 +1308,67 @@
       "typeParams": "R",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["handlers", "ActHandlers<R>"],
-        ["protocol?", "ActProtocol"]
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "handlers",
+          "ActHandlers<R>"
+        ],
+        [
+          "protocol?",
+          "ActProtocol"
+        ]
       ],
       "returns": "Effect.Effect<ReconcileStepResult, EvaluationError, R>",
       "body": [
         "effect/gen",
-        ["define", "proposals", ["yield*", ["listProposedActs", "journal", "protocol"]]],
+        [
+          "define",
+          "proposals",
+          [
+            "yield*",
+            [
+              "listProposedActs",
+              "journal",
+              "protocol"
+            ]
+          ]
+        ],
         [
           "if",
-          ["=", ["array/length", "proposals"], 0],
+          [
+            "=",
+            [
+              "array/length",
+              "proposals"
+            ],
+            0
+          ],
           [
             "return",
             {
-              "executed": ["array/make"],
+              "executed": [
+                "array/make"
+              ],
               "idle": true,
-              "revision": [".", "journal", "revision"]
+              "revision": [
+                ".",
+                "journal",
+                "revision"
+              ]
             }
           ]
         ],
-        ["define", "executed", ["array/make"], "ActOutcome[]"],
+        [
+          "define",
+          "executed",
+          [
+            "array/make"
+          ],
+          "ActOutcome[]"
+        ],
         [
           "for-of",
           "act",
@@ -559,17 +1376,36 @@
           [
             "define-destr",
             "{ outcome }",
-            ["outcome"],
-            ["yield*", ["runOneAct", "journal", "act", "handlers", "protocol"]]
+            [
+              "outcome"
+            ],
+            [
+              "yield*",
+              [
+                "runOneAct",
+                "journal",
+                "act",
+                "handlers",
+                "protocol"
+              ]
+            ]
           ],
-          ["array/push!", "executed", "outcome"]
+          [
+            "array/push!",
+            "executed",
+            "outcome"
+          ]
         ],
         [
           "return",
           {
             "executed": "executed",
             "idle": false,
-            "revision": [".", "journal", "revision"]
+            "revision": [
+              ".",
+              "journal",
+              "revision"
+            ]
           }
         ]
       ]
@@ -580,12 +1416,20 @@
       "typeParams": "R",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["handlers", "ActHandlers<R>"],
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "handlers",
+          "ActHandlers<R>"
+        ],
         [
           "options",
           "{ readonly maxSteps?: number; readonly protocol?: ActProtocol }",
-          ["object/spread"]
+          [
+            "object/spread"
+          ]
         ]
       ],
       "returns": "Effect.Effect<ReconcileRunResult, EvaluationError, R>",
@@ -594,9 +1438,28 @@
         [
           "define",
           "maxSteps",
-          ["number/max", 1, ["??", [".", "options", "maxSteps"], "DEFAULT_MAX_STEPS"]]
+          [
+            "number/max",
+            1,
+            [
+              "??",
+              [
+                ".",
+                "options",
+                "maxSteps"
+              ],
+              "DEFAULT_MAX_STEPS"
+            ]
+          ]
         ],
-        ["define", "executed", ["array/make"], "ActOutcome[]"],
+        [
+          "define",
+          "executed",
+          [
+            "array/make"
+          ],
+          "ActOutcome[]"
+        ],
         [
           "for-range",
           "step",
@@ -605,37 +1468,119 @@
           [
             "define",
             "res",
-            ["yield*", ["reconcileOnce", "journal", "handlers", [".", "options", "protocol"]]]
+            [
+              "yield*",
+              [
+                "reconcileOnce",
+                "journal",
+                "handlers",
+                [
+                  ".",
+                  "options",
+                  "protocol"
+                ]
+              ]
+            ]
           ],
           [
             "if",
-            [".", "res", "idle"],
+            [
+              ".",
+              "res",
+              "idle"
+            ],
             [
               "return",
               {
                 "executed": "executed",
-                "revision": [".", "journal", "revision"],
-                "status": ["as", ["quote", "idle"], "\"idle\""],
+                "revision": [
+                  ".",
+                  "journal",
+                  "revision"
+                ],
+                "status": [
+                  "as",
+                  [
+                    "quote",
+                    "idle"
+                  ],
+                  "\"idle\""
+                ],
                 "steps": "step"
               }
             ]
           ],
-          ["for-of", "item", [".", "res", "executed"], ["array/push!", "executed", "item"]]
+          [
+            "for-of",
+            "item",
+            [
+              ".",
+              "res",
+              "executed"
+            ],
+            [
+              "array/push!",
+              "executed",
+              "item"
+            ]
+          ]
         ],
         [
           "define",
           "remaining",
-          ["yield*", ["listProposedActs", "journal", [".", "options", "protocol"]]]
+          [
+            "yield*",
+            [
+              "listProposedActs",
+              "journal",
+              [
+                ".",
+                "options",
+                "protocol"
+              ]
+            ]
+          ]
         ],
         [
           "return",
           {
             "executed": "executed",
-            "revision": [".", "journal", "revision"],
+            "revision": [
+              ".",
+              "journal",
+              "revision"
+            ],
             "status": [
               "cond",
-              [["=", ["array/length", "remaining"], 0], ["as", ["quote", "idle"], "\"idle\""]],
-              ["else", ["as", ["quote", "bounded"], "\"bounded\""]]
+              [
+                [
+                  "=",
+                  [
+                    "array/length",
+                    "remaining"
+                  ],
+                  0
+                ],
+                [
+                  "as",
+                  [
+                    "quote",
+                    "idle"
+                  ],
+                  "\"idle\""
+                ]
+              ],
+              [
+                "else",
+                [
+                  "as",
+                  [
+                    "quote",
+                    "bounded"
+                  ],
+                  "\"bounded\""
+                ]
+              ]
             ],
             "steps": "maxSteps"
           }
@@ -647,19 +1592,43 @@
       "doc": "Attaches a reactive reconciler to `journal` via `watchQuery` that automatically drains newly derived `want_act` proposals.",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["handlers", "ActHandlers"],
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "handlers",
+          "ActHandlers"
+        ],
         [
           "options",
           "{ readonly maxSteps?: number; readonly onError?: (error: unknown) => void; readonly protocol?: ActProtocol }",
-          ["object/spread"]
+          [
+            "object/spread"
+          ]
         ]
       ],
       "returns": "Effect.Effect<ReconcilerHandle, EvaluationError>",
       "body": [
         "effect/gen",
-        ["let", "stopped", false],
-        ["let", "queue", [".call", ["global", "Promise"], "resolve"], "Promise<void>"],
+        [
+          "let",
+          "stopped",
+          false
+        ],
+        [
+          "let",
+          "queue",
+          [
+            ".call",
+            [
+              "global",
+              "Promise"
+            ],
+            "resolve"
+          ],
+          "Promise<void>"
+        ],
         [
           "define",
           "trigger",
@@ -668,7 +1637,13 @@
             [],
             [
               "begin",
-              ["if", "stopped", ["return"]],
+              [
+                "if",
+                "stopped",
+                [
+                  "return"
+                ]
+              ],
               [
                 "set!",
                 "queue",
@@ -683,7 +1658,13 @@
                       [],
                       [
                         "begin",
-                        ["if", "stopped", ["return"]],
+                        [
+                          "if",
+                          "stopped",
+                          [
+                            "return"
+                          ]
+                        ],
                         [
                           "ts/await",
                           [
@@ -700,16 +1681,74 @@
                                   "...",
                                   [
                                     "cond",
-                                    [["=", [".", "options", "maxSteps"], ["undefined"]], ["object/spread"]],
-                                    ["else", ["object/spread", ["kv", "maxSteps", [".", "options", "maxSteps"]]]]
+                                    [
+                                      [
+                                        "=",
+                                        [
+                                          ".",
+                                          "options",
+                                          "maxSteps"
+                                        ],
+                                        [
+                                          "undefined"
+                                        ]
+                                      ],
+                                      [
+                                        "object/spread"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "object/spread",
+                                        [
+                                          "kv",
+                                          "maxSteps",
+                                          [
+                                            ".",
+                                            "options",
+                                            "maxSteps"
+                                          ]
+                                        ]
+                                      ]
+                                    ]
                                   ]
                                 ],
                                 [
                                   "...",
                                   [
                                     "cond",
-                                    [["=", [".", "options", "protocol"], ["undefined"]], ["object/spread"]],
-                                    ["else", ["object/spread", ["kv", "protocol", [".", "options", "protocol"]]]]
+                                    [
+                                      [
+                                        "=",
+                                        [
+                                          ".",
+                                          "options",
+                                          "protocol"
+                                        ],
+                                        [
+                                          "undefined"
+                                        ]
+                                      ],
+                                      [
+                                        "object/spread"
+                                      ]
+                                    ],
+                                    [
+                                      "else",
+                                      [
+                                        "object/spread",
+                                        [
+                                          "kv",
+                                          "protocol",
+                                          [
+                                            ".",
+                                            "options",
+                                            "protocol"
+                                          ]
+                                        ]
+                                      ]
+                                    ]
                                   ]
                                 ]
                               ]
@@ -722,8 +1761,18 @@
                   "catch",
                   [
                     "lambda",
-                    ["err"],
-                    ["ts/opt-call", [".", "options", "onError"], "err"]
+                    [
+                      "err"
+                    ],
+                    [
+                      "ts/opt-call",
+                      [
+                        ".",
+                        "options",
+                        "onError"
+                      ],
+                      "err"
+                    ]
                   ]
                 ]
               ]
@@ -738,17 +1787,48 @@
             "yield*",
             [
               "watchQuery",
-              [".", "journal", "database"],
-              ["lambda", [], ["listProposedActs", "journal", [".", "options", "protocol"]]],
+              [
+                ".",
+                "journal",
+                "database"
+              ],
               [
                 "lambda",
-                ["watched"],
+                [],
+                [
+                  "listProposedActs",
+                  "journal",
+                  [
+                    ".",
+                    "options",
+                    "protocol"
+                  ]
+                ]
+              ],
+              [
+                "lambda",
+                [
+                  "watched"
+                ],
                 [
                   "begin",
                   [
                     "if",
-                    ["number/greaterThan", ["array/length", [".", "watched", "added"]], 0],
-                    ["trigger"]
+                    [
+                      "number/greaterThan",
+                      [
+                        "array/length",
+                        [
+                          ".",
+                          "watched",
+                          "added"
+                        ]
+                      ],
+                      0
+                    ],
+                    [
+                      "trigger"
+                    ]
                   ]
                 ]
               ]
@@ -759,19 +1839,55 @@
           "if",
           [
             "and",
-            ["value/array?", [".", "watcher", "answers"]],
-            ["number/greaterThan", ["array/length", [".", "watcher", "answers"]], 0]
+            [
+              "value/array?",
+              [
+                ".",
+                "watcher",
+                "answers"
+              ]
+            ],
+            [
+              "number/greaterThan",
+              [
+                "array/length",
+                [
+                  ".",
+                  "watcher",
+                  "answers"
+                ]
+              ],
+              0
+            ]
           ],
-          ["trigger"]
+          [
+            "trigger"
+          ]
         ],
         [
           "return",
           {
-            "drain": ["lambda", [], "queue"],
+            "drain": [
+              "lambda",
+              [],
+              "queue"
+            ],
             "stop": [
               "lambda",
               [],
-              ["begin", ["set!", "stopped", true], [".call", "watcher", "stop"]]
+              [
+                "begin",
+                [
+                  "set!",
+                  "stopped",
+                  true
+                ],
+                [
+                  ".call",
+                  "watcher",
+                  "stop"
+                ]
+              ]
             ]
           }
         ]
@@ -782,16 +1898,36 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rules", "Readonly<Record<string, TrajectoryRule>> | undefined"],
-        ["ctx", "TrajectoryRuleContext"]
+        [
+          "rules",
+          "Readonly<Record<string, TrajectoryRule>> | undefined"
+        ],
+        [
+          "ctx",
+          "TrajectoryRuleContext"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly message: string; readonly rule: string } | undefined, EvaluationError>",
       "body": [
         "begin",
         [
           "if",
-          ["=", "rules", ["undefined"]],
-          ["return", ["effect/succeed", ["undefined"]]]
+          [
+            "=",
+            "rules",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "return",
+            [
+              "effect/succeed",
+              [
+                "undefined"
+              ]
+            ]
+          ]
         ],
         [
           "return",
@@ -799,45 +1935,97 @@
             "effect/gen",
             [
               "for-of",
-              ["name", "rule"],
-              [".call", ["global", "Object"], "entries", "rules"],
-              ["let-decl", "verdict", "boolean | undefined"],
+              [
+                "name",
+                "rule"
+              ],
+              [
+                ".call",
+                [
+                  "global",
+                  "Object"
+                ],
+                "entries",
+                "rules"
+              ],
+              [
+                "let-decl",
+                "verdict",
+                "boolean | undefined"
+              ],
               [
                 "try",
                 [
                   "begin",
-                  ["define", "res", ["rule", "ctx"]],
+                  [
+                    "define",
+                    "res",
+                    [
+                      "rule",
+                      "ctx"
+                    ]
+                  ],
                   [
                     "set!",
                     "verdict",
                     [
                       "cond",
-                      [[".call", "Effect", "isEffect", "res"], ["yield*", "res"]],
-                      ["else", "res"]
+                      [
+                        [
+                          ".call",
+                          "Effect",
+                          "isEffect",
+                          "res"
+                        ],
+                        [
+                          "yield*",
+                          "res"
+                        ]
+                      ],
+                      [
+                        "else",
+                        "res"
+                      ]
                     ]
                   ]
                 ],
                 "err",
-                ["return", { "message": ["errorText", "err"], "rule": "name" }]
-              ],
-              [
-                "if",
-                ["=", "verdict", false],
                 [
                   "return",
                   {
                     "message": [
-                      "template",
-                      ["quote", "Trajectory rule \""],
-                      "name",
-                      ["quote", "\" returned false."]
+                      "errorText",
+                      "err"
+                    ],
+                    "rule": "name"
+                  }
+                ]
+              ],
+              [
+                "if",
+                [
+                  "=",
+                  "verdict",
+                  false
+                ],
+                [
+                  "return",
+                  {
+                    "message": [
+                      "trajectoryRuleFalseMsg",
+                      "name"
                     ],
                     "rule": "name"
                   }
                 ]
               ]
             ],
-            ["return", ["undefined"]]
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
           ]
         ]
       ]
@@ -847,18 +2035,44 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["events", "readonly TrajectoryEvent[]"],
-        ["revision", "number"],
-        ["rule", "string"],
-        ["message", "string"],
-        ["step", "number"]
+        [
+          "events",
+          "readonly TrajectoryEvent[]"
+        ],
+        [
+          "revision",
+          "number"
+        ],
+        [
+          "rule",
+          "string"
+        ],
+        [
+          "message",
+          "string"
+        ],
+        [
+          "step",
+          "number"
+        ]
       ],
       "returns": "TrajectoryReport",
       "body": {
         "events": "events",
         "revision": "revision",
-        "status": ["as", ["quote", "violated"], "\"violated\""],
-        "violation": { "message": "message", "rule": "rule", "step": "step" }
+        "status": [
+          "as",
+          [
+            "quote",
+            "violated"
+          ],
+          "\"violated\""
+        ],
+        "violation": {
+          "message": "message",
+          "rule": "rule",
+          "step": "step"
+        }
       }
     },
     {
@@ -866,10 +2080,22 @@
       "export": false,
       "runtimeOnly": true,
       "params": [
-        ["rules", "Readonly<Record<string, TrajectoryRule>> | undefined"],
-        ["journal", "JournaledDatabase"],
-        ["events", "readonly TrajectoryEvent[]"],
-        ["step", "number"]
+        [
+          "rules",
+          "Readonly<Record<string, TrajectoryRule>> | undefined"
+        ],
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "events",
+          "readonly TrajectoryEvent[]"
+        ],
+        [
+          "step",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<TrajectoryReport | undefined, EvaluationError>",
       "body": [
@@ -878,26 +2104,59 @@
           "evaluateRules",
           "rules",
           {
-            "database": [".", "journal", "database"],
+            "database": [
+              ".",
+              "journal",
+              "database"
+            ],
             "events": "events",
             "journal": "journal",
-            "revision": [".", "journal", "revision"]
+            "revision": [
+              ".",
+              "journal",
+              "revision"
+            ]
           }
         ],
         [
           "lambda",
-          ["v"],
+          [
+            "v"
+          ],
           [
             "cond",
-            [["=", "v", ["undefined"]], ["undefined"]],
+            [
+              [
+                "=",
+                "v",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
             [
               "else",
               [
                 "makeViolation",
                 "events",
-                [".", "journal", "revision"],
-                [".", "v", "rule"],
-                [".", "v", "message"],
+                [
+                  ".",
+                  "journal",
+                  "revision"
+                ],
+                [
+                  ".",
+                  "v",
+                  "rule"
+                ],
+                [
+                  ".",
+                  "v",
+                  "message"
+                ],
                 "step"
               ]
             ]
@@ -911,21 +2170,80 @@
       "typeParams": "R",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["spec", "TrajectorySpec<R>"],
-        ["events", "TrajectoryEvent[]"],
-        ["maxSteps", "number"]
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "spec",
+          "TrajectorySpec<R>"
+        ],
+        [
+          "events",
+          "TrajectoryEvent[]"
+        ],
+        [
+          "maxSteps",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly bounded: boolean; readonly violation?: TrajectoryReport }, EvaluationError, R>",
       "body": [
         "effect/gen",
-        ["let", "steps", 0],
+        [
+          "let",
+          "steps",
+          0
+        ],
         [
           "while",
-          ["number/lessThan", "steps", "maxSteps"],
-          ["define", "proposals", ["yield*", ["listProposedActs", "journal", [".", "spec", "protocol"]]]],
-          ["if", ["=", ["array/length", "proposals"], 0], ["return", { "bounded": false }]],
-          ["set!", "steps", ["number/add", "steps", 1]],
+          [
+            "number/lessThan",
+            "steps",
+            "maxSteps"
+          ],
+          [
+            "define",
+            "proposals",
+            [
+              "yield*",
+              [
+                "listProposedActs",
+                "journal",
+                [
+                  ".",
+                  "spec",
+                  "protocol"
+                ]
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "=",
+              [
+                "array/length",
+                "proposals"
+              ],
+              0
+            ],
+            [
+              "return",
+              {
+                "bounded": false
+              }
+            ]
+          ],
+          [
+            "set!",
+            "steps",
+            [
+              "number/add",
+              "steps",
+              1
+            ]
+          ],
           [
             "for-of",
             "act",
@@ -939,13 +2257,32 @@
                   ".call",
                   "Effect",
                   "exit",
-                  ["runOneAct", "journal", "act", [".", "spec", "handlers"], [".", "spec", "protocol"]]
+                  [
+                    "runOneAct",
+                    "journal",
+                    "act",
+                    [
+                      ".",
+                      "spec",
+                      "handlers"
+                    ],
+                    [
+                      ".",
+                      "spec",
+                      "protocol"
+                    ]
+                  ]
                 ]
               ]
             ],
             [
               "if",
-              [".call", "Exit", "isFailure", "actExit"],
+              [
+                ".call",
+                "Exit",
+                "isFailure",
+                "actExit"
+              ],
               [
                 "return",
                 {
@@ -953,10 +2290,34 @@
                   "violation": [
                     "makeViolation",
                     "events",
-                    [".", "journal", "revision"],
-                    ["quote", "act"],
-                    ["errorText", ["firstCauseError", [".", "actExit", "cause"]]],
-                    ["number/add", ["array/length", "events"], 1]
+                    [
+                      ".",
+                      "journal",
+                      "revision"
+                    ],
+                    [
+                      "quote",
+                      "act"
+                    ],
+                    [
+                      "errorText",
+                      [
+                        "firstCauseError",
+                        [
+                          ".",
+                          "actExit",
+                          "cause"
+                        ]
+                      ]
+                    ],
+                    [
+                      "number/add",
+                      [
+                        "array/length",
+                        "events"
+                      ],
+                      1
+                    ]
                   ]
                 }
               ]
@@ -965,27 +2326,143 @@
               "array/push!",
               "events",
               {
-                "idempotencyKey": ["template", ["quote", "act:"], [".", "act", "id"]],
-                "kind": ["as", ["quote", "act"], "\"act\""],
-                "label": ["template", ["quote", "act:"], [".", "act", "kind"], ["quote", ":"], [".", "act", "id"]],
-                "program": [".", [".", "actExit", "value"], "program"],
-                "revision": [".", [".", [".", "actExit", "value"], "outcome"], "revision"]
+                "idempotencyKey": [
+                  "template",
+                  [
+                    "quote",
+                    "act:"
+                  ],
+                  [
+                    ".",
+                    "act",
+                    "id"
+                  ]
+                ],
+                "kind": [
+                  "as",
+                  [
+                    "quote",
+                    "act"
+                  ],
+                  "\"act\""
+                ],
+                "label": [
+                  "template",
+                  [
+                    "quote",
+                    "act:"
+                  ],
+                  [
+                    ".",
+                    "act",
+                    "kind"
+                  ],
+                  [
+                    "quote",
+                    ":"
+                  ],
+                  [
+                    ".",
+                    "act",
+                    "id"
+                  ]
+                ],
+                "program": [
+                  ".",
+                  [
+                    ".",
+                    "actExit",
+                    "value"
+                  ],
+                  "program"
+                ],
+                "revision": [
+                  ".",
+                  [
+                    ".",
+                    [
+                      ".",
+                      "actExit",
+                      "value"
+                    ],
+                    "outcome"
+                  ],
+                  "revision"
+                ]
               }
             ],
             [
               "define",
               "afterAct",
-              ["yield*", ["checkRulesOrViolation", [".", "spec", "rules"], "journal", "events", ["array/length", "events"]]]
+              [
+                "yield*",
+                [
+                  "checkRulesOrViolation",
+                  [
+                    ".",
+                    "spec",
+                    "rules"
+                  ],
+                  "journal",
+                  "events",
+                  [
+                    "array/length",
+                    "events"
+                  ]
+                ]
+              ]
             ],
             [
               "if",
-              ["not", ["=", "afterAct", ["undefined"]]],
-              ["return", { "bounded": false, "violation": "afterAct" }]
+              [
+                "not",
+                [
+                  "=",
+                  "afterAct",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ],
+              [
+                "return",
+                {
+                  "bounded": false,
+                  "violation": "afterAct"
+                }
+              ]
             ]
           ]
         ],
-        ["define", "remaining", ["yield*", ["listProposedActs", "journal", [".", "spec", "protocol"]]]],
-        ["return", { "bounded": ["number/greaterThan", ["array/length", "remaining"], 0] }]
+        [
+          "define",
+          "remaining",
+          [
+            "yield*",
+            [
+              "listProposedActs",
+              "journal",
+              [
+                ".",
+                "spec",
+                "protocol"
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "bounded": [
+              "number/greaterThan",
+              [
+                "array/length",
+                "remaining"
+              ],
+              0
+            ]
+          }
+        ]
       ]
     },
     {
@@ -994,12 +2471,30 @@
       "typeParams": "R",
       "runtimeOnly": true,
       "params": [
-        ["journal", "JournaledDatabase"],
-        ["spec", "TrajectorySpec<R>"],
-        ["events", "TrajectoryEvent[]"],
-        ["input", "TrajectoryInput"],
-        ["index", "number"],
-        ["maxSteps", "number"]
+        [
+          "journal",
+          "JournaledDatabase"
+        ],
+        [
+          "spec",
+          "TrajectorySpec<R>"
+        ],
+        [
+          "events",
+          "TrajectoryEvent[]"
+        ],
+        [
+          "input",
+          "TrajectoryInput"
+        ],
+        [
+          "index",
+          "number"
+        ],
+        [
+          "maxSteps",
+          "number"
+        ]
       ],
       "returns": "Effect.Effect<{ readonly bounded: boolean; readonly violation?: TrajectoryReport }, EvaluationError, R>",
       "body": [
@@ -1017,15 +2512,48 @@
                 ".call",
                 "journal",
                 "commit",
-                [".", "input", "program"],
+                [
+                  ".",
+                  "input",
+                  "program"
+                ],
                 [
                   "object/spread",
                   [
                     "...",
                     [
                       "cond",
-                      [["=", [".", "input", "idempotencyKey"], ["undefined"]], ["object/spread"]],
-                      ["else", ["object/spread", ["kv", "idempotencyKey", [".", "input", "idempotencyKey"]]]]
+                      [
+                        [
+                          "=",
+                          [
+                            ".",
+                            "input",
+                            "idempotencyKey"
+                          ],
+                          [
+                            "undefined"
+                          ]
+                        ],
+                        [
+                          "object/spread"
+                        ]
+                      ],
+                      [
+                        "else",
+                        [
+                          "object/spread",
+                          [
+                            "kv",
+                            "idempotencyKey",
+                            [
+                              ".",
+                              "input",
+                              "idempotencyKey"
+                            ]
+                          ]
+                        ]
+                      ]
                     ]
                   ]
                 ]
@@ -1035,10 +2563,28 @@
         ],
         [
           "if",
-          [".call", "Exit", "isFailure", "commitExit"],
+          [
+            ".call",
+            "Exit",
+            "isFailure",
+            "commitExit"
+          ],
           [
             "begin",
-            ["if", [".", "spec", "allowRejectedInputs"], ["return", { "bounded": false }]],
+            [
+              "if",
+              [
+                ".",
+                "spec",
+                "allowRejectedInputs"
+              ],
+              [
+                "return",
+                {
+                  "bounded": false
+                }
+              ]
+            ],
             [
               "return",
               {
@@ -1046,10 +2592,34 @@
                 "violation": [
                   "makeViolation",
                   "events",
-                  [".", "journal", "revision"],
-                  ["quote", "invariant"],
-                  ["errorText", ["firstCauseError", [".", "commitExit", "cause"]]],
-                  ["number/add", ["array/length", "events"], 1]
+                  [
+                    ".",
+                    "journal",
+                    "revision"
+                  ],
+                  [
+                    "quote",
+                    "invariant"
+                  ],
+                  [
+                    "errorText",
+                    [
+                      "firstCauseError",
+                      [
+                        ".",
+                        "commitExit",
+                        "cause"
+                      ]
+                    ]
+                  ],
+                  [
+                    "number/add",
+                    [
+                      "array/length",
+                      "events"
+                    ],
+                    1
+                  ]
                 ]
               }
             ]
@@ -1064,27 +2634,149 @@
               "...",
               [
                 "cond",
-                [["=", [".", "input", "idempotencyKey"], ["undefined"]], ["object/spread"]],
-                ["else", ["object/spread", ["kv", "idempotencyKey", [".", "input", "idempotencyKey"]]]]
+                [
+                  [
+                    "=",
+                    [
+                      ".",
+                      "input",
+                      "idempotencyKey"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ],
+                  [
+                    "object/spread"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    "object/spread",
+                    [
+                      "kv",
+                      "idempotencyKey",
+                      [
+                        ".",
+                        "input",
+                        "idempotencyKey"
+                      ]
+                    ]
+                  ]
+                ]
               ]
             ],
-            ["kv", "kind", ["as", ["quote", "input"], "\"input\""]],
-            ["kv", "label", ["??", [".", "input", "label"], ["template", ["quote", "input:"], "index"]]],
-            ["kv", "program", [".", "input", "program"]],
-            ["kv", "revision", [".", [".", "commitExit", "value"], "revision"]]
+            [
+              "kv",
+              "kind",
+              [
+                "as",
+                [
+                  "quote",
+                  "input"
+                ],
+                "\"input\""
+              ]
+            ],
+            [
+              "kv",
+              "label",
+              [
+                "??",
+                [
+                  ".",
+                  "input",
+                  "label"
+                ],
+                [
+                  "template",
+                  [
+                    "quote",
+                    "input:"
+                  ],
+                  "index"
+                ]
+              ]
+            ],
+            [
+              "kv",
+              "program",
+              [
+                ".",
+                "input",
+                "program"
+              ]
+            ],
+            [
+              "kv",
+              "revision",
+              [
+                ".",
+                [
+                  ".",
+                  "commitExit",
+                  "value"
+                ],
+                "revision"
+              ]
+            ]
           ]
         ],
         [
           "define",
           "afterInput",
-          ["yield*", ["checkRulesOrViolation", [".", "spec", "rules"], "journal", "events", ["array/length", "events"]]]
+          [
+            "yield*",
+            [
+              "checkRulesOrViolation",
+              [
+                ".",
+                "spec",
+                "rules"
+              ],
+              "journal",
+              "events",
+              [
+                "array/length",
+                "events"
+              ]
+            ]
+          ]
         ],
         [
           "if",
-          ["not", ["=", "afterInput", ["undefined"]]],
-          ["return", { "bounded": false, "violation": "afterInput" }]
+          [
+            "not",
+            [
+              "=",
+              "afterInput",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            {
+              "bounded": false,
+              "violation": "afterInput"
+            }
+          ]
         ],
-        ["return", ["yield*", ["runTrajectoryActs", "journal", "spec", "events", "maxSteps"]]]
+        [
+          "return",
+          [
+            "yield*",
+            [
+              "runTrajectoryActs",
+              "journal",
+              "spec",
+              "events",
+              "maxSteps"
+            ]
+          ]
+        ]
       ]
     },
     {
@@ -1093,48 +2785,242 @@
       "typeParams": "R",
       "runtimeOnly": true,
       "params": [
-        ["spec", "TrajectorySpec<R>"],
-        ["inputs", "readonly TrajectoryInput[]"]
+        [
+          "spec",
+          "TrajectorySpec<R>"
+        ],
+        [
+          "inputs",
+          "readonly TrajectoryInput[]"
+        ]
       ],
       "returns": "Effect.Effect<TrajectoryReport, EvaluationError, R>",
       "body": [
         "effect/gen",
-        ["define", "store", ["new", "MemoryJournalStore"]],
-        ["define", "journal", ["yield*", ["openJournal", "store", ["??", [".", "spec", "environment"], "safeStdlib"]]]],
-        ["define", "events", ["array/make"], "TrajectoryEvent[]"],
-        ["define", "maxSteps", ["number/max", 1, ["??", [".", "spec", "maxStepsPerInput"], "DEFAULT_MAX_STEPS"]]],
-        ["yield*", [".call", "journal", "commit", [".", "spec", "init"]]],
-        ["define", "initViolation", ["yield*", ["checkRulesOrViolation", [".", "spec", "rules"], "journal", "events", 0]]],
-        ["if", ["not", ["=", "initViolation", ["undefined"]]], ["return", "initViolation"]],
-        ["let", "bounded", false],
+        [
+          "define",
+          "store",
+          [
+            "new",
+            "MemoryJournalStore"
+          ]
+        ],
+        [
+          "define",
+          "journal",
+          [
+            "yield*",
+            [
+              "openJournal",
+              "store",
+              [
+                "??",
+                [
+                  ".",
+                  "spec",
+                  "environment"
+                ],
+                "safeStdlib"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "events",
+          [
+            "array/make"
+          ],
+          "TrajectoryEvent[]"
+        ],
+        [
+          "define",
+          "maxSteps",
+          [
+            "number/max",
+            1,
+            [
+              "??",
+              [
+                ".",
+                "spec",
+                "maxStepsPerInput"
+              ],
+              "DEFAULT_MAX_STEPS"
+            ]
+          ]
+        ],
+        [
+          "yield*",
+          [
+            ".call",
+            "journal",
+            "commit",
+            [
+              ".",
+              "spec",
+              "init"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "initViolation",
+          [
+            "yield*",
+            [
+              "checkRulesOrViolation",
+              [
+                ".",
+                "spec",
+                "rules"
+              ],
+              "journal",
+              "events",
+              0
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "initViolation",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            "initViolation"
+          ]
+        ],
+        [
+          "let",
+          "bounded",
+          false
+        ],
         [
           "for-range",
           "index",
           0,
-          ["array/length", "inputs"],
-          ["define", "input", ["index", "inputs", "index"]],
-          ["if", ["=", "input", ["undefined"]], ["continue"]],
+          [
+            "array/length",
+            "inputs"
+          ],
           [
             "define",
-            "step",
-            ["yield*", ["applyTrajectoryInput", "journal", "spec", "events", "input", "index", "maxSteps"]]
+            "input",
+            [
+              "index",
+              "inputs",
+              "index"
+            ]
           ],
           [
             "if",
-            ["not", ["=", [".", "step", "violation"], ["undefined"]]],
-            ["return", [".", "step", "violation"]]
+            [
+              "=",
+              "input",
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "continue"
+            ]
           ],
-          ["if", [".", "step", "bounded"], ["set!", "bounded", true]]
+          [
+            "define",
+            "step",
+            [
+              "yield*",
+              [
+                "applyTrajectoryInput",
+                "journal",
+                "spec",
+                "events",
+                "input",
+                "index",
+                "maxSteps"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "step",
+                  "violation"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                ".",
+                "step",
+                "violation"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              ".",
+              "step",
+              "bounded"
+            ],
+            [
+              "set!",
+              "bounded",
+              true
+            ]
+          ]
         ],
         [
           "return",
           {
             "events": "events",
-            "revision": [".", "journal", "revision"],
+            "revision": [
+              ".",
+              "journal",
+              "revision"
+            ],
             "status": [
               "cond",
-              ["bounded", ["as", ["quote", "bounded"], "\"bounded\""]],
-              ["else", ["as", ["quote", "passed"], "\"passed\""]]
+              [
+                "bounded",
+                [
+                  "as",
+                  [
+                    "quote",
+                    "bounded"
+                  ],
+                  "\"bounded\""
+                ]
+              ],
+              [
+                "else",
+                [
+                  "as",
+                  [
+                    "quote",
+                    "passed"
+                  ],
+                  "\"passed\""
+                ]
+              ]
             ]
           }
         ]
@@ -1145,18 +3031,102 @@
       "doc": "Replays a recorded `TrajectoryEvent[]` log deterministically on a fresh `JournaledDatabase` without invoking external handlers, re-checking all invariants and `rules` at every prefix.",
       "runtimeOnly": true,
       "params": [
-        ["spec", "Pick<TrajectorySpec, \"environment\" | \"init\" | \"rules\">"],
-        ["recordedEvents", "readonly TrajectoryEvent[]"]
+        [
+          "spec",
+          "Pick<TrajectorySpec, \"environment\" | \"init\" | \"rules\">"
+        ],
+        [
+          "recordedEvents",
+          "readonly TrajectoryEvent[]"
+        ]
       ],
       "returns": "Effect.Effect<TrajectoryReport, EvaluationError>",
       "body": [
         "effect/gen",
-        ["define", "store", ["new", "MemoryJournalStore"]],
-        ["define", "journal", ["yield*", ["openJournal", "store", ["??", [".", "spec", "environment"], "safeStdlib"]]]],
-        ["define", "events", ["array/make"], "TrajectoryEvent[]"],
-        ["yield*", [".call", "journal", "commit", [".", "spec", "init"]]],
-        ["define", "initViolation", ["yield*", ["checkRulesOrViolation", [".", "spec", "rules"], "journal", "events", 0]]],
-        ["if", ["not", ["=", "initViolation", ["undefined"]]], ["return", "initViolation"]],
+        [
+          "define",
+          "store",
+          [
+            "new",
+            "MemoryJournalStore"
+          ]
+        ],
+        [
+          "define",
+          "journal",
+          [
+            "yield*",
+            [
+              "openJournal",
+              "store",
+              [
+                "??",
+                [
+                  ".",
+                  "spec",
+                  "environment"
+                ],
+                "safeStdlib"
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "events",
+          [
+            "array/make"
+          ],
+          "TrajectoryEvent[]"
+        ],
+        [
+          "yield*",
+          [
+            ".call",
+            "journal",
+            "commit",
+            [
+              ".",
+              "spec",
+              "init"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "initViolation",
+          [
+            "yield*",
+            [
+              "checkRulesOrViolation",
+              [
+                ".",
+                "spec",
+                "rules"
+              ],
+              "journal",
+              "events",
+              0
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "not",
+            [
+              "=",
+              "initViolation",
+              [
+                "undefined"
+              ]
+            ]
+          ],
+          [
+            "return",
+            "initViolation"
+          ]
+        ],
         [
           "for-of",
           "ev",
@@ -1174,15 +3144,48 @@
                   ".call",
                   "journal",
                   "commit",
-                  [".", "ev", "program"],
+                  [
+                    ".",
+                    "ev",
+                    "program"
+                  ],
                   [
                     "object/spread",
                     [
                       "...",
                       [
                         "cond",
-                        [["=", [".", "ev", "idempotencyKey"], ["undefined"]], ["object/spread"]],
-                        ["else", ["object/spread", ["kv", "idempotencyKey", [".", "ev", "idempotencyKey"]]]]
+                        [
+                          [
+                            "=",
+                            [
+                              ".",
+                              "ev",
+                              "idempotencyKey"
+                            ],
+                            [
+                              "undefined"
+                            ]
+                          ],
+                          [
+                            "object/spread"
+                          ]
+                        ],
+                        [
+                          "else",
+                          [
+                            "object/spread",
+                            [
+                              "kv",
+                              "idempotencyKey",
+                              [
+                                ".",
+                                "ev",
+                                "idempotencyKey"
+                              ]
+                            ]
+                          ]
+                        ]
                       ]
                     ]
                   ]
@@ -1192,16 +3195,45 @@
           ],
           [
             "if",
-            [".call", "Exit", "isFailure", "commitExit"],
+            [
+              ".call",
+              "Exit",
+              "isFailure",
+              "commitExit"
+            ],
             [
               "return",
               [
                 "makeViolation",
                 "events",
-                [".", "journal", "revision"],
-                ["quote", "invariant"],
-                ["errorText", ["firstCauseError", [".", "commitExit", "cause"]]],
-                ["number/add", ["array/length", "events"], 1]
+                [
+                  ".",
+                  "journal",
+                  "revision"
+                ],
+                [
+                  "quote",
+                  "invariant"
+                ],
+                [
+                  "errorText",
+                  [
+                    "firstCauseError",
+                    [
+                      ".",
+                      "commitExit",
+                      "cause"
+                    ]
+                  ]
+                ],
+                [
+                  "number/add",
+                  [
+                    "array/length",
+                    "events"
+                  ],
+                  1
+                ]
               ]
             ]
           ],
@@ -1210,23 +3242,81 @@
             "events",
             [
               "object/spread",
-              ["...", "ev"],
-              ["kv", "revision", [".", [".", "commitExit", "value"], "revision"]]
+              [
+                "...",
+                "ev"
+              ],
+              [
+                "kv",
+                "revision",
+                [
+                  ".",
+                  [
+                    ".",
+                    "commitExit",
+                    "value"
+                  ],
+                  "revision"
+                ]
+              ]
             ]
           ],
           [
             "define",
             "violation",
-            ["yield*", ["checkRulesOrViolation", [".", "spec", "rules"], "journal", "events", ["array/length", "events"]]]
+            [
+              "yield*",
+              [
+                "checkRulesOrViolation",
+                [
+                  ".",
+                  "spec",
+                  "rules"
+                ],
+                "journal",
+                "events",
+                [
+                  "array/length",
+                  "events"
+                ]
+              ]
+            ]
           ],
-          ["if", ["not", ["=", "violation", ["undefined"]]], ["return", "violation"]]
+          [
+            "if",
+            [
+              "not",
+              [
+                "=",
+                "violation",
+                [
+                  "undefined"
+                ]
+              ]
+            ],
+            [
+              "return",
+              "violation"
+            ]
+          ]
         ],
         [
           "return",
           {
             "events": "events",
-            "revision": [".", "journal", "revision"],
-            "status": ["as", ["quote", "passed"], "\"passed\""]
+            "revision": [
+              ".",
+              "journal",
+              "revision"
+            ],
+            "status": [
+              "as",
+              [
+                "quote",
+                "passed"
+              ],
+              "\"passed\""
+            ]
           }
         ]
       ]
@@ -1238,8 +3328,30 @@
       "kind": "prove",
       "goal": [
         "and",
-        ["=", ["quoteData", 42], ["array/make", "quote", 42]],
-        ["=", ["quoteData", "hello"], ["array/make", "quote", "hello"]]
+        [
+          "=",
+          [
+            "quoteData",
+            42
+          ],
+          [
+            "array/make",
+            "quote",
+            42
+          ]
+        ],
+        [
+          "=",
+          [
+            "quoteData",
+            "hello"
+          ],
+          [
+            "array/make",
+            "quote",
+            "hello"
+          ]
+        ]
       ]
     },
     {
@@ -1256,8 +3368,24 @@
               [
                 "array/make",
                 "begin",
-                ["array/make", "fact", ["array/make", "a", 1]],
-                ["array/make", "fact", ["array/make", "b", 2]]
+                [
+                  "array/make",
+                  "fact",
+                  [
+                    "array/make",
+                    "a",
+                    1
+                  ]
+                ],
+                [
+                  "array/make",
+                  "fact",
+                  [
+                    "array/make",
+                    "b",
+                    2
+                  ]
+                ]
               ]
             ]
           ],
@@ -1267,11 +3395,32 @@
           "=",
           [
             "array/length",
-            ["normalizeChanges", ["array/make", "fact", ["array/make", "a", 1]]]
+            [
+              "normalizeChanges",
+              [
+                "array/make",
+                "fact",
+                [
+                  "array/make",
+                  "a",
+                  1
+                ]
+              ]
+            ]
           ],
           1
         ],
-        ["=", ["array/length", ["normalizeChanges", 123]], 0]
+        [
+          "=",
+          [
+            "array/length",
+            [
+              "normalizeChanges",
+              123
+            ]
+          ],
+          0
+        ]
       ]
     }
   ]

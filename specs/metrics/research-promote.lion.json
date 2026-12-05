@@ -4,7 +4,7 @@
   "tier": "compiled-module",
   "description": "Human-gated bridge querying Lion's live research model (to_build, stage, builds_on, caveat, mitigation, live_lion_has) and promoting approved adoption candidates into Lion's shared SQLite WAL CALM work queue.",
   "imports": [
-    { "from": "node:child_process", "names": ["spawnSync"] },
+    { "from": "node:child_process", "names": ["spawn", "spawnSync"] },
     { "from": "node:fs", "names": ["existsSync"] },
     { "from": "node:path", "names": ["join"] },
     { "from": "./git-env.ts", "names": ["gitEnvForCwd"] },
@@ -46,52 +46,53 @@
   ],
   "functions": [
     {
-      "name": "loadResearchRoadmap",
-      "export": true,
-      "doc": "Replays (using SHA-256 cache) and queries Lion's live research model for all open to_build adoption items with stage, builds_on prerequisites, caveats, mitigations, and live probe IDs.",
+      "name": "spawnCaptureAsync",
+      "export": false,
       "params": [
-        ["repoRoot", "string = REPOSITORY"],
-        ["runFilter", "string | undefined = undefined"]
+        ["cmd", "string"],
+        ["args", "readonly string[]"],
+        ["cwd", "string"],
+        ["env", "NodeJS.ProcessEnv"]
+      ],
+      "returns": "Promise<{ readonly status: number; readonly stderr: string; readonly stdout: string }>",
+      "runtimeOnly": true,
+      "body": [
+        "new",
+        "Promise",
+        [
+          "lambda",
+          ["resolve"],
+          [
+            "begin",
+            ["define", "child", ["spawn", "cmd", ["array/make", ["spread", "args"]], { "cwd": "cwd", "env": "env", "stdio": ["array/make", ["quote", "ignore"], ["quote", "pipe"], ["quote", "pipe"]] }]],
+            ["define", "outChunks", ["as", ["array/make"], "string[]"]],
+            ["define", "errChunks", ["as", ["array/make"], "string[]"]],
+            ["if", ["!=", [".", "child", "stdout"], ["null"]], ["block", [".call", [".", "child", "stdout"], "setEncoding", ["quote", "utf8"]], [".call", [".", "child", "stdout"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "outChunks", "push", ["ts/call", ["global", "String"], "c"]]]]]],
+            ["if", ["!=", [".", "child", "stderr"], ["null"]], ["block", [".call", [".", "child", "stderr"], "setEncoding", ["quote", "utf8"]], [".call", [".", "child", "stderr"], "on", ["quote", "data"], ["lambda", ["c"], [".call", "errChunks", "push", ["ts/call", ["global", "String"], "c"]]]]]],
+            [".call", "child", "on", ["quote", "error"], ["lambda", ["err"], ["ts/call", "resolve", { "status": 1, "stderr": ["ts/call", ["global", "String"], "err"], "stdout": [".call", "outChunks", "join", ["quote", ""]] }]]],
+            [".call", "child", "on", ["quote", "close"], ["lambda", ["code"], ["ts/call", "resolve", { "status": ["??", "code", 1], "stderr": [".call", "errChunks", "join", ["quote", ""]], "stdout": [".call", "outChunks", "join", ["quote", ""]] }]]]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "parseRawRoadmapReport",
+      "export": false,
+      "params": [
+        ["rawStdout", "string"],
+        ["modelPath", "string"],
+        ["runFilter", "string | undefined"]
       ],
       "returns": "ResearchRoadmapReport",
       "runtimeOnly": true,
       "body": [
         "begin",
-        ["define", "researchDir", ["ts/call", "join", "repoRoot", ["quote", "research"]]],
-        ["define", "modelPath", ["ts/call", "join", "researchDir", ["quote", "model.json"]]],
-        ["define", "replayScript", ["ts/call", "join", "repoRoot", ["quote", "skills/lion-research/scripts/replay.mjs"]]],
-        ["define", "cliBin", ["ts/call", "join", "repoRoot", ["quote", "packages/cli/dist/bin.mjs"]]],
-        ["if", ["not", ["ts/call", "existsSync", "cliBin"]], ["throw", ["new", "Error", ["template", ["quote", "Missing built Lion CLI at "], "cliBin", ["quote", ". Run bun run build first."]]]]],
-        [
-          "define",
-          "replayRes",
-          [
-            "ts/call",
-            "spawnSync",
-            ["quote", "node"],
-            ["array/make", "replayScript"],
-            { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"] }
-          ]
-        ],
-        ["if", ["!=", [".", "replayRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research replay failed: "], ["or", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "unknown error"]]]]]],
-        [
-          "define",
-          "queryRes",
-          [
-            "ts/call",
-            "spawnSync",
-            ["quote", "bun"],
-            ["array/make", "cliBin", ["quote", "-e"], "ROADMAP_QUERY_JSON", ["quote", "--database"], "modelPath"],
-            { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"], "maxBuffer": 67108864 }
-          ]
-        ],
-        ["if", ["!=", [".", "queryRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research roadmap query failed: "], ["or", [".", "queryRes", "stderr"], [".", "queryRes", "stdout"], ["quote", "unknown error"]]]]]],
         [
           "define",
           "raw",
           [
             "as",
-            [".call", ["global", "JSON"], "parse", [".", "queryRes", "stdout"]],
+            [".call", ["global", "JSON"], "parse", "rawStdout"],
             "{ readonly caveats: readonly { readonly candidate: string; readonly concern: string }[]; readonly deps: readonly { readonly candidate: string; readonly dep: string }[]; readonly mitigations: readonly { readonly concern: string; readonly text: string }[]; readonly offers: readonly { readonly candidate: string; readonly feature: string }[]; readonly open: readonly { readonly candidate: string; readonly run: string; readonly title: string; readonly verdict: string }[]; readonly probes: readonly { readonly feature: string; readonly probeId: string }[]; readonly stages: readonly { readonly candidate: string; readonly stage: number }[]; readonly unexamined: readonly string[] }"
           ]
         ],
@@ -223,6 +224,56 @@
             "totalOpen": [".", "items", "length"]
           }
         ]
+      ]
+    },
+    {
+      "name": "loadResearchRoadmap",
+      "export": true,
+      "doc": "Replays (using SHA-256 cache) and queries Lion's live research model for all open to_build adoption items with stage, builds_on prerequisites, caveats, mitigations, and live probe IDs.",
+      "params": [
+        ["repoRoot", "string = REPOSITORY"],
+        ["runFilter", "string | undefined = undefined"]
+      ],
+      "returns": "ResearchRoadmapReport",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "researchDir", ["ts/call", "join", "repoRoot", ["quote", "research"]]],
+        ["define", "modelPath", ["ts/call", "join", "researchDir", ["quote", "model.json"]]],
+        ["define", "replayScript", ["ts/call", "join", "repoRoot", ["quote", "skills/lion-research/scripts/replay.mjs"]]],
+        ["define", "cliBin", ["ts/call", "join", "repoRoot", ["quote", "packages/cli/dist/bin.mjs"]]],
+        ["if", ["not", ["ts/call", "existsSync", "cliBin"]], ["throw", ["new", "Error", ["template", ["quote", "Missing built Lion CLI at "], "cliBin", ["quote", ". Run bun run build first."]]]]],
+        ["define", "replayRes", ["ts/call", "spawnSync", ["quote", "node"], ["array/make", "replayScript"], { "cwd": "researchDir", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"] }]],
+        ["if", ["!=", [".", "replayRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research replay failed: "], ["or", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "unknown error"]]]]]],
+        ["define", "queryRes", ["ts/call", "spawnSync", ["quote", "bun"], ["array/make", "cliBin", ["quote", "-e"], "ROADMAP_QUERY_JSON", ["quote", "--database"], "modelPath"], { "cwd": "repoRoot", "encoding": ["quote", "utf8"], "env": ["gitEnvForCwd", "repoRoot"], "maxBuffer": 67108864 }]],
+        ["if", ["!=", [".", "queryRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research roadmap query failed: "], ["or", [".", "queryRes", "stderr"], [".", "queryRes", "stdout"], ["quote", "unknown error"]]]]]],
+        ["return", ["parseRawRoadmapReport", [".", "queryRes", "stdout"], "modelPath", "runFilter"]]
+      ]
+    },
+    {
+      "name": "loadResearchRoadmapAsync",
+      "export": true,
+      "async": true,
+      "doc": "Non-blocking async variant of loadResearchRoadmap using child_process.spawn so Mission Control HTTP/SSE handlers never block the event loop during cold research model replay.",
+      "params": [
+        ["repoRoot", "string = REPOSITORY"],
+        ["runFilter", "string | undefined = undefined"]
+      ],
+      "returns": "Promise<ResearchRoadmapReport>",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        ["define", "researchDir", ["ts/call", "join", "repoRoot", ["quote", "research"]]],
+        ["define", "modelPath", ["ts/call", "join", "researchDir", ["quote", "model.json"]]],
+        ["define", "replayScript", ["ts/call", "join", "repoRoot", ["quote", "skills/lion-research/scripts/replay.mjs"]]],
+        ["define", "cliBin", ["ts/call", "join", "repoRoot", ["quote", "packages/cli/dist/bin.mjs"]]],
+        ["if", ["not", ["ts/call", "existsSync", "cliBin"]], ["throw", ["new", "Error", ["template", ["quote", "Missing built Lion CLI at "], "cliBin", ["quote", ". Run bun run build first."]]]]],
+        ["define", "env", ["gitEnvForCwd", "repoRoot"]],
+        ["define", "replayRes", ["ts/await", ["spawnCaptureAsync", ["quote", "node"], ["array/make", "replayScript"], "researchDir", "env"]]],
+        ["if", ["!=", [".", "replayRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research replay failed: "], ["or", [".", "replayRes", "stderr"], [".", "replayRes", "stdout"], ["quote", "unknown error"]]]]]],
+        ["define", "queryRes", ["ts/await", ["spawnCaptureAsync", ["quote", "bun"], ["array/make", "cliBin", ["quote", "-e"], "ROADMAP_QUERY_JSON", ["quote", "--database"], "modelPath"], "repoRoot", "env"]]],
+        ["if", ["!=", [".", "queryRes", "status"], 0], ["throw", ["new", "Error", ["template", ["quote", "research roadmap query failed: "], ["or", [".", "queryRes", "stderr"], [".", "queryRes", "stdout"], ["quote", "unknown error"]]]]]],
+        ["return", ["parseRawRoadmapReport", [".", "queryRes", "stdout"], "modelPath", "runFilter"]]
       ]
     },
     {

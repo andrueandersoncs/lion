@@ -16,7 +16,8 @@
       "from": "@/errors/evaluation",
       "names": [
         "atLeast",
-        "logicError"
+        "logicError",
+        "filterBooleanMsg"
       ]
     },
     {
@@ -48,6 +49,12 @@
       "from": "@/modules/object",
       "names": [
         "IndexOutOfBoundsError"
+      ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "rangeLimitMsg"
       ]
     }
   ],
@@ -1172,24 +1179,12 @@
                   [
                     "logicError",
                     [
-                      "template",
-                      [
-                        "quote",
-                        "array/range can make at most "
-                      ],
+                      "rangeLimitMsg",
                       "MAX_RANGE",
-                      [
-                        "quote",
-                        " numbers, but was asked for "
-                      ],
                       [
                         "number/subtract",
                         "end",
                         "start"
-                      ],
-                      [
-                        "quote",
-                        "."
                       ]
                     ]
                   ]
@@ -1485,24 +1480,12 @@
           [
             "logicError",
             [
-              "template",
+              "filterBooleanMsg",
               "name",
-              [
-                "quote",
-                " needs its function to give true or false, but for "
-              ],
               "input",
-              [
-                "quote",
-                " it gives "
-              ],
               [
                 "show",
                 "value"
-              ],
-              [
-                "quote",
-                "."
               ]
             ]
           ]

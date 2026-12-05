@@ -9,10 +9,23 @@ import { renderUi } from "./dom.ts";
 import type { UiNode } from "./types.ts";
 
 export interface LiveUiPayload {
+  readonly activeTab?: string | undefined;
   readonly error?: string | undefined;
   readonly rev?: number | undefined;
   readonly tree?: UiNode | undefined;
 }
+
+/** Parses a safe lowercase tab slug from a URL hash string (e.g. '#workers' -> 'workers'), returning undefined if empty or invalid. */
+export const readTabFromHash = (rawHash: string | undefined): string | undefined => {
+  if (rawHash === undefined) {
+    return undefined;
+  }
+  const trimmed = (((rawHash.trim()).replace(/^#+/, "")).trim()).toLowerCase();
+  if ((/^[a-z0-9_-]{1,32}$/).test(trimmed)) {
+    return trimmed;
+  }
+  return undefined;
+};
 
 /** Mounts a server-driven @lionlang/ui container connected to <apiBase>/ui, <apiBase>/action, and <apiBase>/events. */
 export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops", theme: "dark" | "light" = "light"): () => void => {
@@ -21,6 +34,34 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   let lastRev: number = 0;
   let eventSource: EventSource | null = null;
   let bannerEl: HTMLElement | null = null;
+  const tabHashEnabled = root.getAttribute("data-lion-tab-hash") === "1";
+  const getWindowHash = () => {
+  return ((typeof window) !== "undefined") && (window.location !== undefined) ? window.location.hash : undefined;
+};
+  let currentTab: string | undefined = tabHashEnabled ? (readTabFromHash(getWindowHash()) ?? "overview") : undefined;
+  const withTabQuery = (basePath: string) => {
+  return tabHashEnabled && (currentTab !== undefined) ? `${basePath}?tab=${encodeURIComponent(currentTab)}` : basePath;
+};
+  const syncHashToTab = (tab: string) => {
+  if (!(tabHashEnabled) || ((typeof window) === "undefined") || (window.location === undefined)) {
+    return;
+  }
+  const wantHash = `#${tab}`;
+  if (window.location.hash === wantHash) {
+    return;
+  }
+  try {
+    if ((window.history !== undefined) && ((typeof window.history.replaceState) === "function")) {
+      window.history.replaceState(null, "", wantHash);
+    } else {
+      window.location.hash = wantHash;
+    }
+  } catch (hashErr) {
+    undefined;
+  }
+};
+  let reconnectSse: () => void = () => undefined;
+  let fetchTabUi: () => Promise<void> = async () => undefined;
   const setDisconnected = (reason: string | undefined) => {
   if (closed) {
     return;
@@ -55,15 +96,41 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   let applyTree: (tree: UiNode | undefined, rev?: number) => void = (_t: UiNode | undefined, _r: number | undefined) => undefined;
   const pendingDrafts = new Map<string, { readonly action: unknown; readonly value: unknown }>();
   let draftTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingActions: number = 0;
+  const setActionBusy = (delta: number) => {
+  pendingActions = Math.max(0, (pendingActions + delta));
+  if (pendingActions > 0) {
+    root.setAttribute("aria-busy", "true");
+  } else {
+    root.removeAttribute("aria-busy");
+  }
+};
   const postActionNow = async (action: unknown, value: unknown, applyResponse: boolean) => {
   if (closed) {
     return;
   }
+  const busyBtn = applyResponse && (root.ownerDocument !== null) ? root.ownerDocument.activeElement : null;
+  if (applyResponse) {
+    {
+      setActionBusy(1);
+      if ((busyBtn !== null) && (busyBtn.tagName === "BUTTON")) {
+        busyBtn.setAttribute("aria-busy", "true");
+      }
+    }
+  }
   try {
     {
-      const res = await fetch(`${apiBase}/action`, { "body": JSON.stringify({ action, value }), "headers": { "Content-Type": "application/json", "X-Lion-Ops": "1" }, "method": "POST" });
+      const res = await fetch(withTabQuery(`${apiBase}/action`), { "body": JSON.stringify({ action, value }), "headers": { "Content-Type": "application/json", "X-Lion-Ops": "1" }, "method": "POST" });
       const payload = (await res.json()) as LiveUiPayload;
       setDisconnected(undefined);
+      if (tabHashEnabled && ((typeof payload.activeTab) === "string") && (payload.activeTab !== currentTab)) {
+        {
+          currentTab = payload.activeTab;
+          syncHashToTab(payload.activeTab);
+          lastRev = 0;
+          reconnectSse();
+        }
+      }
       if (applyResponse) {
         applyTree(payload.tree, payload.rev);
       }
@@ -72,6 +139,14 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     {
       setDisconnected("server unreachable");
       console.error("Lion live-shell action failed:", err);
+    }
+  }
+  if (applyResponse) {
+    {
+      if ((busyBtn !== null) && (busyBtn.tagName === "BUTTON")) {
+        busyBtn.removeAttribute("aria-busy");
+      }
+      setActionBusy(-1);
     }
   }
 };
@@ -103,6 +178,18 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
       return;
     }
   }
+  if (tabHashEnabled && (actRec["type"] === "set-tab")) {
+    {
+      const nextTab = readTabFromHash(String((actRec["tab"] ?? value))) ?? "overview";
+      await flushPendingDrafts();
+      currentTab = nextTab;
+      syncHashToTab(nextTab);
+      lastRev = 0;
+      reconnectSse();
+      await fetchTabUi();
+      return;
+    }
+  }
   await flushPendingDrafts();
   return await postActionNow(action, value, true);
 };
@@ -125,7 +212,7 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
   inFlight = true;
   try {
     {
-      const res = await fetch(`${apiBase}/ui`);
+      const res = await fetch(withTabQuery(`${apiBase}/ui`));
       const payload = (await res.json()) as LiveUiPayload;
       setDisconnected(undefined);
       applyTree(payload.tree, payload.rev);
@@ -139,16 +226,24 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     }
   }
 };
-  fetchInitial();
-  if ((typeof EventSource) !== "undefined") {
+  fetchTabUi = fetchInitial;
+  reconnectSse = () => {
+  if (eventSource !== null) {
     {
-      eventSource = new EventSource(`${apiBase}/events`);
-      eventSource.addEventListener("open", (() => {
+      eventSource.close();
+      eventSource = null;
+    }
+  }
+  if (closed || ((typeof EventSource) === "undefined")) {
+    return;
+  }
+  eventSource = new EventSource(withTabQuery(`${apiBase}/events`));
+  eventSource.addEventListener("open", (() => {
   lastRev = 0;
   return setDisconnected(undefined);
 }));
-      eventSource.addEventListener("error", (() => setDisconnected("live stream offline")));
-      eventSource.addEventListener("ui", ((ev: Event) => {
+  eventSource.addEventListener("error", (() => setDisconnected("live stream offline")));
+  return eventSource.addEventListener("ui", ((ev: Event) => {
   try {
     {
       const msg = ev as MessageEvent;
@@ -160,10 +255,30 @@ export const mountLiveUiShell = (root: HTMLElement, apiBase: string = "/api/ops"
     undefined;
   }
 }));
-    }
+};
+  const onHashChange = () => {
+  if (closed || !(tabHashEnabled)) {
+    return;
   }
+  const nextTab = readTabFromHash(getWindowHash()) ?? "overview";
+  if (nextTab === currentTab) {
+    return;
+  }
+  currentTab = nextTab;
+  lastRev = 0;
+  reconnectSse();
+  return fetchInitial();
+};
+  if (tabHashEnabled && ((typeof window) !== "undefined") && ((typeof window.addEventListener) === "function")) {
+    window.addEventListener("hashchange", onHashChange);
+  }
+  fetchInitial();
+  reconnectSse();
   return () => {
   closed = true;
+  if (tabHashEnabled && ((typeof window) !== "undefined") && ((typeof window.removeEventListener) === "function")) {
+    window.removeEventListener("hashchange", onHashChange);
+  }
   if (draftTimer !== null) {
     {
       clearTimeout(draftTimer);

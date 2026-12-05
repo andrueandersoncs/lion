@@ -235,7 +235,7 @@ describe("rules", () => {
         ["rule", ["q", "?x"], ["node", "?x"], ["p", "?x"]],
       ]);
       expect(error.message).toContain(
-        "A question, such as a find or a goal used as a value, cannot go through recursion"
+        "a question, such as a find or a goal used as a value, cannot go through recursion"
       );
     })
   );
@@ -517,7 +517,7 @@ describe("recursion safety", () => {
         counter(["=", "?m", ["number/add", "?n", 1]])
       );
       expect(viaUnify.message).toContain(
-        'computes a new value for "?m" in its head while recursing'
+        'introduces a new value (computed for "?m") in its head while recursing'
       );
       expect(viaUnify.message).toContain(
         "aggregate/shortest, or aggregate/union"
@@ -525,7 +525,7 @@ describe("recursion safety", () => {
       const viaIn = yield* logicError(
         counter(["in", "?m", ["array/make", ["number/add", "?n", 1]]])
       );
-      expect(viaIn.message).toContain('a new value for "?m"');
+      expect(viaIn.message).toContain('computed for "?m"');
     })
   );
 

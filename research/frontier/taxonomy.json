@@ -57,6 +57,8 @@
     ["explored_run", "tufazip", "incremental_build_systems", "paradigm"],
     ["explored_run", "consolidation", "incremental_build_systems", "feature"],
     ["explored_run", "moldable-ux", "hci_ux_end_user", "ux_pattern"],
+    ["explored_run", "agent-trace-memory", "ai_agents_neurosymbolic", "feature"],
+    ["explored_run", "duodiscover", "ai_agents_neurosymbolic", "system"],
     ["explored_run", "posthog-coherence", "ai_agents_neurosymbolic", "system"],
 
     ["seed_direction", "seed-egglog", "pl_compilers", "paradigm", ["quote", "Equality saturation unified with Datalog (egglog / e-graphs)"], ["quote", "https://github.com/egraphs-good/egglog"], "github"],

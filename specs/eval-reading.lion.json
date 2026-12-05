@@ -23,7 +23,15 @@
       "names": [
         "DIGITS",
         "NotJson",
-        "readNumberText"
+        "readNumberText",
+        "notJsonMsg",
+        "readingPlaceMsg"
+      ]
+    },
+    {
+      "from": "@/logic/solver",
+      "names": [
+        "numberDigitsLimitMsg"
       ]
     }
   ],
@@ -384,19 +392,11 @@
         [
           "return",
           [
-            "template",
-            [
-              "quote",
-              "line "
-            ],
+            "readingPlaceMsg",
             [
               ".",
               "before",
               "length"
-            ],
-            [
-              "quote",
-              ", column "
             ],
             [
               "number/add",
@@ -529,25 +529,13 @@
                               "kv",
                               "message",
                               [
-                                "template",
-                                [
-                                  "quote",
-                                  "The number at "
-                                ],
+                                "numberDigitsLimitMsg",
                                 [
                                   "placeOf",
                                   "text",
                                   "at"
                                 ],
-                                [
-                                  "quote",
-                                  " has more than "
-                                ],
-                                "DIGITS",
-                                [
-                                  "quote",
-                                  " digits, more than a number read from text may have."
-                                ]
+                                "DIGITS"
                               ]
                             ]
                           ]
@@ -571,11 +559,7 @@
                           "kv",
                           "message",
                           [
-                            "template",
-                            [
-                              "quote",
-                              "The text is not JSON: "
-                            ],
+                            "notJsonMsg",
                             [
                               "errorMessage",
                               "error"

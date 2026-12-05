@@ -1,0 +1,138 @@
+[
+  "begin",
+  [
+    "fact",
+    [
+      "candidate",
+      "df-structural-lion-editing-merge-and-skills-cli",
+      "Dogfood Lion's 12 structural AST editing, refactoring, semantic merge-file, doc, and skill CLI subcommands across @lionlang/agent, .gitattributes, and worker workflows"
+    ],
+    [
+      "candidate",
+      "df-proof-envelopes-constrained-schema-and-ingest",
+      "Dogfood Ed25519 ProofEnvelope & lion check-certificate in release/policy/quality, lionProgramJsonSchema constrained decoding in agent/research, and lion ingest/ossie in collectors"
+    ],
+    [
+      "candidate",
+      "df-ui-oracle-stylesheet-and-smt-verification",
+      "Dogfood @lionlang/ui browser snapshot/trace oracle, verifyGridCellFitSmt, calibrateSkills, and verifyUiStylesheet across REPL, Mission Control, and docs CSS"
+    ],
+    [
+      "candidate",
+      "df-profiler-query-stats-and-autofix-dogfooding",
+      "Dogfood profileEvaluation in bench/scale, query(..., { stats: true }) slow-query diagnostics across Project DB/history/research, and RFC 6902 suggestFixes in bun run fix and workers"
+    ],
+    [
+      "candidate",
+      "df-skills-qa-python-client-and-ci-dogfooding",
+      "Migrate skills/lion-reasoning onto JournaledDatabase/lion mcp, expand qa/ into Lion JSON scenario suites, run quality --proof + clients/python + lion verify in CI, and sync .claude-plugin version"
+    ],
+
+    ["weighed_in", "df-structural-lion-editing-merge-and-skills-cli", "dogfooding"],
+    ["weighed_in", "df-proof-envelopes-constrained-schema-and-ingest", "dogfooding"],
+    ["weighed_in", "df-ui-oracle-stylesheet-and-smt-verification", "dogfooding"],
+    ["weighed_in", "df-profiler-query-stats-and-autofix-dogfooding", "dogfooding"],
+    ["weighed_in", "df-skills-qa-python-client-and-ci-dogfooding", "dogfooding"],
+
+    ["uses", "df-structural-lion-editing-merge-and-skills-cli", "Lion structural AST view/edit/rename/refs/merge-file/doc/skill CLI subcommands in agent and git workflows"],
+    ["uses", "df-proof-envelopes-constrained-schema-and-ingest", "Ed25519 ProofEnvelope attestations, Draft 2020-12 lionProgramJsonSchema constrained decoding, and typed lion ingest/ossie"],
+    ["uses", "df-ui-oracle-stylesheet-and-smt-verification", "@lionlang/ui browser snapshot oracle, SMT grid fit, UI skill calibration, and verifyUiStylesheet across REPL/ops/docs"],
+    ["uses", "df-profiler-query-stats-and-autofix-dogfooding", "core evaluator profiler, query stats slow-query diagnostics, and RFC 6902 suggestFixes autofix in repo workflows"],
+    ["uses", "df-skills-qa-python-client-and-ci-dogfooding", "JournaledDatabase skills/lion-reasoning, Lion JSON qa/ suites, CI quality/Python/verify gates, and synced plugin manifest"],
+
+    ["offers", "df-structural-lion-editing-merge-and-skills-cli", "@lionlang/agent exposing structural lion-view/lion-edit/lion-rename/lion-refs tools for Lion JSON files"],
+    ["offers", "df-structural-lion-editing-merge-and-skills-cli", ".gitattributes semantic Lion JSON merging routed through lion merge-file and worker checklists directing agents to lion doc/edit"],
+
+    ["offers", "df-proof-envelopes-constrained-schema-and-ingest", "signed Ed25519 ProofEnvelope attestations verified by lion check-certificate across release, policy, and quality runs"],
+    ["offers", "df-proof-envelopes-constrained-schema-and-ingest", "Draft 2020-12 lionProgramJsonSchema constrained decoding and typed lion ingest wired into agent/research/collector workflows"],
+
+    ["offers", "df-ui-oracle-stylesheet-and-smt-verification", "@lionlang/ui verifyBrowserSnapshots and verifyGridCellFitSmt wired into REPL, Mission Control, and docs e2e verification"],
+    ["offers", "df-ui-oracle-stylesheet-and-smt-verification", "verifyUiStylesheet and calibrateSkills enforcing stylesheet invariants across REPL and docs CSS"],
+
+    ["offers", "df-profiler-query-stats-and-autofix-dogfooding", "profileEvaluation and query stats slow-query diagnostics wired into bench, scale, and Unified Project DB tooling"],
+    ["offers", "df-profiler-query-stats-and-autofix-dogfooding", "RFC 6902 suggestFixes autofix wired into bun run fix and worker Lion-JSON remediation"],
+
+    ["offers", "df-skills-qa-python-client-and-ci-dogfooding", "skills/lion-reasoning backed by JournaledDatabase/lion mcp and multi-surface Lion JSON scenario suites in qa/"],
+    ["offers", "df-skills-qa-python-client-and-ci-dogfooding", ".github/workflows/ci.yml running bun run quality --proof and clients/python pytest with .claude-plugin synced to CLI version"],
+
+    ["concern", "df-c-structural-edit-overhead-and-merge-compat"],
+    ["concern", "df-c-envelope-key-management-and-constrained-schema-cost"],
+    ["concern", "df-c-browser-oracle-ci-runtime-and-css-churn"],
+    ["concern", "df-c-profiler-overhead-and-autofix-false-patches"],
+    ["concern", "df-c-ci-duration-and-reasoning-skill-zero-server"],
+
+    ["concern_meta", "df-c-structural-edit-overhead-and-merge-compat", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "df-c-envelope-key-management-and-constrained-schema-cost", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "df-c-browser-oracle-ci-runtime-and-css-churn", "gateable_tradeoff", "threshold_gated"],
+    ["concern_meta", "df-c-profiler-overhead-and-autofix-false-patches", "gateable_tradeoff", "opt_in_mode"],
+    ["concern_meta", "df-c-ci-duration-and-reasoning-skill-zero-server", "gateable_tradeoff", "opt_in_mode"],
+
+    [
+      "mitigation",
+      "df-c-structural-edit-overhead-and-merge-compat",
+      "Keep text edit-file for TypeScript/Markdown while routing .lion.json structural edits through lion edit/rename, and gate lion merge-file on JSON/Lion drivers while preserving generated-TS merge-generated.ts"
+    ],
+    [
+      "mitigation",
+      "df-c-envelope-key-management-and-constrained-schema-cost",
+      "Use ephemeral CI/release signing keys via env (zero committed private keys) and keep lionProgramJsonSchema constrained decoding opt-in for providers that support tools+schema cleanly (avoiding SubQ tools+response_format conflict)"
+    ],
+    [
+      "mitigation",
+      "df-c-browser-oracle-ci-runtime-and-css-churn",
+      "Run verifyUiStylesheet and verifyGridCellFitSmt statically in unit tests (<1s) and gate Playwright verifyBrowserSnapshots behind UI-affected paths and nightly runs"
+    ],
+    [
+      "mitigation",
+      "df-c-profiler-overhead-and-autofix-false-patches",
+      "Enable profileEvaluation and query stats strictly behind --profile/--stats flags (zero overhead in hot paths) and require lion check + dry-run confirmation before applying RFC 6902 suggestFixes"
+    ],
+    [
+      "mitigation",
+      "df-c-ci-duration-and-reasoning-skill-zero-server",
+      "Run clients/python pytest in a fast parallel CI job (<10s), keep skills/lion-reasoning runnable with zero external server via embedded sqlite:// JournaledDatabase, and enforce .claude-plugin version sync in policy"
+    ],
+
+    [
+      "assumption",
+      "df-a-initial-ten-covered-all-gaps",
+      "An intuitive top-10 grouping covers every Lion dogfooding opportunity across all packages, CLI subcommands, stdlib modules, and top-level directories"
+    ],
+    [
+      "expects",
+      "df-a-initial-ten-covered-all-gaps",
+      { "counted": "df total stage1 dogfooding candidates" },
+      10
+    ],
+
+    [
+      "comprehensiveness_proof",
+      "dogfooding",
+      129,
+      129,
+      "research/probes/df-comprehensiveness-proof.json"
+    ],
+
+    [
+      "obligation",
+      "df-ob-comprehensiveness-proof",
+      "Prove in Lion (proof/prove + proof/valid? = true) over the live repo universe (24 top-level dirs, 11 packages, 29 CLI subcommands, 15 core stdlib modules, 50 capabilities = 129 items, and all 4,424 tracked repo files) that 0 items are unaccounted, capability partitions are strictly disjoint, every gap maps to a weighed candidate, and injected omissions are caught"
+    ]
+  ],
+
+  [
+    "rule",
+    [
+      "closed_obligation",
+      "df-ob-comprehensiveness-proof",
+      "proved",
+      "Lion proof/prove + proof/valid? = true verified all 10 standalone comprehensiveness proofs and all 5 live-grounded proofs across 129 universe items (24 dirs, 11 packages, 29 CLI subcommands, 15 core modules, 50 disjoint capabilities: 11 already dogfooded + 29 gap capabilities across 15 Stage-1 candidates + 4 guardrail-excluded + 6 justified external/host-only) and 4,424/4,424 tracked repo files (0 unaccounted), with counterfactual assuming catching injected dir (qa) and CLI (merge-file) omissions"
+    ],
+    ["stated", { "counted": "df standalone proof all 10 valid count" }, 10],
+    ["stated", { "counted": "df live all 5 grounded proofs valid count" }, 5],
+    ["stated", { "counted": "df live tracked files unaccounted" }, 0],
+    ["stated", { "counted": "df injected dir omission caught" }, 1],
+    ["stated", { "counted": "df injected cli omission caught" }, 1]
+  ],
+  "df-comp-framed"
+]

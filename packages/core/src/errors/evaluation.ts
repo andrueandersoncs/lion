@@ -138,6 +138,50 @@ export const inventsIntoAggregate = (rule: string, relation: string) =>
  */
 export const computesWithUnknown = (what: string, form: "exists" | "some") =>
   `${what} computes with a variable that "${form}" owns. An unknown can stand as an argument, or inside a record or list, but nothing can compute with it.`;
+export const DID_YOU_MEAN_REGEX = /Did you mean "([^"]+)"\?/;
+export const BARE_CALL_SUGGESTION_REGEX = /Did you mean "([^"]+)"/;
+export const callHeadTypoMessage = (name: string, nearest: string) =>
+  `Nothing in scope binds "${name}". Did you mean "${nearest}"?`;
+export const setNotInRuleMessage = (id: string) =>
+  `set! cannot change "${id}" while a rule, query, or find runs: the engine chooses when and how often its parts run, so a change to a binding made outside it would not happen once for each answer. Change it outside, or derive the value with a rule or an aggregate.`;
+export const ownedVarGoalMsg = (form: string, name: string, shown: string) =>
+  `${form} owns "${name}", but its goal does not mention it: ${shown}.`;
+export const ownedVarShapeMsg = (
+  form: string,
+  plural: boolean,
+  shown: string
+) =>
+  `${form} expects ${plural ? "a list of" : "a"} logic variable${plural ? "s" : ""} (e.g. ${plural ? '["?m"]' : '"?m"'}), but found ${shown}.`;
+export const existsVarFreshMsg = (shownHead: string, taken: string) =>
+  `Rule head ${shownHead} lists "?${taken}" in "exists", but the body binds it too. Give one of them another name.`;
+export const whyGroundMsg = (shownAtom: string) =>
+  `why expects a fact without variables: ${shownAtom}.`;
+export const varsDirectArgsMsg = (shownOwner: string) =>
+  `Logic variables must be direct arguments, not nested inside arrays or records: ${shownOwner}`;
+export const goalShapeMsg = (shownGoal: string) =>
+  `Expected a goal but found ${shownGoal}. Goals are relation calls, not/and/or/=/in forms, or function calls on logic variables.`;
+export const arrayIsCallMsg = (
+  written: string,
+  head: string,
+  items: readonly string[]
+) =>
+  `${written} calls ${head}, since an array is always a call. To match a list, write ["array/make",${items.join(",")}].`;
+export const conditionGoalMsg = (shownGoal: string, shownValue: string) =>
+  `As a goal, ${shownGoal} must be true or false, but its expression gives ${shownValue}. Use it as a value, as in ["=", "?found", ["assuming", ...]].`;
+export const filterBooleanMsg = (
+  name: string,
+  input: string,
+  shownValue: string
+) =>
+  `${name} needs its function to give true or false, but for ${input} it gives ${shownValue}.`;
+export const emptyFilterProbeMsg = (
+  relation: string,
+  column: string,
+  op: string,
+  val: string,
+  kind: string,
+  detail: string
+) => `Filter on ${relation}.${column} (${op} ${val}) ${kind}: ${detail}.`;
 
 /**
  * Shared suffix for validators that prepend an operation or schema name:
@@ -410,18 +454,22 @@ export const leaving = <E>(error: E, name: string): E => {
  * Raised when a record does not have a key a function needs: `object/get`
  * given no value to use instead, or a key `object/get-path` follows.
  */
+export const missingKeyMsg = (key: string, where = "") =>
+  `There is no key "${key}"${where}.`;
 export class KeyNotFoundError extends Schema.TaggedError<KeyNotFoundError>()(
   "KeyNotFoundError",
   { key: Schema.String, record: Schema.optional(Schema.Unknown) }
 ) {
   override get message() {
-    const where = this.record === undefined ? "" : ` in ${show(this.record)}`;
-    return `There is no key "${this.key}"${where}.`;
+    return missingKeyMsg(
+      this.key,
+      this.record === undefined ? "" : ` in ${show(this.record)}`
+    );
   }
 }
 
 /**
- * Raised when arithmetic has no finite result, such as division by zero.
+ * Raised when arithmetic cannot produce a finite value, such as division by zero.
  * Lion's numbers are JSON numbers, which cannot be Infinity or NaN.
  */
 export class ArithmeticError extends Schema.TaggedError<ArithmeticError>()(

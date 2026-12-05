@@ -15,25 +15,33 @@
         "array/make",
         ["quote", "add-inbox-lead"],
         ["quote", "advance-clock"],
+        ["quote", "archive-run"],
+        ["quote", "autofill-inbox-url"],
         ["quote", "clear-toast"],
         ["quote", "discard-research-branch"],
-        ["quote", "enqueue-research-branch"],
+        ["quote", "enqueue-research-merge"],
         ["quote", "enqueue-task"],
         ["quote", "promote-candidate"],
         ["quote", "promote-run"],
+        ["quote", "prune-branch"],
+        ["quote", "queue-branch"],
         ["quote", "queue-scout-lead"],
         ["quote", "refresh"],
         ["quote", "refresh-roadmap"],
         ["quote", "release-task"],
         ["quote", "remove-inbox-lead"],
-        ["quote", "research-inbox-lead"],
+        ["quote", "retry-run"],
+        ["quote", "run-inbox-research"],
         ["quote", "run-merge-queue"],
         ["quote", "run-research-cycle"],
         ["quote", "run-research-digest"],
         ["quote", "run-scout-harvest"],
+        ["quote", "run-task"],
+        ["quote", "select-live-worker"],
         ["quote", "select-process"],
         ["quote", "select-research-run"],
         ["quote", "select-run"],
+        ["quote", "set-autonomy"],
         ["quote", "set-tab"],
         ["quote", "start-worker"],
         ["quote", "stop-process"],
@@ -131,36 +139,27 @@
       ]
     },
     {
-      "name": "isSafeResearchSlug",
-      "doc": "Fail-closed path-traversal guard for Mission Control research explorer and report preview routes: permits only lowercase alphanumeric/hyphen slugs of length 1..64 without dots or slashes.",
-      "params": [["slug", "string"]],
+      "name": "shouldTriggerScheduledResearch",
+      "doc": "Fail-closed guard for autonomous scheduled research cycles: returns true iff intervalMin > 0, no overlapping research/scout process is running, both daily and weekly charter budgets have remaining headroom, and elapsedMs >= intervalMin * 60000.",
+      "params": [
+        ["intervalMin", "number"],
+        ["runningCount", "number"],
+        ["spentTodayCents", "number"],
+        ["dailyCapCents", "number"],
+        ["spentWeekCents", "number"],
+        ["weeklyCapCents", "number"],
+        ["elapsedMs", "number"]
+      ],
       "returns": "boolean",
       "body": [
-        "begin",
-        ["define", "s", ["string/trim", "slug"]],
-        [
-          "and",
-          ["number/greaterThan", ["string/length", "s"], 0],
-          ["number/lessThanOrEqualTo", ["string/length", "s"], 64],
-          ["not", ["string/includes", "s", ["quote", ".."]]],
-          ["not", ["string/includes", "s", ["quote", "/"]]],
-          ["not", ["string/includes", "s", ["quote", "\\"]]],
-          ["not", ["string/includes", "s", ["quote", " "]]]
-        ]
-      ]
-    },
-    {
-      "name": "researchOutcomeTone",
-      "doc": "Maps an autonomous research run outcome to a semantic @lionlang/ui tone.",
-      "params": [["outcome", "string"]],
-      "returns": "OpsTone",
-      "body": [
-        "cond",
-        [["=", "outcome", ["quote", "passed"]], ["quote", "ok"]],
-        [["=", "outcome", ["quote", "running"]], ["quote", "accent"]],
-        [["=", "outcome", ["quote", "needs_review"]], ["quote", "warn"]],
-        [["=", "outcome", ["quote", "failed"]], ["quote", "error"]],
-        ["else", ["quote", "muted"]]
+        "and",
+        ["number/greaterThan", "intervalMin", 0],
+        ["number/lessThanOrEqualTo", "runningCount", 0],
+        ["number/greaterThan", "dailyCapCents", 0],
+        ["number/greaterThan", "weeklyCapCents", 0],
+        ["number/lessThan", "spentTodayCents", "dailyCapCents"],
+        ["number/lessThan", "spentWeekCents", "weeklyCapCents"],
+        ["number/greaterThanOrEqualTo", "elapsedMs", ["number/multiply", "intervalMin", 60000]]
       ]
     }
   ],
@@ -240,24 +239,32 @@
       ]
     },
     {
-      "name": "isSafeResearchSlug accepts clean slugs and blocks traversal/slash/whitespace",
+      "name": "shouldTriggerScheduledResearch never triggers when disabled, overlapping, or at/over budget caps",
       "goal": [
-        "and",
-        ["=", ["isSafeResearchSlug", ["quote", "posthog-coherence"]], true],
-        ["=", ["isSafeResearchSlug", ["quote", "../etc/passwd"]], false],
-        ["=", ["isSafeResearchSlug", ["quote", "a/b"]], false],
-        ["=", ["isSafeResearchSlug", ["quote", ""]], false]
-      ]
-    },
-    {
-      "name": "researchOutcomeTone maps passed/running/needs_review/failed deterministically",
-      "goal": [
-        "and",
-        ["=", ["researchOutcomeTone", ["quote", "passed"]], ["quote", "ok"]],
-        ["=", ["researchOutcomeTone", ["quote", "running"]], ["quote", "accent"]],
-        ["=", ["researchOutcomeTone", ["quote", "needs_review"]], ["quote", "warn"]],
-        ["=", ["researchOutcomeTone", ["quote", "failed"]], ["quote", "error"]],
-        ["=", ["researchOutcomeTone", ["quote", "other"]], ["quote", "muted"]]
+        "not",
+        [
+          "exists",
+          ["?iv", "?run", "?st", "?dc", "?sw", "?wc", "?el"],
+          [
+            "and",
+            ["schema/fits?", "?iv", "value/integer?"],
+            ["schema/fits?", "?run", "value/integer?"],
+            ["schema/fits?", "?st", "value/integer?"],
+            ["schema/fits?", "?dc", "value/integer?"],
+            ["schema/fits?", "?sw", "value/integer?"],
+            ["schema/fits?", "?wc", "value/integer?"],
+            ["schema/fits?", "?el", "value/integer?"],
+            ["=", ["shouldTriggerScheduledResearch", "?iv", "?run", "?st", "?dc", "?sw", "?wc", "?el"], true],
+            [
+              "or",
+              ["number/lessThanOrEqualTo", "?iv", 0],
+              ["number/greaterThan", "?run", 0],
+              ["number/greaterThanOrEqualTo", "?st", "?dc"],
+              ["number/greaterThanOrEqualTo", "?sw", "?wc"],
+              ["number/lessThan", "?el", ["number/multiply", "?iv", 60000]]
+            ]
+          ]
+        ]
       ]
     }
   ]

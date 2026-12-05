@@ -10,6 +10,19 @@
       "names": [
         "isTostEquivalent"
       ]
+    },
+    {
+      "from": "./yardstick-fidelity.ts",
+      "names": [
+        "computeNoiseResolvedKendallTau",
+        "estimatePooledLogResidualNoise"
+      ],
+      "typeNames": [
+        "NoiseResolvedKendallOptions",
+        "NoiseResolvedKendallResult",
+        "PooledNoiseEstimate",
+        "YardstickObservation"
+      ]
     }
   ],
   "interfaces": {
@@ -4176,6 +4189,65 @@
               "length"
             ],
             "totalTasks": "totalTasks"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "evaluateYardstickFidelity",
+      "export": true,
+      "doc": "Combines pooled log-residual noise estimation (sigmaHat 95% UCB) with DuoDiscover noise-resolved Kendall-tau fidelity verification.",
+      "params": [
+        [
+          "observations",
+          "readonly YardstickObservation[]"
+        ],
+        [
+          "repeatedSnapshotGroups",
+          "readonly (readonly number[])[]"
+        ],
+        [
+          "options",
+          "NoiseResolvedKendallOptions = {}"
+        ]
+      ],
+      "returns": "{ readonly kendall: NoiseResolvedKendallResult; readonly noise: PooledNoiseEstimate; readonly sigmaHat: number }",
+      "runtimeOnly": true,
+      "body": [
+        "begin",
+        [
+          "define",
+          "noise",
+          [
+            "estimatePooledLogResidualNoise",
+            "repeatedSnapshotGroups"
+          ]
+        ],
+        [
+          "define",
+          "sigmaHat",
+          [
+            ".",
+            "noise",
+            "sigmaHat"
+          ]
+        ],
+        [
+          "define",
+          "kendall",
+          [
+            "computeNoiseResolvedKendallTau",
+            "observations",
+            "sigmaHat",
+            "options"
+          ]
+        ],
+        [
+          "return",
+          {
+            "kendall": "kendall",
+            "noise": "noise",
+            "sigmaHat": "sigmaHat"
           }
         ]
       ]

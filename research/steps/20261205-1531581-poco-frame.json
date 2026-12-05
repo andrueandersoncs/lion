@@ -420,7 +420,14 @@
     ["lead", "poco-lead-coherence-arch", "Inspect PostHog/coherence source, specs, plugins, adversarial review, and independent hooks/boundaries/LSP/HTTP precedents", 4],
     ["lead", "poco-lead-lion-audit", "Audit Lion HEAD hooks, hand-lists, component cycles, policy ratchets, and all 4 loopback HTTP servers and verify formal proofs", 4],
     ["pursues", "poco-lead-coherence-arch", { "covers": "component-level public exposes surface enforcement and intra-package component cycle detection in Lion Datalog", "by": "declarative component exposes surface checks, component-level Tarjan cycle detection, gravity-well fan-in, and Clauset-Newman-Moore split-cluster modularity" }],
-    ["pursues", "poco-lead-lion-audit", { "counted": "poco lion ops server live dns rebind post status" }]
+    ["pursues", "poco-lead-lion-audit", { "counted": "poco lion ops server live dns rebind post status" }],
+    [
+      "comprehensiveness_proof",
+      "posthog-coherence",
+      34,
+      34,
+      "research/probes/poco-comprehensiveness-proof.json"
+    ]
   ],
   [
     "invariant",

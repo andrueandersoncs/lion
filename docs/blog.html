@@ -18,7 +18,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="styles.css?v=edcb27ede0">
+    <link rel="stylesheet" href="styles.css?v=014ca26247">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦁</text></svg>">
     <style>
 .blog-page { min-height: 100vh; display: flex; flex-direction: column; }
@@ -83,7 +83,7 @@
   .blog-table th, .blog-table td { padding: 0.55rem 0.65rem; font-size: 0.84rem; }
 }
     </style>
-    <script type="module" src="script.js?v=edcb27ede0"></script>
+    <script type="module" src="script.js?v=014ca26247"></script>
   </head>
   <body class="blog-page">
     <!-- Generated from Lion docs-model/blog/ by `bun run docs`. Edit `docs-model/blog/*.json`, not this file. -->
@@ -134,11 +134,53 @@
         <p class="blog-lead">Measured releases, runnable Lion proofs, and architecture deep dives — compiled directly from Lion facts in <code>docs-model/blog/</code>.</p>
       </header>
       <section class="blog-index-grid" aria-label="Blog posts">
+<a class="blog-card" href="blog/agent-trace-memory-stage1.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Verifiable Agent Trace-to-Memory in Lion: Contrastive Guardrails, Fenced Consolidation, and PoEM Attestation</h2>
+          <p class="blog-card-summary">Lion now turns multi-format agent execution traces (ATIF-v1.6, OpenTelemetry GenAI, Lion journals, and CLI JSONL) into bi-temporal, taint-isolated, was-fenced agent memory — with 7 new kernel-checked proofs, FARMA ASR = 0 host-only HMAC-SHA256 attestation, and 0 lines added to @lionlang/core.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">memory</span><span class="blog-tag">datalog</span><span class="blog-tag">security</span><span class="blog-tag">bitemporal</span><span class="blog-tag">proofs</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/agent-trace-memory-stage2.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Compiling Verified Agent Traces into Deterministic Lion Workflows and Strict MCP Memory Tools</h2>
+          <p class="blog-card-summary">Stage 2 of Lion's Agent Execution Trace-to-Memory compiles k &gt;= 3 verified traces into zero-LLM Lion workflows (61.2x faster over 50 recurring tasks with automatic agent fallback), ships unified lion memory CLI and 5 strict-schema tenant-isolated MCP tools, and closes all 5 Stage-1 operational followups with 11/11 mutations killed and 0 lines added to @lionlang/core.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">workflows</span><span class="blog-tag">memory</span><span class="blog-tag">mcp</span><span class="blog-tag">security</span><span class="blog-tag">proofs</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/agent-trace-memory-stage3.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Self-Improving Agent Memory in Production: Shadow-Graduated Workflows, Hybrid ANN Retrieval, Operator-Gated MCP Approval, and Live Claude Evals</h2>
+          <p class="blog-card-summary">Stage 3 completes Lion's Agent Execution Trace-to-Memory roadmap: live Claude Haiku paired jaz-eval hits 12/12 vs 0/12 baseline (p = 0.0279, $0.0079 total spend), ShadowSystemOneProxy auto-graduates workflow DECIDE nodes, CoW journal.fork() gates held-out workflows, hybrid BM25 + RaBitQ ANN honors excise() tombstones, operator-gated lion_memory_approve enforces timingSafeEqual, worker traces surface live in Mission Control, and on-disk sqlite:/// and file:/// PoEM chains verify in &lt;35 ms — still 0 LOC added to @lionlang/core.</p>
+          <div class="blog-tags"><span class="blog-tag">agents</span><span class="blog-tag">workflows</span><span class="blog-tag">memory</span><span class="blog-tag">mcp</span><span class="blog-tag">security</span><span class="blog-tag">evals</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
 <a class="blog-card" href="blog/autonomous-research-execution.html">
           <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>5 min read</span></div>
           <h2 class="blog-card-title">Formally Verified Autonomous Research Execution: Dogfooding Lion Mission Control on PostHog/coherence</h2>
           <p class="blog-card-summary">Upgrading Lion's autonomous research pipeline from a digest-staging stub to a kernel-verified, self-healing, adversarial-critique executor (research-runner execute + bun run ops) and dogfooding it live on PostHog/coherence — yielding 12/12 kernel-verified proofs, 4 counterexamples, 7 overturned assumptions, and 19 offline capability probes with 0 @lionlang/core LOC.</p>
           <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">autonomous</span><span class="blog-tag">formal-verification</span><span class="blog-tag">ops</span><span class="blog-tag">dogfooding</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/autonomous-research-mission-control.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>5 min read</span></div>
+          <h2 class="blog-card-title">12-Gate Autonomous Research in Lion Mission Control — Dogfooded Live on DuoDiscover (arXiv:2610.17184)</h2>
+          <p class="blog-card-summary">Upgrading Lion's autonomous research runner and Mission Control (bun run ops) from empty digest scaffolding to an end-to-end 12-gate proof-building research engine (24/24 Lion proofs &amp; TLA+ checks, 0 @lionlang/core LOC), verified live by researching DuoDiscover (arXiv:2610.17184) to 12/12 gates on pass 1.</p>
+          <div class="blog-tags"><span class="blog-tag">research</span><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">formal-verification</span><span class="blog-tag">agents</span><span class="blog-tag">duodiscover</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/autonomous-worker-queue-resilience.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Zero-Handholding Autonomous Workers: Fixing Twelve Systemic WAL, Worker, and Merge-Queue Defects at the Root</h2>
+          <p class="blog-card-summary">A full dogfood audit of Lion's autonomous parallel worker and speculative merge-queue pipeline exposed 12 systemic P0/P1/P2 bugs across WAL rollback, fencing livelocks, pre-merge task drops, and generated-file conflicts. Here is how we fixed all 12 classes structurally (+18 LOC in @lionlang/core, 25 kernel-checked spec theorems, 18 TLA+ behavioral checks, and a standalone modular Lion policy invariant).</p>
+          <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">storage</span><span class="blog-tag">tla-plus</span><span class="blog-tag">policy</span><span class="blog-tag">calm</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/duodiscover-stage1-yardsticks.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">DuoDiscover Stage 1 in Lion: Formally Verified Yardstick Fidelity Gates, Student-t LCB Benchmarks, and Sandboxed Co-Discovery</h2>
+          <p class="blog-card-summary">Turning Lion's autonomous DuoDiscover (arXiv:2610.17184) research directly into verified Lion code: noise-resolved Kendall-tau fidelity testing, pooled log-residual noise (sigmaHat), Student-t LCB benchmark selection replacing Math.min(3), and sandboxed per-target yardstick screening (19/19 formal proofs &amp; TLA+ checks, 0 @lionlang/core LOC), automatically flipping 4/4 Stage-1 live capability probes.</p>
+          <div class="blog-tags"><span class="blog-tag">duodiscover</span><span class="blog-tag">metrics</span><span class="blog-tag">formal-verification</span><span class="blog-tag">tla-plus</span><span class="blog-tag">benchmarks</span><span class="blog-tag">evolution</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/lion-capability-atlas.html">
@@ -153,6 +195,20 @@
           <h2 class="blog-card-title">Crossing 90% Unified Pareto Health: Conceptual Cohesion, Sub-30% Message Excess, and Lifter Root Fixes in Lion</h2>
           <p class="blog-card-summary">How Stage 12 crossed 90.17% Unified Pareto Health (+5.33% vs baseline) across 454 self-hosted specs (17.90% unextracted, -10,577 host LOC), 287 core error readings (27.87% excess), 44.55% topic locality (+13.14%), and root upgrades to spec-lift and mutate --reanchor.</p>
           <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">self-hosting</span><span class="blog-tag">formal-verification</span><span class="blog-tag">cohesion</span><span class="blog-tag">tooling</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/ninety-two-percent-pareto-health-topic-locality-and-sub15-extraction.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Crossing 92% Unified Pareto Health: Fail-Closed spec-lift, 71.7% Topic Locality, Sub-20% Message Excess, and Sub-15% Unextracted Surface</h2>
+          <p class="blog-card-summary">How Stage 13 crossed 92.13% Unified Pareto Health (+1.98% over Stage 12, +7.29% vs baseline) with fail-closed spec-lift (for-await, default imports, getters), 471 self-hosted specs (14.83% unextracted, -11,711 host LOC), 71.71% topic locality (+27.16%), 256 core error readings (19.92% excess), and zero Lion-owned script clones.</p>
+          <div class="blog-tags"><span class="blog-tag">quality</span><span class="blog-tag">self-hosting</span><span class="blog-tag">formal-verification</span><span class="blog-tag">cohesion</span><span class="blog-tag">tooling</span></div>
+          <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
+        </a>
+<a class="blog-card" href="blog/worker-queue-qa-hardening.html">
+          <div class="blog-card-meta"><time datetime="2026-12-05">2026-12-05</time><span>·</span><span>4 min read</span></div>
+          <h2 class="blog-card-title">Hardening Lion's Autonomous Worker Queue, Speculative Merge Queue, and Mission Control Through Live Dogfooding QA</h2>
+          <p class="blog-card-summary">Live browser QA and end-to-end autonomous dogfooding of bun run ops + bun run worker + bun run merge-queue: frontier gemini-4-neon-high defaults, live NDJSON tool-call streaming, fail-closed verification gates with bounded self-repair, generated-file-aware speculative batch merges, shared cross-worktree run reports, compact multi-column SVG DAG packing (4,234px -&gt; 1,233px), and 0 @lionlang/core LOC.</p>
+          <div class="blog-tags"><span class="blog-tag">workers</span><span class="blog-tag">merge-queue</span><span class="blog-tag">ops</span><span class="blog-tag">qa</span><span class="blog-tag">dogfooding</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/eighty-eight-percent-pareto-health-sub25-extraction-sub50-messages.html">
@@ -198,9 +254,9 @@
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>
 <a class="blog-card" href="blog/lion-ops-mission-control.html">
-          <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>4 min read</span></div>
+          <div class="blog-card-meta"><time datetime="2026-12-04">2026-12-04</time><span>·</span><span>5 min read</span></div>
           <h2 class="blog-card-title">Lion Mission Control: A Pure-Lion, TLA+-Verified Control Plane for Workers, Researchers, and CALM Work Queues</h2>
-          <p class="blog-card-summary">A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 15 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), 0 @lionlang/core LOC, 3ms SWMR replica sync, and zero verifyUiTree violations across all 6 tabs.</p>
+          <p class="blog-card-summary">A loopback-only control plane (bun run ops) implemented directly in Lion (app.lion.json) with 29 verified formal proofs &amp; TLA+ checks (formal-spec.lion.json + tla-model.lion.json), live external worker log tailing, 1-click Retry/Archive, URL-hash multi-tab isolation, continuous autonomy controls, 0 @lionlang/core LOC, and zero verifyUiTree violations across all 6 tabs.</p>
           <div class="blog-tags"><span class="blog-tag">ops</span><span class="blog-tag">tla-plus</span><span class="blog-tag">workers</span><span class="blog-tag">research</span><span class="blog-tag">ui</span><span class="blog-tag">formal-verification</span></div>
           <span class="blog-card-cta" style="margin-top: 1rem;">Read post →</span>
         </a>

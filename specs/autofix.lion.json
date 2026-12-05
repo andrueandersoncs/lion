@@ -44,6 +44,13 @@
       "typeNames": [
         "LionExpressionType"
       ]
+    },
+    {
+      "from": "@/errors/evaluation",
+      "names": [
+        "DID_YOU_MEAN_REGEX",
+        "BARE_CALL_SUGGESTION_REGEX"
+      ]
     }
   ],
   "reExports": [
@@ -66,19 +73,13 @@
       "name": "DID_YOU_MEAN",
       "export": false,
       "runtimeOnly": true,
-      "value": [
-        "regex",
-        "Did you mean \"([^\"]+)\"\\?"
-      ]
+      "value": "DID_YOU_MEAN_REGEX"
     },
     {
       "name": "BARE_CALL_SUGGESTION",
       "export": false,
       "runtimeOnly": true,
-      "value": [
-        "regex",
-        "Did you mean \"([^\"]+)\""
-      ]
+      "value": "BARE_CALL_SUGGESTION_REGEX"
     },
     {
       "name": "applyJsonPatches",

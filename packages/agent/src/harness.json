@@ -1084,5 +1084,696 @@
       ["safe_pending_codelet_reflex", "?_", "?_", "?_", "?_", "?_", "?_"]
     ],
     { "assert": "none" }
+  ],
+  [
+    "relation",
+    "trace_run",
+    [
+      "run_id",
+      "source_format",
+      "source_uri",
+      "content_hash",
+      "agent_id",
+      "started_at_ms",
+      "ended_at_ms",
+      "status",
+      "step_count",
+      "trust_tier"
+    ],
+    {
+      "certified": true,
+      "description": "Canonical normalized agent execution trace run header with content hash and provenance trust_tier",
+      "key": ["run_id"]
+    }
+  ],
+  [
+    "relation",
+    "trace_step",
+    [
+      "run_id",
+      "step_idx",
+      "role",
+      "tool",
+      "status",
+      "content",
+      "content_hash",
+      "spill_ref",
+      "tokens",
+      "trust_tier"
+    ],
+    {
+      "certified": true,
+      "description": "Normalized immutable execution trace step indexed by (run_id, step_idx) for deterministic code-attached citations",
+      "fulltext": ["content"],
+      "key": ["run_id", "step_idx"],
+      "references": {
+        "run_id": ["trace_run", "run_id"]
+      }
+    }
+  ],
+  [
+    "relation",
+    "trace_spill",
+    ["spill_id", "run_id", "step_idx", "content_hash", "total_chars", "content"],
+    {
+      "certified": true,
+      "description": "Content-addressed spill storage for trace step outputs hydrated only on SHA-256 verification",
+      "key": ["spill_id"],
+      "references": {
+        "run_id": ["trace_run", "run_id"]
+      }
+    }
+  ],
+  [
+    "relation",
+    "trace_screening",
+    [
+      "run_id",
+      "outcome",
+      "contaminated_pass",
+      "earliest_failure_step",
+      "reason"
+    ],
+    {
+      "certified": true,
+      "description": "Deterministic pre-distillation trace screening verdict identifying contaminated passes and earliest unrecovered failure step",
+      "key": ["run_id"],
+      "references": {
+        "run_id": ["trace_run", "run_id"]
+      }
+    }
+  ],
+  [
+    "relation",
+    "trace_finding",
+    ["finding_id", "run_id", "severity", "kind", "detail"],
+    {
+      "certified": true,
+      "description": "Non-aborting completeness and redaction findings recorded during multi-format trace ingestion",
+      "key": ["finding_id"]
+    }
+  ],
+  [
+    "relation",
+    "semantic_memory",
+    [
+      "id",
+      "entity",
+      "attribute",
+      "value",
+      "trust_tier",
+      "valid_from",
+      "valid_to",
+      "source_run_id",
+      "source_steps"
+    ],
+    {
+      "certified": true,
+      "description": "Bi-temporal semantic memory fact with half-open [valid_from, valid_to) event-time validity and trace_step citations",
+      "fulltext": ["value"],
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "episodic_intent",
+    [
+      "id",
+      "run_id",
+      "intent",
+      "outcome",
+      "trust_tier",
+      "recorded_at",
+      "source_steps"
+    ],
+    {
+      "certified": true,
+      "description": "Episodic record of task intent, outcome, and cited trace_step indices",
+      "fulltext": ["intent"],
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "procedural_memory",
+    [
+      "id",
+      "topic",
+      "kind",
+      "trigger_pattern",
+      "guidance",
+      "trust_tier",
+      "valid_from",
+      "valid_to",
+      "usage_count",
+      "last_used_ms",
+      "source_run_id",
+      "source_steps"
+    ],
+    {
+      "certified": true,
+      "description": "Contrastive validated strategy or workflow extracted from verified execution traces with bi-temporal validity and Hippocam usage counters",
+      "fulltext": ["guidance"],
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "failure_guardrail",
+    [
+      "id",
+      "topic",
+      "symptom",
+      "avoidance_rule",
+      "trust_tier",
+      "valid_from",
+      "valid_to",
+      "usage_count",
+      "last_used_ms",
+      "source_run_id",
+      "source_steps"
+    ],
+    {
+      "certified": true,
+      "description": "Contrastive failure guardrail attributed to earliest unrecovered failure steps to prevent repeated mistakes",
+      "fulltext": ["avoidance_rule"],
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "supersedes_memory",
+    ["newer_id", "older_id", "reason"],
+    {
+      "certified": true,
+      "description": "ACE/Memp additive supersession edge retiring an older semantic, procedural, or guardrail memory without destructive rewrite",
+      "key": ["newer_id", "older_id"]
+    }
+  ],
+  [
+    "relation",
+    "memory_approval",
+    ["memory_id", "status", "reviewer", "decided_at_ms", "note"],
+    {
+      "certified": true,
+      "description": "Explicit human or deterministic held-out verifier approval gating promotion of non-host-attested procedural/guardrail memories",
+      "key": ["memory_id"]
+    }
+  ],
+  [
+    "relation",
+    "stage1_trace_memory",
+    [
+      "run_id",
+      "state",
+      "owner",
+      "lease_epoch",
+      "lease_expires_ms",
+      "retry_count",
+      "next_retry_ms",
+      "last_error",
+      "completed_at_ms"
+    ],
+    {
+      "certified": true,
+      "description": "Phase-1 per-trace extraction job state coordinated via was-fenced monotonic lease_epoch and exponential retry backoff",
+      "key": ["run_id"]
+    }
+  ],
+  [
+    "relation",
+    "stage2_consolidation_state",
+    ["id", "last_consolidated_rev", "dirty_delta_count", "consolidated_at_ms", "status"],
+    {
+      "certified": true,
+      "description": "Phase-2 serialized global consolidation watermark enabling zero-LLM-call dirty-delta skipping",
+      "key": ["id"]
+    }
+  ],
+  [
+    "relation",
+    "execution_attestation",
+    [
+      "run_id",
+      "check_id",
+      "subject",
+      "tree_sha",
+      "attested_at_ms",
+      "ttl_ms",
+      "prev_hmac",
+      "hmac"
+    ],
+    {
+      "certified": true,
+      "description": "Host-only HMAC-SHA256 chained execution attestation (unwritable by LLM memory-commit) binding safety check execution to exact repo tree_sha and TTL",
+      "key": ["run_id", "check_id"]
+    }
+  ],
+  [
+    "relation",
+    "current_repo_state",
+    ["subject", "tree_sha", "observed_at_ms"],
+    {
+      "certified": true,
+      "description": "Host-only current repository tree_sha state used to verify PoEM execution attestation freshness",
+      "key": ["subject"]
+    }
+  ],
+  [
+    "relation",
+    "eligible_trace",
+    ["run_id"],
+    {
+      "certified": true,
+      "description": "Uncontaminated traces awaiting Phase-1 extraction"
+    }
+  ],
+  [
+    "rule",
+    ["eligible_trace", "?run_id"],
+    ["trace_run", "?run_id", "?_", "?_", "?_", "?_", "?_", "?_", "?_", "?_", "?_"],
+    ["trace_screening", "?run_id", "?_", false, "?_", "?_"],
+    ["not", ["stage1_trace_memory", "?run_id", "done", "?_", "?_", "?_", "?_", "?_", "?_", "?_"]]
+  ],
+  [
+    "relation",
+    "active_semantic_memory",
+    [
+      "id",
+      "entity",
+      "attribute",
+      "value",
+      "trust_tier",
+      "valid_from",
+      "valid_to",
+      "source_run_id",
+      "source_steps"
+    ],
+    {
+      "certified": true,
+      "description": "Semantic memory facts currently active (not superseded)"
+    }
+  ],
+  [
+    "rule",
+    [
+      "active_semantic_memory",
+      "?id",
+      "?entity",
+      "?attr",
+      "?val",
+      "?tier",
+      "?vfrom",
+      "?vto",
+      "?run_id",
+      "?steps"
+    ],
+    [
+      "semantic_memory",
+      "?id",
+      "?entity",
+      "?attr",
+      "?val",
+      "?tier",
+      "?vfrom",
+      "?vto",
+      "?run_id",
+      "?steps"
+    ],
+    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+  ],
+  [
+    "relation",
+    "active_procedural_memory",
+    [
+      "id",
+      "topic",
+      "kind",
+      "trigger_pattern",
+      "guidance",
+      "trust_tier",
+      "valid_from",
+      "valid_to",
+      "usage_count",
+      "last_used_ms",
+      "source_run_id",
+      "source_steps"
+    ],
+    {
+      "certified": true,
+      "description": "Procedural memories currently active (not superseded and either host_attested or explicitly approved)"
+    }
+  ],
+  [
+    "rule",
+    [
+      "active_procedural_memory",
+      "?id",
+      "?topic",
+      "?kind",
+      "?trig",
+      "?guide",
+      "host_attested",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    [
+      "procedural_memory",
+      "?id",
+      "?topic",
+      "?kind",
+      "?trig",
+      "?guide",
+      "host_attested",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+  ],
+  [
+    "rule",
+    [
+      "active_procedural_memory",
+      "?id",
+      "?topic",
+      "?kind",
+      "?trig",
+      "?guide",
+      "?tier",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    [
+      "procedural_memory",
+      "?id",
+      "?topic",
+      "?kind",
+      "?trig",
+      "?guide",
+      "?tier",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    ["memory_approval", "?id", "approved", "?_", "?_", "?_"],
+    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+  ],
+  [
+    "relation",
+    "active_failure_guardrail",
+    [
+      "id",
+      "topic",
+      "symptom",
+      "avoidance_rule",
+      "trust_tier",
+      "valid_from",
+      "valid_to",
+      "usage_count",
+      "last_used_ms",
+      "source_run_id",
+      "source_steps"
+    ],
+    {
+      "certified": true,
+      "description": "Failure guardrails currently active (not superseded and either host_attested or explicitly approved)"
+    }
+  ],
+  [
+    "rule",
+    [
+      "active_failure_guardrail",
+      "?id",
+      "?topic",
+      "?symp",
+      "?rule",
+      "host_attested",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    [
+      "failure_guardrail",
+      "?id",
+      "?topic",
+      "?symp",
+      "?rule",
+      "host_attested",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+  ],
+  [
+    "rule",
+    [
+      "active_failure_guardrail",
+      "?id",
+      "?topic",
+      "?symp",
+      "?rule",
+      "?tier",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    [
+      "failure_guardrail",
+      "?id",
+      "?topic",
+      "?symp",
+      "?rule",
+      "?tier",
+      "?vfrom",
+      "?vto",
+      "?uc",
+      "?lu",
+      "?run_id",
+      "?steps"
+    ],
+    ["memory_approval", "?id", "approved", "?_", "?_", "?_"],
+    ["not", ["supersedes_memory", "?_", "?id", "?_"]]
+  ],
+  [
+    "relation",
+    "allow_skip_safety_check",
+    ["check_id", "subject", "tree_sha"],
+    {
+      "certified": true,
+      "description": "PoEM safety-skip authorization derived strictly from host-only execution_attestation matching current_repo_state within TTL (never from prose memory)"
+    }
+  ],
+  [
+    "rule",
+    ["allow_skip_safety_check", "?check_id", "?subject", "?tree_sha"],
+    [
+      "execution_attestation",
+      "?_run",
+      "?check_id",
+      "?subject",
+      "?tree_sha",
+      "?attested_at",
+      "?ttl",
+      "?_prev",
+      "?_hmac"
+    ],
+    ["current_repo_state", "?subject", "?tree_sha", "?now"],
+    ["number/greaterThan", "?ttl", 0],
+    ["number/greaterThanOrEqualTo", "?now", "?attested_at"],
+    [
+      "number/lessThanOrEqualTo",
+      ["number/subtract", "?now", "?attested_at"],
+      "?ttl"
+    ]
+  ],
+  [
+    "relation",
+    "compiled_workflow",
+    [
+      "wf_id",
+      "task_family",
+      "graph_json",
+      "source_runs",
+      "compile_cost_micro_usd",
+      "min_breakeven_runs",
+      "status"
+    ],
+    {
+      "certified": true,
+      "description": "Stage-2 compiled deterministic typed workflow graph (EXECUTE, DECIDE, non-routing GENERATE) synthesized from k >= 3 diverse verified traces",
+      "key": ["wf_id"]
+    }
+  ],
+  [
+    "relation",
+    "active_compiled_workflow",
+    [
+      "wf_id",
+      "task_family",
+      "graph_json",
+      "source_runs",
+      "compile_cost_micro_usd",
+      "min_breakeven_runs"
+    ],
+    {
+      "certified": true,
+      "description": "Active compiled workflows eligible for engine-owned deterministic dispatch with automatic fallback to @lionlang/agent"
+    }
+  ],
+  [
+    "rule",
+    [
+      "active_compiled_workflow",
+      "?wf_id",
+      "?task_family",
+      "?graph_json",
+      "?source_runs",
+      "?compile_cost_micro_usd",
+      "?min_breakeven_runs"
+    ],
+    [
+      "compiled_workflow",
+      "?wf_id",
+      "?task_family",
+      "?graph_json",
+      "?source_runs",
+      "?compile_cost_micro_usd",
+      "?min_breakeven_runs",
+      "active"
+    ]
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "was",
+        [
+          "stage1_trace_memory",
+          "?run",
+          "?_s1",
+          "?_o1",
+          "?old_ep",
+          "?_x1",
+          "?_r1",
+          "?_n1",
+          "?_e1",
+          "?_c1"
+        ]
+      ],
+      [
+        "stage1_trace_memory",
+        "?run",
+        "?_s2",
+        "?_o2",
+        "?new_ep",
+        "?_x2",
+        "?_r2",
+        "?_n2",
+        "?_e2",
+        "?_c2"
+      ],
+      ["number/lessThan", "?new_ep", "?old_ep"]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "was",
+        [
+          "stage1_trace_memory",
+          "?run",
+          "?prev_state",
+          "?prev_owner",
+          "?prev_ep",
+          "?_x1",
+          "?_r1",
+          "?_n1",
+          "?_e1",
+          "?_c1"
+        ]
+      ],
+      [
+        "stage1_trace_memory",
+        "?run",
+        "done",
+        "?owner",
+        "?ep",
+        "?_x2",
+        "?_r2",
+        "?_n2",
+        "?_e2",
+        "?_c2"
+      ],
+      [
+        "or",
+        ["and", ["!=", "?prev_state", "leased"], ["!=", "?prev_state", "done"]],
+        ["!=", "?prev_owner", "?owner"],
+        ["!=", "?prev_ep", "?ep"]
+      ]
+    ],
+    { "assert": "none" }
+  ],
+  [
+    "invariant",
+    [
+      "and",
+      [
+        "was",
+        [
+          "stage1_trace_memory",
+          "?run",
+          "done",
+          "?_o1",
+          "?_e1",
+          "?_x1",
+          "?_r1",
+          "?_n1",
+          "?_e2",
+          "?_c1"
+        ]
+      ],
+      [
+        "stage1_trace_memory",
+        "?run",
+        "leased",
+        "?_o2",
+        "?_e3",
+        "?_x2",
+        "?_r2",
+        "?_n2",
+        "?_e4",
+        "?_c2"
+      ]
+    ],
+    { "assert": "none" }
   ]
 ]

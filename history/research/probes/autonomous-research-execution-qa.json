@@ -5,24 +5,25 @@
     "program": [
       "begin",
       ["define", "files", ["repo/files", ["quote", "packages/metrics/src"]]],
-      ["define", "has_kernel", ["array/includes?", "files", ["quote", "packages/metrics/src/research-exec-kernel.ts"]]],
-      ["define", "has_exec", ["array/includes?", "files", ["quote", "packages/metrics/src/research-exec.ts"]]],
+      ["define", "has_kernel", ["array/includes?", "files", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
+      ["define", "has_exec", ["array/includes?", "files", ["quote", "packages/metrics/src/research-execute.ts"]]],
       [
         "cond",
         [
           ["and", "has_kernel", "has_exec"],
           [
             "begin",
-            ["define", "k_exp", ["repo/exports", ["quote", "packages/metrics/src/research-exec-kernel.ts"]]],
-            ["define", "e_exp", ["repo/exports", ["quote", "packages/metrics/src/research-exec.ts"]]],
+            ["define", "k_exp", ["repo/exports", ["quote", "packages/metrics/src/research-quality-kernel.ts"]]],
+            ["define", "e_exp", ["repo/exports", ["quote", "packages/metrics/src/research-execute.ts"]]],
             [
               "cond",
               [
                 [
                   "and",
-                  ["array/includes?", "k_exp", ["quote", "evaluateResearchQualityGate"]],
-                  ["array/includes?", "k_exp", ["quote", "deriveSemanticLeadSlug"]],
-                  ["array/includes?", "e_exp", ["quote", "executeAutonomousResearchRun"]]
+                  ["array/includes?", "k_exp", ["quote", "evaluateResearchQualityGates"]],
+                  ["array/includes?", "e_exp", ["quote", "executeAutonomousResearchLead"]],
+                  ["array/includes?", "e_exp", ["quote", "findUnrelatedModifiedResearchFiles"]],
+                  ["array/includes?", "e_exp", ["quote", "buildAdversarialReviewPrompt"]]
                 ],
                 ["quote", "supported"]
               ],
@@ -46,8 +47,8 @@
         [
           [
             "and",
-            ["repo/includes-tokens?", "srv", ["quote", ["research-inbox-lead", "enqueue-research-branch", "discard-research-branch", "/api/ops/research-explorer/"]]],
-            ["repo/includes-tokens?", "app", ["quote", ["clear-toast", "ops-research-runs-card", "research-inbox-lead", "ops-in-notes"]]]
+            ["repo/includes-tokens?", "srv", ["quote", ["clear-toast", "discard-research-branch", "select-research-run"]]],
+            ["repo/includes-tokens?", "app", ["quote", ["clear-toast", "run-inbox-research", "enqueue-research-merge", "autofill-inbox-url"]]]
           ],
           ["quote", "supported"]
         ],

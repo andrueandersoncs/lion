@@ -1,0 +1,722 @@
+[
+ "begin",
+ [
+  "fact",
+  [
+   "source",
+   [
+    "quote",
+    "df-lean4-bootstrap"
+   ],
+   [
+    "quote",
+    "https://raw.githubusercontent.com/leanprover/lean4/master/doc/dev/bootstrap.md"
+   ],
+   [
+    "quote",
+    "Lean 4 Build Bootstrapping (stage0/stage1/stage2/stage3)"
+   ],
+   [
+    "quote",
+    "Lean FRO"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "df-rustc-bootstrap"
+   ],
+   [
+    "quote",
+    "https://rustc-dev-guide.rust-lang.org/building/bootstrapping/what-bootstrapping-does.html"
+   ],
+   [
+    "quote",
+    "Rust Compiler Development Guide: What Bootstrapping does"
+   ],
+   [
+    "quote",
+    "Rust Project"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "df-bootstrappable"
+   ],
+   [
+    "quote",
+    "https://bootstrappable.org/"
+   ],
+   [
+    "quote",
+    "Bootstrappable Builds: Minimizing Opaque Bootstrap Binaries"
+   ],
+   [
+    "quote",
+    "Bootstrappable Builds"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "df-racket-scribble"
+   ],
+   [
+    "quote",
+    "https://docs.racket-lang.org/scribble/index.html"
+   ],
+   [
+    "quote",
+    "Scribble: The Racket Documentation Tool"
+   ],
+   [
+    "quote",
+    "Racket / PLT"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "source",
+   [
+    "quote",
+    "df-wheeler-ddc"
+   ],
+   [
+    "quote",
+    "https://dwheeler.com/trusting-trust/"
+   ],
+   [
+    "quote",
+    "Fully Countering Trusting Trust through Diverse Double-Compiling (DDC)"
+   ],
+   [
+    "quote",
+    "David A. Wheeler"
+   ],
+   [
+    "quote",
+    "primary"
+   ],
+   [
+    "quote",
+    20261205000000
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-01"
+   ],
+   [
+    "quote",
+    "df-racket-scribble"
+   ],
+   [
+    "quote",
+    "This document is itself written using Scribble."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "DOM-free @lionlang/ui/ssr unified static rendering with ui/prose and ui/playground blocks",
+     "in": "Racket Scribble"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-02"
+   ],
+   [
+    "quote",
+    "ru-astro-islands"
+   ],
+   [
+    "quote",
+    "By default, Astro will automatically render every UI component to just HTML & CSS, stripping out all client-side JavaScript automatically."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "DOM-free @lionlang/ui/ssr unified static rendering with ui/prose and ui/playground blocks",
+     "in": "Astro"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-03"
+   ],
+   [
+    "quote",
+    "ru-astro-islands"
+   ],
+   [
+    "quote",
+    "JavaScript is one of the slowest assets that you can load per-byte, so every byte counts."
+   ],
+   [
+    "quote",
+    {
+     "covers": "df-c-static-site-hydration-and-seo",
+     "by": "DOM-free @lionlang/ui/ssr unified static rendering with ui/prose and ui/playground blocks",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-04"
+   ],
+   [
+    "quote",
+    "mux-gtoolkit"
+   ],
+   [
+    "quote",
+    "Glamorous Toolkit replaces reading with deterministic contextual tools that compress the system around each problem, helping humans and AI explore faster."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "worker-backed @lionlang/ui sessions, opaque ui/island boundaries, and @lionlang/ui/tui backend",
+     "in": "Glamorous Toolkit"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-05"
+   ],
+   [
+    "quote",
+    "ru-astro-islands"
+   ],
+   [
+    "quote",
+    "A client island is an interactive JavaScript UI component that is hydrated separately from the rest of the page, while a server island is a UI component that server-renders its dynamic content separately from the rest of the page."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "worker-backed @lionlang/ui sessions, opaque ui/island boundaries, and @lionlang/ui/tui backend",
+     "in": "Astro"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-06"
+   ],
+   [
+    "quote",
+    "ru-elm-ports"
+   ],
+   [
+    "quote",
+    "Ports are about creating strong boundaries! Definitely do not try to make a port for every JS function you need."
+   ],
+   [
+    "quote",
+    {
+     "covers": "df-c-tui-and-canvas-island-boundary",
+     "by": "worker-backed @lionlang/ui sessions, opaque ui/island boundaries, and @lionlang/ui/tui backend",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-07"
+   ],
+   [
+    "quote",
+    "up-anthropic-harnesses"
+   ],
+   [
+    "quote",
+    "As AI agents become more capable, developers are increasingly asking them to take on complex tasks requiring work that spans hours, or even days. However, getting agents to make consistent progress across multiple context windows remains an open problem."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "packaged headless @lionlang/agent runner unified across workers, evals, and quarantined research",
+     "in": "Anthropic Agent Harnesses"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-08"
+   ],
+   [
+    "quote",
+    "jz-blog-harness-as-language"
+   ],
+   [
+    "quote",
+    "Although modern harnesses are built around a simple core — the agent loop — they still need harness components beyond the loop itself."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "packaged headless @lionlang/agent runner unified across workers, evals, and quarantined research",
+     "in": "JAZ"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-09"
+   ],
+   [
+    "quote",
+    "se-cakeml-home"
+   ],
+   [
+    "quote",
+    "The ecosystem includes a proven-correct compiler that can bootstrap itself."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "per-subsystem formal-spec.lion.json and tla-model.lion.json suites gated by lion verify",
+     "in": "CakeML"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-10"
+   ],
+   [
+    "quote",
+    "df-lean4-bootstrap"
+   ],
+   [
+    "quote",
+    "Lean is a bootstrapped program: the frontend and compiler are written in Lean itself and thus need to be built before building Lean itself - which is needed to again build those parts."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "mixed host-monolith decomposition into pure Lion modules and Datalog .lion/model.json policy enforcement",
+     "in": "Lean 4"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-11"
+   ],
+   [
+    "quote",
+    "df-rustc-bootstrap"
+   ],
+   [
+    "quote",
+    "The rustc source code is then compiled with the stage0 compiler to produce the stage1 compiler."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "mixed host-monolith decomposition into pure Lion modules and Datalog .lion/model.json policy enforcement",
+     "in": "Rust (rustc)"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-12"
+   ],
+   [
+    "quote",
+    "df-bootstrappable"
+   ],
+   [
+    "quote",
+    "our goal is to minimize the amount of bootstrap binaries."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "mixed host-monolith decomposition into pure Lion modules and Datalog .lion/model.json policy enforcement",
+     "in": "Bootstrappable Builds"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-13"
+   ],
+   [
+    "quote",
+    "ru-elm-ports"
+   ],
+   [
+    "quote",
+    "You may really like Elm and want to do everything in Elm no matter the cost, but ports are not designed for that."
+   ],
+   [
+    "quote",
+    {
+     "covers": "df-c-monolith-split-and-bootstrap-boundary",
+     "by": "mixed host-monolith decomposition into pure Lion modules and Datalog .lion/model.json policy enforcement",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-14"
+   ],
+   [
+    "quote",
+    "bl-sqlite-fts5"
+   ],
+   [
+    "quote",
+    "FTS5 is an SQLite virtual table module that provides full-text search functionality to database applications."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "native db/search BM25 fulltext relations and persistent vector-ann hybrid retrieval across repo surfaces",
+     "in": "SQLite FTS5"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-15"
+   ],
+   [
+    "quote",
+    "eg-understudy-readme"
+   ],
+   [
+    "quote",
+    "Understudy forwards requests to the lead model, trains small per-question CPU models (*understudents*) on the lead's answers, and answers locally once an understudent reaches statistical agreement with the lead."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "@lionlang/typesafe-ai System-One judgments with createUnderstudyProxy shadow distillation",
+     "in": "Endgame Understudy"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-16"
+   ],
+   [
+    "quote",
+    "eg-understudy-readme"
+   ],
+   [
+    "quote",
+    "Low-volume workloads do not need it."
+   ],
+   [
+    "quote",
+    {
+     "covers": "df-c-typesafe-nondeterminism-and-api-key",
+     "by": "@lionlang/typesafe-ai System-One judgments with createUnderstudyProxy shadow distillation",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-17"
+   ],
+   [
+    "quote",
+    "rx-rex-cli-skill"
+   ],
+   [
+    "quote",
+    "Rex sets `REX_BLOCK` when it opens a terminal. It identifies your terminal pane, and the context provided at the start of your session includes its value."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "timeout-safe RexShellAdapter and @lionlang/rex OSC 7501 worker and agent supervision",
+     "in": "Superlogical Rex"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-18"
+   ],
+   [
+    "quote",
+    "rx-rex-cli-skill"
+   ],
+   [
+    "quote",
+    "If the context says Rex can't tell which pane you're in, don't rely on `$REX_BLOCK`."
+   ],
+   [
+    "quote",
+    {
+     "covers": "df-c-rex-optional-external-runtime",
+     "by": "timeout-safe RexShellAdapter and @lionlang/rex OSC 7501 worker and agent supervision",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-19"
+   ],
+   [
+    "quote",
+    "df-wheeler-ddc"
+   ],
+   [
+    "quote",
+    "The “Trusting Trust” attack is an incredibly nasty attack in computer security; up to now it’s been presumed to be the essential uncounterable attack."
+   ],
+   [
+    "quote",
+    {
+     "disables": "isolated benchmark judge independent of subject under test",
+     "by": "unisolated HEAD Lion self-judging improvement/ eval runs",
+     "scope": "always_on"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-20"
+   ],
+   [
+    "quote",
+    "df-wheeler-ddc"
+   ],
+   [
+    "quote",
+    "Thankfully, I think there is an effective countermeasure, which I have named “Diverse Double-Compiling” (DDC)."
+   ],
+   [
+    "quote",
+    {
+     "covers": "df-c-self-judge-breaks-isolation",
+     "by": "unisolated HEAD Lion self-judging improvement/ eval runs",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-21"
+   ],
+   [
+    "quote",
+    "df-lean4-bootstrap"
+   ],
+   [
+    "quote",
+    "This cycle is broken by using pre-built C files checked into the repository (which ultimately go back to a point where the Lean compiler was not written in Lean) in place of these Lean inputs and then compiling everything in multiple stages up to a fixed point."
+   ],
+   [
+    "quote",
+    {
+     "duplicates": "60fps canvas/terminal rendering inside JSON VDOM and circular Stage-0 bootstrap",
+     "by": "removing Stage-0 compiler bootstrap seeds and rewriting 60fps canvas islands in pure JSON VDOM"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-22"
+   ],
+   [
+    "quote",
+    "df-lean4-bootstrap"
+   ],
+   [
+    "quote",
+    "Stage 0 can be viewed as a blackbox since it does not depend on any local changes and is equivalent to downloading a bootstrapping binary as done in other compilers."
+   ],
+   [
+    "quote",
+    {
+     "covers": "df-c-stage0-cycle-and-60fps-canvas-thrash",
+     "by": "removing Stage-0 compiler bootstrap seeds and rewriting 60fps canvas islands in pure JSON VDOM",
+     "is": false
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-23"
+   ],
+   [
+    "quote",
+    "df-rustc-bootstrap"
+   ],
+   [
+    "quote",
+    "Stage 3: the same-result test"
+   ],
+   [
+    "quote",
+    {
+     "adopted": "Lion self-hosted extraction, pure-Lion Mission Control, and lion-arch Reflexion",
+     "in": "Rust (rustc)"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-24"
+   ],
+   [
+    "quote",
+    "df-racket-scribble"
+   ],
+   [
+    "quote",
+    "Scribble is a collection of tools for creating prose documents— papers, books, library documentation, etc.— in HTML or PDF (via Latex) form."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "repo-wide lion check/fmt/verify gates with native time/*, quantity/*, proof/sensitivity, and why adoption",
+     "in": "Racket Scribble"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-25"
+   ],
+   [
+    "quote",
+    "df-lean4-bootstrap"
+   ],
+   [
+    "quote",
+    "We can also use stage 2 to test changes in the compiler or other \"meta\" parts, i.e. changes that affect the produced (.olean or .c) code, on the stdlib and compiler itself."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "per-subsystem formal-spec.lion.json and tla-model.lion.json suites gated by lion verify",
+     "in": "Lean 4"
+    }
+   ]
+  ],
+  [
+   "claim",
+   [
+    "quote",
+    "df-s-26"
+   ],
+   [
+    "quote",
+    "mux-gtoolkit"
+   ],
+   [
+    "quote",
+    "Any question about an existing system can be answered through narratives made out of contextual tools."
+   ],
+   [
+    "quote",
+    {
+     "adopted": "reactive watchQuery ReadReplica temporal JournaledDatabase consolidation and shared @lionlang/cli HTTP/SSE server",
+     "in": "Glamorous Toolkit"
+    }
+   ]
+  ]
+ ],
+ "recorded"
+]

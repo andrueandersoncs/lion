@@ -28,7 +28,6 @@
     "databases_ivm": 1.0,
     "distributed_local_first": 1.05,
     "formal_methods": 1.0,
-    "formal_methods_verification": 1.0,
     "hci_ux_end_user": 1.25,
     "incremental_build_systems": 1.15,
     "pl_compilers": 1.0,
