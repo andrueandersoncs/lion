@@ -14,7 +14,6 @@
       "from": "@/errors/evaluation",
       "names": [
         "expects",
-        "logicError",
         "takes",
         "WaitingError"
       ]
@@ -61,6 +60,7 @@
     {
       "from": "@/logic/fts",
       "names": [
+        "dbApiError",
         "describeRelation",
         "searchFulltext"
       ],
@@ -269,10 +269,13 @@
                     [
                       "yield*",
                       [
-                        "expects",
+                        "dbApiError",
                         "db/as-of",
-                        "an integer transaction id",
-                        "txCutoff"
+                        "tx id",
+                        [
+                          "show",
+                          "txCutoff"
+                        ]
                       ]
                     ]
                   ]
@@ -340,7 +343,7 @@
                     [
                       "if",
                       ["=", "resolved", ["undefined"]],
-                      ["return", ["yield*", ["expects", "db/describe", "a relation name or options record", "relationOrOpts"]]]
+                      ["return", ["yield*", ["dbApiError", "db/describe", "target", ["show", "relationOrOpts"]]]]
                     ],
                     ["set!", "relName", "resolved"],
                     ["set!", "rawOpts", "maybeOpts"]
@@ -459,15 +462,15 @@
                               [
                                 "yield*",
                                 [
-                                  "logicError",
+                                  "dbApiError",
+                                  "db/filter",
                                   [
-                                    "template",
-                                    "db/filter needs its predicate to return true or false, but found ",
-                                    [
-                                      "show",
-                                      "res"
-                                    ],
-                                    "."
+                                    "quote",
+                                    "predicate"
+                                  ],
+                                  [
+                                    "show",
+                                    "res"
                                   ]
                                 ]
                               ]
@@ -558,10 +561,13 @@
                         [
                           "yield*",
                           [
-                            "expects",
+                            "dbApiError",
                             "db/history",
-                            "an optional relation or relation name",
-                            "relationName"
+                            "relation",
+                            [
+                              "show",
+                              "relationName"
+                            ]
                           ]
                         ]
                       ]
@@ -634,10 +640,13 @@
                     [
                       "yield*",
                       [
-                        "expects",
+                        "dbApiError",
                         "db/pull",
-                        "a relation or relation name",
-                        "relationName"
+                        "relation",
+                        [
+                          "show",
+                          "relationName"
+                        ]
                       ]
                     ]
                   ]
@@ -664,10 +673,13 @@
                     [
                       "yield*",
                       [
-                        "expects",
+                        "dbApiError",
                         "db/pull",
-                        "a pull pattern list",
-                        "pattern"
+                        "pull pattern",
+                        [
+                          "show",
+                          "pattern"
+                        ]
                       ]
                     ]
                   ]
@@ -719,7 +731,7 @@
               [
                 "if",
                 ["=", "resolved", ["undefined"]],
-                ["return", ["yield*", ["expects", "db/search", "a relation or relation name", "relationName"]]]
+                ["return", ["yield*", ["dbApiError", "db/search", "relation", ["show", "relationName"]]]]
               ],
               ["if", ["yield*", "isWriting"], ["return", ["yield*", ["new", "WaitingError", { "value": null }]]]],
               ["define", "db", ["yield*", "LionDatabaseService"]],
@@ -731,7 +743,7 @@
                   [
                     "if",
                     ["not", ["=", ["typeof", "fieldOrQuery"], "string"]],
-                    ["return", ["yield*", ["expects", "db/search", "a string field name", "fieldOrQuery"]]]
+                    ["return", ["yield*", ["dbApiError", "db/search", "field", ["show", "fieldOrQuery"]]]]
                   ],
                   ["define", "sOpts", ["cond", [["and", ["=", ["typeof", "fieldOpts"], "object"], ["not", ["=", "fieldOpts", null]]], ["as", "fieldOpts", "SearchOptions"]], ["else", {}]]],
                   ["return", ["yield*", ["searchRelation", "db", "resolved", "fieldOrQuery", "queryOrOpts", "sOpts"]]]
@@ -781,10 +793,13 @@
                     [
                       "yield*",
                       [
-                        "expects",
+                        "dbApiError",
                         "db/since",
-                        "an integer transaction id",
-                        "txCutoff"
+                        "tx id",
+                        [
+                          "show",
+                          "txCutoff"
+                        ]
                       ]
                     ]
                   ]
@@ -862,10 +877,13 @@
                     [
                       "yield*",
                       [
-                        "expects",
+                        "dbApiError",
                         "db/tx-data",
-                        "an integer transaction id",
-                        "tx"
+                        "tx id",
+                        [
+                          "show",
+                          "tx"
+                        ]
                       ]
                     ]
                   ]
@@ -973,10 +991,13 @@
                     [
                       "yield*",
                       [
-                        "expects",
+                        "dbApiError",
                         "db/tx-range",
-                        "an integer start transaction id",
-                        "startTx"
+                        "start tx",
+                        [
+                          "show",
+                          "startTx"
+                        ]
                       ]
                     ]
                   ]
@@ -1011,10 +1032,13 @@
                     [
                       "yield*",
                       [
-                        "expects",
+                        "dbApiError",
                         "db/tx-range",
-                        "an integer end transaction id",
-                        "endTx"
+                        "end tx",
+                        [
+                          "show",
+                          "endTx"
+                        ]
                       ]
                     ]
                   ]

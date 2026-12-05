@@ -63,7 +63,7 @@
             "and",
             ["string/includes", "repo", "spawn("],
             ["string/includes", "repo", "inFlight"],
-            ["string/includes", "probes", "concurrency:"],
+            ["string/matches?", "probes", "\"?concurrency\"?:"],
             ["string/includes", "probes", "writeIfChanged"],
             ["string/includes", "fric", "sequential-spawn-sync-history-probes"]
           ],

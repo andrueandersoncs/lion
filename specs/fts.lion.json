@@ -290,7 +290,7 @@
             [
               "if",
               ["number/lessThan", "idx", 0],
-              ["return", ["logicError", ["template", "db/search: relation \"", [".", "relation", "name"], "\" has no column \"", "colName", "\"."]]]
+              ["return", ["dbApiError", "db/search", "missing column", "colName"]]
             ],
             [".call", "indices", "push", "idx"]
           ]
@@ -470,6 +470,18 @@
       ]
     },
     {
+      "name": "dbApiError",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        ["op", "string"],
+        ["kind", "string"],
+        ["detail", "string"]
+      ],
+      "returns": "Effect.Effect<never, LogicError>",
+      "body": ["logicError", ["template", "op", " database error (", "kind", "): ", "detail", "."]]
+    },
+    {
       "name": "unknownRelationError",
       "export": false,
       "runtimeOnly": true,
@@ -478,7 +490,7 @@
         ["relationName", "string"]
       ],
       "returns": "Effect.Effect<never, LogicError>",
-      "body": ["logicError", ["template", "op", ": unknown relation \"", "relationName", "\"."]]
+      "body": ["dbApiError", "op", "unknown relation", "relationName"]
     },
     {
       "name": "searchFulltext",
@@ -503,7 +515,7 @@
         [
           "if",
           ["and", [".call", [".", "database", "spines"], "has", "relationName"], ["not", ["=", [".", "options", "allowSpilled"], true]]],
-          ["return", ["yield*", ["logicError", ["template", "db/search: relation \"", "relationName", "\" is spilled to LsmSpine; pass { allowSpilled: true } to hydrate and search."]]]]
+          ["return", ["yield*", ["dbApiError", "db/search", "spilled relation", "relationName"]]]
         ],
         ["if", ["=", [".", "options", "allowSpilled"], true], ["yield*", ["ensureSpinesHydrated", "database"]]],
         ["define", "colIndices", ["yield*", ["resolveColumnIndices", "relation", [".", "options", "columns"]]]],

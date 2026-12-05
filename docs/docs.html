@@ -23,7 +23,7 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     >
-    <link rel="stylesheet" href="styles.css?v=4103637a6d">
+    <link rel="stylesheet" href="styles.css?v=e4010095c4">
     <link rel="alternate" type="text/markdown" href="llms.txt" title="Lion for LLMs and agents">
     <link
       rel="icon"
@@ -33,9 +33,9 @@
     "use strict";
     document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="script.js?v=4103637a6d"></script>
-    <script type="module" src="playground.js?v=4103637a6d"></script>
-    <script type="module" src="docs.js?v=4103637a6d"></script>
+    <script type="module" src="script.js?v=e4010095c4"></script>
+    <script type="module" src="playground.js?v=e4010095c4"></script>
+    <script type="module" src="docs.js?v=e4010095c4"></script>
   </head>
   <body class="docs-page">
     <!-- Generated from Lion docs-model/ by `bun run docs`. Edit `docs-model/`, not this file. -->
@@ -502,11 +502,11 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  ["parent","ada","bea"],
-  ["parent","ada","cal"],
-  ["parent","bea","dot"],
-  ["parent","dot","eli"]
-]</code></pre>
+""  ["parent","ada","bea"],
+""  ["parent","ada","cal"],
+""  ["parent","bea","dot"],
+""  ["parent","dot","eli"]
+""]</code></pre>
   </div>
 </div>
 <h2 id="family-tree-step-2-ask-a-question">Step 2: Ask a question</h2>
@@ -625,10 +625,10 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"ancestor":"ada","count":4},
-  {"ancestor":"bea","count":2},
-  {"ancestor":"dot","count":1}
-]</code></pre>
+""  {"ancestor":"ada","count":4},
+""  {"ancestor":"bea","count":2},
+""  {"ancestor":"dot","count":1}
+""]</code></pre>
   </div>
 </div>
 <h2 id="family-tree-step-7-collect-answers-into-a-list">Step 7: Collect answers into a list</h2>
@@ -652,12 +652,12 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  ["ada",["bea","cal"]],
-  ["bea",["dot"]],
-  ["cal",[]],
-  ["dot",["eli"]],
-  ["eli",[]]
-]</code></pre>
+""  ["ada",["bea","cal"]],
+""  ["bea",["dot"]],
+""  ["cal",[]],
+""  ["dot",["eli"]],
+""  ["eli",[]]
+""]</code></pre>
   </div>
 </div>
 <p>The inner <code>find</code> is asked once for each person. Cal and Eli have no children, so they get an empty list instead of being left out, which the count in step 6 could not do.</p>
@@ -682,34 +682,34 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["ancestor","ada","eli"],
-  "rule": [
-    "rule",
-    ["ancestor","?a","?p"],
-    ["ancestor","?a","?mid"],
-    ["parent","?mid","?p"]
-  ],
-  "because": [
-    {
-      "fact": ["ancestor","ada","dot"],
-      "rule": [
-        "rule",
-        ["ancestor","?a","?p"],
-        ["ancestor","?a","?mid"],
-        ["parent","?mid","?p"]
-      ],
-      "because": [
-        {
-          "fact": ["ancestor","ada","bea"],
-          "rule": ["rule",["ancestor","?a","?p"],["parent","?a","?p"]],
-          "because": [{"fact":["parent","ada","bea"],"given":true}]
-        },
-        {"fact":["parent","bea","dot"],"given":true}
-      ]
-    },
-    {"fact":["parent","dot","eli"],"given":true}
-  ]
-}</code></pre>
+""  "fact": ["ancestor","ada","eli"],
+""  "rule": [
+""    "rule",
+""    ["ancestor","?a","?p"],
+""    ["ancestor","?a","?mid"],
+""    ["parent","?mid","?p"]
+""  ],
+""  "because": [
+""    {
+""      "fact": ["ancestor","ada","dot"],
+""      "rule": [
+""        "rule",
+""        ["ancestor","?a","?p"],
+""        ["ancestor","?a","?mid"],
+""        ["parent","?mid","?p"]
+""      ],
+""      "because": [
+""        {
+""          "fact": ["ancestor","ada","bea"],
+""          "rule": ["rule",["ancestor","?a","?p"],["parent","?a","?p"]],
+""          "because": [{"fact":["parent","ada","bea"],"given":true}]
+""        },
+""        {"fact":["parent","bea","dot"],"given":true}
+""      ]
+""    },
+""    {"fact":["parent","dot","eli"],"given":true}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>Read it from the outside in: Ada is an ancestor of Eli because she is an ancestor of Dot, who is Eli's parent, and so on down to facts that were given.</p>
@@ -795,10 +795,10 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"id":1,"customer":"ana","status":"open","amount":30},
-  {"id":2,"customer":"ana","status":"open","amount":20},
-  {"id":3,"customer":"bo","status":"open","amount":50}
-]</code></pre>
+""  {"id":1,"customer":"ana","status":"open","amount":30},
+""  {"id":2,"customer":"ana","status":"open","amount":20},
+""  {"id":3,"customer":"bo","status":"open","amount":50}
+""]</code></pre>
   </div>
 </div>
 <h2 id="order-desk-step-2-change-an-order-s-status">Step 2: Change an order's status</h2>
@@ -817,10 +817,10 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"id":1,"customer":"ana","status":"paid","amount":30},
-  {"id":2,"customer":"ana","status":"open","amount":20},
-  {"id":3,"customer":"bo","status":"open","amount":50}
-]</code></pre>
+""  {"id":1,"customer":"ana","status":"paid","amount":30},
+""  {"id":2,"customer":"ana","status":"open","amount":20},
+""  {"id":3,"customer":"bo","status":"open","amount":50}
+""]</code></pre>
   </div>
 </div>
 <h2 id="order-desk-step-3-total-what-each-customer-owes">Step 3: Total what each customer owes</h2>
@@ -888,9 +888,9 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"id":1,"customer":"ana","status":"paid"},
-  {"id":3,"customer":"bo","status":"shipped"}
-]</code></pre>
+""  {"id":1,"customer":"ana","status":"paid"},
+""  {"id":3,"customer":"bo","status":"shipped"}
+""]</code></pre>
   </div>
 </div>
 <h2 id="order-desk-step-6-save-the-desk">Step 6: Save the desk</h2>
@@ -910,36 +910,36 @@
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  "begin",
-  [
-    "relation",
-    "order",
-    ["id","customer","status","amount"],
-    {"key":["id"]}
-  ],
-  [
-    "relation",
-    "address",
-    ["customer","street"],
-    {"key":["customer"]}
-  ],
-  [
-    "fact",
-    ["order",1,"ana","paid",30],
-    ["order",3,"bo","shipped",50],
-    ["address","ana","1 Elm St"],
-    ["address","bo","9 Oak Ave"]
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["order","?id","?c","shipped","?_"],
-      ["not",["address","?c","?_"]]
-    ],
-    {"assert":"none"}
-  ]
-]</code></pre>
+""  "begin",
+""  [
+""    "relation",
+""    "order",
+""    ["id","customer","status","amount"],
+""    {"key":["id"]}
+""  ],
+""  [
+""    "relation",
+""    "address",
+""    ["customer","street"],
+""    {"key":["customer"]}
+""  ],
+""  [
+""    "fact",
+""    ["order",1,"ana","paid",30],
+""    ["order",3,"bo","shipped",50],
+""    ["address","ana","1 Elm St"],
+""    ["address","bo","9 Oak Ave"]
+""  ],
+""  [
+""    "invariant",
+""    [
+""      "and",
+""      ["order","?id","?c","shipped","?_"],
+""      ["not",["address","?c","?_"]]
+""    ],
+""    {"assert":"none"}
+""  ]
+""]</code></pre>
   </div>
 </div>
 <p>On your own machine, the <code>lion</code> command does this for you. Save the program from Step 5 as <code>desk.json</code> and run it with a database file; later programs then run against the saved desk, and the invariant still guards it:</p>
@@ -1021,15 +1021,15 @@ bun run lion desk.json --database store.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"path":["gift"],"found":true},
-  {"path":["id"],"expected":"value/integer?","found":"2"},
-  {"path":["lines",0,"qty"],"expected":"value/integer?"},
-  {
-    "path": ["status"],
-    "expected": ["schema/anyOf","open","shipped"],
-    "found": "opne"
-  }
-]</code></pre>
+""  {"path":["gift"],"found":true},
+""  {"path":["id"],"expected":"value/integer?","found":"2"},
+""  {"path":["lines",0,"qty"],"expected":"value/integer?"},
+""  {
+""    "path": ["status"],
+""    "expected": ["schema/anyOf","open","shipped"],
+""    "found": "opne"
+""  }
+""]</code></pre>
   </div>
 </div>
 <p>There are four. Each has the <code>path</code> to the part that is wrong. The <code>id</code> and the <code>status</code> have the wrong value, so they show what was <code>expected</code> and what was <code>found</code>. The first line has no <code>qty</code>, so it shows only what was expected. And <code>gift</code> is a key the schema does not name, so it shows only what was found: a record fits a record with the same keys.</p>
@@ -1122,7 +1122,10 @@ bun run lion desk.json --database store.json</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
-    <pre class="playground-result"><code>[{"id":2,"where":["status"]},{"id":4,"where":["lines",0,"qty"]}]</code></pre>
+    <pre class="playground-result"><code>[
+""  {"id":2,"where":["status"]},
+""  {"id":4,"where":["lines",0,"qty"]}
+""]</code></pre>
   </div>
 </div>
 <p>Order 1 has no problems, so it has no rows. Here <code>schema/fits?</code> is a goal of its own: it checks a value that another goal bound, and binds <code>?id</code> from it.</p>
@@ -1162,9 +1165,9 @@ bun run lion desk.json --database store.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "lines": [[1,"cup",1],[1,"tea",2],[3,"tea",5]],
-  "units": [{"sku":"cup","total":1},{"sku":"tea","total":7}]
-}</code></pre>
+""  "lines": [[1,"cup",1],[1,"tea",2],[3,"tea",5]],
+""  "units": [{"sku":"cup","total":1},{"sku":"tea","total":7}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="sort-an-inbox-step-7-guard-the-shelf">Step 7: Guard the shelf</h2>
@@ -1502,10 +1505,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "made": [1,2,3],
-  "quoted": [1,["number/add",1,1],3],
-  "range": [0,1,2,3,4]
-}</code></pre>
+""  "made": [1,2,3],
+""  "quoted": [1,["number/add",1,1],3],
+""  "range": [0,1,2,3,4]
+""}</code></pre>
   </div>
 </div>
 <h2 id="transform-lists-change-every-item">Change every item</h2>
@@ -1543,10 +1546,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "reversed": ["c","b","a"],
-  "sorted": [1,1,3,4,5],
-  "descending": [5,4,3,1,1]
-}</code></pre>
+""  "reversed": ["c","b","a"],
+""  "sorted": [1,1,3,4,5],
+""  "descending": [5,4,3,1,1]
+""}</code></pre>
   </div>
 </div>
 <h2 id="transform-lists-combine-items-into-one-value">Combine items into one value</h2>
@@ -1575,12 +1578,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "first": "a",
-  "rest": ["b","c"],
-  "length": 3,
-  "hasB": true,
-  "joined": [1,2,3]
-}</code></pre>
+""  "first": "a",
+""  "rest": ["b","c"],
+""  "length": 3,
+""  "hasB": true,
+""  "joined": [1,2,3]
+""}</code></pre>
   </div>
 </div>
 <p>An empty list has no first item and no rest, so <code>array/head</code> and <code>array/tail</code> fail on one, as Scheme's <code>car</code> and <code>cdr</code> do. Ask for its length first, or use <code>array/slice</code>, which gives what part there is:</p>
@@ -1689,9 +1692,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "program": ["number/add",["number/add",["number/add",0,2],3],4],
-  "result": 9
-}</code></pre>
+""  "program": ["number/add",["number/add",["number/add",0,2],3],4],
+""  "result": 9
+""}</code></pre>
   </div>
 </div>
 <p>The name is quoted because <code>array/make</code> evaluates its arguments: unquoted, <code>"number/add"</code> would become the function itself, which is not JSON, so <code>eval</code> would refuse the program.</p>
@@ -1798,9 +1801,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"id":1,"amount":30,"withTax":37.5},
-  {"id":2,"amount":120,"withTax":150}
-]</code></pre>
+""  {"id":1,"amount":30,"withTax":37.5},
+""  {"id":2,"amount":120,"withTax":150}
+""]</code></pre>
   </div>
 </div>
 <p>In a rule, a computed value can also go straight into the head:</p>
@@ -1836,9 +1839,17 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"id":1,"amount":30,"summary":{"size":"small","withTax":37.5}},
-  {"id":2,"amount":120,"summary":{"size":"large","withTax":150}}
-]</code></pre>
+""  {
+""    "id": 1,
+""    "amount": 30,
+""    "summary": {"size":"small","withTax":37.5}
+""  },
+""  {
+""    "id": 2,
+""    "amount": 120,
+""    "summary": {"size":"large","withTax":150}
+""  }
+""]</code></pre>
   </div>
 </div>
 <p>Your own lambdas work the same way, including ones that branch or call themselves:</p>
@@ -1855,12 +1866,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"n":1,"f":1},
-  {"n":2,"f":2},
-  {"n":3,"f":6},
-  {"n":4,"f":24},
-  {"n":5,"f":120}
-]</code></pre>
+""  {"n":1,"f":1},
+""  {"n":2,"f":2},
+""  {"n":3,"f":6},
+""  {"n":4,"f":24},
+""  {"n":5,"f":120}
+""]</code></pre>
   </div>
 </div>
 <h2 id="query-with-conditions-leave-answers-out">Leave answers out</h2>
@@ -1913,9 +1924,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"post":"p1","tags":["lisp","json"]},
-  {"post":"p2","tags":["json","logic"]}
-]</code></pre>
+""  {"post":"p1","tags":["lisp","json"]},
+""  {"post":"p2","tags":["json","logic"]}
+""]</code></pre>
   </div>
 </div>
 <p>With an unbound first argument, <code>in</code> binds it to each item; with a bound one, it tests membership, as above.</p>
@@ -1986,10 +1997,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "players": ["ana","bo","cy"],
-  "by points": [[12,"ana"],[30,"bo"],[30,"cy"]],
-  "best": 30
-}</code></pre>
+""  "players": ["ana","bo","cy"],
+""  "by points": [[12,"ana"],[30,"bo"],[30,"cy"]],
+""  "best": 30
+""}</code></pre>
   </div>
 </div>
 <p>The result is a plain list, so every list function works on it. Where <code>query</code> returns one record per answer for you to read, <code>find</code> returns exactly the values you ask for.</p>
@@ -2059,13 +2070,16 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {
-    "name": "ada",
-    "summary": {"children":["ben","cy"],"kind":"has children"}
-  },
-  {"name":"ben","summary":{"children":[],"kind":"no children"}},
-  {"name":"cy","summary":{"children":[],"kind":"no children"}}
-]</code></pre>
+""  {
+""    "name": "ada",
+""    "summary": {"children":["ben","cy"],"kind":"has children"}
+""  },
+""  {
+""    "name": "ben",
+""    "summary": {"children":[],"kind":"no children"}
+""  },
+""  {"name":"cy","summary":{"children":[],"kind":"no children"}}
+""]</code></pre>
   </div>
 </div>
 <p>A lambda that asks works in both places, because its body is asked wherever it runs:</p>
@@ -2084,9 +2098,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "in plain code": ["ben","cy"],
-  "in a query": [{"p":"ada","kids":["ben","cy"]},{"p":"ben","kids":[]}]
-}</code></pre>
+""  "in plain code": ["ben","cy"],
+""  "in a query": [{"p":"ada","kids":["ben","cy"]},{"p":"ben","kids":[]}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="ask-questions-keep-a-goal-as-a-goal">Keep a goal as a goal</h2>
@@ -2100,7 +2114,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
-    <pre class="playground-result"><code>["and",["member","?who","pro"],["not",["member","?who","free"]]]</code></pre>
+    <pre class="playground-result"><code>[
+""  "and",
+""  ["member","?who","pro"],
+""  ["not",["member","?who","free"]]
+""]</code></pre>
   </div>
 </div>
 <p>A goal is asked only where a value is needed. A record holds values, so it asks. To get a goal's truth on its own, give the goal to <code>value/identity</code>:</p>
@@ -2117,10 +2135,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "in a record": true,
-  "its truth": true,
-  "its answers": [{"who":"ana"}]
-}</code></pre>
+""  "in a record": true,
+""  "its truth": true,
+""  "its answers": [{"who":"ana"}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="ask-questions-ask-what-would-hold-after-a-change">Ask what would hold after a change</h2>
@@ -2147,9 +2165,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "short now": ["tue"],
-  "who would fix it": [{"person":"bo","day":"tue"},{"person":"cy","day":"tue"}]
-}</code></pre>
+""  "short now": ["tue"],
+""  "who would fix it": [{"person":"bo","day":"tue"},{"person":"cy","day":"tue"}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="ask-questions-related">Related</h2>
@@ -2205,11 +2223,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"player":"bo","points":30},
-  {"player":"cy","points":30},
-  {"player":"ana","points":12},
-  {"player":"dee","points":7}
-]</code></pre>
+""  {"player":"bo","points":30},
+""  {"player":"cy","points":30},
+""  {"player":"ana","points":12},
+""  {"player":"dee","points":7}
+""]</code></pre>
   </div>
 </div>
 <h2 id="sort-and-page-take-a-page">Take a page</h2>
@@ -2516,10 +2534,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"child":"ada","mother":"eve"},
-  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-  {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
-]</code></pre>
+""  {"child":"ada","mother":"eve"},
+""  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
+""  {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
+""]</code></pre>
   </div>
 </div>
 <p>The rule invents only for an answer whose head does not hold already. Ada has a mother, so it invents nothing for her. Without <code>exists</code>, a head variable that the body never binds is an error, and the message suggests <code>exists</code>.</p>
@@ -2539,9 +2557,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"child":"ada","mother":["some","?m",["mother","ada","?m"]]},
-  {"child":"ben","mother":"fay"}
-]</code></pre>
+""  {"child":"ada","mother":["some","?m",["mother","ada","?m"]]},
+""  {"child":"ben","mother":"fay"}
+""]</code></pre>
   </div>
 </div>
 <p>So the result never depends on the order rules or facts were added in.</p>
@@ -2566,11 +2584,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "ben's mother is it": true,
-  "children of tall mothers": ["ben"],
-  "is it eve": false,
-  "unknown?": [["ada",false],["ben",true]]
-}</code></pre>
+""  "ben's mother is it": true,
+""  "children of tall mothers": ["ben"],
+""  "is it eve": false,
+""  "unknown?": [["ada",false],["ben",true]]
+""}</code></pre>
   </div>
 </div>
 <p>An unknown equals itself and nothing else, as a string does, and two unknowns are the same when they are written the same way. It sorts after every record. A function that needs a number or a string fails on one, as it does on any value of the wrong kind.</p>
@@ -2608,42 +2626,42 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "is ben's mother eve": {
-    "absent": ["mother","ben","eve"],
-    "assumed": true,
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {
-          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-          "rule": [
-            "rule",
-            ["exists",["?m"],["mother","?c","?m"]],
-            ["person","?c"]
-          ],
-          "because": [{"fact":["person","ben"],"given":true}]
-        }
-      }
-    ]
-  },
-  "is ada's mother fay": {
-    "absent": ["mother","ada","fay"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {"fact":["mother","ada","eve"],"given":true}
-      }
-    ]
-  }
-}</code></pre>
+""  "is ben's mother eve": {
+""    "absent": ["mother","ben","eve"],
+""    "assumed": true,
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {
+""          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""          "rule": [
+""            "rule",
+""            ["exists",["?m"],["mother","?c","?m"]],
+""            ["person","?c"]
+""          ],
+""          "because": [{"fact":["person","ben"],"given":true}]
+""        }
+""      }
+""    ]
+""  },
+""  "is ada's mother fay": {
+""    "absent": ["mother","ada","fay"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {"fact":["mother","ada","eve"],"given":true}
+""      }
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <h2 id="say-something-exists-ask-whether-something-exists">Ask whether something exists</h2>
@@ -2665,10 +2683,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "has a tall mother": [{"p":"ada"}],
-  "has no mother": ["cy"],
-  "anyone with a mother": true
-}</code></pre>
+""  "has a tall mother": [{"p":"ada"}],
+""  "has no mother": ["cy"],
+""  "anyone with a mother": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="say-something-exists-invent-one-value-for-several-rows">Invent one value for several rows</h2>
@@ -2688,18 +2706,22 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "leads": [
-    {
-      "team": "data",
-      "person": ["some","?p",["and",["lead","data","?p"],["staff","?p"]]]
-    },
-    {"team":"web","person":"ana"}
-  ],
-  "staff": [
-    "ana",
-    ["some","?p",["and",["lead","data","?p"],["staff","?p"]]]
-  ]
-}</code></pre>
+""  "leads": [
+""    {
+""      "team": "data",
+""      "person": [
+""        "some",
+""        "?p",
+""        ["and",["lead","data","?p"],["staff","?p"]]
+""      ]
+""    },
+""    {"team":"web","person":"ana"}
+""  ],
+""  "staff": [
+""    "ana",
+""    ["some","?p",["and",["lead","data","?p"],["staff","?p"]]]
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>With several variables, <code>exists</code> invents an unknown for each. The goal of each <code>some</code> mentions the others, which are its own too:</p>
@@ -2715,12 +2737,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {
-    "child": "ann",
-    "father": ["some","?f",["parents","ann","?f","?m"]],
-    "mother": ["some","?m",["parents","ann","?f","?m"]]
-  }
-]</code></pre>
+""  {
+""    "child": "ann",
+""    "father": ["some","?f",["parents","ann","?f","?m"]],
+""    "mother": ["some","?m",["parents","ann","?f","?m"]]
+""  }
+""]</code></pre>
   </div>
 </div>
 <h2 id="say-something-exists-make-unknowns-one-with-a-key">Make unknowns one with a key</h2>
@@ -2742,33 +2764,42 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "mothers": [
-    {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"cy","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"dee","mother":["some","?m",["mother","dee","?m"]]}
-  ],
-  "why cy": {
-    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
-    "rule": [
-      "rule",
-      ["mother","?b","?m"],
-      ["twin","?a","?b"],
-      ["mother","?a","?m"]
-    ],
-    "because": [
-      {"fact":["twin","ben","cy"],"given":true},
-      {
-        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "because": [{"fact":["person","ben"],"given":true}]
-      }
-    ]
-  }
-}</code></pre>
+""  "mothers": [
+""    {
+""      "child": "ben",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {
+""      "child": "cy",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {
+""      "child": "dee",
+""      "mother": ["some","?m",["mother","dee","?m"]]
+""    }
+""  ],
+""  "why cy": {
+""    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
+""    "rule": [
+""      "rule",
+""      ["mother","?b","?m"],
+""      ["twin","?a","?b"],
+""      ["mother","?a","?m"]
+""    ],
+""    "because": [
+""      {"fact":["twin","ben","cy"],"given":true},
+""      {
+""        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "because": [{"fact":["person","ben"],"given":true}]
+""      }
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <p>Two different values that nobody invented, such as two given mothers, are still an error. An unknown that a fact holds is given, not invented, so a key never changes it.</p>
@@ -2788,34 +2819,34 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "mothers": [["ada","fay"]],
-  "women": ["fay"],
-  "why fay": {
-    "fact": ["woman","fay"],
-    "rule": [
-      "rule",
-      [
-        "exists",
-        ["?m"],
-        ["and",["mother","?c","?m"],["woman","?m"]]
-      ],
-      ["person","?c"]
-    ],
-    "because": [
-      {"fact":["person","ada"],"given":true},
-      {
-        "same": [
-          [
-            "some",
-            "?m",
-            ["and",["mother","ada","?m"],["woman","?m"]]
-          ],
-          "fay"
-        ]
-      }
-    ]
-  }
-}</code></pre>
+""  "mothers": [["ada","fay"]],
+""  "women": ["fay"],
+""  "why fay": {
+""    "fact": ["woman","fay"],
+""    "rule": [
+""      "rule",
+""      [
+""        "exists",
+""        ["?m"],
+""        ["and",["mother","?c","?m"],["woman","?m"]]
+""      ],
+""      ["person","?c"]
+""    ],
+""    "because": [
+""      {"fact":["person","ada"],"given":true},
+""      {
+""        "same": [
+""          [
+""            "some",
+""            "?m",
+""            ["and",["mother","ada","?m"],["woman","?m"]]
+""          ],
+""          "fay"
+""        ]
+""      }
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <h2 id="say-something-exists-say-that-two-values-are-the-same">Say that two values are the same</h2>
@@ -2838,29 +2869,35 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "mothers": [
-    {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"cy","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"dee","mother":"eve"}
-  ],
-  "why cy": {
-    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
-    "rule": [
-      "rule",
-      ["exists",["?m"],["mother","?c","?m"]],
-      ["person","?c"]
-    ],
-    "because": [
-      {"fact":["person","cy"],"given":true},
-      {
-        "same": [
-          ["some","?m",["mother","cy","?m"]],
-          ["some","?m",["mother","ben","?m"]]
-        ]
-      }
-    ]
-  }
-}</code></pre>
+""  "mothers": [
+""    {
+""      "child": "ben",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {
+""      "child": "cy",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {"child":"dee","mother":"eve"}
+""  ],
+""  "why cy": {
+""    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
+""    "rule": [
+""      "rule",
+""      ["exists",["?m"],["mother","?c","?m"]],
+""      ["person","?c"]
+""    ],
+""    "because": [
+""      {"fact":["person","cy"],"given":true},
+""      {
+""        "same": [
+""          ["some","?m",["mother","cy","?m"]],
+""          ["some","?m",["mother","ben","?m"]]
+""        ]
+""      }
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <p>An equality rule also holds as the invariant it stands for, <code>["and", goal, ..., ["not", ["=", a, b]]]</code>. A rule that does not hold is not added, and a change that leaves two different known values under it is refused, in an invariant's words. A body that reads only facts has no unknowns to make one, so there the rule is only that check:</p>
@@ -2895,15 +2932,15 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "mothers": [
-    {"child":"ben","mother":"fay"},
-    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
-  ],
-  "listed": [
-    {"child":"ben","mother":"fay"},
-    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
-  ]
-}</code></pre>
+""  "mothers": [
+""    {"child":"ben","mother":"fay"},
+""    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
+""  ],
+""  "listed": [
+""    {"child":"ben","mother":"fay"},
+""    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>When unknowns nest, the one kept is the one that nests fewer unknowns, and of those the one that sorts first. Here every person has a mother, cy's mother has a mother of her own, and two equality rules make all three one. Cy's grandmother is written <code>["some", "?g", ...]</code>, so she sorts before both mothers, but she nests cy's mother, so a mother is kept: ben's, which sorts first of the two. Which equality rule comes first does not matter:</p>
@@ -2923,9 +2960,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-  {"child":"cy","mother":["some","?m",["mother","ben","?m"]]}
-]</code></pre>
+""  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
+""  {"child":"cy","mother":["some","?m",["mother","ben","?m"]]}
+""]</code></pre>
   </div>
 </div>
 <p>A question about those relations, such as a goal under <code>not</code>, would then go through recursion, so Lion refuses it when the rule is added, whatever the facts. Here whether ben's unknown mother is fay would decide whether ben is private, and that decides whether anything says she is fay:</p>
@@ -2962,12 +2999,17 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "rows": [{"child":"ben","mother":["some","?m",["mother","ben","?m"]]}],
-  "why": {
-    "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-    "given": true
-  }
-}</code></pre>
+""  "rows": [
+""    {
+""      "child": "ben",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    }
+""  ],
+""  "why": {
+""    "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""    "given": true
+""  }
+""}</code></pre>
   </div>
 </div>
 <p>A snapshot writes an unknown as its <code>some</code> form, and a rule that invents with its <code>exists</code> head, so a saved database keeps both. See <a href="#save-and-load">Save and load a logic database</a>.</p>
@@ -3048,9 +3090,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"customer":"ana","total":50,"orders":2},
-  {"customer":"bo","total":50,"orders":1}
-]</code></pre>
+""  {"customer":"ana","total":50,"orders":2},
+""  {"customer":"bo","total":50,"orders":1}
+""]</code></pre>
   </div>
 </div>
 <p>A group only exists when something matches, so a count is never 0; the next section reports zeros. The argument can also be a constant: <code>["aggregate/count", 1]</code> counts the matches.</p>
@@ -3075,10 +3117,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"customer":"ana","orders":2,"total":50},
-  {"customer":"bo","orders":1,"total":50},
-  {"customer":"cy","orders":0,"total":0}
-]</code></pre>
+""  {"customer":"ana","orders":2,"total":50},
+""  {"customer":"bo","orders":1,"total":50},
+""  {"customer":"cy","orders":0,"total":0}
+""]</code></pre>
   </div>
 </div>
 <p>The same works without a rule, in a query or in plain code:</p>
@@ -3119,29 +3161,29 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {
-    "sensor": "s1",
-    "count": 3,
-    "unique": 2,
-    "sum": 12,
-    "mean": 4,
-    "min": 3,
-    "max": 6,
-    "values": [3,3,6],
-    "distinct": [3,6]
-  },
-  {
-    "sensor": "s2",
-    "count": 1,
-    "unique": 1,
-    "sum": 9,
-    "mean": 9,
-    "min": 9,
-    "max": 9,
-    "values": [9],
-    "distinct": [9]
-  }
-]</code></pre>
+""  {
+""    "sensor": "s1",
+""    "count": 3,
+""    "unique": 2,
+""    "sum": 12,
+""    "mean": 4,
+""    "min": 3,
+""    "max": 6,
+""    "values": [3,3,6],
+""    "distinct": [3,6]
+""  },
+""  {
+""    "sensor": "s2",
+""    "count": 1,
+""    "unique": 1,
+""    "sum": 9,
+""    "mean": 9,
+""    "min": 9,
+""    "max": 9,
+""    "values": [9],
+""    "distinct": [9]
+""  }
+""]</code></pre>
   </div>
 </div>
 <p>Each reading has a number, <code>n</code>. Facts are a set, so without it the two readings of 3 from <code>s1</code> would be a single fact and would count once. Every match of a rule's body counts once, so give repeated values something that tells them apart.</p>
@@ -3191,7 +3233,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
-    <pre class="playground-result"><code>{"sum":7,"mean":"7/3","mean to two places":2.33,"unique":[1,3]}</code></pre>
+    <pre class="playground-result"><code>{
+""  "sum": 7,
+""  "mean": "7/3",
+""  "mean to two places": 2.33,
+""  "unique": [1,3]
+""}</code></pre>
   </div>
 </div>
 <h2 id="summarize-groups-related">Related</h2>
@@ -3246,11 +3293,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"to":"a","km":0,"path":["a"]},
-  {"to":"c","km":1,"path":["a","c"]},
-  {"to":"b","km":3,"path":["a","c","b"]},
-  {"to":"d","km":8,"path":["a","c","b","d"]}
-]</code></pre>
+""  {"to":"a","km":0,"path":["a"]},
+""  {"to":"c","km":1,"path":["a","c"]},
+""  {"to":"b","km":3,"path":["a","c","b"]},
+""  {"to":"d","km":8,"path":["a","c","b","d"]}
+""]</code></pre>
   </div>
 </div>
 <p>To ask about one destination, give it as a value: <code>["graph/shortestPath", "road", "a", "d", "?km", "?_"]</code>. Without a weight column, every edge costs 1.</p>
@@ -3272,9 +3319,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"from":"a","km":8,"path":["a","c","b","d"]},
-  {"from":"c","km":7,"path":["c","b","d"]}
-]</code></pre>
+""  {"from":"a","km":8,"path":["a","c","b","d"]},
+""  {"from":"c","km":7,"path":["c","b","d"]}
+""]</code></pre>
   </div>
 </div>
 <h2 id="graph-questions-rank-nodes">Rank nodes</h2>
@@ -3288,11 +3335,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"page":"c","rank":0.332604},
-  {"page":"a","rank":0.320214},
-  {"page":"b","rank":0.309682},
-  {"page":"d","rank":0.0375}
-]</code></pre>
+""  {"page":"c","rank":0.332604},
+""  {"page":"a","rank":0.320214},
+""  {"page":"b","rank":0.309682},
+""  {"page":"d","rank":0.0375}
+""]</code></pre>
   </div>
 </div>
 <h2 id="graph-questions-group-connected-nodes">Group connected nodes</h2>
@@ -3308,21 +3355,21 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "connected": [
-    {"node":"a","group":"a"},
-    {"node":"b","group":"a"},
-    {"node":"c","group":"a"},
-    {"node":"x","group":"x"},
-    {"node":"y","group":"x"}
-  ],
-  "strong": [
-    {"node":"a","group":"a"},
-    {"node":"b","group":"a"},
-    {"node":"c","group":"c"},
-    {"node":"x","group":"x"},
-    {"node":"y","group":"y"}
-  ]
-}</code></pre>
+""  "connected": [
+""    {"node":"a","group":"a"},
+""    {"node":"b","group":"a"},
+""    {"node":"c","group":"a"},
+""    {"node":"x","group":"x"},
+""    {"node":"y","group":"x"}
+""  ],
+""  "strong": [
+""    {"node":"a","group":"a"},
+""    {"node":"b","group":"a"},
+""    {"node":"c","group":"c"},
+""    {"node":"x","group":"x"},
+""    {"node":"y","group":"y"}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="graph-questions-order-dependencies">Order dependencies</h2>
@@ -3337,12 +3384,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"step":"pants","position":0},
-  {"step":"shirt","position":1},
-  {"step":"socks","position":2},
-  {"step":"shoes","position":3},
-  {"step":"tie","position":4}
-]</code></pre>
+""  {"step":"pants","position":0},
+""  {"step":"shirt","position":1},
+""  {"step":"socks","position":2},
+""  {"step":"shoes","position":3},
+""  {"step":"tie","position":4}
+""]</code></pre>
   </div>
 </div>
 <h2 id="graph-questions-use-results-in-rules">Use results in rules</h2>
@@ -3583,10 +3630,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "between": [3,4,5],
-  "solved for": [3],
-  "pairs": [[0,3],[1,2],[2,1],[3,0]]
-}</code></pre>
+""  "between": [3,4,5],
+""  "solved for": [3],
+""  "pairs": [[0,3],[1,2],[2,1],[3,0]]
+""}</code></pre>
   </div>
 </div>
 <p>The filters can add, subtract, multiply and divide by known numbers, take <code>number/floor</code>, <code>number/ceiling</code>, <code>number/round</code>, and <code>number/remainder</code> by a known non-zero divisor, check <code>value/integer?</code>, compare, and use <code>number/min</code>, <code>number/max</code>, <code>number/absolute</code>, <code>cond</code>, and <code>match</code>. <code>value/number?</code> types a variable that may be any number.</p>
@@ -3606,9 +3653,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "each match": ["not positive","not positive","positive","positive"],
-  "each row": ["not positive","positive"]
-}</code></pre>
+""  "each match": ["not positive","not positive","positive","positive"],
+""  "each row": ["not positive","positive"]
+""}</code></pre>
   </div>
 </div>
 <h2 id="solve-for-values-ask-whether-a-value-exists-or-prove-that-none-does">Ask whether a value exists, or prove that none does</h2>
@@ -3628,9 +3675,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "an odd number above 10": [{}],
-  "no whole number doubles to 7": [{}]
-}</code></pre>
+""  "an odd number above 10": [{}],
+""  "no whole number doubles to 7": [{}]
+""}</code></pre>
   </div>
 </div>
 <p>Each query gives <code>[{}]</code> when its goal holds and <code>[]</code> when it does not.</p>
@@ -3661,11 +3708,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "even numbers stay even after +2": [{}],
-  "half a whole number is whole iff even": [{}],
-  "floor is at most ceiling": [{}],
-  "sort preserves length for every list up to 3": [{}]
-}</code></pre>
+""  "even numbers stay even after +2": [{}],
+""  "half a whole number is whole iff even": [{}],
+""  "floor is at most ceiling": [{}],
+""  "sort preserves length for every list up to 3": [{}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="solve-for-values-solve-quadratics-and-reason-about-records-aggregates-and-units">Solve quadratics and reason about records, aggregates, and units</h2>
@@ -3695,11 +3742,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "integer roots of x^2 - 5x + 6 = 0": [2,3],
-  "sum of first n odd numbers step": [{}],
-  "object/set preserves count": [{}],
-  "mean lies between min and max": [{}]
-}</code></pre>
+""  "integer roots of x^2 - 5x + 6 = 0": [2,3],
+""  "sum of first n odd numbers step": [{}],
+""  "object/set preserves count": [{}],
+""  "mean lies between min and max": [{}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="solve-for-values-prove-something-about-decimals">Prove something about decimals</h2>
@@ -3761,38 +3808,38 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "rooms": [5],
-  "why": {
-    "fact": ["room",5],
-    "rule": [
-      "rule",
-      ["room","?n"],
-      ["limit","?n"],
-      [
-        "exists",
-        ["?x"],
-        [
-          "and",
-          ["schema/fits?","?x","value/integer?"],
-          ["number/greaterThan","?x",2],
-          ["number/lessThan","?x","?n"]
-        ]
-      ]
-    ],
-    "because": [
-      {"fact":["limit",5],"given":true},
-      {
-        "check": [
-          "and",
-          ["schema/fits?","?x","value/integer?"],
-          ["number/greaterThan","?x",2],
-          ["number/lessThan","?x",5]
-        ],
-        "example": {"?x":3}
-      }
-    ]
-  }
-}</code></pre>
+""  "rooms": [5],
+""  "why": {
+""    "fact": ["room",5],
+""    "rule": [
+""      "rule",
+""      ["room","?n"],
+""      ["limit","?n"],
+""      [
+""        "exists",
+""        ["?x"],
+""        [
+""          "and",
+""          ["schema/fits?","?x","value/integer?"],
+""          ["number/greaterThan","?x",2],
+""          ["number/lessThan","?x","?n"]
+""        ]
+""      ]
+""    ],
+""    "because": [
+""      {"fact":["limit",5],"given":true},
+""      {
+""        "check": [
+""          "and",
+""          ["schema/fits?","?x","value/integer?"],
+""          ["number/greaterThan","?x",2],
+""          ["number/lessThan","?x",5]
+""        ],
+""        "example": {"?x":3}
+""      }
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <h2 id="solve-for-values-know-what-it-cannot-decide">Know what it cannot decide</h2>
@@ -3812,9 +3859,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "factors of 6": [[1,6],[2,3],[3,2],[6,1]],
-  "names": ["room 10","room 8","room 9"]
-}</code></pre>
+""  "factors of 6": [[1,6],[2,3],[3,2],[6,1]],
+""  "names": ["room 10","room 8","room 9"]
+""}</code></pre>
   </div>
 </div>
 <p>When the values a waiting goal needs are infinitely many, they cannot each be tried, and the question fails, naming what the solver cannot reason about. A variable whose filters allow infinitely many values cannot be an answer either:</p>
@@ -4077,19 +4124,19 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "vacuous": true,
-  "contradicting": [
-    [
-      "boolean/and",
-      [
-        "number/greaterThanOrEqualTo",
-        ["object/get","?a","balance"],
-        0
-      ],
-      ["number/lessThan",["object/get","?a","balance"],0]
-    ]
-  ]
-}</code></pre>
+""  "vacuous": true,
+""  "contradicting": [
+""    [
+""      "boolean/and",
+""      [
+""        "number/greaterThanOrEqualTo",
+""        ["object/get","?a","balance"],
+""        0
+""      ],
+""      ["number/lessThan",["object/get","?a","balance"],0]
+""    ]
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>The withdrawals have no limit here, so the proof that the account is never overdrawn and always overdrawn holds; <code>why</code> shows it holds only because no account meets the rule.</p>
@@ -4138,22 +4185,22 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "certificate": [
-    {
-      "constraints": [
-        {"constant":-2,"relation":"&gt;","sum":{"x":1}},
-        {"constant":3,"relation":"&gt;","sum":{"x":-1}}
-      ],
-      "sorts": {"x":"integer"},
-      "steps": [
-        {"from":[[0,1]],"tightened":true},
-        {"from":[[1,1]],"tightened":true},
-        {"from":[[2,1],[3,1]],"tightened":true}
-      ]
-    }
-  ],
-  "every case checks": true
-}</code></pre>
+""  "certificate": [
+""    {
+""      "constraints": [
+""        {"constant":-2,"relation":"&gt;","sum":{"x":1}},
+""        {"constant":3,"relation":"&gt;","sum":{"x":-1}}
+""      ],
+""      "sorts": {"x":"integer"},
+""      "steps": [
+""        {"from":[[0,1]],"tightened":true},
+""        {"from":[[1,1]],"tightened":true},
+""        {"from":[[2,1],[3,1]],"tightened":true}
+""      ]
+""    }
+""  ],
+""  "every case checks": true
+""}</code></pre>
   </div>
 </div>
 <p>A case that needs the Omega test's dark and grey shadows over whole numbers receives a binary integer split tree (<code>kind: "split"</code>) whose leaves are linear certificates. Lion also provides <a href="#module-proof"><code>proof/valid?</code></a>, a small trusted kernel that checks linear certificates, split trees, induction proofs, lemmas, and <code>why</code> derivations with plain arithmetic and without invoking the solver.</p>
@@ -4186,9 +4233,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "every tree sum is positive": [{}],
-  "sum of first n odd numbers is n^2": [{}]
-}</code></pre>
+""  "every tree sum is positive": [{}],
+""  "sum of first n odd numbers is n^2": [{}]
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="Insertion sort over every list length">
@@ -4265,13 +4312,13 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "minReliabilityPct": 83.33,
-  "maxReliabilityPct": 86.05,
-  "clears83Pct": true,
-  "minRevenue": 48,
-  "maxRevenue": 162,
-  "maxRevWitness": {"?n":9,"?p":18}
-}</code></pre>
+""  "minReliabilityPct": 83.33,
+""  "maxReliabilityPct": 86.05,
+""  "clears83Pct": true,
+""  "minRevenue": 48,
+""  "maxRevenue": 162,
+""  "maxRevWitness": {"?n":9,"?p":18}
+""}</code></pre>
   </div>
 </div>
 <h2 id="prove-commands-check-tla-temporal-liveness-and-refinement-with-proof-liveness-and-proof-refines">Check TLA+ temporal liveness and refinement with <code>proof/liveness</code> and <code>proof/refines</code></h2>
@@ -4317,13 +4364,13 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "livenessHolds": true,
-  "livenessValid": true,
-  "refines": true,
-  "refinesValid": true,
-  "stutteringSteps": 3,
-  "abstractSteps": 3
-}</code></pre>
+""  "livenessHolds": true,
+""  "livenessValid": true,
+""  "refines": true,
+""  "refinesValid": true,
+""  "stutteringSteps": 3,
+""  "abstractSteps": 3
+""}</code></pre>
   </div>
 </div>
 <h2 id="prove-commands-prove-unbounded-inductive-invariants-and-bounded-safety-with-proof-invariant-and-proof-bmc">Prove unbounded inductive invariants and bounded safety with <code>proof/invariant</code> and <code>proof/bmc</code></h2>
@@ -4361,11 +4408,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "invariantProved": true,
-  "invariantValid": true,
-  "bmcProved": true,
-  "bmcValid": true
-}</code></pre>
+""  "invariantProved": true,
+""  "invariantValid": true,
+""  "bmcProved": true,
+""  "bmcValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="prove-commands-rewrite-terms-and-decide-sat-with-kernel-certificates-using-proof-simp-and-proof-sat">Rewrite terms and decide SAT with kernel certificates using <code>proof/simp</code> and <code>proof/sat</code></h2>
@@ -4389,12 +4436,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "simpEqual": true,
-  "simpNormalForm": "n",
-  "simpValid": true,
-  "satSatisfiable": false,
-  "rupValid": true
-}</code></pre>
+""  "simpEqual": true,
+""  "simpNormalForm": "n",
+""  "simpValid": true,
+""  "satSatisfiable": false,
+""  "rupValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="prove-commands-measure-epistemic-fragility-with-proof-sensitivity">Measure epistemic fragility with <code>proof/sensitivity</code></h2>
@@ -4412,18 +4459,18 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "critical": [],
-  "holds": true,
-  "minCutSize": 2,
-  "minimalCuts": [
-    [["edge","a","b"],["edge","a","c"]],
-    [["edge","a","b"],["edge","c","d"]],
-    [["edge","a","c"],["edge","b","d"]],
-    [["edge","b","d"],["edge","c","d"]]
-  ],
-  "redundant": [["edge","a","b"],["edge","b","d"]],
-  "resilient": true
-}</code></pre>
+""  "critical": [],
+""  "holds": true,
+""  "minCutSize": 2,
+""  "minimalCuts": [
+""    [["edge","a","b"],["edge","a","c"]],
+""    [["edge","a","b"],["edge","c","d"]],
+""    [["edge","a","c"],["edge","b","d"]],
+""    [["edge","b","d"],["edge","c","d"]]
+""  ],
+""  "redundant": [["edge","a","b"],["edge","b","d"]],
+""  "resilient": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="prove-commands-ask-whether-one-schema-includes-another">Ask whether one schema includes another</h2>
@@ -4448,16 +4495,16 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "whole numbers are numbers": true,
-  "not every number is whole": false,
-  "strings are not numbers": false,
-  "open record in exact record": false,
-  "positive amounts are not negative": true,
-  "and not the other way": false,
-  "positive trees are non-negative trees": true,
-  "lists are empty or non-empty": true,
-  "a listed schema": true
-}</code></pre>
+""  "whole numbers are numbers": true,
+""  "not every number is whole": false,
+""  "strings are not numbers": false,
+""  "open record in exact record": false,
+""  "positive amounts are not negative": true,
+""  "and not the other way": false,
+""  "positive trees are non-negative trees": true,
+""  "lists are empty or non-empty": true,
+""  "a listed schema": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="prove-commands-related">Related</h2>
@@ -4560,10 +4607,10 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "proved": false,
-  "depth": 1,
-  "trace": [{"rev":0,"committed":0},{"rev":0,"committed":1}]
-}</code></pre>
+""  "proved": false,
+""  "depth": 1,
+""  "trace": [{"rev":0,"committed":0},{"rev":0,"committed":1}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-prove-progress-under-fairness-proof-liveness-and-log-refinement-proof-refines">Prove progress under fairness (<code>proof/liveness</code>) and log refinement (<code>proof/refines</code>)</h2>
@@ -4603,11 +4650,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "live": true,
-  "liveValid": true,
-  "refines": true,
-  "refinesValid": true
-}</code></pre>
+""  "live": true,
+""  "liveValid": true,
+""  "refines": true,
+""  "refinesValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-verify-algebraic-rewrites-proof-simp-and-quorum-exclusion-proof-sat">Verify algebraic rewrites (<code>proof/simp</code>) and quorum exclusion (<code>proof/sat</code>)</h2>
@@ -4634,11 +4681,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "simpEqual": true,
-  "simpValid": true,
-  "quorumSat": false,
-  "quorumValid": true
-}</code></pre>
+""  "simpEqual": true,
+""  "simpValid": true,
+""  "quorumSat": false,
+""  "quorumValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-combine-sat-arithmetic-polynomials-and-euf-with-dpll-t-proof-smt">Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (<code>proof/smt</code>)</h2>
@@ -4725,12 +4772,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "forallSat": false,
-  "forallValid": true,
-  "pdrProved": true,
-  "pdrLemmas": ["x &gt;= 0"],
-  "pdrValid": true
-}</code></pre>
+""  "forallSat": false,
+""  "forallValid": true,
+""  "pdrProved": true,
+""  "pdrLemmas": ["x &gt;= 0"],
+""  "pdrValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-duality-certified-linear-mixed-integer-optimization-proof-optimize">Duality-certified linear &amp; mixed-integer optimization (<code>proof/optimize</code>)</h2>
@@ -4758,11 +4805,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "optimalCost": 2380,
-  "witness": {"?s":1,"?m":2},
-  "kernelValid": true,
-  "atLeast2240": true
-}</code></pre>
+""  "optimalCost": 2380,
+""  "witness": {"?s":1,"?m":2},
+""  "kernelValid": true,
+""  "atLeast2240": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-structured-chains-proof-calc-smt-bit-vectors-adts-general-ltl-and-wal-trace-validation-proof-trace">Structured chains (<code>proof/calc</code>), SMT bit-vectors &amp; ADTs, general LTL, and WAL trace validation (<code>proof/trace</code>)</h2>
@@ -4818,15 +4865,15 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "calcOp": "&lt;",
-  "calcValid": true,
-  "bvValid": true,
-  "adtValid": true,
-  "ltlHolds": true,
-  "ltlValid": true,
-  "traceActions": ["advance","stutter","advance"],
-  "traceValid": true
-}</code></pre>
+""  "calcOp": "&lt;",
+""  "calcValid": true,
+""  "bvValid": true,
+""  "adtValid": true,
+""  "ltlHolds": true,
+""  "ltlValid": true,
+""  "traceActions": ["advance","stutter","advance"],
+""  "traceValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-unbounded-symbolic-refinement-and-ranking-function-liveness">Unbounded symbolic refinement and ranking-function liveness</h2>
@@ -4869,11 +4916,11 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "refines": true,
-  "refinesValid": true,
-  "liveHolds": true,
-  "liveValid": true
-}</code></pre>
+""  "refines": true,
+""  "refinesValid": true,
+""  "liveHolds": true,
+""  "liveValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-named-actions-action-properties-and-conditional-rewriting">Named actions, action properties, and conditional rewriting</h2>
@@ -4914,15 +4961,15 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "invProved": true,
-  "invValid": true,
-  "simpProved": true,
-  "simpValid": true,
-  "extUnsat": true,
-  "extValid": true,
-  "ematchUnsat": true,
-  "ematchValid": true
-}</code></pre>
+""  "invProved": true,
+""  "invValid": true,
+""  "simpProved": true,
+""  "simpValid": true,
+""  "extUnsat": true,
+""  "extValid": true,
+""  "ematchUnsat": true,
+""  "ematchValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="verify-protocols-live-rendered-proof-certificates-lionlang-ui">Live rendered proof certificates (<code>@lionlang/ui</code>)</h2>
@@ -4994,12 +5041,12 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {
-    "id": "t1",
-    "title": "Ship ontology guide",
-    "proof": "build-docs passed"
-  }
-]</code></pre>
+""  {
+""    "id": "t1",
+""    "title": "Ship ontology guide",
+""    "proof": "build-docs passed"
+""  }
+""]</code></pre>
   </div>
 </div>
 <h2 id="govern-ontologies-avoid-aggregate-join-fanout-by-pre-aggregating-detail-tables">Avoid aggregate join fanout by pre-aggregating detail tables</h2>
@@ -5134,9 +5181,9 @@ bun run lion repl --host 0.0.0.0 --port 8080</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "mainReaches": ["ledger","verifier"],
-  "branchEdges": ["direct_bypass"]
-}</code></pre>
+""  "mainReaches": ["ledger","verifier"],
+""  "branchEdges": ["direct_bypass"]
+""}</code></pre>
   </div>
 </div>
 <h2 id="build-ui-artifacts-export-a-standalone-public-html-artifact-from-the-cli">Export a standalone public HTML artifact from the CLI</h2>
@@ -5196,16 +5243,16 @@ lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.ht
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fits": false,
-  "problems": [
-    {"path":["id"],"expected":"value/integer?","found":"7"},
-    {
-      "path": ["status"],
-      "expected": ["schema/anyOf","open","shipped"],
-      "found": "opne"
-    }
-  ]
-}</code></pre>
+""  "fits": false,
+""  "problems": [
+""    {"path":["id"],"expected":"value/integer?","found":"7"},
+""    {
+""      "path": ["status"],
+""      "expected": ["schema/anyOf","open","shipped"],
+""      "found": "opne"
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>Each problem has the <code>path</code> to the part that does not fit, the schema that was <code>expected</code> there, and the value that was <code>found</code>. A record schema fits a record with the same keys, so a key it does not name is a problem too, with only what was <code>found</code>. Wrap the record in <code>schema/open</code> to allow other keys.</p>
@@ -5228,10 +5275,10 @@ lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.ht
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "exact": [{"path":["rush"],"found":true}],
-  "open": true,
-  "optional": true
-}</code></pre>
+""  "exact": [{"path":["rush"],"found":true}],
+""  "open": true,
+""  "optional": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="check-data-build-one-schema-from-two">Build one schema from two</h2>
@@ -5251,10 +5298,10 @@ lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.ht
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "allOf": false,
-  "composed": [{"path":["rush"],"found":true}],
-  "string extras": false
-}</code></pre>
+""  "allOf": false,
+""  "composed": [{"path":["rush"],"found":true}],
+""  "string extras": false
+""}</code></pre>
   </div>
 </div>
 <h2 id="check-data-check-lists-and-plain-values">Check lists and plain values</h2>
@@ -5274,12 +5321,12 @@ lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.ht
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "a pair": true,
-  "a longer list": false,
-  "every item": true,
-  "every value": [{"path":["cup"],"expected":"value/integer?","found":"one"}],
-  "the same data": true
-}</code></pre>
+""  "a pair": true,
+""  "a longer list": false,
+""  "every item": true,
+""  "every value": [{"path":["cup"],"expected":"value/integer?","found":"one"}],
+""  "the same data": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="check-data-give-a-schema-a-name">Give a schema a name</h2>
@@ -5306,17 +5353,17 @@ lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.ht
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "order": true,
-  "expr": true,
-  "bad line": [
-    {
-      "path": ["lines",0,"qty"],
-      "expected": ["lambda",["n"],["number/greaterThan","n",0]],
-      "found": 0
-    }
-  ],
-  "folder": true
-}</code></pre>
+""  "order": true,
+""  "expr": true,
+""  "bad line": [
+""    {
+""      "path": ["lines",0,"qty"],
+""      "expected": ["lambda",["n"],["number/greaterThan","n",0]],
+""      "found": 0
+""    }
+""  ],
+""  "folder": true
+""}</code></pre>
   </div>
 </div>
 <p>A lambda is a schema for whatever it returns <code>true</code> for. One that fails, as <code>number/greaterThan</code> does on a string, simply does not fit. A misspelled name is different: <code>"value/intger?"</code> in a shape is an error that suggests <code>value/integer?</code>, and not a schema that nothing fits.</p>
@@ -5361,13 +5408,13 @@ lion artifact diff-payload.json --link --viewer-url https://lionlang.org/view.ht
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "orders": [{"id":1,"status":"open"}],
-  "rejected": [
-    {"doc":{"id":"3","status":"shipped"},"where":["id"]},
-    {"doc":{"id":2,"status":"opne"},"where":["status"]}
-  ],
-  "how many": 2
-}</code></pre>
+""  "orders": [{"id":1,"status":"open"}],
+""  "rejected": [
+""    {"doc":{"id":"3","status":"shipped"},"where":["id"]},
+""    {"doc":{"id":2,"status":"opne"},"where":["status"]}
+""  ],
+""  "how many": 2
+""}</code></pre>
   </div>
 </div>
 <h2 id="check-data-have-a-relation-refuse-rows-that-do-not-fit">Have a relation refuse rows that do not fit</h2>
@@ -5525,12 +5572,12 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "extras": [
-    {"id":1,"rest":{"note":"gift"}},
-    {"id":2,"rest":{"rush":true,"via":"phone"}}
-  ],
-  "first and others": [{"first":"a","others":["b","c"]}]
-}</code></pre>
+""  "extras": [
+""    {"id":1,"rest":{"note":"gift"}},
+""    {"id":2,"rest":{"rush":true,"via":"phone"}}
+""  ],
+""  "first and others": [{"first":"a","others":["b","c"]}]
+""}</code></pre>
   </div>
 </div>
 <p>The parts a pattern names and its rest, put back together, are the value: a key the record names is never in the rest.</p>
@@ -5557,9 +5604,9 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "lines": [[1,"a1",2],[1,"b2",1],[2,"a1",5]],
-  "units": [{"order":1,"total":3},{"order":2,"total":5}]
-}</code></pre>
+""  "lines": [[1,"a1",2],[1,"b2",1],[2,"a1",5]],
+""  "units": [{"order":1,"total":3},{"order":2,"total":5}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="take-data-apart-try-every-value-a-schema-allows">Try every value a schema allows</h2>
@@ -5578,10 +5625,10 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "moves": [-3,-1,2],
-  "runs": 13,
-  "below zero": [[-3],[-3,-3],[-3,-1],[-3,2],[-1],[-1,-3],[-1,-1],[2,-3]]
-}</code></pre>
+""  "moves": [-3,-1,2],
+""  "runs": 13,
+""  "below zero": [[-3],[-3,-3],[-3,-1],[-3,2],[-1],[-1,-3],[-1,-1],[2,-3]]
+""}</code></pre>
   </div>
 </div>
 <p>Data, records and lists of such schemas, <code>schema/anyOf</code>, <code>value/boolean?</code>, and <code>schema/arrayOf</code> with a most length can list what they allow. A schema that allows infinitely many values, or a predicate that does not say which it accepts, cannot, so the goal needs another to bind the value first:</p>
@@ -5611,9 +5658,9 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"stops":["oslo","bergen","voss"],"from":"oslo","to":"voss"},
-  {"stops":["rome","pisa","turin"],"from":"rome","to":"turin"}
-]</code></pre>
+""  {"stops":["oslo","bergen","voss"],"from":"oslo","to":"voss"},
+""  {"stops":["rome","pisa","turin"],"from":"rome","to":"turin"}
+""]</code></pre>
   </div>
 </div>
 <p>The route with two stops has no answer, since the pattern has three places.</p>
@@ -5641,14 +5688,14 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "numbers": ["attic","cellar"],
-  "hot": ["attic"],
-  "attic or roof": [{"celsius":30},{"celsius":"n/a"}],
-  "checked": [
-    {"sensor":"attic","celsius":30},
-    {"sensor":"cellar","celsius":10}
-  ]
-}</code></pre>
+""  "numbers": ["attic","cellar"],
+""  "hot": ["attic"],
+""  "attic or roof": [{"celsius":30},{"celsius":"n/a"}],
+""  "checked": [
+""    {"sensor":"attic","celsius":30},
+""    {"sensor":"cellar","celsius":10}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="take-data-apart-take-apart-a-value-you-already-have">Take apart a value you already have</h2>
@@ -5672,9 +5719,9 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "orders": [{"id":1,"status":"open"}],
-  "one value": [{"id":7,"status":"open"}]
-}</code></pre>
+""  "orders": [{"id":1,"status":"open"}],
+""  "one value": [{"id":7,"status":"open"}]
+""}</code></pre>
   </div>
 </div>
 <p>The order of the goals in a rule does not matter: a goal that binds through a pattern gives what it gives when another goal has bound its variables first.</p>
@@ -5737,22 +5784,22 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["path","a","c"],
-  "rule": [
-    "rule",
-    ["path","?x","?z"],
-    ["path","?x","?y"],
-    ["edge","?y","?z"]
-  ],
-  "because": [
-    {
-      "fact": ["path","a","b"],
-      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-      "because": [{"fact":["edge","a","b"],"given":true}]
-    },
-    {"fact":["edge","b","c"],"given":true}
-  ]
-}</code></pre>
+""  "fact": ["path","a","c"],
+""  "rule": [
+""    "rule",
+""    ["path","?x","?z"],
+""    ["path","?x","?y"],
+""    ["edge","?y","?z"]
+""  ],
+""  "because": [
+""    {
+""      "fact": ["path","a","b"],
+""      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""      "because": [{"fact":["edge","a","b"],"given":true}]
+""    },
+""    {"fact":["edge","b","c"],"given":true}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>Each level names the <code>fact</code>, the <code>rule</code> that derived it, and the facts <code>because</code> of which it holds. A fact you added says <code>"given": true</code>.</p>
@@ -5774,10 +5821,10 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["path","a","c"],
-  "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-  "because": [{"fact":["edge","a","c"],"given":true}]
-}</code></pre>
+""  "fact": ["path","a","c"],
+""  "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""  "because": [{"fact":["edge","a","c"],"given":true}]
+""}</code></pre>
   </div>
 </div>
 <p>The tree does not depend on the order the facts were added in, or on what the database derived before they changed: a database given the three edges at once tells the same.</p>
@@ -5800,20 +5847,20 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["eligible","ana"],
-  "rule": [
-    "rule",
-    ["eligible","?n"],
-    ["user","?n","?age"],
-    ["number/greaterThan","?age",18],
-    ["not",["banned","?n"]]
-  ],
-  "because": [
-    {"fact":["user","ana",34],"given":true},
-    {"check":["number/greaterThan",34,18]},
-    {"absent":["banned","ana"],"because":[]}
-  ]
-}</code></pre>
+""  "fact": ["eligible","ana"],
+""  "rule": [
+""    "rule",
+""    ["eligible","?n"],
+""    ["user","?n","?age"],
+""    ["number/greaterThan","?age",18],
+""    ["not",["banned","?n"]]
+""  ],
+""  "because": [
+""    {"fact":["user","ana",34],"given":true},
+""    {"check":["number/greaterThan",34,18]},
+""    {"absent":["banned","ana"],"because":[]}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="explain-results-see-how-a-figure-was-worked-out">See how a figure was worked out</h2>
@@ -5836,60 +5883,60 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["gross_margin",26.4],
-  "rule": [
-    "rule",
-    ["gross_margin","?percent"],
-    ["line","revenue","?revenue"],
-    ["line","cost of services","?cost"],
-    [
-      "=",
-      "?percent",
-      [
-        "number/divide",
-        [
-          "number/round",
-          [
-            "number/multiply",
-            1000,
-            [
-              "number/divide",
-              ["number/subtract","?revenue","?cost"],
-              "?revenue"
-            ]
-          ]
-        ],
-        10
-      ]
-    ]
-  ],
-  "because": [
-    {"fact":["line","revenue",409.8],"given":true},
-    {"fact":["line","cost of services",301.5],"given":true},
-    {
-      "check": [
-        "=",
-        26.4,
-        [
-          "number/divide",
-          [
-            "number/round",
-            [
-              "number/multiply",
-              1000,
-              [
-                "number/divide",
-                ["number/subtract",409.8,301.5],
-                409.8
-              ]
-            ]
-          ],
-          10
-        ]
-      ]
-    }
-  ]
-}</code></pre>
+""  "fact": ["gross_margin",26.4],
+""  "rule": [
+""    "rule",
+""    ["gross_margin","?percent"],
+""    ["line","revenue","?revenue"],
+""    ["line","cost of services","?cost"],
+""    [
+""      "=",
+""      "?percent",
+""      [
+""        "number/divide",
+""        [
+""          "number/round",
+""          [
+""            "number/multiply",
+""            1000,
+""            [
+""              "number/divide",
+""              ["number/subtract","?revenue","?cost"],
+""              "?revenue"
+""            ]
+""          ]
+""        ],
+""        10
+""      ]
+""    ]
+""  ],
+""  "because": [
+""    {"fact":["line","revenue",409.8],"given":true},
+""    {"fact":["line","cost of services",301.5],"given":true},
+""    {
+""      "check": [
+""        "=",
+""        26.4,
+""        [
+""          "number/divide",
+""          [
+""            "number/round",
+""            [
+""              "number/multiply",
+""              1000,
+""              [
+""                "number/divide",
+""                ["number/subtract",409.8,301.5],
+""                409.8
+""              ]
+""            ]
+""          ],
+""          10
+""        ]
+""      ]
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>The figure in the last line is itself worked out, with <code>find</code>, so the program never states the 26.4 it explains.</p>
@@ -5914,23 +5961,23 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["big",1],
-  "rule": [
-    "rule",
-    ["big","?id"],
-    ["inbox",["schema/open",{"id":"?id","total":"?total"}]],
-    ["schema/fits?",{"id":"?id"},"Order"],
-    ["number/greaterThan","?total",50]
-  ],
-  "because": [
-    {
-      "fact": ["inbox",{"id":1,"total":80,"note":"gift"}],
-      "given": true
-    },
-    {"check":["schema/fits?",{"id":1},"Order"]},
-    {"check":["number/greaterThan",80,50]}
-  ]
-}</code></pre>
+""  "fact": ["big",1],
+""  "rule": [
+""    "rule",
+""    ["big","?id"],
+""    ["inbox",["schema/open",{"id":"?id","total":"?total"}]],
+""    ["schema/fits?",{"id":"?id"},"Order"],
+""    ["number/greaterThan","?total",50]
+""  ],
+""  "because": [
+""    {
+""      "fact": ["inbox",{"id":1,"total":80,"note":"gift"}],
+""      "given": true
+""    },
+""    {"check":["schema/fits?",{"id":1},"Order"]},
+""    {"check":["number/greaterThan",80,50]}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="explain-results-see-what-an-aggregate-combined">See what an aggregate combined</h2>
@@ -5947,17 +5994,17 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["spend","ana",50],
-  "rule": [
-    "rule",
-    ["spend","?c",["aggregate/sum","?a"]],
-    ["order","?_","?c","?a"]
-  ],
-  "matches": [
-    [{"fact":["order",1,"ana",30],"given":true}],
-    [{"fact":["order",2,"ana",20],"given":true}]
-  ]
-}</code></pre>
+""  "fact": ["spend","ana",50],
+""  "rule": [
+""    "rule",
+""    ["spend","?c",["aggregate/sum","?a"]],
+""    ["order","?_","?c","?a"]
+""  ],
+""  "matches": [
+""    [{"fact":["order",1,"ana",30],"given":true}],
+""    [{"fact":["order",2,"ana",20],"given":true}]
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="explain-results-absent">Ask why a fact does not hold</h2>
@@ -5980,58 +6027,58 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "bo": {
-    "absent": ["eligible","bo"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["eligible","?n"],
-          ["user","?n","?age"],
-          ["number/greaterThan","?age",18],
-          ["not",["banned","?n"]]
-        ],
-        "because": [
-          {"absent":["banned","bo"],"because":[]},
-          {"fact":["user","bo",16],"given":true}
-        ],
-        "but": {"absent":["number/greaterThan",16,18]}
-      }
-    ]
-  },
-  "cy": {
-    "absent": ["eligible","cy"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["eligible","?n"],
-          ["user","?n","?age"],
-          ["number/greaterThan","?age",18],
-          ["not",["banned","?n"]]
-        ],
-        "because": [],
-        "but": {"fact":["banned","cy"],"given":true}
-      }
-    ]
-  },
-  "dee": {
-    "absent": ["eligible","dee"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["eligible","?n"],
-          ["user","?n","?age"],
-          ["number/greaterThan","?age",18],
-          ["not",["banned","?n"]]
-        ],
-        "because": [{"absent":["banned","dee"],"because":[]}],
-        "but": {"absent":["user","dee","?age"],"because":[]}
-      }
-    ]
-  }
-}</code></pre>
+""  "bo": {
+""    "absent": ["eligible","bo"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["eligible","?n"],
+""          ["user","?n","?age"],
+""          ["number/greaterThan","?age",18],
+""          ["not",["banned","?n"]]
+""        ],
+""        "because": [
+""          {"absent":["banned","bo"],"because":[]},
+""          {"fact":["user","bo",16],"given":true}
+""        ],
+""        "but": {"absent":["number/greaterThan",16,18]}
+""      }
+""    ]
+""  },
+""  "cy": {
+""    "absent": ["eligible","cy"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["eligible","?n"],
+""          ["user","?n","?age"],
+""          ["number/greaterThan","?age",18],
+""          ["not",["banned","?n"]]
+""        ],
+""        "because": [],
+""        "but": {"fact":["banned","cy"],"given":true}
+""      }
+""    ]
+""  },
+""  "dee": {
+""    "absent": ["eligible","dee"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["eligible","?n"],
+""          ["user","?n","?age"],
+""          ["number/greaterThan","?age",18],
+""          ["not",["banned","?n"]]
+""        ],
+""        "because": [{"absent":["banned","dee"],"because":[]}],
+""        "but": {"absent":["user","dee","?age"],"because":[]}
+""      }
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <p>What stands under <code>but</code> is the other side of the goal that stopped the rule. A filter that was false and a relation call with no match are <code>absent</code>. A <code>not</code> stops a rule because what it denies holds, so cy's <code>but</code> is the fact that he is banned. Every <code>absent</code>, asked as it stands, is <code>false</code>, as every <code>check</code> is <code>true</code>. A variable the rule had not bound when it stopped keeps its name, as <code>?age</code> does for dee.</p>
@@ -6052,44 +6099,44 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "absent": ["path","a","d"],
-  "because": [
-    {
-      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-      "because": [],
-      "but": {"absent":["edge","a","d"],"because":[]}
-    },
-    {
-      "rule": [
-        "rule",
-        ["path","?x","?z"],
-        ["edge","?x","?y"],
-        ["path","?y","?z"]
-      ],
-      "because": [{"fact":["edge","a","b"],"given":true}],
-      "but": {
-        "absent": ["path","b","d"],
-        "because": [
-          {
-            "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-            "because": [],
-            "but": {"absent":["edge","b","d"],"because":[]}
-          },
-          {
-            "rule": [
-              "rule",
-              ["path","?x","?z"],
-              ["edge","?x","?y"],
-              ["path","?y","?z"]
-            ],
-            "because": [{"fact":["edge","b","a"],"given":true}],
-            "but": {"absent":["path","a","d"]}
-          }
-        ]
-      }
-    }
-  ]
-}</code></pre>
+""  "absent": ["path","a","d"],
+""  "because": [
+""    {
+""      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""      "because": [],
+""      "but": {"absent":["edge","a","d"],"because":[]}
+""    },
+""    {
+""      "rule": [
+""        "rule",
+""        ["path","?x","?z"],
+""        ["edge","?x","?y"],
+""        ["path","?y","?z"]
+""      ],
+""      "because": [{"fact":["edge","a","b"],"given":true}],
+""      "but": {
+""        "absent": ["path","b","d"],
+""        "because": [
+""          {
+""            "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""            "because": [],
+""            "but": {"absent":["edge","b","d"],"because":[]}
+""          },
+""          {
+""            "rule": [
+""              "rule",
+""              ["path","?x","?z"],
+""              ["edge","?x","?y"],
+""              ["path","?y","?z"]
+""            ],
+""            "because": [{"fact":["edge","b","a"],"given":true}],
+""            "but": {"absent":["path","a","d"]}
+""          }
+""        ]
+""      }
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="explain-results-see-what-a-rule-gave-instead">See what a rule gave instead</h2>
@@ -6106,29 +6153,29 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "absent": ["spend","ana",60],
-  "because": [
-    {
-      "rule": [
-        "rule",
-        ["spend","?c",["aggregate/sum","?a"]],
-        ["order","?_","?c","?a"]
-      ],
-      "but": {
-        "fact": ["spend","ana",50],
-        "rule": [
-          "rule",
-          ["spend","?c",["aggregate/sum","?a"]],
-          ["order","?_","?c","?a"]
-        ],
-        "matches": [
-          [{"fact":["order",1,"ana",30],"given":true}],
-          [{"fact":["order",2,"ana",20],"given":true}]
-        ]
-      }
-    }
-  ]
-}</code></pre>
+""  "absent": ["spend","ana",60],
+""  "because": [
+""    {
+""      "rule": [
+""        "rule",
+""        ["spend","?c",["aggregate/sum","?a"]],
+""        ["order","?_","?c","?a"]
+""      ],
+""      "but": {
+""        "fact": ["spend","ana",50],
+""        "rule": [
+""          "rule",
+""          ["spend","?c",["aggregate/sum","?a"]],
+""          ["order","?_","?c","?a"]
+""        ],
+""        "matches": [
+""          [{"fact":["order",1,"ana",30],"given":true}],
+""          [{"fact":["order",2,"ana",20],"given":true}]
+""        ]
+""      }
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="explain-results-see-why-a-goal-under-not-has-no-match">See why a goal under not has no match</h2>
@@ -6149,26 +6196,26 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fact": ["plain","ada"],
-  "rule": [
-    "rule",
-    ["plain","?p"],
-    ["person","?p"],
-    ["not",["and",["mother","?p","?m"],["tall","?m"]]]
-  ],
-  "because": [
-    {"fact":["person","ada"],"given":true},
-    {
-      "absent": ["and",["mother","ada","?m"],["tall","?m"]],
-      "because": [
-        {
-          "because": [{"fact":["mother","ada","eve"],"given":true}],
-          "but": {"absent":["tall","eve"],"because":[]}
-        }
-      ]
-    }
-  ]
-}</code></pre>
+""  "fact": ["plain","ada"],
+""  "rule": [
+""    "rule",
+""    ["plain","?p"],
+""    ["person","?p"],
+""    ["not",["and",["mother","?p","?m"],["tall","?m"]]]
+""  ],
+""  "because": [
+""    {"fact":["person","ada"],"given":true},
+""    {
+""      "absent": ["and",["mother","ada","?m"],["tall","?m"]],
+""      "because": [
+""        {
+""          "because": [{"fact":["mother","ada","eve"],"given":true}],
+""          "but": {"absent":["tall","eve"],"because":[]}
+""        }
+""      ]
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="explain-results-see-what-is-only-assumed">See what is only assumed</h2>
@@ -6190,81 +6237,81 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "ben is a stranger": {
-    "fact": ["stranger","ben"],
-    "rule": [
-      "rule",
-      ["stranger","?c"],
-      ["mother","?c","?m"],
-      ["not",["=","?m","eve"]]
-    ],
-    "because": [
-      {
-        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "because": [{"fact":["person","ben"],"given":true}]
-      },
-      {
-        "absent": ["=",["some","?m",["mother","ben","?m"]],"eve"],
-        "assumed": true
-      }
-    ]
-  },
-  "ada is not": {
-    "absent": ["stranger","ada"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["stranger","?c"],
-          ["mother","?c","?m"],
-          ["not",["=","?m","eve"]]
-        ],
-        "because": [{"fact":["mother","ada","eve"],"given":true}],
-        "but": {"check":["=","eve","eve"]}
-      }
-    ]
-  },
-  "ben's mother is not eve": {
-    "absent": ["mother","ben","eve"],
-    "assumed": true,
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {
-          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-          "rule": [
-            "rule",
-            ["exists",["?m"],["mother","?c","?m"]],
-            ["person","?c"]
-          ],
-          "because": [{"fact":["person","ben"],"given":true}]
-        }
-      }
-    ]
-  },
-  "ada's mother is not fay": {
-    "absent": ["mother","ada","fay"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {"fact":["mother","ada","eve"],"given":true}
-      }
-    ]
-  }
-}</code></pre>
+""  "ben is a stranger": {
+""    "fact": ["stranger","ben"],
+""    "rule": [
+""      "rule",
+""      ["stranger","?c"],
+""      ["mother","?c","?m"],
+""      ["not",["=","?m","eve"]]
+""    ],
+""    "because": [
+""      {
+""        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "because": [{"fact":["person","ben"],"given":true}]
+""      },
+""      {
+""        "absent": ["=",["some","?m",["mother","ben","?m"]],"eve"],
+""        "assumed": true
+""      }
+""    ]
+""  },
+""  "ada is not": {
+""    "absent": ["stranger","ada"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["stranger","?c"],
+""          ["mother","?c","?m"],
+""          ["not",["=","?m","eve"]]
+""        ],
+""        "because": [{"fact":["mother","ada","eve"],"given":true}],
+""        "but": {"check":["=","eve","eve"]}
+""      }
+""    ]
+""  },
+""  "ben's mother is not eve": {
+""    "absent": ["mother","ben","eve"],
+""    "assumed": true,
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {
+""          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""          "rule": [
+""            "rule",
+""            ["exists",["?m"],["mother","?c","?m"]],
+""            ["person","?c"]
+""          ],
+""          "because": [{"fact":["person","ben"],"given":true}]
+""        }
+""      }
+""    ]
+""  },
+""  "ada's mother is not fay": {
+""    "absent": ["mother","ada","fay"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {"fact":["mother","ada","eve"],"given":true}
+""      }
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <p>Ben is a stranger only as far as is known: the <code>absent</code> his row rests on is assumed. Ada is not a stranger whatever ben's mother turns out to be, so nothing there is marked. Read the mark on the goal it stands on:</p>
@@ -6333,13 +6380,13 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  "begin",
-  ["relation","edge",["from","to"]],
-  ["relation","path",["from","to"]],
-  ["rule",["path","?x","?y"],["edge","?x","?y"]],
-  ["fact",["edge","a","b"],["edge","b","c"]],
-  ["invariant",["edge","?x","?x"],{"assert":"none"}]
-]</code></pre>
+""  "begin",
+""  ["relation","edge",["from","to"]],
+""  ["relation","path",["from","to"]],
+""  ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""  ["fact",["edge","a","b"],["edge","b","c"]],
+""  ["invariant",["edge","?x","?x"],{"assert":"none"}]
+""]</code></pre>
   </div>
 </div>
 <p>The rules come before the facts, which are written in one <code>fact</code> form, and the invariants come last, so loading a snapshot checks the facts and the invariants once, against the whole program, as the database was checked. Strings that would load as something else, such as relation names, logic variable names, and namespaced names, are written inside <code>quote</code>, and so are lists and records. Rules are written with values as they were evaluated, and a rule that <a href="#say-something-exists">invents</a> with its <code>exists</code> head. An unknown in a fact is written as its <code>some</code> form. A named <a href="#form-schema">schema</a> is written with its shape, schemas that one form declared in one form, and the schema of a relation's rows as the invariant it stands for.</p>
@@ -6362,40 +6409,40 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  "begin",
-  ["relation","order",["id","total","note"],{"key":["id"]}],
-  ["relation","summed",["id"]],
-  [
-    "schema",
-    "Expr",
-    ["schema/anyOf","value/number?","Sum"],
-    "Sum",
-    {"add":["schema/arrayOf","Expr"]}
-  ],
-  [
-    "schema",
-    "Order",
-    ["schema/open",{"id":"value/integer?","total":"Expr"}]
-  ],
-  [
-    "rule",
-    ["summed","?id"],
-    ["order","?id",{"add":"?parts"},"?_"]
-  ],
-  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
-  [
-    "invariant",
-    [
-      "and",
-      ["order","?id","?total","?note"],
-      [
-        "not",
-        ["Order",{"id":"?id","total":"?total","note":"?note"}]
-      ]
-    ],
-    {"assert":"none"}
-  ]
-]</code></pre>
+""  "begin",
+""  ["relation","order",["id","total","note"],{"key":["id"]}],
+""  ["relation","summed",["id"]],
+""  [
+""    "schema",
+""    "Expr",
+""    ["schema/anyOf","value/number?","Sum"],
+""    "Sum",
+""    {"add":["schema/arrayOf","Expr"]}
+""  ],
+""  [
+""    "schema",
+""    "Order",
+""    ["schema/open",{"id":"value/integer?","total":"Expr"}]
+""  ],
+""  [
+""    "rule",
+""    ["summed","?id"],
+""    ["order","?id",{"add":"?parts"},"?_"]
+""  ],
+""  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
+""  [
+""    "invariant",
+""    [
+""      "and",
+""      ["order","?id","?total","?note"],
+""      [
+""        "not",
+""        ["Order",{"id":"?id","total":"?total","note":"?note"}]
+""      ]
+""    ],
+""    {"assert":"none"}
+""  ]
+""]</code></pre>
   </div>
 </div>
 <h2 id="save-and-load-restore-facts-from-a-snapshot">Restore facts from a snapshot</h2>
@@ -6413,9 +6460,9 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "before": [{"from":"b","to":"c"}],
-  "restored": [{"from":"b","to":"c"},{"from":"a","to":"b"}]
-}</code></pre>
+""  "before": [{"from":"b","to":"c"}],
+""  "restored": [{"from":"b","to":"c"},{"from":"a","to":"b"}]
+""}</code></pre>
   </div>
 </div>
 <p>Evaluating a snapshot adds to the database; it does not remove facts the snapshot lacks. To start over, load it into an empty database.</p>
@@ -6432,33 +6479,33 @@ const problems = await Effect.runPromise(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "total": 108,
-  "saved": [
-    "begin",
-    ["define","tax_rate",0.08,{"persist":true}],
-    [
-      "define",
-      "with_tax",
-      [
-        [
-          "lambda",
-          ["tax_rate"],
-          [
-            "lambda",
-            ["price"],
-            [
-              "number/multiply",
-              "price",
-              ["number/add",1,"tax_rate"]
-            ]
-          ]
-        ],
-        0.08
-      ],
-      {"persist":true}
-    ]
-  ]
-}</code></pre>
+""  "total": 108,
+""  "saved": [
+""    "begin",
+""    ["define","tax_rate",0.08,{"persist":true}],
+""    [
+""      "define",
+""      "with_tax",
+""      [
+""        [
+""          "lambda",
+""          ["tax_rate"],
+""          [
+""            "lambda",
+""            ["price"],
+""            [
+""              "number/multiply",
+""              "price",
+""              ["number/add",1,"tax_rate"]
+""            ]
+""          ]
+""        ],
+""        0.08
+""      ],
+""      {"persist":true}
+""    ]
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="save-and-load-save-and-load-from-typescript">Save and load from TypeScript</h2>
@@ -6876,11 +6923,11 @@ const env = { ...stdlib, ...makeTypeSafeBindings() };</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "layoutSafeForAllWidths": true,
-  "smtKernelValid": true,
-  "optimalBreakpoint": 528,
-  "optKernelValid": true
-}</code></pre>
+""  "layoutSafeForAllWidths": true,
+""  "smtKernelValid": true,
+""  "optimalBreakpoint": 528,
+""  "optKernelValid": true
+""}</code></pre>
   </div>
 </div>
 <div class="lion-ui-block" data-ui-block="ui-3"><div class="lion-ui-proof" data-proof-status="verified" data-ui-key="" data-ui-kind="proof"><div class="lion-ui-proof-head"><span class="lion-ui-proof-title">Modal Exclusivity Inductive Proof (atMostOneModal)</span><span class="lion-ui-badge is-ok">proved</span></div><p class="lion-ui-proof-note">inductive-invariant</p></div></div>
@@ -6958,11 +7005,11 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "bound": "lion",
-  "unbound": "unbound text",
-  "quoted": "name",
-  "with a slash": "n/a"
-}</code></pre>
+""  "bound": "lion",
+""  "unbound": "unbound text",
+""  "quoted": "name",
+""  "with a slash": "n/a"
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="A misspelled name">
@@ -7230,11 +7277,11 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "before a force, the expression has run": 0,
-  "forced": 499500,
-  "forced again": 499500,
-  "after two forces, it has run": 1
-}</code></pre>
+""  "before a force, the expression has run": 0,
+""  "forced": 499500,
+""  "forced again": 499500,
+""  "after two forces, it has run": 1
+""}</code></pre>
   </div>
 </div>
 <h2 id="form-set"><code>set!</code></h2>
@@ -7466,17 +7513,17 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {
-    "sensor": "attic",
-    "c": 30,
-    "summary": {"fahrenheit":86,"level":"hot"}
-  },
-  {
-    "sensor": "cellar",
-    "c": 10,
-    "summary": {"fahrenheit":50,"level":"fine"}
-  }
-]</code></pre>
+""  {
+""    "sensor": "attic",
+""    "c": 30,
+""    "summary": {"fahrenheit":86,"level":"hot"}
+""  },
+""  {
+""    "sensor": "cellar",
+""    "c": 10,
+""    "summary": {"fahrenheit":50,"level":"fine"}
+""  }
+""]</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="A filter that is not true or false">
@@ -7520,11 +7567,11 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "children of ada": ["ben","cy"],
-  "ada has a grandchild": "yes",
-  "ben is retired": false,
-  "who is retired": [true,false]
-}</code></pre>
+""  "children of ada": ["ben","cy"],
+""  "ada has a grandchild": "yes",
+""  "ben is retired": false,
+""  "who is retired": [true,false]
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="Asking in a rule">
@@ -7545,10 +7592,10 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"name":"ada","children":["ben","cy"],"kind":"has children"},
-  {"name":"ben","children":[],"kind":"has a parent"},
-  {"name":"cy","children":[],"kind":"has a parent"}
-]</code></pre>
+""  {"name":"ada","children":["ben","cy"],"kind":"has children"},
+""  {"name":"ben","children":[],"kind":"has a parent"},
+""  {"name":"cy","children":[],"kind":"has a parent"}
+""]</code></pre>
   </div>
 </div>
 <h2 id="form-relation"><code>relation</code></h2>
@@ -7610,10 +7657,10 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"team":"lab","usd":0},
-  {"team":"ops","usd":70},
-  {"team":"web","usd":470}
-]</code></pre>
+""  {"team":"lab","usd":0},
+""  {"team":"ops","usd":70},
+""  {"team":"web","usd":470}
+""]</code></pre>
   </div>
 </div>
 <p>With a schema, a change that would leave a row that does not fit is refused. Here the schema is open, so it need not name the <code>note</code> column:</p>
@@ -7685,15 +7732,15 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fits": true,
-  "problems": [
-    {
-      "path": ["children",0,"value"],
-      "expected": "value/number?",
-      "found": "two"
-    }
-  ]
-}</code></pre>
+""  "fits": true,
+""  "problems": [
+""    {
+""      "path": ["children",0,"value"],
+""      "expected": "value/number?",
+""      "found": "two"
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>Schemas that one form declares can name each other. Here an expression is a number or a sum, and a sum holds expressions. <code>Loop</code> comes back to itself without going into the value, so only <code>1</code> fits it:</p>
@@ -7710,7 +7757,11 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   </div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
-    <pre class="playground-result"><code>{"a sum of sums":true,"a word in it":false,"loop":[true,false]}</code></pre>
+    <pre class="playground-result"><code>{
+""  "a sum of sums": true,
+""  "a word in it": false,
+""  "loop": [true,false]
+""}</code></pre>
   </div>
 </div>
 <p>A lambda in a shape can ask about its own schema. <code>EvenList</code> asks about the list's tail, a smaller value, so it is plain recursion. <code>Same</code> asks the same question again, and its least answer that agrees with itself is that the value does not fit:</p>
@@ -7727,9 +7778,9 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "even lengths": [true,false,true],
-  "asks the same question": false
-}</code></pre>
+""  "even lengths": [true,false,true],
+""  "asks the same question": false
+""}</code></pre>
   </div>
 </div>
 <p><code>Odd</code> would fit exactly the values that do not fit it, so no answer agrees with it, and the check fails:</p>
@@ -7796,14 +7847,14 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "a function": true,
-  "a record": true,
-  "a key too many": false,
-  "a list": true,
-  "a list too long": false,
-  "a value": true,
-  "data for itself": true
-}</code></pre>
+""  "a function": true,
+""  "a record": true,
+""  "a key too many": false,
+""  "a list": true,
+""  "a list too long": false,
+""  "a value": true,
+""  "data for itself": true
+""}</code></pre>
   </div>
 </div>
 <p>A relation with one column is a predicate, so it is a schema: a value fits when it is one of the relation's rows.</p>
@@ -7818,9 +7869,9 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "a person": true,
-  "a stranger": [{"path":["owner"],"expected":"person","found":"cy"}]
-}</code></pre>
+""  "a person": true,
+""  "a stranger": [{"path":["owner"],"expected":"person","found":"cy"}]
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="A relation with two columns">
@@ -7888,12 +7939,12 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "refunds": [{"id":3}],
-  "orders": [1,2],
-  "lines": [[1,"a1"]],
-  "one value": [{"x":1},{"x":2}],
-  "ends": [{"first":"a","last":"c"}]
-}</code></pre>
+""  "refunds": [{"id":3}],
+""  "orders": [1,2],
+""  "lines": [[1,"a1"]],
+""  "one value": [{"x":1},{"x":2}],
+""  "ends": [{"first":"a","last":"c"}]
+""}</code></pre>
   </div>
 </div>
 <p>A variable that occurs twice takes one value, a variable can hold a schema for a later goal, and in plain code a check with an unbound variable is a goal to give to <code>query</code>:</p>
@@ -7916,12 +7967,12 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "the same twice": [{"n":3}],
-  "not the same": [],
-  "a schema in a variable": ["attic","cellar"],
-  "a predicate from a variable": ["attic"],
-  "a goal for query": [{"x":1}]
-}</code></pre>
+""  "the same twice": [{"n":3}],
+""  "not the same": [],
+""  "a schema in a variable": ["attic","cellar"],
+""  "a predicate from a variable": ["attic"],
+""  "a goal for query": [{"x":1}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="logic-solving">Solving for values</h2>
@@ -8004,9 +8055,9 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "taken": [["rule",["linked","?y","?x"],["edge","?x","?y"]]],
-  "linked": [{"from":"a","to":"b"}]
-}</code></pre>
+""  "taken": [["rule",["linked","?y","?x"],["edge","?x","?y"]]],
+""  "linked": [{"from":"a","to":"b"}]
+""}</code></pre>
   </div>
 </div>
 <h2 id="form-rule"><code>rule</code></h2>
@@ -8070,10 +8121,10 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"customer":"ana","orders":[1,2],"total":50},
-  {"customer":"bo","orders":[3],"total":50},
-  {"customer":"cy","orders":[],"total":0}
-]</code></pre>
+""  {"customer":"ana","orders":[1,2],"total":50},
+""  {"customer":"bo","orders":[3],"total":50},
+""  {"customer":"cy","orders":[],"total":0}
+""]</code></pre>
   </div>
 </div>
 <h2 id="form-assuming"><code>assuming</code></h2>
@@ -8111,14 +8162,14 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "with c to d": ["b","c","d"],
-  "without b to c": false,
-  "if reaching went both ways": ["a","b"],
-  "without the rule that goes on": ["b"],
-  "with c to a, which the invariant keeps out": true,
-  "through a town nobody has named": true,
-  "as it is": ["b","c"]
-}</code></pre>
+""  "with c to d": ["b","c","d"],
+""  "without b to c": false,
+""  "if reaching went both ways": ["a","b"],
+""  "without the rule that goes on": ["b"],
+""  "with c to a, which the invariant keeps out": true,
+""  "through a town nobody has named": true,
+""  "as it is": ["b","c"]
+""}</code></pre>
   </div>
 </div>
 <h2 id="form-why"><code>why</code></h2>
@@ -8156,72 +8207,76 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "direct": {
-    "fact": ["order",1],
-    "rule": [
-      "rule",
-      ["order","?id"],
-      ["inbox","?doc"],
-      ["Order","?doc"],
-      ["inbox",["schema/open",{"id":"?id"}]]
-    ],
-    "because": [
-      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
-      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
-      {"check":["Order",["quote",{"id":1,"status":"open"}]]}
-    ]
-  },
-  "in find": [
-    {
-      "id": 1,
-      "proof": {
-        "fact": ["order",1],
-        "rule": [
-          "rule",
-          ["order","?id"],
-          ["inbox","?doc"],
-          ["Order","?doc"],
-          ["inbox",["schema/open",{"id":"?id"}]]
-        ],
-        "because": [
-          {
-            "fact": ["inbox",{"id":1,"status":"open"}],
-            "given": true
-          },
-          {
-            "fact": ["inbox",{"id":1,"status":"open"}],
-            "given": true
-          },
-          {"check":["Order",["quote",{"id":1,"status":"open"}]]}
-        ]
-      }
-    },
-    {
-      "id": 2,
-      "proof": {
-        "fact": ["order",2],
-        "rule": [
-          "rule",
-          ["order","?id"],
-          ["inbox","?doc"],
-          ["Order","?doc"],
-          ["inbox",["schema/open",{"id":"?id"}]]
-        ],
-        "because": [
-          {
-            "fact": ["inbox",{"id":2,"status":"opne"}],
-            "given": true
-          },
-          {
-            "fact": ["inbox",{"id":1,"status":"open"}],
-            "given": true
-          },
-          {"check":["Order",["quote",{"id":1,"status":"open"}]]}
-        ]
-      }
-    }
-  ]
-}</code></pre>
+""  "direct": {
+""    "fact": ["order",1],
+""    "rule": [
+""      "rule",
+""      ["order","?id"],
+""      ["inbox","?doc"],
+""      ["Order","?doc"],
+""      ["inbox",["schema/open",{"id":"?id"}]]
+""    ],
+""    "because": [
+""      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
+""      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
+""      {"check":["Order",["quote",{"id":1,"status":"open"}]]}
+""    ]
+""  },
+""  "in find": [
+""    {
+""      "id": 1,
+""      "proof": {
+""        "fact": ["order",1],
+""        "rule": [
+""          "rule",
+""          ["order","?id"],
+""          ["inbox","?doc"],
+""          ["Order","?doc"],
+""          ["inbox",["schema/open",{"id":"?id"}]]
+""        ],
+""        "because": [
+""          {
+""            "fact": ["inbox",{"id":1,"status":"open"}],
+""            "given": true
+""          },
+""          {
+""            "fact": ["inbox",{"id":1,"status":"open"}],
+""            "given": true
+""          },
+""          {
+""            "check": ["Order",["quote",{"id":1,"status":"open"}]]
+""          }
+""        ]
+""      }
+""    },
+""    {
+""      "id": 2,
+""      "proof": {
+""        "fact": ["order",2],
+""        "rule": [
+""          "rule",
+""          ["order","?id"],
+""          ["inbox","?doc"],
+""          ["Order","?doc"],
+""          ["inbox",["schema/open",{"id":"?id"}]]
+""        ],
+""        "because": [
+""          {
+""            "fact": ["inbox",{"id":2,"status":"opne"}],
+""            "given": true
+""          },
+""          {
+""            "fact": ["inbox",{"id":1,"status":"open"}],
+""            "given": true
+""          },
+""          {
+""            "check": ["Order",["quote",{"id":1,"status":"open"}]]
+""          }
+""        ]
+""      }
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <p>No document has the id 3, and <code>why</code> says where the rule stopped: at the goal that looks for one.</p>
@@ -8240,21 +8295,24 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "absent": ["order",3],
-  "because": [
-    {
-      "rule": [
-        "rule",
-        ["order","?id"],
-        ["inbox","?doc"],
-        ["Order","?doc"],
-        ["inbox",["schema/open",{"id":"?id"}]]
-      ],
-      "because": [],
-      "but": {"absent":["inbox",["schema/open",{"id":3}]],"because":[]}
-    }
-  ]
-}</code></pre>
+""  "absent": ["order",3],
+""  "because": [
+""    {
+""      "rule": [
+""        "rule",
+""        ["order","?id"],
+""        ["inbox","?doc"],
+""        ["Order","?doc"],
+""        ["inbox",["schema/open",{"id":"?id"}]]
+""      ],
+""      "because": [],
+""      "but": {
+""        "absent": ["inbox",["schema/open",{"id":3}]],
+""        "because": []
+""      }
+""    }
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="form-not"><code>not</code></h2>
@@ -8308,12 +8366,12 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "and": false,
-  "or": true,
-  "not": false,
-  "stops early": false,
-  "of none": [true,false]
-}</code></pre>
+""  "and": false,
+""  "or": true,
+""  "not": false,
+""  "stops early": false,
+""  "of none": [true,false]
+""}</code></pre>
   </div>
 </div>
 <h2 id="form-unify"><code>=</code></h2>
@@ -8341,9 +8399,9 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"a":"api","t1":"gold","b":"batch","t2":"silver"},
-  {"a":"web","t1":"gold","b":"batch","t2":"silver"}
-]</code></pre>
+""  {"a":"api","t1":"gold","b":"batch","t2":"silver"},
+""  {"a":"web","t1":"gold","b":"batch","t2":"silver"}
+""]</code></pre>
   </div>
 </div>
 <h2 id="form-in"><code>in</code></h2>
@@ -8386,13 +8444,13 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "3 links": true,
-  "a value": true,
-  "links": [
-    {"from":3,"to":4},
-    {"from":5,"to":["some","?next",["link",5,"?next"]]}
-  ]
-}</code></pre>
+""  "3 links": true,
+""  "a value": true,
+""  "links": [
+""    {"from":3,"to":4},
+""    {"from":5,"to":["some","?next",["link",5,"?next"]]}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="Computing with an invented value">
@@ -8434,10 +8492,10 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "written": ["some","?m",["mother","ben","?m"]],
-  "in a query": [{"p":"ben"}],
-  "not eve": ["ben","cy"]
-}</code></pre>
+""  "written": ["some","?m",["mother","ben","?m"]],
+""  "in a query": [{"p":"ben"}],
+""  "not eve": ["ben","cy"]
+""}</code></pre>
   </div>
 </div>
 <h2 id="form-snapshot"><code>snapshot</code></h2>
@@ -8462,15 +8520,15 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  "begin",
-  ["relation","note",["text"]],
-  [
-    "fact",
-    ["note","plain"],
-    ["note",["quote","?x"]],
-    ["note",["quote",[1,2]]]
-  ]
-]</code></pre>
+""  "begin",
+""  ["relation","note",["text"]],
+""  [
+""    "fact",
+""    ["note","plain"],
+""    ["note",["quote","?x"]],
+""    ["note",["quote",[1,2]]]
+""  ]
+""]</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="A snapshot with a recursive lambda">
@@ -8489,71 +8547,74 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "rows": [{"n":4,"f":24}],
-  "saved": [
-    "begin",
-    ["relation","num",["n"]],
-    ["relation","factorial",["n","f"]],
-    [
-      "rule",
-      [
-        "factorial",
-        "?n",
-        [
-          [
-            "lambda",
-            ["n","fact-fn"],
-            [
-              "cond",
-              [["number/lessThanOrEqualTo","n",1],1],
-              [
-                "else",
-                [
-                  "number/multiply",
-                  "n",
-                  ["fact-fn",["number/subtract","n",1]]
-                ]
-              ]
-            ]
-          ],
-          "?n",
-          [
-            [
-              "lambda",
-              [],
-              [
-                "begin",
-                [
-                  "define",
-                  "fact-fn",
-                  [
-                    "lambda",
-                    ["n"],
-                    [
-                      "cond",
-                      [["number/lessThanOrEqualTo","n",1],1],
-                      [
-                        "else",
-                        [
-                          "number/multiply",
-                          "n",
-                          ["fact-fn",["number/subtract","n",1]]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                "fact-fn"
-              ]
-            ]
-          ]
-        ]
-      ],
-      ["num","?n"]
-    ],
-    ["fact",["num",4]]
-  ]
-}</code></pre>
+""  "rows": [{"n":4,"f":24}],
+""  "saved": [
+""    "begin",
+""    ["relation","num",["n"]],
+""    ["relation","factorial",["n","f"]],
+""    [
+""      "rule",
+""      [
+""        "factorial",
+""        "?n",
+""        [
+""          [
+""            "lambda",
+""            ["n","fact-fn"],
+""            [
+""              "cond",
+""              [["number/lessThanOrEqualTo","n",1],1],
+""              [
+""                "else",
+""                [
+""                  "number/multiply",
+""                  "n",
+""                  ["fact-fn",["number/subtract","n",1]]
+""                ]
+""              ]
+""            ]
+""          ],
+""          "?n",
+""          [
+""            [
+""              "lambda",
+""              [],
+""              [
+""                "begin",
+""                [
+""                  "define",
+""                  "fact-fn",
+""                  [
+""                    "lambda",
+""                    ["n"],
+""                    [
+""                      "cond",
+""                      [["number/lessThanOrEqualTo","n",1],1],
+""                      [
+""                        "else",
+""                        [
+""                          "number/multiply",
+""                          "n",
+""                          [
+""                            "fact-fn",
+""                            ["number/subtract","n",1]
+""                          ]
+""                        ]
+""                      ]
+""                    ]
+""                  ]
+""                ],
+""                "fact-fn"
+""              ]
+""            ]
+""          ]
+""        ]
+""      ],
+""      ["num","?n"]
+""    ],
+""    ["fact",["num",4]]
+""  ]
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="A snapshot with schemas">
@@ -8572,40 +8633,40 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  "begin",
-  ["relation","order",["id","total","note"],{"key":["id"]}],
-  ["relation","summed",["id"]],
-  [
-    "schema",
-    "Expr",
-    ["schema/anyOf","value/number?","Sum"],
-    "Sum",
-    {"add":["schema/arrayOf","Expr"]}
-  ],
-  [
-    "schema",
-    "Order",
-    ["schema/open",{"id":"value/integer?","total":"Expr"}]
-  ],
-  [
-    "rule",
-    ["summed","?id"],
-    ["order","?id",{"add":"?parts"},"?_"]
-  ],
-  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
-  [
-    "invariant",
-    [
-      "and",
-      ["order","?id","?total","?note"],
-      [
-        "not",
-        ["Order",{"id":"?id","total":"?total","note":"?note"}]
-      ]
-    ],
-    {"assert":"none"}
-  ]
-]</code></pre>
+""  "begin",
+""  ["relation","order",["id","total","note"],{"key":["id"]}],
+""  ["relation","summed",["id"]],
+""  [
+""    "schema",
+""    "Expr",
+""    ["schema/anyOf","value/number?","Sum"],
+""    "Sum",
+""    {"add":["schema/arrayOf","Expr"]}
+""  ],
+""  [
+""    "schema",
+""    "Order",
+""    ["schema/open",{"id":"value/integer?","total":"Expr"}]
+""  ],
+""  [
+""    "rule",
+""    ["summed","?id"],
+""    ["order","?id",{"add":"?parts"},"?_"]
+""  ],
+""  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
+""  [
+""    "invariant",
+""    [
+""      "and",
+""      ["order","?id","?total","?note"],
+""      [
+""        "not",
+""        ["Order",{"id":"?id","total":"?total","note":"?note"}]
+""      ]
+""    ],
+""    {"assert":"none"}
+""  ]
+""]</code></pre>
   </div>
 </div>
 <h2 id="form-invariant"><code>invariant</code></h2>
@@ -8709,15 +8770,15 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"value":null},
-  {"value":true},
-  {"value":2},
-  {"value":"B"},
-  {"value":"b"},
-  {"value":[1]},
-  {"value":{"k":1}},
-  {"value":["some","?v",["item","?v"]]}
-]</code></pre>
+""  {"value":null},
+""  {"value":true},
+""  {"value":2},
+""  {"value":"B"},
+""  {"value":"b"},
+""  {"value":[1]},
+""  {"value":{"k":1}},
+""  {"value":["some","?v",["item","?v"]]}
+""]</code></pre>
   </div>
 </div>
 <h2 id="assertion-messages">Assertion messages</h2>
@@ -8748,10 +8809,10 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "rows": [{"id":"b","v":50},{"id":"c","v":90}],
-  "clauseCount": 2,
-  "warnings": []
-}</code></pre>
+""  "rows": [{"id":"b","v":50},{"id":"c","v":90}],
+""  "clauseCount": 2,
+""  "warnings": []
+""}</code></pre>
   </div>
 </div>
     </div>
@@ -8844,34 +8905,34 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "add": 10,
-  "add-three": 11,
-  "add-none": 0,
-  "subtract": 4,
-  "multiply": 21,
-  "divide": 3.5,
-  "a third, as text": "1/3",
-  "exact decimals": 0.3,
-  "past 2^53": 9007199254740993,
-  "remainder": 1,
-  "power": 1024,
-  "min": 3,
-  "max": 7,
-  "absolute": 7,
-  "floor": 2,
-  "ceiling": 3,
-  "round": 3,
-  "round to places": 0.67,
-  "toString": "order 42",
-  "grouped": "1,234,567.5",
-  "fromString": 1234567.5,
-  "not a number": null,
-  "equals?": true,
-  "lessThan": false,
-  "greaterThan": true,
-  "lessThanOrEqualTo": true,
-  "greaterThanOrEqualTo": false
-}</code></pre>
+""  "add": 10,
+""  "add-three": 11,
+""  "add-none": 0,
+""  "subtract": 4,
+""  "multiply": 21,
+""  "divide": 3.5,
+""  "a third, as text": "1/3",
+""  "exact decimals": 0.3,
+""  "past 2^53": 9007199254740993,
+""  "remainder": 1,
+""  "power": 1024,
+""  "min": 3,
+""  "max": 7,
+""  "absolute": 7,
+""  "floor": 2,
+""  "ceiling": 3,
+""  "round": 3,
+""  "round to places": 0.67,
+""  "toString": "order 42",
+""  "grouped": "1,234,567.5",
+""  "fromString": 1234567.5,
+""  "not a number": null,
+""  "equals?": true,
+""  "lessThan": false,
+""  "greaterThan": true,
+""  "lessThanOrEqualTo": true,
+""  "greaterThanOrEqualTo": false
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="Division by zero">
@@ -8910,14 +8971,14 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "not": false,
-  "and": false,
-  "or": true,
-  "xor": true,
-  "nand": false,
-  "nor": true,
-  "equals?": true
-}</code></pre>
+""  "not": false,
+""  "and": false,
+""  "or": true,
+""  "xor": true,
+""  "nand": false,
+""  "nor": true,
+""  "equals?": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-string">string</h2>
@@ -8994,44 +9055,44 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "length": 4,
-  "concat": "lionized",
-  "startsWith": true,
-  "endsWith": true,
-  "includes": true,
-  "indexOf": 2,
-  "missing": -1,
-  "join": "a, b, c",
-  "listed": "a, b and c",
-  "split": ["2026","11","13"],
-  "chars": ["a","𝄞","b"],
-  "slice": "2026-11",
-  "last": "lang",
-  "padStart": "07",
-  "padEnd": "7..",
-  "trim": "lion",
-  "toLowerCase": "lion",
-  "toUpperCase": "LION",
-  "replaceAll": "a_b_c",
-  "matches?": true,
-  "boundedMatch": true,
-  "match": {
-    "match": "feat(core):",
-    "index": 0,
-    "groups": ["feat","core"],
-    "named": {"type":"feat","scope":"core"}
-  },
-  "matchAll": ["[1]","[2]"],
-  "normalize": "\"Acme's FY25\" - up 12%...",
-  "numbers": [1250.5,2023,24,-3],
-  "sha256": "fc59487712bbe89b488847b77b5744fb6b815b8fc65ef2ab18149958edb61464",
-  "base64": "lion",
-  "equals?": true,
-  "lessThan": true,
-  "greaterThan": true,
-  "lessThanOrEqualTo": true,
-  "greaterThanOrEqualTo": true
-}</code></pre>
+""  "length": 4,
+""  "concat": "lionized",
+""  "startsWith": true,
+""  "endsWith": true,
+""  "includes": true,
+""  "indexOf": 2,
+""  "missing": -1,
+""  "join": "a, b, c",
+""  "listed": "a, b and c",
+""  "split": ["2026","11","13"],
+""  "chars": ["a","𝄞","b"],
+""  "slice": "2026-11",
+""  "last": "lang",
+""  "padStart": "07",
+""  "padEnd": "7..",
+""  "trim": "lion",
+""  "toLowerCase": "lion",
+""  "toUpperCase": "LION",
+""  "replaceAll": "a_b_c",
+""  "matches?": true,
+""  "boundedMatch": true,
+""  "match": {
+""    "match": "feat(core):",
+""    "index": 0,
+""    "groups": ["feat","core"],
+""    "named": {"type":"feat","scope":"core"}
+""  },
+""  "matchAll": ["[1]","[2]"],
+""  "normalize": "\"Acme's FY25\" - up 12%...",
+""  "numbers": [1250.5,2023,24,-3],
+""  "sha256": "fc59487712bbe89b488847b77b5744fb6b815b8fc65ef2ab18149958edb61464",
+""  "base64": "lion",
+""  "equals?": true,
+""  "lessThan": true,
+""  "greaterThan": true,
+""  "lessThanOrEqualTo": true,
+""  "greaterThanOrEqualTo": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-array">array</h2>
@@ -9096,34 +9157,34 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "make": [1,2,3],
-  "range": [0,1,2,3],
-  "length": 3,
-  "head": 1,
-  "tail": [2,3],
-  "at": 30,
-  "at fallback": null,
-  "slice": [2,3],
-  "lastTwo": [3,4],
-  "concat": [1,2,3],
-  "zip": [[1,"a"],[2,"b"]],
-  "sums of pairs": [11,22,33],
-  "includes?": true,
-  "indexOf": 1,
-  "find": 5,
-  "find fallback": null,
-  "map": [2,3],
-  "filter": [5,4],
-  "flat-map": [1,1,2,2],
-  "group-by": {"odd":[1,3],"even":[2,4]},
-  "reverse": [3,2,1],
-  "sort": [1,2,3],
-  "sort descending": [3,2,1],
-  "reduce": 6,
-  "reductions": [0,1,3,6],
-  "some?": true,
-  "every?": true
-}</code></pre>
+""  "make": [1,2,3],
+""  "range": [0,1,2,3],
+""  "length": 3,
+""  "head": 1,
+""  "tail": [2,3],
+""  "at": 30,
+""  "at fallback": null,
+""  "slice": [2,3],
+""  "lastTwo": [3,4],
+""  "concat": [1,2,3],
+""  "zip": [[1,"a"],[2,"b"]],
+""  "sums of pairs": [11,22,33],
+""  "includes?": true,
+""  "indexOf": 1,
+""  "find": 5,
+""  "find fallback": null,
+""  "map": [2,3],
+""  "filter": [5,4],
+""  "flat-map": [1,1,2,2],
+""  "group-by": {"odd":[1,3],"even":[2,4]},
+""  "reverse": [3,2,1],
+""  "sort": [1,2,3],
+""  "sort descending": [3,2,1],
+""  "reduce": 6,
+""  "reductions": [0,1,3,6],
+""  "some?": true,
+""  "every?": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-value">value</h2>
@@ -9175,26 +9236,26 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "number?": true,
-  "integer?": false,
-  "string?": true,
-  "boolean?": true,
-  "null?": true,
-  "array?": true,
-  "object? of a record": true,
-  "object? of a list": false,
-  "function?": true,
-  "undefined?": false,
-  "symbol? of a module's own symbol": true,
-  "symbol? of text": false,
-  "any?": true,
-  "equals?": true,
-  "compare": -1,
-  "identity": 42,
-  "promise?": true,
-  "force": 3,
-  "force of a plain value": 3
-}</code></pre>
+""  "number?": true,
+""  "integer?": false,
+""  "string?": true,
+""  "boolean?": true,
+""  "null?": true,
+""  "array?": true,
+""  "object? of a record": true,
+""  "object? of a list": false,
+""  "function?": true,
+""  "undefined?": false,
+""  "symbol? of a module's own symbol": true,
+""  "symbol? of text": false,
+""  "any?": true,
+""  "equals?": true,
+""  "compare": -1,
+""  "identity": 42,
+""  "promise?": true,
+""  "force": 3,
+""  "force of a plain value": 3
+""}</code></pre>
   </div>
 </div>
 <p>A rule that invents gives unknowns, and <code>value/unknown?</code> keeps them apart from the values that were given:</p>
@@ -9212,13 +9273,13 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "leads": [
-    ["data",["some","?p",["lead","data","?p"]],true],
-    ["web","ana",false]
-  ],
-  "known leads": ["ana"],
-  "object? of an unknown": false
-}</code></pre>
+""  "leads": [
+""    ["data",["some","?p",["lead","data","?p"]],true],
+""    ["web","ana",false]
+""  ],
+""  "known leads": ["ana"],
+""  "object? of an unknown": false
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-schema">schema</h2>
@@ -9271,32 +9332,32 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "fits?": true,
-  "problems": [
-    {"path":["id"],"expected":"value/integer?","found":"x"},
-    {"path":["name"],"expected":"value/string?"}
-  ],
-  "assert": 3,
-  "includes?": true,
-  "numbers not all whole": false,
-  "strings not numbers": false,
-  "anyOf": true,
-  "allOf": false,
-  "arrayOf": true,
-  "at most two": false,
-  "every value": [
-    {"on":false,"size":"m"},
-    {"on":false,"size":"s"},
-    {"on":true,"size":"m"},
-    {"on":true,"size":"s"}
-  ],
-  "recordOf": false,
-  "optional": true,
-  "extra key": [{"path":["extra"],"found":true}],
-  "open": true,
-  "open with a rest": [{"path":["count"],"expected":"value/string?","found":2}],
-  "called": false
-}</code></pre>
+""  "fits?": true,
+""  "problems": [
+""    {"path":["id"],"expected":"value/integer?","found":"x"},
+""    {"path":["name"],"expected":"value/string?"}
+""  ],
+""  "assert": 3,
+""  "includes?": true,
+""  "numbers not all whole": false,
+""  "strings not numbers": false,
+""  "anyOf": true,
+""  "allOf": false,
+""  "arrayOf": true,
+""  "at most two": false,
+""  "every value": [
+""    {"on":false,"size":"m"},
+""    {"on":false,"size":"s"},
+""    {"on":true,"size":"m"},
+""    {"on":true,"size":"s"}
+""  ],
+""  "recordOf": false,
+""  "optional": true,
+""  "extra key": [{"path":["extra"],"found":true}],
+""  "open": true,
+""  "open with a rest": [{"path":["count"],"expected":"value/string?","found":2}],
+""  "called": false
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="A value that does not fit">
@@ -9329,11 +9390,11 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "scalarsetCount": 3,
-  "fnChaperone": 5,
-  "dependentFits": true,
-  "inductiveElim": 2
-}</code></pre>
+""  "scalarsetCount": 3,
+""  "fnChaperone": 5,
+""  "dependentFits": true,
+""  "inductiveElim": 2
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-object">object</h2>
@@ -9387,26 +9448,26 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "get": 8080,
-  "get-path": "bo",
-  "keys": ["users","port"],
-  "values": [1,2],
-  "entries": [["a",1],["b",2]],
-  "fromEntries": {"a":1,"b":2},
-  "set": {"a":1,"b":2},
-  "remove": {"b":2},
-  "merge": {"a":1,"b":3,"c":4},
-  "keys without port": ["users"],
-  "json-stringify": "{\"a\":[1,2]}",
-  "json-parse exact": 0.3,
-  "missing, with a value to use": "localhost",
-  "has?": true,
-  "has? a key that holds null": true,
-  "call-method": "LION",
-  "call-method-path": "ANA",
-  "get-method": "1+2",
-  "get-method-path": "..bo"
-}</code></pre>
+""  "get": 8080,
+""  "get-path": "bo",
+""  "keys": ["users","port"],
+""  "values": [1,2],
+""  "entries": [["a",1],["b",2]],
+""  "fromEntries": {"a":1,"b":2},
+""  "set": {"a":1,"b":2},
+""  "remove": {"b":2},
+""  "merge": {"a":1,"b":3,"c":4},
+""  "keys without port": ["users"],
+""  "json-stringify": "{\"a\":[1,2]}",
+""  "json-parse exact": 0.3,
+""  "missing, with a value to use": "localhost",
+""  "has?": true,
+""  "has? a key that holds null": true,
+""  "call-method": "LION",
+""  "call-method-path": "ANA",
+""  "get-method": "1+2",
+""  "get-method-path": "..bo"
+""}</code></pre>
   </div>
 </div>
 <p><code>object/new</code> constructs a class that host code binds, as in <a href="#call-host-objects">Call host objects</a>. A value that is not a class fails:</p>
@@ -9450,15 +9511,15 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "speed": {"value":15,"unit":{"m":1,"s":-1}},
-  "twice as far": {"value":240,"unit":{"m":1}},
-  "a little less": {"value":100,"unit":{"m":1}},
-  "back to a distance": {"value":120,"unit":{"m":1}},
-  "no unit left": 1,
-  "area": {"value":14400,"unit":{"m":2}},
-  "in km": 0.12,
-  "farther than 100 m?": true
-}</code></pre>
+""  "speed": {"value":15,"unit":{"m":1,"s":-1}},
+""  "twice as far": {"value":240,"unit":{"m":1}},
+""  "a little less": {"value":100,"unit":{"m":1}},
+""  "back to a distance": {"value":120,"unit":{"m":1}},
+""  "no unit left": 1,
+""  "area": {"value":14400,"unit":{"m":2}},
+""  "in km": 0.12,
+""  "farther than 100 m?": true
+""}</code></pre>
   </div>
 </div>
 <p>A length and a time cannot be added:</p>
@@ -9501,14 +9562,14 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "partial": 15,
-  "apply": 6,
-  "apply after one": 6,
-  "bind": 21,
-  "callback": true,
-  "hole": "LogicError",
-  "mock": 1
-}</code></pre>
+""  "partial": 15,
+""  "apply": 6,
+""  "apply after one": 6,
+""  "bind": 21,
+""  "callback": true,
+""  "hole": "LogicError",
+""  "mock": 1
+""}</code></pre>
   </div>
 </div>
 <p>A continuation stops a computation and resumes it later: an early exit, a resumed one, and a generator that yields its items one at a time:</p>
@@ -9547,14 +9608,14 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "divided": 2,
-  "by zero": {"failed":"number/divide: 1 ÷ 0 has no finite result."},
-  "raised": {
-    "failure": "raised",
-    "message": "{\"code\":\"negative\",\"n\":-2}",
-    "value": {"code":"negative","n":-2}
-  }
-}</code></pre>
+""  "divided": 2,
+""  "by zero": {"failed":"number/divide: 1 ÷ 0 has no finite result."},
+""  "raised": {
+""    "failure": "raised",
+""    "message": "{\"code\":\"negative\",\"n\":-2}",
+""    "value": {"code":"negative","n":-2}
+""  }
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-console">console</h2>
@@ -9631,20 +9692,20 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "count": 4,
-  "countUnique": 3,
-  "sum": 9,
-  "mean": 2.25,
-  "median": 2.5,
-  "argMin": "draft",
-  "argMax": "final",
-  "min": 1,
-  "max": 3,
-  "shortest": [3],
-  "union": [1,2,3],
-  "collect": [1,2,3,3],
-  "unique": [1,2,3]
-}</code></pre>
+""  "count": 4,
+""  "countUnique": 3,
+""  "sum": 9,
+""  "mean": 2.25,
+""  "median": 2.5,
+""  "argMin": "draft",
+""  "argMax": "final",
+""  "min": 1,
+""  "max": 3,
+""  "shortest": [3],
+""  "union": [1,2,3],
+""  "collect": [1,2,3,3],
+""  "unique": [1,2,3]
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-graph">graph</h2>
@@ -9687,39 +9748,39 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "shortestPath": [{"cost":2,"path":["a","c","d"]}],
-  "simplePaths": [
-    {"cost":2,"path":["a","c","d"]},
-    {"cost":3,"path":["a","b","c","d"]}
-  ],
-  "lca": [{"lca":"b","da":1,"db":0}],
-  "dominators": [
-    {"node":"b","dom":"a"},
-    {"node":"c","dom":"a"},
-    {"node":"d","dom":"c"}
-  ],
-  "influence": [
-    {"node":"b","weight":1},
-    {"node":"c","weight":2},
-    {"node":"d","weight":2}
-  ],
-  "pageRank": [{"node":"d","rank":0.390362}],
-  "betweenness": [{"node":"c","score":2}],
-  "components": [{"node":"a","c":"a"}],
-  "stronglyConnected": [{"c":"c"}],
-  "cycles": [],
-  "transitiveReduction": [
-    {"from":"a","to":"b"},
-    {"from":"b","to":"c"},
-    {"from":"c","to":"d"}
-  ],
-  "topologicalOrder": [
-    {"node":"a","position":0},
-    {"node":"b","position":1},
-    {"node":"c","position":2},
-    {"node":"d","position":3}
-  ]
-}</code></pre>
+""  "shortestPath": [{"cost":2,"path":["a","c","d"]}],
+""  "simplePaths": [
+""    {"cost":2,"path":["a","c","d"]},
+""    {"cost":3,"path":["a","b","c","d"]}
+""  ],
+""  "lca": [{"lca":"b","da":1,"db":0}],
+""  "dominators": [
+""    {"node":"b","dom":"a"},
+""    {"node":"c","dom":"a"},
+""    {"node":"d","dom":"c"}
+""  ],
+""  "influence": [
+""    {"node":"b","weight":1},
+""    {"node":"c","weight":2},
+""    {"node":"d","weight":2}
+""  ],
+""  "pageRank": [{"node":"d","rank":0.390362}],
+""  "betweenness": [{"node":"c","score":2}],
+""  "components": [{"node":"a","c":"a"}],
+""  "stronglyConnected": [{"c":"c"}],
+""  "cycles": [],
+""  "transitiveReduction": [
+""    {"from":"a","to":"b"},
+""    {"from":"b","to":"c"},
+""    {"from":"c","to":"d"}
+""  ],
+""  "topologicalOrder": [
+""    {"node":"a","position":0},
+""    {"node":"b","position":1},
+""    {"node":"c","position":2},
+""    {"node":"d","position":3}
+""  ]
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-proof"><code>proof</code></h2>
@@ -9807,27 +9868,27 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "rulesProved": true,
-  "rulesValid": true,
-  "minPct": 30.67,
-  "maxPct": 33.47,
-  "boundsValid": true,
-  "boundsClear30": true,
-  "sensitivity": {
-    "critical": [["base","a",2]],
-    "holds": true,
-    "minCutSize": 1,
-    "minimalCuts": [[["base","a",2]]],
-    "redundant": [],
-    "resilient": false
-  },
-  "covenantProved": false,
-  "counterexample": {"?r":238,"?c":162},
-  "facts": [["base","a",2]],
-  "assumptions": [["blocked","a"]],
-  "lawsProved": true,
-  "verifyVerdict": "fuzzed"
-}</code></pre>
+""  "rulesProved": true,
+""  "rulesValid": true,
+""  "minPct": 30.67,
+""  "maxPct": 33.47,
+""  "boundsValid": true,
+""  "boundsClear30": true,
+""  "sensitivity": {
+""    "critical": [["base","a",2]],
+""    "holds": true,
+""    "minCutSize": 1,
+""    "minimalCuts": [[["base","a",2]]],
+""    "redundant": [],
+""    "resilient": false
+""  },
+""  "covenantProved": false,
+""  "counterexample": {"?r":238,"?c":162},
+""  "facts": [["base","a",2]],
+""  "assumptions": [["blocked","a"]],
+""  "lawsProved": true,
+""  "verifyVerdict": "fuzzed"
+""}</code></pre>
   </div>
 </div>
 <div class="playground" data-playground="Proof transport">
@@ -9878,21 +9939,21 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "sameAsFromParts": true,
-  "elapsedMinutes": 155,
-  "nextDay": "2026-03-04T16:40Z",
-  "parts": {
-    "year": 2026,
-    "month": 3,
-    "day": 3,
-    "hour": 16,
-    "minute": 40,
-    "second": 0,
-    "ms": 0,
-    "dayOfWeek": 2
-  },
-  "virtualClock": {"now":1500,"fired":[]}
-}</code></pre>
+""  "sameAsFromParts": true,
+""  "elapsedMinutes": 155,
+""  "nextDay": "2026-03-04T16:40Z",
+""  "parts": {
+""    "year": 2026,
+""    "month": 3,
+""    "day": 3,
+""    "hour": 16,
+""    "minute": 40,
+""    "second": 0,
+""    "ms": 0,
+""    "dayOfWeek": 2
+""  },
+""  "virtualClock": {"now":1500,"fired":[]}
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-db"><code>db</code></h2>
@@ -9939,19 +10000,19 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "pulled": {"title":"Widget","prices":[15]},
-  "searched": 1,
-  "describedRows": 1,
-  "then": [10],
-  "after": [15],
-  "filtered": ["Widget"],
-  "txCount": 2,
-  "t1Datoms": 2,
-  "historyCount": 3,
-  "scratchHistory": 0,
-  "excisions": 0,
-  "searchTop": "i1"
-}</code></pre>
+""  "pulled": {"title":"Widget","prices":[15]},
+""  "searched": 1,
+""  "describedRows": 1,
+""  "then": [10],
+""  "after": [15],
+""  "filtered": ["Widget"],
+""  "txCount": 2,
+""  "t1Datoms": 2,
+""  "historyCount": 3,
+""  "scratchHistory": 0,
+""  "excisions": 0,
+""  "searchTop": "i1"
+""}</code></pre>
   </div>
 </div>
 <h2 id="module-symbols">Module symbols</h2>
@@ -10050,10 +10111,10 @@ lion ui calibrate calibration-suite.json</code></pre></div>
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>[
-  {"from":"a","to":"b","label":"a→b"},
-  {"from":"a","to":"c","label":"a→c"},
-  {"from":"b","to":"c","label":"b→c"}
-]</code></pre>
+""  {"from":"a","to":"b","label":"a→b"},
+""  {"from":"a","to":"c","label":"a→c"},
+""  {"from":"b","to":"c","label":"b→c"}
+""]</code></pre>
   </div>
 </div>
 <p>Every person has a mother, and every mother is a person. Each mother a rule invents would be a person who needs a mother of her own, so the second rule is refused, and the message names the rule that would invent:</p>
@@ -10855,29 +10916,29 @@ for (const { pointer, value, meaning } of flattenAnalysis(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "standing": [{"id":"fact:cas-probe","doc":"doc:storage"}],
-  "provenance": {
-    "fact": ["standing_fact","fact:cas-probe","doc:storage"],
-    "rule": [
-      "rule",
-      ["standing_fact","?id","?doc"],
-      ["cited_fact","?id","?doc","?_"],
-      ["not",["retracted","?id"]]
-    ],
-    "because": [
-      {
-        "fact": [
-          "cited_fact",
-          "fact:cas-probe",
-          "doc:storage",
-          "sha256:cas01"
-        ],
-        "given": true
-      },
-      {"absent":["retracted","fact:cas-probe"],"because":[]}
-    ]
-  }
-}</code></pre>
+""  "standing": [{"id":"fact:cas-probe","doc":"doc:storage"}],
+""  "provenance": {
+""    "fact": ["standing_fact","fact:cas-probe","doc:storage"],
+""    "rule": [
+""      "rule",
+""      ["standing_fact","?id","?doc"],
+""      ["cited_fact","?id","?doc","?_"],
+""      ["not",["retracted","?id"]]
+""    ],
+""    "because": [
+""      {
+""        "fact": [
+""          "cited_fact",
+""          "fact:cas-probe",
+""          "doc:storage",
+""          "sha256:cas01"
+""        ],
+""        "given": true
+""      },
+""      {"absent":["retracted","fact:cas-probe"],"because":[]}
+""    ]
+""  }
+""}</code></pre>
   </div>
 </div>
 <h2 id="release-rex-0-1" data-cli-release="0.26.0">@lionlang/rex 0.1.0, @lionlang/cli 0.26.0 &amp; @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace &amp; Verified Dark Theme</h2>
@@ -10992,9 +11053,9 @@ for (const { pointer, value, meaning } of flattenAnalysis(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "blockedNow": [{"b":"block:prod-ssh","r":"protected-user-pane"}],
-  "afterApproval": []
-}</code></pre>
+""  "blockedNow": [{"b":"block:prod-ssh","r":"protected-user-pane"}],
+""  "afterApproval": []
+""}</code></pre>
   </div>
 </div>
 <h2 id="release-0-26" data-release="0.26.0" data-cli-release="0.25.0">@lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 &amp; @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* &amp; Search, Dependent Schemas &amp; Verified UI</h2>
@@ -11025,12 +11086,12 @@ for (const { pointer, value, meaning } of flattenAnalysis(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "beforeTier": "gold",
-  "searchTopId": "api",
-  "depValid": true,
-  "depInvalid": false,
-  "tiers": ["platinum","silver"]
-}</code></pre>
+""  "beforeTier": "gold",
+""  "searchTopId": "api",
+""  "depValid": true,
+""  "depInvalid": false,
+""  "tiers": ["platinum","silver"]
+""}</code></pre>
   </div>
 </div>
 <h2 id="release-0-25" data-release="0.25.0" data-cli-release="0.24.0">@lionlang/core 0.25.0, @lionlang/cli 0.24.0 &amp; @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize &amp; Public UI Artifacts</h2>
@@ -11076,12 +11137,12 @@ for (const { pointer, value, meaning } of flattenAnalysis(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "forallValid": true,
-  "pdrLemmas": ["x &gt;= 0"],
-  "pdrValid": true,
-  "optimalCost": 2380,
-  "optValid": true
-}</code></pre>
+""  "forallValid": true,
+""  "pdrLemmas": ["x &gt;= 0"],
+""  "pdrValid": true,
+""  "optimalCost": 2380,
+""  "optValid": true
+""}</code></pre>
   </div>
 </div>
 <h2 id="release-0-24" data-release="0.24.0" data-cli-release="0.23.0">@lionlang/core 0.24.0 &amp; @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction &amp; Proof Inspector</h2>
@@ -11729,23 +11790,23 @@ for (const { pointer, value, meaning } of flattenAnalysis(
   <div class="playground-output">
     <span class="playground-status is-ok">result</span>
     <pre class="playground-result"><code>{
-  "first": {
-    "totals": [{"team":"ops","amount":70},{"team":"web","amount":520}],
-    "idle": ["lab"]
-  },
-  "added": {
-    "totals": [
-      {"team":"lab","amount":5},
-      {"team":"ops","amount":70},
-      {"team":"web","amount":520}
-    ],
-    "idle": []
-  },
-  "retracted": {
-    "totals": [{"team":"lab","amount":5},{"team":"web","amount":520}],
-    "idle": ["ops"]
-  }
-}</code></pre>
+""  "first": {
+""    "totals": [{"team":"ops","amount":70},{"team":"web","amount":520}],
+""    "idle": ["lab"]
+""  },
+""  "added": {
+""    "totals": [
+""      {"team":"lab","amount":5},
+""      {"team":"ops","amount":70},
+""      {"team":"web","amount":520}
+""    ],
+""    "idle": []
+""  },
+""  "retracted": {
+""    "totals": [{"team":"lab","amount":5},{"team":"web","amount":520}],
+""    "idle": ["ops"]
+""  }
+""}</code></pre>
   </div>
 </div>
 <p>The answers are what a database that had derived nothing would give; only the order answers are found in can differ, which is one more reason to sort with <a href="#query-options"><code>"order"</code></a> when order matters. A rule that <a href="#form-exists">invents</a>, a key, and an equality rule are followed the same way, whatever the rule's goals look like. The answers of a rule that invents are counted as rows are, and each is asked, at the end of the stage it is first held in, whether a row held by then gives its head. Two values that a key or an equality rule makes one are a pair with candidates of its own: a row that holds a value its class no longer writes ends at the level the pair is held from, and is kept beside the row it became, so taking away the fact that made two unknowns one gives back the rows that held them apart. A row that comes beside a row with its key is read from the level after, when the pair has made the two one, so no rule finds two rows with one key, not even a rule of the group that derives them. <a href="#form-why"><code>why</code></a> finds the answer that gives a row when it is asked, from the level the row is held from, so a change keeps no explanations and works none out; where a key or an equality rule made values one, it derives the group's answers again once after a change. Two kinds of relation cannot be followed row by row: one whose rule holds a function from the host that does not say it reads only its arguments, and one whose rule reads a changed relation through a schema instead of a relation goal. Lion derives such a relation again and compares it with what it was, so the relations that read it are still followed. It does so when something has read the relation since the last change; otherwise nobody is waiting for it, and it is forgotten until something reads it.</p>

@@ -12,6 +12,9 @@ import { numbersIn } from "@/modules/lib/numerals";
 import { checkMaxInputLength, hasNestedQuantifierDepth, isValidMaxLength } from "@/modules/lib/regex-safety-kernel";
 import { combining, over, overEffect, slicing } from "@/modules/lib/shared";
 
+const regexPatternError = (name: string, kind: string, detail: string) =>
+  logicError(`${name} regex error (${kind}): ${detail}.`);
+
 const onTwo = <A>(operate: (text: string, other: string) => A) =>
   over([Schema.String, Schema.String], operate);
 
@@ -28,12 +31,12 @@ const compilePattern = (name: string, pattern: string, flags: string, global: bo
   const effective = `${global ? "g" : ""}u${uniqueFlags}`;
   const safetyIssue = findCatastrophicRegexIssue(pattern);
   if (safetyIssue !== undefined) {
-    return logicError(`${name}: unsafe pattern ${JSON.stringify(pattern)}: ${safetyIssue}.`);
+    return regexPatternError(name, "unsafe pattern", `${JSON.stringify(pattern)}: ${safetyIssue}`);
   }
   try {
     return Effect.succeed(new RegExp(pattern, effective));
   } catch (error) {
-    return logicError(`${name}: invalid pattern ${JSON.stringify(pattern)}: ${errorMessage(error)}.`);
+    return regexPatternError(name, "invalid pattern", `${JSON.stringify(pattern)}: ${errorMessage(error)}`);
   }
 };
 
@@ -92,16 +95,16 @@ const onPattern = <A>(name: string, global: boolean, run: (text: string, re: Reg
   if (options !== undefined) {
     for (const key of Object.keys(options)) {
       if (key !== "maxLength") {
-        return logicError(`${name}: unknown option ${JSON.stringify(key)}. Options are "maxLength".`);
+        return regexPatternError(name, "unknown option", JSON.stringify(key));
       }
     }
     const maxLength = options.maxLength;
     if (maxLength !== undefined) {
       if (((typeof maxLength) !== "number") || !(Number.isInteger(maxLength)) || !(isValidMaxLength(maxLength))) {
-        return logicError(`${name}: maxLength must be a non-negative integer, but found ${JSON.stringify(maxLength)}.`);
+        return regexPatternError(name, "invalid maxLength", JSON.stringify(maxLength));
       }
       if (!(checkMaxInputLength(text.length, maxLength))) {
-        return logicError(`${name}: input length ${text.length} exceeds maxLength ${maxLength}.`);
+        return regexPatternError(name, "exceeds maxLength", `${text.length} > ${maxLength}`);
       }
     }
   }

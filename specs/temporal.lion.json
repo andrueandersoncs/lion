@@ -13,8 +13,6 @@
     {
       "from": "@/errors/evaluation",
       "names": [
-        "expects",
-        "expectsField",
         "logicError",
         "mustReturn"
       ]
@@ -34,7 +32,8 @@
     {
       "from": "@/logic/bmc",
       "names": [
-        "optionsObjectError"
+        "optionsObjectError",
+        "proofSpecError"
       ]
     },
     {
@@ -3177,6 +3176,47 @@
       ]
     },
     {
+      "name": "temporalSpecError",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "caller",
+          "string"
+        ],
+        [
+          "kind",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "body": [
+        "logicError",
+        [
+          "template",
+          "caller",
+          [
+            "quote",
+            " temporal spec error ("
+          ],
+          "kind",
+          [
+            "quote",
+            "): "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
       "name": "maxStatesError",
       "export": false,
       "runtimeOnly": true,
@@ -3192,19 +3232,15 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        "temporalSpecError",
+        "caller",
+        [
+          "quote",
+          "maxStates"
+        ],
         [
           "template",
-          "caller",
-          [
-            "quote",
-            " exceeded maxStates ("
-          ],
-          "maxStates",
-          [
-            "quote",
-            ") during state-space exploration."
-          ]
+          "maxStates"
         ]
       ]
     },
@@ -3284,23 +3320,18 @@
           [
             "return",
             [
-              "logicError",
+              "temporalSpecError",
+              "caller",
+              [
+                "quote",
+                "step arity"
+              ],
               [
                 "template",
-                "caller",
-                [
-                  "quote",
-                  " expects a "
-                ],
                 "expected",
                 [
                   "quote",
-                  "-argument "
-                ],
-                "signature",
-                [
-                  "quote",
-                  " step function, but found a lambda taking "
+                  "/"
                 ],
                 [
                   ".",
@@ -3310,10 +3341,6 @@
                     "parameters"
                   ],
                   "length"
-                ],
-                [
-                  "quote",
-                  " argument(s)."
                 ]
               ]
             ]
@@ -3345,20 +3372,13 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        "temporalSpecError",
+        "caller",
         [
-          "template",
-          "caller",
-          [
-            "quote",
-            " step relation \""
-          ],
-          "name",
-          [
-            "quote",
-            "\" must have 2 (from, to) or 3 (from, action, to) columns."
-          ]
-        ]
+          "quote",
+          "step columns"
+        ],
+        "name"
       ]
     },
     {
@@ -3406,36 +3426,16 @@
       ],
       "returns": "",
       "body": [
-        "logicError",
+        "temporalSpecError",
+        "label",
         [
-          "template",
-          "label",
-          [
-            "quote",
-            " relation \""
-          ],
-          [
-            ".",
-            "rel",
-            "name"
-          ],
-          [
-            "quote",
-            "\" must have 1 column, but has "
-          ],
-          [
-            ".",
-            [
-              ".",
-              "rel",
-              "columns"
-            ],
-            "length"
-          ],
-          [
-            "quote",
-            "."
-          ]
+          "quote",
+          "relation columns"
+        ],
+        [
+          ".",
+          "rel",
+          "name"
         ]
       ]
     },
@@ -3858,14 +3858,16 @@
         [
           "return",
           [
-            "expectsField",
+            "temporalSpecError",
             "caller",
             [
               "quote",
               "init"
             ],
-            "an array of initial states or a 1-column relation",
-            "init"
+            [
+              "show",
+              "init"
+            ]
           ]
         ]
       ]
@@ -4354,14 +4356,16 @@
             [
               "return",
               [
-                "expectsField",
+                "temporalSpecError",
                 "caller",
                 [
                   "quote",
                   "step"
                 ],
-                "a function or a 2/3-column relation",
-                "step"
+                [
+                  "show",
+                  "step"
+                ]
               ]
             ]
           ]
@@ -4545,17 +4549,16 @@
                     [
                       "else",
                       [
-                        "mustReturn",
+                        "temporalSpecError",
+                        "caller",
                         [
-                          "template",
-                          "caller",
-                          [
-                            "quote",
-                            " step function without \"actions\""
-                          ]
+                          "quote",
+                          "transitions"
                         ],
-                        "an array of transitions",
-                        "raw"
+                        [
+                          "show",
+                          "raw"
+                        ]
                       ]
                     ]
                   ]
@@ -4676,11 +4679,13 @@
             [
               "return",
               [
-                "expectsField",
+                "temporalSpecError",
                 "caller",
                 "key",
-                "an array of strings",
-                "value"
+                [
+                  "show",
+                  "value"
+                ]
               ]
             ]
           ]
@@ -5125,21 +5130,21 @@
                   [
                     "yield*",
                     [
-                      "logicError",
+                      "temporalSpecError",
+                      "caller",
+                      [
+                        "quote",
+                        "symmetry canonicalizer"
+                      ],
                       [
                         "template",
-                        "caller",
                         [
                           "quote",
-                          " symmetry canonicalizer is not idempotent on "
+                          "non-idempotent "
                         ],
                         [
                           "show",
                           "canonical"
-                        ],
-                        [
-                          "quote",
-                          "."
                         ]
                       ]
                     ]
@@ -5197,29 +5202,21 @@
                       [
                         "yield*",
                         [
-                          "logicError",
+                          "temporalSpecError",
+                          "caller",
+                          [
+                            "quote",
+                            "symmetry canonicalizer"
+                          ],
                           [
                             "template",
-                            "caller",
                             [
                               "quote",
-                              " symmetry canonicalizer does not preserve the checked property for state "
+                              "property mismatch "
                             ],
                             [
                               "show",
                               "rawState"
-                            ],
-                            [
-                              "quote",
-                              " and canonical "
-                            ],
-                            [
-                              "show",
-                              "canonical"
-                            ],
-                            [
-                              "quote",
-                              "."
                             ]
                           ]
                         ]
@@ -5289,29 +5286,21 @@
                   [
                     "yield*",
                     [
-                      "logicError",
+                      "temporalSpecError",
+                      "caller",
+                      [
+                        "quote",
+                        "symmetry canonicalizer"
+                      ],
                       [
                         "template",
-                        "caller",
                         [
                           "quote",
-                          " symmetry canonicalizer is not step-equivariant for state "
+                          "non-equivariant "
                         ],
                         [
                           "show",
                           "rawState"
-                        ],
-                        [
-                          "quote",
-                          " and canonical "
-                        ],
-                        [
-                          "show",
-                          "canonical"
-                        ],
-                        [
-                          "quote",
-                          "."
                         ]
                       ]
                     ]
@@ -7224,8 +7213,19 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  "proof/liveness cannot combine symmetry reduction with temporal liveness checking (symmetry is sound for safety invariants only)."
+                  "proofSpecError",
+                  [
+                    "quote",
+                    "proof/liveness"
+                  ],
+                  [
+                    "quote",
+                    "symmetry"
+                  ],
+                  [
+                    "quote",
+                    "safety only"
+                  ]
                 ]
               ]
             ]
@@ -7627,10 +7627,19 @@
               [
                 "yield*",
                 [
-                  "expects",
-                  "proof/refines",
-                  "abstract.step to be a predicate/step function or relation",
-                  "step"
+                  "temporalSpecError",
+                  [
+                    "quote",
+                    "proof/refines"
+                  ],
+                  [
+                    "quote",
+                    "abstract.step"
+                  ],
+                  [
+                    "show",
+                    "step"
+                  ]
                 ]
               ]
             ]
@@ -8771,8 +8780,19 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  "proof/refines expects \"concrete\" and \"abstract\" spec objects."
+                  "temporalSpecError",
+                  [
+                    "quote",
+                    "proof/refines"
+                  ],
+                  [
+                    "quote",
+                    "spec"
+                  ],
+                  [
+                    "quote",
+                    "concrete/abstract"
+                  ]
                 ]
               ]
             ]
@@ -8802,14 +8822,22 @@
               [
                 "yield*",
                 [
-                  "expectsField",
-                  "proof/refines",
-                  "map",
-                  "a refinement mapping function",
+                  "temporalSpecError",
                   [
-                    ".",
-                    "spec",
+                    "quote",
+                    "proof/refines"
+                  ],
+                  [
+                    "quote",
                     "map"
+                  ],
+                  [
+                    "show",
+                    [
+                      ".",
+                      "spec",
+                      "map"
+                    ]
                   ]
                 ]
               ]

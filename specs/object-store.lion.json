@@ -1194,7 +1194,17 @@
                           [
                             "kv",
                             "message",
-                            "Manifest CAS update failed after maximum retries."
+                            [
+                              "objectStoreMsg",
+                              [
+                                "quote",
+                                "manifest"
+                              ],
+                              [
+                                "quote",
+                                "CAS max retries"
+                              ]
+                            ]
                           ]
                         ]
                       ]
@@ -2074,19 +2084,22 @@
                                 "kv",
                                 "message",
                                 [
-                                  "template",
+                                  "objectStoreMsg",
                                   [
                                     "quote",
-                                    "Missing checkpoint object \""
+                                    "checkpoint"
                                   ],
                                   [
-                                    ".",
-                                    "best",
-                                    "path"
-                                  ],
-                                  [
-                                    "quote",
-                                    "\"."
+                                    "template",
+                                    [
+                                      "quote",
+                                      "missing "
+                                    ],
+                                    [
+                                      ".",
+                                      "best",
+                                      "path"
+                                    ]
                                   ]
                                 ]
                               ]
@@ -3817,15 +3830,18 @@
                                   "kv",
                                   "message",
                                   [
-                                    "template",
+                                    "objectStoreMsg",
                                     [
                                       "quote",
-                                      "Clone prefix \""
+                                      "clone"
                                     ],
-                                    "clonePrefix",
                                     [
-                                      "quote",
-                                      "\" already initialized."
+                                      "template",
+                                      "clonePrefix",
+                                      [
+                                        "quote",
+                                        " initialized"
+                                      ]
                                     ]
                                   ]
                                 ]
@@ -4054,21 +4070,12 @@
                                 "kv",
                                 "message",
                                 [
-                                  "template",
+                                  "objectStoreMsg",
                                   [
                                     "quote",
-                                    "Corrupt Prolly block \""
+                                    "Corrupt Prolly block"
                                   ],
-                                  "hash",
-                                  [
-                                    "quote",
-                                    "\": content hash mismatch (got "
-                                  ],
-                                  "actual",
-                                  [
-                                    "quote",
-                                    ")."
-                                  ]
+                                  "hash"
                                 ]
                               ]
                             ]
@@ -4766,6 +4773,43 @@
   ],
   "functions": [
     {
+      "name": "objectStoreMsg",
+      "export": false,
+      "functionDecl": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "return",
+        [
+          "template",
+          [
+            "quote",
+            "Object store error ("
+          ],
+          "subject",
+          [
+            "quote",
+            "): "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
+    {
       "name": "copyBytes",
       "export": false,
       "runtimeOnly": true,
@@ -4830,15 +4874,18 @@
             "kv",
             "message",
             [
-              "template",
+              "objectStoreMsg",
               [
                 "quote",
-                "Object \""
+                "CAS"
               ],
-              "path",
               [
-                "quote",
-                "\" already exists (CAS failed)."
+                "template",
+                "path",
+                [
+                  "quote",
+                  " exists"
+                ]
               ]
             ]
           ]
@@ -5142,15 +5189,139 @@
             "kv",
             "message",
             [
-              "template",
+              "objectStoreMsg",
               [
                 "quote",
-                "Writer epoch "
+                "writer"
               ],
-              "epoch",
+              [
+                "template",
+                [
+                  "quote",
+                  "epoch "
+                ],
+                "epoch",
+                [
+                  "quote",
+                  " fenced"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "isObjectStoreFenceError",
+      "doc": "Returns true when an error represents a transient object-store writer-epoch fence, ConflictError, or manifest CAS contention.",
+      "export": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "err",
+          "unknown"
+        ]
+      ],
+      "returns": "boolean",
+      "body": [
+        "begin",
+        [
+          "define",
+          "msg",
+          [
+            "cond",
+            [
+              [
+                "instanceof",
+                "err",
+                "Error"
+              ],
+              [
+                ".",
+                "err",
+                "message"
+              ]
+            ],
+            [
+              "else",
+              [
+                "ts/call",
+                [
+                  "global",
+                  "String"
+                ],
+                "err"
+              ]
+            ]
+          ]
+        ],
+        [
+          "or",
+          [
+            "instanceof",
+            "err",
+            "ConflictError"
+          ],
+          [
+            ".call",
+            "msg",
+            "includes",
+            [
+              "quote",
+              "ConflictError"
+            ]
+          ],
+          [
+            "and",
+            [
+              ".call",
+              "msg",
+              "includes",
               [
                 "quote",
-                " is fenced."
+                "epoch "
+              ]
+            ],
+            [
+              ".call",
+              "msg",
+              "includes",
+              [
+                "quote",
+                "fenced"
+              ]
+            ]
+          ],
+          [
+            "and",
+            [
+              ".call",
+              "msg",
+              "includes",
+              [
+                "quote",
+                "CAS update failed"
+              ]
+            ],
+            [
+              "or",
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "manifest"
+                ]
+              ],
+              [
+                ".call",
+                "msg",
+                "includes",
+                [
+                  "quote",
+                  "Manifest"
+                ]
               ]
             ]
           ]
@@ -6479,18 +6650,14 @@
                     "kv",
                     "message",
                     [
-                      "template",
+                      "objectStoreMsg",
                       [
                         "quote",
-                        "Object store error: "
+                        "io"
                       ],
                       [
                         "errorMessage",
                         "error"
-                      ],
-                      [
-                        "quote",
-                        "."
                       ]
                     ]
                   ]
@@ -6846,16 +7013,19 @@
                               "kv",
                               "message",
                               [
-                                "template",
+                                "objectStoreMsg",
                                 [
                                   "quote",
-                                  "Cannot commit missing object \""
+                                  "commit"
                                 ],
-                                "norm",
-                                "name",
                                 [
-                                  "quote",
-                                  "\"."
+                                  "template",
+                                  [
+                                    "quote",
+                                    "missing "
+                                  ],
+                                  "norm",
+                                  "name"
                                 ]
                               ]
                             ]
@@ -7404,16 +7574,12 @@
                       "kv",
                       "message",
                       [
-                        "template",
+                        "objectStoreMsg",
                         [
                           "quote",
-                          "Object store error: "
+                          "io"
                         ],
-                        "detail",
-                        [
-                          "quote",
-                          "."
-                        ]
+                        "detail"
                       ]
                     ]
                   ]
@@ -7803,10 +7969,10 @@
                           "kv",
                           "message",
                           [
-                            "template",
+                            "objectStoreMsg",
                             [
                               "quote",
-                              "Object store error: "
+                              "io"
                             ],
                             [
                               "errorMessage",
@@ -7815,10 +7981,6 @@
                                 "first",
                                 "failure"
                               ]
-                            ],
-                            [
-                              "quote",
-                              "."
                             ]
                           ]
                         ]

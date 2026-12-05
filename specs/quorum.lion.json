@@ -350,24 +350,27 @@
                         "kv",
                         "message",
                         [
-                          "template",
+                          "quorumMsg",
                           [
                             "quote",
-                            "Invalid persisted quorum state at \""
+                            "state"
                           ],
                           [
-                            ".",
-                            "this",
-                            "path"
-                          ],
-                          [
-                            "quote",
-                            "\": "
-                          ],
-                          "detail",
-                          [
-                            "quote",
-                            "."
+                            "template",
+                            [
+                              "quote",
+                              "invalid "
+                            ],
+                            [
+                              ".",
+                              "this",
+                              "path"
+                            ],
+                            [
+                              "quote",
+                              ": "
+                            ],
+                            "detail"
                           ]
                         ]
                       ]
@@ -2484,24 +2487,27 @@
                                 "kv",
                                 "message",
                                 [
-                                  "template",
+                                  "quorumMsg",
                                   [
                                     "quote",
-                                    "Cannot compact quorum log to index "
-                                  ],
-                                  "target",
-                                  [
-                                    "quote",
-                                    " past lastApplied ("
+                                    "compact"
                                   ],
                                   [
-                                    ".",
-                                    "this",
-                                    "_lastApplied"
-                                  ],
-                                  [
-                                    "quote",
-                                    ")."
+                                    "template",
+                                    [
+                                      "quote",
+                                      "index="
+                                    ],
+                                    "target",
+                                    [
+                                      "quote",
+                                      ">"
+                                    ],
+                                    [
+                                      ".",
+                                      "this",
+                                      "_lastApplied"
+                                    ]
                                   ]
                                 ]
                               ]
@@ -5026,19 +5032,22 @@
                           "this",
                           "conflict",
                           [
-                            "template",
+                            "quorumMsg",
                             [
                               "quote",
-                              "Node \""
+                              "leader"
                             ],
                             [
-                              ".",
-                              "this",
-                              "nodeId"
-                            ],
-                            [
-                              "quote",
-                              "\" is not the quorum leader."
+                              "template",
+                              [
+                                ".",
+                                "this",
+                                "nodeId"
+                              ],
+                              [
+                                "quote",
+                                " not leader"
+                              ]
                             ]
                           ]
                         ]
@@ -5114,41 +5123,44 @@
                           "this",
                           "conflict",
                           [
-                            "template",
+                            "quorumMsg",
                             [
                               "quote",
-                              "Quorum unreachable on node \""
+                              "quorum"
                             ],
                             [
-                              ".",
-                              "this",
-                              "nodeId"
-                            ],
-                            [
-                              "quote",
-                              "\" (requires "
-                            ],
-                            [
-                              ".",
-                              "this",
-                              "quorumSize"
-                            ],
-                            [
-                              "quote",
-                              " of "
-                            ],
-                            [
-                              ".",
+                              "template",
                               [
                                 ".",
                                 "this",
-                                "peers"
+                                "nodeId"
                               ],
-                              "length"
-                            ],
-                            [
-                              "quote",
-                              ")."
+                              [
+                                "quote",
+                                " unreachable ("
+                              ],
+                              [
+                                ".",
+                                "this",
+                                "quorumSize"
+                              ],
+                              [
+                                "quote",
+                                "/"
+                              ],
+                              [
+                                ".",
+                                [
+                                  ".",
+                                  "this",
+                                  "peers"
+                                ],
+                                "length"
+                              ],
+                              [
+                                "quote",
+                                ")"
+                              ]
                             ]
                           ]
                         ]
@@ -5384,28 +5396,31 @@
                           "this",
                           "conflict",
                           [
-                            "template",
+                            "quorumMsg",
                             [
                               "quote",
-                              "Quorum commit failed at index "
+                              "commit"
                             ],
                             [
-                              ".",
-                              "entry",
-                              "index"
-                            ],
-                            [
-                              "quote",
-                              " on node \""
-                            ],
-                            [
-                              ".",
-                              "this",
-                              "nodeId"
-                            ],
-                            [
-                              "quote",
-                              "\"."
+                              "template",
+                              [
+                                "quote",
+                                "index "
+                              ],
+                              [
+                                ".",
+                                "entry",
+                                "index"
+                              ],
+                              [
+                                "quote",
+                                " @"
+                              ],
+                              [
+                                ".",
+                                "this",
+                                "nodeId"
+                              ]
                             ]
                           ]
                         ]
@@ -6111,6 +6126,43 @@
     }
   ],
   "functions": [
+    {
+      "name": "quorumMsg",
+      "export": false,
+      "functionDecl": true,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "return",
+        [
+          "template",
+          [
+            "quote",
+            "Quorum consensus error ("
+          ],
+          "subject",
+          [
+            "quote",
+            "): "
+          ],
+          "detail",
+          [
+            "quote",
+            "."
+          ]
+        ]
+      ]
+    },
     {
       "name": "cloneState",
       "export": false,

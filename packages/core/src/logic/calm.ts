@@ -57,6 +57,9 @@ export type CoordinationKind = | "assuming"
 const calmRuleReason = (headName: string, reason: string): string =>
   `Rule for "${headName}" ${reason}.`;
 
+const calmCoordMsg = (subject: string, detail: string): string =>
+  `CALM coordination required (${subject}): ${detail}.`;
+
 /** Constructs a versioned v1 MonotonicDelta payload from wire-encoded confluent facts. */
 const buildMonotonicDelta = (facts: readonly (readonly unknown[])[]): MonotonicDelta =>
   ({ facts, "kind": "lion-monotonic-delta", "version": 1 });
@@ -202,7 +205,7 @@ const propagateDependencies = (deps: ReadonlyMap<string, ReadonlySet<string>>, c
       const dep = ([...(bodyDeps)]).find(((d) => (coordinated).has(d)));
       if (dep !== undefined) {
         (coordinated).add(headName);
-        (points).push({ "kind": "dependency", "reason": `Relation "${headName}" depends on coordinated relation "${dep}".`, "target": headName });
+        (points).push({ "kind": "dependency", "reason": calmCoordMsg(headName, `depends on ${dep}`), "target": headName });
         changed = true;
       }
     }
@@ -218,7 +221,7 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
     if (!(isLatticeKeyed(relation))) {
       (coordinated).add(relation.name);
       const uncertified = uncertifiedCustomMerges(relation);
-      (points).push(((uncertified).length > 0 ? { "kind": "non-lattice-aggregate", "reason": `Keyed relation "${relation.name}" uses an uncertified custom merge on ${((uncertified).map(((c) => `"${c}"`))).join(", ")} (not proved associative, commutative, and idempotent).`, "target": relation.name } : { "kind": "unmerged-keyed-upsert", "reason": `Keyed relation "${relation.name}" overwrites non-key columns without a lattice merge.`, "target": relation.name }));
+      (points).push(((uncertified).length > 0 ? { "kind": "non-lattice-aggregate", "reason": calmCoordMsg(relation.name, `uncertified merge ${((uncertified).map(((c) => `"${c}"`))).join(", ")}`), "target": relation.name } : { "kind": "unmerged-keyed-upsert", "reason": calmCoordMsg(relation.name, "non-lattice upsert"), "target": relation.name }));
     }
   }
   const deps = new Map<string, Set<string>>();
@@ -230,7 +233,7 @@ export const analyzeCalm = (database: LogicDatabase): CalmAnalysis => {
   }
   propagateDependencies(deps, coordinated, points, tiers);
   for (let i = 0; i < (database.invariants).length; i += 1) {
-    (points).push({ "kind": "invariant", "reason": `Invariant #${i + 1} enforces a global assertion across commits.`, "target": `invariant#${i + 1}` });
+    (points).push({ "kind": "invariant", "reason": calmCoordMsg(`invariant#${i + 1}`, "global assertion"), "target": `invariant#${i + 1}` });
   }
   const allRelations = [...([...(database.relations).keys()])].sort();
   const confluentRelations = (allRelations).filter(((name) => !((coordinated).has(name))));
@@ -267,7 +270,7 @@ export const extractMonotonicDelta = (database: LogicDatabase, relations?: reado
       return yield* Effect.fail(new LogicError({ "message": `Unknown relation "${name}".` }));
     }
     if (!((confluentSet).has(name))) {
-      return yield* Effect.fail(new LogicError({ "message": `Relation "${name}" is not CALM-confluent and cannot be synced coordination-free.` }));
+      return yield* Effect.fail(new LogicError({ "message": calmCoordMsg(name, "non-confluent sync") }));
     }
   }
   return buildMonotonicDelta(collectRelationFacts(database, targets));
@@ -286,7 +289,7 @@ export const mergeMonotonicDelta = (database: LogicDatabase, delta: MonotonicDel
     const decoded = (yield* decodeWire(raw)) as readonly unknown[];
     const relName = decoded[0];
     if (((typeof relName) !== "string") || !((confluentSet).has(relName))) {
-      return yield* Effect.fail(new LogicError({ "message": `Cannot merge delta fact for non-confluent relation "${String(relName)}".` }));
+      return yield* Effect.fail(new LogicError({ "message": calmCoordMsg(String(relName), "non-confluent delta") }));
     }
     const quotedArgs = ((decoded).slice(1)).map(((arg) => ["quote", arg]));
     (decodedFacts).push([relName, ...(quotedArgs)]);

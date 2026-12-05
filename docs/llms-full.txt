@@ -405,11 +405,11 @@ Result:
 
 ```json
 [
-  ["parent","ada","bea"],
-  ["parent","ada","cal"],
-  ["parent","bea","dot"],
-  ["parent","dot","eli"]
-]
+""  ["parent","ada","bea"],
+""  ["parent","ada","cal"],
+""  ["parent","bea","dot"],
+""  ["parent","dot","eli"]
+""]
 ```
 
 ### Step 2: Ask a question
@@ -553,10 +553,10 @@ Result:
 
 ```json
 [
-  {"ancestor":"ada","count":4},
-  {"ancestor":"bea","count":2},
-  {"ancestor":"dot","count":1}
-]
+""  {"ancestor":"ada","count":4},
+""  {"ancestor":"bea","count":2},
+""  {"ancestor":"dot","count":1}
+""]
 ```
 
 ### Step 7: Collect answers into a list
@@ -585,12 +585,12 @@ Result:
 
 ```json
 [
-  ["ada",["bea","cal"]],
-  ["bea",["dot"]],
-  ["cal",[]],
-  ["dot",["eli"]],
-  ["eli",[]]
-]
+""  ["ada",["bea","cal"]],
+""  ["bea",["dot"]],
+""  ["cal",[]],
+""  ["dot",["eli"]],
+""  ["eli",[]]
+""]
 ```
 
 The inner `find` is asked once for each person. Cal and Eli have no children, so they get an empty list instead of being left out, which the count in step 6 could not do.
@@ -620,34 +620,34 @@ Result:
 
 ```json
 {
-  "fact": ["ancestor","ada","eli"],
-  "rule": [
-    "rule",
-    ["ancestor","?a","?p"],
-    ["ancestor","?a","?mid"],
-    ["parent","?mid","?p"]
-  ],
-  "because": [
-    {
-      "fact": ["ancestor","ada","dot"],
-      "rule": [
-        "rule",
-        ["ancestor","?a","?p"],
-        ["ancestor","?a","?mid"],
-        ["parent","?mid","?p"]
-      ],
-      "because": [
-        {
-          "fact": ["ancestor","ada","bea"],
-          "rule": ["rule",["ancestor","?a","?p"],["parent","?a","?p"]],
-          "because": [{"fact":["parent","ada","bea"],"given":true}]
-        },
-        {"fact":["parent","bea","dot"],"given":true}
-      ]
-    },
-    {"fact":["parent","dot","eli"],"given":true}
-  ]
-}
+""  "fact": ["ancestor","ada","eli"],
+""  "rule": [
+""    "rule",
+""    ["ancestor","?a","?p"],
+""    ["ancestor","?a","?mid"],
+""    ["parent","?mid","?p"]
+""  ],
+""  "because": [
+""    {
+""      "fact": ["ancestor","ada","dot"],
+""      "rule": [
+""        "rule",
+""        ["ancestor","?a","?p"],
+""        ["ancestor","?a","?mid"],
+""        ["parent","?mid","?p"]
+""      ],
+""      "because": [
+""        {
+""          "fact": ["ancestor","ada","bea"],
+""          "rule": ["rule",["ancestor","?a","?p"],["parent","?a","?p"]],
+""          "because": [{"fact":["parent","ada","bea"],"given":true}]
+""        },
+""        {"fact":["parent","bea","dot"],"given":true}
+""      ]
+""    },
+""    {"fact":["parent","dot","eli"],"given":true}
+""  ]
+""}
 ```
 
 Read it from the outside in: Ada is an ancestor of Eli because she is an ancestor of Dot, who is Eli's parent, and so on down to facts that were given.
@@ -719,10 +719,10 @@ Result:
 
 ```json
 [
-  {"id":1,"customer":"ana","status":"open","amount":30},
-  {"id":2,"customer":"ana","status":"open","amount":20},
-  {"id":3,"customer":"bo","status":"open","amount":50}
-]
+""  {"id":1,"customer":"ana","status":"open","amount":30},
+""  {"id":2,"customer":"ana","status":"open","amount":20},
+""  {"id":3,"customer":"bo","status":"open","amount":50}
+""]
 ```
 
 ### Step 2: Change an order's status
@@ -746,10 +746,10 @@ Result:
 
 ```json
 [
-  {"id":1,"customer":"ana","status":"paid","amount":30},
-  {"id":2,"customer":"ana","status":"open","amount":20},
-  {"id":3,"customer":"bo","status":"open","amount":50}
-]
+""  {"id":1,"customer":"ana","status":"paid","amount":30},
+""  {"id":2,"customer":"ana","status":"open","amount":20},
+""  {"id":3,"customer":"bo","status":"open","amount":50}
+""]
 ```
 
 ### Step 3: Total what each customer owes
@@ -832,9 +832,9 @@ Result:
 
 ```json
 [
-  {"id":1,"customer":"ana","status":"paid"},
-  {"id":3,"customer":"bo","status":"shipped"}
-]
+""  {"id":1,"customer":"ana","status":"paid"},
+""  {"id":3,"customer":"bo","status":"shipped"}
+""]
 ```
 
 ### Step 6: Save the desk
@@ -859,36 +859,36 @@ Result:
 
 ```json
 [
-  "begin",
-  [
-    "relation",
-    "order",
-    ["id","customer","status","amount"],
-    {"key":["id"]}
-  ],
-  [
-    "relation",
-    "address",
-    ["customer","street"],
-    {"key":["customer"]}
-  ],
-  [
-    "fact",
-    ["order",1,"ana","paid",30],
-    ["order",3,"bo","shipped",50],
-    ["address","ana","1 Elm St"],
-    ["address","bo","9 Oak Ave"]
-  ],
-  [
-    "invariant",
-    [
-      "and",
-      ["order","?id","?c","shipped","?_"],
-      ["not",["address","?c","?_"]]
-    ],
-    {"assert":"none"}
-  ]
-]
+""  "begin",
+""  [
+""    "relation",
+""    "order",
+""    ["id","customer","status","amount"],
+""    {"key":["id"]}
+""  ],
+""  [
+""    "relation",
+""    "address",
+""    ["customer","street"],
+""    {"key":["customer"]}
+""  ],
+""  [
+""    "fact",
+""    ["order",1,"ana","paid",30],
+""    ["order",3,"bo","shipped",50],
+""    ["address","ana","1 Elm St"],
+""    ["address","bo","9 Oak Ave"]
+""  ],
+""  [
+""    "invariant",
+""    [
+""      "and",
+""      ["order","?id","?c","shipped","?_"],
+""      ["not",["address","?c","?_"]]
+""    ],
+""    {"assert":"none"}
+""  ]
+""]
 ```
 
 On your own machine, the `lion` command does this for you. Save the program from Step 5 as `desk.json` and run it with a database file; later programs then run against the saved desk, and the invariant still guards it:
@@ -963,15 +963,15 @@ Result:
 
 ```json
 [
-  {"path":["gift"],"found":true},
-  {"path":["id"],"expected":"value/integer?","found":"2"},
-  {"path":["lines",0,"qty"],"expected":"value/integer?"},
-  {
-    "path": ["status"],
-    "expected": ["schema/anyOf","open","shipped"],
-    "found": "opne"
-  }
-]
+""  {"path":["gift"],"found":true},
+""  {"path":["id"],"expected":"value/integer?","found":"2"},
+""  {"path":["lines",0,"qty"],"expected":"value/integer?"},
+""  {
+""    "path": ["status"],
+""    "expected": ["schema/anyOf","open","shipped"],
+""    "found": "opne"
+""  }
+""]
 ```
 
 There are four. Each has the `path` to the part that is wrong. The `id` and the `status` have the wrong value, so they show what was `expected` and what was `found`. The first line has no `qty`, so it shows only what was expected. And `gift` is a key the schema does not name, so it shows only what was found: a record fits a record with the same keys.
@@ -1079,7 +1079,10 @@ A document that was passed over should not vanish. `schema/problems` gives a lis
 Result:
 
 ```json
-[{"id":2,"where":["status"]},{"id":4,"where":["lines",0,"qty"]}]
+[
+""  {"id":2,"where":["status"]},
+""  {"id":4,"where":["lines",0,"qty"]}
+""]
 ```
 
 Order 1 has no problems, so it has no rows. Here `schema/fits?` is a goal of its own: it checks a value that another goal bound, and binds `?id` from it.
@@ -1124,9 +1127,9 @@ Result:
 
 ```json
 {
-  "lines": [[1,"cup",1],[1,"tea",2],[3,"tea",5]],
-  "units": [{"sku":"cup","total":1},{"sku":"tea","total":7}]
-}
+""  "lines": [[1,"cup",1],[1,"tea",2],[3,"tea",5]],
+""  "units": [{"sku":"cup","total":1},{"sku":"tea","total":7}]
+""}
 ```
 
 ### Step 7: Guard the shelf
@@ -1445,10 +1448,10 @@ Result:
 
 ```json
 {
-  "made": [1,2,3],
-  "quoted": [1,["number/add",1,1],3],
-  "range": [0,1,2,3,4]
-}
+""  "made": [1,2,3],
+""  "quoted": [1,["number/add",1,1],3],
+""  "range": [0,1,2,3,4]
+""}
 ```
 
 ### Change every item
@@ -1501,10 +1504,10 @@ Result:
 
 ```json
 {
-  "reversed": ["c","b","a"],
-  "sorted": [1,1,3,4,5],
-  "descending": [5,4,3,1,1]
-}
+""  "reversed": ["c","b","a"],
+""  "sorted": [1,1,3,4,5],
+""  "descending": [5,4,3,1,1]
+""}
 ```
 
 ### Combine items into one value
@@ -1542,12 +1545,12 @@ Result:
 
 ```json
 {
-  "first": "a",
-  "rest": ["b","c"],
-  "length": 3,
-  "hasB": true,
-  "joined": [1,2,3]
-}
+""  "first": "a",
+""  "rest": ["b","c"],
+""  "length": 3,
+""  "hasB": true,
+""  "joined": [1,2,3]
+""}
 ```
 
 An empty list has no first item and no rest, so `array/head` and `array/tail` fail on one, as Scheme's `car` and `cdr` do. Ask for its length first, or use `array/slice`, which gives what part there is:
@@ -1654,9 +1657,9 @@ Result:
 
 ```json
 {
-  "program": ["number/add",["number/add",["number/add",0,2],3],4],
-  "result": 9
-}
+""  "program": ["number/add",["number/add",["number/add",0,2],3],4],
+""  "result": 9
+""}
 ```
 
 The name is quoted because `array/make` evaluates its arguments: unquoted, `"number/add"` would become the function itself, which is not JSON, so `eval` would refuse the program.
@@ -1760,9 +1763,9 @@ Result:
 
 ```json
 [
-  {"id":1,"amount":30,"withTax":37.5},
-  {"id":2,"amount":120,"withTax":150}
-]
+""  {"id":1,"amount":30,"withTax":37.5},
+""  {"id":2,"amount":120,"withTax":150}
+""]
 ```
 
 In a rule, a computed value can also go straight into the head:
@@ -1807,9 +1810,17 @@ Result:
 
 ```json
 [
-  {"id":1,"amount":30,"summary":{"size":"small","withTax":37.5}},
-  {"id":2,"amount":120,"summary":{"size":"large","withTax":150}}
-]
+""  {
+""    "id": 1,
+""    "amount": 30,
+""    "summary": {"size":"small","withTax":37.5}
+""  },
+""  {
+""    "id": 2,
+""    "amount": 120,
+""    "summary": {"size":"large","withTax":150}
+""  }
+""]
 ```
 
 Your own lambdas work the same way, including ones that branch or call themselves:
@@ -1830,12 +1841,12 @@ Result:
 
 ```json
 [
-  {"n":1,"f":1},
-  {"n":2,"f":2},
-  {"n":3,"f":6},
-  {"n":4,"f":24},
-  {"n":5,"f":120}
-]
+""  {"n":1,"f":1},
+""  {"n":2,"f":2},
+""  {"n":3,"f":6},
+""  {"n":4,"f":24},
+""  {"n":5,"f":120}
+""]
 ```
 
 ### Leave answers out
@@ -1903,9 +1914,9 @@ Result:
 
 ```json
 [
-  {"post":"p1","tags":["lisp","json"]},
-  {"post":"p2","tags":["json","logic"]}
-]
+""  {"post":"p1","tags":["lisp","json"]},
+""  {"post":"p2","tags":["json","logic"]}
+""]
 ```
 
 With an unbound first argument, `in` binds it to each item; with a bound one, it tests membership, as above.
@@ -1961,10 +1972,10 @@ Result:
 
 ```json
 {
-  "players": ["ana","bo","cy"],
-  "by points": [[12,"ana"],[30,"bo"],[30,"cy"]],
-  "best": 30
-}
+""  "players": ["ana","bo","cy"],
+""  "by points": [[12,"ana"],[30,"bo"],[30,"cy"]],
+""  "best": 30
+""}
 ```
 
 The result is a plain list, so every list function works on it. Where `query` returns one record per answer for you to read, `find` returns exactly the values you ask for.
@@ -2049,13 +2060,16 @@ Result:
 
 ```json
 [
-  {
-    "name": "ada",
-    "summary": {"children":["ben","cy"],"kind":"has children"}
-  },
-  {"name":"ben","summary":{"children":[],"kind":"no children"}},
-  {"name":"cy","summary":{"children":[],"kind":"no children"}}
-]
+""  {
+""    "name": "ada",
+""    "summary": {"children":["ben","cy"],"kind":"has children"}
+""  },
+""  {
+""    "name": "ben",
+""    "summary": {"children":[],"kind":"no children"}
+""  },
+""  {"name":"cy","summary":{"children":[],"kind":"no children"}}
+""]
 ```
 
 A lambda that asks works in both places, because its body is asked wherever it runs:
@@ -2078,9 +2092,9 @@ Result:
 
 ```json
 {
-  "in plain code": ["ben","cy"],
-  "in a query": [{"p":"ada","kids":["ben","cy"]},{"p":"ben","kids":[]}]
-}
+""  "in plain code": ["ben","cy"],
+""  "in a query": [{"p":"ada","kids":["ben","cy"]},{"p":"ben","kids":[]}]
+""}
 ```
 
 ### Keep a goal as a goal
@@ -2099,7 +2113,11 @@ Result:
 Result:
 
 ```json
-["and",["member","?who","pro"],["not",["member","?who","free"]]]
+[
+""  "and",
+""  ["member","?who","pro"],
+""  ["not",["member","?who","free"]]
+""]
 ```
 
 A goal is asked only where a value is needed. A record holds values, so it asks. To get a goal's truth on its own, give the goal to `value/identity`:
@@ -2120,10 +2138,10 @@ Result:
 
 ```json
 {
-  "in a record": true,
-  "its truth": true,
-  "its answers": [{"who":"ana"}]
-}
+""  "in a record": true,
+""  "its truth": true,
+""  "its answers": [{"who":"ana"}]
+""}
 ```
 
 ### Ask what would hold after a change
@@ -2155,9 +2173,9 @@ Result:
 
 ```json
 {
-  "short now": ["tue"],
-  "who would fix it": [{"person":"bo","day":"tue"},{"person":"cy","day":"tue"}]
-}
+""  "short now": ["tue"],
+""  "who would fix it": [{"person":"bo","day":"tue"},{"person":"cy","day":"tue"}]
+""}
 ```
 
 ### Related
@@ -2194,11 +2212,11 @@ Result:
 
 ```json
 [
-  {"player":"bo","points":30},
-  {"player":"cy","points":30},
-  {"player":"ana","points":12},
-  {"player":"dee","points":7}
-]
+""  {"player":"bo","points":30},
+""  {"player":"cy","points":30},
+""  {"player":"ana","points":12},
+""  {"player":"dee","points":7}
+""]
 ```
 
 ### Take a page
@@ -2495,10 +2513,10 @@ Result:
 
 ```json
 [
-  {"child":"ada","mother":"eve"},
-  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-  {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
-]
+""  {"child":"ada","mother":"eve"},
+""  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
+""  {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
+""]
 ```
 
 The rule invents only for an answer whose head does not hold already. Ada has a mother, so it invents nothing for her. Without `exists`, a head variable that the body never binds is an error, and the message suggests `exists`.
@@ -2523,9 +2541,9 @@ Result:
 
 ```json
 [
-  {"child":"ada","mother":["some","?m",["mother","ada","?m"]]},
-  {"child":"ben","mother":"fay"}
-]
+""  {"child":"ada","mother":["some","?m",["mother","ada","?m"]]},
+""  {"child":"ben","mother":"fay"}
+""]
 ```
 
 So the result never depends on the order rules or facts were added in.
@@ -2555,11 +2573,11 @@ Result:
 
 ```json
 {
-  "ben's mother is it": true,
-  "children of tall mothers": ["ben"],
-  "is it eve": false,
-  "unknown?": [["ada",false],["ben",true]]
-}
+""  "ben's mother is it": true,
+""  "children of tall mothers": ["ben"],
+""  "is it eve": false,
+""  "unknown?": [["ada",false],["ben",true]]
+""}
 ```
 
 An unknown equals itself and nothing else, as a string does, and two unknowns are the same when they are written the same way. It sorts after every record. A function that needs a number or a string fails on one, as it does on any value of the wrong kind.
@@ -2606,42 +2624,42 @@ Result:
 
 ```json
 {
-  "is ben's mother eve": {
-    "absent": ["mother","ben","eve"],
-    "assumed": true,
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {
-          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-          "rule": [
-            "rule",
-            ["exists",["?m"],["mother","?c","?m"]],
-            ["person","?c"]
-          ],
-          "because": [{"fact":["person","ben"],"given":true}]
-        }
-      }
-    ]
-  },
-  "is ada's mother fay": {
-    "absent": ["mother","ada","fay"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {"fact":["mother","ada","eve"],"given":true}
-      }
-    ]
-  }
-}
+""  "is ben's mother eve": {
+""    "absent": ["mother","ben","eve"],
+""    "assumed": true,
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {
+""          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""          "rule": [
+""            "rule",
+""            ["exists",["?m"],["mother","?c","?m"]],
+""            ["person","?c"]
+""          ],
+""          "because": [{"fact":["person","ben"],"given":true}]
+""        }
+""      }
+""    ]
+""  },
+""  "is ada's mother fay": {
+""    "absent": ["mother","ada","fay"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {"fact":["mother","ada","eve"],"given":true}
+""      }
+""    ]
+""  }
+""}
 ```
 
 ### Ask whether something exists
@@ -2668,10 +2686,10 @@ Result:
 
 ```json
 {
-  "has a tall mother": [{"p":"ada"}],
-  "has no mother": ["cy"],
-  "anyone with a mother": true
-}
+""  "has a tall mother": [{"p":"ada"}],
+""  "has no mother": ["cy"],
+""  "anyone with a mother": true
+""}
 ```
 
 ### Invent one value for several rows
@@ -2696,18 +2714,22 @@ Result:
 
 ```json
 {
-  "leads": [
-    {
-      "team": "data",
-      "person": ["some","?p",["and",["lead","data","?p"],["staff","?p"]]]
-    },
-    {"team":"web","person":"ana"}
-  ],
-  "staff": [
-    "ana",
-    ["some","?p",["and",["lead","data","?p"],["staff","?p"]]]
-  ]
-}
+""  "leads": [
+""    {
+""      "team": "data",
+""      "person": [
+""        "some",
+""        "?p",
+""        ["and",["lead","data","?p"],["staff","?p"]]
+""      ]
+""    },
+""    {"team":"web","person":"ana"}
+""  ],
+""  "staff": [
+""    "ana",
+""    ["some","?p",["and",["lead","data","?p"],["staff","?p"]]]
+""  ]
+""}
 ```
 
 With several variables, `exists` invents an unknown for each. The goal of each `some` mentions the others, which are its own too:
@@ -2727,12 +2749,12 @@ Result:
 
 ```json
 [
-  {
-    "child": "ann",
-    "father": ["some","?f",["parents","ann","?f","?m"]],
-    "mother": ["some","?m",["parents","ann","?f","?m"]]
-  }
-]
+""  {
+""    "child": "ann",
+""    "father": ["some","?f",["parents","ann","?f","?m"]],
+""    "mother": ["some","?m",["parents","ann","?f","?m"]]
+""  }
+""]
 ```
 
 ### Make unknowns one with a key
@@ -2759,33 +2781,42 @@ Result:
 
 ```json
 {
-  "mothers": [
-    {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"cy","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"dee","mother":["some","?m",["mother","dee","?m"]]}
-  ],
-  "why cy": {
-    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
-    "rule": [
-      "rule",
-      ["mother","?b","?m"],
-      ["twin","?a","?b"],
-      ["mother","?a","?m"]
-    ],
-    "because": [
-      {"fact":["twin","ben","cy"],"given":true},
-      {
-        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "because": [{"fact":["person","ben"],"given":true}]
-      }
-    ]
-  }
-}
+""  "mothers": [
+""    {
+""      "child": "ben",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {
+""      "child": "cy",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {
+""      "child": "dee",
+""      "mother": ["some","?m",["mother","dee","?m"]]
+""    }
+""  ],
+""  "why cy": {
+""    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
+""    "rule": [
+""      "rule",
+""      ["mother","?b","?m"],
+""      ["twin","?a","?b"],
+""      ["mother","?a","?m"]
+""    ],
+""    "because": [
+""      {"fact":["twin","ben","cy"],"given":true},
+""      {
+""        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "because": [{"fact":["person","ben"],"given":true}]
+""      }
+""    ]
+""  }
+""}
 ```
 
 Two different values that nobody invented, such as two given mothers, are still an error. An unknown that a fact holds is given, not invented, so a key never changes it.
@@ -2810,34 +2841,34 @@ Result:
 
 ```json
 {
-  "mothers": [["ada","fay"]],
-  "women": ["fay"],
-  "why fay": {
-    "fact": ["woman","fay"],
-    "rule": [
-      "rule",
-      [
-        "exists",
-        ["?m"],
-        ["and",["mother","?c","?m"],["woman","?m"]]
-      ],
-      ["person","?c"]
-    ],
-    "because": [
-      {"fact":["person","ada"],"given":true},
-      {
-        "same": [
-          [
-            "some",
-            "?m",
-            ["and",["mother","ada","?m"],["woman","?m"]]
-          ],
-          "fay"
-        ]
-      }
-    ]
-  }
-}
+""  "mothers": [["ada","fay"]],
+""  "women": ["fay"],
+""  "why fay": {
+""    "fact": ["woman","fay"],
+""    "rule": [
+""      "rule",
+""      [
+""        "exists",
+""        ["?m"],
+""        ["and",["mother","?c","?m"],["woman","?m"]]
+""      ],
+""      ["person","?c"]
+""    ],
+""    "because": [
+""      {"fact":["person","ada"],"given":true},
+""      {
+""        "same": [
+""          [
+""            "some",
+""            "?m",
+""            ["and",["mother","ada","?m"],["woman","?m"]]
+""          ],
+""          "fay"
+""        ]
+""      }
+""    ]
+""  }
+""}
 ```
 
 ### Say that two values are the same
@@ -2865,29 +2896,35 @@ Result:
 
 ```json
 {
-  "mothers": [
-    {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"cy","mother":["some","?m",["mother","ben","?m"]]},
-    {"child":"dee","mother":"eve"}
-  ],
-  "why cy": {
-    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
-    "rule": [
-      "rule",
-      ["exists",["?m"],["mother","?c","?m"]],
-      ["person","?c"]
-    ],
-    "because": [
-      {"fact":["person","cy"],"given":true},
-      {
-        "same": [
-          ["some","?m",["mother","cy","?m"]],
-          ["some","?m",["mother","ben","?m"]]
-        ]
-      }
-    ]
-  }
-}
+""  "mothers": [
+""    {
+""      "child": "ben",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {
+""      "child": "cy",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    },
+""    {"child":"dee","mother":"eve"}
+""  ],
+""  "why cy": {
+""    "fact": ["mother","cy",["some","?m",["mother","ben","?m"]]],
+""    "rule": [
+""      "rule",
+""      ["exists",["?m"],["mother","?c","?m"]],
+""      ["person","?c"]
+""    ],
+""    "because": [
+""      {"fact":["person","cy"],"given":true},
+""      {
+""        "same": [
+""          ["some","?m",["mother","cy","?m"]],
+""          ["some","?m",["mother","ben","?m"]]
+""        ]
+""      }
+""    ]
+""  }
+""}
 ```
 
 An equality rule also holds as the invariant it stands for, `["and", goal, ..., ["not", ["=", a, b]]]`. A rule that does not hold is not added, and a change that leaves two different known values under it is refused, in an invariant's words. A body that reads only facts has no unknowns to make one, so there the rule is only that check:
@@ -2930,15 +2967,15 @@ Result:
 
 ```json
 {
-  "mothers": [
-    {"child":"ben","mother":"fay"},
-    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
-  ],
-  "listed": [
-    {"child":"ben","mother":"fay"},
-    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
-  ]
-}
+""  "mothers": [
+""    {"child":"ben","mother":"fay"},
+""    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
+""  ],
+""  "listed": [
+""    {"child":"ben","mother":"fay"},
+""    {"child":"cy","mother":["some","?m",["mother","cy","?m"]]}
+""  ]
+""}
 ```
 
 When unknowns nest, the one kept is the one that nests fewer unknowns, and of those the one that sorts first. Here every person has a mother, cy's mother has a mother of her own, and two equality rules make all three one. Cy's grandmother is written `["some", "?g", ...]`, so she sorts before both mothers, but she nests cy's mother, so a mother is kept: ben's, which sorts first of the two. Which equality rule comes first does not matter:
@@ -2962,9 +2999,9 @@ Result:
 
 ```json
 [
-  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
-  {"child":"cy","mother":["some","?m",["mother","ben","?m"]]}
-]
+""  {"child":"ben","mother":["some","?m",["mother","ben","?m"]]},
+""  {"child":"cy","mother":["some","?m",["mother","ben","?m"]]}
+""]
 ```
 
 A question about those relations, such as a goal under `not`, would then go through recursion, so Lion refuses it when the rule is added, whatever the facts. Here whether ben's unknown mother is fay would decide whether ben is private, and that decides whether anything says she is fay:
@@ -3010,12 +3047,17 @@ Result:
 
 ```json
 {
-  "rows": [{"child":"ben","mother":["some","?m",["mother","ben","?m"]]}],
-  "why": {
-    "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-    "given": true
-  }
-}
+""  "rows": [
+""    {
+""      "child": "ben",
+""      "mother": ["some","?m",["mother","ben","?m"]]
+""    }
+""  ],
+""  "why": {
+""    "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""    "given": true
+""  }
+""}
 ```
 
 A snapshot writes an unknown as its `some` form, and a rule that invents with its `exists` head, so a saved database keeps both. See [Save and load a logic database](https://lionlang.dev/docs.html#save-and-load).
@@ -3079,9 +3121,9 @@ Result:
 
 ```json
 [
-  {"customer":"ana","total":50,"orders":2},
-  {"customer":"bo","total":50,"orders":1}
-]
+""  {"customer":"ana","total":50,"orders":2},
+""  {"customer":"bo","total":50,"orders":1}
+""]
 ```
 
 A group only exists when something matches, so a count is never 0; the next section reports zeros. The argument can also be a constant: `["aggregate/count", 1]` counts the matches.
@@ -3111,10 +3153,10 @@ Result:
 
 ```json
 [
-  {"customer":"ana","orders":2,"total":50},
-  {"customer":"bo","orders":1,"total":50},
-  {"customer":"cy","orders":0,"total":0}
-]
+""  {"customer":"ana","orders":2,"total":50},
+""  {"customer":"bo","orders":1,"total":50},
+""  {"customer":"cy","orders":0,"total":0}
+""]
 ```
 
 The same works without a rule, in a query or in plain code:
@@ -3163,29 +3205,29 @@ Result:
 
 ```json
 [
-  {
-    "sensor": "s1",
-    "count": 3,
-    "unique": 2,
-    "sum": 12,
-    "mean": 4,
-    "min": 3,
-    "max": 6,
-    "values": [3,3,6],
-    "distinct": [3,6]
-  },
-  {
-    "sensor": "s2",
-    "count": 1,
-    "unique": 1,
-    "sum": 9,
-    "mean": 9,
-    "min": 9,
-    "max": 9,
-    "values": [9],
-    "distinct": [9]
-  }
-]
+""  {
+""    "sensor": "s1",
+""    "count": 3,
+""    "unique": 2,
+""    "sum": 12,
+""    "mean": 4,
+""    "min": 3,
+""    "max": 6,
+""    "values": [3,3,6],
+""    "distinct": [3,6]
+""  },
+""  {
+""    "sensor": "s2",
+""    "count": 1,
+""    "unique": 1,
+""    "sum": 9,
+""    "mean": 9,
+""    "min": 9,
+""    "max": 9,
+""    "values": [9],
+""    "distinct": [9]
+""  }
+""]
 ```
 
 Each reading has a number, `n`. Facts are a set, so without it the two readings of 3 from `s1` would be a single fact and would count once. Every match of a rule's body counts once, so give repeated values something that tells them apart.
@@ -3250,7 +3292,12 @@ Outside a rule, every aggregate function combines a list right away. Numbers are
 Result:
 
 ```json
-{"sum":7,"mean":"7/3","mean to two places":2.33,"unique":[1,3]}
+{
+""  "sum": 7,
+""  "mean": "7/3",
+""  "mean to two places": 2.33,
+""  "unique": [1,3]
+""}
 ```
 
 ### Related
@@ -3286,11 +3333,11 @@ Result:
 
 ```json
 [
-  {"to":"a","km":0,"path":["a"]},
-  {"to":"c","km":1,"path":["a","c"]},
-  {"to":"b","km":3,"path":["a","c","b"]},
-  {"to":"d","km":8,"path":["a","c","b","d"]}
-]
+""  {"to":"a","km":0,"path":["a"]},
+""  {"to":"c","km":1,"path":["a","c"]},
+""  {"to":"b","km":3,"path":["a","c","b"]},
+""  {"to":"d","km":8,"path":["a","c","b","d"]}
+""]
 ```
 
 To ask about one destination, give it as a value: `["graph/shortestPath", "road", "a", "d", "?km", "?_"]`. Without a weight column, every edge costs 1.
@@ -3317,9 +3364,9 @@ Result:
 
 ```json
 [
-  {"from":"a","km":8,"path":["a","c","b","d"]},
-  {"from":"c","km":7,"path":["c","b","d"]}
-]
+""  {"from":"a","km":8,"path":["a","c","b","d"]},
+""  {"from":"c","km":7,"path":["c","b","d"]}
+""]
 ```
 
 ### Rank nodes
@@ -3337,11 +3384,11 @@ Result:
 
 ```json
 [
-  {"page":"c","rank":0.332604},
-  {"page":"a","rank":0.320214},
-  {"page":"b","rank":0.309682},
-  {"page":"d","rank":0.0375}
-]
+""  {"page":"c","rank":0.332604},
+""  {"page":"a","rank":0.320214},
+""  {"page":"b","rank":0.309682},
+""  {"page":"d","rank":0.0375}
+""]
 ```
 
 ### Group connected nodes
@@ -3362,21 +3409,21 @@ Result:
 
 ```json
 {
-  "connected": [
-    {"node":"a","group":"a"},
-    {"node":"b","group":"a"},
-    {"node":"c","group":"a"},
-    {"node":"x","group":"x"},
-    {"node":"y","group":"x"}
-  ],
-  "strong": [
-    {"node":"a","group":"a"},
-    {"node":"b","group":"a"},
-    {"node":"c","group":"c"},
-    {"node":"x","group":"x"},
-    {"node":"y","group":"y"}
-  ]
-}
+""  "connected": [
+""    {"node":"a","group":"a"},
+""    {"node":"b","group":"a"},
+""    {"node":"c","group":"a"},
+""    {"node":"x","group":"x"},
+""    {"node":"y","group":"x"}
+""  ],
+""  "strong": [
+""    {"node":"a","group":"a"},
+""    {"node":"b","group":"a"},
+""    {"node":"c","group":"c"},
+""    {"node":"x","group":"x"},
+""    {"node":"y","group":"y"}
+""  ]
+""}
 ```
 
 ### Order dependencies
@@ -3396,12 +3443,12 @@ Result:
 
 ```json
 [
-  {"step":"pants","position":0},
-  {"step":"shirt","position":1},
-  {"step":"socks","position":2},
-  {"step":"shoes","position":3},
-  {"step":"tie","position":4}
-]
+""  {"step":"pants","position":0},
+""  {"step":"shirt","position":1},
+""  {"step":"socks","position":2},
+""  {"step":"shoes","position":3},
+""  {"step":"tie","position":4}
+""]
 ```
 
 ### Use results in rules
@@ -3634,10 +3681,10 @@ Result:
 
 ```json
 {
-  "between": [3,4,5],
-  "solved for": [3],
-  "pairs": [[0,3],[1,2],[2,1],[3,0]]
-}
+""  "between": [3,4,5],
+""  "solved for": [3],
+""  "pairs": [[0,3],[1,2],[2,1],[3,0]]
+""}
 ```
 
 The filters can add, subtract, multiply and divide by known numbers, take `number/floor`, `number/ceiling`, `number/round`, and `number/remainder` by a known non-zero divisor, check `value/integer?`, compare, and use `number/min`, `number/max`, `number/absolute`, `cond`, and `match`. `value/number?` types a variable that may be any number.
@@ -3662,9 +3709,9 @@ Result:
 
 ```json
 {
-  "each match": ["not positive","not positive","positive","positive"],
-  "each row": ["not positive","positive"]
-}
+""  "each match": ["not positive","not positive","positive","positive"],
+""  "each row": ["not positive","positive"]
+""}
 ```
 
 ### Ask whether a value exists, or prove that none does
@@ -3689,9 +3736,9 @@ Result:
 
 ```json
 {
-  "an odd number above 10": [{}],
-  "no whole number doubles to 7": [{}]
-}
+""  "an odd number above 10": [{}],
+""  "no whole number doubles to 7": [{}]
+""}
 ```
 
 Each query gives `[{}]` when its goal holds and `[]` when it does not.
@@ -3727,11 +3774,11 @@ Result:
 
 ```json
 {
-  "even numbers stay even after +2": [{}],
-  "half a whole number is whole iff even": [{}],
-  "floor is at most ceiling": [{}],
-  "sort preserves length for every list up to 3": [{}]
-}
+""  "even numbers stay even after +2": [{}],
+""  "half a whole number is whole iff even": [{}],
+""  "floor is at most ceiling": [{}],
+""  "sort preserves length for every list up to 3": [{}]
+""}
 ```
 
 ### Solve quadratics and reason about records, aggregates, and units
@@ -3766,11 +3813,11 @@ Result:
 
 ```json
 {
-  "integer roots of x^2 - 5x + 6 = 0": [2,3],
-  "sum of first n odd numbers step": [{}],
-  "object/set preserves count": [{}],
-  "mean lies between min and max": [{}]
-}
+""  "integer roots of x^2 - 5x + 6 = 0": [2,3],
+""  "sum of first n odd numbers step": [{}],
+""  "object/set preserves count": [{}],
+""  "mean lies between min and max": [{}]
+""}
 ```
 
 ### Prove something about decimals
@@ -3847,38 +3894,38 @@ Result:
 
 ```json
 {
-  "rooms": [5],
-  "why": {
-    "fact": ["room",5],
-    "rule": [
-      "rule",
-      ["room","?n"],
-      ["limit","?n"],
-      [
-        "exists",
-        ["?x"],
-        [
-          "and",
-          ["schema/fits?","?x","value/integer?"],
-          ["number/greaterThan","?x",2],
-          ["number/lessThan","?x","?n"]
-        ]
-      ]
-    ],
-    "because": [
-      {"fact":["limit",5],"given":true},
-      {
-        "check": [
-          "and",
-          ["schema/fits?","?x","value/integer?"],
-          ["number/greaterThan","?x",2],
-          ["number/lessThan","?x",5]
-        ],
-        "example": {"?x":3}
-      }
-    ]
-  }
-}
+""  "rooms": [5],
+""  "why": {
+""    "fact": ["room",5],
+""    "rule": [
+""      "rule",
+""      ["room","?n"],
+""      ["limit","?n"],
+""      [
+""        "exists",
+""        ["?x"],
+""        [
+""          "and",
+""          ["schema/fits?","?x","value/integer?"],
+""          ["number/greaterThan","?x",2],
+""          ["number/lessThan","?x","?n"]
+""        ]
+""      ]
+""    ],
+""    "because": [
+""      {"fact":["limit",5],"given":true},
+""      {
+""        "check": [
+""          "and",
+""          ["schema/fits?","?x","value/integer?"],
+""          ["number/greaterThan","?x",2],
+""          ["number/lessThan","?x",5]
+""        ],
+""        "example": {"?x":3}
+""      }
+""    ]
+""  }
+""}
 ```
 
 ### Know what it cannot decide
@@ -3903,9 +3950,9 @@ Result:
 
 ```json
 {
-  "factors of 6": [[1,6],[2,3],[3,2],[6,1]],
-  "names": ["room 10","room 8","room 9"]
-}
+""  "factors of 6": [[1,6],[2,3],[3,2],[6,1]],
+""  "names": ["room 10","room 8","room 9"]
+""}
 ```
 
 When the values a waiting goal needs are infinitely many, they cannot each be tried, and the question fails, naming what the solver cannot reason about. A variable whose filters allow infinitely many values cannot be an answer either:
@@ -4162,19 +4209,19 @@ Result:
 
 ```json
 {
-  "vacuous": true,
-  "contradicting": [
-    [
-      "boolean/and",
-      [
-        "number/greaterThanOrEqualTo",
-        ["object/get","?a","balance"],
-        0
-      ],
-      ["number/lessThan",["object/get","?a","balance"],0]
-    ]
-  ]
-}
+""  "vacuous": true,
+""  "contradicting": [
+""    [
+""      "boolean/and",
+""      [
+""        "number/greaterThanOrEqualTo",
+""        ["object/get","?a","balance"],
+""        0
+""      ],
+""      ["number/lessThan",["object/get","?a","balance"],0]
+""    ]
+""  ]
+""}
 ```
 
 The withdrawals have no limit here, so the proof that the account is never overdrawn and always overdrawn holds; `why` shows it holds only because no account meets the rule.
@@ -4233,22 +4280,22 @@ Result:
 
 ```json
 {
-  "certificate": [
-    {
-      "constraints": [
-        {"constant":-2,"relation":">","sum":{"x":1}},
-        {"constant":3,"relation":">","sum":{"x":-1}}
-      ],
-      "sorts": {"x":"integer"},
-      "steps": [
-        {"from":[[0,1]],"tightened":true},
-        {"from":[[1,1]],"tightened":true},
-        {"from":[[2,1],[3,1]],"tightened":true}
-      ]
-    }
-  ],
-  "every case checks": true
-}
+""  "certificate": [
+""    {
+""      "constraints": [
+""        {"constant":-2,"relation":">","sum":{"x":1}},
+""        {"constant":3,"relation":">","sum":{"x":-1}}
+""      ],
+""      "sorts": {"x":"integer"},
+""      "steps": [
+""        {"from":[[0,1]],"tightened":true},
+""        {"from":[[1,1]],"tightened":true},
+""        {"from":[[2,1],[3,1]],"tightened":true}
+""      ]
+""    }
+""  ],
+""  "every case checks": true
+""}
 ```
 
 A case that needs the Omega test's dark and grey shadows over whole numbers receives a binary integer split tree (`kind: "split"`) whose leaves are linear certificates. Lion also provides [`proof/valid?`](https://lionlang.dev/docs.html#module-proof), a small trusted kernel that checks linear certificates, split trees, induction proofs, lemmas, and `why` derivations with plain arithmetic and without invoking the solver.
@@ -4286,9 +4333,9 @@ Result:
 
 ```json
 {
-  "every tree sum is positive": [{}],
-  "sum of first n odd numbers is n^2": [{}]
-}
+""  "every tree sum is positive": [{}],
+""  "sum of first n odd numbers is n^2": [{}]
+""}
 ```
 
 **Example: Insertion sort over every list length**
@@ -4378,13 +4425,13 @@ Result:
 
 ```json
 {
-  "minReliabilityPct": 83.33,
-  "maxReliabilityPct": 86.05,
-  "clears83Pct": true,
-  "minRevenue": 48,
-  "maxRevenue": 162,
-  "maxRevWitness": {"?n":9,"?p":18}
-}
+""  "minReliabilityPct": 83.33,
+""  "maxReliabilityPct": 86.05,
+""  "clears83Pct": true,
+""  "minRevenue": 48,
+""  "maxRevenue": 162,
+""  "maxRevWitness": {"?n":9,"?p":18}
+""}
 ```
 
 ### Check TLA+ temporal liveness and refinement with `proof/liveness` and `proof/refines`
@@ -4435,13 +4482,13 @@ Result:
 
 ```json
 {
-  "livenessHolds": true,
-  "livenessValid": true,
-  "refines": true,
-  "refinesValid": true,
-  "stutteringSteps": 3,
-  "abstractSteps": 3
-}
+""  "livenessHolds": true,
+""  "livenessValid": true,
+""  "refines": true,
+""  "refinesValid": true,
+""  "stutteringSteps": 3,
+""  "abstractSteps": 3
+""}
 ```
 
 ### Prove unbounded inductive invariants and bounded safety with `proof/invariant` and `proof/bmc`
@@ -4484,11 +4531,11 @@ Result:
 
 ```json
 {
-  "invariantProved": true,
-  "invariantValid": true,
-  "bmcProved": true,
-  "bmcValid": true
-}
+""  "invariantProved": true,
+""  "invariantValid": true,
+""  "bmcProved": true,
+""  "bmcValid": true
+""}
 ```
 
 ### Rewrite terms and decide SAT with kernel certificates using `proof/simp` and `proof/sat`
@@ -4517,12 +4564,12 @@ Result:
 
 ```json
 {
-  "simpEqual": true,
-  "simpNormalForm": "n",
-  "simpValid": true,
-  "satSatisfiable": false,
-  "rupValid": true
-}
+""  "simpEqual": true,
+""  "simpNormalForm": "n",
+""  "simpValid": true,
+""  "satSatisfiable": false,
+""  "rupValid": true
+""}
 ```
 
 ### Measure epistemic fragility with `proof/sensitivity`
@@ -4545,18 +4592,18 @@ Result:
 
 ```json
 {
-  "critical": [],
-  "holds": true,
-  "minCutSize": 2,
-  "minimalCuts": [
-    [["edge","a","b"],["edge","a","c"]],
-    [["edge","a","b"],["edge","c","d"]],
-    [["edge","a","c"],["edge","b","d"]],
-    [["edge","b","d"],["edge","c","d"]]
-  ],
-  "redundant": [["edge","a","b"],["edge","b","d"]],
-  "resilient": true
-}
+""  "critical": [],
+""  "holds": true,
+""  "minCutSize": 2,
+""  "minimalCuts": [
+""    [["edge","a","b"],["edge","a","c"]],
+""    [["edge","a","b"],["edge","c","d"]],
+""    [["edge","a","c"],["edge","b","d"]],
+""    [["edge","b","d"],["edge","c","d"]]
+""  ],
+""  "redundant": [["edge","a","b"],["edge","b","d"]],
+""  "resilient": true
+""}
 ```
 
 ### Ask whether one schema includes another
@@ -4586,16 +4633,16 @@ Result:
 
 ```json
 {
-  "whole numbers are numbers": true,
-  "not every number is whole": false,
-  "strings are not numbers": false,
-  "open record in exact record": false,
-  "positive amounts are not negative": true,
-  "and not the other way": false,
-  "positive trees are non-negative trees": true,
-  "lists are empty or non-empty": true,
-  "a listed schema": true
-}
+""  "whole numbers are numbers": true,
+""  "not every number is whole": false,
+""  "strings are not numbers": false,
+""  "open record in exact record": false,
+""  "positive amounts are not negative": true,
+""  "and not the other way": false,
+""  "positive trees are non-negative trees": true,
+""  "lists are empty or non-empty": true,
+""  "a listed schema": true
+""}
 ```
 
 ### Related
@@ -4677,10 +4724,10 @@ Result:
 
 ```json
 {
-  "proved": false,
-  "depth": 1,
-  "trace": [{"rev":0,"committed":0},{"rev":0,"committed":1}]
-}
+""  "proved": false,
+""  "depth": 1,
+""  "trace": [{"rev":0,"committed":0},{"rev":0,"committed":1}]
+""}
 ```
 
 ### Prove progress under fairness (`proof/liveness`) and log refinement (`proof/refines`)
@@ -4725,11 +4772,11 @@ Result:
 
 ```json
 {
-  "live": true,
-  "liveValid": true,
-  "refines": true,
-  "refinesValid": true
-}
+""  "live": true,
+""  "liveValid": true,
+""  "refines": true,
+""  "refinesValid": true
+""}
 ```
 
 ### Verify algebraic rewrites (`proof/simp`) and quorum exclusion (`proof/sat`)
@@ -4761,11 +4808,11 @@ Result:
 
 ```json
 {
-  "simpEqual": true,
-  "simpValid": true,
-  "quorumSat": false,
-  "quorumValid": true
-}
+""  "simpEqual": true,
+""  "simpValid": true,
+""  "quorumSat": false,
+""  "quorumValid": true
+""}
 ```
 
 ### Combine SAT, arithmetic, polynomials, and EUF with DPLL(T) (`proof/smt`)
@@ -4867,12 +4914,12 @@ Result:
 
 ```json
 {
-  "forallSat": false,
-  "forallValid": true,
-  "pdrProved": true,
-  "pdrLemmas": ["x >= 0"],
-  "pdrValid": true
-}
+""  "forallSat": false,
+""  "forallValid": true,
+""  "pdrProved": true,
+""  "pdrLemmas": ["x >= 0"],
+""  "pdrValid": true
+""}
 ```
 
 ### Duality-certified linear & mixed-integer optimization (`proof/optimize`)
@@ -4905,11 +4952,11 @@ Result:
 
 ```json
 {
-  "optimalCost": 2380,
-  "witness": {"?s":1,"?m":2},
-  "kernelValid": true,
-  "atLeast2240": true
-}
+""  "optimalCost": 2380,
+""  "witness": {"?s":1,"?m":2},
+""  "kernelValid": true,
+""  "atLeast2240": true
+""}
 ```
 
 ### Structured chains (`proof/calc`), SMT bit-vectors & ADTs, general LTL, and WAL trace validation (`proof/trace`)
@@ -4970,15 +5017,15 @@ Result:
 
 ```json
 {
-  "calcOp": "<",
-  "calcValid": true,
-  "bvValid": true,
-  "adtValid": true,
-  "ltlHolds": true,
-  "ltlValid": true,
-  "traceActions": ["advance","stutter","advance"],
-  "traceValid": true
-}
+""  "calcOp": "<",
+""  "calcValid": true,
+""  "bvValid": true,
+""  "adtValid": true,
+""  "ltlHolds": true,
+""  "ltlValid": true,
+""  "traceActions": ["advance","stutter","advance"],
+""  "traceValid": true
+""}
 ```
 
 ### Unbounded symbolic refinement and ranking-function liveness
@@ -5026,11 +5073,11 @@ Result:
 
 ```json
 {
-  "refines": true,
-  "refinesValid": true,
-  "liveHolds": true,
-  "liveValid": true
-}
+""  "refines": true,
+""  "refinesValid": true,
+""  "liveHolds": true,
+""  "liveValid": true
+""}
 ```
 
 ### Named actions, action properties, and conditional rewriting
@@ -5076,15 +5123,15 @@ Result:
 
 ```json
 {
-  "invProved": true,
-  "invValid": true,
-  "simpProved": true,
-  "simpValid": true,
-  "extUnsat": true,
-  "extValid": true,
-  "ematchUnsat": true,
-  "ematchValid": true
-}
+""  "invProved": true,
+""  "invValid": true,
+""  "simpProved": true,
+""  "simpValid": true,
+""  "extUnsat": true,
+""  "extValid": true,
+""  "ematchUnsat": true,
+""  "ematchValid": true
+""}
 ```
 
 ### Live rendered proof certificates (`@lionlang/ui`)
@@ -5141,12 +5188,12 @@ Result:
 
 ```json
 [
-  {
-    "id": "t1",
-    "title": "Ship ontology guide",
-    "proof": "build-docs passed"
-  }
-]
+""  {
+""    "id": "t1",
+""    "title": "Ship ontology guide",
+""    "proof": "build-docs passed"
+""  }
+""]
 ```
 
 ### Avoid aggregate join fanout by pre-aggregating detail tables
@@ -5276,9 +5323,9 @@ Result:
 
 ```json
 {
-  "mainReaches": ["ledger","verifier"],
-  "branchEdges": ["direct_bypass"]
-}
+""  "mainReaches": ["ledger","verifier"],
+""  "branchEdges": ["direct_bypass"]
+""}
 ```
 
 ### Export a standalone public HTML artifact from the CLI
@@ -5327,16 +5374,16 @@ Result:
 
 ```json
 {
-  "fits": false,
-  "problems": [
-    {"path":["id"],"expected":"value/integer?","found":"7"},
-    {
-      "path": ["status"],
-      "expected": ["schema/anyOf","open","shipped"],
-      "found": "opne"
-    }
-  ]
-}
+""  "fits": false,
+""  "problems": [
+""    {"path":["id"],"expected":"value/integer?","found":"7"},
+""    {
+""      "path": ["status"],
+""      "expected": ["schema/anyOf","open","shipped"],
+""      "found": "opne"
+""    }
+""  ]
+""}
 ```
 
 Each problem has the `path` to the part that does not fit, the schema that was `expected` there, and the value that was `found`. A record schema fits a record with the same keys, so a key it does not name is a problem too, with only what was `found`. Wrap the record in `schema/open` to allow other keys.
@@ -5364,10 +5411,10 @@ Result:
 
 ```json
 {
-  "exact": [{"path":["rush"],"found":true}],
-  "open": true,
-  "optional": true
-}
+""  "exact": [{"path":["rush"],"found":true}],
+""  "open": true,
+""  "optional": true
+""}
 ```
 
 ### Build one schema from two
@@ -5392,10 +5439,10 @@ Result:
 
 ```json
 {
-  "allOf": false,
-  "composed": [{"path":["rush"],"found":true}],
-  "string extras": false
-}
+""  "allOf": false,
+""  "composed": [{"path":["rush"],"found":true}],
+""  "string extras": false
+""}
 ```
 
 ### Check lists and plain values
@@ -5420,12 +5467,12 @@ Result:
 
 ```json
 {
-  "a pair": true,
-  "a longer list": false,
-  "every item": true,
-  "every value": [{"path":["cup"],"expected":"value/integer?","found":"one"}],
-  "the same data": true
-}
+""  "a pair": true,
+""  "a longer list": false,
+""  "every item": true,
+""  "every value": [{"path":["cup"],"expected":"value/integer?","found":"one"}],
+""  "the same data": true
+""}
 ```
 
 ### Give a schema a name
@@ -5457,17 +5504,17 @@ Result:
 
 ```json
 {
-  "order": true,
-  "expr": true,
-  "bad line": [
-    {
-      "path": ["lines",0,"qty"],
-      "expected": ["lambda",["n"],["number/greaterThan","n",0]],
-      "found": 0
-    }
-  ],
-  "folder": true
-}
+""  "order": true,
+""  "expr": true,
+""  "bad line": [
+""    {
+""      "path": ["lines",0,"qty"],
+""      "expected": ["lambda",["n"],["number/greaterThan","n",0]],
+""      "found": 0
+""    }
+""  ],
+""  "folder": true
+""}
 ```
 
 A lambda is a schema for whatever it returns `true` for. One that fails, as `number/greaterThan` does on a string, simply does not fit. A misspelled name is different: `"value/intger?"` in a shape is an error that suggests `value/integer?`, and not a schema that nothing fits.
@@ -5522,13 +5569,13 @@ Result:
 
 ```json
 {
-  "orders": [{"id":1,"status":"open"}],
-  "rejected": [
-    {"doc":{"id":"3","status":"shipped"},"where":["id"]},
-    {"doc":{"id":2,"status":"opne"},"where":["status"]}
-  ],
-  "how many": 2
-}
+""  "orders": [{"id":1,"status":"open"}],
+""  "rejected": [
+""    {"doc":{"id":"3","status":"shipped"},"where":["id"]},
+""    {"doc":{"id":2,"status":"opne"},"where":["status"]}
+""  ],
+""  "how many": 2
+""}
 ```
 
 ### Have a relation refuse rows that do not fit
@@ -5688,12 +5735,12 @@ Result:
 
 ```json
 {
-  "extras": [
-    {"id":1,"rest":{"note":"gift"}},
-    {"id":2,"rest":{"rush":true,"via":"phone"}}
-  ],
-  "first and others": [{"first":"a","others":["b","c"]}]
-}
+""  "extras": [
+""    {"id":1,"rest":{"note":"gift"}},
+""    {"id":2,"rest":{"rush":true,"via":"phone"}}
+""  ],
+""  "first and others": [{"first":"a","others":["b","c"]}]
+""}
 ```
 
 The parts a pattern names and its rest, put back together, are the value: a key the record names is never in the rest.
@@ -5725,9 +5772,9 @@ Result:
 
 ```json
 {
-  "lines": [[1,"a1",2],[1,"b2",1],[2,"a1",5]],
-  "units": [{"order":1,"total":3},{"order":2,"total":5}]
-}
+""  "lines": [[1,"a1",2],[1,"b2",1],[2,"a1",5]],
+""  "units": [{"order":1,"total":3},{"order":2,"total":5}]
+""}
 ```
 
 ### Try every value a schema allows
@@ -5751,10 +5798,10 @@ Result:
 
 ```json
 {
-  "moves": [-3,-1,2],
-  "runs": 13,
-  "below zero": [[-3],[-3,-3],[-3,-1],[-3,2],[-1],[-1,-3],[-1,-1],[2,-3]]
-}
+""  "moves": [-3,-1,2],
+""  "runs": 13,
+""  "below zero": [[-3],[-3,-3],[-3,-1],[-3,2],[-1],[-1,-3],[-1,-1],[2,-3]]
+""}
 ```
 
 Data, records and lists of such schemas, `schema/anyOf`, `value/boolean?`, and `schema/arrayOf` with a most length can list what they allow. A schema that allows infinitely many values, or a predicate that does not say which it accepts, cannot, so the goal needs another to bind the value first:
@@ -5793,9 +5840,9 @@ Result:
 
 ```json
 [
-  {"stops":["oslo","bergen","voss"],"from":"oslo","to":"voss"},
-  {"stops":["rome","pisa","turin"],"from":"rome","to":"turin"}
-]
+""  {"stops":["oslo","bergen","voss"],"from":"oslo","to":"voss"},
+""  {"stops":["rome","pisa","turin"],"from":"rome","to":"turin"}
+""]
 ```
 
 The route with two stops has no answer, since the pattern has three places.
@@ -5828,14 +5875,14 @@ Result:
 
 ```json
 {
-  "numbers": ["attic","cellar"],
-  "hot": ["attic"],
-  "attic or roof": [{"celsius":30},{"celsius":"n/a"}],
-  "checked": [
-    {"sensor":"attic","celsius":30},
-    {"sensor":"cellar","celsius":10}
-  ]
-}
+""  "numbers": ["attic","cellar"],
+""  "hot": ["attic"],
+""  "attic or roof": [{"celsius":30},{"celsius":"n/a"}],
+""  "checked": [
+""    {"sensor":"attic","celsius":30},
+""    {"sensor":"cellar","celsius":10}
+""  ]
+""}
 ```
 
 ### Take apart a value you already have
@@ -5864,9 +5911,9 @@ Result:
 
 ```json
 {
-  "orders": [{"id":1,"status":"open"}],
-  "one value": [{"id":7,"status":"open"}]
-}
+""  "orders": [{"id":1,"status":"open"}],
+""  "one value": [{"id":7,"status":"open"}]
+""}
 ```
 
 The order of the goals in a rule does not matter: a goal that binds through a pattern gives what it gives when another goal has bound its variables first.
@@ -5908,22 +5955,22 @@ Result:
 
 ```json
 {
-  "fact": ["path","a","c"],
-  "rule": [
-    "rule",
-    ["path","?x","?z"],
-    ["path","?x","?y"],
-    ["edge","?y","?z"]
-  ],
-  "because": [
-    {
-      "fact": ["path","a","b"],
-      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-      "because": [{"fact":["edge","a","b"],"given":true}]
-    },
-    {"fact":["edge","b","c"],"given":true}
-  ]
-}
+""  "fact": ["path","a","c"],
+""  "rule": [
+""    "rule",
+""    ["path","?x","?z"],
+""    ["path","?x","?y"],
+""    ["edge","?y","?z"]
+""  ],
+""  "because": [
+""    {
+""      "fact": ["path","a","b"],
+""      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""      "because": [{"fact":["edge","a","b"],"given":true}]
+""    },
+""    {"fact":["edge","b","c"],"given":true}
+""  ]
+""}
 ```
 
 Each level names the `fact`, the `rule` that derived it, and the facts `because` of which it holds. A fact you added says `"given": true`.
@@ -5950,10 +5997,10 @@ Result:
 
 ```json
 {
-  "fact": ["path","a","c"],
-  "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-  "because": [{"fact":["edge","a","c"],"given":true}]
-}
+""  "fact": ["path","a","c"],
+""  "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""  "because": [{"fact":["edge","a","c"],"given":true}]
+""}
 ```
 
 The tree does not depend on the order the facts were added in, or on what the database derived before they changed: a database given the three edges at once tells the same.
@@ -5981,20 +6028,20 @@ Result:
 
 ```json
 {
-  "fact": ["eligible","ana"],
-  "rule": [
-    "rule",
-    ["eligible","?n"],
-    ["user","?n","?age"],
-    ["number/greaterThan","?age",18],
-    ["not",["banned","?n"]]
-  ],
-  "because": [
-    {"fact":["user","ana",34],"given":true},
-    {"check":["number/greaterThan",34,18]},
-    {"absent":["banned","ana"],"because":[]}
-  ]
-}
+""  "fact": ["eligible","ana"],
+""  "rule": [
+""    "rule",
+""    ["eligible","?n"],
+""    ["user","?n","?age"],
+""    ["number/greaterThan","?age",18],
+""    ["not",["banned","?n"]]
+""  ],
+""  "because": [
+""    {"fact":["user","ana",34],"given":true},
+""    {"check":["number/greaterThan",34,18]},
+""    {"absent":["banned","ana"],"because":[]}
+""  ]
+""}
 ```
 
 ### See how a figure was worked out
@@ -6022,60 +6069,60 @@ Result:
 
 ```json
 {
-  "fact": ["gross_margin",26.4],
-  "rule": [
-    "rule",
-    ["gross_margin","?percent"],
-    ["line","revenue","?revenue"],
-    ["line","cost of services","?cost"],
-    [
-      "=",
-      "?percent",
-      [
-        "number/divide",
-        [
-          "number/round",
-          [
-            "number/multiply",
-            1000,
-            [
-              "number/divide",
-              ["number/subtract","?revenue","?cost"],
-              "?revenue"
-            ]
-          ]
-        ],
-        10
-      ]
-    ]
-  ],
-  "because": [
-    {"fact":["line","revenue",409.8],"given":true},
-    {"fact":["line","cost of services",301.5],"given":true},
-    {
-      "check": [
-        "=",
-        26.4,
-        [
-          "number/divide",
-          [
-            "number/round",
-            [
-              "number/multiply",
-              1000,
-              [
-                "number/divide",
-                ["number/subtract",409.8,301.5],
-                409.8
-              ]
-            ]
-          ],
-          10
-        ]
-      ]
-    }
-  ]
-}
+""  "fact": ["gross_margin",26.4],
+""  "rule": [
+""    "rule",
+""    ["gross_margin","?percent"],
+""    ["line","revenue","?revenue"],
+""    ["line","cost of services","?cost"],
+""    [
+""      "=",
+""      "?percent",
+""      [
+""        "number/divide",
+""        [
+""          "number/round",
+""          [
+""            "number/multiply",
+""            1000,
+""            [
+""              "number/divide",
+""              ["number/subtract","?revenue","?cost"],
+""              "?revenue"
+""            ]
+""          ]
+""        ],
+""        10
+""      ]
+""    ]
+""  ],
+""  "because": [
+""    {"fact":["line","revenue",409.8],"given":true},
+""    {"fact":["line","cost of services",301.5],"given":true},
+""    {
+""      "check": [
+""        "=",
+""        26.4,
+""        [
+""          "number/divide",
+""          [
+""            "number/round",
+""            [
+""              "number/multiply",
+""              1000,
+""              [
+""                "number/divide",
+""                ["number/subtract",409.8,301.5],
+""                409.8
+""              ]
+""            ]
+""          ],
+""          10
+""        ]
+""      ]
+""    }
+""  ]
+""}
 ```
 
 The figure in the last line is itself worked out, with `find`, so the program never states the 26.4 it explains.
@@ -6105,23 +6152,23 @@ Result:
 
 ```json
 {
-  "fact": ["big",1],
-  "rule": [
-    "rule",
-    ["big","?id"],
-    ["inbox",["schema/open",{"id":"?id","total":"?total"}]],
-    ["schema/fits?",{"id":"?id"},"Order"],
-    ["number/greaterThan","?total",50]
-  ],
-  "because": [
-    {
-      "fact": ["inbox",{"id":1,"total":80,"note":"gift"}],
-      "given": true
-    },
-    {"check":["schema/fits?",{"id":1},"Order"]},
-    {"check":["number/greaterThan",80,50]}
-  ]
-}
+""  "fact": ["big",1],
+""  "rule": [
+""    "rule",
+""    ["big","?id"],
+""    ["inbox",["schema/open",{"id":"?id","total":"?total"}]],
+""    ["schema/fits?",{"id":"?id"},"Order"],
+""    ["number/greaterThan","?total",50]
+""  ],
+""  "because": [
+""    {
+""      "fact": ["inbox",{"id":1,"total":80,"note":"gift"}],
+""      "given": true
+""    },
+""    {"check":["schema/fits?",{"id":1},"Order"]},
+""    {"check":["number/greaterThan",80,50]}
+""  ]
+""}
 ```
 
 ### See what an aggregate combined
@@ -6143,17 +6190,17 @@ Result:
 
 ```json
 {
-  "fact": ["spend","ana",50],
-  "rule": [
-    "rule",
-    ["spend","?c",["aggregate/sum","?a"]],
-    ["order","?_","?c","?a"]
-  ],
-  "matches": [
-    [{"fact":["order",1,"ana",30],"given":true}],
-    [{"fact":["order",2,"ana",20],"given":true}]
-  ]
-}
+""  "fact": ["spend","ana",50],
+""  "rule": [
+""    "rule",
+""    ["spend","?c",["aggregate/sum","?a"]],
+""    ["order","?_","?c","?a"]
+""  ],
+""  "matches": [
+""    [{"fact":["order",1,"ana",30],"given":true}],
+""    [{"fact":["order",2,"ana",20],"given":true}]
+""  ]
+""}
 ```
 
 ### Ask why a fact does not hold
@@ -6181,58 +6228,58 @@ Result:
 
 ```json
 {
-  "bo": {
-    "absent": ["eligible","bo"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["eligible","?n"],
-          ["user","?n","?age"],
-          ["number/greaterThan","?age",18],
-          ["not",["banned","?n"]]
-        ],
-        "because": [
-          {"absent":["banned","bo"],"because":[]},
-          {"fact":["user","bo",16],"given":true}
-        ],
-        "but": {"absent":["number/greaterThan",16,18]}
-      }
-    ]
-  },
-  "cy": {
-    "absent": ["eligible","cy"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["eligible","?n"],
-          ["user","?n","?age"],
-          ["number/greaterThan","?age",18],
-          ["not",["banned","?n"]]
-        ],
-        "because": [],
-        "but": {"fact":["banned","cy"],"given":true}
-      }
-    ]
-  },
-  "dee": {
-    "absent": ["eligible","dee"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["eligible","?n"],
-          ["user","?n","?age"],
-          ["number/greaterThan","?age",18],
-          ["not",["banned","?n"]]
-        ],
-        "because": [{"absent":["banned","dee"],"because":[]}],
-        "but": {"absent":["user","dee","?age"],"because":[]}
-      }
-    ]
-  }
-}
+""  "bo": {
+""    "absent": ["eligible","bo"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["eligible","?n"],
+""          ["user","?n","?age"],
+""          ["number/greaterThan","?age",18],
+""          ["not",["banned","?n"]]
+""        ],
+""        "because": [
+""          {"absent":["banned","bo"],"because":[]},
+""          {"fact":["user","bo",16],"given":true}
+""        ],
+""        "but": {"absent":["number/greaterThan",16,18]}
+""      }
+""    ]
+""  },
+""  "cy": {
+""    "absent": ["eligible","cy"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["eligible","?n"],
+""          ["user","?n","?age"],
+""          ["number/greaterThan","?age",18],
+""          ["not",["banned","?n"]]
+""        ],
+""        "because": [],
+""        "but": {"fact":["banned","cy"],"given":true}
+""      }
+""    ]
+""  },
+""  "dee": {
+""    "absent": ["eligible","dee"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["eligible","?n"],
+""          ["user","?n","?age"],
+""          ["number/greaterThan","?age",18],
+""          ["not",["banned","?n"]]
+""        ],
+""        "because": [{"absent":["banned","dee"],"because":[]}],
+""        "but": {"absent":["user","dee","?age"],"because":[]}
+""      }
+""    ]
+""  }
+""}
 ```
 
 What stands under `but` is the other side of the goal that stopped the rule. A filter that was false and a relation call with no match are `absent`. A `not` stops a rule because what it denies holds, so cy's `but` is the fact that he is banned. Every `absent`, asked as it stands, is `false`, as every `check` is `true`. A variable the rule had not bound when it stopped keeps its name, as `?age` does for dee.
@@ -6259,44 +6306,44 @@ Result:
 
 ```json
 {
-  "absent": ["path","a","d"],
-  "because": [
-    {
-      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-      "because": [],
-      "but": {"absent":["edge","a","d"],"because":[]}
-    },
-    {
-      "rule": [
-        "rule",
-        ["path","?x","?z"],
-        ["edge","?x","?y"],
-        ["path","?y","?z"]
-      ],
-      "because": [{"fact":["edge","a","b"],"given":true}],
-      "but": {
-        "absent": ["path","b","d"],
-        "because": [
-          {
-            "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
-            "because": [],
-            "but": {"absent":["edge","b","d"],"because":[]}
-          },
-          {
-            "rule": [
-              "rule",
-              ["path","?x","?z"],
-              ["edge","?x","?y"],
-              ["path","?y","?z"]
-            ],
-            "because": [{"fact":["edge","b","a"],"given":true}],
-            "but": {"absent":["path","a","d"]}
-          }
-        ]
-      }
-    }
-  ]
-}
+""  "absent": ["path","a","d"],
+""  "because": [
+""    {
+""      "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""      "because": [],
+""      "but": {"absent":["edge","a","d"],"because":[]}
+""    },
+""    {
+""      "rule": [
+""        "rule",
+""        ["path","?x","?z"],
+""        ["edge","?x","?y"],
+""        ["path","?y","?z"]
+""      ],
+""      "because": [{"fact":["edge","a","b"],"given":true}],
+""      "but": {
+""        "absent": ["path","b","d"],
+""        "because": [
+""          {
+""            "rule": ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""            "because": [],
+""            "but": {"absent":["edge","b","d"],"because":[]}
+""          },
+""          {
+""            "rule": [
+""              "rule",
+""              ["path","?x","?z"],
+""              ["edge","?x","?y"],
+""              ["path","?y","?z"]
+""            ],
+""            "because": [{"fact":["edge","b","a"],"given":true}],
+""            "but": {"absent":["path","a","d"]}
+""          }
+""        ]
+""      }
+""    }
+""  ]
+""}
 ```
 
 ### See what a rule gave instead
@@ -6318,29 +6365,29 @@ Result:
 
 ```json
 {
-  "absent": ["spend","ana",60],
-  "because": [
-    {
-      "rule": [
-        "rule",
-        ["spend","?c",["aggregate/sum","?a"]],
-        ["order","?_","?c","?a"]
-      ],
-      "but": {
-        "fact": ["spend","ana",50],
-        "rule": [
-          "rule",
-          ["spend","?c",["aggregate/sum","?a"]],
-          ["order","?_","?c","?a"]
-        ],
-        "matches": [
-          [{"fact":["order",1,"ana",30],"given":true}],
-          [{"fact":["order",2,"ana",20],"given":true}]
-        ]
-      }
-    }
-  ]
-}
+""  "absent": ["spend","ana",60],
+""  "because": [
+""    {
+""      "rule": [
+""        "rule",
+""        ["spend","?c",["aggregate/sum","?a"]],
+""        ["order","?_","?c","?a"]
+""      ],
+""      "but": {
+""        "fact": ["spend","ana",50],
+""        "rule": [
+""          "rule",
+""          ["spend","?c",["aggregate/sum","?a"]],
+""          ["order","?_","?c","?a"]
+""        ],
+""        "matches": [
+""          [{"fact":["order",1,"ana",30],"given":true}],
+""          [{"fact":["order",2,"ana",20],"given":true}]
+""        ]
+""      }
+""    }
+""  ]
+""}
 ```
 
 ### See why a goal under not has no match
@@ -6366,26 +6413,26 @@ Result:
 
 ```json
 {
-  "fact": ["plain","ada"],
-  "rule": [
-    "rule",
-    ["plain","?p"],
-    ["person","?p"],
-    ["not",["and",["mother","?p","?m"],["tall","?m"]]]
-  ],
-  "because": [
-    {"fact":["person","ada"],"given":true},
-    {
-      "absent": ["and",["mother","ada","?m"],["tall","?m"]],
-      "because": [
-        {
-          "because": [{"fact":["mother","ada","eve"],"given":true}],
-          "but": {"absent":["tall","eve"],"because":[]}
-        }
-      ]
-    }
-  ]
-}
+""  "fact": ["plain","ada"],
+""  "rule": [
+""    "rule",
+""    ["plain","?p"],
+""    ["person","?p"],
+""    ["not",["and",["mother","?p","?m"],["tall","?m"]]]
+""  ],
+""  "because": [
+""    {"fact":["person","ada"],"given":true},
+""    {
+""      "absent": ["and",["mother","ada","?m"],["tall","?m"]],
+""      "because": [
+""        {
+""          "because": [{"fact":["mother","ada","eve"],"given":true}],
+""          "but": {"absent":["tall","eve"],"because":[]}
+""        }
+""      ]
+""    }
+""  ]
+""}
 ```
 
 ### See what is only assumed
@@ -6412,81 +6459,81 @@ Result:
 
 ```json
 {
-  "ben is a stranger": {
-    "fact": ["stranger","ben"],
-    "rule": [
-      "rule",
-      ["stranger","?c"],
-      ["mother","?c","?m"],
-      ["not",["=","?m","eve"]]
-    ],
-    "because": [
-      {
-        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "because": [{"fact":["person","ben"],"given":true}]
-      },
-      {
-        "absent": ["=",["some","?m",["mother","ben","?m"]],"eve"],
-        "assumed": true
-      }
-    ]
-  },
-  "ada is not": {
-    "absent": ["stranger","ada"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["stranger","?c"],
-          ["mother","?c","?m"],
-          ["not",["=","?m","eve"]]
-        ],
-        "because": [{"fact":["mother","ada","eve"],"given":true}],
-        "but": {"check":["=","eve","eve"]}
-      }
-    ]
-  },
-  "ben's mother is not eve": {
-    "absent": ["mother","ben","eve"],
-    "assumed": true,
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {
-          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
-          "rule": [
-            "rule",
-            ["exists",["?m"],["mother","?c","?m"]],
-            ["person","?c"]
-          ],
-          "because": [{"fact":["person","ben"],"given":true}]
-        }
-      }
-    ]
-  },
-  "ada's mother is not fay": {
-    "absent": ["mother","ada","fay"],
-    "because": [
-      {
-        "rule": [
-          "rule",
-          ["exists",["?m"],["mother","?c","?m"]],
-          ["person","?c"]
-        ],
-        "but": {"fact":["mother","ada","eve"],"given":true}
-      }
-    ]
-  }
-}
+""  "ben is a stranger": {
+""    "fact": ["stranger","ben"],
+""    "rule": [
+""      "rule",
+""      ["stranger","?c"],
+""      ["mother","?c","?m"],
+""      ["not",["=","?m","eve"]]
+""    ],
+""    "because": [
+""      {
+""        "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "because": [{"fact":["person","ben"],"given":true}]
+""      },
+""      {
+""        "absent": ["=",["some","?m",["mother","ben","?m"]],"eve"],
+""        "assumed": true
+""      }
+""    ]
+""  },
+""  "ada is not": {
+""    "absent": ["stranger","ada"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["stranger","?c"],
+""          ["mother","?c","?m"],
+""          ["not",["=","?m","eve"]]
+""        ],
+""        "because": [{"fact":["mother","ada","eve"],"given":true}],
+""        "but": {"check":["=","eve","eve"]}
+""      }
+""    ]
+""  },
+""  "ben's mother is not eve": {
+""    "absent": ["mother","ben","eve"],
+""    "assumed": true,
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {
+""          "fact": ["mother","ben",["some","?m",["mother","ben","?m"]]],
+""          "rule": [
+""            "rule",
+""            ["exists",["?m"],["mother","?c","?m"]],
+""            ["person","?c"]
+""          ],
+""          "because": [{"fact":["person","ben"],"given":true}]
+""        }
+""      }
+""    ]
+""  },
+""  "ada's mother is not fay": {
+""    "absent": ["mother","ada","fay"],
+""    "because": [
+""      {
+""        "rule": [
+""          "rule",
+""          ["exists",["?m"],["mother","?c","?m"]],
+""          ["person","?c"]
+""        ],
+""        "but": {"fact":["mother","ada","eve"],"given":true}
+""      }
+""    ]
+""  }
+""}
 ```
 
 Ben is a stranger only as far as is known: the `absent` his row rests on is assumed. Ada is not a stranger whatever ben's mother turns out to be, so nothing there is marked. Read the mark on the goal it stands on:
@@ -6530,13 +6577,13 @@ Result:
 
 ```json
 [
-  "begin",
-  ["relation","edge",["from","to"]],
-  ["relation","path",["from","to"]],
-  ["rule",["path","?x","?y"],["edge","?x","?y"]],
-  ["fact",["edge","a","b"],["edge","b","c"]],
-  ["invariant",["edge","?x","?x"],{"assert":"none"}]
-]
+""  "begin",
+""  ["relation","edge",["from","to"]],
+""  ["relation","path",["from","to"]],
+""  ["rule",["path","?x","?y"],["edge","?x","?y"]],
+""  ["fact",["edge","a","b"],["edge","b","c"]],
+""  ["invariant",["edge","?x","?x"],{"assert":"none"}]
+""]
 ```
 
 The rules come before the facts, which are written in one `fact` form, and the invariants come last, so loading a snapshot checks the facts and the invariants once, against the whole program, as the database was checked. Strings that would load as something else, such as relation names, logic variable names, and namespaced names, are written inside `quote`, and so are lists and records. Rules are written with values as they were evaluated, and a rule that [invents](https://lionlang.dev/docs.html#say-something-exists) with its `exists` head. An unknown in a fact is written as its `some` form. A named [schema](https://lionlang.dev/docs.html#form-schema) is written with its shape, schemas that one form declared in one form, and the schema of a relation's rows as the invariant it stands for.
@@ -6564,40 +6611,40 @@ Result:
 
 ```json
 [
-  "begin",
-  ["relation","order",["id","total","note"],{"key":["id"]}],
-  ["relation","summed",["id"]],
-  [
-    "schema",
-    "Expr",
-    ["schema/anyOf","value/number?","Sum"],
-    "Sum",
-    {"add":["schema/arrayOf","Expr"]}
-  ],
-  [
-    "schema",
-    "Order",
-    ["schema/open",{"id":"value/integer?","total":"Expr"}]
-  ],
-  [
-    "rule",
-    ["summed","?id"],
-    ["order","?id",{"add":"?parts"},"?_"]
-  ],
-  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
-  [
-    "invariant",
-    [
-      "and",
-      ["order","?id","?total","?note"],
-      [
-        "not",
-        ["Order",{"id":"?id","total":"?total","note":"?note"}]
-      ]
-    ],
-    {"assert":"none"}
-  ]
-]
+""  "begin",
+""  ["relation","order",["id","total","note"],{"key":["id"]}],
+""  ["relation","summed",["id"]],
+""  [
+""    "schema",
+""    "Expr",
+""    ["schema/anyOf","value/number?","Sum"],
+""    "Sum",
+""    {"add":["schema/arrayOf","Expr"]}
+""  ],
+""  [
+""    "schema",
+""    "Order",
+""    ["schema/open",{"id":"value/integer?","total":"Expr"}]
+""  ],
+""  [
+""    "rule",
+""    ["summed","?id"],
+""    ["order","?id",{"add":"?parts"},"?_"]
+""  ],
+""  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
+""  [
+""    "invariant",
+""    [
+""      "and",
+""      ["order","?id","?total","?note"],
+""      [
+""        "not",
+""        ["Order",{"id":"?id","total":"?total","note":"?note"}]
+""      ]
+""    ],
+""    {"assert":"none"}
+""  ]
+""]
 ```
 
 ### Restore facts from a snapshot
@@ -6620,9 +6667,9 @@ Result:
 
 ```json
 {
-  "before": [{"from":"b","to":"c"}],
-  "restored": [{"from":"b","to":"c"},{"from":"a","to":"b"}]
-}
+""  "before": [{"from":"b","to":"c"}],
+""  "restored": [{"from":"b","to":"c"},{"from":"a","to":"b"}]
+""}
 ```
 
 Evaluating a snapshot adds to the database; it does not remove facts the snapshot lacks. To start over, load it into an empty database.
@@ -6644,33 +6691,33 @@ Result:
 
 ```json
 {
-  "total": 108,
-  "saved": [
-    "begin",
-    ["define","tax_rate",0.08,{"persist":true}],
-    [
-      "define",
-      "with_tax",
-      [
-        [
-          "lambda",
-          ["tax_rate"],
-          [
-            "lambda",
-            ["price"],
-            [
-              "number/multiply",
-              "price",
-              ["number/add",1,"tax_rate"]
-            ]
-          ]
-        ],
-        0.08
-      ],
-      {"persist":true}
-    ]
-  ]
-}
+""  "total": 108,
+""  "saved": [
+""    "begin",
+""    ["define","tax_rate",0.08,{"persist":true}],
+""    [
+""      "define",
+""      "with_tax",
+""      [
+""        [
+""          "lambda",
+""          ["tax_rate"],
+""          [
+""            "lambda",
+""            ["price"],
+""            [
+""              "number/multiply",
+""              "price",
+""              ["number/add",1,"tax_rate"]
+""            ]
+""          ]
+""        ],
+""        0.08
+""      ],
+""      {"persist":true}
+""    ]
+""  ]
+""}
 ```
 
 ### Save and load from TypeScript
@@ -7094,11 +7141,11 @@ Result:
 
 ```json
 {
-  "layoutSafeForAllWidths": true,
-  "smtKernelValid": true,
-  "optimalBreakpoint": 528,
-  "optKernelValid": true
-}
+""  "layoutSafeForAllWidths": true,
+""  "smtKernelValid": true,
+""  "optimalBreakpoint": 528,
+""  "optKernelValid": true
+""}
 ```
 
 - **Modal Exclusivity Inductive Proof (atMostOneModal)**: verified
@@ -7164,11 +7211,11 @@ Result:
 
 ```json
 {
-  "bound": "lion",
-  "unbound": "unbound text",
-  "quoted": "name",
-  "with a slash": "n/a"
-}
+""  "bound": "lion",
+""  "unbound": "unbound text",
+""  "quoted": "name",
+""  "with a slash": "n/a"
+""}
 ```
 
 **Example: A misspelled name**
@@ -7488,11 +7535,11 @@ Result:
 
 ```json
 {
-  "before a force, the expression has run": 0,
-  "forced": 499500,
-  "forced again": 499500,
-  "after two forces, it has run": 1
-}
+""  "before a force, the expression has run": 0,
+""  "forced": 499500,
+""  "forced again": 499500,
+""  "after two forces, it has run": 1
+""}
 ```
 
 ### `set!`
@@ -7743,17 +7790,17 @@ Result:
 
 ```json
 [
-  {
-    "sensor": "attic",
-    "c": 30,
-    "summary": {"fahrenheit":86,"level":"hot"}
-  },
-  {
-    "sensor": "cellar",
-    "c": 10,
-    "summary": {"fahrenheit":50,"level":"fine"}
-  }
-]
+""  {
+""    "sensor": "attic",
+""    "c": 30,
+""    "summary": {"fahrenheit":86,"level":"hot"}
+""  },
+""  {
+""    "sensor": "cellar",
+""    "c": 10,
+""    "summary": {"fahrenheit":50,"level":"fine"}
+""  }
+""]
 ```
 
 **Example: A filter that is not true or false**
@@ -7803,11 +7850,11 @@ Result:
 
 ```json
 {
-  "children of ada": ["ben","cy"],
-  "ada has a grandchild": "yes",
-  "ben is retired": false,
-  "who is retired": [true,false]
-}
+""  "children of ada": ["ben","cy"],
+""  "ada has a grandchild": "yes",
+""  "ben is retired": false,
+""  "who is retired": [true,false]
+""}
 ```
 
 **Example: Asking in a rule**
@@ -7831,10 +7878,10 @@ Result:
 
 ```json
 [
-  {"name":"ada","children":["ben","cy"],"kind":"has children"},
-  {"name":"ben","children":[],"kind":"has a parent"},
-  {"name":"cy","children":[],"kind":"has a parent"}
-]
+""  {"name":"ada","children":["ben","cy"],"kind":"has children"},
+""  {"name":"ben","children":[],"kind":"has a parent"},
+""  {"name":"cy","children":[],"kind":"has a parent"}
+""]
 ```
 
 ### `relation`
@@ -7910,10 +7957,10 @@ Result:
 
 ```json
 [
-  {"team":"lab","usd":0},
-  {"team":"ops","usd":70},
-  {"team":"web","usd":470}
-]
+""  {"team":"lab","usd":0},
+""  {"team":"ops","usd":70},
+""  {"team":"web","usd":470}
+""]
 ```
 
 With a schema, a change that would leave a row that does not fit is refused. Here the schema is open, so it need not name the `note` column:
@@ -8003,15 +8050,15 @@ Result:
 
 ```json
 {
-  "fits": true,
-  "problems": [
-    {
-      "path": ["children",0,"value"],
-      "expected": "value/number?",
-      "found": "two"
-    }
-  ]
-}
+""  "fits": true,
+""  "problems": [
+""    {
+""      "path": ["children",0,"value"],
+""      "expected": "value/number?",
+""      "found": "two"
+""    }
+""  ]
+""}
 ```
 
 Schemas that one form declares can name each other. Here an expression is a number or a sum, and a sum holds expressions. `Loop` comes back to itself without going into the value, so only `1` fits it:
@@ -8032,7 +8079,11 @@ Schemas that one form declares can name each other. Here an expression is a numb
 Result:
 
 ```json
-{"a sum of sums":true,"a word in it":false,"loop":[true,false]}
+{
+""  "a sum of sums": true,
+""  "a word in it": false,
+""  "loop": [true,false]
+""}
 ```
 
 A lambda in a shape can ask about its own schema. `EvenList` asks about the list's tail, a smaller value, so it is plain recursion. `Same` asks the same question again, and its least answer that agrees with itself is that the value does not fit:
@@ -8053,9 +8104,9 @@ Result:
 
 ```json
 {
-  "even lengths": [true,false,true],
-  "asks the same question": false
-}
+""  "even lengths": [true,false,true],
+""  "asks the same question": false
+""}
 ```
 
 `Odd` would fit exactly the values that do not fit it, so no answer agrees with it, and the check fails:
@@ -8139,14 +8190,14 @@ Result:
 
 ```json
 {
-  "a function": true,
-  "a record": true,
-  "a key too many": false,
-  "a list": true,
-  "a list too long": false,
-  "a value": true,
-  "data for itself": true
-}
+""  "a function": true,
+""  "a record": true,
+""  "a key too many": false,
+""  "a list": true,
+""  "a list too long": false,
+""  "a value": true,
+""  "data for itself": true
+""}
 ```
 
 A relation with one column is a predicate, so it is a schema: a value fits when it is one of the relation's rows.
@@ -8165,9 +8216,9 @@ Result:
 
 ```json
 {
-  "a person": true,
-  "a stranger": [{"path":["owner"],"expected":"person","found":"cy"}]
-}
+""  "a person": true,
+""  "a stranger": [{"path":["owner"],"expected":"person","found":"cy"}]
+""}
 ```
 
 **Example: A relation with two columns**
@@ -8245,12 +8296,12 @@ Result:
 
 ```json
 {
-  "refunds": [{"id":3}],
-  "orders": [1,2],
-  "lines": [[1,"a1"]],
-  "one value": [{"x":1},{"x":2}],
-  "ends": [{"first":"a","last":"c"}]
-}
+""  "refunds": [{"id":3}],
+""  "orders": [1,2],
+""  "lines": [[1,"a1"]],
+""  "one value": [{"x":1},{"x":2}],
+""  "ends": [{"first":"a","last":"c"}]
+""}
 ```
 
 A variable that occurs twice takes one value, a variable can hold a schema for a later goal, and in plain code a check with an unbound variable is a goal to give to `query`:
@@ -8277,12 +8328,12 @@ Result:
 
 ```json
 {
-  "the same twice": [{"n":3}],
-  "not the same": [],
-  "a schema in a variable": ["attic","cellar"],
-  "a predicate from a variable": ["attic"],
-  "a goal for query": [{"x":1}]
-}
+""  "the same twice": [{"n":3}],
+""  "not the same": [],
+""  "a schema in a variable": ["attic","cellar"],
+""  "a predicate from a variable": ["attic"],
+""  "a goal for query": [{"x":1}]
+""}
 ```
 
 ### Solving for values
@@ -8380,9 +8431,9 @@ Result:
 
 ```json
 {
-  "taken": [["rule",["linked","?y","?x"],["edge","?x","?y"]]],
-  "linked": [{"from":"a","to":"b"}]
-}
+""  "taken": [["rule",["linked","?y","?x"],["edge","?x","?y"]]],
+""  "linked": [{"from":"a","to":"b"}]
+""}
 ```
 
 ### `rule`
@@ -8460,10 +8511,10 @@ Result:
 
 ```json
 [
-  {"customer":"ana","orders":[1,2],"total":50},
-  {"customer":"bo","orders":[3],"total":50},
-  {"customer":"cy","orders":[],"total":0}
-]
+""  {"customer":"ana","orders":[1,2],"total":50},
+""  {"customer":"bo","orders":[3],"total":50},
+""  {"customer":"cy","orders":[],"total":0}
+""]
 ```
 
 ### `assuming`
@@ -8507,14 +8558,14 @@ Result:
 
 ```json
 {
-  "with c to d": ["b","c","d"],
-  "without b to c": false,
-  "if reaching went both ways": ["a","b"],
-  "without the rule that goes on": ["b"],
-  "with c to a, which the invariant keeps out": true,
-  "through a town nobody has named": true,
-  "as it is": ["b","c"]
-}
+""  "with c to d": ["b","c","d"],
+""  "without b to c": false,
+""  "if reaching went both ways": ["a","b"],
+""  "without the rule that goes on": ["b"],
+""  "with c to a, which the invariant keeps out": true,
+""  "through a town nobody has named": true,
+""  "as it is": ["b","c"]
+""}
 ```
 
 ### `why`
@@ -8558,72 +8609,76 @@ Result:
 
 ```json
 {
-  "direct": {
-    "fact": ["order",1],
-    "rule": [
-      "rule",
-      ["order","?id"],
-      ["inbox","?doc"],
-      ["Order","?doc"],
-      ["inbox",["schema/open",{"id":"?id"}]]
-    ],
-    "because": [
-      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
-      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
-      {"check":["Order",["quote",{"id":1,"status":"open"}]]}
-    ]
-  },
-  "in find": [
-    {
-      "id": 1,
-      "proof": {
-        "fact": ["order",1],
-        "rule": [
-          "rule",
-          ["order","?id"],
-          ["inbox","?doc"],
-          ["Order","?doc"],
-          ["inbox",["schema/open",{"id":"?id"}]]
-        ],
-        "because": [
-          {
-            "fact": ["inbox",{"id":1,"status":"open"}],
-            "given": true
-          },
-          {
-            "fact": ["inbox",{"id":1,"status":"open"}],
-            "given": true
-          },
-          {"check":["Order",["quote",{"id":1,"status":"open"}]]}
-        ]
-      }
-    },
-    {
-      "id": 2,
-      "proof": {
-        "fact": ["order",2],
-        "rule": [
-          "rule",
-          ["order","?id"],
-          ["inbox","?doc"],
-          ["Order","?doc"],
-          ["inbox",["schema/open",{"id":"?id"}]]
-        ],
-        "because": [
-          {
-            "fact": ["inbox",{"id":2,"status":"opne"}],
-            "given": true
-          },
-          {
-            "fact": ["inbox",{"id":1,"status":"open"}],
-            "given": true
-          },
-          {"check":["Order",["quote",{"id":1,"status":"open"}]]}
-        ]
-      }
-    }
-  ]
-}
+""  "direct": {
+""    "fact": ["order",1],
+""    "rule": [
+""      "rule",
+""      ["order","?id"],
+""      ["inbox","?doc"],
+""      ["Order","?doc"],
+""      ["inbox",["schema/open",{"id":"?id"}]]
+""    ],
+""    "because": [
+""      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
+""      {"fact":["inbox",{"id":1,"status":"open"}],"given":true},
+""      {"check":["Order",["quote",{"id":1,"status":"open"}]]}
+""    ]
+""  },
+""  "in find": [
+""    {
+""      "id": 1,
+""      "proof": {
+""        "fact": ["order",1],
+""        "rule": [
+""          "rule",
+""          ["order","?id"],
+""          ["inbox","?doc"],
+""          ["Order","?doc"],
+""          ["inbox",["schema/open",{"id":"?id"}]]
+""        ],
+""        "because": [
+""          {
+""            "fact": ["inbox",{"id":1,"status":"open"}],
+""            "given": true
+""          },
+""          {
+""            "fact": ["inbox",{"id":1,"status":"open"}],
+""            "given": true
+""          },
+""          {
+""            "check": ["Order",["quote",{"id":1,"status":"open"}]]
+""          }
+""        ]
+""      }
+""    },
+""    {
+""      "id": 2,
+""      "proof": {
+""        "fact": ["order",2],
+""        "rule": [
+""          "rule",
+""          ["order","?id"],
+""          ["inbox","?doc"],
+""          ["Order","?doc"],
+""          ["inbox",["schema/open",{"id":"?id"}]]
+""        ],
+""        "because": [
+""          {
+""            "fact": ["inbox",{"id":2,"status":"opne"}],
+""            "given": true
+""          },
+""          {
+""            "fact": ["inbox",{"id":1,"status":"open"}],
+""            "given": true
+""          },
+""          {
+""            "check": ["Order",["quote",{"id":1,"status":"open"}]]
+""          }
+""        ]
+""      }
+""    }
+""  ]
+""}
 ```
 
 No document has the id 3, and `why` says where the rule stopped: at the goal that looks for one.
@@ -8646,21 +8701,24 @@ Result:
 
 ```json
 {
-  "absent": ["order",3],
-  "because": [
-    {
-      "rule": [
-        "rule",
-        ["order","?id"],
-        ["inbox","?doc"],
-        ["Order","?doc"],
-        ["inbox",["schema/open",{"id":"?id"}]]
-      ],
-      "because": [],
-      "but": {"absent":["inbox",["schema/open",{"id":3}]],"because":[]}
-    }
-  ]
-}
+""  "absent": ["order",3],
+""  "because": [
+""    {
+""      "rule": [
+""        "rule",
+""        ["order","?id"],
+""        ["inbox","?doc"],
+""        ["Order","?doc"],
+""        ["inbox",["schema/open",{"id":"?id"}]]
+""      ],
+""      "because": [],
+""      "but": {
+""        "absent": ["inbox",["schema/open",{"id":3}]],
+""        "because": []
+""      }
+""    }
+""  ]
+""}
 ```
 
 ### `not`
@@ -8737,12 +8795,12 @@ Result:
 
 ```json
 {
-  "and": false,
-  "or": true,
-  "not": false,
-  "stops early": false,
-  "of none": [true,false]
-}
+""  "and": false,
+""  "or": true,
+""  "not": false,
+""  "stops early": false,
+""  "of none": [true,false]
+""}
 ```
 
 ### `=`
@@ -8786,9 +8844,9 @@ Result:
 
 ```json
 [
-  {"a":"api","t1":"gold","b":"batch","t2":"silver"},
-  {"a":"web","t1":"gold","b":"batch","t2":"silver"}
-]
+""  {"a":"api","t1":"gold","b":"batch","t2":"silver"},
+""  {"a":"web","t1":"gold","b":"batch","t2":"silver"}
+""]
 ```
 
 ### `in`
@@ -8845,13 +8903,13 @@ Result:
 
 ```json
 {
-  "3 links": true,
-  "a value": true,
-  "links": [
-    {"from":3,"to":4},
-    {"from":5,"to":["some","?next",["link",5,"?next"]]}
-  ]
-}
+""  "3 links": true,
+""  "a value": true,
+""  "links": [
+""    {"from":3,"to":4},
+""    {"from":5,"to":["some","?next",["link",5,"?next"]]}
+""  ]
+""}
 ```
 
 **Example: Computing with an invented value**
@@ -8902,10 +8960,10 @@ Result:
 
 ```json
 {
-  "written": ["some","?m",["mother","ben","?m"]],
-  "in a query": [{"p":"ben"}],
-  "not eve": ["ben","cy"]
-}
+""  "written": ["some","?m",["mother","ben","?m"]],
+""  "in a query": [{"p":"ben"}],
+""  "not eve": ["ben","cy"]
+""}
 ```
 
 ### `snapshot`
@@ -8936,15 +8994,15 @@ Result:
 
 ```json
 [
-  "begin",
-  ["relation","note",["text"]],
-  [
-    "fact",
-    ["note","plain"],
-    ["note",["quote","?x"]],
-    ["note",["quote",[1,2]]]
-  ]
-]
+""  "begin",
+""  ["relation","note",["text"]],
+""  [
+""    "fact",
+""    ["note","plain"],
+""    ["note",["quote","?x"]],
+""    ["note",["quote",[1,2]]]
+""  ]
+""]
 ```
 
 **Example: A snapshot with a recursive lambda**
@@ -8966,71 +9024,74 @@ Result:
 
 ```json
 {
-  "rows": [{"n":4,"f":24}],
-  "saved": [
-    "begin",
-    ["relation","num",["n"]],
-    ["relation","factorial",["n","f"]],
-    [
-      "rule",
-      [
-        "factorial",
-        "?n",
-        [
-          [
-            "lambda",
-            ["n","fact-fn"],
-            [
-              "cond",
-              [["number/lessThanOrEqualTo","n",1],1],
-              [
-                "else",
-                [
-                  "number/multiply",
-                  "n",
-                  ["fact-fn",["number/subtract","n",1]]
-                ]
-              ]
-            ]
-          ],
-          "?n",
-          [
-            [
-              "lambda",
-              [],
-              [
-                "begin",
-                [
-                  "define",
-                  "fact-fn",
-                  [
-                    "lambda",
-                    ["n"],
-                    [
-                      "cond",
-                      [["number/lessThanOrEqualTo","n",1],1],
-                      [
-                        "else",
-                        [
-                          "number/multiply",
-                          "n",
-                          ["fact-fn",["number/subtract","n",1]]
-                        ]
-                      ]
-                    ]
-                  ]
-                ],
-                "fact-fn"
-              ]
-            ]
-          ]
-        ]
-      ],
-      ["num","?n"]
-    ],
-    ["fact",["num",4]]
-  ]
-}
+""  "rows": [{"n":4,"f":24}],
+""  "saved": [
+""    "begin",
+""    ["relation","num",["n"]],
+""    ["relation","factorial",["n","f"]],
+""    [
+""      "rule",
+""      [
+""        "factorial",
+""        "?n",
+""        [
+""          [
+""            "lambda",
+""            ["n","fact-fn"],
+""            [
+""              "cond",
+""              [["number/lessThanOrEqualTo","n",1],1],
+""              [
+""                "else",
+""                [
+""                  "number/multiply",
+""                  "n",
+""                  ["fact-fn",["number/subtract","n",1]]
+""                ]
+""              ]
+""            ]
+""          ],
+""          "?n",
+""          [
+""            [
+""              "lambda",
+""              [],
+""              [
+""                "begin",
+""                [
+""                  "define",
+""                  "fact-fn",
+""                  [
+""                    "lambda",
+""                    ["n"],
+""                    [
+""                      "cond",
+""                      [["number/lessThanOrEqualTo","n",1],1],
+""                      [
+""                        "else",
+""                        [
+""                          "number/multiply",
+""                          "n",
+""                          [
+""                            "fact-fn",
+""                            ["number/subtract","n",1]
+""                          ]
+""                        ]
+""                      ]
+""                    ]
+""                  ]
+""                ],
+""                "fact-fn"
+""              ]
+""            ]
+""          ]
+""        ]
+""      ],
+""      ["num","?n"]
+""    ],
+""    ["fact",["num",4]]
+""  ]
+""}
 ```
 
 **Example: A snapshot with schemas**
@@ -9052,40 +9113,40 @@ Result:
 
 ```json
 [
-  "begin",
-  ["relation","order",["id","total","note"],{"key":["id"]}],
-  ["relation","summed",["id"]],
-  [
-    "schema",
-    "Expr",
-    ["schema/anyOf","value/number?","Sum"],
-    "Sum",
-    {"add":["schema/arrayOf","Expr"]}
-  ],
-  [
-    "schema",
-    "Order",
-    ["schema/open",{"id":"value/integer?","total":"Expr"}]
-  ],
-  [
-    "rule",
-    ["summed","?id"],
-    ["order","?id",{"add":"?parts"},"?_"]
-  ],
-  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
-  [
-    "invariant",
-    [
-      "and",
-      ["order","?id","?total","?note"],
-      [
-        "not",
-        ["Order",{"id":"?id","total":"?total","note":"?note"}]
-      ]
-    ],
-    {"assert":"none"}
-  ]
-]
+""  "begin",
+""  ["relation","order",["id","total","note"],{"key":["id"]}],
+""  ["relation","summed",["id"]],
+""  [
+""    "schema",
+""    "Expr",
+""    ["schema/anyOf","value/number?","Sum"],
+""    "Sum",
+""    {"add":["schema/arrayOf","Expr"]}
+""  ],
+""  [
+""    "schema",
+""    "Order",
+""    ["schema/open",{"id":"value/integer?","total":"Expr"}]
+""  ],
+""  [
+""    "rule",
+""    ["summed","?id"],
+""    ["order","?id",{"add":"?parts"},"?_"]
+""  ],
+""  ["fact",["order",1,["quote",{"add":[2,3]}],"gift"]],
+""  [
+""    "invariant",
+""    [
+""      "and",
+""      ["order","?id","?total","?note"],
+""      [
+""        "not",
+""        ["Order",{"id":"?id","total":"?total","note":"?note"}]
+""      ]
+""    ],
+""    {"assert":"none"}
+""  ]
+""]
 ```
 
 ### `invariant`
@@ -9158,15 +9219,15 @@ Result:
 
 ```json
 [
-  {"value":null},
-  {"value":true},
-  {"value":2},
-  {"value":"B"},
-  {"value":"b"},
-  {"value":[1]},
-  {"value":{"k":1}},
-  {"value":["some","?v",["item","?v"]]}
-]
+""  {"value":null},
+""  {"value":true},
+""  {"value":2},
+""  {"value":"B"},
+""  {"value":"b"},
+""  {"value":[1]},
+""  {"value":{"k":1}},
+""  {"value":["some","?v",["item","?v"]]}
+""]
 ```
 
 ### Assertion messages
@@ -9206,10 +9267,10 @@ Result:
 
 ```json
 {
-  "rows": [{"id":"b","v":50},{"id":"c","v":90}],
-  "clauseCount": 2,
-  "warnings": []
-}
+""  "rows": [{"id":"b","v":50},{"id":"c","v":90}],
+""  "clauseCount": 2,
+""  "warnings": []
+""}
 ```
 
 ---
@@ -9287,34 +9348,34 @@ Result:
 
 ```json
 {
-  "add": 10,
-  "add-three": 11,
-  "add-none": 0,
-  "subtract": 4,
-  "multiply": 21,
-  "divide": 3.5,
-  "a third, as text": "1/3",
-  "exact decimals": 0.3,
-  "past 2^53": 9007199254740993,
-  "remainder": 1,
-  "power": 1024,
-  "min": 3,
-  "max": 7,
-  "absolute": 7,
-  "floor": 2,
-  "ceiling": 3,
-  "round": 3,
-  "round to places": 0.67,
-  "toString": "order 42",
-  "grouped": "1,234,567.5",
-  "fromString": 1234567.5,
-  "not a number": null,
-  "equals?": true,
-  "lessThan": false,
-  "greaterThan": true,
-  "lessThanOrEqualTo": true,
-  "greaterThanOrEqualTo": false
-}
+""  "add": 10,
+""  "add-three": 11,
+""  "add-none": 0,
+""  "subtract": 4,
+""  "multiply": 21,
+""  "divide": 3.5,
+""  "a third, as text": "1/3",
+""  "exact decimals": 0.3,
+""  "past 2^53": 9007199254740993,
+""  "remainder": 1,
+""  "power": 1024,
+""  "min": 3,
+""  "max": 7,
+""  "absolute": 7,
+""  "floor": 2,
+""  "ceiling": 3,
+""  "round": 3,
+""  "round to places": 0.67,
+""  "toString": "order 42",
+""  "grouped": "1,234,567.5",
+""  "fromString": 1234567.5,
+""  "not a number": null,
+""  "equals?": true,
+""  "lessThan": false,
+""  "greaterThan": true,
+""  "lessThanOrEqualTo": true,
+""  "greaterThanOrEqualTo": false
+""}
 ```
 
 **Example: Division by zero**
@@ -9359,14 +9420,14 @@ Result:
 
 ```json
 {
-  "not": false,
-  "and": false,
-  "or": true,
-  "xor": true,
-  "nand": false,
-  "nor": true,
-  "equals?": true
-}
+""  "not": false,
+""  "and": false,
+""  "or": true,
+""  "xor": true,
+""  "nand": false,
+""  "nor": true,
+""  "equals?": true
+""}
 ```
 
 ### string
@@ -9446,44 +9507,44 @@ Result:
 
 ```json
 {
-  "length": 4,
-  "concat": "lionized",
-  "startsWith": true,
-  "endsWith": true,
-  "includes": true,
-  "indexOf": 2,
-  "missing": -1,
-  "join": "a, b, c",
-  "listed": "a, b and c",
-  "split": ["2026","11","13"],
-  "chars": ["a","𝄞","b"],
-  "slice": "2026-11",
-  "last": "lang",
-  "padStart": "07",
-  "padEnd": "7..",
-  "trim": "lion",
-  "toLowerCase": "lion",
-  "toUpperCase": "LION",
-  "replaceAll": "a_b_c",
-  "matches?": true,
-  "boundedMatch": true,
-  "match": {
-    "match": "feat(core):",
-    "index": 0,
-    "groups": ["feat","core"],
-    "named": {"type":"feat","scope":"core"}
-  },
-  "matchAll": ["[1]","[2]"],
-  "normalize": "\"Acme's FY25\" - up 12%...",
-  "numbers": [1250.5,2023,24,-3],
-  "sha256": "fc59487712bbe89b488847b77b5744fb6b815b8fc65ef2ab18149958edb61464",
-  "base64": "lion",
-  "equals?": true,
-  "lessThan": true,
-  "greaterThan": true,
-  "lessThanOrEqualTo": true,
-  "greaterThanOrEqualTo": true
-}
+""  "length": 4,
+""  "concat": "lionized",
+""  "startsWith": true,
+""  "endsWith": true,
+""  "includes": true,
+""  "indexOf": 2,
+""  "missing": -1,
+""  "join": "a, b, c",
+""  "listed": "a, b and c",
+""  "split": ["2026","11","13"],
+""  "chars": ["a","𝄞","b"],
+""  "slice": "2026-11",
+""  "last": "lang",
+""  "padStart": "07",
+""  "padEnd": "7..",
+""  "trim": "lion",
+""  "toLowerCase": "lion",
+""  "toUpperCase": "LION",
+""  "replaceAll": "a_b_c",
+""  "matches?": true,
+""  "boundedMatch": true,
+""  "match": {
+""    "match": "feat(core):",
+""    "index": 0,
+""    "groups": ["feat","core"],
+""    "named": {"type":"feat","scope":"core"}
+""  },
+""  "matchAll": ["[1]","[2]"],
+""  "normalize": "\"Acme's FY25\" - up 12%...",
+""  "numbers": [1250.5,2023,24,-3],
+""  "sha256": "fc59487712bbe89b488847b77b5744fb6b815b8fc65ef2ab18149958edb61464",
+""  "base64": "lion",
+""  "equals?": true,
+""  "lessThan": true,
+""  "greaterThan": true,
+""  "lessThanOrEqualTo": true,
+""  "greaterThanOrEqualTo": true
+""}
 ```
 
 ### array
@@ -9551,34 +9612,34 @@ Result:
 
 ```json
 {
-  "make": [1,2,3],
-  "range": [0,1,2,3],
-  "length": 3,
-  "head": 1,
-  "tail": [2,3],
-  "at": 30,
-  "at fallback": null,
-  "slice": [2,3],
-  "lastTwo": [3,4],
-  "concat": [1,2,3],
-  "zip": [[1,"a"],[2,"b"]],
-  "sums of pairs": [11,22,33],
-  "includes?": true,
-  "indexOf": 1,
-  "find": 5,
-  "find fallback": null,
-  "map": [2,3],
-  "filter": [5,4],
-  "flat-map": [1,1,2,2],
-  "group-by": {"odd":[1,3],"even":[2,4]},
-  "reverse": [3,2,1],
-  "sort": [1,2,3],
-  "sort descending": [3,2,1],
-  "reduce": 6,
-  "reductions": [0,1,3,6],
-  "some?": true,
-  "every?": true
-}
+""  "make": [1,2,3],
+""  "range": [0,1,2,3],
+""  "length": 3,
+""  "head": 1,
+""  "tail": [2,3],
+""  "at": 30,
+""  "at fallback": null,
+""  "slice": [2,3],
+""  "lastTwo": [3,4],
+""  "concat": [1,2,3],
+""  "zip": [[1,"a"],[2,"b"]],
+""  "sums of pairs": [11,22,33],
+""  "includes?": true,
+""  "indexOf": 1,
+""  "find": 5,
+""  "find fallback": null,
+""  "map": [2,3],
+""  "filter": [5,4],
+""  "flat-map": [1,1,2,2],
+""  "group-by": {"odd":[1,3],"even":[2,4]},
+""  "reverse": [3,2,1],
+""  "sort": [1,2,3],
+""  "sort descending": [3,2,1],
+""  "reduce": 6,
+""  "reductions": [0,1,3,6],
+""  "some?": true,
+""  "every?": true
+""}
 ```
 
 ### value
@@ -9633,26 +9694,26 @@ Result:
 
 ```json
 {
-  "number?": true,
-  "integer?": false,
-  "string?": true,
-  "boolean?": true,
-  "null?": true,
-  "array?": true,
-  "object? of a record": true,
-  "object? of a list": false,
-  "function?": true,
-  "undefined?": false,
-  "symbol? of a module's own symbol": true,
-  "symbol? of text": false,
-  "any?": true,
-  "equals?": true,
-  "compare": -1,
-  "identity": 42,
-  "promise?": true,
-  "force": 3,
-  "force of a plain value": 3
-}
+""  "number?": true,
+""  "integer?": false,
+""  "string?": true,
+""  "boolean?": true,
+""  "null?": true,
+""  "array?": true,
+""  "object? of a record": true,
+""  "object? of a list": false,
+""  "function?": true,
+""  "undefined?": false,
+""  "symbol? of a module's own symbol": true,
+""  "symbol? of text": false,
+""  "any?": true,
+""  "equals?": true,
+""  "compare": -1,
+""  "identity": 42,
+""  "promise?": true,
+""  "force": 3,
+""  "force of a plain value": 3
+""}
 ```
 
 A rule that invents gives unknowns, and `value/unknown?` keeps them apart from the values that were given:
@@ -9674,13 +9735,13 @@ Result:
 
 ```json
 {
-  "leads": [
-    ["data",["some","?p",["lead","data","?p"]],true],
-    ["web","ana",false]
-  ],
-  "known leads": ["ana"],
-  "object? of an unknown": false
-}
+""  "leads": [
+""    ["data",["some","?p",["lead","data","?p"]],true],
+""    ["web","ana",false]
+""  ],
+""  "known leads": ["ana"],
+""  "object? of an unknown": false
+""}
 ```
 
 ### schema
@@ -9737,32 +9798,32 @@ Result:
 
 ```json
 {
-  "fits?": true,
-  "problems": [
-    {"path":["id"],"expected":"value/integer?","found":"x"},
-    {"path":["name"],"expected":"value/string?"}
-  ],
-  "assert": 3,
-  "includes?": true,
-  "numbers not all whole": false,
-  "strings not numbers": false,
-  "anyOf": true,
-  "allOf": false,
-  "arrayOf": true,
-  "at most two": false,
-  "every value": [
-    {"on":false,"size":"m"},
-    {"on":false,"size":"s"},
-    {"on":true,"size":"m"},
-    {"on":true,"size":"s"}
-  ],
-  "recordOf": false,
-  "optional": true,
-  "extra key": [{"path":["extra"],"found":true}],
-  "open": true,
-  "open with a rest": [{"path":["count"],"expected":"value/string?","found":2}],
-  "called": false
-}
+""  "fits?": true,
+""  "problems": [
+""    {"path":["id"],"expected":"value/integer?","found":"x"},
+""    {"path":["name"],"expected":"value/string?"}
+""  ],
+""  "assert": 3,
+""  "includes?": true,
+""  "numbers not all whole": false,
+""  "strings not numbers": false,
+""  "anyOf": true,
+""  "allOf": false,
+""  "arrayOf": true,
+""  "at most two": false,
+""  "every value": [
+""    {"on":false,"size":"m"},
+""    {"on":false,"size":"s"},
+""    {"on":true,"size":"m"},
+""    {"on":true,"size":"s"}
+""  ],
+""  "recordOf": false,
+""  "optional": true,
+""  "extra key": [{"path":["extra"],"found":true}],
+""  "open": true,
+""  "open with a rest": [{"path":["count"],"expected":"value/string?","found":2}],
+""  "called": false
+""}
 ```
 
 **Example: A value that does not fit**
@@ -9801,11 +9862,11 @@ Result:
 
 ```json
 {
-  "scalarsetCount": 3,
-  "fnChaperone": 5,
-  "dependentFits": true,
-  "inductiveElim": 2
-}
+""  "scalarsetCount": 3,
+""  "fnChaperone": 5,
+""  "dependentFits": true,
+""  "inductiveElim": 2
+""}
 ```
 
 ### object
@@ -9862,26 +9923,26 @@ Result:
 
 ```json
 {
-  "get": 8080,
-  "get-path": "bo",
-  "keys": ["users","port"],
-  "values": [1,2],
-  "entries": [["a",1],["b",2]],
-  "fromEntries": {"a":1,"b":2},
-  "set": {"a":1,"b":2},
-  "remove": {"b":2},
-  "merge": {"a":1,"b":3,"c":4},
-  "keys without port": ["users"],
-  "json-stringify": "{\"a\":[1,2]}",
-  "json-parse exact": 0.3,
-  "missing, with a value to use": "localhost",
-  "has?": true,
-  "has? a key that holds null": true,
-  "call-method": "LION",
-  "call-method-path": "ANA",
-  "get-method": "1+2",
-  "get-method-path": "..bo"
-}
+""  "get": 8080,
+""  "get-path": "bo",
+""  "keys": ["users","port"],
+""  "values": [1,2],
+""  "entries": [["a",1],["b",2]],
+""  "fromEntries": {"a":1,"b":2},
+""  "set": {"a":1,"b":2},
+""  "remove": {"b":2},
+""  "merge": {"a":1,"b":3,"c":4},
+""  "keys without port": ["users"],
+""  "json-stringify": "{\"a\":[1,2]}",
+""  "json-parse exact": 0.3,
+""  "missing, with a value to use": "localhost",
+""  "has?": true,
+""  "has? a key that holds null": true,
+""  "call-method": "LION",
+""  "call-method-path": "ANA",
+""  "get-method": "1+2",
+""  "get-method-path": "..bo"
+""}
 ```
 
 `object/new` constructs a class that host code binds, as in [Call host objects](https://lionlang.dev/docs.html#call-host-objects). A value that is not a class fails:
@@ -9932,15 +9993,15 @@ Result:
 
 ```json
 {
-  "speed": {"value":15,"unit":{"m":1,"s":-1}},
-  "twice as far": {"value":240,"unit":{"m":1}},
-  "a little less": {"value":100,"unit":{"m":1}},
-  "back to a distance": {"value":120,"unit":{"m":1}},
-  "no unit left": 1,
-  "area": {"value":14400,"unit":{"m":2}},
-  "in km": 0.12,
-  "farther than 100 m?": true
-}
+""  "speed": {"value":15,"unit":{"m":1,"s":-1}},
+""  "twice as far": {"value":240,"unit":{"m":1}},
+""  "a little less": {"value":100,"unit":{"m":1}},
+""  "back to a distance": {"value":120,"unit":{"m":1}},
+""  "no unit left": 1,
+""  "area": {"value":14400,"unit":{"m":2}},
+""  "in km": 0.12,
+""  "farther than 100 m?": true
+""}
 ```
 
 A length and a time cannot be added:
@@ -9990,14 +10051,14 @@ Result:
 
 ```json
 {
-  "partial": 15,
-  "apply": 6,
-  "apply after one": 6,
-  "bind": 21,
-  "callback": true,
-  "hole": "LogicError",
-  "mock": 1
-}
+""  "partial": 15,
+""  "apply": 6,
+""  "apply after one": 6,
+""  "bind": 21,
+""  "callback": true,
+""  "hole": "LogicError",
+""  "mock": 1
+""}
 ```
 
 A continuation stops a computation and resumes it later: an early exit, a resumed one, and a generator that yields its items one at a time:
@@ -10044,14 +10105,14 @@ Result:
 
 ```json
 {
-  "divided": 2,
-  "by zero": {"failed":"number/divide: 1 ÷ 0 has no finite result."},
-  "raised": {
-    "failure": "raised",
-    "message": "{\"code\":\"negative\",\"n\":-2}",
-    "value": {"code":"negative","n":-2}
-  }
-}
+""  "divided": 2,
+""  "by zero": {"failed":"number/divide: 1 ÷ 0 has no finite result."},
+""  "raised": {
+""    "failure": "raised",
+""    "message": "{\"code\":\"negative\",\"n\":-2}",
+""    "value": {"code":"negative","n":-2}
+""  }
+""}
 ```
 
 ### console
@@ -10139,20 +10200,20 @@ Result:
 
 ```json
 {
-  "count": 4,
-  "countUnique": 3,
-  "sum": 9,
-  "mean": 2.25,
-  "median": 2.5,
-  "argMin": "draft",
-  "argMax": "final",
-  "min": 1,
-  "max": 3,
-  "shortest": [3],
-  "union": [1,2,3],
-  "collect": [1,2,3,3],
-  "unique": [1,2,3]
-}
+""  "count": 4,
+""  "countUnique": 3,
+""  "sum": 9,
+""  "mean": 2.25,
+""  "median": 2.5,
+""  "argMin": "draft",
+""  "argMax": "final",
+""  "min": 1,
+""  "max": 3,
+""  "shortest": [3],
+""  "union": [1,2,3],
+""  "collect": [1,2,3,3],
+""  "unique": [1,2,3]
+""}
 ```
 
 ### graph
@@ -10198,39 +10259,39 @@ Result:
 
 ```json
 {
-  "shortestPath": [{"cost":2,"path":["a","c","d"]}],
-  "simplePaths": [
-    {"cost":2,"path":["a","c","d"]},
-    {"cost":3,"path":["a","b","c","d"]}
-  ],
-  "lca": [{"lca":"b","da":1,"db":0}],
-  "dominators": [
-    {"node":"b","dom":"a"},
-    {"node":"c","dom":"a"},
-    {"node":"d","dom":"c"}
-  ],
-  "influence": [
-    {"node":"b","weight":1},
-    {"node":"c","weight":2},
-    {"node":"d","weight":2}
-  ],
-  "pageRank": [{"node":"d","rank":0.390362}],
-  "betweenness": [{"node":"c","score":2}],
-  "components": [{"node":"a","c":"a"}],
-  "stronglyConnected": [{"c":"c"}],
-  "cycles": [],
-  "transitiveReduction": [
-    {"from":"a","to":"b"},
-    {"from":"b","to":"c"},
-    {"from":"c","to":"d"}
-  ],
-  "topologicalOrder": [
-    {"node":"a","position":0},
-    {"node":"b","position":1},
-    {"node":"c","position":2},
-    {"node":"d","position":3}
-  ]
-}
+""  "shortestPath": [{"cost":2,"path":["a","c","d"]}],
+""  "simplePaths": [
+""    {"cost":2,"path":["a","c","d"]},
+""    {"cost":3,"path":["a","b","c","d"]}
+""  ],
+""  "lca": [{"lca":"b","da":1,"db":0}],
+""  "dominators": [
+""    {"node":"b","dom":"a"},
+""    {"node":"c","dom":"a"},
+""    {"node":"d","dom":"c"}
+""  ],
+""  "influence": [
+""    {"node":"b","weight":1},
+""    {"node":"c","weight":2},
+""    {"node":"d","weight":2}
+""  ],
+""  "pageRank": [{"node":"d","rank":0.390362}],
+""  "betweenness": [{"node":"c","score":2}],
+""  "components": [{"node":"a","c":"a"}],
+""  "stronglyConnected": [{"c":"c"}],
+""  "cycles": [],
+""  "transitiveReduction": [
+""    {"from":"a","to":"b"},
+""    {"from":"b","to":"c"},
+""    {"from":"c","to":"d"}
+""  ],
+""  "topologicalOrder": [
+""    {"node":"a","position":0},
+""    {"node":"b","position":1},
+""    {"node":"c","position":2},
+""    {"node":"d","position":3}
+""  ]
+""}
 ```
 
 ### `proof`
@@ -10361,27 +10422,27 @@ Result:
 
 ```json
 {
-  "rulesProved": true,
-  "rulesValid": true,
-  "minPct": 30.67,
-  "maxPct": 33.47,
-  "boundsValid": true,
-  "boundsClear30": true,
-  "sensitivity": {
-    "critical": [["base","a",2]],
-    "holds": true,
-    "minCutSize": 1,
-    "minimalCuts": [[["base","a",2]]],
-    "redundant": [],
-    "resilient": false
-  },
-  "covenantProved": false,
-  "counterexample": {"?r":238,"?c":162},
-  "facts": [["base","a",2]],
-  "assumptions": [["blocked","a"]],
-  "lawsProved": true,
-  "verifyVerdict": "fuzzed"
-}
+""  "rulesProved": true,
+""  "rulesValid": true,
+""  "minPct": 30.67,
+""  "maxPct": 33.47,
+""  "boundsValid": true,
+""  "boundsClear30": true,
+""  "sensitivity": {
+""    "critical": [["base","a",2]],
+""    "holds": true,
+""    "minCutSize": 1,
+""    "minimalCuts": [[["base","a",2]]],
+""    "redundant": [],
+""    "resilient": false
+""  },
+""  "covenantProved": false,
+""  "counterexample": {"?r":238,"?c":162},
+""  "facts": [["base","a",2]],
+""  "assumptions": [["blocked","a"]],
+""  "lawsProved": true,
+""  "verifyVerdict": "fuzzed"
+""}
 ```
 
 **Example: Proof transport**
@@ -10438,21 +10499,21 @@ Result:
 
 ```json
 {
-  "sameAsFromParts": true,
-  "elapsedMinutes": 155,
-  "nextDay": "2026-03-04T16:40Z",
-  "parts": {
-    "year": 2026,
-    "month": 3,
-    "day": 3,
-    "hour": 16,
-    "minute": 40,
-    "second": 0,
-    "ms": 0,
-    "dayOfWeek": 2
-  },
-  "virtualClock": {"now":1500,"fired":[]}
-}
+""  "sameAsFromParts": true,
+""  "elapsedMinutes": 155,
+""  "nextDay": "2026-03-04T16:40Z",
+""  "parts": {
+""    "year": 2026,
+""    "month": 3,
+""    "day": 3,
+""    "hour": 16,
+""    "minute": 40,
+""    "second": 0,
+""    "ms": 0,
+""    "dayOfWeek": 2
+""  },
+""  "virtualClock": {"now":1500,"fired":[]}
+""}
 ```
 
 ### `db`
@@ -10502,19 +10563,19 @@ Result:
 
 ```json
 {
-  "pulled": {"title":"Widget","prices":[15]},
-  "searched": 1,
-  "describedRows": 1,
-  "then": [10],
-  "after": [15],
-  "filtered": ["Widget"],
-  "txCount": 2,
-  "t1Datoms": 2,
-  "historyCount": 3,
-  "scratchHistory": 0,
-  "excisions": 0,
-  "searchTop": "i1"
-}
+""  "pulled": {"title":"Widget","prices":[15]},
+""  "searched": 1,
+""  "describedRows": 1,
+""  "then": [10],
+""  "after": [15],
+""  "filtered": ["Widget"],
+""  "txCount": 2,
+""  "t1Datoms": 2,
+""  "historyCount": 3,
+""  "scratchHistory": 0,
+""  "excisions": 0,
+""  "searchTop": "i1"
+""}
 ```
 
 ### Module symbols
@@ -10585,10 +10646,10 @@ Result:
 
 ```json
 [
-  {"from":"a","to":"b","label":"a→b"},
-  {"from":"a","to":"c","label":"a→c"},
-  {"from":"b","to":"c","label":"b→c"}
-]
+""  {"from":"a","to":"b","label":"a→b"},
+""  {"from":"a","to":"c","label":"a→c"},
+""  {"from":"b","to":"c","label":"b→c"}
+""]
 ```
 
 Every person has a mother, and every mother is a person. Each mother a rule invents would be a person who needs a mother of her own, so the second rule is refused, and the message names the rule that would invent:
@@ -11422,29 +11483,29 @@ Result:
 
 ```json
 {
-  "standing": [{"id":"fact:cas-probe","doc":"doc:storage"}],
-  "provenance": {
-    "fact": ["standing_fact","fact:cas-probe","doc:storage"],
-    "rule": [
-      "rule",
-      ["standing_fact","?id","?doc"],
-      ["cited_fact","?id","?doc","?_"],
-      ["not",["retracted","?id"]]
-    ],
-    "because": [
-      {
-        "fact": [
-          "cited_fact",
-          "fact:cas-probe",
-          "doc:storage",
-          "sha256:cas01"
-        ],
-        "given": true
-      },
-      {"absent":["retracted","fact:cas-probe"],"because":[]}
-    ]
-  }
-}
+""  "standing": [{"id":"fact:cas-probe","doc":"doc:storage"}],
+""  "provenance": {
+""    "fact": ["standing_fact","fact:cas-probe","doc:storage"],
+""    "rule": [
+""      "rule",
+""      ["standing_fact","?id","?doc"],
+""      ["cited_fact","?id","?doc","?_"],
+""      ["not",["retracted","?id"]]
+""    ],
+""    "because": [
+""      {
+""        "fact": [
+""          "cited_fact",
+""          "fact:cas-probe",
+""          "doc:storage",
+""          "sha256:cas01"
+""        ],
+""        "given": true
+""      },
+""      {"absent":["retracted","fact:cas-probe"],"because":[]}
+""    ]
+""  }
+""}
 ```
 
 ### @lionlang/rex 0.1.0, @lionlang/cli 0.26.0 & @lionlang/ui 0.4.0 — Superlogical Rex Integration, Infinite-Canvas Workspace & Verified Dark Theme
@@ -11564,9 +11625,9 @@ Result:
 
 ```json
 {
-  "blockedNow": [{"b":"block:prod-ssh","r":"protected-user-pane"}],
-  "afterApproval": []
-}
+""  "blockedNow": [{"b":"block:prod-ssh","r":"protected-user-pane"}],
+""  "afterApproval": []
+""}
 ```
 
 ### @lionlang/core 0.26.0, @lionlang/cli 0.25.0, @lionlang/ui 0.3.0 & @lionlang/typesafe-ai 0.1.1 — Verified Self-Hosted Extraction, Temporal db/* & Search, Dependent Schemas & Verified UI
@@ -11602,12 +11663,12 @@ Result:
 
 ```json
 {
-  "beforeTier": "gold",
-  "searchTopId": "api",
-  "depValid": true,
-  "depInvalid": false,
-  "tiers": ["platinum","silver"]
-}
+""  "beforeTier": "gold",
+""  "searchTopId": "api",
+""  "depValid": true,
+""  "depInvalid": false,
+""  "tiers": ["platinum","silver"]
+""}
 ```
 
 ### @lionlang/core 0.25.0, @lionlang/cli 0.24.0 & @lionlang/ui 0.2.0 — SMT forall, PDR, proof/optimize & Public UI Artifacts
@@ -11658,12 +11719,12 @@ Result:
 
 ```json
 {
-  "forallValid": true,
-  "pdrLemmas": ["x >= 0"],
-  "pdrValid": true,
-  "optimalCost": 2380,
-  "optValid": true
-}
+""  "forallValid": true,
+""  "pdrLemmas": ["x >= 0"],
+""  "pdrValid": true,
+""  "optimalCost": 2380,
+""  "optValid": true
+""}
 ```
 
 ### @lionlang/core 0.24.0 & @lionlang/cli 0.23.0 — Native DPLL(T) SMT, Arrays, k-Induction & Proof Inspector
@@ -12307,23 +12368,23 @@ Result:
 
 ```json
 {
-  "first": {
-    "totals": [{"team":"ops","amount":70},{"team":"web","amount":520}],
-    "idle": ["lab"]
-  },
-  "added": {
-    "totals": [
-      {"team":"lab","amount":5},
-      {"team":"ops","amount":70},
-      {"team":"web","amount":520}
-    ],
-    "idle": []
-  },
-  "retracted": {
-    "totals": [{"team":"lab","amount":5},{"team":"web","amount":520}],
-    "idle": ["ops"]
-  }
-}
+""  "first": {
+""    "totals": [{"team":"ops","amount":70},{"team":"web","amount":520}],
+""    "idle": ["lab"]
+""  },
+""  "added": {
+""    "totals": [
+""      {"team":"lab","amount":5},
+""      {"team":"ops","amount":70},
+""      {"team":"web","amount":520}
+""    ],
+""    "idle": []
+""  },
+""  "retracted": {
+""    "totals": [{"team":"lab","amount":5},{"team":"web","amount":520}],
+""    "idle": ["ops"]
+""  }
+""}
 ```
 
 The answers are what a database that had derived nothing would give; only the order answers are found in can differ, which is one more reason to sort with [`"order"`](https://lionlang.dev/docs.html#query-options) when order matters. A rule that [invents](https://lionlang.dev/docs.html#form-exists), a key, and an equality rule are followed the same way, whatever the rule's goals look like. The answers of a rule that invents are counted as rows are, and each is asked, at the end of the stage it is first held in, whether a row held by then gives its head. Two values that a key or an equality rule makes one are a pair with candidates of its own: a row that holds a value its class no longer writes ends at the level the pair is held from, and is kept beside the row it became, so taking away the fact that made two unknowns one gives back the rows that held them apart. A row that comes beside a row with its key is read from the level after, when the pair has made the two one, so no rule finds two rows with one key, not even a rule of the group that derives them. [`why`](https://lionlang.dev/docs.html#form-why) finds the answer that gives a row when it is asked, from the level the row is held from, so a change keeps no explanations and works none out; where a key or an equality rule made values one, it derives the group's answers again once after a change. Two kinds of relation cannot be followed row by row: one whose rule holds a function from the host that does not say it reads only its arguments, and one whose rule reads a changed relation through a schema instead of a relation goal. Lion derives such a relation again and compares it with what it was, so the relations that read it are still followed. It does so when something has read the relation since the last change; otherwise nobody is waiting for it, and it is forgotten until something reads it.

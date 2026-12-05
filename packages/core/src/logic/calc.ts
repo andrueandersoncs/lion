@@ -7,7 +7,8 @@
  */
 
 import { Effect } from "effect";
-import { expects, expectsField, logicError } from "@/errors/evaluation";
+import { expects, type LogicError } from "@/errors/evaluation";
+import { proofSpecError } from "@/logic/bmc";
 import { checkCalcCertificate as checkCalcKernel } from "@/logic/calc-kernel";
 import { type CalcOp, composeCalcOp, isValidCalcOp, negateCalcOp } from "@/logic/calc-ops";
 import { runSimplifier } from "@/logic/simp";
@@ -53,6 +54,9 @@ interface ParsedStep {
 /** Small trusted kernel checker for `calc` proof certificates (verified & extracted from specs/calc-kernel.lion.json). */
 export const checkCalcCertificate = checkCalcKernel;
 
+const calcSpecError = (detail: string): Effect.Effect<never, LogicError> =>
+  proofSpecError("proof/calc", "spec", detail);
+
 /** Constructs a canonical `calc` certificate record from verified chain endpoints and steps. */
 const buildCalcCertificate = (start: unknown, end: unknown, op: CalcOp, steps: readonly CalcStepCertificate[]): CalcCertificate =>
   ({ end, "kind": "calc", op, start, steps });
@@ -60,16 +64,16 @@ const buildCalcCertificate = (start: unknown, end: unknown, op: CalcOp, steps: r
 /** Parses and validates the `steps` array of a `proof/calc` specification. */
 const parseCalcSteps = (raw: unknown): Effect.Effect<readonly ParsedStep[], EvaluationError> => {
   if (!(Array.isArray(raw)) || ((raw).length === 0)) {
-    return expectsField("proof/calc", "steps", "a non-empty list of step objects", raw);
+    return calcSpecError(show(raw));
   }
   const out: ParsedStep[] = [];
   for (const item of raw) {
     if (!((isPlainObject(item) && ("to" in item)))) {
-      return expectsField("proof/calc", "steps", "a non-empty list of step objects", raw);
+      return calcSpecError(show(raw));
     }
     const op = item.op === undefined ? "=" : item.op;
     if (!(isValidCalcOp(op))) {
-      return logicError(`proof/calc unsupported step operator ${show(op)}.`);
+      return calcSpecError(`unsupported op ${show(op)}`);
     }
     (out).push({ "by": item.by, op, "to": item.to });
   }
@@ -107,7 +111,7 @@ export const runCalcProof = (spec: unknown): Effect.Effect<CalcResult, Evaluatio
     return yield* expects("proof/calc", "an options object", spec);
   }
   if (!(("start" in spec))) {
-    return yield* logicError("proof/calc expects a \"start\" expression.");
+    return yield* calcSpecError("missing start");
   }
   const steps = yield* parseCalcSteps(spec.steps);
   const assumptions = Array.isArray(spec.assumptions) ? spec.assumptions : [];
@@ -118,7 +122,7 @@ export const runCalcProof = (spec: unknown): Effect.Effect<CalcResult, Evaluatio
     const step = steps[i] as ParsedStep;
     const nextOp = composeCalcOp(combinedOp, step.op);
     if (nextOp === undefined) {
-      return yield* logicError(`proof/calc cannot compose operators "${combinedOp}" and "${step.op}".`);
+      return yield* calcSpecError(`cannot compose ${combinedOp}/${step.op}`);
     }
     const res = yield* verifyCalcStep(current, step, assumptions, spec.vars);
     if (!(res.proved)) {

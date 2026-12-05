@@ -1,0 +1,729 @@
+{
+  "description": "Modular policy extension enforcing a universal line-count ceiling across all `.ts`/`.tsx` source and test files under `packages/{metrics,history,cli}/src/` so monolith growth and end-of-file merge conflicts cannot migrate from one hot file to the next. Existing >1,000-line legacy files carry ratcheted grandfather ceilings that automatically trigger `stale-tooling-file-ceiling` for retirement once split back below `DEFAULT_TOOLING_FILE_LINE_CEILING`.",
+  "functions": [
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "text",
+          [
+            "readFileSync",
+            "absPath",
+            [
+              "quote",
+              "utf8"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                [
+                  ".",
+                  "text",
+                  "length"
+                ],
+                0
+              ],
+              0
+            ],
+            [
+              "else",
+              [
+                ".",
+                [
+                  ".call",
+                  "text",
+                  "split",
+                  [
+                    "quote",
+                    "\n"
+                  ]
+                ],
+                "length"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "countFileLines",
+      "params": [
+        [
+          "absPath",
+          "string"
+        ]
+      ],
+      "returns": "number",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "not",
+            [
+              "existsSync",
+              "dir"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return"
+            ]
+          ]
+        ],
+        [
+          "for-of",
+          "entry",
+          [
+            "readdirSync",
+            "dir",
+            {
+              "withFileTypes": true
+            }
+          ],
+          [
+            "block",
+            [
+              "if",
+              [
+                "or",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ],
+                    [
+                      "quote",
+                      "node_modules"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      ".",
+                      "entry",
+                      "name"
+                    ],
+                    [
+                      "quote",
+                      "dist"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".",
+                    "entry",
+                    "name"
+                  ],
+                  [
+                    "quote",
+                    ".cache"
+                  ]
+                ]
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "full",
+              [
+                "join",
+                "dir",
+                [
+                  ".",
+                  "entry",
+                  "name"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "entry",
+                "isDirectory"
+              ],
+              [
+                "block",
+                [
+                  "walkToolingTsFiles",
+                  "full",
+                  "out"
+                ]
+              ],
+              [
+                "if",
+                [
+                  "and",
+                  [
+                    "and",
+                    [
+                      ".call",
+                      "entry",
+                      "isFile"
+                    ],
+                    [
+                      "or",
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "entry",
+                          "name"
+                        ],
+                        "endsWith",
+                        [
+                          "quote",
+                          ".ts"
+                        ]
+                      ],
+                      [
+                        ".call",
+                        [
+                          ".",
+                          "entry",
+                          "name"
+                        ],
+                        "endsWith",
+                        [
+                          "quote",
+                          ".tsx"
+                        ]
+                      ]
+                    ]
+                  ],
+                  [
+                    "not",
+                    [
+                      ".call",
+                      [
+                        ".",
+                        "entry",
+                        "name"
+                      ],
+                      "endsWith",
+                      [
+                        "quote",
+                        ".d.ts"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "block",
+                  [
+                    ".call",
+                    "out",
+                    "push",
+                    "full"
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "walkToolingTsFiles",
+      "params": [
+        [
+          "dir",
+          "string"
+        ],
+        [
+          "out",
+          "string[]"
+        ]
+      ],
+      "returns": "void",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "absPaths",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "for-of",
+          "relRoot",
+          "scanRoots",
+          [
+            "block",
+            [
+              "walkToolingTsFiles",
+              [
+                "join",
+                "repoRoot",
+                "relRoot"
+              ],
+              "absPaths"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "measurements",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "ToolingFileSizeMeasurement[]"
+          ]
+        ],
+        [
+          "for-of",
+          "absPath",
+          "absPaths",
+          [
+            "block",
+            [
+              "define",
+              "rel",
+              [
+                ".call",
+                [
+                  "relative",
+                  "repoRoot",
+                  "absPath"
+                ],
+                "replaceAll",
+                [
+                  "quote",
+                  "\\"
+                ],
+                [
+                  "quote",
+                  "/"
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                ".call",
+                "SKIPPED_FILES",
+                "has",
+                "rel"
+              ],
+              [
+                "block",
+                [
+                  "continue"
+                ]
+              ]
+            ],
+            [
+              "define",
+              "legacyCeiling",
+              [
+                "index",
+                "legacyCeilings",
+                "rel"
+              ]
+            ],
+            [
+              "define",
+              "isLegacy",
+              [
+                "not",
+                [
+                  "=",
+                  "legacyCeiling",
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              ".call",
+              "measurements",
+              "push",
+              {
+                "actual": [
+                  "countFileLines",
+                  "absPath"
+                ],
+                "ceiling": [
+                  "??",
+                  "legacyCeiling",
+                  "defaultCeiling"
+                ],
+                "isLegacy": "isLegacy",
+                "path": "rel"
+              }
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            ".call",
+            "measurements",
+            "sort",
+            [
+              "lambda",
+              [
+                "a",
+                "b"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "a",
+                  "path"
+                ],
+                "localeCompare",
+                [
+                  ".",
+                  "b",
+                  "path"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "collectToolingFileSizeMeasurements",
+      "params": [
+        [
+          "repoRoot",
+          "string"
+        ],
+        [
+          "legacyCeilings",
+          "Readonly<\n    Record<string, number>\n  >",
+          "LEGACY_TOOLING_FILE_CEILINGS"
+        ],
+        [
+          "defaultCeiling",
+          "number",
+          "DEFAULT_TOOLING_FILE_LINE_CEILING"
+        ],
+        [
+          "scanRoots",
+          "readonly string[]",
+          "TOOLING_SCAN_ROOTS"
+        ]
+      ],
+      "returns": "readonly ToolingFileSizeMeasurement[]",
+      "runtimeOnly": true
+    }
+  ],
+  "module": "metrics-policy-tooling-file-size-ceiling",
+  "target": "packages/metrics/src/policy/tooling-file-size-ceiling.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "node:fs",
+      "names": [
+        "existsSync",
+        "readdirSync",
+        "readFileSync"
+      ]
+    },
+    {
+      "from": "node:path",
+      "names": [
+        "join",
+        "relative"
+      ]
+    },
+    {
+      "from": "./types.ts",
+      "typeNames": [
+        "PolicyExtensionSpec",
+        "PolicyViolationHintInput"
+      ]
+    }
+  ],
+  "interfaces": {
+    "ToolingFileSizeMeasurement": "{\n  readonly actual: number;\n  readonly ceiling: number;\n  readonly isLegacy: boolean;\n  readonly path: string;\n}"
+  },
+  "constants": [
+    {
+      "export": true,
+      "name": "DEFAULT_TOOLING_FILE_LINE_CEILING",
+      "runtimeOnly": true,
+      "value": 1000
+    },
+    {
+      "export": true,
+      "name": "TOOLING_SCAN_ROOTS",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "array/make",
+          [
+            "quote",
+            "packages/cli/src"
+          ],
+          [
+            "quote",
+            "packages/history/src"
+          ],
+          [
+            "quote",
+            "packages/metrics/src"
+          ]
+        ],
+        "const"
+      ]
+    },
+    {
+      "export": false,
+      "name": "SKIPPED_FILES",
+      "runtimeOnly": true,
+      "type": "ReadonlySet<string>",
+      "value": [
+        "new",
+        "Set",
+        [
+          "array/make",
+          [
+            "quote",
+            "packages/metrics/src/lion-compiler.ts"
+          ]
+        ]
+      ]
+    },
+    {
+      "export": true,
+      "name": "LEGACY_TOOLING_FILE_CEILINGS",
+      "runtimeOnly": true,
+      "type": "Readonly<Record<string, number>>",
+      "value": {
+        "packages/cli/src/mcp.ts": 2550,
+        "packages/cli/src/server.ts": 1350,
+        "packages/history/src/plan.ts": 2060,
+        "packages/history/src/tests/worlds.ts": 1170,
+        "packages/metrics/src/efficacy.ts": 1960,
+        "packages/metrics/src/extract-ts-core.ts": 2600,
+        "packages/metrics/src/policy.ts": 2750,
+        "packages/metrics/src/tests/affected.test.ts": 2750,
+        "packages/metrics/src/tests/reasoning-skill.test.ts": 2370,
+        "packages/metrics/src/tests/research-skill.test.ts": 2440
+      }
+    },
+    {
+      "export": true,
+      "name": "toolingFileSizeCeilingExtension",
+      "runtimeOnly": true,
+      "type": "PolicyExtensionSpec",
+      "value": {
+        "collectAtoms": [
+          "lambda",
+          [
+            [
+              "repoRoot",
+              "string"
+            ]
+          ],
+          [
+            ".call",
+            [
+              "collectToolingFileSizeMeasurements",
+              "repoRoot"
+            ],
+            "map",
+            [
+              "lambda",
+              [
+                "m"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "tooling_file_lines"
+                ],
+                [
+                  "array/make",
+                  [
+                    "quote",
+                    "quote"
+                  ],
+                  [
+                    ".",
+                    "m",
+                    "path"
+                  ]
+                ],
+                [
+                  ".",
+                  "m",
+                  "actual"
+                ],
+                [
+                  ".",
+                  "m",
+                  "ceiling"
+                ],
+                [
+                  ".",
+                  "m",
+                  "isLegacy"
+                ]
+              ]
+            ]
+          ]
+        ],
+        "formatHint": [
+          "lambda",
+          [
+            [
+              "violation",
+              "PolicyViolationHintInput"
+            ]
+          ],
+          [
+            "begin",
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "tooling-file-size-ceiling"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "split new logic or tests into a focused sibling module instead of growing "
+                    ],
+                    [
+                      ".",
+                      "violation",
+                      "subject"
+                    ],
+                    [
+                      "quote",
+                      " past its line ceiling ("
+                    ],
+                    [
+                      ".",
+                      "violation",
+                      "detail"
+                    ],
+                    [
+                      "quote",
+                      ")"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                [
+                  ".",
+                  "violation",
+                  "kind"
+                ],
+                [
+                  "quote",
+                  "stale-tooling-file-ceiling"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    "template",
+                    [
+                      "quote",
+                      "remove retired legacy ceiling entry for "
+                    ],
+                    [
+                      ".",
+                      "violation",
+                      "subject"
+                    ],
+                    [
+                      "quote",
+                      " in packages/metrics/src/policy/tooling-file-size-ceiling.ts now that it fits under the "
+                    ],
+                    "DEFAULT_TOOLING_FILE_LINE_CEILING",
+                    [
+                      "quote",
+                      "-line default ("
+                    ],
+                    [
+                      ".",
+                      "violation",
+                      "detail"
+                    ],
+                    [
+                      "quote",
+                      ")"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        "name": [
+          "quote",
+          "tooling-file-size-ceiling"
+        ]
+      },
+      "afterFunctions": true
+    }
+  ]
+}

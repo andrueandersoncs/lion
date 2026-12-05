@@ -7,6 +7,7 @@
 
 import { LogicError } from "@/errors/evaluation";
 import type { LogicDatabase } from "@/logic/database";
+import { dbApiError } from "@/logic/fts";
 import { clampFuzziness, clampRrfK, clampSearchLimit, fuzzyEditTierScore, rrfContribution } from "@/logic/search-index-kernel";
 import { getOrSet, valueKey } from "@/logic/terms";
 import { Effect } from "effect";
@@ -206,7 +207,7 @@ export const searchRelation = (database: LogicDatabase, relationName: string, fi
   }
   const fieldIdx = info.columns.indexOf(fieldName);
   if (fieldIdx < 0) {
-    return Effect.fail(new LogicError({ "message": `Column "${fieldName}" does not exist on relation "${relationName}".` }));
+    return dbApiError("db/search", "missing column", fieldName);
   }
   const idIdx = info.key === undefined ? 0 : (info.key[0] ?? 0);
   const analyzer = { "kind": options.analyzer ?? "standard", ...((options.stopwords === undefined ? {  } : { "stopwords": options.stopwords })), "version": 1 } as SearchAnalyzer;

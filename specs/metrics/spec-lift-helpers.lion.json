@@ -689,15 +689,30 @@
               [
                 "and",
                 [
-                  "=",
+                  "or",
                   [
-                    "index",
-                    "node",
-                    0
+                    "=",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "as"
+                    ]
                   ],
                   [
-                    "quote",
-                    "as"
+                    "=",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "ts/satisfies"
+                    ]
                   ]
                 ],
                 [
@@ -730,8 +745,9 @@
                 [
                   "array/make",
                   [
-                    "quote",
-                    "as"
+                    "index",
+                    "node",
+                    0
                   ],
                   [
                     "rewriteNamespaceAst",
@@ -849,6 +865,187 @@
                       "string"
                     ],
                     "nsBindings"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "if",
+              [
+                "and",
+                [
+                  "or",
+                  [
+                    "=",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "lambda"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "ts/async-lambda"
+                    ]
+                  ],
+                  [
+                    "=",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    [
+                      "quote",
+                      "ts/fn"
+                    ]
+                  ]
+                ],
+                [
+                  "value/array?",
+                  [
+                    "index",
+                    "node",
+                    1
+                  ]
+                ]
+              ],
+              [
+                "begin",
+                [
+                  "define",
+                  "rewrittenParams",
+                  [
+                    ".call",
+                    [
+                      "as",
+                      [
+                        "index",
+                        "node",
+                        1
+                      ],
+                      "readonly unknown[]"
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "p"
+                      ],
+                      [
+                        "cond",
+                        [
+                          [
+                            "and",
+                            [
+                              "value/array?",
+                              "p"
+                            ],
+                            [
+                              "=",
+                              [
+                                "typeof",
+                                [
+                                  "index",
+                                  "p",
+                                  1
+                                ]
+                              ],
+                              [
+                                "quote",
+                                "string"
+                              ]
+                            ]
+                          ],
+                          [
+                            "array/make",
+                            [
+                              "index",
+                              "p",
+                              0
+                            ],
+                            [
+                              "rewriteNamespaceType",
+                              [
+                                "as",
+                                [
+                                  "index",
+                                  "p",
+                                  1
+                                ],
+                                "string"
+                              ],
+                              "nsBindings"
+                            ],
+                            [
+                              "spread",
+                              [
+                                ".call",
+                                "p",
+                                "slice",
+                                2
+                              ]
+                            ]
+                          ]
+                        ],
+                        [
+                          "else",
+                          "p"
+                        ]
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "define",
+                  "rewrittenRest",
+                  [
+                    ".call",
+                    [
+                      ".call",
+                      "node",
+                      "slice",
+                      2
+                    ],
+                    "map",
+                    [
+                      "lambda",
+                      [
+                        "part"
+                      ],
+                      [
+                        "rewriteNamespaceAst",
+                        "part",
+                        "nsBindings"
+                      ]
+                    ]
+                  ]
+                ],
+                [
+                  "return",
+                  [
+                    "array/make",
+                    [
+                      "index",
+                      "node",
+                      0
+                    ],
+                    "rewrittenParams",
+                    [
+                      "spread",
+                      "rewrittenRest"
+                    ]
                   ]
                 ]
               ]

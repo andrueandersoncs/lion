@@ -6,13 +6,13 @@
  */
 
 import { Effect } from "effect";
-import { expects, logicError, takes, WaitingError } from "@/errors/evaluation";
+import { expects, takes, WaitingError } from "@/errors/evaluation";
 import { isWriting } from "@/evaluation/asking";
 import { madeNow } from "@/evaluation/environment";
 import { call } from "@/evaluation/special-forms/function";
 import { askDatabase, type LogicDatabase } from "@/logic/database";
 import { filterDatabase, historyOf, pullFromDatabase, txDataOf, txRangeOf, viewDatabaseAsOf, viewDatabaseSince } from "@/logic/datomic";
-import { describeRelation, type DescribeRelationOptions, searchFulltext, type SearchRelationOptions } from "@/logic/fts";
+import { dbApiError, describeRelation, type DescribeRelationOptions, searchFulltext, type SearchRelationOptions } from "@/logic/fts";
 import { type SearchOptions, searchRelation } from "@/logic/search-index";
 import { type LogicValue, relationOf, show } from "@/logic/terms";
 import { LionAskerService } from "@/services/asker";
@@ -31,7 +31,7 @@ const runInView = (view: LogicDatabase, thunk: unknown) =>
 export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(txCutoff))) {
     {
-      return yield* expects("db/as-of", "an integer transaction id", txCutoff);
+      return yield* dbApiError("db/as-of", "tx id", show(txCutoff));
     }
   }
   const db = yield* LionDatabaseService;
@@ -47,7 +47,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
       {
         const resolved = resolveRelationName(relationOrOpts);
         if (resolved === undefined) {
-          return yield* expects("db/describe", "a relation name or options record", relationOrOpts);
+          return yield* dbApiError("db/describe", "target", show(relationOrOpts));
         }
         relName = resolved;
         rawOpts = maybeOpts;
@@ -66,7 +66,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   const res = yield* call(predicate, datom);
   if ((typeof res) !== "boolean") {
     {
-      return yield* logicError(`db/filter needs its predicate to return true or false, but found ${show(res)}.`);
+      return yield* dbApiError("db/filter", "predicate", show(res));
     }
   }
   return res;
@@ -79,7 +79,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
       resolved = resolveRelationName(relationName);
       if (resolved === undefined) {
         {
-          return yield* expects("db/history", "an optional relation or relation name", relationName);
+          return yield* dbApiError("db/history", "relation", show(relationName));
         }
       }
     }
@@ -90,12 +90,12 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   const resolvedName = resolveRelationName(relationName);
   if (resolvedName === undefined) {
     {
-      return yield* expects("db/pull", "a relation or relation name", relationName);
+      return yield* dbApiError("db/pull", "relation", show(relationName));
     }
   }
   if (!(Array.isArray(pattern))) {
     {
-      return yield* expects("db/pull", "a pull pattern list", pattern);
+      return yield* dbApiError("db/pull", "pull pattern", show(pattern));
     }
   }
   const db = yield* LionDatabaseService;
@@ -103,7 +103,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
 })), "a relation name, a key value, and a pull pattern"), "search": takes([2, 4], ((relationName: unknown, fieldOrQuery: unknown, queryOrOpts?: unknown, fieldOpts?: unknown) => Effect.gen(function* () {
   const resolved = resolveRelationName(relationName);
   if (resolved === undefined) {
-    return yield* expects("db/search", "a relation or relation name", relationName);
+    return yield* dbApiError("db/search", "relation", show(relationName));
   }
   if (yield* isWriting) {
     return yield* new WaitingError({ "value": null });
@@ -112,7 +112,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
   if ((typeof queryOrOpts) === "string") {
     {
       if ((typeof fieldOrQuery) !== "string") {
-        return yield* expects("db/search", "a string field name", fieldOrQuery);
+        return yield* dbApiError("db/search", "field", show(fieldOrQuery));
       }
       const sOpts = ((typeof fieldOpts) === "object") && (fieldOpts !== null) ? (fieldOpts as SearchOptions) : {  };
       return yield* searchRelation(db, resolved, fieldOrQuery, queryOrOpts, sOpts);
@@ -126,7 +126,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
 })), "a relation name, a search query string, and optional search options"), "since": takes(2, ((txCutoff: unknown, thunk: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(txCutoff))) {
     {
-      return yield* expects("db/since", "an integer transaction id", txCutoff);
+      return yield* dbApiError("db/since", "tx id", show(txCutoff));
     }
   }
   const db = yield* LionDatabaseService;
@@ -135,7 +135,7 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
 })), "a transaction id and a zero-argument lambda"), "symbol": Symbol("db"), "tx-data": takes(1, ((tx: unknown) => Effect.gen(function* () {
   if (!(isIntegerNumber(tx))) {
     {
-      return yield* expects("db/tx-data", "an integer transaction id", tx);
+      return yield* dbApiError("db/tx-data", "tx id", show(tx));
     }
   }
   const db = yield* LionDatabaseService;
@@ -143,12 +143,12 @@ export const module = { "as-of": takes(2, ((txCutoff: unknown, thunk: unknown) =
 })), "a transaction id"), "tx-log": takes(0, (() => Effect.map(LionDatabaseService, ((db) => [...(db.txLog)]))), "no arguments"), "tx-range": takes([0, 2], ((startTx?: unknown, endTx?: unknown) => Effect.gen(function* () {
   if ((startTx !== undefined) && !(isIntegerNumber(startTx))) {
     {
-      return yield* expects("db/tx-range", "an integer start transaction id", startTx);
+      return yield* dbApiError("db/tx-range", "start tx", show(startTx));
     }
   }
   if ((endTx !== undefined) && !(isIntegerNumber(endTx))) {
     {
-      return yield* expects("db/tx-range", "an integer end transaction id", endTx);
+      return yield* dbApiError("db/tx-range", "end tx", show(endTx));
     }
   }
   const db = yield* LionDatabaseService;

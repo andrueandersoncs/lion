@@ -39,6 +39,12 @@
       ]
     },
     {
+      "from": "@/logic/fts",
+      "names": [
+        "dbApiError"
+      ]
+    },
+    {
       "from": "@/logic/model",
       "names": [
         "each",
@@ -3466,13 +3472,10 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  [
-                    "template",
-                    "db/pull: relation \"",
-                    "relationName",
-                    "\" is not declared."
-                  ]
+                  "dbApiError",
+                  "db/pull",
+                  "unknown relation",
+                  "relationName"
                 ]
               ]
             ]

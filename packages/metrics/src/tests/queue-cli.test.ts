@@ -327,6 +327,20 @@ describe("bun run queue live CLI over shared SQLite Project DB", () => {
           )
         ).toBe(true);
         expect(
+          isTransientWalFenceError(
+            new Error(
+              `LogicError: Object store error (writer): epoch ${writerEpochNum} fenced.`
+            )
+          )
+        ).toBe(true);
+        expect(
+          isTransientWalFenceError(
+            new Error(
+              "LogicError: Object store error (manifest): CAS update failed after maximum retries."
+            )
+          )
+        ).toBe(true);
+        expect(
           isTransientWalFenceError(new Error("Unknown queue command"))
         ).toBe(false);
 

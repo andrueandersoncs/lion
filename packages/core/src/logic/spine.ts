@@ -12,7 +12,7 @@ import { decodeWire, encodeWire } from "@/evaluation/wire";
 import { invalidateDatabaseModel, type LogicDatabase } from "@/logic/database";
 import { type Tuple, TupleSet } from "@/logic/model";
 import { type ObjectStore, ObjectStoreBlockStore, readJsonObject, writeJsonObject } from "@/logic/object-store";
-import { type BlockCacheStats, type BlockStore, buildProllyTree, CachedBlockStore, getProllyEntry, MemoryBlockStore, type ProllyEntry, type ProllyOptions, type ProllyRoot, readProllyEntries, scanProllyRange } from "@/logic/prolly";
+import { type BlockCacheStats, type BlockStore, buildProllyTree, CachedBlockStore, getProllyEntry, MemoryBlockStore, type ProllyEntry, prollyOpError, type ProllyOptions, type ProllyRoot, readProllyEntries, scanProllyRange } from "@/logic/prolly";
 import { clampCompactionThreshold, clampLiveWeight, clampMaxCachedBlocks, clampMemtableLimit, retractWeightDelta, shouldCompactRuns, shouldFlushMemtable, zoneContainsPoint, zoneMayOverlap, zsetWeightStep } from "@/logic/spine-kernel";
 import { getOrSet, projectKey, valueKey } from "@/logic/terms";
 import { isNumber, toNearest } from "@/numbers/exact";
@@ -150,7 +150,7 @@ const encodeRow = (key: string, tuple: Tuple, weight: number): string =>
   JSON.stringify({ "k": key, "t": encodeWire(tuple), "w": weight });
 
 const corruptSpineRow = (detail: string) =>
-  new LogicError({ "message": `Corrupt spine row: ${detail}.` });
+  prollyOpError("read", `spine ${detail}`);
 
 const decodeRow = (raw: string): Effect.Effect<
   { readonly key: string; readonly tuple: Tuple; readonly weight: number },

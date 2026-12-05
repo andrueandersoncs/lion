@@ -7,9 +7,9 @@
  */
 
 import { Effect } from "effect";
-import { expectsField, logicError, mustReturn } from "@/errors/evaluation";
+import { expectsField, mustReturn } from "@/errors/evaluation";
 import { call } from "@/evaluation/special-forms/function";
-import { optionsObjectError } from "@/logic/bmc";
+import { optionsObjectError, proofSpecError } from "@/logic/bmc";
 import { isPlainObject, sameValue, show } from "@/logic/terms";
 import { checkTraceCertificate as checkTraceKernel } from "@/logic/trace-kernel";
 import type { EvaluationError } from "@/types/evaluation";
@@ -80,7 +80,7 @@ const evalBoolFn = (fn: unknown, args: readonly unknown[], label: string): Effec
 /** Normalizes a raw non-empty trace array into `{ state, action? }` entries. */
 const normalizeTraceEntries = (raw: unknown): Effect.Effect<readonly { readonly action?: string; readonly state: unknown }[], EvaluationError> => {
   if (!(Array.isArray(raw)) || ((raw).length === 0)) {
-    return expectsField("proof/trace", "trace", "a non-empty list of states", raw);
+    return proofSpecError("proof/trace", "trace", show(raw));
   }
   return Effect.succeed((raw).map(((entry) => isPlainObject(entry) && ("state" in entry) ? { ...((typeof entry.action) === "string" ? { "action": entry.action } : {}), "state": entry.state } : { "state": entry })));
 };
@@ -91,11 +91,11 @@ const parseActionsMap = (raw: unknown): Effect.Effect<Readonly<Record<string, un
     return Effect.succeed(undefined);
   }
   if (!(isPlainObject(raw)) || ((Object.keys(raw)).length === 0)) {
-    return expectsField("proof/trace", "actions", "a non-empty record of transition predicates", raw);
+    return proofSpecError("proof/trace", "actions", show(raw));
   }
   for (const fn of Object.values(raw)) {
     if ((typeof fn) !== "function") {
-      return expectsField("proof/trace", "actions", "a non-empty record of transition predicates", fn);
+      return proofSpecError("proof/trace", "actions", show(fn));
     }
   }
   return Effect.succeed(raw);
@@ -149,7 +149,7 @@ const parseTraceSpec = (spec: unknown): Effect.Effect<ParsedTraceSpec, Evaluatio
   const actions = yield* parseActionsMap(spec.actions);
   const nextFn = spec.next;
   if ((actions === undefined) && ((typeof nextFn) !== "function")) {
-    return yield* logicError("proof/trace expects either \"next\" or \"actions\" transition predicates.");
+    return yield* proofSpecError("proof/trace", "transition", "missing next/actions");
   }
   return { "actionPropFn": ((typeof spec.actionProperty) === "function" ? spec.actionProperty : undefined), actions, entries, initFn, "invFn": ((typeof spec.invariant) === "function" ? spec.invariant : undefined), "mapFn": ((typeof spec.map) === "function" ? spec.map : undefined), nextFn, "stuttering": ((typeof spec.stuttering) === "boolean" ? spec.stuttering : true) };
 });

@@ -7,8 +7,7 @@
  */
 
 import { Effect } from "effect";
-import { expectsField, logicError } from "@/errors/evaluation";
-import { optionsObjectError, readBoundedInt } from "@/logic/bmc";
+import { optionsObjectError, proofSpecError, readBoundedInt } from "@/logic/bmc";
 import { isNonNegativeInt } from "@/logic/query-options-kernel";
 import { getAtPath, instantiatePattern, isPatternVar, replaceAtPath } from "@/logic/simp-kernel";
 import { checkDpllTCertificate, solveSmt } from "@/logic/smt";
@@ -230,7 +229,7 @@ const parseRules = (raw: unknown, rawUsing: unknown): Effect.Effect<readonly Sim
   }
   const parsed = parseRuleList(raw);
   if (parsed === undefined) {
-    return expectsField("proof/simp", "rules", "an array of [lhs, rhs] pairs", raw);
+    return proofSpecError("proof/simp", "rules", show(raw));
   }
   return Effect.succeed([...(parsed), ...(certified)]);
 };
@@ -242,7 +241,7 @@ export const runSimplifier = (spec: unknown): Effect.Effect<SimpResult, Evaluati
     return yield* optionsObjectError("proof/simp", spec);
   }
   if (!(("term" in spec))) {
-    return yield* logicError("proof/simp expects a \"term\" field to simplify.");
+    return yield* proofSpecError("proof/simp", "term", "missing");
   }
   const rules = yield* parseRules(spec.rules, spec.using);
   const maxSteps = yield* readBoundedInt(spec, "maxSteps", "proof/simp", 1, MAX_ALLOWED_STEPS, DEFAULT_MAX_STEPS);

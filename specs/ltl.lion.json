@@ -11,9 +11,9 @@
       ]
     },
     {
-      "from": "@/errors/evaluation",
+      "from": "@/logic/bmc",
       "names": [
-        "LogicError"
+        "proofSpecLogicError"
       ]
     },
     {
@@ -1087,29 +1087,18 @@
         [
           "throw",
           [
-            "new",
-            "LogicError",
+            "proofSpecLogicError",
             [
-              "object/spread",
-              [
-                "kv",
-                "message",
-                [
-                  "template",
-                  [
-                    "quote",
-                    "proof/liveness unsupported temporal formula "
-                  ],
-                  [
-                    "show",
-                    "raw"
-                  ],
-                  [
-                    "quote",
-                    "."
-                  ]
-                ]
-              ]
+              "quote",
+              "proof/liveness"
+            ],
+            [
+              "quote",
+              "formula"
+            ],
+            [
+              "show",
+              "raw"
             ]
           ]
         ]

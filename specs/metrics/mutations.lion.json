@@ -15135,7 +15135,7 @@
           ],
           "find": [
             "quote",
-            "      env: ownEnvironment(),\n"
+            "\"env\": ownEnvironment(), "
           ],
           "replace": [
             "quote",
@@ -15164,11 +15164,11 @@
           ],
           "find": [
             "quote",
-            "      ([variable]) => !REPOSITORY_VARIABLES.has(variable)"
+            "  return !(REPOSITORY_VARIABLES.has(variable));"
           ],
           "replace": [
             "quote",
-            "      ([variable]) => variable !== undefined"
+            "  return variable !== undefined;"
           ],
           "package": [
             "quote",
@@ -15222,7 +15222,7 @@
           ],
           "find": [
             "quote",
-            "added.set(second, added.get(first) ?? commit);"
+            "added.set(second, (added.get(first) ?? commit));"
           ],
           "replace": [
             "quote",
@@ -15251,11 +15251,11 @@
           ],
           "find": [
             "quote",
-            "    \"--reverse\",\n    \"-M100%\","
+            "\"--reverse\", \"-M100%\","
           ],
           "replace": [
             "quote",
-            "    \"--reverse\",\n    \"-M\","
+            "\"--reverse\", \"-M\","
           ],
           "package": [
             "quote",
@@ -15280,11 +15280,11 @@
           ],
           "find": [
             "quote",
-            "      added.set(second, added.get(first) ?? WORKING_TREE);"
+            "          added.set(second, (added.get(first) ?? WORKING_TREE));"
           ],
           "replace": [
             "quote",
-            "      added.delete(second);"
+            "          added.delete(second);"
           ],
           "package": [
             "quote",
@@ -15787,7 +15787,7 @@
           ],
           "find": [
             "quote",
-            "      return observe(probe, environment).pipe("
+            "return (observe(probe, environment)).pipe("
           ],
           "replace": [
             "quote",
@@ -15816,7 +15816,7 @@
           ],
           "find": [
             "quote",
-            "  ...repositoryFunctions(repository, readCommands(repository, folder)),"
+            "...(repositoryFunctions(repository, readCommands(repository, folder))),"
           ],
           "replace": [
             "quote",
@@ -15874,7 +15874,7 @@
           ],
           "find": [
             "quote",
-            "  return typeof value === \"boolean\""
+            "return (typeof value) === \"boolean\""
           ],
           "replace": [
             "quote",
@@ -15903,7 +15903,7 @@
           ],
           "find": [
             "quote",
-            "      return fresh;"
+            "return fresh;"
           ],
           "replace": [
             "quote",
@@ -15932,7 +15932,7 @@
           ],
           "find": [
             "quote",
-            "    (SPECIAL_FORM_NAMES as readonly string[]).includes(name)"
+            "((SPECIAL_FORM_NAMES as readonly string[])).includes(name)"
           ],
           "replace": [
             "quote",

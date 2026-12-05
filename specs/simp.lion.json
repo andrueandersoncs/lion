@@ -11,16 +11,10 @@
       ]
     },
     {
-      "from": "@/errors/evaluation",
-      "names": [
-        "expectsField",
-        "logicError"
-      ]
-    },
-    {
       "from": "@/logic/bmc",
       "names": [
         "optionsObjectError",
+        "proofSpecError",
         "readBoundedInt"
       ]
     },
@@ -1985,11 +1979,19 @@
             [
               "return",
               [
-                "expectsField",
-                "proof/simp",
-                "rules",
-                "an array of [lhs, rhs] pairs",
-                "raw"
+                "proofSpecError",
+                [
+                  "quote",
+                  "proof/simp"
+                ],
+                [
+                  "quote",
+                  "rules"
+                ],
+                [
+                  "show",
+                  "raw"
+                ]
               ]
             ]
           ]
@@ -2072,8 +2074,19 @@
               [
                 "yield*",
                 [
-                  "logicError",
-                  "proof/simp expects a \"term\" field to simplify."
+                  "proofSpecError",
+                  [
+                    "quote",
+                    "proof/simp"
+                  ],
+                  [
+                    "quote",
+                    "term"
+                  ],
+                  [
+                    "quote",
+                    "missing"
+                  ]
                 ]
               ]
             ]

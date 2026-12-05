@@ -183,13 +183,17 @@ const parseReferences = (value: unknown): Readonly<Record<string, readonly [stri
 };
 
 const validateStringListOption = (name: string, label: string, raw: unknown): string | undefined =>
-  Array.isArray(raw) && (raw).every(isNonEmptyString) ? undefined : `The ${label} of "${name}" must be a list of non-empty strings, but found ${show(raw)}.`;
+  Array.isArray(raw) && (raw).every(isNonEmptyString) ? undefined : relationMetaMsg(name, label, "string[]", show(raw));
+
+function relationMetaMsg(name: string, field: string, expected: string, found: string): string {
+  return `The ${field} of "${name}" expects ${expected}, got ${found}.`;
+}
 
 const booleanOptionError = (form: string, option: string, value: unknown): Effect.Effect<never, LogicError> =>
   fail(`The ${form} option "${option}" must be true or false, but found ${show(value)}.`);
 
 const booleanMetaOptionError = (option: string, name: string, value: unknown): Effect.Effect<never, LogicError> =>
-  fail(`The ${option} option of "${name}" must be true or false, but found ${show(value)}.`);
+  fail(relationMetaMsg(name, option, "boolean", show(value)));
 
 const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effect.Effect<{ certified?: boolean; description?: string; fulltext?: readonly string[]; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] }, LogicError> => {
   const certified = raw.certified;
@@ -201,7 +205,7 @@ const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effe
   const out: { certified?: boolean; description?: string; fulltext?: readonly string[]; history?: boolean; references?: Readonly<Record<string, readonly [string, string]>>; synonyms?: readonly string[] } = {  };
   if (description !== undefined) {
     if ((typeof description) !== "string") {
-      return fail(`The description of "${name}" must be a string, but found ${show(description)}.`);
+      return fail(relationMetaMsg(name, "description", "string", show(description)));
     }
     out.description = description;
   }
@@ -238,7 +242,7 @@ const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effe
   if (references !== undefined) {
     const parsedReferences = parseReferences(references);
     if (parsedReferences === undefined) {
-      return fail(`The references of "${name}" must map a column name to [relation, column], as in {"supplier_id": ["supplier", "id"]}, but found ${show(references)}.`);
+      return fail(relationMetaMsg(name, "references", "column->[rel,col]", show(references)));
     }
     out.references = parsedReferences;
   }
@@ -247,7 +251,7 @@ const parseRelationMetadata = (name: string, raw: Record<string, unknown>): Effe
 
 const referencesProblem = (name: string, columns: readonly string[], references: Readonly<Record<string, readonly [string, string]>>): string | undefined => {
   const missing = (Object.keys(references)).find(((col) => !((columns).includes(col))));
-  return missing === undefined ? undefined : `The references of "${name}" name "${missing}", which is not one of its columns (${(columns).join(", ")}).`;
+  return missing === undefined ? undefined : relationMetaMsg(name, "references", (columns).join(", "), missing);
 };
 
 /** Checks a relation's columns, key, merge, and references against each other; undefined if valid. */

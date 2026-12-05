@@ -733,6 +733,39 @@
   ],
   "functions": [
     {
+      "name": "proofRulesMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "subject",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "proof/rules verification failed ("
+        ],
+        "subject",
+        [
+          "quote",
+          "): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
       "name": "verifyAbsentWay",
       "export": false,
       "runtimeOnly": true,
@@ -6917,18 +6950,21 @@
                     [
                       "logicError",
                       [
-                        "template",
+                        "proofRulesMsg",
                         [
                           "quote",
-                          "proof/rules cannot enumerate non-fixed list in "
+                          "list"
                         ],
                         [
-                          "show",
-                          "filter"
-                        ],
-                        [
-                          "quote",
-                          "."
+                          "template",
+                          [
+                            "quote",
+                            "non-fixed "
+                          ],
+                          [
+                            "show",
+                            "filter"
+                          ]
                         ]
                       ]
                     ]
@@ -8004,10 +8040,10 @@
                   [
                     "logicError",
                     [
-                      "template",
+                      "proofRulesMsg",
                       [
                         "quote",
-                        "proof/rules could not construct a certificate for rule "
+                        "certificate"
                       ],
                       [
                         "show",
@@ -8016,10 +8052,6 @@
                           "rule",
                           "source"
                         ]
-                      ],
-                      [
-                        "quote",
-                        "."
                       ]
                     ]
                   ]
@@ -9117,19 +9149,22 @@
                   [
                     "logicError",
                     [
-                      "template",
+                      "proofRulesMsg",
                       [
                         "quote",
-                        "proof/rules cannot prove aggregate/"
+                        "aggregate"
                       ],
                       [
-                        "??",
-                        "kind",
-                        "unknown"
-                      ],
-                      [
-                        "quote",
-                        "."
+                        "template",
+                        [
+                          "quote",
+                          "unsupported aggregate/"
+                        ],
+                        [
+                          "??",
+                          "kind",
+                          "unknown"
+                        ]
                       ]
                     ]
                   ]
@@ -10056,10 +10091,10 @@
                   [
                     "logicError",
                     [
-                      "template",
+                      "proofRulesMsg",
                       [
                         "quote",
-                        "proof/rules cannot prove a rule with this aggregate or existential head: "
+                        "head"
                       ],
                       [
                         "show",
@@ -10068,10 +10103,6 @@
                           "rule",
                           "source"
                         ]
-                      ],
-                      [
-                        "quote",
-                        "."
                       ]
                     ]
                   ]
@@ -10418,11 +10449,7 @@
                       "kv",
                       "message",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "proof/rules could not prove rule "
-                        ],
+                        "proofRulesMsg",
                         [
                           "show",
                           [
@@ -10430,10 +10457,6 @@
                             "rule",
                             "source"
                           ]
-                        ],
-                        [
-                          "quote",
-                          ": "
                         ],
                         [
                           "errorMessage",
@@ -10877,15 +10900,11 @@
                         "kv",
                         "reason",
                         [
-                          "template",
-                          [
-                            "quote",
-                            "existing fact in \""
-                          ],
+                          "proofRulesMsg",
                           "name",
                           [
                             "quote",
-                            "\" does not fit schema"
+                            "fact fails schema"
                           ]
                         ]
                       ],
@@ -10969,15 +10988,11 @@
               [
                 "logicError",
                 [
-                  "template",
-                  [
-                    "quote",
-                    "proof/rules cannot prove \""
-                  ],
+                  "proofRulesMsg",
                   "name",
                   [
                     "quote",
-                    "\": it has no rules and no declared row schema."
+                    "no rules/schema"
                   ]
                 ]
               ]
@@ -11064,15 +11079,11 @@
                         "kv",
                         "reason",
                         [
-                          "template",
-                          [
-                            "quote",
-                            "declared schema of \""
-                          ],
+                          "proofRulesMsg",
                           "name",
                           [
                             "quote",
-                            "\" is not included in target schema"
+                            "schema not included"
                           ]
                         ]
                       ],
@@ -11354,15 +11365,11 @@
                       "kv",
                       "reason",
                       [
-                        "template",
-                        [
-                          "quote",
-                          "rule for \""
-                        ],
+                        "proofRulesMsg",
                         "name",
                         [
                           "quote",
-                          "\" can produce a row outside the target schema"
+                          "outside target schema"
                         ]
                       ]
                     ],
@@ -13363,20 +13370,22 @@
       "body": [
         "logicError",
         [
-          "template",
+          "proofRulesMsg",
           [
-            "quote",
-            "proof/rules expects "
+            "template",
+            [
+              "quote",
+              "aggregate/"
+            ],
+            "kind"
           ],
-          "what",
           [
-            "quote",
-            " for aggregate/"
-          ],
-          "kind",
-          [
-            "quote",
-            "."
+            "template",
+            [
+              "quote",
+              "expects "
+            ],
+            "what"
           ]
         ]
       ]

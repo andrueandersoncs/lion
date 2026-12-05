@@ -83,11 +83,16 @@ export const rewriteNamespaceAst = (node: unknown, nsBindings: ReadonlyMap<strin
         return prop;
       }
     }
-    if ((node[0] === "as") && (node.length === 3) && ((typeof node[2]) === "string")) {
-      return ["as", rewriteNamespaceAst(node[1], nsBindings), rewriteNamespaceType((node[2] as string), nsBindings)];
+    if (((node[0] === "as") || (node[0] === "ts/satisfies")) && (node.length === 3) && ((typeof node[2]) === "string")) {
+      return [node[0], rewriteNamespaceAst(node[1], nsBindings), rewriteNamespaceType((node[2] as string), nsBindings)];
     }
     if (((node[0] === "define") || (node[0] === "let-var")) && (node.length === 4) && ((typeof node[3]) === "string")) {
       return [node[0], node[1], rewriteNamespaceAst(node[2], nsBindings), rewriteNamespaceType((node[3] as string), nsBindings)];
+    }
+    if (((node[0] === "lambda") || (node[0] === "ts/async-lambda") || (node[0] === "ts/fn")) && Array.isArray(node[1])) {
+      const rewrittenParams = ((node[1] as readonly unknown[])).map(((p) => Array.isArray(p) && ((typeof p[1]) === "string") ? [p[0], rewriteNamespaceType((p[1] as string), nsBindings), ...(p.slice(2))] : p));
+      const rewrittenRest = (node.slice(2)).map(((part) => rewriteNamespaceAst(part, nsBindings)));
+      return [node[0], rewrittenParams, ...(rewrittenRest)];
     }
     return node.map(((item) => rewriteNamespaceAst(item, nsBindings)));
   }

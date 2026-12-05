@@ -695,6 +695,9 @@ const walkDotForm = (expr: readonly unknown[], shadowed: ReadonlySet<string>, ct
   if (((head === ".") || (head === "?.")) && (expr.length !== 3)) {
     ctx.errors.push(`${ctx.where}: "${head}" takes exactly 2 arguments (object, property), got ${expr.length - 1}`);
   }
+  if (!(((head === ".") || (head === "?."))) && ((expr[2] === "replace") || (expr[2] === "replaceAll")) && (expr.length < 5)) {
+    ctx.errors.push(`${ctx.where}: "${expr[2] as string}" requires 2 arguments (pattern, replacement); missing replacement emits undefined`);
+  }
   if ((expr.length > 1) && ((typeof expr[1]) === "string") && Object.hasOwn(BARE_GLOBAL_HINTS, (expr[1] as string)) && !(shadowed.has((expr[1] as string))) && !(ctx.declaredNames.has((expr[1] as string)))) {
     ctx.errors.push(`${ctx.where}: bare global "${expr[1] as string}" in "${head}" emits a string literal — wrap it as ["global", "${expr[1] as string}"]`);
   }

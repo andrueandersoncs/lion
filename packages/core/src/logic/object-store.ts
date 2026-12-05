@@ -143,11 +143,15 @@ export const DEFAULT_GC_ORPHAN_GRACE_MS = 86_400_000;
 
 const failpoints = new Map<string, FailpointEntry>();
 
+function objectStoreMsg(subject: string, detail: string): string {
+  return `Object store error (${subject}): ${detail}.`;
+}
+
 const copyBytes = (bytes: Uint8Array | undefined): Uint8Array | undefined =>
   bytes === undefined ? undefined : new Uint8Array(bytes);
 
 const casConflict = (path: string): ConflictError =>
-  new ConflictError({ "actual": 1, "expected": 0, "message": `Object "${path}" already exists (CAS failed).` });
+  new ConflictError({ "actual": 1, "expected": 0, "message": objectStoreMsg("CAS", `${path} exists`) });
 
 const padSeq = (n: number): string =>
   (String(n)).padStart(20, "0");
@@ -168,7 +172,13 @@ export const writeJsonObject = (store: ObjectStore, path: string, value: unknown
   store.put(path, encodeJson(value));
 
 const fencedError = (epoch: number) =>
-  new LogicError({ "message": `Writer epoch ${epoch} is fenced.` });
+  new LogicError({ "message": objectStoreMsg("writer", `epoch ${epoch} fenced`) });
+
+/** Returns true when an error represents a transient object-store writer-epoch fence, ConflictError, or manifest CAS contention. */
+export const isObjectStoreFenceError = (err: unknown): boolean => {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (err instanceof ConflictError) || msg.includes("ConflictError") || (msg.includes("epoch ") && msg.includes("fenced")) || (msg.includes("CAS update failed") && (msg.includes("manifest") || msg.includes("Manifest")));
+};
 
 const normalizePrefix = (prefix: string): string =>
   (prefix === "") || prefix.endsWith("/") ? prefix : `${prefix}/`;
@@ -305,7 +315,7 @@ export const openObjectStoreJournal = (objectStore: ObjectStore, prefix = ""): E
 
 /** `ObjectStore` backed by a Cloudflare Durable Object's transactional KV storage (`ctx.storage`), enforcing `putIfNotExists` CAS inside `transaction`. */
 const tryStore = <A>(fn: () => Promise<A>): Effect.Effect<A, LogicError> =>
-  Effect.tryPromise({ "catch": (error) => new LogicError({ "message": `Object store error: ${errorMessage(error)}.` }), "try": fn });
+  Effect.tryPromise({ "catch": (error) => new LogicError({ "message": objectStoreMsg("io", errorMessage(error)) }), "try": fn });
 
 /** Arms a named durability failpoint to fail with `LogicError` on its `triggerAt`-th hit (for crash-point durability tests). */
 export const armFailpoint = (name: string, triggerAt = 1, message: string | undefined = undefined): void => {
@@ -345,7 +355,7 @@ export const writeCommitMarker = (store: ObjectStore, prefix: string, fileNames:
   for (const name of fileNames) {
     const bytes = yield* store.get(`${norm}${name}`);
     if (bytes === undefined) {
-      return yield* Effect.fail(new LogicError({ "message": `Cannot commit missing object "${norm}${name}".` }));
+      return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("commit", `missing ${norm}${name}`) }));
     }
     const digest = yield* sha256Hex(decoder.decode(bytes));
     files.push({ name, "sha256": digest, "size": bytes.byteLength });
@@ -389,7 +399,7 @@ const isWithinOrphanGrace = (store: ObjectStore, path: string, orphanGraceMs: nu
 export const sliceByteRange = (data: Uint8Array, start: number, end?: number): Effect.Effect<Uint8Array, LogicError> => {
   if (!(Number.isFinite(start)) || ((end !== undefined) && !(Number.isFinite(end))) || ((start < 0) && (end !== undefined)) || ((end !== undefined) && (end < start))) {
     const detail = `range[${start},${end ?? "EOF"})`;
-    return Effect.fail(new LogicError({ "message": `Object store error: ${detail}.` }));
+    return Effect.fail(new LogicError({ "message": objectStoreMsg("io", detail) }));
   }
   if (start < 0) {
     const from = Math.max(0, (data.byteLength + Math.trunc(start)));
@@ -415,7 +425,7 @@ export const probeObjectStoreConditionalWrites = (store: ObjectStore, prefix = "
   const runProbe = Effect.gen(function* () {
   const first = yield* Effect.result(store.putIfNotExists(probePath, payload));
   if (Result.isFailure(first)) {
-    return yield* Effect.fail(new LogicError({ "message": `Object store error: ${errorMessage(first.failure)}.` }));
+    return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("io", errorMessage(first.failure)) }));
   }
   const second = yield* Effect.result(store.putIfNotExists(probePath, payload));
   if (Result.isFailure(second)) {
@@ -550,7 +560,7 @@ export class ObjectStoreJournalStore implements JournalStore {
       return yield* Effect.fail(outcome.failure);
     }
   }
-  return yield* Effect.fail(new LogicError({ "message": "Manifest CAS update failed after maximum retries." }));
+  return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("manifest", "CAS max retries") }));
 });
   }
 
@@ -624,7 +634,7 @@ export class ObjectStoreJournalStore implements JournalStore {
   }
   const cp = yield* readJsonObject<JournalCheckpoint>(this.objectStore, best.path, `checkpoint ${best.path}`);
   if (cp === undefined) {
-    return yield* Effect.fail(new LogicError({ "message": `Missing checkpoint object "${best.path}".` }));
+    return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("checkpoint", `missing ${best.path}`) }));
   }
   return cp;
 });
@@ -733,7 +743,7 @@ export class ObjectStoreJournalStore implements JournalStore {
   const latestCp = sourceManifest.checkpoints.at(-1);
   const clone = new ObjectStoreJournalStore(this.objectStore, clonePrefix, 1);
   const seedManifest: ObjectStoreManifest = { "checkpoints": latestCp === undefined ? [] : [latestCp], "lastCompactedRevision": latestCp?.revision ?? 0, "latestRevision": latestCp?.revision ?? 0, "manifestId": 1, "pins": [], "writerEpoch": 1 };
-  yield* (this.objectStore.putIfNotExists(clone.seqPath("manifest", 1), encodeJson(seedManifest))).pipe(Effect.mapError(((err) => err._tag === "ConflictError" ? new LogicError({ "message": `Clone prefix "${clonePrefix}" already initialized.` }) : err)));
+  yield* (this.objectStore.putIfNotExists(clone.seqPath("manifest", 1), encodeJson(seedManifest))).pipe(Effect.mapError(((err) => err._tag === "ConflictError" ? new LogicError({ "message": objectStoreMsg("clone", `${clonePrefix} initialized`) }) : err)));
   return clone;
 });
   }
@@ -764,7 +774,7 @@ export class ObjectStoreBlockStore implements BlockStore {
   }
   const actual = yield* sha256Hex(JSON.stringify(node));
   if (actual !== hash) {
-    return yield* Effect.fail(new LogicError({ "message": `Corrupt Prolly block "${hash}": content hash mismatch (got ${actual}).` }));
+    return yield* Effect.fail(new LogicError({ "message": objectStoreMsg("Corrupt Prolly block", hash) }));
   }
   this.known.add(hash);
   return node;

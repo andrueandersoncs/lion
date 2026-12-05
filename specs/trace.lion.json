@@ -14,7 +14,6 @@
       "from": "@/errors/evaluation",
       "names": [
         "expectsField",
-        "logicError",
         "mustReturn"
       ]
     },
@@ -27,7 +26,8 @@
     {
       "from": "@/logic/bmc",
       "names": [
-        "optionsObjectError"
+        "optionsObjectError",
+        "proofSpecError"
       ]
     },
     {
@@ -206,11 +206,19 @@
           [
             "return",
             [
-              "expectsField",
-              "proof/trace",
-              "trace",
-              "a non-empty list of states",
-              "raw"
+              "proofSpecError",
+              [
+                "quote",
+                "proof/trace"
+              ],
+              [
+                "quote",
+                "trace"
+              ],
+              [
+                "show",
+                "raw"
+              ]
             ]
           ]
         ],
@@ -347,11 +355,19 @@
           [
             "return",
             [
-              "expectsField",
-              "proof/trace",
-              "actions",
-              "a non-empty record of transition predicates",
-              "raw"
+              "proofSpecError",
+              [
+                "quote",
+                "proof/trace"
+              ],
+              [
+                "quote",
+                "actions"
+              ],
+              [
+                "show",
+                "raw"
+              ]
             ]
           ]
         ],
@@ -378,11 +394,19 @@
             [
               "return",
               [
-                "expectsField",
-                "proof/trace",
-                "actions",
-                "a non-empty record of transition predicates",
-                "fn"
+                "proofSpecError",
+                [
+                  "quote",
+                  "proof/trace"
+                ],
+                [
+                  "quote",
+                  "actions"
+                ],
+                [
+                  "show",
+                  "fn"
+                ]
               ]
             ]
           ]
@@ -885,8 +909,19 @@
             [
               "yield*",
               [
-                "logicError",
-                "proof/trace expects either \"next\" or \"actions\" transition predicates."
+                "proofSpecError",
+                [
+                  "quote",
+                  "proof/trace"
+                ],
+                [
+                  "quote",
+                  "transition"
+                ],
+                [
+                  "quote",
+                  "missing next/actions"
+                ]
               ]
             ]
           ]

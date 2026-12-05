@@ -1,0 +1,1480 @@
+{
+  "description": "Lifted from packages/site-runtime/src/evaluate.ts",
+  "functions": [
+    {
+      "body": [
+        "cond",
+        [
+          [
+            "shouldTruncateOutput",
+            [
+              ".",
+              "text",
+              "length"
+            ],
+            "MAX_OUTPUT_LENGTH"
+          ],
+          [
+            "template",
+            [
+              ".call",
+              "text",
+              "slice",
+              0,
+              "MAX_OUTPUT_LENGTH"
+            ],
+            [
+              "quote",
+              "\n… ("
+            ],
+            [
+              "overflowCharCount",
+              [
+                ".",
+                "text",
+                "length"
+              ],
+              "MAX_OUTPUT_LENGTH"
+            ],
+            [
+              "quote",
+              " more characters)"
+            ]
+          ]
+        ],
+        [
+          "else",
+          "text"
+        ]
+      ],
+      "export": false,
+      "name": "truncate",
+      "params": [
+        [
+          "text",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "function"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              "FUNCTION_MARKER"
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "value",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "null"
+              ]
+            ],
+            [
+              "else",
+              "value"
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "replacer",
+      "params": [
+        [
+          "_key",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        ".call",
+        "json",
+        "replaceAll",
+        [
+          ".call",
+          [
+            "global",
+            "JSON"
+          ],
+          "stringify",
+          "FUNCTION_MARKER"
+        ],
+        [
+          "quote",
+          "<function>"
+        ]
+      ],
+      "export": false,
+      "name": "showFunctions",
+      "params": [
+        [
+          "json",
+          "string"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "json",
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            "value",
+            "replacer"
+          ]
+        ],
+        [
+          "return",
+          [
+            "cond",
+            [
+              [
+                "=",
+                "json",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "undefined"
+              ]
+            ],
+            [
+              "else",
+              [
+                "showFunctions",
+                "json"
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "stringify",
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "cond",
+        [
+          [
+            "and",
+            [
+              "and",
+              [
+                "=",
+                [
+                  "typeof",
+                  "value"
+                ],
+                [
+                  "quote",
+                  "number"
+                ]
+              ],
+              [
+                "not",
+                [
+                  "=",
+                  [
+                    "?.",
+                    "context",
+                    "source"
+                  ],
+                  [
+                    "undefined"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                [
+                  ".",
+                  "raw",
+                  "rawJSON"
+                ],
+                [
+                  "undefined"
+                ]
+              ]
+            ]
+          ],
+          [
+            ".call",
+            "raw",
+            "rawJSON",
+            [
+              ".",
+              "context",
+              "source"
+            ]
+          ]
+        ],
+        [
+          "else",
+          "value"
+        ]
+      ],
+      "export": false,
+      "name": "digits",
+      "params": [
+        [
+          "_key",
+          "string"
+        ],
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "context?",
+          "{ source?: string }"
+        ]
+      ],
+      "returns": "",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "compact",
+          [
+            ".call",
+            [
+              "global",
+              "JSON"
+            ],
+            "stringify",
+            "value"
+          ]
+        ],
+        [
+          "if",
+          [
+            "or",
+            [
+              "or",
+              [
+                "or",
+                [
+                  "=",
+                  "value",
+                  [
+                    "null"
+                  ]
+                ],
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      "typeof",
+                      "value"
+                    ],
+                    [
+                      "quote",
+                      "object"
+                    ]
+                  ]
+                ]
+              ],
+              [
+                "and",
+                [
+                  "not",
+                  [
+                    "=",
+                    [
+                      ".",
+                      "raw",
+                      "isRawJSON"
+                    ],
+                    [
+                      "undefined"
+                    ]
+                  ]
+                ],
+                [
+                  "=",
+                  [
+                    ".call",
+                    "raw",
+                    "isRawJSON",
+                    "value"
+                  ],
+                  true
+                ]
+              ]
+            ],
+            [
+              "shouldRenderInline",
+              [
+                ".",
+                "indent",
+                "length"
+              ],
+              [
+                ".",
+                "compact",
+                "length"
+              ],
+              "INLINE_WIDTH"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              "compact"
+            ]
+          ]
+        ],
+        [
+          "define",
+          "inner",
+          [
+            "template",
+            "indent",
+            [
+              "quote",
+              "  "
+            ]
+          ]
+        ],
+        [
+          "define",
+          "lines",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "value"
+              ],
+              [
+                ".call",
+                "value",
+                "map",
+                [
+                  "lambda",
+                  [
+                    "item"
+                  ],
+                  [
+                    "number/add",
+                    "inner",
+                    [
+                      "pretty",
+                      "item",
+                      "inner"
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                ".call",
+                [
+                  ".call",
+                  [
+                    "global",
+                    "Object"
+                  ],
+                  "entries",
+                  "value"
+                ],
+                "map",
+                [
+                  "lambda",
+                  [
+                    "__p0"
+                  ],
+                  [
+                    "begin",
+                    [
+                      "define",
+                      "key",
+                      [
+                        "index",
+                        "__p0",
+                        0
+                      ]
+                    ],
+                    [
+                      "define",
+                      "item",
+                      [
+                        "index",
+                        "__p0",
+                        1
+                      ]
+                    ],
+                    [
+                      "return",
+                      [
+                        "template",
+                        "inner",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "stringify",
+                          "key"
+                        ],
+                        [
+                          "quote",
+                          ": "
+                        ],
+                        [
+                          "pretty",
+                          "item",
+                          "inner"
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "__d0",
+          [
+            "cond",
+            [
+              [
+                ".call",
+                [
+                  "global",
+                  "Array"
+                ],
+                "isArray",
+                "value"
+              ],
+              [
+                "array/make",
+                [
+                  "quote",
+                  "["
+                ],
+                [
+                  "quote",
+                  "]"
+                ]
+              ]
+            ],
+            [
+              "else",
+              [
+                "array/make",
+                [
+                  "quote",
+                  "{"
+                ],
+                [
+                  "quote",
+                  "}"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "open",
+          [
+            "index",
+            "__d0",
+            0
+          ]
+        ],
+        [
+          "define",
+          "close",
+          [
+            "index",
+            "__d0",
+            1
+          ]
+        ],
+        [
+          "return",
+          [
+            "template",
+            "open",
+            [
+              "quote",
+              "\n"
+            ],
+            [
+              ".call",
+              "lines",
+              "join",
+              [
+                "quote",
+                ",\n"
+              ]
+            ],
+            [
+              "quote",
+              "\n"
+            ],
+            "indent",
+            "close"
+          ]
+        ]
+      ],
+      "export": false,
+      "name": "pretty",
+      "params": [
+        [
+          "value",
+          "unknown"
+        ],
+        [
+          "indent",
+          "string",
+          "\"\""
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "=",
+            [
+              "typeof",
+              "value"
+            ],
+            [
+              "quote",
+              "function"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "quote",
+                "<function>"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "=",
+            "value",
+            [
+              "undefined"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "quote",
+                "undefined"
+              ]
+            ]
+          ]
+        ],
+        [
+          "try",
+          [
+            "block",
+            [
+              "define",
+              "json",
+              [
+                ".call",
+                [
+                  "global",
+                  "JSON"
+                ],
+                "stringify",
+                "value",
+                "replacer"
+              ]
+            ],
+            [
+              "if",
+              [
+                "=",
+                "json",
+                [
+                  "undefined"
+                ]
+              ],
+              [
+                "block",
+                [
+                  "return",
+                  [
+                    "ts/call",
+                    [
+                      "global",
+                      "String"
+                    ],
+                    "value"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "truncate",
+                [
+                  "showFunctions",
+                  [
+                    "cond",
+                    [
+                      [
+                        "number/lessThanOrEqualTo",
+                        [
+                          ".",
+                          "json",
+                          "length"
+                        ],
+                        "COMPACT_LENGTH"
+                      ],
+                      "json"
+                    ],
+                    [
+                      "else",
+                      [
+                        "pretty",
+                        [
+                          ".call",
+                          [
+                            "global",
+                            "JSON"
+                          ],
+                          "parse",
+                          "json",
+                          [
+                            "as",
+                            "digits",
+                            "Parameters<typeof JSON.parse>[1]"
+                          ]
+                        ]
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ],
+          "error",
+          [
+            "block",
+            [
+              "if",
+              [
+                "instanceof",
+                "error",
+                "NotJson"
+              ],
+              [
+                "block",
+                [
+                  "throw",
+                  "error"
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "truncate",
+                [
+                  "ts/call",
+                  [
+                    "global",
+                    "String"
+                  ],
+                  "value"
+                ]
+              ]
+            ]
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "formatValue",
+      "params": [
+        [
+          "value",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "and",
+        [
+          "and",
+          [
+            "and",
+            [
+              "=",
+              [
+                "typeof",
+                "error"
+              ],
+              [
+                "quote",
+                "object"
+              ]
+            ],
+            [
+              "not",
+              [
+                "=",
+                "error",
+                [
+                  "null"
+                ]
+              ]
+            ]
+          ],
+          [
+            "in-op",
+            [
+              "quote",
+              "_tag"
+            ],
+            "error"
+          ]
+        ],
+        [
+          "=",
+          [
+            ".",
+            "error",
+            "_tag"
+          ],
+          "tag"
+        ]
+      ],
+      "export": false,
+      "name": "hasTag",
+      "params": [
+        [
+          "error",
+          "unknown"
+        ],
+        [
+          "tag",
+          "string"
+        ]
+      ],
+      "returns": "error is Record<string, unknown>",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "if",
+          [
+            "hasTag",
+            "error",
+            [
+              "quote",
+              "InvalidFunctionCallError"
+            ]
+          ],
+          [
+            "block",
+            [
+              "return",
+              [
+                "template",
+                [
+                  "quote",
+                  "InvalidFunctionCallError: "
+                ],
+                [
+                  "stringify",
+                  [
+                    ".",
+                    "error",
+                    "expression"
+                  ]
+                ],
+                [
+                  "quote",
+                  " is not a valid call. The first element must be a special form or evaluate to a function."
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "instanceof",
+            "error",
+            "Error"
+          ],
+          [
+            "block",
+            [
+              "define",
+              "name",
+              [
+                "cond",
+                [
+                  [
+                    "hasTag",
+                    "error",
+                    [
+                      "quote",
+                      "SchemaError"
+                    ]
+                  ],
+                  [
+                    "quote",
+                    "SchemaError"
+                  ]
+                ],
+                [
+                  "else",
+                  [
+                    ".",
+                    "error",
+                    "name"
+                  ]
+                ]
+              ]
+            ],
+            [
+              "return",
+              [
+                "template",
+                "name",
+                [
+                  "quote",
+                  ": "
+                ],
+                [
+                  ".",
+                  "error",
+                  "message"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          [
+            "ts/call",
+            [
+              "global",
+              "String"
+            ],
+            "error"
+          ]
+        ]
+      ],
+      "export": true,
+      "name": "describeError",
+      "params": [
+        [
+          "error",
+          "unknown"
+        ]
+      ],
+      "returns": "string",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "write",
+          [
+            "lambda",
+            [
+              [
+                "...args",
+                "readonly unknown[]"
+              ]
+            ],
+            [
+              "begin",
+              [
+                "if",
+                [
+                  "number/lessThan",
+                  [
+                    ".",
+                    "logs",
+                    "length"
+                  ],
+                  "MAX_LOG_LINES"
+                ],
+                [
+                  "block",
+                  [
+                    ".call",
+                    "logs",
+                    "push",
+                    [
+                      ".call",
+                      [
+                        ".call",
+                        "args",
+                        "map",
+                        [
+                          "lambda",
+                          [
+                            "arg"
+                          ],
+                          [
+                            "cond",
+                            [
+                              [
+                                "=",
+                                [
+                                  "typeof",
+                                  "arg"
+                                ],
+                                [
+                                  "quote",
+                                  "string"
+                                ]
+                              ],
+                              "arg"
+                            ],
+                            [
+                              "else",
+                              [
+                                "formatValue",
+                                "arg"
+                              ]
+                            ]
+                          ]
+                        ]
+                      ],
+                      "join",
+                      [
+                        "quote",
+                        " "
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ignore",
+          [
+            "lambda",
+            [],
+            [
+              "undefined"
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "assert": [
+              "lambda",
+              [
+                "condition",
+                "args"
+              ],
+              [
+                "begin",
+                [
+                  "if",
+                  [
+                    "not",
+                    "condition"
+                  ],
+                  [
+                    "block",
+                    [
+                      "write",
+                      [
+                        "spread",
+                        "args"
+                      ]
+                    ]
+                  ]
+                ]
+              ]
+            ],
+            "clear": "ignore",
+            "count": "ignore",
+            "countReset": "ignore",
+            "debug": "write",
+            "dir": "write",
+            "dirxml": "write",
+            "error": "write",
+            "group": "write",
+            "groupCollapsed": "write",
+            "groupEnd": "ignore",
+            "info": "write",
+            "log": "write",
+            "table": "write",
+            "time": "ignore",
+            "timeEnd": "ignore",
+            "timeLog": "ignore",
+            "trace": "write",
+            "warn": "write"
+          }
+        ]
+      ],
+      "export": false,
+      "name": "makeConsole",
+      "params": [
+        [
+          "logs",
+          "string[]"
+        ]
+      ],
+      "returns": "Console.Console",
+      "runtimeOnly": true
+    },
+    {
+      "body": [
+        "begin",
+        [
+          "define",
+          "id",
+          [
+            ".",
+            "__p0",
+            "id"
+          ]
+        ],
+        [
+          "define",
+          "source",
+          [
+            ".",
+            "__p0",
+            "source"
+          ]
+        ],
+        [
+          "define",
+          "logs",
+          [
+            "as",
+            [
+              "array/make"
+            ],
+            "string[]"
+          ]
+        ],
+        [
+          "define",
+          "started",
+          [
+            ".call",
+            [
+              "global",
+              "performance"
+            ],
+            "now"
+          ]
+        ],
+        [
+          "define",
+          "read",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromiseExit",
+              [
+                "readJson",
+                "source"
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "Exit",
+            "isFailure",
+            "read"
+          ],
+          [
+            "block",
+            [
+              "return",
+              {
+                "id": "id",
+                "ok": false,
+                "error": [
+                  "describeError",
+                  [
+                    ".call",
+                    "Cause",
+                    "squash",
+                    [
+                      ".",
+                      "read",
+                      "cause"
+                    ]
+                  ]
+                ],
+                "logs": "logs"
+              }
+            ]
+          ]
+        ],
+        [
+          "define",
+          "program",
+          [
+            ".",
+            "read",
+            "value"
+          ]
+        ],
+        [
+          "define",
+          "exit",
+          [
+            "ts/await",
+            [
+              ".call",
+              "Effect",
+              "runPromiseExit",
+              [
+                ".call",
+                [
+                  "run",
+                  "program",
+                  "stdlib"
+                ],
+                "pipe",
+                [
+                  ".call",
+                  "Effect",
+                  "provideService",
+                  [
+                    ".",
+                    "Console",
+                    "Console"
+                  ],
+                  [
+                    "makeConsole",
+                    "logs"
+                  ]
+                ],
+                [
+                  ".call",
+                  "Effect",
+                  "provideService",
+                  [
+                    ".",
+                    "Scheduler",
+                    "PreventSchedulerYield"
+                  ],
+                  true
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "ms",
+          [
+            "number/subtract",
+            [
+              ".call",
+              [
+                "global",
+                "performance"
+              ],
+              "now"
+            ],
+            "started"
+          ]
+        ],
+        [
+          "if",
+          [
+            ".call",
+            "Exit",
+            "isSuccess",
+            "exit"
+          ],
+          [
+            "block",
+            [
+              "try",
+              [
+                "block",
+                [
+                  "return",
+                  {
+                    "id": "id",
+                    "ok": true,
+                    "value": [
+                      "formatValue",
+                      [
+                        ".",
+                        "exit",
+                        "value"
+                      ]
+                    ],
+                    "logs": "logs",
+                    "ms": "ms"
+                  }
+                ]
+              ],
+              "error",
+              [
+                "block",
+                [
+                  "return",
+                  {
+                    "id": "id",
+                    "ok": false,
+                    "error": [
+                      "describeError",
+                      "error"
+                    ],
+                    "logs": "logs",
+                    "ms": "ms"
+                  }
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "return",
+          {
+            "id": "id",
+            "ok": false,
+            "error": [
+              "describeError",
+              [
+                ".call",
+                "Cause",
+                "squash",
+                [
+                  ".",
+                  "exit",
+                  "cause"
+                ]
+              ]
+            ],
+            "logs": "logs",
+            "ms": "ms"
+          }
+        ]
+      ],
+      "export": true,
+      "name": "evaluateSource",
+      "params": [
+        [
+          "__p0",
+          "EvaluateRequest"
+        ]
+      ],
+      "returns": "Promise<EvaluateResponse>",
+      "runtimeOnly": true,
+      "async": true
+    }
+  ],
+  "module": "evaluate",
+  "target": "packages/site-runtime/src/evaluate.ts",
+  "theorems": [],
+  "tier": "compiled-module",
+  "imports": [
+    {
+      "from": "@lionlang/core/evaluation/evaluate",
+      "names": [
+        "run"
+      ]
+    },
+    {
+      "from": "@lionlang/core/evaluation/reading",
+      "names": [
+        "readJson"
+      ]
+    },
+    {
+      "from": "@lionlang/core/modules",
+      "names": [
+        "stdlib"
+      ]
+    },
+    {
+      "from": "@lionlang/core/numbers/exact",
+      "names": [
+        "NotJson"
+      ]
+    },
+    {
+      "from": "effect",
+      "names": [
+        "Cause",
+        "Console",
+        "Effect",
+        "Exit",
+        "Scheduler"
+      ]
+    },
+    {
+      "from": "./evaluate-kernel.ts",
+      "names": [
+        "overflowCharCount",
+        "shouldRenderInline",
+        "shouldTruncateOutput"
+      ]
+    }
+  ],
+  "interfaces": {
+    "EvaluateRequest": "{\n  readonly id: number;\n  readonly source: string;\n}"
+  },
+  "types": {
+    "EvaluateResponse": "| {\n      readonly id: number;\n      readonly ok: true;\n      readonly value: string;\n      readonly logs: readonly string[];\n      readonly ms: number;\n    }\n  | {\n      readonly id: number;\n      readonly ok: false;\n      readonly error: string;\n      readonly logs: readonly string[];\n      /** How long the program ran. A program that did not run has no time. */\n      readonly ms?: number;\n    }"
+  },
+  "constants": [
+    {
+      "export": false,
+      "name": "MAX_OUTPUT_LENGTH",
+      "runtimeOnly": true,
+      "value": 4000
+    },
+    {
+      "export": false,
+      "name": "MAX_LOG_LINES",
+      "runtimeOnly": true,
+      "value": 50
+    },
+    {
+      "export": false,
+      "name": "COMPACT_LENGTH",
+      "runtimeOnly": true,
+      "value": 60
+    },
+    {
+      "export": false,
+      "name": "INLINE_WIDTH",
+      "runtimeOnly": true,
+      "value": 64
+    },
+    {
+      "export": false,
+      "name": "FUNCTION_MARKER",
+      "runtimeOnly": true,
+      "value": [
+        "quote",
+        "\u0000function\u0000"
+      ]
+    },
+    {
+      "export": false,
+      "name": "raw",
+      "runtimeOnly": true,
+      "value": [
+        "as",
+        [
+          "global",
+          "JSON"
+        ],
+        "{\n  readonly isRawJSON?: (value: unknown) => boolean;\n  readonly rawJSON?: (text: string) => unknown;\n}"
+      ]
+    }
+  ]
+}

@@ -663,6 +663,39 @@
   ],
   "functions": [
     {
+      "name": "evolutionErrorMsg",
+      "export": false,
+      "runtimeOnly": true,
+      "params": [
+        [
+          "relation",
+          "string"
+        ],
+        [
+          "detail",
+          "string"
+        ]
+      ],
+      "returns": "string",
+      "body": [
+        "template",
+        [
+          "quote",
+          "Relation evolution error (\""
+        ],
+        "relation",
+        [
+          "quote",
+          "\"): "
+        ],
+        "detail",
+        [
+          "quote",
+          "."
+        ]
+      ]
+    },
+    {
       "name": "registerModelProvers",
       "doc": "Registers proof/bounds/sensitivity evaluators for Models created by LogicDatabase (avoids circular runtime import with logic/proof).",
       "export": true,
@@ -2582,11 +2615,7 @@
           [
             "return",
             [
-              "template",
-              [
-                "quote",
-                "Relation \""
-              ],
+              "evolutionErrorMsg",
               [
                 ".",
                 "existing",
@@ -2594,7 +2623,7 @@
               ],
               [
                 "quote",
-                "\" cannot shrink or reorder its existing key when evolving."
+                "cannot shrink/reorder key"
               ]
             ]
           ]
@@ -2675,28 +2704,23 @@
             [
               "return",
               [
-                "template",
-                [
-                  "quote",
-                  "Relation \""
-                ],
+                "evolutionErrorMsg",
                 [
                   ".",
                   "existing",
                   "name"
                 ],
                 [
-                  "quote",
-                  "\" cannot widen its key with \""
-                ],
-                [
-                  "??",
-                  "colName",
-                  ""
-                ],
-                [
-                  "quote",
-                  "\" without a non-null backfill value."
+                  "template",
+                  [
+                    "??",
+                    "colName",
+                    ""
+                  ],
+                  [
+                    "quote",
+                    ": non-null backfill"
+                  ]
                 ]
               ]
             ]
@@ -2902,11 +2926,7 @@
             [
               "logicError",
               [
-                "template",
-                [
-                  "quote",
-                  "Relation \""
-                ],
+                "evolutionErrorMsg",
                 [
                   ".",
                   "existing",
@@ -2914,20 +2934,7 @@
                 ],
                 [
                   "quote",
-                  "\" can only evolve by appending new columns after "
-                ],
-                [
-                  ".call",
-                  [
-                    "global",
-                    "JSON"
-                  ],
-                  "stringify",
-                  "oldCols"
-                ],
-                [
-                  "quote",
-                  "."
+                  "appending new columns"
                 ]
               ]
             ]
@@ -3078,28 +3085,23 @@
             [
               "logicError",
               [
-                "template",
-                [
-                  "quote",
-                  "Relation \""
-                ],
+                "evolutionErrorMsg",
                 [
                   ".",
                   "existing",
                   "name"
                 ],
                 [
-                  "quote",
-                  "\" already has rules referencing its "
-                ],
-                [
-                  ".",
-                  "oldCols",
-                  "length"
-                ],
-                [
-                  "quote",
-                  " columns and cannot evolve its arity."
+                  "template",
+                  [
+                    "quote",
+                    "rules fix arity="
+                  ],
+                  [
+                    ".",
+                    "oldCols",
+                    "length"
+                  ]
                 ]
               ]
             ]
@@ -3185,23 +3187,22 @@
             [
               "logicError",
               [
-                "template",
-                [
-                  "quote",
-                  "Backfill values for \""
-                ],
+                "evolutionErrorMsg",
                 [
                   ".",
                   "existing",
                   "name"
                 ],
                 [
-                  "quote",
-                  "\" may only contain data, but found "
-                ],
-                [
-                  "notData",
-                  "badVal"
+                  "template",
+                  [
+                    "quote",
+                    "non-data backfill "
+                  ],
+                  [
+                    "notData",
+                    "badVal"
+                  ]
                 ]
               ]
             ]

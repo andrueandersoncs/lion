@@ -2,7 +2,7 @@
 
 # Decisions
 
-Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 557 questions have been decided, 315 records explain them, and of what the records assert, 1674 hold when Lion is run, 0 are broken, 729 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
+Why Lion is the way it is. Every decision is a question that Lion's commits and its decision records answered; a record adds the context, the alternatives, and what the decision asserts, and each assertion is checked against Lion as it is now. 559 questions have been decided, 317 records explain them, and of what the records assert, 1682 hold when Lion is run, 0 are broken, 731 are stated but not checked by running Lion, and 40 were replaced by a later word. A decision is written as claims in `history/notes/`, and this page is written from them.
 
 | Decided | Question | Now | Record |
 | --- | --- | --- | --- |
@@ -563,6 +563,8 @@ Why Lion is the way it is. Every decision is a question that Lion's commits and 
 | 2026-12-04 | [`worker-live-telemetry-observations-and-watch-daemon`](#worker-live-telemetry-observations-and-watch-daemon) | `closed-loop-worker-telemetry-staleness-and-watch-daemon` | [Close the continuous parallel swarm loop (live telemetry, staleness guards, watch daemon, proc-eval --from-db), ship db-first-v3 Spec Outline, and publish the Unified Project DB blog post](#continuous-swarm-telemetry-db-first-v3-and-blog) |
 | 2026-12-04 | [`quality-stage9-conceptual-clones-and-spec-lift`](#quality-stage9-conceptual-clones-and-spec-lift) | `stage9-three-pillar-quality-upgrade` | [Stage 9: Zero handwritten TS AST clones, core message template unification, and spec-lift namespace/JSDoc lifting](#quality-stage9-conceptual-clones-and-spec-lift) |
 | 2026-12-04 | [`ops-mission-control-dashboard-design`](#ops-mission-control-dashboard-design) | `server-driven-lion-ui-ops-control-plane` | [Lion Mission Control (bun run ops) for Workers, Researchers, and Queued Items](#ops-mission-control-dashboard) |
+| 2026-12-04 | [`quality-stage10-sub25-extraction-and-sub50-messages`](#quality-stage10-sub25-extraction-and-sub50-messages) | `stage10-sub25-extraction-and-sub50-messages` | [Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards](#quality-stage10-sub25-extraction-and-sub50-messages) |
+| 2026-12-04 | [`quality-stage11-sub20-extraction-and-sub40-messages`](#quality-stage11-sub20-extraction-and-sub40-messages) | `stage11-sub20-extraction-and-sub40-messages` | [Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate](#quality-stage11-sub20-extraction-and-sub40-messages) |
 
 <a id="program-representation"></a>
 
@@ -13665,3 +13667,69 @@ Recorded 2026-12-04 in `history/notes/ops-mission-control-dashboard.json`.
 - Holds when Lion is run: `live-shell-disconnect-banner-and-rev-guard` is `fixed`. "The live-shell client visibly displays a disconnect alert banner when the local server or SSE stream goes offline and enforces monotonic revision ordering across SSE and action responses."
 - Holds when Lion is run: `ops-app-in-lion` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
 - Holds when Lion is run: `ops-formal-spec-verified` is `supported`. "Lion Mission Control runs directly in Lion (packages/metrics/ops/app.lion.json) with comprehensive formal proofs (formal-spec.lion.json) and a TLA+ model (tla-model.lion.json), while @lionlang/ui preserves open select menus across DOM re-renders."
+
+<a id="quality-stage10-sub25-extraction-and-sub50-messages"></a>
+
+## quality-stage10-sub25-extraction-and-sub50-messages
+
+Now: `stage10-sub25-extraction-and-sub50-messages`.
+
+- 2026-12-04 `quality-stage10-sub25-extraction-and-sub50-messages`: `stage10-sub25-extraction-and-sub50-messages` over `leave-history-at-99pct-ceiling`, `couple-standalone-skill-scripts`: "Execute Stage 10 across three structural pillars: push unextracted-surface-rate below 25% with an 18-module history and metrics extraction wave, push core message-wording-excess-rate below 50%, and add static 1-arg .replace() and satisfies lifting guards" (`quality-stage10-sub25-extraction-and-sub50-messages.json`)
+
+<a id="quality-stage10-sub25-extraction-and-sub50-messages"></a>
+
+### Stage 10: Sub-25% unextracted surface, sub-50% core message wording excess, and static spec-grammar/satisfies guards
+
+Recorded 2026-12-04 in `history/notes/quality-stage10-sub25-extraction-and-sub50-messages.json`.
+
+**Context.** After Stage 9 landed at 87.57% Unified Pareto Health with 0 cross-spec AST clones, 0 handwritten TS AST clones, and 465 core error readings (53.12% wording excess), three high-leverage structural opportunities remained: (1) packages/history sat at 99.4% host LOC headroom (6,462/6,500) and repo-wide unextracted-surface-rate stood at 26.51%; (2) @lionlang/core still had 465 readings stating 218 rules (above 50% wording excess); and (3) Stage 9 exposed a recurring spec-authoring bug class where 1-arg .call replace omitted its replacement string and spec-lift fell back to raw on TypeScript satisfies expressions.
+
+**Decision.** Execute Stage 10 across three structural pillars: push unextracted-surface-rate below 25% with an 18-module history and metrics extraction wave, push core message-wording-excess-rate below 50%, and add static 1-arg .replace() and satisfies lifting guards: (1) guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests; (2) extract 18 clean non-bootstrap modules across packages/history (plan-scaffold-io, git, model) and packages/metrics (13 policy extensions, spine-reach, merge-main) into canonical specs and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2400 plus outer-host-boundary ceilings for history and metrics; and (3) unify redundant multi-wording error templates across @lionlang/core specs (object-store, quorum, solver, proof, calm, calc, sat, relation-evolution), sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 425.
+
+**Consequences.** Unified Pareto Health reaches 88.00% (+3.16% over baseline), unextracted-surface-rate drops to 23.22% (ratcheted <= 2400 bps across 420 verified specs), packages/history host LOC drops from 6,462 to 5,761 (ceiling 5,900) and packages/metrics host LOC drops from 23,166 to 19,003 (ceiling 19,500), @lionlang/core error readings drop from 465 to 425 (48.71% wording excess, permanently under 50%), and validateSpecAst statically prevents 1-argument .replace()/.replaceAll() bugs while spec-lift lowers satisfies expressions, default typescript imports, and inferred return types natively.
+
+**Alternatives considered.**
+
+- Leave packages/history at 99.4% host LOC headroom and unextracted-surface-rate above 25%. Leaves only 38 LOC of headroom in packages/history and misses an immediate wave of 15 clean spec-lift extractions that push unextracted surface permanently under 25%.
+- Deduplicate JS/MJS clones across standalone skills/ or vendored .agents/skills/debug-mode/scripts/cli.js. Would couple independently installable skills or patch third-party bundled scripts; focusing on spec extraction, core message unification, and static spec-grammar guards delivers clean architectural wins.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage10-sub25-extraction-and-sub50-messages`: `stage10-sub25-extraction-and-sub50-messages`. "Execute Stage 10 across three structural pillars: push unextracted-surface-rate below 25% with an 18-module history and metrics extraction wave, push core message-wording-excess-rate below 50%, and add static 1-arg .replace() and satisfies lifting guards"
+- Holds when Lion is run: rule `stage10-spec-grammar-replace-and-satisfies-live` holds. "guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests"
+- Holds when Lion is run: `stage10-spec-grammar-replace-and-satisfies` is `enforced`. "guard 1-arg .call replace/replaceAll in specs/metrics/spec-grammar-rules.lion.json and lift TypeScript satisfies expressions in specs/metrics/spec-lift.lion.json with property tests"
+- Holds when Lion is run: `stage10-sub25-extraction-wave` is `enforced`. "extract 18 clean non-bootstrap modules across packages/history (plan-scaffold-io, git, model) and packages/metrics (13 policy extensions, spine-reach, merge-main) into canonical specs and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2400 plus outer-host-boundary ceilings for history and metrics"
+- Holds when Lion is run: `stage10-sub50-message-wording` is `enforced`. "unify redundant multi-wording error templates across @lionlang/core specs (object-store, quorum, solver, proof, calm, calc, sat, relation-evolution), sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 425"
+
+<a id="quality-stage11-sub20-extraction-and-sub40-messages"></a>
+
+## quality-stage11-sub20-extraction-and-sub40-messages
+
+Now: `stage11-sub20-extraction-and-sub40-messages`.
+
+- 2026-12-04 `quality-stage11-sub20-extraction-and-sub40-messages`: `stage11-sub20-extraction-and-sub40-messages` over `keep-prose-regex-fence-matching`, `stop-above-20pct-unextracted-and-40pct-messages`: "Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store" (`quality-stage11-sub20-extraction-and-sub40-messages.json`)
+
+<a id="quality-stage11-sub20-extraction-and-sub40-messages"></a>
+
+### Stage 11: Sub-20% unextracted surface, sub-40% core message wording excess, and structured object-store fence predicate
+
+Recorded 2026-12-04 in `history/notes/quality-stage11-sub20-extraction-and-sub40-messages.json`.
+
+**Context.** After Stage 10 landed at 88.02% Unified Pareto Health (22.97% unextracted surface across 426 specs, 48.71% core message wording excess at 425 readings), three high-leverage improvements remain: (1) nine multi-reading @lionlang/core error families still account for over 100 redundant sentences; (2) ~20 clean non-bootstrap modules across metrics, site-runtime, rex, ui, repl, history, and typesafe-ai can be extracted to cross 80%+ self-hosted spec coverage (< 20% unextracted surface); and (3) Stage 10 revealed that downstream WAL retry classification broke when error wording changed because it matched prose via regex instead of calling a canonical predicate exported by @lionlang/core/logic/object-store.
+
+**Decision.** Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store: (1) export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts; (2) unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360; and (3) extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings.
+
+**Consequences.** Unified Pareto Health approaches 89%+, unextracted-surface-rate drops below 20% (ratcheted <= 2000 bps), @lionlang/core error readings drop <= 360 (message-wording-excess-rate < 40%, ratcheted <= 360), and transient object-store epoch/CAS fencing is classified via a canonical core predicate rather than brittle downstream regexes.
+
+**Alternatives considered.**
+
+- Keep error-fence classification as an ad-hoc regex in packages/metrics/src/mcp-repo.ts. Stage 10 proved that prose-only regexes silently break WAL retry whenever core error templates are unified; exporting a canonical predicate from @lionlang/core/logic/object-store fixes the entire failure class at the root.
+- Stop core message unification at 425 readings (48.71% excess) and unextracted surface at 22.97%. Nine large multi-reading error families still account for over 100 redundant sentences and ~20 clean non-bootstrap modules can be lifted directly via spec-lift to break both the 40% message-excess and 20% unextracted-surface barriers.
+
+**What it asserts, checked.**
+
+- Stated, not checked by running Lion: decided `quality-stage11-sub20-extraction-and-sub40-messages`: `stage11-sub20-extraction-and-sub40-messages`. "Execute Stage 11 across three structural pillars: push core message-wording-excess-rate below 40% (readings <= 360), push unextracted-surface-rate below 20% (UNEXTRACTED_SURFACE_BPS_CEILING <= 2000), and export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store"
+- Holds when Lion is run: rule `stage11-structured-fence-predicate-live` holds. "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts"
+- Holds when Lion is run: `stage11-structured-fence-predicate` is `enforced`. "export canonical isObjectStoreFenceError from @lionlang/core/logic/object-store and delegate to it from packages/metrics/src/mcp-repo.ts"
+- Holds when Lion is run: `stage11-sub40-message-wording` is `enforced`. "unify top multi-reading @lionlang/core error families across temporal, symbolic, induction, prolly, verify, envelope, schema, db, and regex specs, sync packages/metrics/src/message-rules.json, and tighten MESSAGE_READINGS_CEILING <= 360"
+- Holds when Lion is run: `stage11-sub20-extraction-wave` is `enforced`. "extract clean non-bootstrap modules across workspace packages into canonical specs so unextracted-surface-rate < 20% and tighten UNEXTRACTED_SURFACE_BPS_CEILING <= 2000 plus outer-host-boundary ceilings"

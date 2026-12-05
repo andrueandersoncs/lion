@@ -46,6 +46,7 @@
         "isPropertyAssignment",
         "isRegularExpressionLiteral",
         "isReturnStatement",
+        "isSatisfiesExpression",
         "isShorthandPropertyAssignment",
         "isSpreadAssignment",
         "isSpreadElement",
@@ -2959,17 +2960,61 @@
                               "prop"
                             ],
                             [
-                              ".call",
+                              "cond",
                               [
-                                ".",
-                                "prop",
-                                "name"
+                                [
+                                  "isStringLiteral",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ]
+                                ],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ],
+                                  "text"
+                                ]
                               ],
-                              "getText",
                               [
-                                ".",
-                                "ctx",
-                                "sf"
+                                [
+                                  "isIdentifier",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ]
+                                ],
+                                [
+                                  ".",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ],
+                                  "text"
+                                ]
+                              ],
+                              [
+                                "else",
+                                [
+                                  ".call",
+                                  [
+                                    ".",
+                                    "prop",
+                                    "name"
+                                  ],
+                                  "getText",
+                                  [
+                                    ".",
+                                    "ctx",
+                                    "sf"
+                                  ]
+                                ]
                               ]
                             ],
                             [
@@ -3860,6 +3905,46 @@
               [
                 "quote",
                 "as"
+              ],
+              [
+                "liftExpr",
+                [
+                  ".",
+                  "node",
+                  "expression"
+                ],
+                "ctx"
+              ],
+              [
+                ".call",
+                [
+                  ".",
+                  "node",
+                  "type"
+                ],
+                "getText",
+                [
+                  ".",
+                  "ctx",
+                  "sf"
+                ]
+              ]
+            ]
+          ]
+        ],
+        [
+          "if",
+          [
+            "isSatisfiesExpression",
+            "node"
+          ],
+          [
+            "return",
+            [
+              "array/make",
+              [
+                "quote",
+                "ts/satisfies"
               ],
               [
                 "liftExpr",
@@ -6892,6 +6977,80 @@
                   ]
                 ],
                 [
+                  "if",
+                  [
+                    "and",
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        "clause"
+                      ]
+                    ],
+                    [
+                      "not",
+                      [
+                        "value/undefined?",
+                        [
+                          ".",
+                          "clause",
+                          "name"
+                        ]
+                      ]
+                    ],
+                    [
+                      "value/undefined?",
+                      [
+                        ".",
+                        "clause",
+                        "namedBindings"
+                      ]
+                    ],
+                    [
+                      "=",
+                      "from",
+                      [
+                        "quote",
+                        "typescript"
+                      ]
+                    ]
+                  ],
+                  [
+                    "block",
+                    [
+                      "stmt",
+                      [
+                        ".call",
+                        "nsBindings",
+                        "set",
+                        [
+                          ".",
+                          [
+                            ".",
+                            "clause",
+                            "name"
+                          ],
+                          "text"
+                        ],
+                        {
+                          "from": "from",
+                          "runtimeNames": [
+                            "new",
+                            "Set<string>"
+                          ],
+                          "typeNames": [
+                            "new",
+                            "Set<string>"
+                          ]
+                        }
+                      ]
+                    ],
+                    [
+                      "continue"
+                    ]
+                  ]
+                ],
+                [
                   "define",
                   "names",
                   [
@@ -7660,7 +7819,7 @@
                       "else",
                       [
                         "quote",
-                        "void"
+                        ""
                       ]
                     ]
                   ]
@@ -8005,7 +8164,7 @@
                               "else",
                               [
                                 "quote",
-                                "unknown"
+                                ""
                               ]
                             ]
                           ]

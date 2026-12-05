@@ -6,7 +6,7 @@
  */
 
 import { Effect, Option } from "effect";
-import { atLeast, type Count, expects, expectsSuffix, expectsText, logicError, takes, UnboundNameError, WaitingError } from "@/errors/evaluation";
+import { atLeast, type Count, logicError, takes, UnboundNameError, WaitingError } from "@/errors/evaluation";
 import { answer, known } from "@/evaluation/asking";
 import { boundNames } from "@/evaluation/environment";
 import { apply, call } from "@/evaluation/special-forms/function";
@@ -460,15 +460,18 @@ const checkEntries = (entries: Iterable<readonly [Step, unknown]>, item: unknown
 export const checking = <B, E, R>(check: (value: unknown, schema: unknown) => Effect.Effect<B, E, R>) =>
   takes(2, check, "a value and a schema");
 
+const schemaSpecProblem = (subject: string, detail: string): string =>
+  `invalid schema spec (${subject}): ${detail}`;
+
 const refuseScalarset = (parts: readonly unknown[]): string | undefined => {
   const hasName = parts.length === 2;
   const domain = hasName ? parts[0] : "scalar";
   const size = hasName ? parts[1] : parts[0];
   if (((typeof domain) !== "string") || (domain.length === 0)) {
-    return expectsSuffix("a non-empty domain name string", domain);
+    return schemaSpecProblem("domain", show(domain));
   }
   if (((typeof size) !== "number") || !(Number.isInteger(size)) || (size < 0) || (size > 100_000)) {
-    return expectsSuffix("a whole number size between 0 and 100000", size);
+    return schemaSpecProblem("size", show(size));
   }
   return undefined;
 };
@@ -506,15 +509,15 @@ export const isDependentReturnLambda = (returnSchema: unknown, arity: number): b
 };
 
 const refuseFn = (parts: readonly unknown[]): string | undefined =>
-  Array.isArray(parts[0]) ? undefined : expectsSuffix("a list of parameter schemas as its first argument", parts[0]);
+  Array.isArray(parts[0]) ? undefined : schemaSpecProblem("params", show(parts[0]));
 
 const refuseDependent = (parts: readonly unknown[]): string | undefined => {
   const field = parts[0];
   if (((typeof field) !== "string") || (field.length === 0)) {
-    return expectsSuffix("a non-empty field name string as its first argument", field);
+    return schemaSpecProblem("field", show(field));
   }
   if ((typeof parts[2]) !== "function") {
-    return expectsSuffix("a function computing the dependent rest schema as its third argument", parts[2]);
+    return schemaSpecProblem("rest", show(parts[2]));
   }
   return undefined;
 };
@@ -614,25 +617,25 @@ const refuseInductive = (parts: readonly unknown[]): string | undefined => {
   const name = parts[0];
   const ctors = parts[1];
   if (((typeof name) !== "string") || (name.length === 0)) {
-    return expectsSuffix("a non-empty type name string as its first argument", name);
+    return schemaSpecProblem("name", show(name));
   }
   if (!(isPlainObject(ctors)) || ((Object.keys(ctors)).length === 0)) {
-    return expectsSuffix("a non-empty record of constructors as its second argument", ctors);
+    return schemaSpecProblem("ctors", show(ctors));
   }
   let hasBase: boolean = false;
   for (const [ctorName, fields] of Object.entries(ctors)) {
     if (!(isPlainObject(fields))) {
-      return `constructor "${ctorName}" must map field names to schemas`;
+      return schemaSpecProblem(ctorName, "field map");
     }
     if (hasNegativeOccurrence(fields, name)) {
-      return `constructor "${ctorName}" violates strict positivity for "${name}"`;
+      return schemaSpecProblem(ctorName, "strict positivity");
     }
     if (!(mentionsInductiveName(fields, name))) {
       hasBase = true;
     }
   }
   if (!(hasBase)) {
-    return `"${name}" must define at least one non-recursive base constructor`;
+    return schemaSpecProblem(name, "base constructor");
   }
   return undefined;
 };
@@ -682,20 +685,20 @@ const mapElimField = (fieldVal: unknown, fieldSchema: unknown, name: string, eli
 
 const validateElimHandlers = (name: string, ctors: Record<string, Record<string, unknown>>, handlers: unknown): string | undefined => {
   if (!(isPlainObject(handlers))) {
-    return expectsText("schema/elim", "a record of constructor handlers", handlers);
+    return schemaSpecProblem("schema/elim", show(handlers));
   }
   const ctorNames = Object.keys(ctors);
   for (const c of ctorNames) {
     if (!(Object.hasOwn(handlers, c))) {
-      return `schema/elim is missing handler for constructor "${c}" of "${name}".`;
+      return schemaSpecProblem("missing handler", c);
     }
     if ((typeof handlers[c]) !== "function") {
-      return `schema/elim handler for "${c}" must be a function.`;
+      return schemaSpecProblem("handler function", c);
     }
   }
   for (const h of Object.keys(handlers)) {
     if (!(Object.hasOwn(ctors, h))) {
-      return `schema/elim received unknown constructor handler "${h}" for "${name}".`;
+      return schemaSpecProblem("unknown handler", h);
     }
   }
   return undefined;
@@ -706,7 +709,7 @@ const elimStep = (val: unknown, name: string, ctors: Record<string, Record<strin
   const tag = ((val as Record<string, unknown>))["tag"] as string;
   const fieldSchemas = ctors[tag];
   if (fieldSchemas === undefined) {
-    return yield* logicError(`schema/elim encountered unknown constructor tag "${tag}" for "${name}".`);
+    return yield* logicError(schemaSpecProblem("unknown tag", tag));
   }
   const mapped: Record<string, unknown> = {  };
   for (const [fName, fSchema] of Object.entries(fieldSchemas)) {
@@ -719,7 +722,7 @@ const elimStep = (val: unknown, name: string, ctors: Record<string, Record<strin
 export const makeInductiveElim = (inductiveSchema: unknown, handlers: unknown): Effect.Effect<unknown, EvaluationError> => {
   const built = buildOf(unnamed(inductiveSchema));
   if ((built === undefined) || (nameOf(built.by) !== "schema/inductive")) {
-    return expects("schema/elim", "a schema/inductive schema as its first argument", inductiveSchema);
+    return logicError(schemaSpecProblem("schema/elim", show(inductiveSchema)));
   }
   const name = built.args[0] as string;
   const ctors = built.args[1] as Record<string, Record<string, unknown>>;
