@@ -149,6 +149,9 @@
       }
     },
     {
+      "commits": [
+        "92ba153e"
+      ],
       "quote": "Autonomous workers default to unlimited agy print timeout (0s), always preserve uncommitted edits as wip(worker) checkpoint commits before worktree cleanup (proved by TLA+ invariant + negative BMC), auto-resume prior WIP branches on subsequent epochs, and parse NUL-delimited porcelain paths without stripping leading dots.",
       "says": {
         "area": "metrics",
