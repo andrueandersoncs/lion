@@ -5,7 +5,7 @@
  * Formally verified in Lion (`proof/valid?` = true):
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { run } from "@lionlang/core/evaluation/evaluate";
 import { LogicDatabase } from "@lionlang/core/logic/database";
@@ -71,7 +71,9 @@ export const createDefaultOpsUiState = (): OpsUiState =>
 export const runOpsFormalVerification = (repoRoot: string = REPOSITORY, force: boolean = false): readonly OpsProofCheckResult[] => {
   const fPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/formal-spec.lion.json");
   const tPath = resolveLionProgramPath(repoRoot, "packages/metrics/ops/tla-model.lion.json");
-  const cacheKey = `${fPath}|${tPath}`;
+  const fMtime = existsSync(fPath) ? (statSync(fPath)).mtimeMs : 0;
+  const tMtime = existsSync(tPath) ? (statSync(tPath)).mtimeMs : 0;
+  const cacheKey = `${fPath}|${fMtime}|${tPath}|${tMtime}`;
   const cached = force ? undefined : CACHED_PROOF_RESULTS.get(cacheKey);
   if (cached !== undefined) {
     return cached;

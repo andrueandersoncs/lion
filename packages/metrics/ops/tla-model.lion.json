@@ -671,6 +671,93 @@
     ]
   ],
   [
+    "define",
+    "auto_background_sync_safety",
+    [
+      "proof/invariant",
+      {
+        "init": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["=", ["object/get", "s", "expiredLease"], 0],
+            ["=", ["object/get", "s", "pollSettled"], 1],
+            ["=", ["object/get", "s", "specMtime"], 1],
+            ["=", ["object/get", "s", "verifiedMtime"], 1],
+            ["=", ["object/get", "s", "toastVisible"], 0]
+          ]
+        ],
+        "invariant": [
+          "lambda",
+          ["s"],
+          [
+            "and",
+            ["or", ["=", ["object/get", "s", "pollSettled"], 0], ["=", ["object/get", "s", "expiredLease"], 0]],
+            ["or", ["=", ["object/get", "s", "pollSettled"], 0], ["=", ["object/get", "s", "verifiedMtime"], ["object/get", "s", "specMtime"]]],
+            ["number/greaterThanOrEqualTo", ["object/get", "s", "toastVisible"], 0],
+            ["number/lessThanOrEqualTo", ["object/get", "s", "toastVisible"], 1]
+          ]
+        ],
+        "next": [
+          "lambda",
+          ["s", "s2"],
+          [
+            "or",
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], 1],
+              ["=", ["object/get", "s2", "pollSettled"], 0],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], ["object/get", "s", "toastVisible"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], ["object/get", "s", "expiredLease"]],
+              ["=", ["object/get", "s2", "pollSettled"], 0],
+              ["=", ["object/get", "s2", "specMtime"], ["number/add", ["object/get", "s", "specMtime"], 1]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], ["object/get", "s", "toastVisible"]]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], 0],
+              ["=", ["object/get", "s2", "pollSettled"], 1],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], 0]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s2", "expiredLease"], ["object/get", "s", "expiredLease"]],
+              ["=", ["object/get", "s2", "pollSettled"], ["object/get", "s", "pollSettled"]],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], 1]
+            ],
+            [
+              "and",
+              ["=", ["object/get", "s", "toastVisible"], 1],
+              ["=", ["object/get", "s2", "expiredLease"], ["object/get", "s", "expiredLease"]],
+              ["=", ["object/get", "s2", "pollSettled"], ["object/get", "s", "pollSettled"]],
+              ["=", ["object/get", "s2", "specMtime"], ["object/get", "s", "specMtime"]],
+              ["=", ["object/get", "s2", "verifiedMtime"], ["object/get", "s", "verifiedMtime"]],
+              ["=", ["object/get", "s2", "toastVisible"], 0]
+            ]
+          ]
+        ],
+        "vars": {
+          "expiredLease": "value/integer?",
+          "pollSettled": "value/integer?",
+          "specMtime": "value/integer?",
+          "toastVisible": "value/integer?",
+          "verifiedMtime": "value/integer?"
+        }
+      }
+    ]
+  ],
+  [
     "array/make",
     {
       "detail": ["quote", "SSE polling preserves open select menus & drafts, surfaces disconnects, keeps monotonic clientRev"],
@@ -734,6 +821,13 @@
       "kind": ["quote", "TLA+ proof/bmc (neg)"],
       "name": ["quote", "worker_wip_discard_bug_caught"],
       "valid": ["=", ["object/get", "worker_wip_discard_bug_bmc", "phase"], ["quote", "property"]]
+    },
+    {
+      "detail": ["quote", "Background poll auto-expires stale leases, auto-reverifies changed specs by mtime, and dismisses toasts without manual refresh"],
+      "holds": ["=", ["object/get", "auto_background_sync_safety", "proved"], true],
+      "kind": ["quote", "TLA+ proof/invariant"],
+      "name": ["quote", "auto_background_sync_safety"],
+      "valid": ["proof/valid?", "auto_background_sync_safety"]
     },
     {
       "detail": ["quote", "Scout persists all harvested leads, promotions stay <= roadmap, autoMerged == 0"],

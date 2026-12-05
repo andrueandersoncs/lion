@@ -6,7 +6,7 @@
   "imports": [
     {
       "from": "node:fs",
-      "names": ["existsSync", "readFileSync"]
+      "names": ["existsSync", "readFileSync", "statSync"]
     },
     {
       "from": "node:path",
@@ -140,7 +140,9 @@
         "begin",
         ["define", "fPath", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/formal-spec.lion.json"]]],
         ["define", "tPath", ["resolveLionProgramPath", "repoRoot", ["quote", "packages/metrics/ops/tla-model.lion.json"]]],
-        ["define", "cacheKey", ["template", "fPath", ["quote", "|"], "tPath"]],
+        ["define", "fMtime", ["if", ["existsSync", "fPath"], [".", ["statSync", "fPath"], "mtimeMs"], 0]],
+        ["define", "tMtime", ["if", ["existsSync", "tPath"], [".", ["statSync", "tPath"], "mtimeMs"], 0]],
+        ["define", "cacheKey", ["template", "fPath", ["quote", "|"], "fMtime", ["quote", "|"], "tPath", ["quote", "|"], "tMtime"]],
         ["define", "cached", ["if", "force", ["undefined"], [".call", "CACHED_PROOF_RESULTS", "get", "cacheKey"]]],
         ["if", ["!=", "cached", ["undefined"]], ["return", "cached"]],
         ["define", "formalProg", [".call", ["global", "JSON"], "parse", ["readFileSync", "fPath", ["quote", "utf8"]]]],

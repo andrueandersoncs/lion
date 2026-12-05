@@ -293,15 +293,16 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
     { arbitrary: { runs: 25 } }
   );
 
-  it("verifies all 19 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
+  it("verifies all 20 Lion formal proofs (proof/prove, proof/smt) and TLA+ checks (invariant, neg-BMC, WF liveness, refinement)", () => {
     const checks = runOpsFormalVerification();
-    expect(checks.length).toBeGreaterThanOrEqual(19);
+    expect(checks.length).toBeGreaterThanOrEqual(20);
     expect(createDefaultOpsUiState().drafts.workerTimeoutSec).toBe("0");
     for (const reqName of [
       "card_sibling_vertical_separation_smt",
       "worker_timeout_unlimited_default",
       "worker_wip_checkpoint_safety",
       "worker_wip_discard_bug_caught",
+      "auto_background_sync_safety",
     ]) {
       expect(checks.some((c) => c.name === reqName && c.holds && c.valid)).toBe(
         true
@@ -321,7 +322,7 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
   });
 
   it.effect.prop(
-    "buildOpsDashboardUi evaluates pure Lion app.lion.json and passes Lion's formal Datalog verifyUiTree across all 6 tabs",
+    "buildOpsDashboardUi evaluates pure Lion app.lion.json and passes Lion's formal Datalog verifyUiTree across all 6 tabs with zero manual-refresh clutter",
     {
       covered: intBetween(0, 4),
       slug: slugArb,
@@ -346,6 +347,19 @@ describe("Lion Mission Control (ops-kernel, ops-ui, ops-server, bun run ops)", (
           },
         ];
         const tree = buildOpsDashboardUi(snap, state, sampleProofs);
+        const serialized = JSON.stringify(tree);
+        expect(serialized).toContain("ops-toast-dismiss");
+        for (const removedId of [
+          "ops-btn-refresh",
+          "ops-updated-badge",
+          "ops-act-clock",
+          "ops-btn-clock",
+          "ops-res-refresh-rm",
+          "ops-btn-verify-models",
+          "ops-quick-actions-card",
+        ]) {
+          expect(serialized).not.toContain(removedId);
+        }
         const verified = yield* verifyUiTree(tree);
         expect(verified.violations).toEqual([]);
         expect(verified.hardPassed).toBe(true);

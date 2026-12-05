@@ -341,5 +341,49 @@
         ["else", ["quote", "missing"]]
       ]
     ]
+  },
+  {
+    "area": "metrics",
+    "case": "ops-decluttered-auto-sync",
+    "program": [
+      "begin",
+      [
+        "define",
+        "appSrc",
+        ["repo/read", "packages/metrics/ops/app.lion.json"]
+      ],
+      [
+        "define",
+        "srvSrc",
+        ["repo/read", "packages/metrics/src/ops-server.ts"]
+      ],
+      [
+        "define",
+        "tlaSrc",
+        ["repo/read", "packages/metrics/ops/tla-model.lion.json"]
+      ],
+      [
+        "define",
+        "cssSrc",
+        ["repo/read", "packages/ui/src/styles.css"]
+      ],
+      [
+        "cond",
+        [
+          [
+            "and",
+            ["not", ["string/includes", "appSrc", ["quote", "ops-btn-refresh"]]],
+            ["not", ["string/includes", "appSrc", ["quote", "ops-quick-actions-card"]]],
+            ["string/includes", "appSrc", ["quote", "ops-toast-dismiss"]],
+            ["string/includes", "srvSrc", ["quote", "syncRoadmapIfChanged"]],
+            ["string/includes", "srvSrc", ["quote", "runBackgroundTick"]],
+            ["string/includes", "tlaSrc", ["quote", "auto_background_sync_safety"]],
+            ["string/includes", "cssSrc", ["quote", ".lion-ui-table .lion-ui-button"]]
+          ],
+          ["quote", "supported"]
+        ],
+        ["else", ["quote", "missing"]]
+      ]
+    ]
   }
 ]

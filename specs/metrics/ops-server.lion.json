@@ -11,7 +11,7 @@
     },
     {
       "from": "node:fs",
-      "names": ["existsSync", "mkdirSync", "readFileSync", "writeFileSync"]
+      "names": ["existsSync", "mkdirSync", "readFileSync", "statSync", "writeFileSync"]
     },
     {
       "from": "node:http",
@@ -292,21 +292,41 @@
           ]
         ],
         ["let", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]], "OpsSnapshot"],
+        ["let", "cachedRoadmapMtime", -1, "number"],
+        ["let", "toastSetAtMs", 0, "number"],
         ["define", "snapFingerprint", ["lambda", [["s", "OpsSnapshot"]], [".call", ["global", "JSON"], "stringify", ["object/spread", "s", { "updatedAt": ["quote", ""] }]]]],
         ["let", "lastSnapKey", ["ts/call", "snapFingerprint", "latestSnap"], "string"],
+        [
+          "define",
+          "syncRoadmapIfChanged",
+          [
+            "lambda",
+            [],
+            [
+              "try",
+              [
+                "block",
+                ["define", "rmPath", ["join", "repoRoot", ["quote", "research/model.json"]]],
+                ["if", ["not", ["existsSync", "rmPath"]], ["return", false]],
+                ["define", "mtime", [".", ["statSync", "rmPath"], "mtimeMs"]],
+                ["if", ["=", "mtime", "cachedRoadmapMtime"], ["return", false]],
+                ["define", "rm", ["loadResearchRoadmap", "repoRoot"]],
+                ["set!", "cachedRoadmap", [".", "rm", "items"]],
+                ["set!", "cachedRoadmapMtime", "mtime"],
+                ["return", true]
+              ],
+              "rmSyncErr",
+              ["return", false]
+            ]
+          ]
+        ],
         [
           "if",
           ["=", [".", "options", "includeInitialRoadmap"], true],
           [
-            "try",
-            [
-              "block",
-              ["define", "rm", ["loadResearchRoadmap", "repoRoot"]],
-              ["set!", "cachedRoadmap", [".", "rm", "items"]],
-              ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]
-            ],
-            "initRmErr",
-            ["undefined"]
+            "block",
+            ["ts/call", "syncRoadmapIfChanged"],
+            ["set!", "latestSnap", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]]
           ]
         ],
         [
@@ -469,7 +489,7 @@
                 ["=", "type", ["quote", "select-run"]],
                 [
                   "block",
-                  ["set!", "uiState", ["object/spread", "uiState", { "selectedRunId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "runId"]], ["quote", ""]]] }]],
+                  ["set!", "uiState", ["object/spread", "uiState", { "activeTab": ["quote", "workers"], "selectedRunId": ["ts/call", ["global", "String"], ["??", ["index", "action", ["quote", "runId"]], ["quote", ""]]] }]],
                   ["return", ["quote", "Selected run report"]]
                 ]
               ],
@@ -487,6 +507,7 @@
                 ["=", "type", ["quote", "clear-toast"]],
                 [
                   "block",
+                  ["set!", "toastSetAtMs", 0],
                   ["set!", "uiState", ["object/spread", "uiState", { "toast": ["undefined"] }]],
                   ["return", ["quote", "Cleared notice"]]
                 ]
@@ -840,7 +861,7 @@
                           "block",
                           ["define", "msg", ["ts/await", ["ts/call", "handleAction", "act", [".", "parsed", "value"]]]],
                           ["if", ["and", ["=", "actType", ["quote", "update-draft"]], ["=", ["index", "act", ["quote", "debounce"]], true]], ["block", ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev" }, "origin"], ["return"]]],
-                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "clear-toast"]]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]],
+                          ["if", ["and", ["!=", "actType", ["quote", "update-draft"]], ["!=", "actType", ["quote", "set-tab"]], ["!=", "actType", ["quote", "select-run"]], ["!=", "actType", ["quote", "select-process"]], ["!=", "actType", ["quote", "clear-toast"]]], ["block", ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]], ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "msg", "tone": ["quote", "ok"] } }]]]],
                           ["define", "tree", ["ts/call", "broadcastUi"]],
                           ["sendJson", "res", 200, { "message": "msg", "ok": true, "rev": "rev", "tree": "tree" }, "origin"]
                         ],
@@ -848,6 +869,7 @@
                         [
                           "block",
                           ["define", "errText", ["if", ["instanceof", "actErr", "Error"], [".", "actErr", "message"], ["ts/call", ["global", "String"], "actErr"]]],
+                          ["set!", "toastSetAtMs", [".call", ["global", "Date"], "now"]],
                           ["set!", "uiState", ["object/spread", "uiState", { "toast": { "message": "errText", "tone": ["quote", "error"] } }]],
                           ["define", "tree", ["ts/call", "broadcastUi"]],
                           ["sendJson", "res", 400, { "error": "errText", "ok": false, "rev": "rev", "tree": "tree" }, "origin"]
@@ -862,6 +884,74 @@
                 ["sendJson", "res", 500, { "error": ["if", ["instanceof", "reqErr", "Error"], [".", "reqErr", "message"], ["ts/call", ["global", "String"], "reqErr"]] }, ["undefined"]]
               ]
             ]
+          ]
+        ],
+        [
+          "define",
+          "runBackgroundTick",
+          [
+            "ts/async-lambda",
+            [],
+            [
+              "begin",
+              ["let", "uiDirty", false, "boolean"],
+              [
+                "if",
+                ["and", ["!=", [".", "uiState", "toast"], ["undefined"]], ["number/greaterThan", "toastSetAtMs", 0], ["number/greaterThanOrEqualTo", ["number/subtract", [".call", ["global", "Date"], "now"], "toastSetAtMs"], 10000]],
+                [
+                  "block",
+                  ["set!", "toastSetAtMs", 0],
+                  ["set!", "uiState", ["object/spread", "uiState", { "toast": ["undefined"] }]],
+                  ["set!", "uiDirty", true]
+                ]
+              ],
+              ["define", "hasExpired", [".call", [".", "latestSnap", "tasks"], "some", ["lambda", [["t", ""]], [".", "t", "hasExpiredLease"]]]],
+              [
+                "if",
+                "hasExpired",
+                [
+                  "try",
+                  ["ts/await", ["withSharedQueueRetry", "repoRoot", "storePath", ["ts/async-lambda", [["h", "SharedQueueSessionHandle"]], ["ts/await", ["advanceWorkClock", [".", "h", "session"], [".call", ["global", "Date"], "now"]]]]]],
+                  "expErr",
+                  ["undefined"]
+                ]
+              ],
+              ["define", "prevProofs", "proofChecks"],
+              ["try", ["set!", "proofChecks", ["runOpsFormalVerification", "repoRoot", false]], "pfErr", ["undefined"]],
+              ["if", ["!=", "proofChecks", "prevProofs"], ["set!", "uiDirty", true]],
+              ["if", ["ts/call", "syncRoadmapIfChanged"], ["set!", "uiDirty", true]],
+              ["define", "s", ["ts/await", ["ts/call", "buildCurrentSnapshot"]]],
+              ["set!", "latestSnap", "s"],
+              ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],
+              ["if", ["or", "uiDirty", ["!=", "nextKey", "lastSnapKey"]], ["ts/call", "broadcastUi"]]
+            ]
+          ]
+        ],
+        [
+          "define",
+          "initialBgTimer",
+          [
+            "if",
+            ["number/greaterThan", "pollMs", 0],
+            [
+              "ts/call",
+              ["global", "setTimeout"],
+              [
+                "lambda",
+                [],
+                [
+                  "if",
+                  ["not", "pollInFlight"],
+                  [
+                    "block",
+                    ["set!", "pollInFlight", true],
+                    [".call", [".call", ["ts/call", "runBackgroundTick"], "catch", ["lambda", [], ["undefined"]]], "finally", ["lambda", [], ["set!", "pollInFlight", false]]]
+                  ]
+                ]
+              ],
+              50
+            ],
+            ["undefined"]
           ]
         ],
         [
@@ -882,26 +972,7 @@
                   [
                     "block",
                     ["set!", "pollInFlight", true],
-                    [
-                      ".call",
-                      [
-                        ".call",
-                        ["ts/call", "buildCurrentSnapshot"],
-                        "then",
-                        [
-                          "lambda",
-                          [["s", "OpsSnapshot"]],
-                          [
-                            "begin",
-                            ["set!", "latestSnap", "s"],
-                            ["define", "nextKey", ["ts/call", "snapFingerprint", "s"]],
-                            ["if", ["!=", "nextKey", "lastSnapKey"], ["ts/call", "broadcastUi"]]
-                          ]
-                        ]
-                      ],
-                      "finally",
-                      ["lambda", [], ["set!", "pollInFlight", false]]
-                    ]
+                    [".call", [".call", ["ts/call", "runBackgroundTick"], "catch", ["lambda", [], ["undefined"]]], "finally", ["lambda", [], ["set!", "pollInFlight", false]]]
                   ]
                 ]
               ],
@@ -936,6 +1007,7 @@
               [],
               [
                 "begin",
+                ["if", ["!=", "initialBgTimer", ["undefined"]], ["ts/call", ["global", "clearTimeout"], "initialBgTimer"]],
                 ["if", ["!=", "pollTimer", ["undefined"]], ["ts/call", ["global", "clearInterval"], "pollTimer"]],
                 [
                   "for-of",
